@@ -262,3 +262,10 @@
 .gd-edit .an-set-label { padding-top: 5px; }
 .gd-edit .gd-set-h { margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid var(--border); }
 .gd-edit .gd-area { min-height: 56px; }
+
+/* L'assistant « Nouveau guide » */
+.gd-wiz .mod-foot { align-items: center; }
+.gd-wiz-adv { margin-right: auto; }
+.gd-wiz-plan { margin-top: 10px; }
+.gd-wiz-lead { margin: 0 0 4px; font-weight: 600; }
+.gd-wiz-list { margin: 0 0 6px; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }

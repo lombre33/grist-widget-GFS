@@ -7,10 +7,11 @@
 import { GuideStore, MissingTable, NameTaken, TableDeclined } from './guide-store.js';
 import { GuideWindow } from './guide-window.js';
 import { GuideSetup } from './guide-setup.js';
+import { GuideWizard } from './guide-wizard.js';
 import { GuideEdit } from './guide-edit-window.js';
 import { fieldsOf, recordOf } from './guide-write.js';
 import { verifiedValue } from './guide-checks.js';
-import { PROCEDURE_COLUMNS, PROCEDURE_TABLE } from './guide-config.js';
+import { PROCEDURE_COLUMNS, PROCEDURE_TABLE, GUIDES_TABLE, readConfig } from './guide-config.js';
 import { rolesFor } from './guide-model.js';
 import { directoryOf, answerOf } from './guide-contacts.js';
 import { AnnuaireStore } from '../annuaire/annuaire-store.js';
@@ -31,6 +32,7 @@ export class GuideControl {
   #row = null; // le guide montré (le numéro de sa ligne)
   #reading = 0; // le numéro de la dernière lecture lancée : une lecture plus ancienne qui finit après ne montre rien
   #loaded = false;
+  #agreed = false; // vrai pendant que l'assistant crée : son bouton « Créer le guide » est l'accord pour les tables qu'il a nommées
   #data = null; // la dernière lecture du guide montré (celle que l'éditeur lit)
   #focus = null; // la personne dont la fenêtre doit montrer les démarches dès que la lecture est finie (la ligne dans l'annuaire du guide)
 
@@ -38,8 +40,9 @@ export class GuideControl {
   //   identity() -> l'adresse de la personne, ou '' tant qu'on ne la connaît pas }
   constructor(opts) {
     this.#o = opts;
-    const consent = () => opts.ask({ title: opts.t('gd.table.title'), message: opts.t('gd.table.text'), confirmLabel: opts.t('table.create'),
-      cancelLabel: opts.t('table.cancel') });
+    const consent = () => (this.#agreed ? Promise.resolve(true) : opts.ask({ title: opts.t('gd.table.title'), message: opts.t('gd.table.text'),
+      confirmLabel: opts.t('table.create'),
+      cancelLabel: opts.t('table.cancel') }));
     this.#store = new GuideStore({ port: opts.port, consent });
     this.#annuaires = new AnnuaireStore({ port: opts.port, consent: () => Promise.resolve(false) }); // le guide lit les annuaires, il n'en crée jamais
     this.#window = new GuideWindow({ container: opts.container, t: opts.t, inertTargets: opts.inertTargets, onSwitch: () => void this.#switch(),
@@ -180,21 +183,22 @@ export class GuideControl {
       return (await this.#annuaires.list()).filter(each => !each.parent).map(each =>
         ({ row: each.row, name: each.name, table: each.table, show: each.config.name }));
     } catch (error) {
+      console.warn('GFS : les annuaires du document ne se lisent pas', error);
       return [];
     }
   }
 
-  // « Créer une table pour ce guide » : la personne dit oui dans une fenêtre qui nomme la table et ses colonnes ; GFS crée la table, puis la colonne de la
-  // démarche mère (une référence à la table elle-même, qui montre le titre). Rend les colonnes que le guide lira, ou null.
-  async #makeTable(schema) {
-    const { t } = this.#o;
+  // Le nom que la table des démarches prendrait : `Guide_Procedures`, ou ce nom suivi d'un numéro quand il est pris.
+  #newTableName(schema) {
     const taken = new Set(Object.keys(schema).map(normalize));
     let name = PROCEDURE_TABLE.id;
     for (let n = 2; taken.has(normalize(name)); n += 1) name = `${PROCEDURE_TABLE.id}_${n}`;
-    const ok = await this.#o.ask({ title: t('gd.tbl.askTitle', { table: name }),
-      message: t('gd.tbl.askText', { table: name, columns: PROCEDURE_COLUMNS.map(col => col.id).join(', ') }),
-      confirmLabel: t('table.create'), cancelLabel: t('table.cancel') });
-    if (!ok) return null;
+    return name;
+  }
+
+  // Crée la table des démarches (ses colonnes, puis la colonne de la mère, une référence à la table elle-même) : rend les colonnes que le guide lira, ou null.
+  async #addProcedureTable(schema, name) {
+    const { t } = this.#o;
     try {
       const made = await this.#store.addTable(name, PROCEDURE_COLUMNS);
       schema[made.id] = { columns: made.columns.map(col => ({ id: col.id, type: col.type, genre: 'text', ref: '', visible: '' })) };
@@ -207,6 +211,17 @@ export class GuideControl {
       this.#o.notice(t('gd.tbl.failed', { reason: String(error && error.message) }));
       return null;
     }
+  }
+
+  // « Créer une table pour ce guide » (réglage avancé) : la personne dit oui dans une fenêtre qui nomme la table et ses colonnes ; GFS crée la table, puis la
+  // colonne de la démarche mère. Rend les colonnes que le guide lira, ou null.
+  async #makeTable(schema) {
+    const { t } = this.#o;
+    const name = this.#newTableName(schema);
+    const ok = await this.#o.ask({ title: t('gd.tbl.askTitle', { table: name }),
+      message: t('gd.tbl.askText', { table: name, columns: PROCEDURE_COLUMNS.map(col => col.id).join(', ') }),
+      confirmLabel: t('table.create'), cancelLabel: t('table.cancel') });
+    return ok ? this.#addProcedureTable(schema, name) : null;
   }
 
   // Des colonnes de texte pour les champs et le type des démarches : la personne dit oui dans une fenêtre qui les nomme, GFS les ajoute à la table du guide.
@@ -230,10 +245,10 @@ export class GuideControl {
     return made;
   }
 
-  async #setup(guide) {
+  async #setup(guide, name = '') {
     const schema = await this.#schema();
     if (!schema) return null;
-    return new GuideSetup({ container: this.#o.container, inertTargets: this.#o.inertTargets, t: this.#o.t, schema, guide,
+    return new GuideSetup({ container: this.#o.container, inertTargets: this.#o.inertTargets, t: this.#o.t, schema, guide, name,
       taken: guide ? [] : this.#list.map(each => each.name),
       directories: await this.#directories(), createTable: () => this.#makeTable(schema),
         createColumns: (table, specs) => this.#makeColumns(schema, table, specs),
@@ -241,14 +256,23 @@ export class GuideControl {
       writeBlock: () => this.#o.writeBlock() }).run();
   }
 
-  // Un nouveau guide : le réglage, puis l'écriture (la table `GFS_Guides` naît avec l'accord de la personne).
+  // Un nouveau guide : l'assistant (le nom, l'annuaire ; le reste par défaut), ou le réglage complet quand la personne le demande. La table `GFS_Guides` naît
+  // avec l'accord de la personne (celui de l'assistant, ou sa propre fenêtre dans le réglage complet).
   async #create() {
     const t = this.#o.t;
     const blocked = this.#o.writeBlock();
     if (blocked) { this.#o.notice(blocked); return; }
-    const made = await this.#setup(null);
-    if (!made) return;
+    const schema = await this.#schema();
+    if (!schema) return;
+    const directories = await this.#directories();
+    const choice = await new GuideWizard({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, taken: this.#list.map(each => each.name),
+      directories,
+      table: this.#newTableName(schema), guidesExist: Boolean(schema[GUIDES_TABLE]), writeBlock: () => this.#o.writeBlock() }).run();
+    if (!choice) return;
+    this.#agreed = !choice.advanced;
     try {
+      const made = choice.advanced ? await this.#setup(null, choice.name) : await this.#quickGuide(choice, schema, directories);
+      if (!made) return;
       const guide = await this.#store.create(made);
       this.#row = guide.row;
       await this.#load();
@@ -256,6 +280,27 @@ export class GuideControl {
       if (error instanceof TableDeclined) this.#o.notice(t('gd.declined'));
       else if (error instanceof NameTaken) this.#o.notice(t('gd.set.errTaken'));
       else { console.error('GFS : création du guide impossible', error); this.#o.notice(t('gd.saveFailed', { reason: String(error && error.message) })); }
+    } finally {
+      this.#agreed = false;
+    }
+  }
+
+  // Le guide de l'assistant : une table de démarches neuve et une colonne « Contact » (une référence à l'annuaire choisi, sinon du texte) pour le rôle « Pour
+  // demander ». Rend { name, table, config } à écrire, ou null.
+  async #quickGuide(choice, schema, directories) {
+    const { t } = this.#o;
+    const cols = await this.#addProcedureTable(schema, this.#newTableName(schema));
+    if (!cols) return null;
+    const directory = directories.find(each => String(each.row) === choice.directory) || null;
+    try {
+      const contact = await this.#store.addColumn(cols.table, t('gd.wiz.contactColumn'), directory ? `Ref:${directory.table}` : 'Text',
+        directory ? directory.show : '');
+      return { name: choice.name, table: cols.table, config: readConfig({ ...cols, directory: directory ? String(directory.row) : '',
+        roles: [{ col: contact.id, label: t('gd.preset.ask'), preset: 'ask' }] }) };
+    } catch (error) {
+      console.error('GFS : création de la colonne de contact impossible', error);
+      this.#o.notice(t('gd.fld.failed', { reason: String(error && error.message) }));
+      return null;
     }
   }
 

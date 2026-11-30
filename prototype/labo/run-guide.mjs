@@ -48,6 +48,7 @@ await lab.shotPanel(run, '1-vide');
 
 // 2. Un guide neuf : la table des démarches créée avec l'accord, l'annuaire, un rôle ; puis la lecture.
 await win.locator('.btn.primary').first().click();
+await frame.locator('[data-fk="wz-advanced"]').click();
 const setup = frame.locator('.mod.gd-set');
 await setup.waitFor({ state: 'visible' });
 await setup.locator('[data-fk="set-name"]').fill('Démarches du personnel');

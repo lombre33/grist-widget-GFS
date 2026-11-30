@@ -40,7 +40,7 @@ export class GuideSetup {
   constructor(opts) {
     this.#o = opts;
     const base = opts.guide;
-    this.#draft = base ? { name: base.name, table: base.table, config: readConfig(base.config) } : { name: '', table: '', config: readConfig({}) };
+    this.#draft = base ? { name: base.name, table: base.table, config: readConfig(base.config) } : { name: opts.name || '', table: '', config: readConfig({}) };
   }
 
   // Ce que `pickColumn` de l'annuaire attend de son hôte.

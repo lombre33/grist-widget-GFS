@@ -30,6 +30,15 @@ function whoOf(lead) {
       lead.name !== lead.text ? h('span', { class: 'gd-who-b' }, lead.name) : null));
 }
 
+// La ligne d'ajout rapide de la liste : le titre, puis Entrée (ou « Ajouter »). Grisée, elle dit pourquoi (jamais masquée).
+export function quickRow({ t, node, why }) {
+  const input = h('input', { type: 'text', class: 'gd-quick-in', autocomplete: 'off', 'aria-label': t('gd.quick.label'), readonly: why ? '' : null,
+    'aria-disabled': why ? 'true' : null, title: why || null, placeholder: node ? t('gd.quick.under', { name: node.title }) : t('gd.quick.root'),
+    dataset: { fk: 'quick' } });
+  return h('div', { class: 'gd-quick' }, input, h('button', { type: 'button', class: 'btn sm', 'aria-disabled': why ? 'true' : null, title: why || null,
+    dataset: { act: 'quick', fk: 'quick-add' } }, icon('plus'), t('gd.quick.add')));
+}
+
 // ---------- les thèmes ----------
 
 // Une tuile par thème (une démarche sans mère) : son titre, ce qu'elle contient, et qui contacter.

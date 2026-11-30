@@ -8,7 +8,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { mountWindow, giveBackFocus, trapTab, listKeys, LIST_SHOWN } from '../ui/modal.js';
 import { ancestors, below, searchProcedures } from './guide-model.js';
-import { themeTiles, treeNav, procedureRow, infoPane, contactsPane, visibleAnswer } from './guide-panes.js';
+import { themeTiles, treeNav, procedureRow, infoPane, contactsPane, visibleAnswer, quickRow } from './guide-panes.js';
 import { typeOf } from './guide-types.js';
 import { planTree, contactsView, planFolded, personView } from './guide-plan.js';
 import { treeKeys } from './guide-keys.js';
@@ -34,6 +34,7 @@ export class GuideWindow {
   #contactsOpen = new Set(); // les contacts ouverts de la vue « Contacts »
   #person = null; // la personne de l'annuaire dont on montre les démarches (la ligne dans l'annuaire), ou null
   #note = '';
+  #quickBusy = false;
   #editor = null; // l'éditeur de démarche qui tient le corps et le pied (js/guide/guide-edit-window.js), ou null
 
   // opts : { container, t, inertTargets(), onSwitch(), onConfigure(), onNew(), onNewProc(mère: ligne ou null), onEditProc(ligne), writeBlock() -> texte ou
@@ -278,7 +279,7 @@ export class GuideWindow {
         dataset: { act: 'open', row: String(node.row), fk: 'node-fiche' } },
         icon('open'), t('gd.fiche')) : null);
     return [h('nav', { class: 'gd-card gd-treecard' }, treeNav(data, { selected: this.#node, open: this.#open, t })),
-      h('div', { class: 'gd-card gd-main' }, head, h('div', { class: 'gd-list' }, ...shown,
+      h('div', { class: 'gd-card gd-main' }, head, quickRow({ t, node, why: this.#addWhy() }), h('div', { class: 'gd-list' }, ...shown,
         rows.length ? null : h('p', { class: 'gd-note' }, t('gd.listNone'))))];
   }
 
@@ -348,6 +349,7 @@ export class GuideWindow {
       configure: () => this.#o.onConfigure(),
       new: () => this.#o.onNew(),
       newproc: () => this.#newProc(),
+      quick: () => void this.#quick(),
       'plan-toggle': () => { if (this.#folded.has(row)) this.#folded.delete(row); else this.#folded.add(row); this.#repaint(); },
       'contact-toggle': () => {
         if (this.#contactsOpen.has(data.key)) this.#contactsOpen.delete(data.key); else this.#contactsOpen.add(data.key); this.#repaint(); },
@@ -363,6 +365,23 @@ export class GuideWindow {
       copy: () => this.#copy(data.text),
     };
     if (handlers[name]) handlers[name]();
+  }
+
+  // L'ajout rapide : le titre saisi sous la démarche dont la liste montre le dessous (un thème sans nœud). Grisé, un clic dit pourquoi.
+  async #quick() {
+    const { t } = this.#o;
+    const why = this.#addWhy();
+    if (why) { this.say(why); return; }
+    const input = this.#refs.body.querySelector('[data-fk="quick"]');
+    if (!input || this.#quickBusy) return;
+    if (!input.value.trim()) { this.say(t('gd.proc.errTitle')); input.focus(); return; }
+    this.#quickBusy = true;
+    const done = await this.#o.onQuickAdd(input.value, this.#node);
+    this.#quickBusy = false;
+    const again = this.#refs ? this.#refs.body.querySelector('[data-fk="quick"]') : null;
+    if (!again) return;
+    if (done) again.value = '';
+    again.focus({ preventScroll: true });
   }
 
   // Pendant la saisie d'une démarche, la fenêtre ne change pas sous les doigts : « Annuler » (ou Échap) quitte, le reste est grisé.
@@ -459,9 +478,19 @@ export class GuideWindow {
     return Boolean(host) && [...host.children].some(later);
   }
 
+  // Dans la ligne d'ajout rapide : Entrée ajoute, Échap vide le titre (puis ferme, comme ailleurs), la flèche du bas passe à la liste.
+  #quickKeys(event, input) {
+    if (event.key === 'Enter') { event.preventDefault(); void this.#quick(); return true; }
+    if (event.key === 'Escape' && input.value) { event.preventDefault(); event.stopImmediatePropagation(); input.value = ''; return true; }
+    if (event.key !== 'ArrowDown') return false;
+    return listKeys(event, { search: input, items: [...this.#refs.body.querySelectorAll('.gd-row')] });
+  }
+
   #keydown(event) {
     if (this.#covered()) return;
     const doc = this.#root.ownerDocument;
+    const here = doc.activeElement;
+    if (here && here.dataset && here.dataset.fk === 'quick' && this.#quickKeys(event, here)) return;
     if (event.key === 'Escape') {
       event.preventDefault(); event.stopImmediatePropagation();
       if (this.#editor) void this.#editor.cancel(); else this.close();

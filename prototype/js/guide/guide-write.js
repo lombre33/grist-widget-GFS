@@ -80,6 +80,17 @@ export function recordOf(fields, values, before = null) {
   return record;
 }
 
+// L'ajout rapide (liste du guide, 30/11) : une démarche par son seul titre, sous `parent` (null : un thème). Quand le guide a une colonne de statut, elle naît
+// en brouillon (elle n'a rien d'autre à dire encore) ; sinon, elle est publiée. Rend { values, problem (clé du texte ou ''), record (rien si problème) }.
+export function quickRecord(fields, title, parent = null) {
+  const values = { ...valuesFrom(null, parent), title: String(title || '').trim() };
+  const draft = fields.find(item => item.key === 'draft');
+  values.draft = Boolean(draft && draft.mode);
+  const mine = fields.filter(item => ['title', 'parent', 'draft'].includes(item.key));
+  const problem = problemOf(mine, values);
+  return { values, problem, record: problem ? {} : recordOf(mine, values) };
+}
+
 // Ce qui empêche d'enregistrer : la clé du texte, ou ''.
 export function problemOf(fields, values) {
   const title = fields.find(item => item.key === 'title');

@@ -9,7 +9,7 @@ import { GuideWindow } from './guide-window.js';
 import { GuideSetup } from './guide-setup.js';
 import { GuideWizard } from './guide-wizard.js';
 import { GuideEdit } from './guide-edit-window.js';
-import { fieldsOf, recordOf } from './guide-write.js';
+import { fieldsOf, recordOf, quickRecord } from './guide-write.js';
 import { verifiedValue } from './guide-checks.js';
 import { PROCEDURE_COLUMNS, PROCEDURE_TABLE, GUIDES_TABLE, readConfig } from './guide-config.js';
 import { rolesFor } from './guide-model.js';
@@ -47,7 +47,7 @@ export class GuideControl {
     this.#annuaires = new AnnuaireStore({ port: opts.port, consent: () => Promise.resolve(false) }); // le guide lit les annuaires, il n'en crée jamais
     this.#window = new GuideWindow({ container: opts.container, t: opts.t, inertTargets: opts.inertTargets, onSwitch: () => void this.#switch(),
       onConfigure: () => void this.#configure(), onNew: () => void this.#create(), onNewProc: parent => void this.#editProc(null, parent),
-        onEditProc: row => void this.#editProc(row), onMark: row => void this.#mark(row),
+        onEditProc: row => void this.#editProc(row), onQuickAdd: (title, parent) => this.#quickAdd(title, parent), onMark: row => void this.#mark(row),
       writeBlock: () => opts.writeBlock(), onCopy: text => copyText(text, opts.container.ownerDocument),
         onClose: () => {} });
   }
@@ -361,6 +361,28 @@ export class GuideControl {
       }
     }
     return null;
+  }
+
+  // L'ajout rapide : une démarche par son titre (sous la démarche dont la liste montre le dessous). Rend vrai si elle est écrite.
+  async #quickAdd(title, parent) {
+    const { t } = this.#o;
+    const data = this.#data;
+    const current = this.#current;
+    if (!data || !current) return false;
+    const blocked = this.#o.writeBlock();
+    if (blocked) { this.#o.notice(blocked); return false; }
+    const made = quickRecord(fieldsOf(data.config, data.schema, current.table, data.directory), title, parent);
+    if (made.problem) { this.#o.notice(t(made.problem)); return false; }
+    try {
+      await this.#store.saveProcedure(current, null, made.record);
+    } catch (error) {
+      console.error('GFS : écriture de la démarche impossible', error);
+      this.#o.notice(t('gd.proc.saveFailed', { reason: String(error && error.message) }));
+      return false;
+    }
+    await this.#read();
+    this.#window.say(t(made.values.draft ? 'gd.quick.addedDraft' : 'gd.quick.added', { title: made.values.title }));
+    return true;
   }
 
   // « Marquer vérifiée » (vue « À vérifier ») : écrit la date du jour dans la colonne « Vérifiée le » de la démarche, rien d'autre.

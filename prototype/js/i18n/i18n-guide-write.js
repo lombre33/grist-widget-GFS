@@ -3,6 +3,12 @@
 
 export const GUIDE_WRITE_STRINGS = Object.freeze({
   fr: {
+    'gd.quick.label': 'Ajouter une démarche par son titre',
+    'gd.quick.root': 'Ajouter un thème : son titre, puis Entrée',
+    'gd.quick.under': 'Ajouter sous « {name} » : son titre, puis Entrée',
+    'gd.quick.add': 'Ajouter',
+    'gd.quick.added': 'Démarche « {title} » ajoutée.',
+    'gd.quick.addedDraft': 'Démarche « {title} » ajoutée en brouillon : complétez-la depuis sa fiche.',
     'gd.edit.busy': 'Enregistrez ou annulez la démarche en cours d\u2019écriture.',
     'gd.edit.leave.title': 'Abandonner la saisie ?',
     'gd.edit.leave.text': 'Cette démarche a été modifiée sans être enregistrée. Si vous quittez, vos changements seront perdus.',
@@ -26,6 +32,12 @@ export const GUIDE_WRITE_STRINGS = Object.freeze({
     'gd.wiz.advancedHint': 'Choisir sa propre table, ses colonnes et ses rôles',
   },
   en: {
+    'gd.quick.label': 'Add a procedure by its title',
+    'gd.quick.root': 'Add a theme: its title, then Enter',
+    'gd.quick.under': 'Add under “{name}”: its title, then Enter',
+    'gd.quick.add': 'Add',
+    'gd.quick.added': 'Procedure “{title}” added.',
+    'gd.quick.addedDraft': 'Procedure “{title}” added as a draft: complete it from its page.',
     'gd.edit.busy': 'Save or cancel the procedure you are writing first.',
     'gd.edit.leave.title': 'Discard your changes?',
     'gd.edit.leave.text': 'This procedure was changed but not saved. If you leave, your changes will be lost.',

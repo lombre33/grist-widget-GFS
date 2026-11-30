@@ -306,6 +306,26 @@ const verified = await frame.evaluate(() => grist.docApi.fetchTable('Guide_Proce
 check('« Marquer vérifiée » écrit la date du jour dans la colonne, et rien d\u2019autre', verified.Verified.filter(Boolean).length === 1, verified.Verified);
 check('la démarche marquée sort de la liste', (await win.locator('.gd-ck').count()) <= before, await win.innerText());
 await lab.shotPanel(run, '22-verifiee');
+// 8. L'ajout rapide (30/11) : un titre, Entrée ; la démarche naît en brouillon (le guide a une colonne de statut) ; le champ se vide et garde le clavier.
+await win.locator('[data-fk="v:list"]').click();
+await page.waitForTimeout(300);
+const quick = win.locator('[data-fk="quick"]');
+check('la liste propose l\u2019ajout rapide', (await quick.count()) === 1, await win.innerText());
+await lab.shotPanel(run, '23-ajout-rapide');
+await quick.fill('Imprimer un document');
+await quick.press('Enter');
+await page.waitForTimeout(1200);
+const quickRows = await frame.evaluate(() => grist.docApi.fetchTable('Guide_Procedures'));
+const quickAt = quickRows.Title.indexOf('Imprimer un document');
+check('l\u2019ajout rapide écrit le titre et la mère (un thème), en brouillon, rien d\u2019autre',
+  quickAt >= 0 && quickRows.Parent[quickAt] === 0 && quickRows.Draft[quickAt] === true && quickRows.Steps[quickAt] === '' && quickRows.Details[quickAt] === '', quickRows);
+check('le champ est vidé et garde le clavier (on enchaîne)', (await quick.inputValue()) === '' && (await quick.evaluate(node => node === node.ownerDocument.activeElement)));
+check('la liste montre la démarche ajoutée, et le pied le dit', (await win.innerText()).includes('Imprimer un document') && /ajoutée|added/.test(await win.locator('.gd-foot').innerText()), await win.innerText());
+const countQuick = quickRows.Title.length;
+await quick.press('Enter');
+await page.waitForTimeout(500);
+check('sans titre, rien n\u2019est écrit', (await frame.evaluate(() => grist.docApi.fetchTable('Guide_Procedures'))).Title.length === countQuick);
+await lab.shotPanel(run, '24-ajout-rapide-fait');
 await page.keyboard.press('Escape');
 await win.waitFor({ state: 'detached' });
 const written = await lab.actions();

@@ -88,6 +88,9 @@
 .gd-main { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .gd-list-h { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px 6px; }
 .gd-list-h h3 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-head); }
+.gd-quick { flex: none; display: flex; gap: 6px; padding: 0 14px 8px; }
+.gd-quick-in { flex: 1 1 auto; min-width: 0; height: 28px; padding: 0 8px; box-sizing: border-box; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-input); background: var(--surface); color: var(--text); font: inherit; font-size: max(13px, var(--fs-min)); }
+.gd-quick-in[aria-disabled="true"], .gd-quick [aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
 .gd-list { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .gd-results .gd-list { overflow: visible; }
 

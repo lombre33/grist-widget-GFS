@@ -15,6 +15,13 @@ page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') &
 page.on('pageerror', error => { problems.push(error.message); console.log('PAGEERROR', error.message); });
 await lab.fitPanel(undefined, 700, 400);
 const frame = lab.frame;
+// À chaque capture, le texte visible ne doit porter ni « null » ni « undefined » ni « NaN » ni « [object » (retour du porteur, 30/11 : des « null » dans « Modifier la démarche »).
+const shotPanel = lab.shotPanel.bind(lab);
+lab.shotPanel = async (name, shot, ...rest) => {
+  const seen = await frame.locator('body').innerText();
+  check(`aucun « null », « undefined », « NaN » ni « [object » à l’écran (${shot})`, !/\b(null|undefined|NaN)\b|\[object/.test(seen), seen.match(/.{0,30}\b(null|undefined|NaN)\b.{0,30}|.{0,30}\[object.{0,30}/));
+  return shotPanel(name, shot, ...rest);
+};
 await frame.waitForFunction(() => document.body.dataset.gfsFirstRun === 'done', null, { timeout: 30000 }).catch(() => {});
 check('GFS démarre (pas de « GFS ne démarre pas »)', (await frame.evaluate(() => document.body.dataset.gfs)) !== 'starting', await frame.evaluate(() => document.body.dataset.gfs));
 await closeModules(page, frame);
@@ -97,6 +104,8 @@ await edit.locator('[data-fk="pf:title"]').fill('Congés');
 await edit.locator('[data-fk="pf:details"]').fill('Tout ce qui touche aux congés.');
 await edit.locator('[data-fk="pr:Contact"]').fill('Service RH');
 await lab.shotPanel(run, '8c-editeur');
+await frame.locator('.mod.gd-edit .mod-body').evaluate(node => { node.scrollTop = 0; });
+await lab.shotPanel(run, '8d-editeur-haut');
 await edit.locator('[data-fk="pe-save"]').click();
 await edit.waitFor({ state: 'detached' });
 await page.waitForTimeout(800);

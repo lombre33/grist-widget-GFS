@@ -14,6 +14,7 @@ import { planTree, contactsView, planFolded, personView } from './guide-plan.js'
 import { treeKeys } from './guide-keys.js';
 import { checkView } from './guide-check-view.js';
 import { checksOf, verifiedValue } from './guide-checks.js';
+import { fill } from './guide-fill.js';
 
 const VIEWS = Object.freeze([['themes', 'tiles', 'gd.view.themes'], ['list', 'list', 'gd.view.list'], ['plan', 'org', 'gd.view.plan'],
   ['contacts', 'users', 'gd.view.contacts'], ['check', 'verify', 'gd.view.check']]);
@@ -168,14 +169,14 @@ export class GuideWindow {
 
   #paintBody() {
     const { body } = this.#refs;
-    if (!this.#ready()) { body.replaceChildren(this.#stateNode()); return; }
+    if (!this.#ready()) { fill(body, this.#stateNode()); return; }
     const data = this.#show.data;
     let nodes;
     if (this.#proc !== null) nodes = this.#ficheNodes(data);
     else if (this.#query.trim()) nodes = this.#resultsNodes(data);
     else nodes = this.#viewNodes(data);
     body.dataset.mode = this.#proc !== null ? 'fiche' : this.#query.trim() ? 'results' : this.#person !== null ? 'person' : this.#view;
-    body.replaceChildren(...nodes);
+    fill(body, ...nodes);
   }
 
   // Ce que la fenêtre dit quand elle n'a rien à montrer : la lecture en cours, aucun guide encore (avec le moyen d'en créer un), ou ce qui a mal tourné.

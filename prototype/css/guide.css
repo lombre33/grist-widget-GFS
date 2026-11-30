@@ -38,6 +38,7 @@
 .mod-body.gd-body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; padding: 10px; overflow: hidden; background: var(--bg); }
 .gd-body[data-mode="list"] { grid-template-columns: minmax(150px, 210px) minmax(0, 1fr); }
 .gd-body[data-mode="fiche"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.gd-body[data-mode="edit"] { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 .gd-card { min-width: 0; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: calc(var(--radius-lg) * 1.5); background: var(--surface); box-shadow: var(--shadow-card); }
 .gd-state { grid-column: 1 / -1; grid-row: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; }
 .gd-state-ic { width: 28px; height: 28px; color: var(--text-muted); }
@@ -164,15 +165,14 @@
 
 /* Étroit : les colonnes de la fiche s'empilent, la liste prend toute la largeur au-dessus de l'arbre. */
 @container gd (max-width: 560px) {
-  .gd-body[data-mode="fiche"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; overflow: auto; }
-  .gd-body[data-mode="fiche"] .gd-card { overflow: visible; }
+  .gd-body[data-mode="fiche"], .gd-body[data-mode="edit"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; overflow: auto; }
+  .gd-body[data-mode="fiche"] .gd-card, .gd-body[data-mode="edit"] .gd-card { overflow: visible; }
   .gd-body[data-mode="list"] { grid-template-columns: minmax(120px, 160px) minmax(0, 1fr); }
   .gd-who { flex-basis: 40%; }
 }
 
 /* L'éditeur d'une démarche (27/11) : les étapes et les détails sont des zones de texte, « Supprimer » est en rouge lisible (--danger-ink), à gauche du pied. */
 .gd-area { min-height: 72px; resize: vertical; font: inherit; line-height: 1.4; }
-.gd-edit .mod-foot { align-items: center; }
 .gd-remove { color: var(--danger-ink); border-color: var(--danger-ink); }
 .gd-remove[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
 .gd-fiche-bar { display: flex; align-items: center; gap: 6px; justify-content: space-between; margin: 10px 14px 0; }
@@ -258,8 +258,14 @@
 .gd-num { max-width: 6em; }
 
 /* L'éditeur d'une démarche : plus serré, pour que le panneau de 700 × 400 montre plus de champs à la fois */
+.gd-edit { padding: 8px 12px 12px; }
+.gd-edit-t { margin: 2px 0 6px; font-size: max(14px, var(--fs-min)); }
+.mod-foot:has(.gd-remove) { align-items: center; }
+.gd-name[aria-disabled="true"], .gd-seg-b[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .gd-edit .an-set-row { grid-template-columns: 118px minmax(0, 1fr); gap: 6px; padding: 2px 0; }
+.gd-edit-side .an-set-row { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 4px 0; }
 .gd-edit .an-set-label { padding-top: 5px; }
+.gd-edit-side .an-set-label { padding-top: 0; }
 .gd-edit .gd-set-h { margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid var(--border); }
 .gd-edit .gd-area { min-height: 56px; }
 

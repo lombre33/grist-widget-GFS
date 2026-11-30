@@ -1,10 +1,11 @@
-// La fenêtre qui écrit une démarche (module Guide, demande du porteur du 27/11 : « toute une interface pour créer les démarches ») : le titre, la démarche
-// mère, les mots-clés, les étapes (une par ligne), les détails, puis un choix par rôle (qui contacter ; vide, la démarche prend celui de sa mère). Elle ne
-// parle pas à Grist : elle rend ce que la personne a saisi, et js/guide/guide-control.js l'écrit. Les choix passent par la liste avec recherche (charte).
+// L'éditeur d'une démarche (module Guide, demande du porteur du 27/11 : « toute une interface pour créer les démarches », puis du 30/11 : dans la fenêtre du
+// guide, pas dans une fenêtre par-dessus) : à gauche le contenu (titre, type, champs du type, mots-clés, étapes, détails), à droite la place (mère, statut) et
+// un choix par rôle (qui contacter ; vide, la démarche prend celui de sa mère). Il ne parle pas à Grist : il rend ce que la personne a saisi, et
+// js/guide/guide-control.js l'écrit. La fenêtre du guide lui prête son corps (`nodes()`) et son pied (`footer()`). Les choix passent par la liste avec
+// recherche (charte). Échap ou « Annuler » quittent ; des changements non enregistrés demandent confirmation.
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { openModal } from '../ui/modal.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { formRow, chooser } from '../annuaire/annuaire-setup-shared.js';
 import { ancestors } from './guide-model.js';
@@ -19,7 +20,9 @@ const HINTS = Object.freeze({ keywords: 'gd.proc.h.keywords', steps: 'gd.proc.h.
 export class GuideEdit {
   #o;
   #values;
+  #start;
   #refs = null;
+  #resolve = null;
 
   // opts : { container, inertTargets(), t, fields (js/guide/guide-write.js `fieldsOf`), read (la lecture du guide : procs, index, data), directory, proc (la
   //   démarche
@@ -27,7 +30,42 @@ export class GuideEdit {
   constructor(opts) {
     this.#o = opts;
     this.#values = valuesFrom(opts.proc, opts.parent ?? null);
+    this.#start = JSON.stringify(this.#values);
+    this.#build();
   }
+
+  // Des saisies que la personne n'a pas enregistrées.
+  get dirty() { return JSON.stringify(this.#values) !== this.#start; }
+
+  // Attend le geste de la personne : { values, before, fields } (à enregistrer), { remove: true } (à retirer) ou null (quitter). Peut s'attendre de nouveau
+  // après un enregistrement qui a échoué : la saisie reste là.
+  wait() { return new Promise(resolve => { this.#resolve = resolve; }); }
+
+  #done(value) { const resolve = this.#resolve; this.#resolve = null; if (resolve) resolve(value); }
+
+  // Quitter sans écrire : demande confirmation si des saisies seraient perdues. `force` (la fenêtre se ferme) ne demande rien.
+  async cancel(force = false) {
+    const { t, ask } = this.#o;
+    if (!force && this.dirty && ask) {
+      const leave = await ask({ title: t('gd.edit.leave.title'), message: t('gd.edit.leave.text'), confirmLabel: t('gd.edit.leave.yes'),
+        cancelLabel: t('gd.edit.leave.no') });
+      if (!leave) return false;
+    }
+    this.#done(null);
+    return true;
+  }
+
+  relocalize(t) {
+    this.#o = { ...this.#o, t };
+    this.#labels();
+    this.#paint();
+  }
+
+  nodes() { return [this.#refs.main, this.#refs.side]; }
+
+  footer() { return [this.#refs.remove, this.#refs.note, this.#refs.cancel, this.#refs.save].filter(Boolean); }
+
+  focusFirst() { const first = this.#refs.main.querySelector('input'); if (first) first.focus({ preventScroll: true }); }
 
   get #fields() { return this.#o.fields; }
 
@@ -132,29 +170,36 @@ export class GuideEdit {
 
   #paint() {
     const { t } = this.#o;
-    const { body, note, save } = this.#refs;
+    const { main, side } = this.#refs;
     const parent = this.#field('parent');
     const kind = this.#field('kind');
     const draft = this.#field('draft');
     const roles = this.#fields.filter(item => item.key.startsWith('role:'));
     const type = this.#config.types.find(each => each.id === this.#values.kind);
-    const keep = body.ownerDocument.activeElement;
+    const keep = main.ownerDocument.activeElement;
     const kept = keep && keep.dataset ? keep.dataset.fk : null;
-    fill(body, this.#textRow('title', 'gd.proc.f.title', 'input'),
+    fill(main, h('h3', { class: 'gd-edit-t' }, t(this.#o.proc ? 'gd.proc.titleEdit' : 'gd.proc.titleNew')), this.#textRow('title', 'gd.proc.f.title', 'input'),
       kind ? formRow(t('gd.proc.f.kind'), chooser(t, 'pf:kind', type ? typeLabel(type, t) : '', { act: 'kind' },
         { disabled: !kind.mode, title: this.#why(kind) }),
         t('gd.proc.h.kind')) : null,
+      h('h3', { class: 'gd-set-h' }, t('gd.proc.content')),
+      ...this.#visible().filter(item => item.key.startsWith('x:')).map(item => this.#extraRow(item)),
+      ...TEXT_FIELDS.slice(1).map(([key, label, shape]) => this.#textRow(key, label, shape)));
+    fill(side, h('h3', { class: 'gd-edit-t' }, t('gd.proc.place')),
       parent ? formRow(t('gd.proc.f.parent'), chooser(t, 'pf:parent', this.#labelOf(parent) || t('gd.proc.noMother'), { act: 'mother' }),
         t('gd.proc.h.parent')) : null,
       draft ? formRow(t('gd.proc.f.status'), chooser(t, 'pf:draft', t(this.#values.draft ? 'gd.status.draft' : 'gd.status.published'), { act: 'draft' },
         { disabled: !draft.mode, title: this.#why(draft) }), t(this.#values.draft ? 'gd.proc.h.draft' : 'gd.proc.h.published')) : null,
-      h('h3', { class: 'gd-set-h' }, t('gd.proc.content')),
-      ...this.#visible().filter(item => item.key.startsWith('x:')).map(item => this.#extraRow(item)),
-      ...TEXT_FIELDS.slice(1).map(([key, label, shape]) => this.#textRow(key, label, shape)),
       roles.length ? h('h3', { class: 'gd-set-h' }, t('gd.proc.contacts')) : null,
       ...roles.map(item => this.#roleRow(item)));
-    const again = kept && [...body.querySelectorAll('[data-fk]')].find(node => node.dataset.fk === kept);
+    const again = kept && [...main.querySelectorAll('[data-fk]'), ...side.querySelectorAll('[data-fk]')].find(node => node.dataset.fk === kept);
     if (again) again.focus({ preventScroll: true });
+    this.#status();
+  }
+
+  // Le pied : ce qui empêche d'enregistrer (ou rien), et le bouton « Enregistrer » grisé en conséquence.
+  #status() {
+    const { note, save } = this.#refs;
     const problem = this.#problem();
     note.textContent = problem;
     note.classList.toggle('is-warn', Boolean(problem));
@@ -175,10 +220,7 @@ export class GuideEdit {
     if (fk && fk.startsWith('pf:x:')) this.#values.extra[fk.slice(5)] = event.target.value;
     else if (fk && fk.startsWith('pf:') && fk !== 'pf:parent' && fk !== 'pf:kind' && fk !== 'pf:draft') this.#values[fk.slice(3)] = event.target.value;
     else if (fk && fk.startsWith('pr:')) this.#values.roles[fk.slice(3)] = { id: null, text: event.target.value };
-    const problem = this.#problem();
-    this.#refs.note.textContent = problem;
-    this.#refs.note.classList.toggle('is-warn', Boolean(problem));
-    this.#refs.save.setAttribute('aria-disabled', problem ? 'true' : 'false');
+    this.#status();
   }
 
   #click(event) {
@@ -190,35 +232,38 @@ export class GuideEdit {
     else if (button.dataset.act === 'role') void this.#pickRole(this.#field(`role:${button.dataset.col}`));
   }
 
-  // La fenêtre : rend { values } (à enregistrer), { remove: true } (à retirer) ou null (rien).
-  run() {
+  // Les textes des boutons du pied (ils changent avec la langue).
+  #labels() {
     const { t, proc } = this.#o;
-    const refs = this.#refs = { body: h('div', { class: 'mod-body an-set-body gd-set-body' }),
+    const { save, cancel, remove } = this.#refs;
+    save.textContent = t(proc ? 'gd.proc.save' : 'gd.proc.create');
+    cancel.textContent = t('an.set.cancel');
+    if (remove) remove.replaceChildren(icon('trash'), t('gd.proc.remove'));
+  }
+
+  #build() {
+    const { proc } = this.#o;
+    const refs = this.#refs = { main: h('div', { class: 'gd-card gd-edit gd-set-body' }), side: h('div', { class: 'gd-card gd-edit gd-edit-side gd-set-body' }),
       note: h('p', { class: 'mod-note an-set-note', 'aria-live': 'polite' }) };
-    refs.save = h('button', { type: 'button', class: 'btn primary', 'aria-disabled': 'true', dataset: { fk: 'pe-save' } },
-      t(proc ? 'gd.proc.save' : 'gd.proc.create'));
-    const cancel = h('button', { type: 'button', class: 'btn', dataset: { fk: 'pe-cancel' } }, t('an.set.cancel'));
+    refs.save = h('button', { type: 'button', class: 'btn primary', 'aria-disabled': 'true', dataset: { fk: 'pe-save' } });
+    refs.cancel = h('button', { type: 'button', class: 'btn', dataset: { fk: 'pe-cancel' } });
     const blocked = this.#o.writeBlock && this.#o.writeBlock();
-    const remove = proc ? h('button', { type: 'button', class: 'btn danger gd-remove', 'aria-disabled': blocked ? 'true' : null, title: blocked || null,
-      dataset: { fk: 'pe-remove' } },
-      icon('trash'), t('gd.proc.remove')) : null;
-    const section = h('section', { class: 'mod an-set gd-set gd-edit', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gd-edit-title' },
-      h('header', { class: 'mod-head' }, h('h2', { id: 'gd-edit-title' }, t(proc ? 'gd.proc.titleEdit' : 'gd.proc.titleNew'))), refs.body,
-      h('footer', { class: 'mod-foot' }, remove, refs.note, cancel, refs.save));
+    refs.remove = proc ? h('button', { type: 'button', class: 'btn danger gd-remove', 'aria-disabled': blocked ? 'true' : null, title: blocked || null,
+      dataset: { fk: 'pe-remove' } }) : null;
+    this.#labels();
     this.#paint();
-    const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first: refs.body.querySelector('input'),
-      cancel: null });
-    refs.body.addEventListener('click', event => this.#click(event));
-    refs.body.addEventListener('input', event => this.#input(event));
-    section.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && refs.save.getAttribute('aria-disabled') !== 'true') {
-        event.preventDefault(); refs.save.click(); }
-    });
+    for (const card of [refs.main, refs.side]) {
+      card.addEventListener('click', event => this.#click(event));
+      card.addEventListener('input', event => this.#input(event));
+      card.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && refs.save.getAttribute('aria-disabled') !== 'true') {
+          event.preventDefault(); refs.save.click(); }
+      });
+    }
     refs.save.addEventListener('click', () => {
-      if (refs.save.getAttribute('aria-disabled') !== 'true') done({ values: this.#values, before: proc ? valuesFrom(proc, null) : null,
+      if (refs.save.getAttribute('aria-disabled') !== 'true') this.#done({ values: this.#values, before: proc ? valuesFrom(proc, null) : null,
         fields: this.#visible() }); });
-    if (remove) remove.addEventListener('click', () => { if (remove.getAttribute('aria-disabled') !== 'true') done({ remove: true }); });
-    cancel.addEventListener('click', () => done(null));
-    return result;
+    if (refs.remove) refs.remove.addEventListener('click', () => { if (refs.remove.getAttribute('aria-disabled') !== 'true') this.#done({ remove: true }); });
+    refs.cancel.addEventListener('click', () => void this.cancel());
   }
 }

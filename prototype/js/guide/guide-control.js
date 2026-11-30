@@ -334,20 +334,33 @@ export class GuideControl {
     if (blocked) { this.#o.notice(blocked); return; }
     const proc = row === null ? null : data.index.byRow.get(row) || null;
     const fields = fieldsOf(data.config, data.schema, current.table, data.directory);
-    const done = await new GuideEdit({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, fields, read: data, directory: data.directory, proc,
-      parent,
-      writeBlock: () => this.#o.writeBlock() }).run();
-    if (!done) return;
-    try {
-      if (done.remove) { await this.#remove(proc, data, current); return; }
-      const saved = await this.#store.saveProcedure(current, proc ? proc.row : null, recordOf(done.fields, done.values, done.before));
-      await this.#read();
-      if (Number.isFinite(saved)) this.#window.showProc(saved);
-      this.#window.say(t(proc ? 'gd.proc.saved' : 'gd.proc.created', { title: String(done.values.title).trim() }));
-    } catch (error) {
-      console.error('GFS : écriture de la démarche impossible', error);
-      this.#o.notice(t('gd.proc.saveFailed', { reason: String(error && error.message) }));
+    const editor = new GuideEdit({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, fields, read: data, directory: data.directory, proc,
+      parent, writeBlock: () => this.#o.writeBlock(), ask: opts => this.#o.ask(opts) });
+    const done = await this.#writeLoop(editor, await this.#window.edit(editor), { proc, data, current });
+    this.#window.endEdit();
+    if (!done || done.remove) return;
+    await this.#read();
+    if (Number.isFinite(done.saved)) this.#window.showProc(done.saved);
+    this.#window.say(t(proc ? 'gd.proc.saved' : 'gd.proc.created', { title: String(done.values.title).trim() }));
+  }
+
+  // Écrit ce que l'éditeur rend ; si l'écriture échoue, la saisie reste et on attend un autre geste. Rend ce qui a été écrit (`saved`), `{ remove }` si la
+  // démarche est retirée, ou null si la personne a quitté.
+  async #writeLoop(editor, first, { proc, data, current }) {
+    const { t } = this.#o;
+    let done = first;
+    while (done) {
+      try {
+        if (done.remove) { if (await this.#remove(proc, data, current)) return done; done = await editor.wait(); continue; }
+        const saved = await this.#store.saveProcedure(current, proc ? proc.row : null, recordOf(done.fields, done.values, done.before));
+        return { ...done, saved };
+      } catch (error) {
+        console.error('GFS : écriture de la démarche impossible', error);
+        this.#o.notice(t('gd.proc.saveFailed', { reason: String(error && error.message) }));
+        done = await editor.wait(); // la saisie reste : la personne corrige ou réessaie
+      }
     }
+    return null;
   }
 
   // « Marquer vérifiée » (vue « À vérifier ») : écrit la date du jour dans la colonne « Vérifiée le » de la démarche, rien d'autre.
@@ -370,17 +383,20 @@ export class GuideControl {
     }
   }
 
-  // Retirer une démarche : la personne confirme dans une fenêtre qui dit ce qui devient de ses sous-démarches (elles passent à la racine).
+  // Retirer une démarche : la personne confirme dans une fenêtre qui dit ce qui devient de ses sous-démarches (elles passent à la racine). Rend vrai si
+  // la démarche est retirée.
   async #remove(proc, data, current) {
     const { t } = this.#o;
     const kids = (data.index.children.get(proc.row) || []).map(kid => kid.row);
     const ok = await this.#o.ask({ title: t('gd.proc.del.title', { title: proc.title }),
       message: t(kids.length ? 'gd.proc.del.text' : 'gd.proc.del.none', { table: current.table, n: kids.length }),
       confirmLabel: t('gd.proc.remove'), cancelLabel: t('table.cancel') });
-    if (!ok) return;
+    if (!ok) return false;
     await this.#store.removeProcedure(current, proc.row, kids);
+    this.#window.endEdit();
     await this.#read();
     this.#window.say(t('gd.proc.removed', { title: proc.title }));
+    return true;
   }
 
   // Un autre guide du document, ou un nouveau.

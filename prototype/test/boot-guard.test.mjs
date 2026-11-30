@@ -36,6 +36,11 @@ test('boot-guard : l\'adresse de rechange garde le dossier, la requête et le fr
   assert.equal(guard.attemptOf(guard.retryAddress(PAGE, 2)), 2, 'le compteur se relit');
 });
 
+test('boot-guard : `reload` est offert aux modules chargés au geste (js/shell/lazy-failure.js), à côté des adresses de rechange', () => {
+  const { guard } = load();
+  assert.equal(typeof guard.reload, 'function');
+});
+
 test('boot-guard : l\'écouteur d\'erreurs est en capture (l\'événement `error` d\'un script ne remonte pas)', () => {
   const { listeners } = load();
   const error = listeners.filter(each => each.type === 'error');

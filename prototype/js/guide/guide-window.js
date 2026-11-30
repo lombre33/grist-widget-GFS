@@ -8,12 +8,13 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { mountWindow, giveBackFocus, trapTab, listKeys, LIST_SHOWN } from '../ui/modal.js';
 import { ancestors, below, searchProcedures } from './guide-model.js';
-import { themeTiles, treeNav, procedureRow, infoPane, contactsPane, visibleAnswer } from './guide-panes.js';
+import { themeTiles, treeNav, procedureRow, infoPane, contactsPane, visibleAnswer, quickRow } from './guide-panes.js';
 import { typeOf } from './guide-types.js';
 import { planTree, contactsView, planFolded, personView } from './guide-plan.js';
 import { treeKeys } from './guide-keys.js';
 import { checkView } from './guide-check-view.js';
 import { checksOf, verifiedValue } from './guide-checks.js';
+import { fill } from './guide-fill.js';
 
 const VIEWS = Object.freeze([['themes', 'tiles', 'gd.view.themes'], ['list', 'list', 'gd.view.list'], ['plan', 'org', 'gd.view.plan'],
   ['contacts', 'users', 'gd.view.contacts'], ['check', 'verify', 'gd.view.check']]);
@@ -33,6 +34,8 @@ export class GuideWindow {
   #contactsOpen = new Set(); // les contacts ouverts de la vue « Contacts »
   #person = null; // la personne de l'annuaire dont on montre les démarches (la ligne dans l'annuaire), ou null
   #note = '';
+  #quickBusy = false;
+  #editor = null; // l'éditeur de démarche qui tient le corps et le pied (js/guide/guide-edit-window.js), ou null
 
   // opts : { container, t, inertTargets(), onSwitch(), onConfigure(), onNew(), onNewProc(mère: ligne ou null), onEditProc(ligne), writeBlock() -> texte ou
   //   null, onCopy(texte) -> Promise<vrai si copié>, onClose() }
@@ -52,6 +55,7 @@ export class GuideWindow {
 
   close() {
     if (!this.#root) return;
+    if (this.#editor) this.#editor.cancel(true);
     const { opener, unmount } = this.#mounted;
     unmount();
     this.#root = null;
@@ -64,6 +68,7 @@ export class GuideWindow {
   // La langue de GFS a changé : une fenêtre ouverte réécrit ses textes.
   relocalize({ t }) {
     this.#o = { ...this.#o, t };
+    if (this.#editor) this.#editor.relocalize(t);
     this.#paint();
   }
 
@@ -105,12 +110,14 @@ export class GuideWindow {
       add: h('button', { type: 'button', class: 'gd-ibtn', dataset: { act: 'newproc', fk: 'newproc' } }, icon('plus')),
       config: h('button', { type: 'button', class: 'gd-ibtn', dataset: { act: 'configure', fk: 'configure' } }, icon('sliders')),
       body: h('div', { class: 'mod-body gd-body' }), note: h('p', { class: 'mod-note gd-foot', 'aria-live': 'polite' }),
+        foot: h('footer', { class: 'mod-foot' }),
       close: h('button', { type: 'button', class: 'btn', dataset: { act: 'close', fk: 'close' } }) };
     this.#refs = refs;
     const section = h('section', { class: 'mod gd', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gd-title' },
       h('header', { class: 'mod-head gd-head' }, h('div', { class: 'gd-top' }, icon('guide', 'gd-logo'), refs.title, refs.name, h('span', { class: 'gd-grow' }),
         h('label', { class: 'inp-search gd-search' }, icon('search'), refs.search), refs.views, refs.add, refs.config)),
-      refs.body, h('footer', { class: 'mod-foot' }, refs.note, refs.close));
+      refs.body, refs.foot);
+    fill(refs.foot, refs.note, refs.close);
     this.#root = h('div', { class: 'mod-scrim gd-scrim' }, section);
     refs.search.addEventListener('input', () => { this.#query = refs.search.value; this.#proc = null; this.#note = ''; this.#paintBody(); this.#paintFoot(); });
     this.#root.addEventListener('click', event => this.#click(event));
@@ -137,12 +144,15 @@ export class GuideWindow {
     search.placeholder = t('gd.search');
     views.setAttribute('aria-label', t('gd.views'));
     views.replaceChildren(...VIEWS.map(([id, glyph, key]) => h('button', { type: 'button', class: 'gd-seg-b',
-      'aria-pressed': String(this.#view === id && this.#proc === null && this.#person === null),
+      'aria-pressed': String(!this.#editor && this.#view === id && this.#proc === null && this.#person === null),
+      'aria-disabled': this.#editor ? 'true' : null,
       title: t(key), 'aria-label': t(key), dataset: { act: 'view', view: id, fk: `v:${id}` } }, icon(glyph), h('span', { class: 'gd-seg-t' }, t(key)))));
-    const why = this.#addWhy();
+    const why = this.#editor ? t('gd.edit.busy') : this.#addWhy();
     add.title = why || t('gd.proc.new');
     add.setAttribute('aria-label', t('gd.proc.new'));
     add.setAttribute('aria-disabled', why ? 'true' : 'false');
+    for (const each of [name, config]) each.setAttribute('aria-disabled', this.#editor ? 'true' : 'false');
+    search.disabled = Boolean(this.#editor);
     config.title = t('gd.configure');
     config.setAttribute('aria-label', t('gd.configure'));
     close.textContent = t('gd.close');
@@ -168,14 +178,18 @@ export class GuideWindow {
 
   #paintBody() {
     const { body } = this.#refs;
-    if (!this.#ready()) { body.replaceChildren(this.#stateNode()); return; }
+    if (this.#editor) {
+      if (body.dataset.mode !== 'edit') { body.dataset.mode = 'edit'; fill(body, ...this.#editor.nodes()); }
+      return;
+    }
+    if (!this.#ready()) { fill(body, this.#stateNode()); return; }
     const data = this.#show.data;
     let nodes;
     if (this.#proc !== null) nodes = this.#ficheNodes(data);
     else if (this.#query.trim()) nodes = this.#resultsNodes(data);
     else nodes = this.#viewNodes(data);
     body.dataset.mode = this.#proc !== null ? 'fiche' : this.#query.trim() ? 'results' : this.#person !== null ? 'person' : this.#view;
-    body.replaceChildren(...nodes);
+    fill(body, ...nodes);
   }
 
   // Ce que la fenêtre dit quand elle n'a rien à montrer : la lecture en cours, aucun guide encore (avec le moyen d'en créer un), ou ce qui a mal tourné.
@@ -265,7 +279,7 @@ export class GuideWindow {
         dataset: { act: 'open', row: String(node.row), fk: 'node-fiche' } },
         icon('open'), t('gd.fiche')) : null);
     return [h('nav', { class: 'gd-card gd-treecard' }, treeNav(data, { selected: this.#node, open: this.#open, t })),
-      h('div', { class: 'gd-card gd-main' }, head, h('div', { class: 'gd-list' }, ...shown,
+      h('div', { class: 'gd-card gd-main' }, head, quickRow({ t, node, why: this.#addWhy() }), h('div', { class: 'gd-list' }, ...shown,
         rows.length ? null : h('p', { class: 'gd-note' }, t('gd.listNone'))))];
   }
 
@@ -280,9 +294,20 @@ export class GuideWindow {
         { t, titleOf: row => (data.index.byRow.get(row) || { title: '' }).title }))];
   }
 
+  // Le pied est celui de l'éditeur pendant la saisie, le sien sinon (il ne se refait que quand cela change : le clavier reste où il est).
+  #swapFoot() {
+    const { note, foot, close } = this.#refs;
+    const wanted = this.#editor ? 'edit' : 'view';
+    if (foot.dataset.mode === wanted) return;
+    foot.dataset.mode = wanted;
+    fill(foot, ...(this.#editor ? this.#editor.footer() : [note, close]));
+  }
+
   #paintFoot() {
     const t = this.#o.t;
-    const note = this.#refs.note;
+    const { note } = this.#refs;
+    this.#swapFoot();
+    if (this.#editor) return;
     const data = this.#ready() ? this.#show.data : null;
     if (this.#note) { note.textContent = this.#note; return; }
     if (!data) { note.textContent = ''; return; }
@@ -324,6 +349,7 @@ export class GuideWindow {
       configure: () => this.#o.onConfigure(),
       new: () => this.#o.onNew(),
       newproc: () => this.#newProc(),
+      quick: () => void this.#quick(),
       'plan-toggle': () => { if (this.#folded.has(row)) this.#folded.delete(row); else this.#folded.add(row); this.#repaint(); },
       'contact-toggle': () => {
         if (this.#contactsOpen.has(data.key)) this.#contactsOpen.delete(data.key); else this.#contactsOpen.add(data.key); this.#repaint(); },
@@ -339,6 +365,46 @@ export class GuideWindow {
       copy: () => this.#copy(data.text),
     };
     if (handlers[name]) handlers[name]();
+  }
+
+  // L'ajout rapide : le titre saisi sous la démarche dont la liste montre le dessous (un thème sans nœud). Grisé, un clic dit pourquoi.
+  async #quick() {
+    const { t } = this.#o;
+    const why = this.#addWhy();
+    if (why) { this.say(why); return; }
+    const input = this.#refs.body.querySelector('[data-fk="quick"]');
+    if (!input || this.#quickBusy) return;
+    if (!input.value.trim()) { this.say(t('gd.proc.errTitle')); input.focus(); return; }
+    this.#quickBusy = true;
+    const done = await this.#o.onQuickAdd(input.value, this.#node);
+    this.#quickBusy = false;
+    const again = this.#refs ? this.#refs.body.querySelector('[data-fk="quick"]') : null;
+    if (!again) return;
+    if (done) again.value = '';
+    again.focus({ preventScroll: true });
+  }
+
+  // Pendant la saisie d'une démarche, la fenêtre ne change pas sous les doigts : « Annuler » (ou Échap) quitte, le reste est grisé.
+  #actEditing(name) {
+    if (name === 'close') void this.#editor.cancel();
+  }
+
+  // La saisie d'une démarche prend le corps et le pied de la fenêtre ; rend ce que l'éditeur rend à chaque geste (voir `wait()`).
+  edit(editor) {
+    if (!this.#root) return Promise.resolve(null);
+    this.#editor = editor;
+    this.#repaint();
+    editor.focusFirst();
+    return editor.wait();
+  }
+
+  // La saisie est finie (enregistrée, abandonnée ou retirée) : la fenêtre reprend sa vue.
+  endEdit() {
+    if (!this.#editor) return;
+    this.#editor = null;
+    if (!this.#root) return;
+    this.#refs.body.dataset.mode = '';
+    this.#repaint();
   }
 
   // « Nouvelle démarche » : la mère proposée est la démarche ouverte, ou celle dont la liste montre le dessous ; grisé, un clic dit pourquoi.
@@ -369,7 +435,8 @@ export class GuideWindow {
 
   #click(event) {
     const button = event.target.closest('[data-act]');
-    if (button && this.#root.contains(button)) this.#act(button.dataset.act, button.dataset);
+    if (!button || !this.#root.contains(button)) return;
+    if (this.#editor) this.#actEditing(button.dataset.act); else this.#act(button.dataset.act, button.dataset);
   }
 
   // Ouvre la fiche d'une démarche (la recherche se vide : on est arrivé).
@@ -411,10 +478,24 @@ export class GuideWindow {
     return Boolean(host) && [...host.children].some(later);
   }
 
+  // Dans la ligne d'ajout rapide : Entrée ajoute, Échap vide le titre (puis ferme, comme ailleurs), la flèche du bas passe à la liste.
+  #quickKeys(event, input) {
+    if (event.key === 'Enter') { event.preventDefault(); void this.#quick(); return true; }
+    if (event.key === 'Escape' && input.value) { event.preventDefault(); event.stopImmediatePropagation(); input.value = ''; return true; }
+    if (event.key !== 'ArrowDown') return false;
+    return listKeys(event, { search: input, items: [...this.#refs.body.querySelectorAll('.gd-row')] });
+  }
+
   #keydown(event) {
     if (this.#covered()) return;
     const doc = this.#root.ownerDocument;
-    if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); this.close(); return; }
+    const here = doc.activeElement;
+    if (here && here.dataset && here.dataset.fk === 'quick' && this.#quickKeys(event, here)) return;
+    if (event.key === 'Escape') {
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (this.#editor) void this.#editor.cancel(); else this.close();
+      return;
+    }
     if (event.key === 'Tab') { trapTab(event, this.#root, this.#refs.search); return; }
     const active = doc.activeElement;
     if (!active || !active.closest) return;

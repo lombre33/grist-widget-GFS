@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readConfig } from '../js/guide/guide-config.js';
 import { buildProcedures, buildIndex } from '../js/guide/guide-model.js';
 import { directoryOf } from '../js/guide/guide-contacts.js';
-import { fieldsOf, valuesFrom, recordOf, problemOf, mothersFor, descendantsOf, removeActions, addRecordAction, updateRecordAction, choicesFor } from '../js/guide/guide-write.js';
+import { fieldsOf, valuesFrom, recordOf, problemOf, mothersFor, descendantsOf, removeActions, addRecordAction, updateRecordAction, choicesFor, quickRecord } from '../js/guide/guide-write.js';
 import { schemaOf } from '../js/annuaire/annuaire-schema.js';
 import { buildPeople, buildTree } from '../js/annuaire/annuaire-model.js';
 import { guideDocument, guideConfig, configFixture, PROCEDURES_TABLE } from './guide-fixtures.mjs';
@@ -78,4 +78,26 @@ test('choix d\'un rôle : les personnes de l\'annuaire, ou les lignes de la tabl
   assert.ok(services.some(choice => choice.label === 'Budget'));
   assert.deepEqual(services.map(choice => choice.label), [...services.map(choice => choice.label)].sort((a, b) => a.localeCompare(b, 'fr')));
   assert.deepEqual(choicesFor(field('role:Probleme'), { directory, data: doc }), [], 'un poste est un texte : aucun choix');
+});
+
+test('ajout rapide : le titre seul, sous la mère donnée ; rien d\'autre n\'est écrit, pas même les contacts', () => {
+  const mother = titled('Poser un congé') || procs[0];
+  const made = quickRecord(fields, '  Retirer son badge  ', mother.row);
+  assert.equal(made.problem, '');
+  assert.deepEqual(made.record, { Titre: 'Retirer son badge', Mere: mother.row });
+  const root = quickRecord(fields, 'Un thème');
+  assert.equal(root.record.Mere, 0);
+  assert.deepEqual(Object.keys(root.record).sort(), ['Mere', 'Titre']);
+});
+
+test('ajout rapide : sans titre, rien n\'est écrit ; avec une colonne de statut, la démarche naît en brouillon', () => {
+  const empty = quickRecord(fields, '   ');
+  assert.equal(empty.problem, 'gd.proc.errTitle');
+  assert.deepEqual(empty.record, {});
+  const asBool = quickRecord([...fields, { key: 'draft', col: 'Brouillon', mode: 'bool' }], 'Titre');
+  assert.equal(asBool.record.Brouillon, true);
+  const asText = quickRecord([...fields, { key: 'draft', col: 'Statut', mode: 'text' }], 'Titre');
+  assert.equal(asText.record.Statut, 'draft');
+  const noCol = quickRecord([...fields, { key: 'draft', col: 'Absente', mode: '' }], 'Titre');
+  assert.equal(noCol.record.Absente, undefined, 'une colonne que GFS ne sait pas écrire n\'est pas écrite');
 });

@@ -15,6 +15,13 @@ page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') &
 page.on('pageerror', error => { problems.push(error.message); console.log('PAGEERROR', error.message); });
 await lab.fitPanel(undefined, 700, 400);
 const frame = lab.frame;
+// À chaque capture, le texte visible ne doit porter ni « null » ni « undefined » ni « NaN » ni « [object » (retour du porteur, 30/11 : des « null » dans « Modifier la démarche »).
+const shotPanel = lab.shotPanel.bind(lab);
+lab.shotPanel = async (name, shot, ...rest) => {
+  const seen = await frame.locator('body').innerText();
+  check(`aucun « null », « undefined », « NaN » ni « [object » à l’écran (${shot})`, !/\b(null|undefined|NaN)\b|\[object/.test(seen), seen.match(/.{0,30}\b(null|undefined|NaN)\b.{0,30}|.{0,30}\[object.{0,30}/));
+  return shotPanel(name, shot, ...rest);
+};
 await frame.waitForFunction(() => document.body.dataset.gfsFirstRun === 'done', null, { timeout: 30000 }).catch(() => {});
 check('GFS démarre (pas de « GFS ne démarre pas »)', (await frame.evaluate(() => document.body.dataset.gfs)) !== 'starting', await frame.evaluate(() => document.body.dataset.gfs));
 await closeModules(page, frame);
@@ -41,6 +48,7 @@ await lab.shotPanel(run, '1-vide');
 
 // 2. Un guide neuf : la table des démarches créée avec l'accord, l'annuaire, un rôle ; puis la lecture.
 await win.locator('.btn.primary').first().click();
+await frame.locator('[data-fk="wz-advanced"]').click();
 const setup = frame.locator('.mod.gd-set');
 await setup.waitFor({ state: 'visible' });
 await setup.locator('[data-fk="set-name"]').fill('Démarches du personnel');
@@ -86,31 +94,34 @@ check('une ligne par guide, avec son nom et sa table', row.Name && row.Name[0] =
 check('la fenêtre montre le guide créé (vide : aucune démarche)', (await win.innerText()).includes('Démarches du personnel'), await win.innerText());
 await lab.shotPanel(run, '8-guide-cree');
 // 3. L'éditeur : la première démarche depuis l'écran vide, une sous-démarche, une modification, une suppression.
-const edit = frame.locator('.mod.gd-edit');
+const edit = frame.locator('.mod.gd');
+const editing = frame.locator('.gd-body[data-mode="edit"]');
 const procs = async () => (await colsOf('Guide_Procedures'));
 check('l’écran vide propose « Nouvelle démarche »', (await win.locator('[data-fk="newproc-empty"]').count()) === 1, await win.innerText());
 await lab.shotPanel(run, '8b-ecran-vide');
 await win.locator('[data-fk="newproc-empty"]').click();
-await edit.waitFor({ state: 'visible' });
+await editing.waitFor({ state: 'visible' });
 check('sans titre, « Créer » est grisé', (await edit.locator('[data-fk="pe-save"]').getAttribute('aria-disabled')) === 'true');
 await edit.locator('[data-fk="pf:title"]').fill('Congés');
 await edit.locator('[data-fk="pf:details"]').fill('Tout ce qui touche aux congés.');
 await edit.locator('[data-fk="pr:Contact"]').fill('Service RH');
 await lab.shotPanel(run, '8c-editeur');
+await frame.locator('.mod.gd .gd-body').evaluate(node => { node.scrollTop = 0; });
+await lab.shotPanel(run, '8d-editeur-haut');
 await edit.locator('[data-fk="pe-save"]').click();
-await edit.waitFor({ state: 'detached' });
+await editing.waitFor({ state: 'detached' });
 await page.waitForTimeout(800);
 let rows = await procs();
 check('la démarche est écrite dans la table du guide, rien d’autre', rows.Title.length === 1 && rows.Title[0] === 'Congés' && rows.Contact[0] === 'Service RH' && rows.Parent[0] === 0, rows);
 check('la fiche de la démarche s’ouvre, avec son contact', (await win.innerText()).includes('Service RH') && (await win.innerText()).includes('Congés'), await win.innerText());
 // une sous-démarche : la mère proposée est la démarche ouverte
 await win.locator('[data-fk="newproc"]').click();
-await edit.waitFor({ state: 'visible' });
+await editing.waitFor({ state: 'visible' });
 check('la mère proposée est la démarche ouverte', (await edit.locator('[data-fk="pf:parent"]').innerText()).includes('Congés'), await edit.innerText());
 await edit.locator('[data-fk="pf:title"]').fill('Poser des congés');
 await edit.locator('[data-fk="pf:steps"]').fill('Saisir la demande\nFaire valider');
 await edit.locator('[data-fk="pe-save"]').click();
-await edit.waitFor({ state: 'detached' });
+await editing.waitFor({ state: 'detached' });
 await page.waitForTimeout(800);
 rows = await procs();
 check('la sous-démarche a sa mère et ses étapes', rows.Title.length === 2 && rows.Parent[1] === rows.id[0] && rows.Steps[1] === 'Saisir la demande\nFaire valider', rows);
@@ -118,11 +129,11 @@ check('elle hérite du contact de sa mère', (await win.innerText()).includes('S
 await lab.shotPanel(run, '9-fiche');
 // modifier : seul le titre change
 await win.locator('[data-fk="edit"]').click();
-await edit.waitFor({ state: 'visible' });
+await editing.waitFor({ state: 'visible' });
 await edit.locator('[data-fk="pf:title"]').fill('Poser un congé');
 const countBefore = (await lab.actions()).length;
 await edit.locator('[data-fk="pe-save"]').click();
-await edit.waitFor({ state: 'detached' });
+await editing.waitFor({ state: 'detached' });
 await page.waitForTimeout(800);
 const changed = (await lab.actions()).slice(countBefore);
 check('modifier n’écrit que le champ changé', changed.length === 1 && changed[0] === 'UpdateRecord Guide_Procedures', changed);
@@ -132,8 +143,17 @@ await page.waitForTimeout(200);
 await win.locator('[data-fk="v:themes"]').click();
 await win.locator('.gd-tile', { hasText: 'Congés' }).click();
 await win.locator('[data-fk="edit"]').click();
-await edit.waitFor({ state: 'visible' });
+await editing.waitFor({ state: 'visible' });
 await lab.shotPanel(run, '10-modifier-mere');
+// Échap avec une saisie non enregistrée demande confirmation ; « Continuer la saisie » garde tout.
+await edit.locator('[data-fk="pf:title"]').fill('Congés (essai)');
+await page.keyboard.press('Escape');
+const leave = frame.locator('.mod', { hasText: /Abandonner la saisie|Discard your changes/ }).last();
+await leave.waitFor({ state: 'visible' });
+await lab.shotPanel(run, '10b-abandon');
+await leave.getByRole('button', { name: /Continuer la saisie|Keep editing/ }).click();
+check('« Continuer la saisie » garde l’éditeur et le texte saisi', (await editing.count()) === 1 && (await edit.locator('[data-fk="pf:title"]').inputValue()) === 'Congés (essai)');
+await edit.locator('[data-fk="pf:title"]').fill('Congés');
 await edit.locator('[data-fk="pe-remove"]').click();
 const sure = frame.locator('.mod', { hasText: /Supprimer « Congés »|Delete “Congés”/ }).last();
 await sure.waitFor({ state: 'visible' });
@@ -169,7 +189,7 @@ await page.waitForTimeout(1000);
 const guide = await colsOf('GFS_Guides');
 check('le réglage garde les types dans la définition du guide', /"types":\[\{"id":"request"/.test(guide.Config[0]) && /"kind":"Type"/.test(guide.Config[0]), guide.Config[0].slice(-300));
 await win.locator('[data-fk="newproc"]').click();
-await edit.waitFor({ state: 'visible' });
+await editing.waitFor({ state: 'visible' });
 await edit.locator('[data-fk="pf:title"]').fill('Réserver un véhicule');
 await edit.locator('[data-fk="pf:kind"]').click();
 await frame.locator('.mod.pk').waitFor({ state: 'visible' });
@@ -182,7 +202,7 @@ check('une adresse sans https:// bloque l\u2019enregistrement', (await edit.loca
 await edit.locator('[data-fk="pf:x:booking"]').fill('https://rdv.exemple.fr/garage');
 await lab.shotPanel(run, '15-editeur-type');
 await edit.locator('[data-fk="pe-save"]').click();
-await edit.waitFor({ state: 'detached' });
+await editing.waitFor({ state: 'detached' });
 await page.waitForTimeout(900);
 const typed = await procs();
 const at = typed.Title.indexOf('Réserver un véhicule');
@@ -286,6 +306,26 @@ const verified = await frame.evaluate(() => grist.docApi.fetchTable('Guide_Proce
 check('« Marquer vérifiée » écrit la date du jour dans la colonne, et rien d\u2019autre', verified.Verified.filter(Boolean).length === 1, verified.Verified);
 check('la démarche marquée sort de la liste', (await win.locator('.gd-ck').count()) <= before, await win.innerText());
 await lab.shotPanel(run, '22-verifiee');
+// 8. L'ajout rapide (30/11) : un titre, Entrée ; la démarche naît en brouillon (le guide a une colonne de statut) ; le champ se vide et garde le clavier.
+await win.locator('[data-fk="v:list"]').click();
+await page.waitForTimeout(300);
+const quick = win.locator('[data-fk="quick"]');
+check('la liste propose l\u2019ajout rapide', (await quick.count()) === 1, await win.innerText());
+await lab.shotPanel(run, '23-ajout-rapide');
+await quick.fill('Imprimer un document');
+await quick.press('Enter');
+await page.waitForTimeout(1200);
+const quickRows = await frame.evaluate(() => grist.docApi.fetchTable('Guide_Procedures'));
+const quickAt = quickRows.Title.indexOf('Imprimer un document');
+check('l\u2019ajout rapide écrit le titre et la mère (un thème), en brouillon, rien d\u2019autre',
+  quickAt >= 0 && quickRows.Parent[quickAt] === 0 && quickRows.Draft[quickAt] === true && quickRows.Steps[quickAt] === '' && quickRows.Details[quickAt] === '', quickRows);
+check('le champ est vidé et garde le clavier (on enchaîne)', (await quick.inputValue()) === '' && (await quick.evaluate(node => node === node.ownerDocument.activeElement)));
+check('la liste montre la démarche ajoutée, et le pied le dit', (await win.innerText()).includes('Imprimer un document') && /ajoutée|added/.test(await win.locator('.gd-foot').innerText()), await win.innerText());
+const countQuick = quickRows.Title.length;
+await quick.press('Enter');
+await page.waitForTimeout(500);
+check('sans titre, rien n\u2019est écrit', (await frame.evaluate(() => grist.docApi.fetchTable('Guide_Procedures'))).Title.length === countQuick);
+await lab.shotPanel(run, '24-ajout-rapide-fait');
 await page.keyboard.press('Escape');
 await win.waitFor({ state: 'detached' });
 const written = await lab.actions();

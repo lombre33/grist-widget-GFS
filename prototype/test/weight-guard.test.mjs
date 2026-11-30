@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { installFakeDocument } from './fake-dom.mjs';
 import { SQL } from '../js/weight/weight-reader.js';
 import { TransferError } from '../js/broker/transfer.js';
-import { EVERY_MS, FIRST_MS, GO, HIDDEN_MS, SUITE_LIMIT_GO, WARN_BYTES, WeightWatch, inSuite, isOver, readTotal } from '../js/weight/weight-guard.js';
+import { EVERY_MS, FIRST_MS, GO, HIDDEN_MS, SUITE_LIMIT_GO, WARN_BYTES, WeightWatch, inSuite, isOver, readTotal, skipMemory } from '../js/weight/weight-guard.js';
 
 installFakeDocument();
 const { alertBar, alertText } = await import('../js/weight/weight-alert.js');
@@ -52,6 +52,52 @@ test('une lecture des pièces jointes qui échoue laisse le fichier seul ; celle
   assert.equal(await readTotal(fake({ [SQL.file]: [] }).sql), null);
   await assert.rejects(readTotal(fake({ [SQL.file]: http(403, 'Insufficient access') }).sql), error => error.status === 403);
   await assert.rejects(readTotal(fake({ [SQL.file]: [{ octets: 1 }], [SQL.stored]: http(403) }).sql), error => error.status === 403, 'un refus sur les pièces jointes dit la même chose : pas le droit de tout copier');
+});
+
+// Un pare-feu devant Grist (la DINUM) refuse en 403, sans en-tête CORS, la lecture des pièces jointes comptées (retour du porteur, 30/11 : la requête rouge revenait à chaque
+// ouverture) : le navigateur ne rend qu'une erreur de réseau. Cette lecture facultative ne se refait plus sur l'onglet ; le fichier seul reste le poids.
+const memory = () => { const kept = new Map(); return key => ({ read: () => kept.get(key) ?? null, write: value => (value === null ? kept.delete(key) : kept.set(key, value)) }); };
+const firewalled = bytes => ({ [SQL.file]: [{ octets: bytes }], [SQL.stored]: [{ octets: 200 }], [SQL.counted]: new TransferError('network', 'Failed to fetch') });
+
+test('skip : une lecture des pièces jointes refusée par une erreur de réseau n\'est plus refaite, le fichier seul fait le poids ; un refus de droits ou une autre panne n\'y change rien', async () => {
+  const skip = skipMemory();
+  const first = fake(firewalled(1000));
+  assert.equal(await readTotal(first.sql, skip), 1000, 'le fichier seul : les pièces jointes comptées manquent');
+  assert.deepEqual(first.asked, [SQL.file, SQL.stored, SQL.counted], 'la première fois, les trois lectures partent');
+  const again = fake(firewalled(1000));
+  assert.equal(await readTotal(again.sql, skip), 1000);
+  assert.deepEqual(again.asked, [SQL.file], 'ensuite : le fichier seul, aucune requête que le pare-feu refuserait');
+  const free = fake({ [SQL.file]: [{ octets: 1000 }], [SQL.stored]: [{ octets: 200 }], [SQL.counted]: [{ octets: 5200 }] });
+  assert.equal(await readTotal(free.sql, skipMemory()), 6000, 'sans refus, la mémoire ne change rien : ailleurs, l\'alerte de poids garde les pièces jointes');
+  const other = skipMemory();
+  const broken = fake({ [SQL.file]: [{ octets: 1000 }], [SQL.stored]: http(500), [SQL.counted]: http(500) });
+  assert.equal(await readTotal(broken.sql, other), 1000);
+  assert.equal(await other.has('attachments'), false, 'une panne du serveur (500) n\'est pas un refus du pare-feu : on réessaie à la prochaine lecture');
+  await assert.rejects(readTotal(fake({ [SQL.file]: [{ octets: 1 }], [SQL.stored]: http(403) }).sql, skipMemory()), error => error.status === 403, 'un refus de droits arrête toujours');
+});
+
+test('skipMemory : se garde sur l\'onglet par document (un nom et une date, rien d\'autre), survit au rechargement de la page, s\'oublie au bout de six heures, et sans stockage vaut pour la page', async () => {
+  const store = memory();
+  let clock = 1_000_000;
+  const make = () => skipMemory({ docId: async () => 'doc1', store, now: () => clock });
+  const one = make();
+  assert.equal(await one.has('attachments'), false);
+  await one.add('attachments');
+  assert.equal(await one.has('attachments'), true);
+  assert.equal(store('gfs.weight.doc1.attachments').read(), '1000000', 'une date, rien d\'autre');
+  assert.equal(await make().has('attachments'), true, 'la page rechargée du même onglet : la mémoire est là');
+  assert.equal(await skipMemory({ docId: async () => 'doc2', store, now: () => clock }).has('attachments'), false, 'un autre document : rien');
+  clock += 6 * 3600 * 1000;
+  assert.equal(await make().has('attachments'), false, 'six heures plus tard : on réessaie');
+  assert.equal(store('gfs.weight.doc1.attachments').read(), null, 'la note périmée est effacée');
+  const bare = skipMemory();
+  await bare.add('attachments');
+  assert.equal(await bare.has('attachments'), true, 'sans stockage : vaut pour la page');
+  store('gfs.weight.doc1.attachments').write('pas une date');
+  assert.equal(await make().has('attachments'), false, 'une valeur étrangère est tenue pour absente');
+  const noId = skipMemory({ docId: async () => null, store });
+  await noId.add('attachments');
+  assert.equal(await noId.has('attachments'), true, 'sans identifiant sûr : vaut pour la page');
 });
 
 // Les instances de La Suite numérique : l'hôte de l'adresse que Grist donne au document (`Transfer.baseUrl()`), égal à un domaine de la liste ou dessous.
@@ -224,14 +270,14 @@ test('le bandeau dit le poids et la limite de La Suite numérique dans la langue
 // Le contrôleur du poids (js/weight/weight-control.js) : la surveillance lit par le cadre d'envoi (lecture seule d'abord, le jeton qui peut écrire seulement après un refus), le bandeau suit le poids, et l'explorateur fermé
 // le message bref le dit une fois.
 const DINUM = 'https://grist.numerique.gouv.fr/o/dinum/api/docs/abc'; // l'adresse que donne le Grist de La Suite numérique
-function control({ open = true, readable = true, sqlOf, base = DINUM, suite, deniedBefore }) {
+function control({ open = true, readable = true, sqlOf, base = DINUM, suite, deniedBefore, skip }) {
   const time = clock();
   const said = { repaint: 0, notices: [], jetons: [] };
   const transfer = { baseUrl: async () => base, sql: async (statement, { writable }) => { said.jetons.push(writable); return sqlOf(statement, writable); } };
   const fr = createI18n('fr');
   const weight = new WeightControl({
     transfer, container: { ownerDocument: { hidden: false } }, inertTargets: () => [], t: fr.t, locale: () => 'fr-FR', canRead: () => readable, repaint: () => { said.repaint++; },
-    notice: text => said.notices.push(text), explorerOpen: () => open, timers: time.timers, ...(suite ? { suite } : {}), ...(deniedBefore ? { deniedBefore } : {}),
+    notice: text => said.notices.push(text), explorerOpen: () => open, timers: time.timers, ...(suite ? { suite } : {}), ...(deniedBefore ? { deniedBefore } : {}), ...(skip ? { skip } : {}),
   });
   return { weight, time, said };
 }
@@ -277,6 +323,21 @@ test('le contrôleur : quand Grist a déjà refusé le jeton en lecture seule (`
   refused.weight.watch();
   await refused.time.fire();
   assert.deepEqual([refused.said.jetons, refused.time.waiting()], [[true], []], 'un éditeur ou un lecteur : un seul refus (plus deux), la surveillance s\'arrête');
+});
+
+test('le contrôleur : le pare-feu refuse les pièces jointes comptées (erreur de réseau) : une seule fois sur l\'onglet, la surveillance continue sur le fichier et l\'alerte paraît', async () => {
+  const skip = skipMemory();
+  const refused = (statement, writable) => { if (statement === SQL.counted) throw new TransferError('network', 'Failed to fetch'); return sizes(12.5 * GO)(statement); };
+  const first = control({ sqlOf: refused, skip });
+  first.weight.watch();
+  await first.time.fire();
+  await first.time.fire();
+  assert.equal(first.said.jetons.length, 4, 'trois lectures la première fois, une seule la suivante (30 minutes plus tard)');
+  assert.equal(first.weight.alerts({ detail() {} }).length, 1, 'le bandeau paraît sur le fichier seul');
+  const reloaded = control({ sqlOf: refused, skip });
+  reloaded.weight.watch();
+  await reloaded.time.fire();
+  assert.equal(reloaded.said.jetons.length, 1, 'la page rechargée (même mémoire) : le fichier seul d\'emblée');
 });
 
 test('le contrôleur : sans l\'accès complet rien ne se lit ; un refus du jeton en lecture seule essaie une fois le jeton qui peut écrire, puis un second refus arrête tout', async () => {

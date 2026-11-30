@@ -46,6 +46,7 @@ import { createFollower } from './sharing/share-follow.js';
 import { resumeSharing } from './sharing/sync-resume.js';
 import { whenReceived } from './sharing/sync-service.js';
 import { WeightControl } from './weight/weight-control.js';
+import { skipMemory } from './weight/weight-guard.js';
 import { FILES_APP, filesManifest, filesNamesOfTables, useFilesNames } from './files/gfs-files.js';
 import { ANNUAIRES_APP, ANNUAIRES_MANIFEST } from './files/annuaire-files.js';
 import { GUIDES_APP, GUIDES_MANIFEST } from './files/guide-files.js';
@@ -245,7 +246,7 @@ export class GfsController {
     this.weight = new WeightControl({ transfer: this.transfer, container: this.$('stage'), inertTargets: this.inertTargets, t: this.t,
       locale: () => this.locale, canRead: () => this.fullAccess, repaint: () => this.#reading.show(), notice: text => this.notice(text),
       explorerOpen: () => Boolean(this.explorer && this.explorer.isOpen), suite: (this.params.get('suite') || '').split(',').filter(Boolean),
-      deniedBefore: () => this.sqlGate.denied() });
+      deniedBefore: () => this.sqlGate.denied(), skip: skipMemory({ docId: this.docId, store: key => keyStore(window, key, 'sessionStorage') }) });
   }
 
   $ = id => this.doc.getElementById(id);

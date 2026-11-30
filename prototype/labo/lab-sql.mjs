@@ -5,7 +5,7 @@ import { reopened } from './lab-poids.mjs';
 
 // Ce que la page demande à `/sql`, et ce qu'elle en reçoit : `answer` vaut « 200 », « 403 Grist » (réponse lue, en-têtes CORS de Grist) ou « bloquée » (le pare-feu : pas d'en-tête CORS, la page ne lit rien).
 export const net = [];
-export const kindOf = q => (/COUNT\(\*\)/.test(q) ? 'compte' : /_grist_Tables_column/.test(q) ? 'structure' : /pragma_page_count/.test(q) ? 'poids' : /gfs_octets/.test(q) ? 'lignes' : 'autre');
+export const kindOf = q => (/COUNT\(\*\)/.test(q) ? 'compte' : /_grist_Tables_column/.test(q) ? 'structure' : /pragma_page_count/.test(q) ? 'poids' : /SUM\(len\)/.test(q) ? 'comptées' : /gfs_octets/.test(q) ? 'lignes' : 'autre');
 
 // `delay` : de combien la réponse de `/sql` est retardée ; `blocks(q)` : vrai pour une lecture que la doublure du pare-feu refuse.
 export async function install(context, { delay = 0, blocks = () => false } = {}) {

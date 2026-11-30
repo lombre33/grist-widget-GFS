@@ -19,13 +19,61 @@ export const HIDDEN_MS = 60 * 1000; // page cachée : pas de lecture, on revoit 
 
 // Le poids du document en octets : le fichier entier, plus ce que Grist compte en pièces jointes au-delà de celles que le fichier garde (rien quand elles y
 // sont toutes). Seule la lecture du fichier est obligatoire : celle des pièces jointes qui échoue laisse le fichier seul ; un refus de droits lève
-// (`failureKind`). `sql(statement)` rend les lignes (`Transfer.sql`, avec `escalating`). Rend null quand Grist ne dit pas le fichier.
-export async function readTotal(sql) {
+// (`failureKind`). `sql(statement)` rend les lignes (`Transfer.sql`, avec `escalating`). Rend null quand Grist ne dit pas le fichier. `skip` (facultatif,
+// `skipMemory`) : quand un pare-feu refuse les lectures des pièces jointes (une erreur de réseau : le navigateur ne lit rien d'un 403 sans en-tête CORS), cette
+// lecture-là n'est plus refaite sur l'onglet : le fichier seul, sans une requête que la console écrirait en rouge à chaque lecture.
+export async function readTotal(sql, skip = null) {
   const file = await readOne(sql, SQL.file, false);
   if (file === null) return null;
-  const stored = await readOne(sql, SQL.stored, true);
-  const counted = await readOne(sql, SQL.counted, true);
+  if (skip && await skip.has(ATTACHMENTS)) return file;
+  const stored = await optional(sql, SQL.stored, skip);
+  const counted = await optional(sql, SQL.counted, skip);
   return file + (stored !== null && counted !== null ? Math.max(0, counted - stored) : 0);
+}
+
+const ATTACHMENTS = 'attachments'; // le nom, dans la mémoire des refus, des deux lectures des pièces jointes
+
+// Une lecture facultative : null quand elle échoue (un refus de droits lève) ; une erreur de réseau la fait oublier de `skip`.
+async function optional(sql, statement, skip) {
+  try {
+    return await readOne(sql, statement, false);
+  } catch (error) {
+    if (failureKind(error) === 'denied') throw error;
+    if (skip && error && error.kind === 'network') await skip.add(ATTACHMENTS);
+    return null;
+  }
+}
+
+export const SKIP_PREFIX = 'gfs.weight.';
+// un pare-feu change rarement ; une erreur de réseau peut n'être qu'un serveur éteint, mais le fichier seul reste vrai
+export const SKIP_HOLD_MS = 6 * 60 * 60 * 1000;
+
+// La mémoire de ce que le serveur a refusé sans rien dire (`skip` de `readTotal`). Rien ne se garde que le nom d'une lecture et une date, par document, sur
+// l'onglet (`sessionStorage`, sous `gfs.weight.<identifiant du document>.<nom>`) : jamais une requête, un contenu ou un jeton. `docId()` : l'identifiant sûr du
+// document (promesse, ou null : js/explorer/doc-key.js) ; `store(clé)` : { read(), write(valeur | null) } ; sans l'un ou l'autre la mémoire ne vaut que pour la
+// page.
+export function skipMemory({ docId = null, store = null, now = () => Date.now(), hold = SKIP_HOLD_MS } = {}) {
+  const page = new Set();
+  const slot = async name => {
+    const id = docId && store ? await docId() : null;
+    return id ? store(`${SKIP_PREFIX}${id}.${name}`) : null;
+  };
+  return {
+    async has(name) {
+      if (page.has(name)) return true;
+      const entry = await slot(name);
+      const text = entry ? entry.read() : null;
+      if (typeof text !== 'string' || !/^\d{1,15}$/.test(text)) return false;
+      if (now() - Math.min(Number(text), now()) >= hold) { entry.write(null); return false; } // périmé : on réessaie
+      page.add(name);
+      return true;
+    },
+    async add(name) {
+      page.add(name);
+      const entry = await slot(name);
+      if (entry) entry.write(String(now()));
+    },
+  };
 }
 
 export const isOver = bytes => bytes > WARN_BYTES;

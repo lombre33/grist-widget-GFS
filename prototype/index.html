@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-Rutnt683LRVz+52wq0RQh6hR+PVIXp/bJaYWeaAamS8='; style-src 'self'; img-src 'self' data:; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-ncigkp+cX8RMVHYHhuc+pWBOGiNc6W7I0ybR8qcEo20='; style-src 'self'; img-src 'self' data:; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=6ad7dc03e9">
 <link rel="stylesheet" href="css/explorer.css?v=21d07db54c">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -192,7 +192,7 @@
     "./js/broker/transfer.js": "./js/broker/transfer.js?v=063ac32914",
     "./js/broker/view-link.js": "./js/broker/view-link.js?v=1853f29883",
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=79ce30f54e",
-    "./js/controller.js": "./js/controller.js?v=ef0bf67de0",
+    "./js/controller.js": "./js/controller.js?v=5e3ee8112e",
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
     "./js/explorer/explorer-assembly.js": "./js/explorer/explorer-assembly.js?v=f5a4ec3341",
     "./js/explorer/explorer-clipboard.js": "./js/explorer/explorer-clipboard.js?v=687fc21cc8",
@@ -388,8 +388,8 @@
     "./js/ui/search.js": "./js/ui/search.js?v=0921c92eb3",
     "./js/ui/tabs.js": "./js/ui/tabs.js?v=b412c3fcbc",
     "./js/weight/weight-alert.js": "./js/weight/weight-alert.js?v=1ece7de8c8",
-    "./js/weight/weight-control.js": "./js/weight/weight-control.js?v=f497becfb5",
-    "./js/weight/weight-guard.js": "./js/weight/weight-guard.js?v=23387ca160",
+    "./js/weight/weight-control.js": "./js/weight/weight-control.js?v=cf5ae51683",
+    "./js/weight/weight-guard.js": "./js/weight/weight-guard.js?v=c3c60cc600",
     "./js/weight/weight-reader.js": "./js/weight/weight-reader.js?v=29bbcd0374",
     "./js/weight/weight-window.js": "./js/weight/weight-window.js?v=70b38075d2",
     "./js/weight/weight.js": "./js/weight/weight.js?v=e7a9477391",
@@ -497,7 +497,7 @@
      Le navigateur les demande tous d'un coup au lieu d'un niveau d'imports à la fois (9 niveaux, donc 9 allers-retours de réseau). Après la carte d'importation, jamais avant : une page qui commence à
      charger un module avant elle l'ignore et demande les modules sans leur ?v=. -->
 <!-- préchargement -->
-<link rel="modulepreload" href="./js/controller.js?v=ef0bf67de0">
+<link rel="modulepreload" href="./js/controller.js?v=5e3ee8112e">
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=2e588e5749">
 <link rel="modulepreload" href="./js/apps/manifest.js?v=e4ffb08a57">
@@ -542,7 +542,8 @@
 <link rel="modulepreload" href="./js/sharing/share-follow.js?v=e57af62f86">
 <link rel="modulepreload" href="./js/sharing/sync-resume.js?v=f785f6f289">
 <link rel="modulepreload" href="./js/sharing/sync-service.js?v=cf1dcccb6f">
-<link rel="modulepreload" href="./js/weight/weight-control.js?v=f497becfb5">
+<link rel="modulepreload" href="./js/weight/weight-control.js?v=cf5ae51683">
+<link rel="modulepreload" href="./js/weight/weight-guard.js?v=c3c60cc600">
 <link rel="modulepreload" href="./js/files/gfs-files.js?v=f49fd9d9e3">
 <link rel="modulepreload" href="./js/files/annuaire-files.js?v=a79597cbf5">
 <link rel="modulepreload" href="./js/files/guide-files.js?v=4d7b85fe73">
@@ -645,7 +646,6 @@
 <link rel="modulepreload" href="./js/sharing/share-other-flow.js?v=1f87000b9a">
 <link rel="modulepreload" href="./js/sharing/received-marks.js?v=2480781931">
 <link rel="modulepreload" href="./js/weight/weight-window.js?v=70b38075d2">
-<link rel="modulepreload" href="./js/weight/weight-guard.js?v=23387ca160">
 <link rel="modulepreload" href="./js/weight/weight-alert.js?v=1ece7de8c8">
 <link rel="modulepreload" href="./js/files/import-file.js?v=916d102222">
 <link rel="modulepreload" href="./js/broker/reading.js?v=750a14c1da">

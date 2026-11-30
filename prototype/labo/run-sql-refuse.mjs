@@ -25,7 +25,7 @@ const PASSES = (process.env.PASSES || '1,2,3').split(','); // les passes jouées
 const DELAY_MS = Number(process.env.SQL_DELAY || 86); // la réponse de `/sql` à la DINUM : 86 ms dans la console du porteur
 // Les doublures du pare-feu. MESURÉ : celui de la DINUM refuse la structure écrite avec `substr(…) <> …` et le poids écrit avec deux sous-requêtes (sonde du porteur, 25/11) et laisse passer `NOT LIKE` /
 // `!=` et `page_count * page_size FROM pragma_page_count(), pragma_page_size()` ; ANY : refuse toute lecture de la structure (le cas où aucune forme ne passerait).
-const MEASURED = /substr\(|\(SELECT page_count/i;
+const MEASURED = /substr\(|\(SELECT page_count|SUM\(len\)/i; // …et les pièces jointes comptées (`SQL.counted`, sous-requête dérivée : refusée, console du porteur du 25/11)
 const ANY_STRUCTURE = /_grist_Tables_column|pragma_/i;
 let firewall = MEASURED;
 
@@ -73,7 +73,7 @@ try {
   await seed(ruled, true);
   const first = await loads(ruled, 'règles');
   check('l\'explorateur montre les trois modèles, à chaque chargement', first.every(each => sameNames(each.shown)), first.map(each => each.shown));
-  check('au premier chargement : un seul refus, celui du jeton prudent (et pas un par table)', first[0].refused <= 1, first[0].sent);
+  check('au premier chargement : un seul refus, celui du jeton prudent (et pas un par table)', first[0].refused - (first[0].sent['comptées bloquée'] || 0) <= 1, first[0].sent); // hors les pièces jointes comptées, que le pare-feu refuse une fois (pass 3)
   check('le poids (jeton qui peut écrire, d\'emblée : Grist a déjà refusé le jeton en lecture seule) ne se fait refuser à aucun chargement', first.every(each => each.sent['poids 200'] === 1 && !Object.keys(each.sent).some(key => key.startsWith('poids') && key !== 'poids 200')), first.map(each => each.sent));
   check('aux chargements suivants (même onglet) : aucune requête refusée, tout part d\'emblée avec le jeton qui peut écrire (la note `writable` de l\'onglet)', first.slice(1).every(each => each.refused === 0),
     first.slice(1).map(each => each.sent));
@@ -116,6 +116,10 @@ try {
     heavy.every(each => kinds(each, 'structure').length === 1 && kinds(each, 'structure')[0][0] === 'structure 200'), third.map(each => each.sent));
   check('les lignes se lisent en SQL (lecture légère) à chaque chargement du document connu lourd, toutes rendues (200)',
     heavy.every(each => kinds(each, 'lignes').length === 1 && kinds(each, 'lignes')[0][0] === 'lignes 200'), third.map(each => each.sent));
+  const counted = third.map(each => kinds(each, 'comptées').reduce((sum, [, n]) => sum + n, 0));
+  check('les pièces jointes comptées (refusées par le pare-feu, sans en-tête CORS) ne sont demandées qu\'une fois sur les trois chargements : la mémoire de l\'onglet les retient',
+    counted.reduce((sum, n) => sum + n, 0) === 1 && counted[0] === 1, third.map(each => each.sent));
+  check('le poids du fichier se lit, lui, à chaque chargement (200) : la surveillance du poids continue', third.every(each => each.sent['poids 200'] === 1), third.map(each => each.sent));
   const off = light.problems.filter(problem => /lecture légère des fichiers est éteinte/.test(problem));
   check('GFS ne dit jamais que la lecture légère est éteinte', off.length === 0, off);
   }

@@ -14,7 +14,9 @@ export class WeightControl {
   // opts : { transfer (js/broker/transfer.js : sql(), baseUrl()), container, inertTargets() -> [élément], t, locale(), canRead() (GFS a l'accès complet : le
   //   jeton du cadre d'envoi), repaint() (l'explorateur redit ce qu'il montre), notice(texte) (le message bref), explorerOpen(), suite? (des domaines de plus
   //   pour La Suite numérique : le réglage `suite` de l'adresse de GFS, pour les essais), timers? (les minuteurs des essais), deniedBefore? () -> vrai (ou une
-  //   promesse) quand Grist a déjà refusé le jeton en lecture seule sur ce document : les lectures du poids partent avec le jeton qui peut écrire }
+  //   promesse) quand Grist a déjà refusé le jeton en lecture seule sur ce document : les lectures du poids partent avec le jeton qui peut écrire, skip? (la
+  //   mémoire
+  //   des lectures qu'un pare-feu a refusées, js/weight/weight-guard.js `skipMemory`) }
   constructor(opts) { this.#opts = opts; }
 
   // Les lectures SQL du poids : le jeton en lecture seule d'abord, celui qui peut écrire après un refus de Grist (`escalating`), ou d'emblée quand GFS a déjà
@@ -39,12 +41,12 @@ export class WeightControl {
   // La Suite) : l'adresse que Grist donne au document le dit, et rien ne se lit ailleurs. Le bandeau paraît dans l'explorateur ; l'explorateur fermé (une app
   // est ouverte), le message bref le dit une fois.
   watch() {
-    const { transfer, t, locale, canRead, repaint, notice, explorerOpen, container, timers, suite = [] } = this.#opts;
+    const { transfer, t, locale, canRead, repaint, notice, explorerOpen, container, timers, suite = [], skip = null } = this.#opts;
     if (this.#watch || !canRead()) return;
     const sql = this.#sql();
     this.#watch = new WeightWatch({
       gate: async () => inSuite(await transfer.baseUrl(), suite),
-      read: () => readTotal(sql),
+      read: () => readTotal(sql, skip),
       visible: () => !container.ownerDocument.hidden,
       ...(timers ? { timers } : {}), // les essais donnent les leurs
       onChange: ({ bytes, entering }) => {

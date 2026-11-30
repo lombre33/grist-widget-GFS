@@ -15,6 +15,7 @@ import { chooser, formRow, iconButton } from '../annuaire/annuaire-setup-shared.
 import { isPeopleTable, genreOf } from '../annuaire/annuaire-schema.js';
 import { readConfig, ROLE_PRESETS, MAX_ROLES, MAX_REVIEW_MONTHS } from './guide-config.js';
 import { GuideTypes } from './guide-types-window.js';
+import { fill } from './guide-fill.js';
 
 const SAMPLE = Object.freeze({ state: 'none', load() {}, text: () => '', whenLoaded() {} }); // le choix d'une colonne n'a pas de personne d'exemple
 const OPTIONAL = Object.freeze([['keywords', 'gd.set.keywords', 'gd.set.keywordsHint'], ['steps', 'gd.set.steps', 'gd.set.stepsHint'],
@@ -195,25 +196,28 @@ export class GuideSetup {
       h('button', { type: 'button', class: 'btn sm gd-preset', dataset: { act: 'role-preset', at: String(at), fk: `role-preset:${at}` } },
         t(`gd.preset.${role.preset}`)),
       iconButton(t, { glyph: 'x', label: t('gd.set.roleRemove'), fk: `role-del:${at}`, data: { act: 'role-del', at: String(at) } })));
-    body.replaceChildren(
+    fill(body,
       formRow(`${t('gd.set.name')} *`, h('input', { type: 'text', class: 'an-set-input', value: this.#draft.name, autocomplete: 'off',
         'aria-label': t('gd.set.name'),
         dataset: { fk: 'set-name' } })),
       formRow(`${t('gd.set.table')} *`, chooser(t, 'set-table', table, { act: 'table' }), t('gd.set.tableHint')),
-      this.#choice('title', `${t('gd.set.title')} *`, t('gd.set.titleHint'), 'set-title'),
-        this.#choice('parent', t('gd.set.parent'), t('gd.set.parentHint'), 'set-parent'),
-      ...OPTIONAL.map(([key, label, hint]) => this.#choice(key, t(label), t(hint), `set-${key}`)),
-      ...STATUS.map(([key, label, hint]) => this.#choice(key, t(label), t(hint), `set-${key}`)),
-      formRow(t('gd.set.review'), h('input', { type: 'number', class: 'an-set-input gd-num', min: '0', max: String(MAX_REVIEW_MONTHS),
-        value: String(config.reviewMonths),
-        'aria-label': t('gd.set.review'), dataset: { fk: 'set-review' } }), t('gd.set.reviewHint')),
-      formRow(t('gd.set.directory'), chooser(t, 'set-directory', directory ? directory.name : '', { act: 'directory' }), t('gd.set.directoryHint')),
+      h('h3', { class: 'gd-set-h' }, t('gd.set.g.columns')),
+      this.#choice('title', `${t('gd.set.title')} *`, '', 'set-title'),
+      this.#choice('parent', t('gd.set.parent'), t('gd.set.parentHint'), 'set-parent'),
+      ...OPTIONAL.map(([key, label]) => this.#choice(key, t(label), '', `set-${key}`)),
+      h('h3', { class: 'gd-set-h' }, t('gd.set.g.follow')),
       formRow(t('gd.set.types'), h('button', { type: 'button', class: 'an-pickbtn', 'aria-disabled': table ? null : 'true',
         title: table ? null : t('gd.set.needTable'),
         dataset: { act: 'types', fk: 'set-types' } }, config.types.length ? t('gd.set.typesCount', { n: config.types.length }) : t('gd.set.typesNone'),
           icon('chev-down')),
         t('gd.set.typesHint')),
-      h('h3', { class: 'gd-set-h' }, t('gd.set.roles')), h('p', { class: 'an-set-hint' }, t('gd.set.rolesHint')), ...roles,
+      ...STATUS.map(([key, label, hint]) => this.#choice(key, t(label), t(hint), `set-${key}`)),
+      formRow(t('gd.set.review'), h('input', { type: 'number', class: 'an-set-input gd-num', min: '0', max: String(MAX_REVIEW_MONTHS),
+        value: String(config.reviewMonths),
+        'aria-label': t('gd.set.review'), dataset: { fk: 'set-review' } }), t('gd.set.reviewHint')),
+      h('h3', { class: 'gd-set-h' }, t('gd.set.g.contacts')),
+      formRow(t('gd.set.directory'), chooser(t, 'set-directory', directory ? directory.name : '', { act: 'directory' }), t('gd.set.directoryHint')),
+      h('p', { class: 'an-set-hint' }, t('gd.set.rolesHint')), ...roles,
       h('button', { type: 'button', class: 'btn sm gd-set-add', 'aria-disabled': !table || config.roles.length >= MAX_ROLES ? 'true' : null,
         dataset: { act: 'role-add', fk: 'role-add' } },
         icon('plus'), t('gd.set.roleAdd')));

@@ -10,6 +10,7 @@ import { openModal } from '../ui/modal.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { FIELD_SHAPES, MAX_FIELDS, MAX_TYPES } from './guide-config.js';
 import { KIND_COLUMN, missingBuiltins, withBuiltins, newId, typeLabel, fieldLabel } from './guide-types.js';
+import { fill } from './guide-fill.js';
 
 const SHAPE_GLYPH = Object.freeze({ text: 'edit', long: 'doc', list: 'list', link: 'link' });
 const columnName = label => String(label).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) ||
@@ -130,7 +131,7 @@ export class GuideTypes {
     const kept = doc.activeElement && doc.activeElement.dataset ? doc.activeElement.dataset.fk : null;
     const off = (extra = false) => ({ 'aria-disabled': blocked || this.#busy || extra ? 'true' : null, title: blocked || null });
     const columns = todo.fields.length + (todo.kind ? 1 : 0);
-    this.#refs.body.replaceChildren(
+    fill(this.#refs.body,
       h('p', { class: 'an-set-hint' }, t('gd.types.intro')),
       h('h3', { class: 'gd-set-h' }, t('gd.types.types', { n: d.types.length })),
       d.types.length ? h('ul', { class: 'gd-ty-list' }, ...d.types.map(type => this.#typeRow(type))) : h('p', { class: 'gd-note' }, t('gd.types.noTypes')),

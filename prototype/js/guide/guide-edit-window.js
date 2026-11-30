@@ -10,6 +10,7 @@ import { formRow, chooser } from '../annuaire/annuaire-setup-shared.js';
 import { ancestors } from './guide-model.js';
 import { mothersFor, valuesFrom, problemOf, choicesFor, visibleFields } from './guide-write.js';
 import { typeLabel, fieldLabel } from './guide-types.js';
+import { fill } from './guide-fill.js';
 
 const TEXT_FIELDS = Object.freeze([['title', 'gd.proc.f.title', 'input'], ['keywords', 'gd.proc.f.keywords', 'input'], ['steps', 'gd.proc.f.steps', 'area'],
   ['details', 'gd.proc.f.details', 'area']]);
@@ -95,11 +96,11 @@ export class GuideEdit {
     if (!item) return null;
     const why = this.#why(item);
     const control = h(shape === 'area' ? 'textarea' : 'input', { class: shape === 'area' ? 'an-set-input gd-area' : 'an-set-input', autocomplete: 'off',
-      rows: shape === 'area' ? '4' : null,
+      rows: shape === 'area' ? '3' : null, placeholder: HINTS[key] ? t(HINTS[key]) : null,
       type: shape === 'area' ? null : 'text', 'aria-label': t(labelKey), 'aria-disabled': why ? 'true' : null, readonly: why ? '' : null, title: why || null,
       dataset: { fk: `pf:${key}` } });
     control.value = this.#values[key] ?? '';
-    return formRow(key === 'title' ? `${t(labelKey)} *` : t(labelKey), control, why || (HINTS[key] ? t(HINTS[key]) : ''));
+    return formRow(key === 'title' ? `${t(labelKey)} *` : t(labelKey), control, why);
   }
 
   // Un champ du type : une ligne, un paragraphe, une liste ou une adresse, selon sa forme.
@@ -139,7 +140,7 @@ export class GuideEdit {
     const type = this.#config.types.find(each => each.id === this.#values.kind);
     const keep = body.ownerDocument.activeElement;
     const kept = keep && keep.dataset ? keep.dataset.fk : null;
-    body.replaceChildren(this.#textRow('title', 'gd.proc.f.title', 'input'),
+    fill(body, this.#textRow('title', 'gd.proc.f.title', 'input'),
       kind ? formRow(t('gd.proc.f.kind'), chooser(t, 'pf:kind', type ? typeLabel(type, t) : '', { act: 'kind' },
         { disabled: !kind.mode, title: this.#why(kind) }),
         t('gd.proc.h.kind')) : null,
@@ -147,10 +148,10 @@ export class GuideEdit {
         t('gd.proc.h.parent')) : null,
       draft ? formRow(t('gd.proc.f.status'), chooser(t, 'pf:draft', t(this.#values.draft ? 'gd.status.draft' : 'gd.status.published'), { act: 'draft' },
         { disabled: !draft.mode, title: this.#why(draft) }), t(this.#values.draft ? 'gd.proc.h.draft' : 'gd.proc.h.published')) : null,
+      h('h3', { class: 'gd-set-h' }, t('gd.proc.content')),
       ...this.#visible().filter(item => item.key.startsWith('x:')).map(item => this.#extraRow(item)),
       ...TEXT_FIELDS.slice(1).map(([key, label, shape]) => this.#textRow(key, label, shape)),
       roles.length ? h('h3', { class: 'gd-set-h' }, t('gd.proc.contacts')) : null,
-        roles.length ? h('p', { class: 'an-set-hint' }, t('gd.proc.contactsHint')) : null,
       ...roles.map(item => this.#roleRow(item)));
     const again = kept && [...body.querySelectorAll('[data-fk]')].find(node => node.dataset.fk === kept);
     if (again) again.focus({ preventScroll: true });
@@ -209,6 +210,10 @@ export class GuideEdit {
       cancel: null });
     refs.body.addEventListener('click', event => this.#click(event));
     refs.body.addEventListener('input', event => this.#input(event));
+    section.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && refs.save.getAttribute('aria-disabled') !== 'true') {
+        event.preventDefault(); refs.save.click(); }
+    });
     refs.save.addEventListener('click', () => {
       if (refs.save.getAttribute('aria-disabled') !== 'true') done({ values: this.#values, before: proc ? valuesFrom(proc, null) : null,
         fields: this.#visible() }); });

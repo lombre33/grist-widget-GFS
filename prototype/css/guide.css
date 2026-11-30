@@ -256,3 +256,9 @@
 .gd-ok { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; color: var(--text); }
 .gd-ok .ic { flex: none; width: 16px; height: 16px; color: var(--accent-ink); }
 .gd-num { max-width: 6em; }
+
+/* L'éditeur d'une démarche : plus serré, pour que le panneau de 700 × 400 montre plus de champs à la fois */
+.gd-edit .an-set-row { grid-template-columns: 118px minmax(0, 1fr); gap: 6px; padding: 2px 0; }
+.gd-edit .an-set-label { padding-top: 5px; }
+.gd-edit .gd-set-h { margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid var(--border); }
+.gd-edit .gd-area { min-height: 56px; }

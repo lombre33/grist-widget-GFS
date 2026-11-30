@@ -266,6 +266,16 @@ L'app (sous-cadre sans allow-same-origin)
 4. [M] Firefox 161 (`test/demarrage-firefox.test.mjs`) et un vrai Grist (`labo/run-demarrage-garde.mjs`, grist-static : le cadre navigue vers la page reprise, GFS se
    déclare prêt, l'API des widgets répond, `addressOf` rend l'adresse saisie) : faits vérifiés 194. **Pas mesuré** : l'instance de la DINUM et docs.getgrist.com ;
    la durée d'un 404 gardé par le CDN (123 s au moins) ; ce qui fait rendre un 404 à Pages pour un fichier qui existe.
+5. [T] **Un module que GFS charge au premier clic (l'annuaire, le guide : les `import()` de `js/shell/annuaire-entry.js` et `guide-entry.js`) n'est dans aucun
+   préchargement, donc hors de la garde (30/11, retour du porteur : « l'annuaire ne s'ouvre pas »).** S'il ne se charge pas, `js/shell/lazy-failure.js` reconnaît
+   l'échec de chargement (la `TypeError` « dynamically imported module » de Firefox et de Chrome, « Importing a module script failed » de Safari, ou la `SyntaxError`
+   d'un fichier qui ne s'accorde pas avec ses voisins) et pose la question **« GFS doit se recharger »** (« Recharger GFS » / « Plus tard ») à la place de « Rechargez
+   la page, puis réessayez », qui échouait de la même façon tant que le CDN gardait sa réponse. « Recharger GFS » reprend la page comme la garde (`GFSBootGuard.reload` :
+   l'adresse de l'essai suivant, après lecture de la page de rechange). **Jamais de rechargement tout seul** : une app ouverte dans GFS perdrait ce qui n'est pas
+   enregistré, et la question le dit. Une autre erreur (un code qui tourne) garde la phrase de la porte.
+6. [M] Vrai Grist 1.7.19 (`labo/run-annuaire-charge-tardive.mjs`, Chromium 700 × 400 à la vraie souris, français clair et anglais sombre, 13 vérifications) : faits vérifiés
+   206. **Pas mesuré** : Firefox (le texte de l'erreur est celui de la console du porteur) ; l'instance de la DINUM ; les autres `import()` de GFS (le moteur de partage, la
+   palette de couleurs) gardent leur chemin.
 
 ---
 

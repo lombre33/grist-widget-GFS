@@ -2,6 +2,8 @@
 // qu'au premier clic : GFS ne paie ni son code ni sa lecture tant que la personne n'ouvre pas le guide. Le contrôleur (`c`) garde le contrôle monté (`c.guide`)
 // pour que la langue le suive.
 
+import { reportLoadFailure } from './lazy-failure.js';
+
 async function control(c) {
   if (!c.guide) {
     const { createGuide } = await import('../guide/guide-control.js');
@@ -17,7 +19,7 @@ export async function openGuide(c, row = null) {
     await (await control(c)).open(row);
   } catch (error) {
     console.error('GFS : le guide ne s\'ouvre pas', error);
-    c.notice(c.t('gd.loadFailed'));
+    await reportLoadFailure(c, error, 'gd.loadFailed');
   }
 }
 
@@ -27,7 +29,7 @@ export async function newGuide(c) {
     await (await control(c)).createNew();
   } catch (error) {
     console.error('GFS : le guide ne se crée pas', error);
-    c.notice(c.t('gd.loadFailed'));
+    await reportLoadFailure(c, error, 'gd.loadFailed');
   }
 }
 
@@ -38,7 +40,7 @@ export async function openGuideForPerson(c, directory, personRow, beforeOpen = n
     return await (await control(c)).openForPerson(directory, personRow, beforeOpen);
   } catch (error) {
     console.error('GFS : le guide ne s\'ouvre pas', error);
-    c.notice(c.t('gd.loadFailed'));
+    await reportLoadFailure(c, error, 'gd.loadFailed');
     return false;
   }
 }

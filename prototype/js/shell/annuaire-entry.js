@@ -2,6 +2,8 @@
 // charge qu'au premier clic : GFS ne paie ni son code ni sa lecture tant que la personne n'ouvre pas l'annuaire. Le contrôleur (`c`) garde le contrôle monté
 // (`c.annuaire`) pour que la langue le suive.
 
+import { reportLoadFailure } from './lazy-failure.js';
+
 // Ouvre l'annuaire (celui de la ligne `row` quand l'explorateur le demande, sinon le dernier vu) ; un module qui ne se charge pas (le réseau, un fichier
 // absent) se dit à la personne, sans rien casser.
 export async function openAnnuaire(c, row = null) {
@@ -13,7 +15,7 @@ export async function openAnnuaire(c, row = null) {
     await c.annuaire.open(row);
   } catch (error) {
     console.error('GFS : l\'annuaire ne s\'ouvre pas', error);
-    c.notice(c.t('an.loadFailed'));
+    await reportLoadFailure(c, error, 'an.loadFailed');
   }
 }
 
@@ -28,7 +30,7 @@ export async function newAnnuaire(c) {
     await c.annuaire.createNew();
   } catch (error) {
     console.error('GFS : l\'annuaire ne se crée pas', error);
-    c.notice(c.t('an.loadFailed'));
+    await reportLoadFailure(c, error, 'an.loadFailed');
   }
 }
 
@@ -43,7 +45,7 @@ export async function pickPerson(c, opts) {
     return await c.annuaire.pick(opts);
   } catch (error) {
     console.error('GFS : le choix d\'une personne n\'aboutit pas', error);
-    c.notice(c.t('an.loadFailed'));
+    await reportLoadFailure(c, error, 'an.loadFailed');
     return null;
   }
 }

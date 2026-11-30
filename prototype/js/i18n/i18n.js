@@ -22,6 +22,7 @@ import { DEPENDENCIES_STRINGS } from './i18n-dependencies.js';
 import { SECURITY_STRINGS } from './i18n-security.js';
 import { ANNUAIRE_STRINGS } from './i18n-annuaire.js';
 import { GUIDE_STRINGS } from './i18n-guide.js';
+import { LAZY_STRINGS } from './i18n-lazy.js';
 
 const STRINGS = {
   fr: {
@@ -35,6 +36,7 @@ const STRINGS = {
     ...SECURITY_STRINGS.fr,
     ...ANNUAIRE_STRINGS.fr,
     ...GUIDE_STRINGS.fr,
+    ...LAZY_STRINGS.fr,
     ...RIGHTS_STRINGS.fr,
     ...SHARE_STRINGS.fr,
     ...SHARE_OTHER_STRINGS.fr,
@@ -234,6 +236,7 @@ const STRINGS = {
     ...SECURITY_STRINGS.en,
     ...ANNUAIRE_STRINGS.en,
     ...GUIDE_STRINGS.en,
+    ...LAZY_STRINGS.en,
     ...RIGHTS_STRINGS.en,
     ...SHARE_STRINGS.en,
     ...SHARE_OTHER_STRINGS.en,

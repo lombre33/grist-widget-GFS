@@ -184,5 +184,8 @@
     else if (target === window && event.error instanceof SyntaxError && starting()) fail();
   }, true);
 
-  window.GFSBootGuard = { attemptOf: attemptOf, retryAddress: retryAddress };
+  // `reload` : le bouton d'un module chargé au geste qui ne s'est pas chargé (js/shell/lazy-failure.js) : la page repart à l'adresse de l'essai suivant.
+  function reload() { return reloadElsewhere(attemptOf(window.location.href)); }
+
+  window.GFSBootGuard = { attemptOf: attemptOf, retryAddress: retryAddress, reload: reload };
 }());

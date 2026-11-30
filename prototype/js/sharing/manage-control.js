@@ -154,6 +154,19 @@ export class ManageControl {
     return entered.ok ? this.#write([...created.actions, ...entered.actions]) : Promise.resolve({ ok: false, message: this.#o.t('manage.spaces.invalid') });
   }
 
+  // Activer le partage d'ici (jamais une impasse, demande du 30/11) : le même geste et la même question que dans « Partager… » d'un fichier ; il vaut pour tout
+  // le document. Grist recharge alors la page, et la fenêtre se rouvre sur le même onglet (`manage:<onglet>`). Rend la phrase de ce qui l'empêche, ou null.
+  async activate(tab) {
+    const { t, container, inertTargets } = this.#o;
+    const plans = await this.#o.writer.plans();
+    const action = actionsOf(plans)[2];
+    if (action.kind !== 'sharing') return t(action.why || 'manage.unreadable');
+    const question = this.#o.ask || ask;
+    await runAction({ kind: 'sharing', plans, t, ask: options => question({ container, inertTargets, ...options }), writer: this.#o.writer,
+      resume: `manage:${tab}` });
+    return null;
+  }
+
   // La structure : fermer ou rouvrir, avec la question qui dit le prix ; la page se recharge, la fenêtre se rouvre (clé `manage`).
   async structure() {
     const { t, container } = this.#o;
@@ -230,14 +243,15 @@ export class ManageControl {
     return yes ? this.#o.otherStop(link) : null;
   }
 
-  // Ouvre la fenêtre ; rend la promesse de sa fermeture. À la fermeture, si quelque chose a été écrit, l'explorateur relit ses fichiers (un espace créé s'y
-  // voit sans recharger la page : mesuré, labo/run-partager-vitesse.mjs).
-  open() {
+  // Ouvre la fenêtre (sur l'onglet `tab`, « Options » par défaut) ; rend la promesse de sa fermeture. À la fermeture, si quelque chose a été écrit,
+  // l'explorateur relit ses fichiers (un espace créé s'y voit sans recharger la page : mesuré, labo/run-partager-vitesse.mjs).
+  open(tab) {
     const { t, container, inertTargets } = this.#o;
     this.#fixed = null;
     this.#dirty = false;
     this.#column = null;
     const closed = (this.#o.openWindow || openManage)({
+      startTab: tab, onActivate: current => this.activate(current),
       onLinks: () => (this.#o.otherLinks ? this.#o.otherLinks() : []), onStopLink: link => this.stopLink(link),
         onNewLink: () => (this.#o.otherNew ? this.#o.otherNew() : null),
       container, t, inertTargets, load: () => this.load(), onAddGroup: (state, group) => this.addGroup(state, group),

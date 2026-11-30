@@ -19,6 +19,15 @@ const RIGHTS = Object.freeze(['lecture', 'ecriture']);
 
 const lead = (t, key) => h('p', { class: 'rt-lead' }, icon('lock'), h('span', null, t(key)));
 
+// Le partage n'est pas activé : jamais une impasse (demande du 30/11). La phrase, et le geste ici même : le même que « Activer le partage… » de la fenêtre
+// « Partager » (il vaut pour tout le document ; la question dit ce que GFS écrit, puis la page se recharge et cette fenêtre se rouvre sur le même onglet).
+function inactiveTab(ctx) {
+  const { t } = ctx;
+  const activate = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'manage-activate' } }, t('share.inactive.activate'));
+  activate.addEventListener('click', () => void ctx.activate());
+  return h('div', null, lead(t, 'manage.inactive'), h('p', { class: 'sg-actions' }, activate));
+}
+
 function optionsTab(ctx) {
   const { t, state } = ctx;
   const structure = state.structure;
@@ -94,7 +103,7 @@ function suggestButtons(ctx, people) {
 
 function groupsTab(ctx) {
   const { t, state } = ctx;
-  if (!state.active) return lead(t, 'manage.inactive');
+  if (!state.active) return inactiveTab(ctx);
   if (ctx.editing !== null) return h('div', null, h('div', { class: 'sec' }, t(ctx.editing ? 'manage.groups.editing' : 'manage.groups.new')),
     groupForm(ctx, ctx.editing || null));
   const create = h('button', { type: 'button', class: 'btn', dataset: { fk: 'manage-group-new' } }, icon('plus'), t('manage.groups.new'));
@@ -149,7 +158,7 @@ function spaceDetail(ctx, space) {
 
 function spacesTab(ctx) {
   const { t, state } = ctx;
-  if (!state.active) return lead(t, 'manage.inactive');
+  if (!state.active) return inactiveTab(ctx);
   const open = ctx.space && state.spaces.find(item => item.key === ctx.space);
   if (open && ctx.draft && ctx.draft.space === open.key) return h('div', null, h('div', { class: 'sec' }, t('manage.spaces.newGroup', { name: open.name })),
     groupForm(ctx, null, ctx.draft));
@@ -178,7 +187,7 @@ function categoryRow(ctx, cat) {
 
 function catsTab(ctx) {
   const { t, state } = ctx;
-  if (!state.active) return lead(t, 'manage.inactive');
+  if (!state.active) return inactiveTab(ctx);
   return h('div', null, h('p', { class: 'fine' }, t('manage.cats.lead')), h('ul', { class: 'rt-list sg-list' }, ...CATS.map(cat => categoryRow(ctx, cat))),
     h('p', { class: 'fine' }, t('manage.cats.hint')));
 }
@@ -200,7 +209,8 @@ export function manageBody(ctx) {
   return h('div', { class: 'rt-content' }, tabs, h('div', { class: 'mg-panel', role: 'tabpanel', 'aria-labelledby': `manage-tab-${ctx.tab}` }, panel));
 }
 
-// opts : { container, t, inertTargets, load() → état, onAddGroup(state, { name, people }), onUpdateGroup(id, people), onRemoveGroup(id), onReadTable(state),
+// opts : { container, t, inertTargets, startTab ('options' par défaut), onActivate(onglet) → la phrase de ce qui empêche d'activer le partage, ou null, load()
+//   → état, onAddGroup(state, { name, people }), onUpdateGroup(id, people), onRemoveGroup(id), onReadTable(state),
 //   onSuggest(state, typed) → l'adresse choisie (ou null), onColumn(state) → { ok, label?, message? } (la colonne d'adresses des suggestions), onRoot(state,
 //   who, right), onStructure(), onConfirmRemove(name),
 //   onAddSpace(state), onRemoveSpace(state, space), onSpaceGroup(state, space, group, right), onPickGroup(state, space) (un nom de groupe, { create: nom } ou
@@ -219,7 +229,7 @@ export function openManage(opts) {
       h('footer', { class: 'mod-foot' }, status, close));
   const { done, result } = openModal({ container, section: dialog, inertTargets: opts.inertTargets, first: close, cancel: null });
   close.addEventListener('click', () => done(null));
-  const ctx = { t, container, state: null, tab: 'options', editing: null, space: null, draft: null, links: null,
+  const ctx = { t, container, state: null, tab: TABS.includes(opts.startTab) ? opts.startTab : 'options', editing: null, space: null, draft: null, links: null,
     say: text => { status.textContent = text; } };
   const draw = () => { if (dialog.isConnected && ctx.state) replaceKeepingFocus(body, manageBody(ctx)); };
   const focusPeople = () => { const field = body.querySelector('[data-fk="manage-group-people"]'); if (field) field.focus({ preventScroll: true }); };
@@ -239,21 +249,18 @@ export function openManage(opts) {
     try { ctx.links = opts.onLinks ? await opts.onLinks() : []; } catch (error) { ctx.links = false; }
     draw();
   };
-  ctx.stopLink = async link => {
-    const answer = await opts.onStopLink(link);
-    if (!answer) return;
-    ctx.say(answer.ok ? t('share.foot') : t('share.failed', { message: answer.message || '' }));
-    if (answer.ok) await ctx.readLinks();
-  };
+  // Dit dans le pied le résultat d'une écriture ; rend vrai quand elle a réussi.
+  const report = answer => { ctx.say(answer.ok ? t('share.foot') : t('share.failed', { message: answer.message || '' })); return answer.ok; };
+  ctx.stopLink = async link => { const answer = await opts.onStopLink(link); if (answer && report(answer)) await ctx.readLinks(); };
   ctx.newLink = async () => { if (opts.onNewLink) await opts.onNewLink(); await ctx.readLinks(); };
   ctx.go = key => { ctx.tab = key; ctx.editing = null; ctx.space = null; ctx.draft = null; draw(); if (key === 'other') void ctx.readLinks(); };
   ctx.openSpace = space => { ctx.space = space ? space.key : null; ctx.draft = null; draw(); };
-  ctx.addSpace = async () => {
-    const answer = await opts.onAddSpace(ctx.state); if (answer) {
-    ctx.say(answer.ok ? t('share.foot') : t('share.failed', { message: answer.message || '' })); if (answer.ok) await reload(); } };
+  ctx.addSpace = async () => { const answer = await opts.onAddSpace(ctx.state); if (answer && report(answer)) await reload(); };
   ctx.removeSpace = async space => {
-    const answer = await opts.onRemoveSpace(ctx.state, space); if (answer && answer.ok) ctx.space = null;
-    if (answer) { ctx.say(answer.ok ? t('share.foot') : t('share.failed', { message: answer.message || '' })); if (answer.ok) await reload(); } };
+    const answer = await opts.onRemoveSpace(ctx.state, space);
+    if (answer && answer.ok) ctx.space = null;
+    if (answer && report(answer)) await reload();
+  };
   // Un groupe de l'espace : celui qu'on choisit, ou celui qu'on crée là : le nom tapé dans la liste ouvre le formulaire à pastilles, la personne y saisit
   // ses personnes (ou aucune) ; « Créer le groupe » l'écrit et l'entre dans l'espace en lecture seule, en une seule fois.
   ctx.addGroupTo = async space => {
@@ -275,11 +282,11 @@ export function openManage(opts) {
     if (field) (field.disabled ? body.querySelector('[data-fk="manage-group-people"]') : field).focus({ preventScroll: true }); };
   ctx.saveGroup = (group, values) => write(() => (group ? opts.onUpdateGroup(group.id, values.people) : opts.onAddGroup(ctx.state, values)));
   ctx.removeGroup = async group => { if (await opts.onConfirmRemove(group.name)) await write(() => opts.onRemoveGroup(group.id)); };
-  ctx.readTable = async () => {
-    const answer = await opts.onReadTable(ctx.state); if (answer) {
-    ctx.say(answer.ok ? t('share.foot') : t('share.failed', { message: answer.message || '' })); if (answer.ok) await reload(); } };
+  ctx.readTable = async () => { const answer = await opts.onReadTable(ctx.state); if (answer && report(answer)) await reload(); };
   ctx.suggest = typed => opts.onSuggest(ctx.state, typed);
   ctx.chooseColumn = () => opts.onColumn(ctx.state);
+  // Activer le partage d'ici : la phrase de ce qui l'en empêche, ou rien (la question a été posée ; si la personne a dit oui, la page se recharge).
+  ctx.activate = async () => { const why = await opts.onActivate(ctx.tab); if (why) ctx.say(why); };
   ctx.root = (who, right) => write(() => opts.onRoot(ctx.state, who, right));
   ctx.structure = async () => { if (!(await opts.onStructure())) await reload(); };
   void reload();

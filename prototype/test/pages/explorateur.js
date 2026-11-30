@@ -529,7 +529,8 @@ async function mount() {
     window.__manageActs = [];
     window.__removed = [];
     const record = act => { window.__manageActs.push(act); return Promise.resolve({ ok: true }); };
-    return openManage({ container: stage, t: i18n.t, inertTargets: () => [explorer.root], load: async () => JSON.parse(JSON.stringify(manageState)),
+    return openManage({ container: stage, t: i18n.t, inertTargets: () => [explorer.root], load: async () => JSON.parse(JSON.stringify(window.__manageInactive ? { ...manageState, active: false, groups: [], spaces: [] } : manageState)),
+      onActivate: async tab => { window.__manageActs.push(['activate', tab]); return window.__activateWhy || null; },
       onAddGroup: (state, group) => record(['addGroup', group.name, group.people]), onUpdateGroup: (id, people) => record(['updateGroup', id, people]), onRemoveGroup: id => record(['removeGroup', id]),
       onReadTable: async () => { window.__manageActs.push(['readTable']); return null; },
       onSuggest: async (state, typed) => { window.__manageActs.push(['suggest', typed]); return 'lea@example.com'; },

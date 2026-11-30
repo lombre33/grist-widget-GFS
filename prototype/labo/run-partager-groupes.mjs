@@ -75,12 +75,27 @@ async function playOwner(run) {
   frame = await gfsFrame(page);
   await frame.locator('.ls-row').first().waitFor();
 
-  say('--- 1. activer le partage : la table des groupes naît avec lui ---');
+  say('--- 1. « Gérer les partages » sans partage activé : plus d\'impasse, « Activer le partage… » est là, et la fenêtre se rouvre sur le même onglet ---');
   await openShareFor(frame, FIRST);
-  await frame.locator('[data-fk="share-activate"]').click();
+  await openManage(frame);
+  for (const tab of ['groups', 'spaces', 'cats']) {
+    await frame.locator(`[data-fk="manage-tab-${tab}"]`).click();
+    const text = (await frame.locator('.mod.mg .mg-panel').innerText()).replace(/\s+/g, ' ');
+    check(`l'onglet ${tab} dit que le partage n'est pas activé et propose de l'activer ici`, text.includes(t('manage.inactive')) && await frame.locator('[data-fk="manage-activate"]').isVisible() &&
+      !/Ouvrez « Partager/.test(text), text);
+  }
+  check('l\'onglet tient à 700 × 400, lisible, avec le bouton', await fits(frame, '.mod.mg') && await frame.locator('[data-fk="manage-activate"]').isVisible());
+  await shot(frame, '0-activer-ici');
+  await frame.locator('[data-fk="manage-tab-spaces"]').click();
+  await frame.locator('[data-fk="manage-activate"]').click();
   await frame.locator('.mod.ask').waitFor();
+  check('la question est la même que dans « Partager… »', (await frame.locator('.mod.ask h2').innerText()) === t('rights.ask.sharing.title'));
   await Promise.all([waitReload(page, frame).then(next => { frame = next; }), frame.locator('[data-fk="ask-yes"]').click()]);
-  await frame.locator('.mod.sh .rt-content').waitFor({ timeout: 40000 });
+  await frame.locator('.mod.mg .rt-content').waitFor({ timeout: 40000 });
+  check('après le rechargement, « Gérer les partages » se rouvre sur l\'onglet Espaces, le partage est activé', (await frame.locator('.mod.mg [role="tab"][aria-selected="true"]').innerText()).trim() === t('manage.tab.spaces') &&
+    await frame.locator('[data-fk="manage-space-new"]').isVisible());
+  await closeManage(frame);
+  await openShareFor(frame, FIRST);
   const tables = ((await call(page, 'GET', `/api/docs/${run.docId}/tables`)).json.tables || []).map(table => table.id);
   check('GFS_Groupes est créée avec le partage', tables.includes('GFS_Groupes'), tables);
   const closed = ((await rows(run, '_grist_ACLRules')) || []).filter(rule => rule.aclFormula === 'user.Access != OWNER' && String(rule.permissionsText || '').includes('-S'));

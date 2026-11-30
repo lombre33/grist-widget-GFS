@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ManageControl } from '../js/sharing/manage-control.js';
 import { createI18n } from '../js/i18n/i18n.js';
+import { RightsControl } from '../js/rights/rights-control.js';
 
 const { t } = createI18n('fr');
 const table = columns => ({ id: Object.values(columns)[0].map((_, at) => at + 1), ...columns });
@@ -219,4 +220,40 @@ test('créer un groupe depuis un espace : la ligne du groupe (avec ses personnes
   const bad = await control.addSpaceGroup(state, space, { name: '#Ventes' });
   assert.deepEqual([bad.ok, bad.message], [false, t('manage.groups.invalid')]);
   assert.equal(written.length, 2, 'rien n\'est écrit pour un nom pris ou refusé');
+});
+
+// Activer le partage depuis « Gérer les partages » (demande du 30/11 : jamais une impasse) : le même geste et la même question que « Partager… » d'un fichier ;
+// la page se recharge, la fenêtre se rouvre sur l'onglet d'où l'on vient (`manage:<onglet>`).
+test('activer le partage d\'ici : la question, puis l\'écriture qui retient de rouvrir la fenêtre sur le même onglet ; refuser n\'écrit rien ; ce qui l\'empêche se dit', async () => {
+  const asked = [];
+  const applied = [];
+  const control = (answer, sharing, planned = { ...plans, sharing }) => new ManageControl({
+    t, fullAccess: () => true, writeBlock: () => null, container: null, inertTargets: () => [], reader: { owner: async () => true, raw: async () => raw },
+    writer: { plansFrom: () => planned, plans: async () => planned, apply: async (kind, resume) => { applied.push([kind, resume]); return { ok: true }; } },
+    ask: async options => { asked.push(options.title); return answer; }, port: { doc: {} } });
+  const ok = { ok: true, actions: [], firstRule: false, extends: false };
+  assert.equal(await control(true, ok).activate('spaces'), null);
+  assert.deepEqual(asked, [t('rights.ask.sharing.title')], 'la même question que dans « Partager… »');
+  assert.deepEqual(applied, [['sharing', 'manage:spaces']], 'GFS retient de rouvrir la fenêtre sur l\'onglet Espaces');
+  assert.equal(await control(false, ok).activate('cats'), null);
+  assert.equal(applied.length, 1, 'refuser n\'écrit rien');
+  assert.equal(await control(true, { ok: false, reason: 'foreign' }).activate('groups'), t('rights.act.why.sharing.foreign'));
+  assert.equal(asked.length, 2, 'rien n\'est demandé quand le geste est impossible');
+  assert.equal(await control(true, { ok: false, reason: 'already' }).activate('groups'), t('manage.unreadable'), 'le partage déjà là (la fenêtre ne l\'a pas lu) : GFS ne l\'active pas deux fois');
+  assert.equal(applied.length, 1);
+});
+
+test('au retour du rechargement : « manage:<onglet> » rouvre « Gérer les partages » sur cet onglet, « manage » sur Options, rien d\'autre ne l\'ouvre', () => {
+  const opened = [];
+  const control = (wanted, opts = {}) => {
+    const rights = new RightsControl({ port: {}, container: null, t, ...opts });
+    rights.writer.take = () => wanted;
+    rights.manage.open = tab => { opened.push(tab); };
+    rights.resume({ files: [] });
+  };
+  control('manage:spaces');
+  control('manage');
+  control('manage:cats');
+  control(null);
+  assert.deepEqual(opened, ['spaces', undefined, 'cats']);
 });

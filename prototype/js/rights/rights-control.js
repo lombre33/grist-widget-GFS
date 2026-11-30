@@ -44,7 +44,7 @@ export class RightsControl {
   //   js/annuaire/annuaire-sub-control.js).
   resume(explorer, again = {}) {
     const wanted = this.writer.take();
-    if (wanted === 'manage') void this.manage.open();
+    if (wanted === 'manage' || (wanted && wanted.startsWith('manage:'))) void this.manage.open(wanted.slice(7) || undefined);
     else if (wanted && typeof again[wanted] === 'function') again[wanted]();
     else if (wanted && wanted.startsWith('share:')) void this.#reopenShare(explorer, wanted.slice(6));
   }

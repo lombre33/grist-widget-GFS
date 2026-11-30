@@ -70,6 +70,7 @@ function manageState() {
     outside: [...modal.querySelectorAll('.sh-body *, .mod-foot *, .mod-head *')].filter(outside).map(node => node.className || node.tagName).slice(0, 5),
     tabs: [...modal.querySelectorAll('.mg-tab')].map(node => [node.textContent, node.getAttribute('aria-selected')]), groups: [...modal.querySelectorAll('.rr[data-group]')].length, links: [...modal.querySelectorAll('.rr[data-link]')].length, spaces: [...modal.querySelectorAll('.rr[data-space]')].length, spaceGroups: [...modal.querySelectorAll('.rr[data-space-group]')].length, foot: (modal.querySelector('.mod-foot .mod-note') || {}).textContent || '', people: [...modal.querySelectorAll('.mg-chip')].map(node => node.dataset.person), pending: (modal.querySelector('[data-fk="manage-group-people"]') || {}).value || '',
     nameValue: (modal.querySelector('[data-fk="manage-group-name"]') || {}).value ?? null,
+    activateShown: (() => { const button = modal.querySelector('[data-fk="manage-activate"]'); if (!button) return null; const at = button.getBoundingClientRect(); return at.top >= head.bottom - 1 && at.bottom <= foot.top + 1; })(),
     error: (modal.querySelector('.mg-err:not([hidden])') || {}).textContent || '', bulk: Boolean(modal.querySelector('.mg-area:not([hidden])')), bulkText: (modal.querySelector('[data-fk="manage-group-bulk"]') || {}).value || '',
     saveVisible: (() => { const save = modal.querySelector('[data-fk="manage-group-save"]'); if (!save) return null; const at = save.getBoundingClientRect(); return at.top >= head.bottom - 1 && at.bottom <= foot.top + 1; })(),
     chipsInside: [...modal.querySelectorAll('.mg-chipbox, .mg-chip')].every(node => { const at = node.getBoundingClientRect(); return at.right <= box.right + 1 && at.left >= box.left - 1; }), form: Boolean(modal.querySelector('.sg-new')),
@@ -111,6 +112,46 @@ async function spaceShareFlow(page, run, t, expect) {
   }
   await page.press('Escape');
   await expect(kind, 'Échap devait fermer la fenêtre', s => s.modal === null);
+}
+
+// « Gérer les partages » quand le partage n'est pas activé (demande du 30/11 : jamais une impasse) : les trois onglets qui ont besoin du partage (Groupes, Espaces, Catégories) disent pourquoi et proposent « Activer le
+// partage… » ici même, visible sans défiler ; le bouton demande au contrôleur d'activer, avec l'onglet d'où l'on vient (la fenêtre s'y rouvre après le rechargement de Grist) ; ce qui l'en empêche se dit dans le pied.
+async function manageInactiveFlow(page, run, t) {
+  const kind = 'gérer, partage pas activé';
+  await run.reset();
+  await page.run(() => { window.__manageInactive = true; window.__activateWhy = null; window.__manage(); });
+  const seen = async (what, test) => {
+    let now = await page.run(manageState);
+    for (let i = 0; i < 40 && !test(now); i += 1) { await new Promise(resolve => setTimeout(resolve, 75)); now = await page.run(manageState); }
+    if (!test(now)) run.note(kind, `${what} (état : ${JSON.stringify({ ...now, modal: now.modal && { ...now.modal, body: String(now.modal.body).slice(0, 100) } }).slice(0, 500)})`);
+    return now;
+  };
+  const reach = async selector => {
+    await page.run(sel => { const node = document.querySelector(sel); if (node) node.scrollIntoView({ block: 'center', inline: 'nearest' }); }, selector);
+    const clicked = await run.clickSelector(selector);
+    await page.run(() => { const body = document.querySelector('.mod.mg .sh-body'); if (body) body.scrollLeft = 0; });
+    return clicked;
+  };
+  try {
+    await seen('« Gérer les partages » devait s\'ouvrir', s => s.modal && s.modal.tabs.length === 5);
+    for (const tab of ['groups', 'spaces', 'cats']) {
+      if (!(await reach(`[data-fk="manage-tab-${tab}"]`))) return;
+      const now = await seen(`l'onglet ${tab} devait dire que le partage n'est pas activé et proposer « ${t('share.inactive.activate')} » sans défiler`, s => s.modal && s.modal.body.includes(t('manage.inactive')) && s.modal.activateShown === true);
+      if (now.modal && now.modal.body.includes(t('manage.inactive').slice(0, 20)) && /Ouvrez|Open “Share/.test(now.modal.body)) run.note(kind, `l'onglet ${tab} ne devait plus renvoyer vers un autre menu : le geste est ici`);
+      if (now.modal && !now.modal.footDown) run.note(kind, `l'onglet ${tab} : le pied devait rester en bas de la fenêtre`);
+      if (now.modal && now.modal.greyed.includes('manage-activate')) run.note(kind, `l'onglet ${tab} : « ${t('share.inactive.activate')} » devait être libre`);
+    }
+    await reach('[data-fk="manage-tab-spaces"]');
+    await seen('l\'onglet Espaces devait être choisi', s => s.modal && s.modal.focus === 'manage-tab-spaces');
+    await reach('[data-fk="manage-activate"]');
+    await seen('« Activer le partage… » devait demander au contrôleur d\'activer, avec l\'onglet Espaces', s => s.acts.some(act => act[0] === 'activate' && act[1] === 'spaces'));
+    await page.run(why => { window.__activateWhy = why; }, t('rights.act.why.sharing.foreign'));
+    await reach('[data-fk="manage-activate"]');
+    await seen('ce qui empêche d\'activer devait se dire dans le pied de la fenêtre', s => s.modal && s.modal.foot === t('rights.act.why.sharing.foreign'));
+  } finally {
+    await page.run(() => { window.__manageInactive = false; window.__activateWhy = null; });
+    await page.press('Escape');
+  }
 }
 
 // « Gérer les partages… » depuis la fenêtre « Partager » : la vraie souris ouvre la fenêtre, passe d'un onglet à l'autre, crée un groupe, change le droit d'une catégorie ; Échap ne ferme que la fenêtre du dessus.
@@ -388,6 +429,7 @@ export async function partagerProblems(page, language, tag) {
       await expect(kind, 'Échap devait fermer la fenêtre', s => s.modal === null);
     }
     await spaceShareFlow(page, run, t, expect);
+    await manageInactiveFlow(page, run, t);
   } catch (error) {
     run.note('geste impossible', String(error.message).slice(0, 200));
     await page.press('Escape').catch(() => {});

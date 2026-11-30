@@ -47,7 +47,7 @@ export class RightsWriter {
   // Au retour du rechargement : vrai une fois, si GFS avait retenu de rouvrir le panneau.
   resume() { return this.take() === 'rights'; }
 
-  // Ce que GFS avait retenu de rouvrir (une fois) : 'rights', 'share:<clé>' ou null.
+  // Ce que GFS avait retenu de rouvrir (une fois) : 'rights', 'share:<clé>', 'manage' ou 'manage:<onglet>' (« Gérer les partages »), ou null.
   take() {
     const wanted = this.#opts.store.read();
     if (wanted) this.#opts.store.write(null);

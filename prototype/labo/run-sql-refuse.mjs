@@ -19,7 +19,7 @@ import { apply } from './lab-droits.mjs';
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
 const SUITE = '&suite=127.0.0.1'; // l'hôte du serveur d'essai, donné comme instance de La Suite : la surveillance du poids lit aussi
-const WAIT_MS = 9000; // la surveillance du poids lit 5 s après le départ
+const WAIT_MS = Number(process.env.WAIT_MS || 9000); // la surveillance du poids lit 5 s après le départ
 const LOADS = Number(process.env.LOADS || 3);
 const PASSES = (process.env.PASSES || '1,2,3').split(','); // les passes jouées ; BIG_COUNT : le nombre de modèles de 400 Ko (14 par défaut ; 300 : un document de 120 Mo)
 const DELAY_MS = Number(process.env.SQL_DELAY || 86); // la réponse de `/sql` à la DINUM : 86 ms dans la console du porteur
@@ -78,7 +78,7 @@ try {
   check('aux chargements suivants (même onglet) : aucune requête refusée, tout part d\'emblée avec le jeton qui peut écrire (la note `writable` de l\'onglet)', first.slice(1).every(each => each.refused === 0),
     first.slice(1).map(each => each.sent));
   check('la lecture légère sert aux chargements suivants (le document est connu lourd) : la structure et les lignes à 200',
-    first.slice(1).every(each => each.sent['structure 200'] === 1 && each.sent['lignes 200'] === 1), first.map(each => each.sent));
+    first.slice(1).every(each => each.sent['structure 200'] >= 1 && each.sent['lignes 200'] >= 1), first.map(each => each.sent)); // « au moins » : la liste se relit toute seule (js/explorer/live-list.js)
   const warns = ruled.problems.filter(problem => /lecture légère des fichiers est éteinte/.test(problem));
   check('GFS ne dit jamais que la lecture légère est éteinte (le propriétaire lit avec le jeton qui peut écrire)', warns.length === 0, warns);
   const expected = /lecture légère des fichiers est éteinte|porte plusieurs noms dans le document/; // dits depuis toujours : l'éteinte, et le document aux deux jeux de noms

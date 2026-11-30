@@ -186,29 +186,42 @@ function doubledTables(items, schema) {
 
 // Les noms des apps pour le document ouvert : le schéma lu (`refresh`), et les manifestes qu'il réécrit (`adapt`, `adaptItem`), gardés tant que ce que le
 // schéma dit des tables de `noms` ne change pas. Sans `noms` dans aucun manifeste, `refresh` ne lit rien. `count(table)` (facultative) rend le nombre de lignes
-// d'une table, ou null : elle ne sert qu'aux tables que le document porte sous plusieurs noms (la règle du haut de ce fichier).
+// d'une table, ou null : elle ne sert qu'aux tables que le document porte sous plusieurs noms (la règle du haut de ce fichier). Combien de temps le compte de
+// lignes d'une table doublée reste bon : l'explorateur relit sa liste toutes les 5 à 15 s (js/explorer/live-list.js) et chaque relecture recomptait les quatre
+// tables, soit les deux tiers des lectures SQL de la page (mesuré, faits vérifiés 173). Ce compte ne sert qu'à choisir entre deux noms d'une même
+// table : il change quand l'app remplit l'autre, pas à la seconde.
+export const COUNT_EVERY = 60 * 1000;
+
 export class DocNames {
   #doc;
   #count;
+  #now;
   #schema = null;
   #rows = new Map();
+  #counted = { key: '', at: -Infinity };
   #version = 0;
   #seen = '';
   #manifests = new WeakMap();
   #items = new WeakMap();
   #warned = new Set();
 
-  constructor({ doc, count = null }) { this.#doc = doc; this.#count = count; }
+  constructor({ doc, count = null, now = () => Date.now() }) { this.#doc = doc; this.#count = count; this.#now = now; }
 
+  // Les comptes de lignes des tables doublées : refaits quand l'ensemble des tables doublées change (une table de plus) ou après `COUNT_EVERY`, pas à chaque
+  // relecture.
   async #countDoubles(items) {
+    if (!this.#schema || !this.#count) return new Map();
+    const doubled = doubledTables(items, this.#schema);
+    const key = doubled.map(names => names.map(lower).sort().join('+')).sort().join(',');
+    if (key === this.#counted.key && this.#now() - this.#counted.at < COUNT_EVERY) return this.#rows;
     const rows = new Map();
-    if (!this.#schema || !this.#count) return rows;
-    for (const names of doubledTables(items, this.#schema)) {
+    for (const names of doubled) {
       for (const name of names) {
         const n = await this.#count(name).catch(() => null);
         if (Number.isFinite(n)) rows.set(lower(name), n);
       }
     }
+    this.#counted = { key, at: this.#now() };
     return rows;
   }
 

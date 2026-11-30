@@ -4,7 +4,7 @@
 // (labo/run-pp-noms-anglais.mjs) ; ici, des doublures.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adaptManifest, schemaOf, DocNames, isTable, canonicalTable, documentColumn, canonicalColumn } from '../js/apps/doc-names.js';
+import { adaptManifest, schemaOf, DocNames, COUNT_EVERY, isTable, canonicalTable, documentColumn, canonicalColumn } from '../js/apps/doc-names.js';
 import { countRows } from '../js/apps/row-count.js';
 import { createSqlGate } from '../js/broker/sql-gate.js';
 import { TransferError } from '../js/broker/transfer.js';
@@ -317,10 +317,12 @@ const bothDocument = (oldCount, englishCount) => {
 async function namesOver(tables, { count = true } = {}) {
   const run = docOf(tables);
   const asked = [];
-  const names = new DocNames({ doc: run.doc, count: count ? async table => { asked.push(table); return (await run.doc.fetchTable(table)).id.length; } : null });
+  const clock = { at: 0 }; // l'heure de l'essai : les comptes se gardent `COUNT_EVERY`, l'essai la fait avancer
+  const names = new DocNames({ doc: run.doc, now: () => clock.at,
+    count: count ? async table => { asked.push(table); return (await run.doc.fetchTable(table)).id.length; } : null });
   const item = { app: { id: 'publipostage' }, manifest, ok: true };
   await names.refresh([item]);
-  return { ...run, names, item, asked, adapted: names.adaptItem(item).manifest };
+  return { ...run, names, item, asked, clock, adapted: names.adaptItem(item).manifest };
 }
 
 test('DocNames : un document aux deux jeux de noms, la liste montre la table que l\'app lit (celle qui a des lignes, l\'anglaise si les deux en ont ou aucune)', async () => {
@@ -344,11 +346,29 @@ test('DocNames : le nombre de lignes ne se lit que pour les tables que le docume
   assert.equal(await run.names.refresh([run.item]), false, 'rien n\'a changé : la copie reste');
   const before = run.names.adapt(manifest);
   await run.doc.applyUserActions([['AddRecord', 'Publipostage_Modeles', null, { Nom: 'Ancien A', TypeModele: 'document' }], ['AddRecord', 'Publipostage_Modeles', null, { Nom: 'Ancien B', TypeModele: 'document' }]]);
+  run.clock.at += COUNT_EVERY;
   assert.equal(await run.names.refresh([run.item]), false, 'la table d\'avant a des lignes, mais l\'anglaise aussi : toujours l\'anglaise, la copie reste');
   assert.equal(run.names.adapt(manifest), before);
   await run.doc.applyUserActions([['BulkRemoveRecord', 'Publipostage_Templates', [1, 2]]]);
+  run.clock.at += COUNT_EVERY;
   assert.equal(await run.names.refresh([run.item]), true, 'l\'anglaise est vidée : GFS lit celle qui a des lignes');
   assert.equal(run.names.adapt(manifest).fichiers[0].table, 'Publipostage_Modeles');
+});
+
+test('DocNames : les relectures de la liste (toutes les 5 à 15 s) ne recomptent pas les tables doublées ; le compte se refait après une minute, ou quand une table de plus est doublée', async () => {
+  const run = await namesOver(bothDocument(0, 2));
+  const first = run.asked.length;
+  assert.equal(first, 4, 'le premier passage compte les quatre tables doublées');
+  for (let i = 0; i < 5; i++) { run.clock.at += 12000; await run.names.refresh([run.item]); }
+  assert.equal(run.asked.length, first + 4, 'cinq relectures en 60 s ne recomptent qu\'une fois, la dernière : le compte vaut une minute (avant : quatre lectures SQL à chaque relecture, les deux tiers de celles de la page)');
+  await run.names.refresh([run.item]);
+  assert.equal(run.asked.length, first + 4, 'la relecture qui suit tombe dans la minute du dernier compte');
+  run.clock.at += COUNT_EVERY - 1;
+  await run.names.refresh([run.item]);
+  assert.equal(run.asked.length, first + 4, 'une seconde avant la fin de la minute : rien de refait');
+  run.clock.at += 1;
+  await run.names.refresh([run.item]);
+  assert.equal(run.asked.length, first + 8, 'la minute est passée : les quatre tables sont recomptées');
 });
 
 test('DocNames : sans lecture du nombre de lignes, ou quand elle échoue, l\'autre nom du manifeste gagne', async () => {

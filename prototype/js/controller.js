@@ -5,10 +5,14 @@ import { CATALOGUE } from './apps/catalogue.js';
 import { loadAll, label } from './apps/manifest.js';
 import { GristState } from './broker/state.js';
 import { createPort } from './broker/broker.js';
+import { warmStructure, endOnWrite } from './broker/startup-reads.js';
+import { removeSkeleton } from './shell/boot-skeleton.js';
 import { ViewOptions, addressOf } from './broker/view-options.js';
 import { ownSectionHandlers } from './broker/own-section.js';
 import { ViewLink, LINK_KEY } from './broker/view-link.js';
 import { PageTree, PAGES_KEY } from './files/page-tree.js';
+import { fileSpecsOf } from './files/file-specs.js';
+import { indexNamesOf } from './explorer/index-model.js';
 import { onTableCreated } from './files/own-table.js';
 import { AppSession } from './broker/session.js';
 import { AppStatus } from './broker/app-status.js';
@@ -33,6 +37,7 @@ import { arrivalApp, arrivalProbes } from './broker/arrival.js';
 import { arrivalTableApp } from './broker/arrival-table.js';
 import { Rangement, TableDeclined } from './files/rangement.js';
 import { isNewer } from './files/structure.js';
+import { updateNames } from './files/names-update.js';
 import { appFilingOf } from './files/app-filing.js';
 import { RightsControl } from './rights/rights-control.js';
 import { openAnnuaire, pickPerson, cancelPick } from './shell/annuaire-entry.js';
@@ -41,8 +46,9 @@ import { createFollower } from './sharing/share-follow.js';
 import { resumeSharing } from './sharing/sync-resume.js';
 import { whenReceived } from './sharing/sync-service.js';
 import { WeightControl } from './weight/weight-control.js';
-import { FILES_APP, FILES_MANIFEST } from './files/gfs-files.js';
+import { FILES_APP, filesManifest, filesNamesOfTables, useFilesNames } from './files/gfs-files.js';
 import { ANNUAIRES_APP, ANNUAIRES_MANIFEST } from './files/annuaire-files.js';
+import { GUIDES_APP, GUIDES_MANIFEST } from './files/guide-files.js';
 import { Transfer, buildTransferFrame } from './broker/transfer.js';
 import { Attach } from './broker/attach.js';
 import { Player } from './broker/player.js';
@@ -50,9 +56,12 @@ import { SecurityRelay } from './broker/security-relay.js';
 import { ask } from './ui/ask-window.js';
 import { Entries } from './broker/entries.js';
 import { Openings } from './broker/openings.js';
+import { Resume } from './broker/resume.js';
 import { OpenedFiles } from './explorer/opened-files.js';
 import { FilesReading } from './explorer/files-reading.js';
 import { createHeavyHint } from './explorer/heavy-hint.js';
+import { LiveList } from './explorer/live-list.js';
+import { NoticeStore, noticeStorage } from './sharing/notice-store.js';
 import { createReadGuard } from './explorer/read-guard.js';
 import { docKey } from './explorer/doc-key.js';
 import { keyStore } from './shell/stored-choice.js';
@@ -84,6 +93,7 @@ export class GfsController {
   session = null;
   explorer = null;
   modulesWindow = null;
+  legacyTables = []; // les tables de GFS qui portent encore leurs noms d'avant, faute de mise à jour des noms (js/files/names-update.js)
   themeWindow = null;
   #noticeTimer = null;
   #told = new AppContext(this); // ce que GFS a dit à l'app active (js/broker/app-context.js)
@@ -127,8 +137,9 @@ export class GfsController {
     // Les apps sont servies par leur site en ligne (le porteur, 22/10) ; `?live=0` : la copie figée du sous-module, celle des mesures de GFS.
     this.live = liveSwitch(search);
     const docId = docKey(() => this.port.doc.getDocName()); // demandé une fois à Grist, pour ce qui se garde par document sur le navigateur
+    this.docId = docId;
     this.#buildLightReads(docId);
-    // Les apps installées et leurs extensions : ce que le document retient dans la table `GFS_Rangement` (contrats 7.4), écrit seulement sur un geste de la
+    // Les apps installées et leurs extensions : ce que le document retient dans la table `GFS_Filing` (contrats 7.4), écrit seulement sur un geste de la
     // personne, et la table seulement avec son accord. Cette table apprend aussi à GFS l'adresse de la personne (6.4, point 6) : sans écriture possible, elle
     // reste inconnue.
     this.rangement = new Rangement({ port: this.port, consent: () => this.#askTableConsent(), canWrite: () => !this.writeBlock(),
@@ -141,6 +152,7 @@ export class GfsController {
       personTargets: entries.personTargets });
     this.opened = new OpenedFiles(); // les fichiers que GFS a ouverts dans une app, pour la vue « Ouverts » de l'explorateur (js/explorer/opened-files.js)
     this.openings = new Openings(this);
+    this.resume = new Resume(this); // où la personne en était avant un rechargement de la page (js/broker/resume.js)
     this.links = this.#buildLinks();
     // Le cadre d'envoi (js/broker/transfer.js) ne s'ouvre qu'à la première requête : les pièces jointes, et la preuve que la personne est propriétaire
     // (js/rights/rights-reader.js).
@@ -162,10 +174,23 @@ export class GfsController {
         // une table que Grist ne sait plus envoyer en entier n'est pas redemandée sans fin (js/explorer/read-guard.js)
         guard: createReadGuard({ docId, store: key => keyStore(window, key, 'sessionStorage') }),
       prepare: () => this.names.refresh(this.apps.filter(item => item.ok)),
-      explorer: () => this.explorer, openedBar: () => this.openedBar, appName: this.appName, t: this.t, onSpaces: spaces => { this.spaces = spaces; },
-      onFiles: files => void this.followFolders(files), onStats: stats => { this.doc.body.dataset.explorerStats = JSON.stringify(stats); },
+      explorer: () => this.explorer, openedBar: () => this.openedBar, appName: this.appName, t: this.t, onSpaces: spaces => this.#onSpaces(spaces),
+      onFiles: files => void this.followFolders(files),
+      onNotices: result => void this.notices.update({ files: result.files, spaces: result.spaces, sources: result.notices }),
+      onStats: stats => { this.doc.body.dataset.explorerStats = JSON.stringify(stats); this.liveList.note(stats); },
     });
+    this.#buildLive(docId);
     this.templates = this.#buildTemplates(entries); // « Nouveau > Depuis un modèle » (js/apps/templates-control.js)
+  }
+
+  // Ce qu'on a donné à la personne dans le document, et « lu » : la table `GFS_Notifications`, ou le navigateur (js/sharing/notice-store.js) ; et la liste qui
+  // se tient à jour toute seule, doucement, sans lire un contenu (js/explorer/live-list.js).
+  #buildLive(docId) {
+    this.notices = new NoticeStore({ doc: this.port.doc, identity: () => this.identity, canWrite: () => this.fullAccess && !this.readonly,
+      owner: () => this.transfer.isOwner(), onChange: state => { if (this.explorer) this.explorer.setNotices(state); },
+      storage: async () => noticeStorage(await docId(), this.identity, key => keyStore(window, key)) });
+    this.liveList = new LiveList({ doc: this.doc, refresh: opts => this.refreshFiles(opts), isOpen: () => Boolean(this.explorer && this.explorer.isOpen),
+      canRead: () => this.fullAccess, loading: () => this.#reading.loading || this.pending.size > 0 });
   }
 
   // La galerie commune des modèles de départ des apps (contrats 5.4, point 13) : ses catalogues se lisent à l'ouverture de la fenêtre, pas au démarrage.
@@ -181,7 +206,8 @@ export class GfsController {
   // premier refus du serveur les ferme toutes les deux, sur la page et sur l'onglet (js/broker/sql-gate.js) : la console de la personne ne reçoit pas la
   // même requête refusée à chaque affichage, et l'explorateur relit les tables en entier.
   #buildLightReads(docId) {
-    this.sqlGate = createSqlGate({ sql: statement => this.transfer.sql(statement), docId, store: key => keyStore(window, key, 'sessionStorage') });
+    this.sqlGate = createSqlGate({ sql: (statement, writable) => this.transfer.sql(statement, { writable }), docId,
+      store: key => keyStore(window, key, 'sessionStorage') });
     // Les noms que le document donne aux tables et aux colonnes des apps (js/apps/doc-names.js) : lus avant chaque lecture des fichiers ; le nombre de lignes
     // d'une table n'est lu que si le document la porte sous deux noms.
     this.names = new DocNames({ doc: this.port.doc, count: table => countRows(table, { sql: statement => this.sqlGate.read(statement), doc: this.port.doc }) });
@@ -189,12 +215,15 @@ export class GfsController {
       warn: error => console.warn('GFS : la lecture légère des fichiers est éteinte pour cette session, l\'explorateur relit les tables en entier', error) });
   }
 
+  // Le moteur de partage écrit par `grist.docApi`, sans passer par le port : sa première écriture met fin au partage des lectures du démarrage.
+  #docApi() { return endOnWrite(this.grist.docApi, () => this.port.closeStartup()); }
+
   // Le partage entre documents, les droits et le poids : ce que les fenêtres du widget lisent du document (js/sharing/, js/rights/, js/weight/).
   #buildSharing() {
     // Le partage de fichiers avec d'autres documents Grist (js/sharing/share-other.js) : le moteur du kit, son port et les fenêtres ne se chargent qu'au
     // premier besoin.
     this.otherDocuments = createOtherDocuments({
-      t: this.t, container: this.$('stage'), inertTargets: this.inertTargets, docApi: () => this.grist.docApi, transfer: this.transfer,
+      t: this.t, container: this.$('stage'), inertTargets: this.inertTargets, docApi: () => this.#docApi(), transfer: this.transfer,
       language: () => this.lang, notice: text => this.notice(text), writeBlock: () => this.writeBlock(),
         files: () => (this.explorer ? this.explorer.files : []),
       following: { follow: (link, path, ids) => this.rangement.follow(link, path, ids), unfollow: (link, path) => this.rangement.unfollow(link, path) },
@@ -202,15 +231,16 @@ export class GfsController {
     // Les dossiers partagés « à jour » (js/share-follow.js) : à chaque lecture des fichiers, la condition du lien suit le contenu du dossier.
     this.followFolders = createFollower({
       rangement: this.rangement, writeBlock: () => this.writeBlock(), isOwner: () => this.transfer.isOwner(), engine: () => this.otherDocuments.engine(),
-        docApi: () => this.grist.docApi,
+        docApi: () => this.#docApi(),
     });
     this.rights = new RightsControl({
       port: this.port, transfer: this.transfer, manifests: this.manifests, now: () => Date.now(), container: this.$('stage'),
       inertTargets: this.inertTargets, t: this.t, fullAccess: () => this.fullAccess, rangement: this.rangement,
       locale: () => this.locale, identity: () => this.identity, writeBlock: () => this.writeBlock(), appName: this.appName, spaces: () => this.spaces,
+      pageLink: () => this.doc.referrer || '',
       other: (file, state) => this.otherDocuments.tab(file, state), otherLinks: () => this.otherDocuments.links(),
         otherStop: link => this.otherDocuments.stop(link), otherNew: () => this.otherDocuments.link(), refresh: () => this.refreshFiles(),
-      notice: text => this.notice(text), files: () => this.explorer.files,
+      notice: text => this.notice(text), files: () => this.explorer.files, tidy: () => this.pageTree.tidy(),
     });
     this.weight = new WeightControl({ transfer: this.transfer, container: this.$('stage'), inertTargets: this.inertTargets, t: this.t,
       locale: () => this.locale, canRead: () => this.fullAccess, repaint: () => this.#reading.show(), notice: text => this.notice(text),
@@ -238,7 +268,8 @@ export class GfsController {
 
   appById(id) { return this.names.adaptItem(this.apps.find(item => item.app.id === id && item.ok) || null); }
   // Le manifeste d'une app installable, ou celui des fichiers que GFS garde lui-même (js/files/gfs-files.js) : null quand l'id n'est ni l'un ni l'autre.
-  manifestOf = id => (id === FILES_APP ? FILES_MANIFEST : id === ANNUAIRES_APP ? ANNUAIRES_MANIFEST : (this.appById(id) || { manifest: null }).manifest);
+  manifestOf = id => (id === FILES_APP ? filesManifest() : id === ANNUAIRES_APP ? ANNUAIRES_MANIFEST : id === GUIDES_APP ? GUIDES_MANIFEST :
+    (this.appById(id) || { manifest: null }).manifest);
   appName = id => { const manifest = this.manifestOf(id); return manifest ? label(manifest.nom, this.lang) : id; };
   validApps() { return this.apps.filter(item => item.ok).map(item => this.names.adaptItem(item)); }
   typeLabel = file => (file.typeInfo ? label(file.typeInfo.nom, this.lang) : (file.type || '—'));
@@ -248,7 +279,7 @@ export class GfsController {
   #installPageTree() {
     this.pageTree = new PageTree({
       doc: this.port.doc, state: this.state, section: () => this.viewOptions.section(), mark: list => this.viewOptions.write([[PAGES_KEY, list]]),
-      enabled: () => this.fullAccess && !this.readonly && !isNewer(this.registry.structure),
+      enabled: () => !this.writeBlock(), names: () => indexNamesOf(fileSpecsOf(this.manifests())),
     });
     onTableCreated(() => this.pageTree.tidy());
   }
@@ -257,13 +288,14 @@ export class GfsController {
 
   async start() {
     const { doc } = this;
-    if (window.parent === window) { this.status.say(this.t('gfs.noGrist'), true); doc.body.dataset.gfs = 'standalone'; return; }
+    if (window.parent === window) { this.status.say(this.t('gfs.noGrist'), true); doc.body.dataset.gfs = 'standalone'; removeSkeleton(doc); return; }
     installSprite(doc);
     doc.documentElement.lang = this.lang;
     this.language.onChange(event => this.#onLanguage(event));
     watchStorage(this.language);
     this.grist.on('message', message => this.state.feed(message));
     this.grist.ready({ requiredAccess: 'full', onEditOptions: () => this.onEditOptions() });
+    warmStructure(this.port.doc); // la structure du document se lit en une seule vague, que les étapes du démarrage retrouvent (js/broker/startup-reads.js)
     this.#installPrint();
     // la lecture part avec celles des manifestes : un seul aller-retour de réseau pour les deux (elle ne dépend d'aucun manifeste)
     const libraries = this.#loadLibraries();
@@ -274,28 +306,46 @@ export class GfsController {
     // L'adresse de la personne s'apprend pendant que le reste se lit : la sonde coûte plusieurs allers-retours de réseau, et la liste des fichiers n'en a
     // besoin qu'au moment de ranger (js/explorer/explorer-data.js). Une app qui s'ouvre d'emblée, et « prêt », l'attendent.
     const identified = this.fullAccess ? this.rangement.identify() : Promise.resolve('');
+    if (this.fullAccess) await this.#updateNames();
     if (this.fullAccess) await this.registry.load();
     if (isNewer(this.registry.structure)) this.notice(this.t('doc.newer'));
+    if (this.legacyTables.length) this.notice(this.t('doc.legacy'));
     buildExplorer(this);
     buildDock(this);
     const arrived = await this.#arrive(identified);
     await identified;
+    this.resume.begin(); // d'ici, où la personne est se retient
     doc.body.dataset.gfs = 'ready';
+    removeSkeleton(doc);
     if (!arrived) await this.#firstRun(); // une section qui s'ouvre sur son app n'est pas neuve : la fenêtre des apps ne passe pas par-dessus
     doc.body.dataset.gfsFirstRun = 'done';
     void this.state.whenTable().then(() => this.viewLink.ensure()).then(() => this.pageTree.tidy());
     // Un envoi laissé en route, ou un partage reçu dont le contenu arrive encore : les boucles du moteur reprennent d'où elles en étaient
     // (js/sharing/sync-resume.js ; rien ne se charge sans table de partage).
     whenReceived(() => { void this.pageTree.tidy(); void this.#refreshReceived(); });
-    if (!this.writeBlock()) void resumeSharing({ docApi: this.grist.docApi, transfer: this.transfer, language: () => this.lang, busy: () => false,
-      isOwner: () => this.transfer.isOwner() }).catch(error => console.warn('GFS : le partage entre documents ne reprend pas', error));
+    if (!this.writeBlock()) void resumeSharing({ docApi: this.#docApi(), transfer: this.transfer, language: () => this.lang, busy: () => false,
+      isOwner: () => this.transfer.isOwner(), resumeReception: () => this.otherDocuments.resumeReceive() }).catch(error =>
+        console.warn('GFS : le partage entre documents ne reprend pas', error));
+    if (this.fullAccess) this.rangement.sweepLater(); // les lignes-sondes restées s'enlèvent plus tard, en tâche de fond (js/files/rangement.js)
     this.weight.watch(); // le poids du document, 5 s plus tard (js/weight/weight-guard.js) : en dernier, rien d'autre n'attend après lui
+  }
+
+  // Les noms des tables de GFS passent à l'anglais avant toute lecture (js/files/names-update.js) : la fenêtre commune du kit, pour qui est propriétaire. Sans
+  // elle (pas propriétaire, refus), le document garde ses noms d'avant : GFS n'y crée ni n'y écrit rien (`legacyTables`, `writeBlock`).
+  async #updateNames() {
+    const outcome = await updateNames({ doc: this.port.doc, isOwner: () => this.transfer.isOwner(), readOnly: () => this.readonly, language: () => this.lang,
+      container: this.$('stage'), inertTargets: () => [this.$('frames'), this.$('floaters')].filter(Boolean) });
+    this.legacyTables = outcome.legacy;
+    // La table des PDF sous les noms que le document porte (celle d'une réception Sync+ d'avant garde les siens : js/files/gfs-files.js).
+    useFilesNames(filesNamesOfTables(outcome.tables));
   }
 
   // L'arrivée (cahier 6.2, point 2 ; js/broker/arrival.js) : une section qui servait à une app s'ouvre sur elle, sans consigne et sans rien écrire ; sinon
   // l'explorateur. Les réglages de la section parlent d'abord ; sans eux, la table d'une app qui garde sa vue dans le document (`arrivee` du manifeste) dit si
   // la section est la sienne (js/broker/arrival-table.js). Rend `true` si une app s'est ouverte.
   async #arrive(identified) {
+    const resumed = await this.resume.arrive(identified); // le souvenir de l'onglet passe avant le réglage de la vue (js/broker/resume.js)
+    if (resumed) return resumed === 'file';
     const manifests = this.manifests();
     const rules = { installed: appId => this.registry.has(appId), granted: this.state.grantedAccess };
     let id = arrivalApp(this.state.allOptions, manifests, rules);
@@ -383,6 +433,7 @@ export class GfsController {
     if (this.themeWindow) this.themeWindow.relocalize(live);
     this.templates.relocalize(live);
     if (this.annuaire) this.annuaire.relocalize();
+    if (this.guide) this.guide.relocalize();
     this.dock.relabel(this.t);
     this.workControl.relabel();
     this.#reading.show();
@@ -398,12 +449,19 @@ export class GfsController {
     this.dock.setPresent(false);
     if (this.session) this.session.show(false);
     this.explorer.open();
+    this.resume.sync();
     void this.refreshFiles();
-    this.rights.resume(this.explorer, { annuaire: () => void openAnnuaire(this).then(() => this.notice(this.t('an.sub.ready'))) });
+    this.liveList.start();
+    this.rights.resume(this.explorer, { annuaire: () => void openAnnuaire(this).then(() => this.notice(this.t('an.sub.ready'))),
+      'annuaire:lock': () => void openAnnuaire(this).then(() => this.notice(this.t('an.lock.done'))),
+      'annuaire:unlock': () => void openAnnuaire(this).then(() => this.notice(this.t('an.lock.removed'))),
+      'annuaire:close': () => void openAnnuaire(this).then(() => this.notice(this.t('an.lock.closed'))),
+      index: () => this.rights.index.done() });
   }
 
   hideExplorer() {
     this.links.cancel(false); // un choix de fichier en cours finit sans choix (contrats 5.4, point 2)
+    this.liveList.stop();
     this.explorer.close();
     this.status.cover(false);
     this.$('frames').inert = false;
@@ -412,6 +470,7 @@ export class GfsController {
       this.session.show(true);
       this.session.focus();
     }
+    this.resume.sync();
   }
 
   // Une seule lecture des fichiers fait foi, la dernière lancée (js/explorer/files-reading.js). `quiet` : sans « Lecture des fichiers… ».
@@ -487,10 +546,18 @@ export class GfsController {
   writeBlock() {
     if (this.readonly) return this.t('mod.readonly');
     if (!this.fullAccess) return this.t('mod.needsAccess');
+    if (this.legacyTables.length) return this.t('doc.legacy');
     return this.registry && isNewer(this.registry.structure) ? this.t('doc.newer') : null;
   }
 
   // La table n'existe pas encore : la personne décide de la créer (contrats 6.2, point 1). Une fenêtre du widget, au-dessus de celle des apps.
+  // Ce que disent les espaces, à chaque lecture : l'explorateur les garde, et la sonde « propriétaire ? » part dès qu'il y en a un (l'article « Apparence… »
+  // d'un espace est grisé pour qui ne l'est pas, js/explorer/look-gestures.js).
+  #onSpaces(spaces) {
+    this.spaces = spaces;
+    if (spaces && spaces.spaces.length && this.lookGestures) void this.lookGestures.warm();
+  }
+
   #askTableConsent() {
     return this.ask({ title: this.t('table.title'), message: this.t('table.text'), confirmLabel: this.t('table.create'), cancelLabel: this.t('table.cancel') });
   }

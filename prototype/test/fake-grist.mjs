@@ -1,5 +1,5 @@
 // Un faux Grist en mémoire pour les essais des tables de GFS (js/files/own-table.js, rangement.js, files-store.js, app-files.js) : il refuse, comme le vrai, d'écrire une colonne absente, et un lot
-// s'applique en entier ou pas du tout (une action qui échoue défait les précédentes : le lot de la corbeille, qui ajoute à `GFS_Corbeille` et retire de la table de l'app, ne laisse jamais les deux).
+// s'applique en entier ou pas du tout (une action qui échoue défait les précédentes : le lot de la corbeille, qui ajoute à `GFS_Trash` et retire de la table de l'app, ne laisse jamais les deux).
 // Ce qui dépend de ce que Grist envoie vraiment (identifiant rendu par AddTable, colonnes lues, adresse écrite par la formule déclenchée, pièces jointes) se mesure dans
 // le labo, sur un vrai serveur (labo/run-reel-serveur.mjs, labo/run-pdf.mjs).
 
@@ -20,6 +20,15 @@ export function fakeGrist(tables = {}, { renameTo = null, email = null, fail = {
     const table = tables[name];
     if (verb === 'AddColumn') { table.columns.push(a); (specs[name] ||= {})[a] = { id: a, ...b }; return null; }
     if (fail[verb] && verb !== 'AddTable') throw new Error(fail[verb]);
+    // Le type ou les options d'une colonne qui change (`ModifyColumn`) : la ligne de la colonne, dans les tables internes quand le document les porte. Le faux Grist ne convertit
+    // aucune cellule (le vrai le fait à sa façon : labo/run-annuaire-champ-ui.mjs) ; une colonne absente est refusée.
+    if (verb === 'ModifyColumn') {
+      const home = tables._grist_Tables && tables._grist_Tables.rows.find(row => row.tableId === name);
+      const meta = home && tables._grist_Tables_column.rows.find(row => row.parentId === home.id && row.colId === a);
+      if (!meta) throw new Error(`Invalid column ${a}`);
+      Object.assign(meta, b);
+      return null;
+    }
     // Retirer une ligne qui n'est plus là n'échoue pas, comme dans Grist (mesuré, labo/run-corbeille-apps.mjs) : le lot continue, la réponse est null.
     if (verb === 'RemoveRecord') {
       const at = table.rows.findIndex(row => row.id === a);
@@ -39,12 +48,24 @@ export function fakeGrist(tables = {}, { renameTo = null, email = null, fail = {
       table.nextId = Math.max(table.nextId, made.id + 1);
       // Une colonne à formule déclenchée est remplie par Grist à la création de la ligne : l'adresse de la personne pour la ligne-sonde, rien pour les autres.
       for (const column of table.columns) {
-        // Une table donnée qui a déjà sa colonne `Adresse` l'a reçue de GFS : à formule déclenchée.
-        const spec = (specs[name] || {})[column] || (column === 'Adresse' ? { isFormula: false, formula: 'user.Email' } : null);
-        if (spec && spec.isFormula === false && /user\.Email/.test(spec.formula || '')) made[column] = b.Utilisateur === '@sonde' ? email : '';
+        // Une table donnée qui a déjà sa colonne `Address` l'a reçue de GFS : à formule déclenchée.
+        const spec = (specs[name] || {})[column] || (column === 'Address' ? { isFormula: false, formula: 'user.Email' } : null);
+        if (spec && spec.isFormula === false && /user\.Email/.test(spec.formula || '')) made[column] = b.User === '@sonde' ? email : '';
       }
       table.rows.push(made);
       return made.id;
+    }
+    // Plusieurs lignes ajoutées d'un coup (a : les numéros voulus, null pour un numéro neuf ; b : par colonne, la liste des valeurs) : rend les numéros, comme Grist ; une
+    // colonne que b ne donne pas reste absente de la ligne (Grist y met sa valeur par défaut).
+    if (verb === 'BulkAddRecord') {
+      table.nextId = (table.nextId || Math.max(0, ...table.rows.map(row => row.id)) + 1);
+      return a.map((wanted, i) => {
+        if (wanted != null && table.rows.some(row => row.id === wanted)) throw new Error(`Invalid row id ${wanted}`);
+        const made = { id: wanted != null ? wanted : table.nextId, ...Object.fromEntries(known.map(column => [column, b[column][i]])) };
+        table.nextId = Math.max(table.nextId, made.id + 1);
+        table.rows.push(made);
+        return made.id;
+      });
     }
     if (verb === 'UpdateRecord') { Object.assign(table.rows.find(row => row.id === a), b); return null; }
     // Plusieurs lignes d'un coup (a : les numéros, b : par colonne, la liste des valeurs) : comme Grist, un numéro absent fait échouer tout le lot.

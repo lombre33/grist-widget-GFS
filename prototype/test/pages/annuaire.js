@@ -9,9 +9,20 @@
 // contrôleur de GFS ; `window.__annuaireCopied` garde le dernier texte copié (le presse-papiers lui-même se mesure dans le labo).
 // `?home=merged` : l'annuaire s'ouvre sur la vue fusionnée « Tous mes annuaires » (test/annuaire-merge-firefox.mjs), sinon sur l'annuaire de la ligne 1.
 // `window.__ambiance(id)` et `window.__theme.chooseAccess(on)` posent l'ambiance et l'accessibilité renforcée comme GFS (test/annuaire-ambiances-firefox.mjs).
+// `?none=1` : le document n'a encore aucun annuaire (test/annuaire-nouveau-firefox.mjs : « Nouveau > Annuaire » commence par le réglage du premier).
+// `?filters=bar` : l'annuaire principal montre ses filtres en barre (`filterMode`, test/annuaire-filtres-firefox.mjs), sinon en panneau.
+// `?rights=self,own,below,role` : qui modifie les fiches de l'annuaire principal en plus des administrateurs (`edit` : sa fiche, sa structure, avec celles en dessous, la colonne
+// « Gestion », cochée pour Louis Girard) ; avec `&admin=0&me=adresse`, une personne qui lit sans être administratrice.
+// `?lock=none|current|stale|foreign` : le verrou réel dans Grist (js/annuaire/annuaire-lock-control.js ; test/annuaire-verrou-firefox.mjs) : de fausses règles d'accès (aucune, celles du réglage,
+// celles d'un réglage d'avant, une règle écrite à la main) et un faux écrivain qui note ce qu'on lui demande d'écrire (`window.__annuaireLock`, `window.__annuaireAsks` : les questions posées) ;
+// `&lockfail=texte` : Grist refuse la pose. Ce que Grist en fait vraiment se mesure dans le labo (labo/run-annuaire-verrou.mjs).
+// `?images=1` : la photo et le logo (test/annuaire-images-firefox.mjs) : une colonne « Pièces jointes » `Photo` chez les personnes, `Logo` chez les structures, des images dessinées dans
+// la page (`fakeImages`), l'annuaire principal réglé sur elles (`avatar`, `logo`) ; `window.__annuaireUploaded` note ce que « Modifier » envoie, `window.__annuaireDownloads` ce qui est
+// téléchargé, `&uploadfail=texte` : l'envoi est refusé. Le vrai cadre d'envoi, les vrais refus et la lecture d'une vraie pièce jointe se mesurent dans le labo
+// (labo/run-annuaire-images-ui.mjs).
 // `?links=1` : les apps du menu « Insérer dans… » (voir `FAKE_TARGETS`) ; sans lui aucune app n'accepte de personne.
 //
-// `?sub=1` : les sous-annuaires (test/annuaire-sub-firefox.mjs) : `GFS_Annuaires` porte les colonnes que le moteur de partage y pose (lecteurs, écrivains, administrateurs,
+// `?sub=1` : les sous-annuaires (test/annuaire-sub-firefox.mjs) : `GFS_Directories` porte les colonnes que le moteur de partage y pose (lecteurs, écrivains, administrateurs,
 // refus), un faux « Partager » (`window.__annuaireShared` garde le fichier demandé ; `window.__annuaireShareWhy` : un texte qui le grise), et un sous-annuaire déjà là, « Pôle
 // Ressources » (copie du 20/11), dont `ecrivain@exemple.fr` est écrivain (`&me=`). Le vrai verrou de Grist se mesure dans le labo (labo/run-annuaire-sous.mjs).
 import { createI18n } from '/js/i18n/i18n.js';
@@ -24,7 +35,8 @@ import { ThemeHost } from '/js/theme/theme-apply.js';
 import { documentFixture, configFixture } from '/test/annuaire-fixtures.mjs';
 import { presenceView } from '/js/annuaire/annuaire-presence.js';
 import { levelKey } from '/js/annuaire/annuaire-model.js';
-import { ANNUAIRES_TABLE } from '/js/annuaire/annuaire-config.js';
+import { ANNUAIRES_TABLE, readConfig } from '/js/annuaire/annuaire-config.js';
+import { lockSpec, planLock } from '/js/annuaire/annuaire-lock.js';
 
 const LONG_UNIT = 'Direction des relations internationales et de la coopération universitaire';
 
@@ -42,6 +54,22 @@ function longDocument() {
   };
   for (const [key, value] of Object.entries(person)) people[key].push(value);
   people.Assistant[3] = person.id; // la personne au nom très long est l'assistant de Louis Girard : une relation qui pousse la mise en page
+  return document;
+}
+
+// Le document des essais de `?rights=…` (test/annuaire-droits-firefox.mjs) : celui de `longDocument`, plus une colonne oui/non « Gestion » (cochée pour Louis Girard seul)
+// que l'annuaire peut prendre pour le rôle désigné.
+function rightsDocument() {
+  const document = longDocument();
+  const { Personnes: people, _grist_Tables_column: columns } = document;
+  people.Gestion = people.id.map(row => row === 4);
+  columns.id.push(39);
+  columns.parentId.push(1);
+  columns.colId.push('Gestion');
+  columns.type.push('Bool');
+  columns.visibleCol.push(0);
+  columns.widgetOptions.push('');
+  columns.isFormula.push(false);
   return document;
 }
 
@@ -74,6 +102,60 @@ function toolsDocument() {
   return document;
 }
 
+// Le document des essais de `?images=1` : celui de `longDocument`, plus la colonne « Pièces jointes » des photos (la 99 est celle d'une photo qui ne vient pas) et celle des logos des structures.
+function imagesDocument() {
+  const document = longDocument();
+  const { Personnes: people, Structures: structures, _grist_Tables_column: columns } = document;
+  for (const [id, parent, colId] of [[60, 1, 'Photo'], [61, 2, 'Logo']]) {
+    columns.id.push(id); columns.parentId.push(parent); columns.colId.push(colId); columns.type.push('Attachments'); columns.visibleCol.push(0); columns.widgetOptions.push('');
+    columns.isFormula.push(false);
+  }
+  people.Photo = people.id.map(row => ({ 1: ['L', 11], 2: ['L', 99], 3: ['L', 12], 4: ['L', 13] })[row] || null);
+  structures.Logo = structures.id.map(row => ({ 1: ['L', 20], 3: ['L', 21], 4: ['L', 22] })[row] || null);
+  return document;
+}
+
+// Une image dessinée dans la page (un Blob) : `paint(contexte, largeur, hauteur)` la peint.
+function drawn(width, height, type, paint) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  paint(canvas.getContext('2d'), width, height);
+  return new Promise(resolve => canvas.toBlob(resolve, type, 0.9));
+}
+
+const photo = (from, to) => (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, from); g.addColorStop(1, to); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#ffffff'; c.beginPath(); c.arc(w / 2, h * 0.38, Math.min(w, h) * 0.18, 0, 7); c.fill(); c.fillRect(w * 0.3, h * 0.6, w * 0.4, h * 0.4); };
+const logo = (ink, accent) => (c, w, h) => { c.fillStyle = ink; c.fillRect(0, h * 0.25, w, h * 0.5); c.fillStyle = accent; c.fillRect(w * 0.08, h * 0.35, w * 0.3, h * 0.3); };
+
+// Les images de `?images=1` et le faux cadre d'envoi : `download(numéro)` rend le Blob (ou refuse pour la 99), `upload(fichier, nom)` en garde un et rend son numéro.
+async function fakeImages(failText) {
+  const blobs = new Map([
+    [11, await drawn(600, 400, 'image/jpeg', photo('#2f5f9e', '#9ec3ee'))], [12, await drawn(400, 400, 'image/jpeg', photo('#a8541c', '#f0b07a'))],
+    [13, await drawn(300, 500, 'image/jpeg', photo('#2f7a4f', '#a4d8b8'))],
+    [20, await drawn(480, 120, 'image/png', logo('#1a2740', '#6aa6ff'))], [21, await drawn(400, 100, 'image/png', logo('#9a3a00', '#ffc58a'))],
+    [22, await drawn(160, 160, 'image/png', logo('#111111', '#555555'))],
+  ]);
+  window.__annuaireUploaded = [];
+  window.__annuaireDownloads = [];
+  return {
+    download: async id => {
+      window.__annuaireDownloads.push(id);
+      await new Promise(resolve => setTimeout(resolve, 30));
+      if (!blobs.has(id)) throw new Error('403 : refusé');
+      return blobs.get(id);
+    },
+    upload: async (file, name) => {
+      if (failText) throw new Error(failText);
+      const id = 100 + window.__annuaireUploaded.length;
+      blobs.set(id, file);
+      const bitmap = await createImageBitmap(file).catch(() => null);
+      window.__annuaireUploaded.push({ id, name, size: file.size, type: file.type, width: bitmap ? bitmap.width : 0, height: bitmap ? bitmap.height : 0 });
+      return id;
+    },
+  };
+}
+
 // Les tables du document au format du faux Grist (des lignes).
 function tablesOf(document) {
   return Object.fromEntries(Object.entries(document).map(([name, data]) => {
@@ -82,14 +164,61 @@ function tablesOf(document) {
   }));
 }
 
-// Le faux « droits » des sous-annuaires : les règles du partage couvrent déjà `GFS_Annuaires` (le verrou lui-même se mesure dans un vrai Grist), et « Partager » note ce qu'on lui
+// Le faux « droits » des sous-annuaires : les règles du partage couvrent déjà `GFS_Directories` (le verrou lui-même se mesure dans un vrai Grist), et « Partager » note ce qu'on lui
 // demande.
 function fakeRights() {
   return { writer: { plans: async () => ({ sharing: { ok: false, reason: 'already' } }) },
     sharing: { whyNot: () => window.__annuaireShareWhy || null, open: async file => { window.__annuaireShared = file; } } };
 }
 
-// Les colonnes que le moteur de partage pose dans `GFS_Annuaires`, et le sous-annuaire « Pôle Ressources » déjà là (copie du 20/11 ; un écrivain, aucun administrateur).
+// Les lignes d'une table interne de Grist, comme `RightsReader` les rend : [{ id, … }].
+async function internalRows(grist, name) {
+  const data = await grist.port.doc.fetchTable(name);
+  return data.id.map((id, at) => Object.fromEntries(Object.keys(data).map(key => [key, data[key][at]])));
+}
+
+// De fausses règles d'accès et un faux écrivain pour `?lock=…` : `mode` dit ce que le document contient déjà. `current` : les règles du réglage enregistré ; `stale` : celles d'un
+// réglage d'avant (chacun sa fiche en moins) ; `foreign` : une règle écrite à la main sur la table des personnes ; `none` : aucune.
+function fakeLockRights(grist, seed, mode, t) {
+  const base = () => ({ resources: [{ id: 1, tableId: '', colIds: '' }], rules: [{ id: 1, resource: 1, aclFormula: '', permissionsText: 'all', permissions: 63, rulePos: 1, memo: '' }] });
+  const raw = async () => {
+    const [tables, columns] = await Promise.all([internalRows(grist, '_grist_Tables'), internalRows(grist, '_grist_Tables_column')]);
+    const existing = { ...base(), tables, columns };
+    const [annuaire] = await seed.list();
+    // Les colonnes d'aide que GFS a déjà demandées au faux Grist (il ne les range pas dans ses tables internes) : le plan des règles les relit comme le ferait Grist.
+    grist.batches.flat().filter(action => action[0] === 'AddColumn' && /^GFS_/.test(action[2])).forEach((action, at) => {
+      const home = tables.find(row => row.tableId === action[1]);
+      if (home && !existing.columns.some(column => column.parentId === home.id && column.colId === action[2])) {
+        existing.columns.push({ id: 800 + at, parentId: home.id, colId: action[2], isFormula: true, formula: action[3].formula });
+      }
+    });
+    if (mode === 'foreign') {
+      existing.resources.push({ id: 2, tableId: annuaire.table, colIds: '*' });
+      existing.rules.push({ id: 2, resource: 2, aclFormula: 'user.Access == EDITOR', permissionsText: '-U', rulePos: 1, memo: 'à la main' });
+    }
+    if (mode !== 'current' && mode !== 'stale') return existing;
+    const saved = readConfig(annuaire.config);
+    const config = mode === 'stale' ? { ...saved, edit: { ...saved.edit, self: !saved.edit.self } } : saved;
+    const spec = lockSpec({ table: annuaire.table, config, schema: await seed.schema() });
+    const table = tables.find(row => row.tableId === annuaire.table);
+    spec.helpers.forEach((each, at) => existing.columns.push({ id: 900 + at, parentId: table.id, colId: each.id, isFormula: true, formula: each.formula }));
+    const say = key => t(`an.lock.note.${key}`);
+    for (const action of planLock(existing, spec, say).actions) {
+      if (action[0] === 'AddRecord') existing[action[1] === '_grist_ACLRules' ? 'rules' : 'resources'].push({ id: action[2], ...action[3] });
+    }
+    return existing;
+  };
+  window.__annuaireLock = [];
+  const written = (kind, plan, resume) => {
+    window.__annuaireLock.push({ kind, resume, ok: plan.ok, actions: (plan.actions || []).map(action => `${action[0]}:${action[1]}`) });
+    return window.__annuaireLockFail ? { ok: false, message: window.__annuaireLockFail } : { ok: true };
+  };
+  return { reader: { raw },
+    writer: { applyWith: async (planOf, resume) => written('with', planOf(await raw()), resume), apply: async (kind, resume) => written(kind, { ok: true }, resume) } };
+}
+
+
+// Les colonnes que le moteur de partage pose dans `GFS_Directories`, et le sous-annuaire « Pôle Ressources » déjà là (copie du 20/11 ; un écrivain, aucun administrateur).
 async function seedSub(grist, seed) {
   const { applyUserActions } = grist.port.doc;
   const list = await seed.list();
@@ -97,9 +226,9 @@ async function seedSub(grist, seed) {
   const read = presenceView(await seed.read(parent), { admin: true });
   const made = await seed.createSub({ name: 'Pôle Ressources', parent, sub: { key: levelKey(0), label: 'Pôle', values: ['Pôle Ressources'] }, read,
     at: '2026-11-20T09:30:00.000Z' });
-  const columns = ['GFS_Lecteurs', 'GFS_Ecrivains', 'GFS_Admins', 'GFS_Refus'];
+  const columns = ['GFS_Readers', 'GFS_Writers', 'GFS_Admins', 'GFS_Denied'];
   await applyUserActions(columns.map(id => ['AddColumn', ANNUAIRES_TABLE, id, { type: 'ChoiceList', isFormula: false }]));
-  await applyUserActions([['UpdateRecord', ANNUAIRES_TABLE, made.row, { GFS_Ecrivains: ['L', 'ecrivain@exemple.fr'] }]]);
+  await applyUserActions([['UpdateRecord', ANNUAIRES_TABLE, made.row, { GFS_Writers: ['L', 'ecrivain@exemple.fr'] }]]);
 }
 
 // Les apps du menu « Insérer dans… » de `?links=1` (test/annuaire-links-firefox.mjs) : deux qui reçoivent une personne, une qu'il faut d'abord activer, une qui ne sait
@@ -122,23 +251,31 @@ async function mount() {
   try { window.localStorage.removeItem('gfs.annuaire.orgPeople'); } catch (error) { /* sans stockage, l'essai part du réglage par défaut */ }
   const query = new URLSearchParams(location.search);
   const tools = query.get('tools') === '1';
-  const grist = fakeGrist(tablesOf(tools ? toolsDocument() : longDocument()));
+  const rights = (query.get('rights') || '').split(',');
+  const images = query.get('images') === '1';
+  const grist = fakeGrist(tablesOf(tools ? toolsDocument() : (images ? imagesDocument() : (rights.includes('role') ? rightsDocument() : longDocument()))));
   // Deux réglages pour les essais de « Modifier » : `window.__annuaireRefuse` (un texte : Grist refuse d'écrire la table des personnes, comme le ferait une règle d'accès)
   // et `window.__annuaireBlock` (un texte : le document ne s'écrit pas, ce que dit `writeBlock`).
   const applyUserActions = grist.port.doc.applyUserActions;
   grist.port.doc.applyUserActions = async list => {
-    if (window.__annuaireRefuse && list.some(action => action[0] === 'UpdateRecord' && action[1] === 'Personnes')) throw new Error(window.__annuaireRefuse);
+    if (window.__annuaireRefuse && list.some(action => ['UpdateRecord', 'BulkAddRecord', 'ModifyColumn'].includes(action[0]) && action[1] === 'Personnes')) throw new Error(window.__annuaireRefuse);
     return applyUserActions(list);
   };
   const seed = new AnnuaireStore({ port: grist.port, consent: async () => true });
   // L'annuaire principal met l'adresse et le télétravail (un oui/non) en colonnes de la liste (retour du porteur, 25/11) : toute la mesure de la liste les porte.
   const base = configFixture();
-  const options = tools ? { checks: ['dup', 'mail', 'att', 'resp', 'dep'], leave: 'Depart', presence: { on: true, col: 'Masquee' }, mail: { per: 40, to: 'bcc' } } : {};
-  await seed.create({ name: 'Annuaire principal', table: 'Personnes', config: { ...base, ...options, columns: ['email'],
-    fields: base.fields.map(field => (field.col === 'Teletravail' ? { ...field, column: true } : field)) } });
-  await seed.create({ name: 'Annuaire des directions', table: 'Personnes', config: { ...configFixture(), levels: configFixture().levels.slice(0, 2) } });
+  const options = { ...(tools ? { checks: ['dup', 'mail', 'att', 'resp', 'dep'], leave: 'Depart', presence: { on: true, col: 'Masquee' }, mail: { per: 40, to: 'bcc' } } : {}),
+    ...(query.get('filters') === 'bar' ? { filterMode: 'bar' } : {}), ...(images ? { avatar: 'Photo', logo: 'Structure › Direction › Logo' } : {}),
+    edit: { self: rights.includes('self'), level: rights.includes('below') ? 'below' : (rights.includes('own') ? 'own' : ''), role: rights.includes('role') ? 'Gestion' : '' } };
+  if (query.get('none') !== '1') {
+    await seed.create({ name: 'Annuaire principal', table: 'Personnes', config: { ...base, ...options, columns: ['email'],
+      fields: base.fields.map(field => (field.col === 'Teletravail' ? { ...field, column: true } : field)) } });
+    await seed.create({ name: 'Annuaire des directions', table: 'Personnes', config: { ...configFixture(), levels: configFixture().levels.slice(0, 2) } });
+  }
   if (query.get('sub') === '1') await seedSub(grist, seed);
   window.__annuaireNotices = [];
+  window.__annuaireAsks = [];
+  window.__annuaireLockFail = query.get('lockfail') || '';
   window.__annuaireCopied = null;
   window.__annuaireShared = null;
   window.__annuaireInserted = [];
@@ -146,10 +283,10 @@ async function mount() {
   window.__annuaireApps = 0;
   let lang = language;
   const control = new AnnuaireControl({ port: grist.port, container: document.getElementById('stage'), t: (key, vars) => i18n.t(key, vars), locale: () => locale(lang),
-    inertTargets: () => [], ask: async () => true, notice: text => window.__annuaireNotices.push(text), writeBlock: () => window.__annuaireBlock || null, fullAccess: () => true,
+    inertTargets: () => [], ask: async options => { window.__annuaireAsks.push(options.title); return true; }, notice: text => window.__annuaireNotices.push(text), writeBlock: () => window.__annuaireBlock || null, fullAccess: () => true,
     isOwner: async () => query.get('admin') !== '0', identity: () => query.get('me') || '',
-    rights: query.get('sub') === '1' ? fakeRights() : undefined,
-    targets: () => (query.get('links') === '1' ? FAKE_TARGETS : []),
+    rights: query.get('sub') === '1' ? fakeRights() : (query.get('lock') ? fakeLockRights(grist, seed, query.get('lock'), (key, vars) => i18n.t(key, vars)) : undefined),
+    targets: () => (query.get('links') === '1' ? FAKE_TARGETS : []), images: images ? await fakeImages(query.get('uploadfail') || '') : undefined,
     insert: async (id, person) => { window.__annuaireInserted.push({ id, person }); return true; },
     unlock: async target => { window.__annuaireUnlocked.push(target.id); }, apps: async () => { window.__annuaireApps += 1; } });
   // Sans numéro, l'annuaire s'ouvre sur la vue fusionnée dès qu'il y a deux annuaires : les essais d'un seul annuaire partent de la ligne 1 (`?home=merged` : la vue fusionnée).

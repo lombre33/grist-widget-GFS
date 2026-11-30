@@ -133,24 +133,24 @@ test('`show` redit la dernière phrase dans la langue qui vaut maintenant, sans 
 });
 
 // La table du rangement telle que `fetchTable` la rend : les colonnes que GFS lit, sans une ligne.
-const rangementTable = () => ({ id: [], Utilisateur: [], App: [], Fichier: [], Favori: [], Dossier: [], Valeur: [] });
+const rangementTable = () => ({ id: [], User: [], App: [], File: [], Favorite: [], Folder: [], Value: [] });
 
 test('la lecture dit au rangement le nom que le document donne à sa table (ou qu\'elle manque) : un geste de rangement le sait sans la relire', async () => {
   const without = bench();
   await without.reading.refresh();
   assert.deepEqual(without.notes, [null]);
-  const withTable = bench({ data: { ...tables(), gfs_rangement: rangementTable() } });
+  const withTable = bench({ data: { ...tables(), gfs_filing: rangementTable() } });
   await withTable.reading.refresh();
-  assert.deepEqual(withTable.notes, ['gfs_rangement']);
+  assert.deepEqual(withTable.notes, ['gfs_filing']);
 });
 
 test('la lecture dit aussi le nom que le document donne à la table de la corbeille (ou qu\'elle manque) : mettre un fichier à la corbeille le sait sans la relire', async () => {
   const without = bench();
   await without.reading.refresh();
   assert.deepEqual(without.bins, [null]);
-  const withBin = bench({ data: { ...tables(), GFS_Corbeille: { id: [] } } });
+  const withBin = bench({ data: { ...tables(), GFS_Trash: { id: [] } } });
   await withBin.reading.refresh();
-  assert.deepEqual(withBin.bins, ['GFS_Corbeille']);
+  assert.deepEqual(withBin.bins, ['GFS_Trash']);
 });
 
 test('les gestes affichés d\'avance : la lecture note, au départ, ce qui était confirmé, et le retire avant que la liste lue ne soit posée', async () => {
@@ -177,4 +177,55 @@ test('une app qu\'on n\'a pas pu lire : son poids manque, le souvenir n\'est pas
   const b = bench({ broken: spec.table, hint: hinting() });
   await b.reading.refresh();
   assert.equal(b.log.some(entry => entry[0] === 'note'), false);
+});
+
+// La relecture automatique (js/explorer/live-list.js) : une lecture silencieuse qui ne trouve rien de changé ne redessine rien ; une qui trouve un changement le pose.
+test('relecture automatique : la même liste ne redessine rien, un renommage la redessine, un échec se tait', async () => {
+  const data = tables();
+  const b = bench({ data });
+  await b.reading.refresh();
+  b.log.length = 0;
+  await b.reading.refresh({ quiet: true, live: true });
+  assert.deepEqual(b.log, [['stats', 'object']], 'rien de changé : ni la liste, ni l\'état sous la liste, ni la barre des ouverts');
+  data[spec.table].Nom = ['Convocation renommée'];
+  await b.reading.refresh({ quiet: true, live: true });
+  assert.ok(b.log.some(entry => entry[0] === 'setFiles'), 'un renommage fait par quelqu\'un d\'autre se voit');
+  assert.deepEqual(statuses(b.log), [{ loading: false, restricted: false, problems: [] }], 'sans « Lecture des fichiers… » : la lecture est silencieuse');
+  b.log.length = 0;
+  data[spec.table].Nom = ['Convocation renommée'];
+  await b.reading.refresh({ quiet: true, live: true });
+  assert.deepEqual(b.log, [['stats', 'object']]);
+});
+
+test('relecture automatique : un geste de rangement affiché d\'avance est retiré par la lecture, même quand la liste ne change pas', async () => {
+  const pend = { size: 0, retired: [] };
+  const b = bench({ pending: () => ({ get size() { return pend.size; }, stamp: () => 3, retire: stamp => pend.retired.push(stamp), apply: lists => lists }) });
+  await b.reading.refresh();
+  pend.retired.length = 0;
+  pend.size = 1;
+  await b.reading.refresh({ quiet: true, live: true });
+  assert.deepEqual(pend.retired, [3], 'sans cela, le geste resterait posé sur la liste');
+});
+
+test('relecture automatique qui échoue : aucune phrase d\'erreur sous la liste, un avertissement en console (la suivante réessaiera)', async () => {
+  const b = bench({ unreachable: true });
+  const error = console.error;
+  const warn = console.warn;
+  const seen = { error: [], warn: [] };
+  console.error = (...args) => seen.error.push(args[0]);
+  console.warn = (...args) => seen.warn.push(args[0]);
+  try { await b.reading.refresh({ quiet: true, live: true }); } finally { console.error = error; console.warn = warn; }
+  assert.deepEqual(seen.error, []);
+  assert.deepEqual(seen.warn, ['GFS : la relecture automatique des fichiers a échoué']);
+  assert.deepEqual(statuses(b.log), [], 'rien n\'est dit à la personne pour une lecture qu\'elle n\'a pas demandée');
+});
+
+test('`loading` : vrai pendant une lecture qui dit « Lecture des fichiers… », faux pendant une silencieuse', async () => {
+  const b = bench();
+  b.gate.hold = true;
+  const first = b.reading.refresh();
+  assert.equal(b.reading.loading, true);
+  b.gate.release();
+  await first;
+  assert.equal(b.reading.loading, false);
 });

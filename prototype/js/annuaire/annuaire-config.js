@@ -1,9 +1,9 @@
-// La définition d'un annuaire (module Annuaire, demande du porteur du 25/11) : une ligne de la table `GFS_Annuaires` que GFS crée avec l'accord de la personne
-// (js/files/own-table.js). Ce module ne parle ni à Grist ni à la page : il dit ce que la table contient et lit, sans jamais échouer, ce qu'une personne ou une
-// version plus ancienne y a écrit.
+// La définition d'un annuaire (module Annuaire, demande du porteur du 25/11) : une ligne de la table `GFS_Directories` que GFS crée avec l'accord de la
+// personne (js/files/own-table.js). Ce module ne parle ni à Grist ni à la page : il dit ce que la table contient et lit, sans jamais échouer, ce qu'une
+// personne ou une version plus ancienne y a écrit.
 //
-// Une ligne : `Nom` (le nom de l'annuaire), `Table` (la table des personnes, celle du document), `Config` (le reste, en JSON : voir `readConfig`) et `Parent`
-// (le numéro de ligne de l'annuaire d'origine pour un sous-annuaire, vide pour un annuaire principal) et `Fiches` (la copie des personnes d'un sous-annuaire,
+// Une ligne : `Name` (le nom de l'annuaire), `Table` (la table des personnes, celle du document), `Config` (le reste, en JSON : voir `readConfig`) et `Parent`
+// (le numéro de ligne de l'annuaire d'origine pour un sous-annuaire, vide pour un annuaire principal) et `Copy` (la copie des personnes d'un sous-annuaire,
 // vide pour un annuaire principal : js/annuaire/annuaire-sub.js). Les personnes d'un annuaire principal restent dans leur table : GFS n'y écrit rien et ne la
 // copie pas (cahier 2, « deux zones ») ; seule la copie d'un sous-annuaire, que Grist verrouille (js/sharing/sharing-model.js), en garde une. Un niveau de la
 // hiérarchie est une colonne au choix (décision du porteur, 25/11), éventuellement après des références : son `path` liste les colonnes à suivre depuis la
@@ -14,7 +14,7 @@ import { listOf } from '../sharing/direct-shares.js';
 
 export { ANNUAIRES_TABLE };
 export const ANNUAIRES_COLUMNS = Object.freeze([
-  { id: 'Nom', type: 'Text' }, { id: 'Table', type: 'Text' }, { id: 'Config', type: 'Text' }, { id: 'Parent', type: 'Text' }, { id: 'Fiches', type: 'Text' },
+  { id: 'Name', type: 'Text' }, { id: 'Table', type: 'Text' }, { id: 'Config', type: 'Text' }, { id: 'Parent', type: 'Text' }, { id: 'Copy', type: 'Text' },
 ]);
 export const CONFIG_VERSION = 1;
 
@@ -36,22 +36,36 @@ const path = value => (Array.isArray(value) ? value.map(text).filter(Boolean) : 
 
 // Les colonnes de la personne que GFS lit par un nom : toutes facultatives, sauf le nom. `name` est le nom complet (« Camille Martin ») ou, quand `first` est
 // dit, le nom de famille seul ; `first` est le prénom (la bonne pratique : deux colonnes, pour trier par nom, saluer par le prénom et éviter les doublons).
-export const PERSON_KEYS = Object.freeze(['name', 'first', 'title', 'email', 'phone', 'lead', 'manager']);
+export const PERSON_KEYS = Object.freeze(['name', 'first', 'title', 'email', 'phone', 'lead', 'manager', 'avatar', 'logo']);
+// `avatar` et `logo` (demande du porteur, 27/11 : « un avatar » et « un logo en haut à droite de la carte ») sont des colonnes « Pièces jointes » : `avatar`,
+// la photo, est une colonne de la personne ; `logo` est un chemin (« Structure › Direction › Logo », écrit comme `title`) : la colonne peut être celle de la
+// personne ou celle d'une table qu'une de ses références vise. Le niveau de la hiérarchie qui porte le logo se déduit du chemin (`logoLevelOf`).
 // L'ordre dans lequel le nom s'écrit quand le prénom est une colonne à part : « Camille Durand », « Durand Camille », « Durand, Camille » ; `upper` (un oui/non
 // à côté) met le nom de famille en capitales (« Camille DURAND », retour du porteur, 25/11).
 export const NAME_ORDERS = Object.freeze(['first-last', 'last-first', 'last-comma']);
 // Les colonnes fixes qui peuvent devenir une colonne de la liste, dans l'ordre où la liste les montre.
 export const FIXED_COLUMNS = Object.freeze(['email', 'phone']);
+// Comment l'annuaire montre ses filtres (retour du porteur, 25/11 : « une option pour choisir par annuaire ») : « panel », un bouton qui ouvre un panneau avec
+// un titre par filtre (le premier), ou « bar », une barre de menus, un par filtre, sous le nom de chaque champ (comme l'annuaire PUI).
+export const FILTER_MODES = Object.freeze(['panel', 'bar']);
+// Qui modifie les fiches, en plus des administrateurs (retour du porteur, 25/11 : « par défaut les admins, mais aussi chacun sa propre fiche, son niveau
+// hiérarchique avec en option le niveau en dessous, ou un rôle désigné ») : `level` vaut '' (aucun), 'own' (les personnes de sa structure) ou 'below' (sa
+// structure et celles qui sont dessous). Voir js/annuaire/annuaire-edit-rights.js.
+export const EDIT_LEVELS = Object.freeze(['', 'own', 'below']);
 
 // Les options de l'annuaire (« À vérifier », « Ma présence », « Écrire au groupe ») : toujours complètes, jamais d'exception.
 function readOptions(input) {
   const object = value => (value && typeof value === 'object' ? value : {});
   const presence = object(input.presence);
   const mail = object(input.mail);
+  const edit = object(input.edit);
   const per = Math.round(Number(mail.per));
-  return { leave: text(input.leave), checks: Array.isArray(input.checks) ? CHECK_KINDS.filter(kind => input.checks.includes(kind)) : [...DEFAULT_CHECKS],
+  return { edit: { self: edit.self === true, level: EDIT_LEVELS.includes(edit.level) ? edit.level : '', role: text(edit.role) },
+    filterMode: FILTER_MODES.includes(input.filterMode) ? input.filterMode : FILTER_MODES[0], leave: text(input.leave),
+    checks: Array.isArray(input.checks) ? CHECK_KINDS.filter(kind => input.checks.includes(kind)) : [...DEFAULT_CHECKS],
     presence: { on: presence.on === true && Boolean(text(presence.col)), col: text(presence.col) },
-    mail: { per: Number.isFinite(per) ? Math.min(MAIL_PER.max, Math.max(MAIL_PER.min, per)) : MAIL_DEFAULT.per, to: mail.to === 'to' ? 'to' : 'bcc' } };
+    mail: { per: Number.isFinite(per) ? Math.min(MAIL_PER.max, Math.max(MAIL_PER.min, per)) : MAIL_DEFAULT.per, to: mail.to === 'to' ? 'to' : 'bcc' },
+    plan: { table: text(object(input.plan).table), office: text(object(input.plan).office) } };
 }
 
 // Le critère d'un sous-annuaire (js/annuaire/annuaire-sub.js) : { key (la clé du filtre : celle d'un niveau de la hiérarchie, ou la colonne d'un champ), label
@@ -64,10 +78,12 @@ function readSub(input) {
 
 // La configuration lue d'un texte JSON (ou d'un objet) : toujours complète, jamais d'exception. Ce que GFS ne connaît pas (une clé d'une version plus récente)
 // est ignoré à la lecture et perdu à la réécriture : `writeConfig` ne garde que ce qu'elle connaît ; une version plus récente écrit donc sa propre ligne. { v,
-// name, first, order, upper, hierarchy, title, email, phone, lead, manager, levels: [{ label, path: [colonnes] }], relations: [{ col, label, inverse, card }],
-//   columns: ['email', 'phone'], fields: [{ col, path, filter, list, column }] }
+// name, first, order, upper, hierarchy, title, email, phone, lead, manager, avatar, logo, levels: [{ label, path: [colonnes] }], relations: [{ col, label,
+// inverse, card }],
+//   columns: ['email', 'phone'], fields: [{ col, path, label, filter, list, column }] }
 // `columns` : les colonnes fixes que la personne met en colonne de la liste (retour du porteur, 25/11 : « des colonnes pour les attributs, réglables comme les
-// filtres ») ; les champs ont leur propre `column`.
+// filtres ») ; les champs ont leur propre `column`. `label` d'un champ (choix du porteur, 27/11 : « le nom du champ et la colonne, ce n'est pas forcément les
+// mêmes ») : le nom que l'annuaire écrit (liste, filtres, fiche, export) ; vide, c'est le nom de la colonne. Il n'est écrit nulle part dans Grist.
 // `name`, `first`, `title`, `email` et `phone` sont une colonne de la personne ou, quand la personne en a dit une dans une table liée (retour du porteur,
 // 25/11 :
 // « le poste est une référence, je veux choisir une autre colonne de la table des postes »), un chemin écrit « Poste › Intitulé » (`keyPath`).
@@ -75,7 +91,11 @@ function readSub(input) {
 // responsable direct, à une relation ou à un champ).
 // `checks` (demande du porteur du 25/11 : « À vérifier ») : les contrôles allumés ; `leave` : la colonne de la date de départ (pour « départ dépassé ») ;
 // `presence` (« Ma présence », une option de l'administrateur) : { on, col } : `col` est une colonne oui/non de la personne, « apparaître dans l'annuaire » ;
-// `mail` : { per, to } (« Écrire au groupe »).
+// `mail` : { per, to } (« Écrire au groupe ») ; `filterMode` : « panel » ou « bar » (voir FILTER_MODES) ; `edit` : { self, level, role } (qui modifie les
+//   fiches, voir EDIT_LEVELS ; `role` est une colonne oui/non de la personne : les personnes dont la case est cochée modifient toutes les fiches).
+// `plan` (le plan des bâtiments, décision du porteur du 27/11 : « le plan comme base ») : { table, office } : `table` est la table des lieux (`PLAN_TABLE`,
+// plus bas : celle que GFS crée avec l'accord de la personne), `office` la colonne « référence » de la table des personnes qui désigne le bureau de chacun ;
+// vides, il n'y a pas de plan (la vue « Plan » reste grisée, avec sa raison).
 // `hierarchy` : l'option « postes et hiérarchie » (décision du porteur, 25/11 : par défaut seulement le nom et l'adresse). Une ligne écrite avant elle, qui a
 // déjà un poste ou des niveaux, la garde allumée : rien ne change pour elle. Éteinte, elle garde ses niveaux écrits (on les retrouve en la rallumant) mais
 // la lecture ne s'en sert pas : voir `effectiveConfig`.
@@ -106,7 +126,7 @@ export function readConfig(source) {
   config.fields = fields.map(field => {
     const route = path(field && field.path);
     const steps = route.length ? route : [text(field && field.col)].filter(Boolean);
-    return { col: steps.join(FIELD_SEPARATOR), path: steps.length > 1 ? steps : [], filter: Boolean(field && field.filter),
+    return { col: steps.join(FIELD_SEPARATOR), path: steps.length > 1 ? steps : [], label: text(field && field.label), filter: Boolean(field && field.filter),
       list: Boolean(field && field.list), column: Boolean(field && field.column) };
   }).filter(field => field.col && !seen.has(field.col) && seen.add(field.col));
   return config;
@@ -114,18 +134,28 @@ export function readConfig(source) {
 
 // Les colonnes que suit une clé de la personne (`name`, `title`…) : « Poste › Intitulé » donne ['Poste', 'Intitulé'], une colonne seule [colonne], rien [].
 export const keyPath = key => (key ? String(key).split(FIELD_SEPARATOR).map(step => step.trim()).filter(Boolean) : []);
-// Les colonnes qu'un champ suit depuis la personne, et le nom qu'on lui donne à l'écran (la dernière colonne du chemin).
+// Les colonnes qu'un champ suit depuis la personne, et le nom qu'on lui donne à l'écran (celui que la personne lui a donné, sinon la dernière colonne du
+// chemin).
 export const fieldPath = field => (field.path && field.path.length ? field.path : [field.col]);
-export const fieldLabel = field => fieldPath(field).at(-1);
+export const fieldLabel = field => (field.label && field.label.trim()) || fieldPath(field).at(-1);
 
 export const writeConfig = config => JSON.stringify(readConfig(config));
+
+// Le niveau de la hiérarchie qui porte le logo : celui dont le chemin est le chemin du logo moins sa dernière colonne (le logo de la direction : « Structure ›
+// Direction › Logo » pour le niveau « Structure › Direction »), ou -1 quand le logo vient de la personne ou d'une table qu'aucun niveau ne suit.
+export function logoLevelOf(config) {
+  const route = keyPath(config.logo);
+  if (route.length < 2) return -1;
+  const head = route.slice(0, -1).join(FIELD_SEPARATOR);
+  return (config.levels || []).findIndex(level => level.path.join(FIELD_SEPARATOR) === head);
+}
 
 // Ce que la lecture et les écrans utilisent : la configuration sans ce que l'option « postes et hiérarchie » éteinte met de côté (le poste, « responsable de sa
 // structure » et les niveaux). Les autres colonnes, dont le responsable direct, ne dépendent pas d'elle. Une configuration qui n'a pas passé par `readConfig`
 // (sans `hierarchy`) est lue comme allumée : seul « faux » l'éteint.
 export const effectiveConfig = config => (config.hierarchy === false ? { ...config, title: '', lead: '', levels: [] } : config);
 
-// Les adresses d'une colonne d'aide du partage (`GFS_Ecrivains`, `GFS_Admins` : js/sharing/sharing-model.js), en minuscules ; rien quand le partage n'a pas
+// Les adresses d'une colonne d'aide du partage (`GFS_Writers`, `GFS_Admins` : js/sharing/sharing-model.js), en minuscules ; rien quand le partage n'a pas
 // étendu la table.
 const addressesIn = cell => listOf(cell).map(each => String(each).trim().toLowerCase()).filter(Boolean);
 
@@ -137,24 +167,25 @@ export function annuairesOf(data) {
   const cell = (column, i) => (Array.isArray(data[column]) ? data[column][i] : undefined);
   const found = [];
   rows.forEach((row, i) => {
-    const name = text(cell('Nom', i));
+    const name = text(cell('Name', i));
     const table = text(cell('Table', i));
     if (name && table) found.push({ row, name, table, config: readConfig(cell('Config', i)), parent: text(cell('Parent', i)),
-      fiches: String(cell('Fiches', i) ?? ''), access: { writers: addressesIn(cell('GFS_Ecrivains', i)), admins: addressesIn(cell('GFS_Admins', i)) } });
+      fiches: String(cell('Copy', i) ?? ''), access: { writers: addressesIn(cell('GFS_Writers', i)), admins: addressesIn(cell('GFS_Admins', i)) } });
   });
   return found;
 }
 
 // Le dossier d'un nouvel annuaire, tel que `AddRecord` le reçoit.
-export const newRecord = (name, table, config) => ({ Nom: text(name), Table: text(table), Config: writeConfig(config), Parent: '' });
+export const newRecord = (name, table, config) => ({ Name: text(name), Table: text(table), Config: writeConfig(config), Parent: '' });
 
 // Les actions de Grist qui créent ou réécrivent une ligne : `AddRecord` (la table, un identifiant nul, les valeurs) et `UpdateRecord`.
 export const addAction = (tableId, record) => ['AddRecord', tableId, null, record];
 export const updateAction = (tableId, row, record) => ['UpdateRecord', tableId, row, record];
 // L'action qui ajoute une colonne vide (retour du porteur, 25/11 : « le widget propose de la créer ») ; `type` : un type de Grist (« Text », « Ref:Personnes
 // »…). `shown` : le numéro de la colonne que montre une référence (Grist écrit le nom de la personne plutôt que son numéro), 0 sans.
-export const addColumnAction = (tableId, name, type, shown = 0) => ['AddColumn', tableId, text(name),
-  { type, isFormula: false, label: text(name), ...(shown ? { visibleCol: shown } : {}) }];
+export const addColumnAction = (tableId, name, type, shown = 0, choices = []) => ['AddColumn', tableId, text(name),
+  { type, isFormula: false, label: text(name), ...(shown ? { visibleCol: shown } : {}),
+    ...(choices.length ? { widgetOptions: JSON.stringify({ choices }) } : {}) }];
 // La table que GFS crée quand l'annuaire n'a pas encore sa table de personnes (retour du porteur, 25/11 : « laisser l'option d'en créer une ») : une ligne par
 // personne, le nom et l'adresse e-mail ; les autres colonnes se créent ensuite depuis le réglage, une à une. Des noms anglais dès le départ (décision du
 // 25/11 : les tables et les colonnes de la suite sont en anglais). Le préfixe `GFS_` est celui de la mécanique de GFS : la table des personnes est celle de la
@@ -165,3 +196,18 @@ export const PEOPLE_COLUMNS = Object.freeze([{ id: PEOPLE_TABLE.name, type: 'Tex
 export const addTableAction = (name, columns) => ['AddTable', text(name), columns.map(column => ({ ...column }))];
 // L'action qui range dans une référence la formule de la colonne qu'elle montre (`$Assistant.Nom`) : la colonne d'aide que Grist lit pour l'écran.
 export const displayAction = (tableId, colRef, colId, shown) => ['SetDisplayFormula', tableId, null, colRef, `$${colId}.${shown}`];
+// La table des lieux du plan des bâtiments (décision du porteur, 27/11 : « une seule table ») : un lieu est un site, un bâtiment, un étage ou un local, rangé
+// dans son parent (`Parent`, une référence à la même table, ajoutée juste après la création : Grist ne connaît pas encore la table quand elle naît). Des noms
+// anglais dès le départ (décision du 25/11) ; les valeurs de `Kind` et de `Use` sont stables d'une langue à l'autre (l'écran les traduit :
+// js/annuaire/annuaire-plan.js).
+// `Plan` : le plan du lieu (une image, en pièce jointe) ; `Shape` : le tracé du lieu sur le plan de son parent (un texte JSON) ; `Lat`, `Lng`, `Address` :
+// facultatifs (le lien « Voir sur une carte en ligne », jamais un géocodage).
+export const PLAN_TABLE = Object.freeze({ id: 'Directory_Places', name: 'Name', parent: 'Parent', image: 'Plan', shape: 'Shape' });
+const choices = list => JSON.stringify({ choices: list });
+export const PLAN_COLUMNS = Object.freeze([{ id: 'Name', type: 'Text' }, { id: 'Kind', type: 'Choice',
+  widgetOptions: choices(['Site', 'Building', 'Floor', 'Room']) },
+  { id: 'Use', type: 'Choice', widgetOptions: choices(['Office', 'Meeting', 'Circulation', 'Service']) }, { id: 'Address', type: 'Text' },
+  { id: 'Lat', type: 'Numeric' }, { id: 'Lng', type: 'Numeric' }, { id: 'Plan', type: 'Attachments' }, { id: 'Shape', type: 'Text' },
+    { id: 'Capacity', type: 'Int' }]);
+// Le plan est réglé : la table des lieux et la colonne du bureau sont dites.
+export const planReady = config => Boolean(config && config.plan && config.plan.table && config.plan.office);

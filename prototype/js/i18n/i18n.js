@@ -11,6 +11,8 @@ import { SHARE_STRINGS } from './i18n-share.js';
 import { SHARE_OTHER_STRINGS } from './i18n-share-other.js';
 import { MANAGE_STRINGS } from './i18n-manage.js';
 import { SPACE_LINK_STRINGS } from './i18n-space-links.js';
+import { SHORTCUT_STRINGS } from './i18n-shortcuts.js';
+import { LOOK_STRINGS } from './i18n-looks.js';
 import { RECEIVED_STRINGS } from './i18n-received.js';
 import { NOTIFICATION_STRINGS } from './i18n-notifications.js';
 import { EXPLORER_STRINGS } from './i18n-explorer.js';
@@ -19,6 +21,7 @@ import { TEMPLATE_STRINGS } from './i18n-templates.js';
 import { DEPENDENCIES_STRINGS } from './i18n-dependencies.js';
 import { SECURITY_STRINGS } from './i18n-security.js';
 import { ANNUAIRE_STRINGS } from './i18n-annuaire.js';
+import { GUIDE_STRINGS } from './i18n-guide.js';
 
 const STRINGS = {
   fr: {
@@ -31,11 +34,14 @@ const STRINGS = {
     ...DEPENDENCIES_STRINGS.fr,
     ...SECURITY_STRINGS.fr,
     ...ANNUAIRE_STRINGS.fr,
+    ...GUIDE_STRINGS.fr,
     ...RIGHTS_STRINGS.fr,
     ...SHARE_STRINGS.fr,
     ...SHARE_OTHER_STRINGS.fr,
     ...MANAGE_STRINGS.fr,
     ...SPACE_LINK_STRINGS.fr,
+    ...SHORTCUT_STRINGS.fr,
+    ...LOOK_STRINGS.fr,
     ...RECEIVED_STRINGS.fr,
     ...NOTIFICATION_STRINGS.fr,
     ...EXPLORER_STRINGS.fr,
@@ -116,6 +122,11 @@ const STRINGS = {
     'set.advanced.tip': 'Des réglages dont on se sert rarement',
     'set.langtool': 'Bouton LanguageTool',
     'langtool.tip': 'Un bouton de la barre coupe ou rallume LanguageTool dans l’app ouverte',
+    'set.reopen': 'Rouvrir au rechargement',
+    'set.reopen.tip': 'Après un rechargement de la page, GFS rouvre le fichier ou l’endroit de l’explorateur où vous étiez',
+    // La reprise après un rechargement : le fichier qu’on avait ouvert ne s’ouvre plus, l’explorateur s’ouvre à sa place.
+    'resume.gone': 'Le fichier « {name} » que vous aviez ouvert n’existe plus, ou n’est plus à votre disposition.',
+    'resume.locked': 'Le fichier « {name} » ne s’ouvre plus : son app ou son extension n’est plus disponible.',
     'set.about': 'À propos…',
     // La fenêtre « À propos ».
     'about.title': 'À propos de Grist Factory Suite',
@@ -180,9 +191,10 @@ const STRINGS = {
     'mod.saved': 'Ces choix s’enregistrent tout de suite, pour tout le document.',
     'mod.readonly': 'Lecture seule : ces choix ne s’enregistrent pas.',
     'mod.needsAccess': 'Accès complet au document requis : ces choix ne s’enregistrent pas.',
+    'doc.legacy': 'Les tables de GFS de ce document portent encore leurs anciens noms : une personne propriétaire du document doit l’ouvrir avec GFS pour les mettre à jour. En attendant, rien ne s’y enregistre.',
     'doc.newer': 'Ce document a été préparé par une version plus récente de GFS : il se lit, mais rien ne s’y enregistre. Pour y écrire, mettez l’adresse de la dernière version de GFS dans le champ du panneau de droite de Grist.',
     // Les questions « Créer la table … ? » : aucune table n'est créée sans l'accord de la personne.
-    'table.title': 'Créer la table GFS_Rangement ?',
+    'table.title': 'Créer la table GFS_Filing ?',
     'table.text': 'GFS y retient les apps installées de ce document et le rangement de ses fichiers (favoris, dossiers). Pour que ce rangement soit à chacun, GFS y lit aussi l’adresse de la personne : Grist l’inscrit dans une ligne ajoutée puis retirée aussitôt. La table est ajoutée au document, avec une page pour elle ; les apps ne l’écrivent jamais. Sans elle, rien ne s’installe ni ne se range.',
     'table.create': 'Créer la table',
     'table.cancel': 'Annuler',
@@ -196,7 +208,7 @@ const STRINGS = {
     'pub.note': 'Rien ne limite le nombre de lignes ajoutées ni ne contrôle ce qu’elles contiennent. Cette personne ne pourra ni modifier ni supprimer de ligne, ni lire d’autre donnée. Pour fermer le lien : « Dépublier » le formulaire, dans Grist.',
     'pub.allow': 'Autoriser',
     'pub.refuse': 'Refuser',
-    'table.declined': 'Rien n’a été installé : la table GFS_Rangement n’a pas été créée.',
+    'table.declined': 'Rien n’a été installé : la table GFS_Filing n’a pas été créée.',
     'mod.sizeKb': '≈ {n} Ko',
     'mod.sizeMb': '≈ {n} Mo',
     'mod.mode.cdnHint': 'Par défaut. Chargée depuis jsDelivr, vérifiée par son empreinte.',
@@ -221,11 +233,14 @@ const STRINGS = {
     ...DEPENDENCIES_STRINGS.en,
     ...SECURITY_STRINGS.en,
     ...ANNUAIRE_STRINGS.en,
+    ...GUIDE_STRINGS.en,
     ...RIGHTS_STRINGS.en,
     ...SHARE_STRINGS.en,
     ...SHARE_OTHER_STRINGS.en,
     ...MANAGE_STRINGS.en,
     ...SPACE_LINK_STRINGS.en,
+    ...SHORTCUT_STRINGS.en,
+    ...LOOK_STRINGS.en,
     ...RECEIVED_STRINGS.en,
     ...NOTIFICATION_STRINGS.en,
     ...EXPLORER_STRINGS.en,
@@ -306,6 +321,11 @@ const STRINGS = {
     'set.advanced.tip': 'Settings that are rarely needed',
     'set.langtool': 'LanguageTool button',
     'langtool.tip': 'A button in the bar turns LanguageTool off or back on in the open app',
+    'set.reopen': 'Reopen after a reload',
+    'set.reopen.tip': 'After the page reloads, GFS reopens the file or the explorer place where you were',
+    // Reopening after a reload: the file that was open can no longer be opened, the explorer opens instead.
+    'resume.gone': 'The file “{name}” you had open no longer exists, or is no longer available to you.',
+    'resume.locked': 'The file “{name}” can no longer be opened: its app or extension is no longer available.',
     'set.about': 'About…',
     // La fenêtre « À propos ».
     'about.title': 'About Grist Factory Suite',
@@ -370,9 +390,10 @@ const STRINGS = {
     'mod.saved': 'These choices are saved right away, for the whole document.',
     'mod.readonly': 'Read-only: these choices are not saved.',
     'mod.needsAccess': 'Full document access required: these choices are not saved.',
+    'doc.legacy': 'This document’s GFS tables still use their old names: an owner of the document needs to open it with GFS to update them. Until then, nothing is saved in it.',
     'doc.newer': 'This document was prepared by a newer version of GFS: you can read it, but nothing is saved in it. To write to it, put the address of the latest version of GFS in the field of Grist’s right panel.',
     // Les questions « Créer la table … ? » : aucune table n'est créée sans l'accord de la personne.
-    'table.title': 'Create the GFS_Rangement table?',
+    'table.title': 'Create the GFS_Filing table?',
     'table.text': 'GFS keeps this document’s installed apps there, and how its files are filed (favorites, folders). So that the filing belongs to each person, GFS also reads the person’s address there: Grist writes it into a row that is added and removed straight away. The table is added to the document, with a page of its own; apps never write to it. Without it, nothing can be installed or filed.',
     'table.create': 'Create the table',
     'table.cancel': 'Cancel',
@@ -386,7 +407,7 @@ const STRINGS = {
     'pub.note': 'Nothing limits how many rows get added or checks what they contain. That person will not be able to edit or delete any row, or to read any other data. To close the link, “Unpublish” the form in Grist.',
     'pub.allow': 'Allow',
     'pub.refuse': 'Refuse',
-    'table.declined': 'Nothing was installed: the GFS_Rangement table was not created.',
+    'table.declined': 'Nothing was installed: the GFS_Filing table was not created.',
     'mod.sizeKb': '≈ {n} KB',
     'mod.sizeMb': '≈ {n} MB',
     'mod.mode.cdnHint': 'Default. Loaded from jsDelivr, checked against its fingerprint.',

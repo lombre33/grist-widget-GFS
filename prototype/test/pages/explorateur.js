@@ -4,12 +4,13 @@
 // dernier fichier que l'explorateur a ouvert ; `window.__askConflict({ app, repeat })` ouvre la fenêtre du nom pris et `window.__conflict` garde la réponse de la personne quand elle se ferme.
 // La corbeille et le clavier (test/corbeille-firefox.mjs) : le vrai `Trash` (js/files/trash.js) et la vraie fenêtre d'accord (js/ui/ask-window.js) sur un gardien de doublure qui déplace les fichiers entre deux
 // listes ; `window.__filing` note ce que l'explorateur demande au rangement (renommer, déplacer, épingler), `window.__notices` les phrases qu'il dit, `window.__explorer` est l'explorateur, et
-// `window.__reset()` remet les fichiers, la vue et la recherche comme au départ ; `window.__language`, `window.__place` et `window.__langtool` gardent le dernier choix du menu « Réglages » (la langue, le bord de la barre : la ligne de la barre est ici une doublure,
+// `window.__reset()` remet les fichiers, la vue et la recherche comme au départ ; `window.__language`, `window.__place`, `window.__langtool` et `window.__reopen` (« Rouvrir au rechargement », allumé au départ) gardent le dernier choix du menu « Réglages » (la langue, le bord de la barre : la ligne de la barre est ici une doublure,
 // celle du vrai Dock se mesure dans le labo) et `window.__resetSettings()` les remet au départ. L'ambiance (décision du 03/11) et l'accessibilité renforcée (04/11) : `window.__theme` est le réglage du thème (`choose`, `chooseAccess`), et la page prend
 // ce qu'il dit comme celle de GFS. La copie et le presse-papiers (test/copier-firefox.mjs) : le vrai `Copying` (js/files/copying.js) sur un gardien de doublure qui
 // ajoute une copie à la liste (premier nom libre), et un rangement de doublure qui déplace vraiment les fichiers et les dossiers ; `window.__copies` note [identifiant, dossier] de chaque copie rangée.
 // Les icônes des types (test/icones-firefox.mjs) : l'ambiance se pose comme dans GFS, par le vrai `ThemeSetting` et le vrai `ThemeHost` (`window.__ambiance(id)`, le mode vient de `data-grist-appearance`), et
 // `window.__withPdf()` ajoute à la liste un PDF gardé par GFS, lu par le vrai modèle avec le vrai manifeste de GFS (la famille « pdf », rouge) ; `window.__reset()` le retire et rend l'ambiance d'origine.
+// Les dossiers en favori (test/favoris-dossiers-firefox.mjs) : `window.__pin(...chemins)` en pose, le rangement de doublure note « pin:chemin » et « unpin:chemin » dans `window.__filing`.
 // Les dossiers sans fichier (test/dossiers-firefox.mjs) : le vrai `Filing` (js/explorer/filing.js) et les vraies fenêtres du rangement (js/explorer/filing-window.js) sur un rangement de doublure qui tient les dossiers gardés
 // (`window.__keep(...chemins)` en pose, `window.__filing` note chaque lot « setFiling:+gardé:-retiré »), et la corbeille y garde le dossier du dernier fichier qui part, comme le contrôleur.
 // Un fichier que seule l'app ouverte sait fermer ou copier (test/composite-firefox.mjs) : la « Grille de suivi » en fait office ; `window.__appOpen = false` : l'app n'est pas ouverte, le geste est grisé et dit
@@ -25,9 +26,17 @@ import { Filing } from '/js/explorer/filing.js';
 import { askName, chooseFolder } from '/js/explorer/filing-window.js';
 import { applyFiling, folderMoves, inside, normalizePath, readFiles, readFiling } from '/js/explorer/explorer-model.js';
 import { Copying } from '/js/files/copying.js';
+import { readShortcuts, shortcutFiles } from '/js/files/shortcuts.js';
+import { ShortcutGestures } from '/js/explorer/shortcut-gestures.js';
+import { readFolderLooks } from '/js/files/folder-looks.js';
+import { LookGestures } from '/js/explorer/look-gestures.js';
+import { askLook } from '/js/explorer/look-window.js';
 import { applyPlacement, readSpaces } from '/js/sharing/spaces-filing.js';
 import { LinkControl } from '/js/sharing/link-control.js';
-import { FILES_MANIFEST, FILES_COLUMN_IDS } from '/js/files/gfs-files.js';
+import { filesManifest, filesColumnIds } from '/js/files/gfs-files.js';
+import { showNamesWindow } from '/js/ui/names-window.js';
+import { NAMES_STRINGS } from '/kit/js/names-update/strings.js';
+import { createI18n as createKitI18n } from '/kit/js/i18n.js';
 import { ReceivedControl } from '/js/sharing/received-control.js';
 import { loadReceived, answerFile, answerFolder } from '/js/sharing/received-files.js';
 import { fakeGrist } from '/test/fake-grist.mjs';
@@ -124,8 +133,19 @@ async function mount() {
   let live = [...files];
   let trashed = [];
   let kept = []; // les dossiers que la personne garde sans fichier
+  let pinned = []; // ceux de ses dossiers qu'elle a mis en favori (test/favoris-dossiers-firefox.mjs)
   let arrivals = []; // les fichiers reçus d'un autre document (« Partagés avec moi », `window.__shared`)
-  const show = () => explorer.setFiles(live, trashed, kept, arrivals);
+  // Les raccourcis (test/raccourcis-firefox.mjs) : les lignes `gfs-shortcut` d'un rangement de doublure (la table telle que `fetchTable` la rend), lues par le vrai modèle ; `window.__shortcutsOn` allume le bouton.
+  let shortcutRows = [];
+  const shortcutData = () => ({ id: shortcutRows.map(row => row.id), ...Object.fromEntries(['User', 'App', 'File', 'Folder', 'Value'].map(column => [column, shortcutRows.map(row => row[column])])) });
+  // L'apparence des dossiers (test/apparence-firefox.mjs) : les lignes d'état d'un rangement de doublure, lues par le vrai modèle ; `window.__looksOn` allume l'article « Apparence… ».
+  let lookRows = [];
+  const lookData = () => ({ id: lookRows.map(row => row.id), ...Object.fromEntries(['User', 'App', 'File', 'Folder', 'Value'].map(column => [column, lookRows.map(row => row[column])])) });
+  // `GFS_Spaces` de la doublure (js/sharing/space-looks.js) : la colonne `Style` n'y est pas tant que la personne n'a pas accepté de l'ajouter.
+  const spaceTable = { id: [1], Key: ['achats'], Name: ['Achats'] };
+  const spaceInfo = () => readSpaces(spaceTable, { id: [] });
+  const show = () => explorer.setFiles([...live, ...shortcutFiles(readShortcuts(shortcutData(), 'essai@example.com'), live, arrivals)], trashed, kept, arrivals,
+    new Map([...readFolderLooks(lookData(), 'essai@example.com'), ...(window.__spacesOn ? spaceInfo().looks : [])]), pinned);
   const folders = new Map(files.map(file => [file.key, file.folder])); // où chaque fichier est au départ : couper puis coller en déplace, `__reset` les remet
   const pick = (list, wanted) => list.findIndex(file => file.key === wanted.key);
   const move = (from, to, wanted) => { const at = pick(from, wanted); if (at < 0) return null; const [file] = from.splice(at, 1); to.push(file); return file; };
@@ -198,24 +218,79 @@ async function mount() {
   const bin = new Trash({
     managers: [guardian], ask: opts => ask({ ...opts, container: stage, inertTargets: () => [explorer.root] }), t: i18n.t, notice: text => window.__notices.push(text), refresh: async () => show(), keepFolders: file => filing.keepFoldersOf(file),
   });
-  // Les dossiers sans fichier : le vrai `Filing` sur un rangement de doublure qui range les fichiers et tient les dossiers gardés, comme `GFS_Rangement` (un lot noté « setFiling:+gardé:-retiré »).
+  // Les dossiers sans fichier : le vrai `Filing` sur un rangement de doublure qui range les fichiers et tient les dossiers gardés, comme `GFS_Filing` (un lot noté « setFiling:+gardé:-retiré »).
   const layer = opts => ({ ...opts, t: i18n.t, container: stage, inertTargets: () => [explorer.root] });
   const rangement = {
     setFiling: async (entries, folders = {}) => {
       const add = folders.add || [];
       const drop = folders.drop || [];
-      window.__filing.push(['setFiling', ...add.map(path => `+${path}`), ...drop.map(path => `-${path}`)]);
+      const pin = folders.pin || [];
+      const unpin = folders.unpin || [];
+      window.__filing.push(['setFiling', ...add.map(path => `+${path}`), ...drop.map(path => `-${path}`), ...pin.map(path => `pin:${path}`), ...unpin.map(path => `unpin:${path}`)]);
       for (const entry of entries) { const file = live.find(item => item.id === entry.file); if (file) file.folder = entry.folder; }
-      kept = [...kept.filter(path => !drop.includes(path)), ...add.filter(path => !kept.includes(path))];
+      kept = [...kept.filter(path => !drop.includes(path)), ...[...add, ...pin].filter((path, at, all) => !kept.includes(path) && all.indexOf(path) === at)];
+      pinned = [...pinned.filter(path => !drop.includes(path) && !unpin.includes(path)), ...pin.filter(path => !pinned.includes(path))];
     },
   };
   const filing = new Filing({
-    port: null, rangement, t: i18n.t, locale: () => locale, files: () => live, folders: () => kept, appName: () => 'Publipostage+', here: () => (explorer.state.view === 'folder' ? explorer.state.path : ''),
+    port: null, rangement, t: i18n.t, locale: () => locale, files: () => live, folders: () => kept, pinnedFolders: () => pinned, appName: () => 'Publipostage+', here: () => (explorer.state.view === 'folder' ? explorer.state.path : ''),
     writeBlock: () => null, notice: text => window.__notices.push(text), specOf: () => null, refresh: async () => show(), windows: { name: opts => askName(layer(opts)), folder: opts => chooseFolder(layer(opts)) },
   });
+  let shortcutSeq = 0;
+  const shortcuts = new ShortcutGestures({
+    rangement: { identity: 'essai@example.com', writeShortcuts: async make => {
+      const actions = make({ data: shortcutData(), tableId: 'GFS_Filing', identity: 'essai@example.com' });
+      for (const [kind, , id, values] of actions) {
+        if (kind === 'AddRecord') shortcutRows.push({ id: ++shortcutSeq, ...values });
+        else if (kind === 'UpdateRecord') Object.assign(shortcutRows.find(row => row.id === id), values);
+        else if (kind === 'RemoveRecord') shortcutRows = shortcutRows.filter(row => row.id !== id);
+      }
+      return actions.length > 0;
+    } },
+    t: i18n.t, notice: text => window.__notices.push(text), writeBlock: () => null, files: () => live, folders: () => kept, locale: () => locale,
+    here: () => (explorer.state.view === 'folder' ? explorer.state.path : ''), windows: { name: opts => askName(layer(opts)), folder: opts => chooseFolder(layer(opts)) },
+    queue: task => task(), undoStack: filing.undoStack, refresh: async () => show(),
+  });
+  let lookSeq = 0;
+  // Une instance neuve à chaque essai : la sonde « propriétaire ? » ne part qu'une fois par instance.
+  const buildLookGestures = () => new LookGestures({
+    rangement: { identity: 'essai@example.com', known: true, writeLooks: async make => {
+      const actions = make({ data: lookData(), tableId: 'GFS_Filing', identity: 'essai@example.com' });
+      for (const [kind, , id, values] of actions) {
+        if (kind === 'AddRecord') lookRows.push({ id: ++lookSeq, ...values });
+        else if (kind === 'UpdateRecord') Object.assign(lookRows.find(row => row.id === id), values);
+      }
+      return actions.length > 0;
+    } },
+    t: i18n.t, notice: text => window.__notices.push(text), writeBlock: () => null, looks: () => explorer.looks,
+    spaces: { info: () => (window.__spacesOn ? spaceInfo() : null), owner: async () => window.__owner === true },
+    port: { doc: { fetchTable: async () => spaceTable, applyUserActions: async actions => {
+      for (const [kind, , id, values] of actions) {
+        if (kind === 'AddColumn') spaceTable[id] = spaceTable.id.map(() => '');
+        else if (kind === 'UpdateRecord') for (const [column, value] of Object.entries(values)) spaceTable[column][spaceTable.id.indexOf(id)] = value;
+      }
+      window.__spaceActions.push(...actions);
+    } } },
+    consent: () => {
+      window.__consents += 1;
+      return ask({ title: i18n.t('lk.col.title'), message: i18n.t('lk.col.text'), confirmLabel: i18n.t('lk.col.ok'), cancelLabel: i18n.t('table.cancel'), container: stage, inertTargets: () => [explorer.root] });
+    },
+    exists: path => path === '' || live.some(file => file.folder === path || file.folder.startsWith(`${path}/`)) || kept.includes(path),
+    windows: { look: opts => askLook(layer(opts)) }, queue: task => task(), undoStack: filing.undoStack, refresh: async () => show(),
+  });
+  let lookGestures = buildLookGestures();
+  window.__warm = () => lookGestures.warm();
+  window.__looksOn = false;
+  Object.assign(window, { __spacesOn: false, __owner: false, __consents: 0, __spaceActions: [] });
+  window.__spaceStyle = () => spaceTable.Style || null;
+  window.__lookLines = () => lookRows.map(row => ({ folder: row.Folder, value: row.Value }));
+  window.__shortcutsOn = false;
+  window.__shortcutGestures = shortcuts;
+  window.__shortcutLines = () => shortcutRows.map(row => ({ folder: row.Folder, ...JSON.parse(row.Value) }));
   // Un espace « Achats » (les espaces partagés, lot 4b) : le premier modèle est rangé dans son dossier Contrats, qui a un sous-dossier vide ; « Espaces » est une racine à côté de « Moi ».
   window.__spaces = () => {
-    const info = readSpaces({ id: [1], Cle: ['achats'], Nom: ['Achats'] }, { id: [1, 2], Cible: [live[0].key, ''], Espace: ['achats', 'achats'], Dossier: ['Contrats', 'Contrats/Sous'] });
+    window.__spacesOn = true;
+    const info = readSpaces(spaceTable, { id: [1, 2], Target: [live[0].key, ''], Space: ['achats', 'achats'], Folder: ['Contrats', 'Contrats/Sous'] });
     applyPlacement(live, info);
     kept = [...new Set([...kept, ...info.folders])];
     show();
@@ -226,13 +301,13 @@ async function mount() {
   window.__spaceLinks = (variant = 'neuf') => {
     const linked = variant === 'lie';
     const tables = {
-      GFS_Espaces: { columns: ['id', 'Cle', 'Nom'], rows: [{ id: 1, Cle: 'achats', Nom: 'Achats' }, { id: 2, Cle: 'ventes', Nom: 'Ventes' }] },
-      GFS_Partages: { columns: ['id', 'Cible', 'Personne', 'Droit', 'Telecharger', 'Fin'], rows: [{ id: 1, Cible: 'espace:achats', Personne: '#Achats', Droit: 'lecture' }, { id: 2, Cible: 'espace:ventes', Personne: '#Commerciaux', Droit: 'lecture' },
-        ...(linked ? [{ id: 3, Cible: 'dossier:achats/Contrats', Personne: '#Commerciaux', Droit: 'lecture' }] : [])] },
-      GFS_Placement: { columns: ['id', 'Cible', 'Espace', 'Dossier', 'Lien', 'Partages'], rows: [
-        { id: 1, Cible: live[0].key, Espace: 'achats', Dossier: 'Contrats', Lien: '', Partages: '' },
-        { id: 2, Cible: '', Espace: 'achats', Dossier: 'Contrats/Sous', Lien: '', Partages: '' },
-        ...(linked ? [{ id: 3, Cible: '', Espace: 'ventes', Dossier: 'Contrats achats', Lien: 'dossier:achats/Contrats', Partages: '#Commerciaux' }] : [])] },
+      GFS_Spaces: { columns: ['id', 'Key', 'Name'], rows: [{ id: 1, Key: 'achats', Name: 'Achats' }, { id: 2, Key: 'ventes', Name: 'Ventes' }] },
+      GFS_Shares: { columns: ['id', 'Target', 'Person', 'Right', 'Download', 'End'], rows: [{ id: 1, Target: 'espace:achats', Person: '#Achats', Right: 'lecture' }, { id: 2, Target: 'espace:ventes', Person: '#Commerciaux', Right: 'lecture' },
+        ...(linked ? [{ id: 3, Target: 'dossier:achats/Contrats', Person: '#Commerciaux', Right: 'lecture' }] : [])] },
+      GFS_Placement: { columns: ['id', 'Target', 'Space', 'Folder', 'Link', 'Shares'], rows: [
+        { id: 1, Target: live[0].key, Space: 'achats', Folder: 'Contrats', Link: '', Shares: '' },
+        { id: 2, Target: '', Space: 'achats', Folder: 'Contrats/Sous', Link: '', Shares: '' },
+        ...(linked ? [{ id: 3, Target: '', Space: 'ventes', Folder: 'Contrats achats', Link: 'dossier:achats/Contrats', Shares: '#Commerciaux' }] : [])] },
     };
     const grist = fakeGrist(tables);
     window.__linkTables = grist.tables;
@@ -242,8 +317,8 @@ async function mount() {
     const read = () => {
       const column = (rows, id) => rows.map(row => row[id]);
       const place = tables.GFS_Placement.rows;
-      info = readSpaces({ id: column(tables.GFS_Espaces.rows, 'id'), Cle: column(tables.GFS_Espaces.rows, 'Cle'), Nom: column(tables.GFS_Espaces.rows, 'Nom') },
-        { id: column(place, 'id'), Cible: column(place, 'Cible'), Espace: column(place, 'Espace'), Dossier: column(place, 'Dossier'), Lien: column(place, 'Lien'), Partages: column(place, 'Partages') });
+      info = readSpaces({ id: column(tables.GFS_Spaces.rows, 'id'), Key: column(tables.GFS_Spaces.rows, 'Key'), Name: column(tables.GFS_Spaces.rows, 'Name') },
+        { id: column(place, 'id'), Target: column(place, 'Target'), Space: column(place, 'Space'), Folder: column(place, 'Folder'), Link: column(place, 'Link'), Shares: column(place, 'Shares') });
       applyPlacement(live, info);
       kept = [...new Set([...kept, ...info.folders])];
       show();
@@ -257,13 +332,19 @@ async function mount() {
   // Un fichier que quelqu'un a donné à la personne par son adresse (« Partagés avec moi », lot 4c) : le premier modèle, à la racine, jamais rangé par elle.
   window.__direct = () => { live[0].folder = ''; live[0].direct = { by: 'marc@example.com' }; show(); };
   window.__keep = (...paths) => { kept = [...new Set([...kept, ...paths])]; show(); };
+  // Des dossiers déjà en favori (leur ligne d'état est gardée aussi) : `window.__pin(...chemins)`.
+  window.__pinFile = (...names) => { for (const file of live) if (names.includes(file.name)) file.pinned = true; show(); };
+  window.__pin = (...paths) => { kept = [...new Set([...kept, ...paths])]; pinned = [...new Set([...pinned, ...paths])]; show(); };
   // Le menu « Réglages » : la langue et le bord de la barre que la personne a choisis en dernier (la ligne de la barre est une doublure : le vrai Dock se mesure dans le labo), et la vraie fenêtre « À propos ».
   const EDGES = [['gauche', 'dock-left'], ['haut', 'dock-top'], ['droite', 'dock-right'], ['bas', 'dock-bottom']];
-  window.__resetSettings = () => { window.__language = language; window.__place = 'gauche'; window.__langtool = false; };
+  window.__resetSettings = () => { window.__language = language; window.__place = 'gauche'; window.__langtool = false; window.__reopen = true; };
   window.__resetSettings();
   const place = () => ({
     label: i18n.t('dock.place'), icon: 'dock-left', submenu: EDGES.map(([edge, glyph]) => ({ label: i18n.t(`dock.${edge}`), icon: glyph, check: window.__place === edge, run: () => { window.__place = edge; } })),
   });
+  // « Index des noms… » (js/rights/index-control.js) : la vraie question, sur un plan d'exemple (deux tables de fichiers, des règles à recopier, une table laissée de côté).
+  window.__indexAsk = () => void ask({ ...askOptions(i18n.t, 'index', { ok: true, tables: ['GFS_Fichiers', 'Publipostage_Modeles'], rules: true, skipped: ['Autre_Table'] }), container: stage,
+    inertTargets: () => [explorer.root] });
   window.__about = () => void ask({ title: i18n.t('about.title'), message: i18n.t('about.text'), items: aboutItems(i18n.t), confirmLabel: i18n.t('about.close'), container: stage, inertTargets: () => [explorer.root] });
   // « Apps et extensions » et « Table de travail » (js/apps/modules-window.js, js/apps/work-window.js ; test/voile-firefox.mjs) : des fenêtres à part de la base commune, dont le fond ne ferme rien non plus.
   window.__modulesWindow = () => void new ModulesWindow({ container: stage, i18n, locale, model: () => ({ items: [], active: 0, total: 0 }), blocked: () => null, inertTargets: () => [explorer.root], on: {}, onClose: () => {} }).open();
@@ -378,19 +459,19 @@ async function mount() {
   window.__sharedBlocked = '';
   // Un fichier arrive pendant que l'explorateur est ouvert : la ligne est posée dans le faux Grist, puis la liste des arrivées se remplace seule (`Explorer.setReceived`, comme le fait le contrôleur).
   window.__arrive = async name => {
-    const rows = sharedGrist.tables.GFS_Recus.rows;
+    const rows = sharedGrist.tables.GFS_Received.rows;
     const id = rows.length + 1;
-    rows.push({ ...rows[0], id, Identifiant: `r${id}`, Nom: name, Accepte: false, Refuse: false, Contenu: ['L', id] });
+    rows.push({ ...rows[0], id, FileId: `r${id}`, Name: name, Accepted: false, Refused: false, Content: ['L', id] });
     arrivals = await loadReceived(sharedGrist.port, await sharedGrist.port.doc.listTables());
     explorer.setReceived(arrivals);
   };
   window.__shared = async kind => {
     const day = Math.floor(Date.now() / 1000) - 86400;
-    const row = (id, name, extra = {}) => ({ id, Identifiant: `r${id}`, Nom: name, Type: 'pdf', Date: day - id * 3600, Auteur: 'Comptabilité <compta@exemple.fr>', Contenu: ['L', id], Taille: 1500 * id, Origine: 'import', Supprimee_a_la_source: false, ...extra });
-    const rows = kind === 'vide' ? [] : kind === 'dossier' ? [row(1, 'Contrat de prestation.pdf', { Dossier_partage: 'Contrats' }), row(2, 'Avenant 1.pdf', { Dossier_partage: 'Contrats' }), row(3, 'Avenant 2.pdf', { Dossier_partage: 'Contrats', Accepte: true, Refuse: false }),
-      row(4, 'Plan.pdf', { Dossier_partage: 'Archives', Accepte: true, Refuse: false }), row(5, 'Rapport.pdf', { Dossier_partage: 'Archives', Accepte: true, Refuse: false }), row(6, 'Seul.pdf', { Dossier_partage: '' })] : [row(1, 'Facture de la session de formation de septembre 2026.pdf'), row(2, 'Devis.pdf'), row(3, 'Contrat.pdf', { Accepte: true, Refuse: false }), row(4, 'Ancien refus.pdf', { Accepte: false, Refuse: true }), row(5, 'Retiré.pdf', { Accepte: true, Refuse: false, Supprimee_a_la_source: true })];
-    const columns = ['id', ...FILES_COLUMN_IDS, 'Supprimee_a_la_source', 'Accepte', 'Refuse', 'Dossier_partage'];
-    sharedGrist = fakeGrist(kind === 'vide' ? {} : { GFS_Recus: { columns, rows } });
+    const row = (id, name, extra = {}) => ({ id, FileId: `r${id}`, Name: name, Type: 'pdf', Date: day - id * 3600, Author: 'Comptabilité <compta@exemple.fr>', Content: ['L', id], Size: 1500 * id, Origin: 'import', Supprimee_a_la_source: false, ...extra });
+    const rows = kind === 'vide' ? [] : kind === 'dossier' ? [row(1, 'Contrat de prestation.pdf', { SharedFolder: 'Contrats' }), row(2, 'Avenant 1.pdf', { SharedFolder: 'Contrats' }), row(3, 'Avenant 2.pdf', { SharedFolder: 'Contrats', Accepted: true, Refused: false }),
+      row(4, 'Plan.pdf', { SharedFolder: 'Archives', Accepted: true, Refused: false }), row(5, 'Rapport.pdf', { SharedFolder: 'Archives', Accepted: true, Refused: false }), row(6, 'Seul.pdf', { SharedFolder: '' })] : [row(1, 'Facture de la session de formation de septembre 2026.pdf'), row(2, 'Devis.pdf'), row(3, 'Contrat.pdf', { Accepted: true, Refused: false }), row(4, 'Ancien refus.pdf', { Accepted: false, Refused: true }), row(5, 'Retiré.pdf', { Accepted: true, Refused: false, Supprimee_a_la_source: true })];
+    const columns = ['id', ...filesColumnIds(), 'Supprimee_a_la_source', 'Accepted', 'Refused', 'SharedFolder'];
+    sharedGrist = fakeGrist(kind === 'vide' ? {} : { GFS_Received: { columns, rows } });
     window.__sharedTables = sharedGrist.tables;
     window.__sharedActions = sharedGrist.actions;
     await readArrivals();
@@ -402,36 +483,56 @@ async function mount() {
   const openedFiles = new OpenedFiles();
   const explorer = new Explorer({
     container: stage, i18n, locale, now: () => new Date(), appName: () => 'Publipostage+', received,
-    typeLabel: file => (file.received ? received.typeLabel(file) : baseLabel(file)),
-    lockOf: file => (file.received ? received.lockOf(file) : (file.name === 'Autre format' ? { text: i18n.t('ex.lockedExtension', { name: 'Macro-modèles' }) } : null)), newTypes: () => [], importTypes: () => window.__importTypes || [], canClose: () => window.__canClose !== false,
+    typeLabel: file => (file.shortcut ? shortcuts.typeLabel(file, baseLabel) : (file.received ? received.typeLabel(file) : baseLabel(file))),
+    lockOf: file => (file.shortcut ? shortcuts.lockOf(file) : file.received ? received.lockOf(file) : (file.name === 'Autre format' ? { text: i18n.t('ex.lockedExtension', { name: 'Macro-modèles' }) } : null)), newTypes: () => [], importTypes: () => window.__importTypes || [], canClose: () => window.__canClose !== false,
     notice: text => window.__notices.push(text), settings: () => settingsItems({ t: i18n.t, language: () => ({ choice: window.__language, grist: language }), onLanguage: value => { window.__language = value; }, onTheme: () => theme.open(),
-      langtool: () => ({ shown: window.__langtool, toggle: () => { window.__langtool = !window.__langtool; } }), place, onAbout: () => window.__about(), onDependencies: () => { window.__dependenciesAsked = (window.__dependenciesAsked || 0) + 1; void window.__dependencies(); },
-      manage: () => ({ why: null, open: () => { window.__manageFromSettings = (window.__manageFromSettings || 0) + 1; }, notice: text => window.__notices.push(text) }) }),
-    onOpen: file => { window.__opened = file.name; }, onNew: () => {}, get links() { return window.__linkProxy; },
+      langtool: () => ({ shown: window.__langtool, toggle: () => { window.__langtool = !window.__langtool; } }),
+      reopen: () => ({ on: window.__reopen, toggle: () => { window.__reopen = !window.__reopen; } }), place, onAbout: () => window.__about(), onDependencies: () => { window.__dependenciesAsked = (window.__dependenciesAsked || 0) + 1; void window.__dependencies(); },
+      manage: () => ({ why: null, open: () => { window.__manageFromSettings = (window.__manageFromSettings || 0) + 1; }, notice: text => window.__notices.push(text) }),
+      index: () => ({ why: null, open: () => { window.__indexFromSettings = (window.__indexFromSettings || 0) + 1; window.__indexAsk(); }, notice: text => window.__notices.push(text) }) }),
+    onOpen: file => { window.__opened = file.name; }, onNew: () => {}, get links() { return window.__linkProxy; }, get shortcuts() { return window.__shortcutsOn ? shortcuts : null; }, get lookGestures() { return window.__looksOn ? lookGestures : null; }, get notices() { return window.__noticeStore; },
     opened: { keys: () => openedFiles.keys(), shown: () => openedFiles.shown(SESSION), remove: key => openedFiles.remove(key) },
     onImport: entry => { window.__imported = entry.valeur; }, onTemplates: () => { window.__templatesAsked = (window.__templatesAsked || 0) + 1; }, onClose: () => {}, onApps: () => {}, sharing: { whyNot: () => null, whyNotFolder: path => (path.startsWith('Espaces') && path.split('/').length < 3 ? i18n.t('share.folder.space') : null), folderFile: path => ({ key: window.__linkProxy && path.startsWith('Espaces/') ? `dossier:${path.split('/').slice(1).join('/').replace(/^[^/]+/, word => word.toLowerCase())}` : `dossier:${path}`, name: path.split('/').pop(), path, mine: !path.startsWith('Espaces/') }), open: file => window.__share(window.__shareKind || 'actif', file),
       // « Partager… » sur la ligne d'un espace entier (demande du 25/11) : il ouvre le partage de l'espace ; « Espaces » seul et un espace inconnu restent grisés.
       whyNotShareFolder: path => (path === 'Espaces' ? i18n.t('share.folder.space') : null),
       shareFolderFile(path) { return /^Espaces\/[^/]+$/.test(path) ? { key: `espace:${path.split('/')[1].toLowerCase()}`, name: path.split('/')[1], space: { name: path.split('/')[1] }, wholeSpace: true } : this.folderFile(path); } }, onWeight: estimate => window.__weight(estimate), alerts: ({ detail }) => (window.__alertBytes ? [alertBar({ bytes: window.__alertBytes, locale, t: i18n.t, detail })] : []), personal: () => true, kept: null, trash: bin, copying,
     attachments: async () => { window.__attachments += 1; if (window.__attachmentsFail) return { error: new Error(window.__attachmentsFail) }; return { data: attachmentsTable() }; },
-    filing: { togglePin: noted('pin', 'name'), rename: noted('rename', 'name'), moveFile: noted('move', 'name'), renameFolder: async path => { window.__filing.push(['renameFolder', path]); }, moveFolder: async path => { window.__filing.push(['moveFolder', path]); }, ...moving,
-      newFolder: () => filing.newFolder(), deleteFolder: path => filing.deleteFolder(path), undoStack: filing.undoStack },
+    filing: { togglePin: noted('pin', 'name'), rename: noted('rename', 'name'), moveFile: file => filing.moveFile(file), renameFolder: async path => { window.__filing.push(['renameFolder', path]); }, moveFolder: path => filing.moveFolder(path), ...moving,
+      newFolder: () => filing.newFolder(), deleteFolder: path => filing.deleteFolder(path), togglePinFolder: path => filing.togglePinFolder(path), undoStack: filing.undoStack },
   });
   window.__explorer = explorer;
+  // Ce qu'on a donné à la personne dans le document (la cloche, test/notifications-firefox.mjs) : `window.__given(items)` pose la liste que le magasin rendrait (js/sharing/notice-store.js) et un faux magasin
+  // qui note ce que la cloche lui demande de marquer lu (`window.__noticeMarked`) ; sans appel, l'explorateur n'a pas de magasin, comme avant.
+  window.__given = items => {
+    window.__noticeMarked = [];
+    window.__noticeStore = { markRead: async keys => { window.__noticeMarked.push(keys ? keys.slice() : 'all'); } };
+    explorer.setNotices({ items, unread: items.filter(item => !item.lu).length });
+  };
   window.__open = names => { for (const name of names) openedFiles.add(live.find(file => file.name === name).key, SESSION); explorer.render(); };
   window.__reset = () => {
     explorer.close(); // la fermeture vide le presse-papiers : chaque mesure part de rien
     filing.undoStack.clear(); // et la pile de Ctrl+Z
     live = [...files];
-    for (const file of live) { file.trashed = null; file.folder = folders.get(file.key); delete file.space; delete file.ownFolder; delete file.direct; }
+    for (const file of live) { file.trashed = null; file.pinned = false; file.folder = folders.get(file.key); delete file.space; delete file.ownFolder; delete file.direct; }
     trashed = [];
     kept = [];
+    pinned = [];
     arrivals = [];
     window.__sharedBlocked = '';
     window.__linkProxy = undefined; // plus de liens entre espaces : les menus redeviennent ceux d'avant
+    window.__shortcutsOn = false; // ni bouton ni raccourci : les menus redeviennent ceux d'avant
+    shortcutRows = [];
+    lookRows = [];
+    window.__looksOn = false;
+    lookGestures = buildLookGestures();
+    Object.assign(window, { __spacesOn: false, __owner: false, __consents: 0 });
+    window.__spaceActions.length = 0;
+    delete spaceTable.Style;
     window.__filing.length = 0;
     window.__copies.length = 0;
     window.__notices.length = 0;
+    window.__noticeStore = undefined;
+    explorer.setNotices({ items: [], unread: 0 });
     window.__attachments = 0;
     window.__attachmentsFail = '';
     window.__opened = null;
@@ -454,9 +555,9 @@ async function mount() {
   window.__ambiance = id => setting.choose(id);
   const themeWindow = new ThemeWindow({ container: stage, i18n, locale, setting, mode, inertTargets: () => [explorer.root] });
   theme.open = () => themeWindow.open();
-  // Un PDF gardé par GFS, lu comme l'explorateur le lit : les colonnes de `GFS_Fichiers` et le manifeste de GFS. `__reset` remet `live` aux fichiers de départ : le PDF disparaît.
+  // Un PDF gardé par GFS, lu comme l'explorateur le lit : les colonnes de `GFS_Files` et le manifeste de GFS. `__reset` remet `live` aux fichiers de départ : le PDF disparaît.
   window.__withPdf = () => {
-    const [pdf] = readFiles(FILES_MANIFEST, FILES_MANIFEST.fichiers[0], { id: [900], Identifiant: ['essai-pdf'], Nom: ['Attestation.pdf'], Type: ['pdf'], Date: [Math.floor(Date.now() / 1000) - 3600], Auteur: ['Service RH'], Contenu: [['L', 900]], Taille: [640000] });
+    const [pdf] = readFiles(filesManifest(), filesManifest().fichiers[0], { id: [900], FileId: ['essai-pdf'], Name: ['Attestation.pdf'], Type: ['pdf'], Date: [Math.floor(Date.now() / 1000) - 3600], Author: ['Service RH'], Content: [['L', 900]], Size: [640000] });
     live.push(pdf);
     show();
   };
@@ -501,6 +602,20 @@ async function mount() {
     window.__sharing = null;
     const plan = { ok: true, closes: true, firstRule: true, filing: true, extends: false, appTables: ['Publipostage_Modeles', 'FormPlus_Formulaires', 'Automation_Fichiers'] };
     ask({ ...askOptions(i18n.t, 'sharing', plan), container: stage, inertTargets: () => [explorer.root] }).then(answer => { window.__sharing = answer ? 'yes' : 'no'; });
+  };
+  // La fenêtre de mise à jour des noms (js/ui/names-window.js, test/noms-gfs-firefox.mjs) : la vraie fenêtre sur ce que `prepare` du kit rendrait (neuf tables, de longs noms) ; `kind` : 'fait' (le lot réussit après
+  // un temps), 'refus' (Grist refuse : « Réessayer » et « Continuer sans mettre à jour »). `window.__names` garde l'état final dit à GFS (`done`, `skipped`).
+  window.__namesWindow = kind => {
+    window.__names = null;
+    const pairs = [['GFS_Rangement', 'GFS_Filing'], ['GFS_Groupes', 'GFS_Groups'], ['GFS_Espaces', 'GFS_Spaces'], ['GFS_Placement', 'GFS_Placement'], ['GFS_Partages', 'GFS_Shares'],
+      ['GFS_Corbeille', 'GFS_Trash'], ['GFS_Annuaires', 'GFS_Directories'], ['GFS_Notifications', 'GFS_Notifications'], ['GFS_Fichiers', 'GFS_Files']];
+    const prepared = { state: 'ready', summary: { tables: pairs, columns: 74 } };
+    const run = async () => {
+      await new Promise(resolve => setTimeout(resolve, 400));
+      return kind === 'refus' ? { state: 'refused', detail: 'Blocked by table structure access rules' } : { state: 'done', tables: 9, rows: null, mismatch: [] };
+    };
+    const t = createKitI18n({ strings: NAMES_STRINGS, language }).t;
+    showNamesWindow({ container: stage, inertTargets: () => [explorer.root], t, appName: 'GFS', prepared, run }).then(answer => { window.__names = answer.state; });
   };
   // La fenêtre « Partager » (js/sharing/share-window.js, test/partager-firefox.mjs) : la vraie fenêtre sur un état que le contrôleur aurait lu ; `kind` : 'inactif' (le partage n'est pas activé, une personne propriétaire),
   // 'actif' (propriétaire : des lignes de personnes à l'adresse très longue, de catégories, une fin d'accès, un accès échu), 'lecture' (une personne qui ne peut rien changer). `window.__shareActs` note ce que la
@@ -563,12 +678,12 @@ async function mount() {
     return openShareOther({ container: stage, t: i18n.t, inertTargets: () => [explorer.root], file: kind === 'lien' || kind === 'lien-neuf' ? null : { id: 'abc', name: 'Facture de la session de formation de septembre.pdf' }, filesTable: kind !== 'lien-neuf', createFlow: (chosen, strict) => { mode = chosen; acts.push(['mode', chosen, Boolean(strict)]); return flow; }, errorText: error => String(error.message), notice: text => acts.push(['notice', text]) });
   };
   // La fenêtre « Recevoir d'un autre document Grist » (js/sharing/share-receive-window.js, test/partager-recevoir-firefox.mjs) : la vraie fenêtre, sur un parcours dont les réponses sont des doublures (le moteur et Grist se mesurent
-  // dans un vrai Grist : labo/run-partager-recevoir.mjs). `kind` : 'ok' (un premier partage : GFS_Recus), 'second' (la table libre suivante : GFS_Recus_2), 'connu' (une réception qui reprend), 'serveur' (le code vient d'un autre serveur Grist : refusé dès la lecture), 'refus' (accepter échoue).
+  // dans un vrai Grist : labo/run-partager-recevoir.mjs). `kind` : 'ok' (un premier partage : GFS_Received), 'second' (la table libre suivante : GFS_Received_2), 'connu' (une réception qui reprend), 'reprise' (Grist a rechargé la page pendant que la fenêtre attendait le lien du formulaire : la fenêtre s'ouvre directement sur ce lien), 'serveur' (le code vient d'un autre serveur Grist : refusé dès la lecture), 'refus' (accepter échoue).
   // `window.__receiveActs` note ce que le parcours a reçu.
   const SERVER_OTHER = 'grist-de-la-direction-des-systemes-d-information.exemple.gouv.fr'; // le même nom dans test/partager-recevoir-firefox.mjs
   window.__receive = kind => {
     const acts = window.__receiveActs = [];
-    const table = kind === 'second' ? 'GFS_Recus_2' : 'GFS_Recus';
+    const table = kind === 'second' ? 'GFS_Received_2' : 'GFS_Received';
     let replied = false;
     const flow = {
       read: async text => {
@@ -585,11 +700,14 @@ async function mount() {
         return { code: `GRISTSYNC2.${'eyJraW5kIjoicmVwb25zZSJ9'.repeat(30)}`, control: 'N5H-2AH' };
       },
       abort: async () => { acts.push(['abort', replied]); },
+      journal: `GFS_Journal_${LONG_DOC.replace(/ /g, '_')}`,
+      table,
     };
-    return openShareReceive({ container: stage, t: i18n.t, inertTargets: () => [explorer.root], createFlow: () => flow, errorText: error => String(error.message), notice: text => acts.push(['notice', text]) });
+    return openShareReceive({ container: stage, t: i18n.t, inertTargets: () => [explorer.root], createFlow: () => flow, errorText: error => String(error.message), notice: text => acts.push(['notice', text]),
+      resumed: kind === 'reprise' ? { name: LONG_DOC } : undefined });
   };
   // L'onglet « Dans un autre document Grist » de « Partager » (js/sharing/share-other-tab.js) sur des liens que le contrôleur aurait lus : `window.__shareOther = true` le branche ; `window.__links` donne les liens ('actifs'
-  // par défaut : un document à jour, un en attente de réponse, un bloqué ; 'aucun', 'illisible') ; `window.__shareActs` note les niveaux demandés. « Relier un nouveau document… » ouvre la fenêtre d'envoi (`__sendOther`).
+  // par défaut : un document à jour, un en attente de réponse, un bloqué ; 'aucun', 'illisible') ; `window.__shareActs` note les niveaux demandés (`window.__levelHold` : l'écriture d'un niveau attend `window.__levelRelease()`, comme sur un serveur lointain). « Relier un nouveau document… » ouvre la fenêtre d'envoi (`__sendOther`).
   const LINK_DOC = 'Comptabilité fournisseurs de la région Nord-Est';
   const LINKS = {
     actifs: [{ id: 'e1', name: 'Compta', files: ['abc', 'x', 'y'], state: 'active', doc: { name: LINK_DOC, id: 'd1' } }, { id: 'e2', name: 'Direction', files: [], state: 'pending', doc: { name: '', id: '' } }, { id: 'e3', name: 'Archives', files: ['x'], state: 'blocked', doc: { name: 'Archives', id: 'd3' } }],
@@ -615,7 +733,11 @@ async function mount() {
   const otherTab = (state, folder) => folder ? folderTab(state, folder) : ({
     why: whyNot(i18n.t, { file: oneFile(), state }), limit: limitOf(i18n.t, language, oneFile()), fileId: 'abc',
     loadLinks: async () => linksNow(),
-    onLevel: async (link, level) => { window.__shareActs.push(['level', link.id, level]); return { ok: true, note: level === 'once' ? i18n.t('so.once.going', { name: 'Facture.pdf' }) : undefined }; },
+    onLevel: async (link, level) => {
+      window.__shareActs.push(['level', link.id, level]);
+      if (window.__levelHold) await new Promise(resolve => { window.__levelRelease = resolve; }); // un serveur lointain : le niveau s'écrit en plusieurs secondes
+      return { ok: true, note: level === 'once' ? i18n.t('so.once.going', { name: 'Facture.pdf' }) : undefined };
+    },
     onNew: async () => { window.__shareActs.push(['new']); await window.__sendOther(window.__shareSend || 'ok'); },
   });
   // `folder` : l'objet d'un dossier (`mine` : un dossier de « Moi », sans droits à donner ici : la fenêtre s'ouvre sur l'onglet « Dans un autre document Grist »).
@@ -627,7 +749,7 @@ async function mount() {
     const space = folder && folder.wholeSpace ? folder : null;
     const file = space ? { key: space.key, name: space.name, app: i18n.t('share.space.kind') } : dir ? { key: dir.key, name: dir.name, app: dir.mine ? i18n.t('share.folder.inMine', { name: i18n.t('ex.me') }) : i18n.t('share.folder.in', { name: 'Achats' }) } : { key: 'gfs-fichiers:abc', name: 'Facture de la session de formation de septembre.pdf', app: 'GFS' };
     return openShare({ container: stage, t: i18n.t, locale: language === 'en' ? 'en-GB' : 'fr-FR', inertTargets: () => [explorer.root], other: window.__shareOther ? state => otherTab(state, dir) : null, file, startTab: 'here',
-      load: async () => (dir && dir.mine ? { ...shareStates.actif, folder: true, author: '', shares: [share(1, 'marc@example.com', 'lecture')] } : shareStates[kind]), onAdd: row => record(['add', row.Personne, row.Droit]), onChange: (id, patch) => record(['change', id, patch.Droit]), onRemove: id => record(['remove', id]), onActivate: async () => { window.__shareActs.push(['activate']); return false; }, onManage: kind === 'actif' ? () => window.__manage() : null });
+      load: async () => (dir && dir.mine ? { ...shareStates.actif, folder: true, author: '', shares: [share(1, 'marc@example.com', 'lecture')] } : shareStates[kind]), onAdd: row => record(['add', row.Person, row.Right]), onChange: (id, patch) => record(['change', id, patch.Right]), onRemove: id => record(['remove', id]), onActivate: async () => { window.__shareActs.push(['activate']); return false; }, onManage: kind === 'actif' ? () => window.__manage() : null });
   };
   // La fenêtre « Poids du document » (js/weight/weight-window.js, test/poids-fenetre-firefox.mjs) : la vraie fenêtre et le vrai lecteur (js/weight/weight-reader.js) sur une doublure de `Transfer.sql`. `window.__weightKind` choisit ce
   // que le serveur répond : 'ok' (un document de dix-huit tables dont une au nom très long et une trop longue à lire), 'refuse' (pas le droit de tout copier : 403), 'muet' (le serveur ne répond pas).

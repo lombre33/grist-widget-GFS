@@ -21,6 +21,13 @@ import { mergeProblems } from './annuaire-merge-firefox.mjs';
 import { linksProblems } from './annuaire-links-firefox.mjs';
 import { ambiancesProblems } from './annuaire-ambiances-firefox.mjs';
 import { tableProblems } from './annuaire-table-firefox.mjs';
+import { filtresProblems } from './annuaire-filtres-firefox.mjs';
+import { nouveauProblems } from './annuaire-nouveau-firefox.mjs';
+import { droitsProblems } from './annuaire-droits-firefox.mjs';
+import { verrouProblems } from './annuaire-verrou-firefox.mjs';
+import { ajoutProblems } from './annuaire-ajout-firefox.mjs';
+import { champProblems } from './annuaire-champ-firefox.mjs';
+import { imagesProblems } from './annuaire-images-firefox.mjs';
 import { PROBES } from './annuaire-probes.mjs';
 import { ficheSectionsProblems } from './annuaire-fiche-firefox.mjs';
 import { listColumnsProblems, sortProblems, orgFiltersProblems } from './annuaire-columns-firefox.mjs';
@@ -210,10 +217,17 @@ export async function annuaireProblems(page, language, tag, { width, mode }) {
     await keyboardProblems(page, t, note, inspectNow);
     await editProblems(page, t, note, click, { width, mode }); // il écrit dans le faux Grist : en dernier
     await tableProblems(page, t, note, click, { width, mode }); // il écrit dans le faux Grist (une table, une colonne) : avant les essais qui rechargent la page
+    await filtresProblems(page, t, note, click, { width, mode, language }); // il recharge la page (`?filters=bar`) et ne fait que lire (il coche et décoche des filtres)
+    await droitsProblems(page, t, note, click, { width, mode, language }); // il recharge la page (`?rights=…`) et ne fait que lire
+    await nouveauProblems(page, t, note, click, { width, mode, language }); // il recharge la page (`?none=1`, `?sub=1`) et ne fait que lire
     await mergeProblems(page, t, note, click, { width, mode, language }); // il recharge la page (`?sub=1&home=merged`) et ne fait que lire
     await subProblems(page, t, note, click, { width, mode, language }); // il recharge la page (`?sub=1`) et écrit dans le faux Grist
     await linksProblems(page, t, note, click, { width, mode, language }); // il recharge la page (`?links=1&sub=1`) et ne fait que lire
     await ambiancesProblems(page, t, note, click, { width, mode, language }); // il recharge la page (`?links=1&sub=1`), pose chaque ambiance de GFS et ne fait que lire
+    await verrouProblems(page, t, note, click, { width, mode, language }); // il recharge la page (`?rights=…&lock=…`) et n'écrit que dans le faux Grist
+    await ajoutProblems(page, t, note, click, { width, mode, language }); // il recharge la page (`?admin=0`, `?sub=1&home=merged`) et écrit dans le faux Grist
+    await champProblems(page, t, note, click, { width, mode, language }); // il recharge la page et écrit dans le faux Grist (le type, les valeurs, une colonne créée)
+    await imagesProblems(page, t, note, click, { width, mode, language }); // il recharge la page (`?images=1`) et écrit dans le faux Grist (la photo)
     await toolsProblems(page, t, note, click, { width, mode, language }); // il recharge la page (`?tools=1`) : tout dernier
     const said = await page.run(() => window.__annuaireNotices);
     if (said.length) note('phrase inattendue', `l'annuaire a dit : ${said.join(' | ')}`);

@@ -17,8 +17,8 @@ const META = {
 };
 
 // Une doublure de tout ce que le contrôleur donne : `stored` est ce que la table de GFS retient, et la liste relue après chaque geste en part.
-// `spare` : les dossiers que la personne garde sans fichier (les lignes d'état de `GFS_Rangement`) ; la doublure les suit quand un lot en ajoute ou en retire. Un lot de dossiers n'est noté que s'il y en a.
-function harness({ files = [file(1), file(2, 'A/B'), file(3, 'A/B/C'), file(4, 'X')], spare = [], block = null, answers = [], setFiling = null, meta = META, cleanName = undefined, folderShares = null, pending = null, known = true, hold = null, refuse = null } = {}) {
+// `spare` : les dossiers que la personne garde sans fichier (les lignes d'état de `GFS_Filing`) ; la doublure les suit quand un lot en ajoute ou en retire. Un lot de dossiers n'est noté que s'il y en a.
+function harness({ files = [file(1), file(2, 'A/B'), file(3, 'A/B/C'), file(4, 'X')], spare = [], looks = null, block = null, answers = [], setFiling = null, meta = META, cleanName = undefined, folderShares = null, pending = null, known = true, hold = null, refuse = null } = {}) {
   const log = { writes: [], actions: [], notices: [], windows: [], refreshes: 0, refreshed: [] };
   let list = files;
   let kept = [...spare];
@@ -39,7 +39,7 @@ function harness({ files = [file(1), file(2, 'A/B'), file(3, 'A/B/C'), file(4, '
   const port = { doc: { fetchTable: async name => meta[name], applyUserActions: async actions => { log.actions.push(...actions); for (const action of actions) if (action[0] === 'UpdateRecord') list = list.map(item => (item.row === action[2] ? { ...item, name: Object.values(action[3])[0] } : item)); } } };
   const filing = new Filing({
     port, rangement, t, locale: () => 'fr', files: () => (pending ? pending.apply({ files: list, folders: kept }).files : list),
-    folders: () => (pending ? pending.apply({ files: list, folders: kept }).folders : kept), pending, here: () => 'X', specOf: () => SPEC, appName: () => 'Publipostage+', cleanName, folderShares,
+    folders: () => (pending ? pending.apply({ files: list, folders: kept }).folders : kept), looks: looks ? () => looks : undefined, pending, here: () => 'X', specOf: () => SPEC, appName: () => 'Publipostage+', cleanName, folderShares,
     writeBlock: () => block, notice: text => log.notices.push(text), refresh: async opts => { log.refreshes += 1; log.refreshed.push(opts); }, windows: { name: ask('name'), folder: ask('folder') },
   });
   return { filing, log, current: () => list, kept: () => kept, shown: () => (pending ? pending.apply({ files: list, folders: kept }) : { files: list, folders: kept }) };
@@ -201,7 +201,7 @@ test('coller : un document qui ne s\'enregistre pas, ou un rangement refusé, ne
   assert.equal(await blocked.filing.moveFileTo(file(1), 'A'), undefined);
   assert.equal(await blocked.filing.moveFolderTo('A/B', 'X'), undefined);
   assert.deepEqual([blocked.log.notices, blocked.log.writes], [[t('mod.readonly'), t('mod.readonly')], []]);
-  const declined = harness({ setFiling: async () => { throw new TableDeclined('GFS_Rangement'); } });
+  const declined = harness({ setFiling: async () => { throw new TableDeclined('GFS_Filing'); } });
   assert.equal(await declined.filing.moveFileTo(file(1), 'A'), undefined);
   assert.deepEqual(declined.log.notices, [t('ex.filingDeclined')]);
   assert.equal(declined.log.refreshes, 0, 'rien n\'a changé : la liste n\'est pas relue');
@@ -259,7 +259,7 @@ test('nouveau dossier : un document qui ne s\'enregistre pas, une table refusée
   const blocked = harness({ block: t('mod.readonly'), answers: ['Neuf'] });
   assert.equal(await blocked.filing.newFolder(), undefined);
   assert.deepEqual([blocked.log.notices, blocked.log.windows, blocked.log.writes], [[t('mod.readonly')], [], []]);
-  const declined = harness({ answers: ['Neuf'], setFiling: async () => { throw new TableDeclined('GFS_Rangement'); } });
+  const declined = harness({ answers: ['Neuf'], setFiling: async () => { throw new TableDeclined('GFS_Filing'); } });
   assert.equal(await declined.filing.newFolder(), undefined);
   assert.deepEqual(declined.log.notices, [t('ex.filingDeclined')]);
   assert.equal(declined.log.refreshes, 0);
@@ -488,6 +488,20 @@ test('Ctrl+Z après « Nouveau dossier » : le dossier est supprimé ; après «
   assert.equal(empty.log.notices.at(-1), t('undo.folder', { name: 'Vide' }));
 });
 
+test('Ctrl+Z après « Supprimer le dossier » : le dossier revient avec son apparence et celle de ses sous-dossiers ; sans apparence, le lot reste ce qu\'il était', async () => {
+  const looks = new Map([['Vide', { color: 'red' }], ['Vide/Sous', { emoji: '🧾' }], ['Autre', { glyph: 'star' }]]); // la table que lit la vue (explorer.looks)
+  const coloured = harness({ spare: ['Vide', 'Vide/Sous', 'Autre'], looks });
+  assert.equal(await coloured.filing.deleteFolder('Vide'), true);
+  await coloured.filing.undoStack.undo();
+  const back = coloured.log.writes.at(-1).folders;
+  assert.deepEqual(back.add, ['Vide', 'Vide/Sous']);
+  assert.deepEqual(back.looks, { Vide: { color: 'red' }, 'Vide/Sous': { emoji: '🧾' } }, 'seule l\'apparence des dossiers qui reviennent est réécrite');
+  const plain = harness({ spare: ['Vide'] });
+  await plain.filing.deleteFolder('Vide');
+  await plain.filing.undoStack.undo();
+  assert.equal('looks' in plain.log.writes.at(-1).folders, false, 'sans apparence, rien de plus dans le lot');
+});
+
 test('Ctrl+Z après un renommage : l\'ancien nom est réécrit dans la colonne du nom, la liste est relue', async () => {
   const { filing, log, current } = harness({ answers: ['Convocation 2026'] });
   await filing.rename(file(2));
@@ -678,7 +692,7 @@ const shares = (over = {}) => {
 };
 
 test('renommer un dossier partagé : sa ligne d\'état change de chemin sur place, ses partages passent au numéro dans le même lot, rien n\'est refusé', async () => {
-  const extra = [['UpdateRecord', 'GFS_Partages', 3, { Cible: 'dossier:moi:a@b.fr//9' }]];
+  const extra = [['UpdateRecord', 'GFS_Shares', 3, { Target: 'dossier:moi:a@b.fr//9' }]];
   const folderShares = shares({ extra });
   const { filing, log, kept } = harness({ spare: ['A/B'], answers: ['Neuf'], folderShares });
   await filing.renameFolder('A/B');
@@ -713,7 +727,7 @@ test('un dossier fondu dans un dossier qui existe déjà : la phrase dit combien
 });
 
 test('supprimer un dossier partagé : ses partages partent dans le même lot (le numéro d\'une ligne supprimée peut être redonné à un dossier neuf), la phrase les compte', async () => {
-  const extra = [['RemoveRecord', 'GFS_Partages', 4], ['RemoveRecord', 'GFS_Partages', 5]];
+  const extra = [['RemoveRecord', 'GFS_Shares', 4], ['RemoveRecord', 'GFS_Shares', 5]];
   const folderShares = shares({ extra, removed: 2 });
   const { filing, log, kept } = harness({ spare: ['E', 'E/F', 'G'], folderShares });
   assert.equal(await filing.deleteFolder('E'), true);
@@ -815,7 +829,7 @@ test('la table du rangement jamais vue : le geste s\'écrit d\'abord (elle se cr
 
 test('un dossier partagé qui s\'écrit avec ses partages : le geste attend Grist (le numéro de sa ligne est l\'identité du partage)', async () => {
   const { hold, go } = held();
-  const folderShares = { removal: async () => ({ extra: [['RemoveRecord', 'GFS_Partages', 7]], removed: 1 }) };
+  const folderShares = { removal: async () => ({ extra: [['RemoveRecord', 'GFS_Shares', 7]], removed: 1 }) };
   const { filing, log, shown } = instant({ spare: ['Partagé'], hold, folderShares });
   const done = filing.deleteFolder('Partagé');
   await new Promise(resolve => setImmediate(resolve));
@@ -901,4 +915,27 @@ test('un geste qui s\'écrit d\'abord (un fichier rangé par une copie) attend d
   go();
   await copied;
   assert.deepEqual(log.writes.map(write => (write.folders ? 'dossier' : 'copie')), ['dossier', 'copie']);
+});
+
+// Les raccourcis de fichiers (js/files/shortcuts.js ; demande du porteur, 27/11) : ils se rangent comme un fichier, mais jamais dans un espace.
+const shortcut = (id, folder = '') => ({ key: `gfs-shortcut:${id}`, app: 'gfs-shortcut', id, table: '', row: 7, name: 'Convocation', folder, pinned: false, shortcut: { target: 'publipostage:1', state: 'ok' } });
+
+test('déplacer un raccourci : les dossiers d\'un espace ne lui sont pas proposés ; un dossier de « Moi » reçoit sa ligne de rangement', async () => {
+  const link = shortcut('s1', 'A');
+  const { filing, log } = harness({ files: [file(1, 'A/B'), file(2, 'Espaces/Achats/Contrats'), link], answers: ['A/B'] });
+  await filing.moveFile(link);
+  assert.deepEqual(log.windows[0].folders, ['A', 'A/B'], 'ni « Espaces », ni l\'espace, ni ses dossiers');
+  assert.deepEqual(log.writes[0].entries, [{ app: 'gfs-shortcut', file: 's1', pinned: false, folder: 'A/B' }]);
+  const plain = harness({ files: [file(1, 'A/B'), file(2, 'Espaces/Achats/Contrats')], answers: [null] });
+  await plain.filing.moveFile(file(1, 'A/B'));
+  assert.ok(plain.log.windows[0].folders.includes('Espaces/Achats/Contrats'), 'un fichier ordinaire garde les dossiers d\'un espace');
+});
+
+test('couper-coller ou glisser un raccourci dans un espace : rien n\'est écrit, la phrase le dit ; un fichier ordinaire n\'est pas concerné par ce refus', async () => {
+  const link = shortcut('s1', 'A');
+  const { filing, log } = harness({ files: [file(1, 'A/B'), link] });
+  assert.equal(await filing.moveFileTo(link, 'Espaces/Achats'), undefined);
+  assert.deepEqual([log.writes, log.refreshes, log.notices], [[], 0, [t('sc.noSpace')]]);
+  assert.equal(await filing.moveFileTo(link, 'A/B'), 'moved');
+  assert.deepEqual(log.writes[0].entries, [{ app: 'gfs-shortcut', file: 's1', pinned: false, folder: 'A/B' }]);
 });

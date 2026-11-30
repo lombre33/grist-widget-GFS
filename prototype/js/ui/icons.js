@@ -3,10 +3,14 @@
 // Le dessin est dans la page une seule fois (une feuille de symboles) ; chaque icône est un `<use>` : pas de style en ligne, la politique de
 // sécurité du contenu de GFS le refuse.
 
+import { LOOK_ICONS } from './icons-looks.js';
+
 const NS = 'http://www.w3.org/2000/svg';
 
 const ICONS = {
   doc: '<path d="M7 2h7l4 4v16H7z"/><path d="M14 2v4h4"/>',
+  // Un raccourci vers un fichier (js/files/shortcuts.js) : la page, et la flèche qui renvoie ailleurs (le mot « Raccourci » l'accompagne toujours).
+  shortcut: '<path d="M7 2h7l4 4v16H7z"/><path d="M14 2v4h4"/><path d="M10.5 18l5-5M11 13h4.5v4.5"/>',
   // Un PDF gardé par GFS : la page, et les lignes de ce qu'elle porte (le mot « PDF » l'accompagne toujours).
   pdf: '<path d="M7 2h7l4 4v16H7z"/><path d="M14 2v4h4"/><path d="M10 12h5M10 15.5h5M10 19h3"/>',
   mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M3 6l9 7 9-7"/>',
@@ -31,6 +35,8 @@ const ICONS = {
   more: '<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
   user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>',
   users: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c0-3.2 2.7-5.2 6-5.2s6 2 6 5.2"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8"/><path d="M17 14.6c2.4.5 4 2.3 4 4.9"/>',
+  // Ajouter une personne (le bouton « Ajouter » de l'annuaire) : la personne, et un « + » à sa droite.
+  'user-plus': '<circle cx="9.5" cy="8" r="3.6"/><path d="M3 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 6.5v6M16 9.5h6"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   // Les fichiers ouverts (la vue « Ouverts ») : trois feuilles en pile.
   stack: '<path d="M12 3.5l8.5 4.2L12 12 3.5 7.7z"/><path d="M3.5 12L12 16.2 20.5 12"/><path d="M3.5 16.3L12 20.5l8.5-4.2"/>',
@@ -97,6 +103,28 @@ const ICONS = {
   fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   org: '<rect x="8.5" y="3" width="7" height="5" rx="1"/><rect x="2.5" y="16" width="7" height="5" rx="1"/><rect x="14.5" y="16" width="7" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
   phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1.5 1.5 0 0 1-1.5 1.5A15.5 15.5 0 0 1 3.5 5.5 1.5 1.5 0 0 1 5 4Z"/>',
+  // Le module Guide (la barre de GFS, l'explorateur, l'en-tête) : un poteau et ses deux panneaux de direction ; ce que désigne un rôle d'une démarche : un
+  // service (un bâtiment) ou un poste (une mallette) ; et la flèche « hérité de la démarche mère » (un retour en équerre).
+  verify: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9z"/><path d="M9 14l2 2 4-4.5"/>',
+  guide: '<path d="M12 3v18M9 21h6"/><path d="M6 5h10l3 2.5-3 2.5H6z"/><path d="M18 12H8l-3 2.5L8 17h10z"/>',
+  building: '<path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M14 10h5a1 1 0 0 1 1 1v10"/><path d="M8 8h2M8 12h2M8 16h2M2.5 21h19"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',
+  // Les types de démarche du guide : un livre (information), un chemin (parcours).
+  book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  route: '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>',
+  corner: '<path d="M5 4v9a3 3 0 0 0 3 3h11"/><path d="M15 12l4 4-4 4"/>',
+  // Le plan des bâtiments de l'annuaire (27/11) : le plan d'un étage (des murs) et un local (sa porte) ; l'étage est « stack » et
+  // le site « pin ».
+  plan: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 11h8M11 4v9M11 17v3M15 11h6M15 11v9"/>',
+  door: '<path d="M7 21V3.5h10V21M4 21h16"/><path d="M14 12.5v.1"/>',
+  // Les outils de tracé des locaux (js/annuaire/annuaire-trace-window.js) : choisir, tracer un rectangle, tracer un polygone, annuler, rétablir.
+  pointer: '<path d="M5 3.5v15l4.2-3.8 2.8 6 2.4-1.1-2.8-5.9H18.5z"/>',
+  'shape-rect': '<rect x="4.5" y="6.5" width="15" height="11" rx="1"/><path d="M2.5 4.5h4v4h-4zM17.5 15.5h4v4h-4z"/>',
+  'shape-poly': '<path d="M5 17l2-9 8-4 5 9-6 7z"/><path d="M5 17v.1M7 8v.1M15 4v.1M20 13v.1M14 20v.1"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h9.5a6.5 6.5 0 0 1 0 13H9"/>',
+  redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9h-9.5a6.5 6.5 0 0 0 0 13H15"/>',
+  // Les repères dessinés dans un dossier et la goutte de « Apparence… » (js/ui/icons-looks.js).
+  ...LOOK_ICONS,
 };
 
 export const iconNames = () => Object.keys(ICONS);

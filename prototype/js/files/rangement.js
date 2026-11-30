@@ -1,5 +1,5 @@
-// La table du document où GFS retient ce qui vaut pour tout le document et le rangement des fichiers : `GFS_Rangement` (contrats 6.4). Quatre sortes de lignes
-// (la dernière, les dossiers suivis, plus bas) : la ligne réservée des apps installées (`@document` / `gfs` / `apps`, la valeur en JSON dans `Valeur`, contrats
+// La table du document où GFS retient ce qui vaut pour tout le document et le rangement des fichiers : `GFS_Filing` (contrats 6.4). Quatre sortes de lignes
+// (la dernière, les dossiers suivis, plus bas) : la ligne réservée des apps installées (`@document` / `gfs` / `apps`, la valeur en JSON dans `Value`, contrats
 // 7.4), la ligne-sonde qui apprend à GFS l'adresse de la personne (`@sonde`, ajoutée puis retirée aussitôt, 6.4 point 6) et une ligne par (personne, app,
 // fichier) qui a un favori ou un dossier (6.4, point 1). GFS seul l'écrit, par sa propre connexion à Grist. Les règles d'une table de GFS (lire ne crée rien,
 // 7.4 point 6 ; écrire relit d'abord et ne crée la table qu'avec l'accord de la personne, 6.2 point 1 ; l'identifiant réel relu après `AddTable`, 6.2 point 2 ;
@@ -8,35 +8,36 @@
 import { OwnTable, TableDeclined } from './own-table.js';
 import { appActions, carryOver, usable } from './app-filing.js';
 import { readGfsFolderRows } from '../explorer/explorer-model.js';
+import { lookValue } from './folder-looks.js';
 import { DocumentNewer, STRUCTURE, STRUCTURE_ROW, isNewer, stamped, structureFrom } from './structure.js';
 
 export { TableDeclined, DocumentNewer };
 
-export const TABLE = 'GFS_Rangement';
-export const RESERVED = Object.freeze({ Utilisateur: '@document', App: 'gfs', Fichier: 'apps' });
-// La ligne-sonde : ajoutée puis retirée aussitôt, c'est elle seule que Grist remplit de l'adresse de la personne (formule déclenchée de `Adresse`, 6.4 point
+export const TABLE = 'GFS_Filing';
+export const RESERVED = Object.freeze({ User: '@document', App: 'gfs', File: 'apps' });
+// La ligne-sonde : ajoutée puis retirée aussitôt, c'est elle seule que Grist remplit de l'adresse de la personne (formule déclenchée de `Address`, 6.4 point
 // 6).
-const PROBE = Object.freeze({ Utilisateur: '@sonde' });
+const PROBE = Object.freeze({ User: '@sonde' });
 export const COLUMNS = Object.freeze([
-  { id: 'Utilisateur', type: 'Text' }, { id: 'App', type: 'Text' }, { id: 'Fichier', type: 'Text' },
-  { id: 'Favori', type: 'Bool' }, { id: 'Dossier', type: 'Text' }, { id: 'Replie', type: 'Bool' }, { id: 'Valeur', type: 'Text' },
+  { id: 'User', type: 'Text' }, { id: 'App', type: 'Text' }, { id: 'File', type: 'Text' },
+  { id: 'Favorite', type: 'Bool' }, { id: 'Folder', type: 'Text' }, { id: 'Collapsed', type: 'Bool' }, { id: 'Value', type: 'Text' },
   // Une formule déclenchée (`recalcWhen: 0` : à la création d'une ligne ; `recalcDeps: null` : jamais ensuite) : Grist y écrit `user.Email` pour la
   // ligne-sonde, rien pour les autres.
-  { id: 'Adresse', type: 'Text', isFormula: false, formula: `user.Email if $Utilisateur == '${PROBE.Utilisateur}' else ''`, recalcWhen: 0, recalcDeps: null },
+  { id: 'Address', type: 'Text', isFormula: false, formula: `user.Email if $User == '${PROBE.User}' else ''`, recalcWhen: 0, recalcDeps: null },
 ]);
 // Les colonnes sans lesquelles la ligne réservée ne s'écrit pas, puis celles d'une ligne de rangement.
-const REQUIRED = Object.freeze(['Utilisateur', 'App', 'Fichier', 'Valeur']);
-// Les dossiers partagés « à jour » avec un document relié (11/11) : une ligne par (personne, document relié, dossier), `App` = FOLLOW_APP, `Fichier` = l'export
-// du lien, `Dossier` = le chemin, `Valeur` = la liste JSON des fichiers du dossier au dernier passage (js/share-follow.js). Ni un fichier rangé ni un dossier
+const REQUIRED = Object.freeze(['User', 'App', 'File', 'Value']);
+// Les dossiers partagés « à jour » avec un document relié (11/11) : une ligne par (personne, document relié, dossier), `App` = FOLLOW_APP, `File` = l'export
+// du lien, `Folder` = le chemin, `Value` = la liste JSON des fichiers du dossier au dernier passage (js/share-follow.js). Ni un fichier rangé ni un dossier
 // gardé : `readGfsFiling` ne trouve aucun fichier sous cette app.
 export const FOLLOW_APP = 'gfs-suivi';
-const FOLLOW = Object.freeze(['Utilisateur', 'App', 'Fichier', 'Dossier', 'Valeur']);
-const followKey = (identity, link, path) => ({ Utilisateur: identity, App: FOLLOW_APP, Fichier: String(link), Dossier: path });
-const FILING = Object.freeze(['Utilisateur', 'App', 'Fichier', 'Favori', 'Dossier']);
+const FOLLOW = Object.freeze(['User', 'App', 'File', 'Folder', 'Value']);
+const followKey = (identity, link, path) => ({ User: identity, App: FOLLOW_APP, File: String(link), Folder: path });
+const FILING = Object.freeze(['User', 'App', 'File', 'Favorite', 'Folder']);
 
 const ANONYMOUS = 'anon@getgrist.com'; // l'adresse que Grist donne à quiconque n'est pas connecté
 
-// Ce que Grist a écrit dans `Adresse`, ou '' quand ce n'est pas l'adresse d'une personne : rien, une erreur de la formule, l'anonyme de Grist, un nom réservé à
+// Ce que Grist a écrit dans `Address`, ou '' quand ce n'est pas l'adresse d'une personne : rien, une erreur de la formule, l'anonyme de Grist, un nom réservé à
 // GFS (en « @ »).
 function addressOf(value) {
   if (typeof value !== 'string') return '';
@@ -65,31 +66,77 @@ function findRow(data, values) {
 const rowsOf = (data, values) => ((data && data.id) || []).filter((rowId, i) => Object.keys(values).every(column => data[column] &&
   data[column][i] === values[column]));
 
-// La ligne d'état d'un dossier que la personne garde sans fichier : ni app ni fichier (6.4, point 11).
-const folderKey = (identity, path) => ({ Utilisateur: identity, App: '', Fichier: '', Dossier: path });
+// Les lignes-sondes que le retrait n'a pas enlevées et que la personne a laissées elle-même : celles dont `Address` est son adresse (celle de quelqu'un d'autre
+// est à lui, il la retire à son tour). Sans adresse connue, aucune.
+function leftProbes(data, address) {
+  const me = String(address || '').toLowerCase();
+  if (!me || !data || !data.User || !data.Address) return [];
+  return data.id.filter((rowId, i) => data.User[i] === PROBE.User && String(data.Address[i] || '').trim().toLowerCase() === me);
+}
 
-// Les dossiers gardés qui changent de chemin (`moved` : [[de, vers]]) : leur ligne d'état change de chemin, sur place ; sans ligne, le chemin d'arrivée est
-// gardé comme avant ; si le chemin d'arrivée a déjà sa ligne, celle du dossier qui arrive est retirée (le dossier d'arrivée garde ses partages).
+// Le temps que GFS laisse passer, une fois lancé, avant de retirer en tâche de fond les lignes-sondes restées (la personne navigue déjà).
+const SWEEP_DELAY = 8000;
+
+// La ligne d'état d'un dossier que la personne garde sans fichier : ni app ni fichier (6.4, point 11).
+const folderKey = (identity, path) => ({ User: identity, App: '', File: '', Folder: path });
+
+// La ligne `rowId` de `data` est-elle en favori ?
+const isFavorite = (data, rowId) => Array.isArray(data.Favorite) && data.Favorite[data.id.indexOf(rowId)] === true;
+
+// Le favori d'un dossier qui se fond dans un dossier qui existe déjà : celui d'arrivée l'est aussi, si l'autre l'était (une ligne d'état d'arrivée est ajoutée
+// quand le dossier n'en a pas : il n'existait que par ses fichiers). Rien quand le dossier qui arrive n'était pas en favori.
+function followedPin(tableId, data, identity, from, to) {
+  if (!rowsOf(data, { ...folderKey(identity, from), Favorite: true }).length) return [];
+  const arrival = rowsOf(data, folderKey(identity, to));
+  if (!arrival.length) return [['AddRecord', tableId, null, { ...folderKey(identity, to), Favorite: true }]];
+  return arrival.filter(rowId => !isFavorite(data, rowId)).map(rowId => ['UpdateRecord', tableId, rowId, { Favorite: true }]);
+}
+
+// Les dossiers gardés qui changent de chemin (`moved` : [[de, vers]]) : leur ligne d'état change de chemin, sur place (le favori la suit) ; sans ligne, le
+// chemin d'arrivée est gardé comme avant ; si le chemin d'arrivée a déjà sa ligne, celle du dossier qui arrive est retirée (le dossier d'arrivée garde ses
+// partages, et devient favori si l'autre l'était).
 function movedActions(tableId, data, identity, moved) {
   const actions = [];
   for (const [from, to] of moved) {
     const rows = rowsOf(data, folderKey(identity, from));
     const taken = findRow(data, folderKey(identity, to)) >= 0;
-    if (!rows.length) { if (!taken) actions.push(['AddRecord', tableId, null, { ...folderKey(identity, to), Favori: false }]); continue; }
-    actions.push(...rows.map(rowId => (taken ? ['RemoveRecord', tableId, rowId] : ['UpdateRecord', tableId, rowId, { Dossier: to }])));
+    if (!rows.length) { if (!taken) actions.push(['AddRecord', tableId, null, { ...folderKey(identity, to), Favorite: false }]); continue; }
+    actions.push(...rows.map(rowId => (taken ? ['RemoveRecord', tableId, rowId] : ['UpdateRecord', tableId, rowId, { Folder: to }])));
+    if (taken) actions.push(...followedPin(tableId, data, identity, from, to));
   }
   return actions;
 }
 
-// Les actions sur les lignes d'état des dossiers gardés (`add`, `drop`, `moved`, `merged` : voir `setFiling`) : celles qu'on retire, celles qu'on ajoute (si le
-// chemin n'a pas déjà sa ligne), celles qui changent de chemin sur place, celles qui se fondent dans un dossier qui existe déjà.
-function folderActions(tableId, data, identity, { add, drop, moved, merged }) {
+// Les dossiers qui entrent dans les favoris (`pin`) ou en sortent (`unpin`) : la colonne « Favori » de leur ligne d'état, toutes leurs lignes ; un dossier qui
+// n'en a pas (il n'existe que par ses fichiers) reçoit la sienne, dans `created`. Un dossier qui revient avec son apparence (`looks`) l'écrit dans `Value`.
+function pinActions(tableId, data, identity, { pin, unpin, created, looks }) {
+  const change = (paths, on) => paths.flatMap(path => rowsOf(data, folderKey(identity, path)).filter(rowId => isFavorite(data, rowId) !== on)
+    .map(rowId => ['UpdateRecord', tableId, rowId, { Favorite: on }]));
+  return [...change(pin, true), ...change(unpin, false), ...pin.filter(path => created.has(path)).map(path => ['AddRecord', tableId, null,
+    { ...folderKey(identity, path), Favorite: true, ...(looks[path] ? { Value: lookValue(looks[path]) } : {}) }])];
+}
+
+// Les listes d'un lot de dossiers (voir `setFiling`) : sans doublon, vides quand elles manquent. Un dossier qui revient avec son apparence (Ctrl+Z d'une
+// suppression, `looks`) écrit la cellule `Value` : la colonne est lue avec les autres, ou ajoutée (jamais écrire une colonne absente).
+function folderBatch(folders) {
+  const looks = folders.looks || {};
+  const once = kind => [...new Set(folders[kind] || [])];
+  return { add: once('add'), drop: once('drop'), pin: once('pin'), unpin: once('unpin'), moved: folders.moved || [], merged: folders.merged || [],
+    extra: folders.extra || [], looks, columns: Object.keys(looks).length ? [...FILING, 'Value'] : FILING };
+}
+
+// Les actions sur les lignes d'état des dossiers gardés (`add`, `drop`, `moved`, `merged`, `pin`, `unpin` : voir `setFiling`) : celles qu'on retire (le favori
+// part avec la ligne), celles qu'on ajoute (si le chemin n'a pas déjà sa ligne : en favori quand `pin` le nomme aussi), celles qui changent de chemin sur
+// place, celles qui se fondent dans un dossier qui existe déjà, puis les favoris qui s'allument ou s'éteignent.
+function folderActions(tableId, data, identity, { add, drop, moved, merged, pin, unpin, looks = {} }) {
   const removal = rowId => ['RemoveRecord', tableId, rowId];
+  const fresh = [...new Set([...add, ...pin])].filter(path => !drop.includes(path) && findRow(data, folderKey(identity, path)) < 0);
   return [...drop.flatMap(path => rowsOf(data, folderKey(identity, path)).map(removal)),
-    ...add.filter(path => !drop.includes(path) && findRow(data, folderKey(identity, path)) < 0).map(path => (
-      ['AddRecord', tableId, null, { ...folderKey(identity, path), Favori: false }])),
+    ...fresh.filter(path => !pin.includes(path)).map(path => (
+      ['AddRecord', tableId, null, { ...folderKey(identity, path), Favorite: false, ...(looks[path] ? { Value: lookValue(looks[path]) } : {}) }])),
     ...movedActions(tableId, data, identity, moved),
-    ...merged.flatMap(([from]) => rowsOf(data, folderKey(identity, from)).map(removal))];
+    ...merged.flatMap(([from, to]) => [...followedPin(tableId, data, identity, from, to), ...rowsOf(data, folderKey(identity, from)).map(removal)]),
+    ...pinActions(tableId, data, identity, { pin, unpin, created: new Set(fresh), looks })];
 }
 
 export class Rangement {
@@ -102,6 +149,7 @@ export class Rangement {
   #identity = null; // null : pas encore lue ; '' : lue, sans adresse de personne ; sinon l'adresse
   #pending = null;
   #stamped = false; // le numéro de structure a été tenté (noté ou refusé) pendant cette ouverture
+  #sweeping = false; // le retrait des lignes-sondes restées est programmé ou fait pendant cette ouverture
 
   // `port` : { doc } (les interfaces brutes de Grist) ; `consent()` : une promesse, true quand la personne accepte la création de la table ;
   // `canWrite()` : faux quand le document est en lecture seule (la sonde n'écrirait que des refus) ; `onIdentity(adresse)` : appelé quand GFS apprend l'adresse
@@ -130,7 +178,7 @@ export class Rangement {
   // part sans attendre la sonde et ne l'attend qu'au moment de ranger (js/explorer/explorer-data.js).
   get learning() { return this.#pending || this.identity; }
 
-  // Apprend l'adresse de la personne (6.4, point 6) : une ligne-sonde est ajoutée, Grist en remplit `Adresse`, GFS la lit et la retire. Une fois par
+  // Apprend l'adresse de la personne (6.4, point 6) : une ligne-sonde est ajoutée, Grist en remplit `Address`, GFS la lit et la retire. Une fois par
   // ouverture : la réponse, avec adresse ou sans, est gardée en mémoire (jamais dans le navigateur : une autre personne sur le même poste doit être reconnue).
   // Sans table (elle ne se crée pas ici), en lecture seule ou sur une erreur, rien n'est gardé et le geste suivant réessaie. Ne lève jamais : une adresse non
   // lue, c'est une personne inconnue.
@@ -147,6 +195,27 @@ export class Rangement {
     return this.#pending;
   }
 
+  // Les lignes-sondes que la personne a laissées dans le document (Grist refait la page entre l'ajout et le retrait, l'onglet se ferme : le retrait est perdu
+  // et la ligne reste) : retirées d'un seul lot, et seulement s'il y en a. Rien sans adresse connue, sans droit d'écrire ni sur un document qu'une version plus
+  // récente a préparé ; ni pendant qu'une sonde de cette page est en route. Rend le nombre de lignes retirées.
+  async sweepProbes() {
+    if (!this.#identity || this.#pending || !this.#canWrite()) return 0;
+    const { exists, data } = await this.#table.load();
+    if (!exists || isNewer(this.#structureIn(data).found)) return 0;
+    const left = leftProbes(data, this.#identity);
+    if (!left.length) return 0;
+    await this.#port.doc.applyUserActions([['BulkRemoveRecord', this.#table.id, left]]);
+    return left.length;
+  }
+
+  // Le retrait des lignes-sondes restées part en tâche de fond, une fois GFS lancé et pendant que la personne navigue (js/controller.js) : jamais au démarrage,
+  // une seule fois par ouverture, et un échec ne se dit que dans la console (la ligne restera jusqu'à l'ouverture suivante).
+  sweepLater(delay = SWEEP_DELAY) {
+    if (this.#sweeping) return;
+    this.#sweeping = true;
+    setTimeout(() => this.sweepProbes().catch(error => console.warn('GFS : les lignes-sondes restées n’ont pas pu être retirées', error)), delay);
+  }
+
   #learn(found) {
     if (found === null) return this.identity;
     this.#identity = found;
@@ -154,22 +223,25 @@ export class Rangement {
     return found;
   }
 
-  // La sonde : l'adresse que Grist a écrite dans `Adresse` de la ligne ajoutée ('' si ce n'est pas celle d'une personne), ou null quand rien ne peut être tenté
+  // La sonde : l'adresse que Grist a écrite dans `Address` de la ligne ajoutée ('' si ce n'est pas celle d'une personne), ou null quand rien ne peut être tenté
   // (pas de table, lecture seule). Une colonne absente est ajoutée avant.
   async #probe() {
     if (!this.#canWrite()) return null;
     const { exists, columns } = await this.#table.load();
-    if (!exists || !columns.includes('Utilisateur')) return null;
+    if (!exists || !columns.includes('User')) return null;
     const { doc } = this.#port;
     const tableId = this.#table.id;
-    if (!columns.includes('Adresse')) await this.#table.addColumn('Adresse');
+    if (!columns.includes('Address')) await this.#table.addColumn('Address');
     const added = await doc.applyUserActions([['AddRecord', tableId, null, { ...PROBE }]]);
     const rowId = added && Array.isArray(added.retValues) ? added.retValues[0] : null;
     if (rowId == null) throw new Error(`AddRecord sur ${tableId} n’a renvoyé aucun identifiant de ligne`);
     try {
       const table = await doc.fetchTable(tableId);
       const at = (table.id || []).indexOf(rowId);
-      return addressOf(at >= 0 && table.Adresse ? table.Adresse[at] : '');
+      // Une ligne qui n'est plus là (une autre page de la personne a retiré les lignes-sondes restées) ne dit rien : la personne n'est pas pour autant
+      // inconnue.
+      if (at < 0) return null;
+      return addressOf(table.Address ? table.Address[at] : '');
     } finally {
       // La ligne part sans que l'adresse l'attende : une écriture de plus à Grist, c'est un aller-retour de réseau (deux fois le prix d'une lecture) que
       // l'explorateur n'a pas à patienter pour une adresse déjà lue.
@@ -183,7 +255,7 @@ export class Rangement {
     const { exists, columns, data } = await this.#table.load();
     if (!exists) return { exists: false, columns: [], rowId: null, raw: null, structure: null };
     const at = findRow(data, RESERVED);
-    return { exists: true, columns, rowId: at >= 0 ? data.id[at] : null, raw: at >= 0 && data.Valeur ? parseValue(data.Valeur[at]) : null,
+    return { exists: true, columns, rowId: at >= 0 ? data.id[at] : null, raw: at >= 0 && data.Value ? parseValue(data.Value[at]) : null,
       structure: this.#structureIn(data).found };
   }
 
@@ -191,7 +263,7 @@ export class Rangement {
   // valeur lue en JSON, `found` : le numéro ou null).
   #structureIn(data) {
     const at = findRow(data, STRUCTURE_ROW);
-    const raw = at >= 0 && data.Valeur ? parseValue(data.Valeur[at]) : null;
+    const raw = at >= 0 && data.Value ? parseValue(data.Value[at]) : null;
     return { at, raw, found: structureFrom(raw) };
   }
 
@@ -209,7 +281,7 @@ export class Rangement {
     this.#stamped = true;
     const { at, raw, found } = this.#structureIn(data);
     if (found === STRUCTURE || (at >= 0 && raw === null)) return;
-    const record = { Valeur: JSON.stringify(stamped(raw)) };
+    const record = { Value: JSON.stringify(stamped(raw)) };
     const tableId = this.#table.id;
     try {
       await this.#port.doc.applyUserActions([at >= 0 ? ['UpdateRecord', tableId, data.id[at], record] :
@@ -232,8 +304,8 @@ export class Rangement {
   async update(mutate) {
     const { data } = await this.#ready(REQUIRED);
     const at = findRow(data, RESERVED);
-    const next = mutate(at >= 0 && data.Valeur ? parseValue(data.Valeur[at]) : null);
-    const record = { Valeur: JSON.stringify(next) };
+    const next = mutate(at >= 0 && data.Value ? parseValue(data.Value[at]) : null);
+    const record = { Value: JSON.stringify(next) };
     const tableId = this.#table.id;
     await this.#port.doc.applyUserActions([at >= 0 ? ['UpdateRecord', tableId, data.id[at], record] :
       ['AddRecord', tableId, null, { ...RESERVED, ...record }]]);
@@ -248,8 +320,8 @@ export class Rangement {
     if (!exists || FOLLOW.some(column => !columns.includes(column))) return [];
     await this.identify();
     const identity = this.identity;
-    return data.id.map((rowId, i) => ({ user: data.Utilisateur[i], app: data.App[i], link: String(data.Fichier[i] || ''), path: String(data.Dossier[i] || ''),
-      ids: parseList(data.Valeur[i]) }))
+    return data.id.map((rowId, i) => ({ user: data.User[i], app: data.App[i], link: String(data.File[i] || ''), path: String(data.Folder[i] || ''),
+      ids: parseList(data.Value[i]) }))
       .filter(row => row.user === identity && row.app === FOLLOW_APP && row.link && row.path).map(({ link, path, ids }) => ({ link, path, ids }));
   }
 
@@ -261,7 +333,7 @@ export class Rangement {
     await this.identify();
     const key = followKey(this.identity, link, path);
     const at = findRow(state.data, key);
-    const record = { Valeur: JSON.stringify(ids) };
+    const record = { Value: JSON.stringify(ids) };
     const tableId = this.#table.id;
     await this.#port.doc.applyUserActions([at >= 0 ? ['UpdateRecord', tableId, state.data.id[at], record] :
       ['AddRecord', tableId, null, { ...key, ...record }]]);
@@ -278,6 +350,25 @@ export class Rangement {
     return rows.length;
   }
 
+  // Les raccourcis de la personne (js/files/shortcuts.js) : une ligne de plus du rangement, sous l'app `gfs-shortcut`. `make({ data, tableId, identity })` rend
+  // les actions d'après la table relue ; sans table, l'accord de la personne est demandé comme pour tout rangement (`TableDeclined` s'il est refusé). Rend true
+  // quand un lot est parti. Un raccourci est à la personne seule : sans son adresse, rien ne s'écrit (`false`).
+  writeShortcuts(make) { return this.#writeRows(make); }
+
+  // L'apparence des dossiers de la personne (js/files/folder-looks.js) : la valeur de la ligne d'état du dossier. Mêmes règles que les raccourcis : l'accord
+  // pour créer la table, rien sans l'adresse de la personne (l'apparence est à elle seule), true quand un lot est parti.
+  writeLooks(make) { return this.#writeRows(make); }
+
+  async #writeRows(make) {
+    const state = await this.#ready([...FILING, 'Value']);
+    if (!this.identity) return false;
+    const actions = make({ data: state.data, tableId: this.#table.id, identity: this.identity });
+    if (!actions.length) return false;
+    await this.#port.doc.applyUserActions(actions);
+    await this.#stamp(state.data);
+    return true;
+  }
+
   // La table du rangement telle qu'elle est, sans la créer ni poser de question : null quand elle manque ou qu'une colonne du rangement lui manque (aucune
   // n'est ajoutée ici). Pour ce qui ne vaut pas qu'on dérange la personne.
   async #loaded() {
@@ -288,7 +379,7 @@ export class Rangement {
   }
 
   // Les rangements que les apps tiennent elles-mêmes et que GFS écrit, pour celles dont la table est là avec ses colonnes (js/files/app-filing.js) : une Map,
-  // app -> { filing, tableId, data }. Pour les autres (la table n'est pas née, une colonne manque), GFS range comme avant, dans `GFS_Rangement`. Les tables des
+  // app -> { filing, tableId, data }. Pour les autres (la table n'est pas née, une colonne manque), GFS range comme avant, dans `GFS_Filing`. Les tables des
   // apps se lisent toutes ensemble : un aller-retour de réseau pour toutes, non un par app.
   async #appTargets() {
     const found = await Promise.all(this.#appFilings().map(async filing => {
@@ -319,55 +410,53 @@ export class Rangement {
   // Range des fichiers pour la personne que Grist connaît (`identity`, ou '' quand son adresse n'est pas lue : le rangement est alors commun au document, 6.4
   // point 4) : la ligne de chaque (personne, app, fichier) est mise à jour si elle existe, ajoutée sinon. `entries` : [{ app, file, pinned, folder }], le
   // dossier en chemin normalisé. **Les fichiers d'une app qui tient son rangement et le laisse écrire (6.4, point 8) sont rangés dans la table de l'app**, pas
-  // ici ; ce que `GFS_Rangement` disait déjà d'elle passe alors chez elle, dans le même lot.
-  // `folders` : { add, drop, moved, merged, extra, quiet }, les dossiers que la personne garde sans fichier (6.4, point 11) :
+  // ici ; ce que `GFS_Filing` disait déjà d'elle passe alors chez elle, dans le même lot.
+  // `folders` : { add, drop, moved, merged, pin, unpin, extra, quiet }, les dossiers que la personne garde sans fichier (6.4, point 11) :
   // - `add` : les chemins à garder (une ligne chacun, s'il n'y en a pas déjà, ici et chez chaque app qui a une ligne d'état de dossier) ;
   // - `drop` : ceux à ne plus garder (toutes leurs lignes) ;
   // - `moved` : [[de, vers]], un dossier gardé qui change de chemin : sa ligne d'état est **changée sur place** ici (son numéro, que les partages portent, ne
   //   change pas ; js/sharing/folder-identity.js), et retirée puis ajoutée chez l'app ;
   // - `merged` : [[de, vers]], un dossier gardé qui se fond dans un dossier qui existe déjà : sa ligne est retirée (le dossier d'arrivée garde ses partages,
-  //   ceux du dossier qui arrive ne le suivent pas) ;
+  //   ceux du dossier qui arrive ne le suivent pas ; son favori, lui, passe au dossier d'arrivée) ;
+  // - `pin`, `unpin` : les dossiers qui entrent dans les favoris ou en sortent (la colonne « Favori » de leur ligne d'état, créée au besoin) ;
   // - `extra` : des actions de plus (les partages et les liens de ces dossiers) pour le même lot ;
   // - `quiet` : sans la table, rien n'est écrit et rien n'est demandé.
   // Relit d'abord ; fichiers et dossiers partent dans un seul lot, que Grist rejoue en entier ou pas du tout : un dossier déplacé n'est jamais rangé à moitié.
   // Rend true quand le lot est parti.
   async setFiling(entries, folders = {}) {
-    const moved = folders.moved || [];
-    const merged = folders.merged || [];
-    const add = [...new Set(folders.add || [])];
-    const drop = [...new Set(folders.drop || [])];
-    if (!entries.length && !add.length && !drop.length && !moved.length && !merged.length) return false;
+    const batch = folderBatch(folders);
+    if (!entries.length && ['add', 'drop', 'moved', 'merged', 'pin', 'unpin'].every(kind => !batch[kind].length)) return false;
     // La table du rangement et celles des apps se lisent en même temps. Quand la table du rangement vient de naître (la personne a été interrogée entre-temps),
     // ce que les apps ont rendu peut avoir vieilli : leurs tables se relisent.
-    const [state, firstTargets] = await Promise.all([folders.quiet === true ? this.#loaded() : this.#ready(FILING), this.#appTargets()]);
+    const [state, firstTargets] = await Promise.all([folders.quiet === true ? this.#loaded() : this.#ready(batch.columns), this.#appTargets()]);
     if (!state) return false;
     const targets = state.created ? await this.#appTargets() : firstTargets;
-    const actions = this.#actionsOf(state.data, targets, entries, { add, drop, moved, merged, extra: folders.extra || [] });
+    const actions = this.#actionsOf(state.data, targets, entries, batch);
     if (!actions.length) return false;
     await this.#port.doc.applyUserActions(actions);
     await this.#stamp(state.data);
     return true;
   }
 
-  // Les actions d'un lot de rangement : les lignes des fichiers dans `GFS_Rangement` (ceux des apps qui tiennent leur rangement vont chez elles), les lignes
+  // Les actions d'un lot de rangement : les lignes des fichiers dans `GFS_Filing` (ceux des apps qui tiennent leur rangement vont chez elles), les lignes
   // d'état des dossiers, ce que les apps tiennent, puis les actions de plus (`extra`).
-  #actionsOf(data, targets, entries, { add, drop, moved, merged, extra }) {
+  #actionsOf(data, targets, entries, { add, drop, moved, merged, pin, unpin, extra, looks }) {
     const identity = this.identity;
     const tableId = this.#table.id;
     const actions = entries.filter(({ app }) => !targets.has(app)).map(({ app, file, pinned, folder }) => {
-      const key = { Utilisateur: identity, App: app, Fichier: String(file) };
+      const key = { User: identity, App: app, File: String(file) };
       const at = findRow(data, key);
-      const record = { Favori: pinned === true, Dossier: folder || '' };
+      const record = { Favorite: pinned === true, Folder: folder || '' };
       return at >= 0 ? ['UpdateRecord', tableId, data.id[at], record] : ['AddRecord', tableId, null, { ...key, ...record }];
     });
-    actions.push(...folderActions(tableId, data, identity, { add, drop, moved, merged }));
+    actions.push(...folderActions(tableId, data, identity, { add, drop, moved, merged, pin, unpin, looks }));
     // Chez une app, un dossier déplacé est une ligne d'état retirée puis ajoutée : son numéro ne désigne rien dans les partages.
     const batch = { entries, add: [...add, ...moved.map(([, to]) => to)], drop: [...drop, ...moved.map(([from]) => from), ...merged.map(([from]) => from)] };
     for (const [app, target] of targets) actions.push(...this.#appBatch(app, target, batch, { tableId, data }, identity));
     return [...actions, ...extra];
   }
 
-  // Les actions d'un lot pour une app qui tient son rangement : ses fichiers du lot, les dossiers gardés ou retirés, et ce que `GFS_Rangement` disait d'elle
+  // Les actions d'un lot pour une app qui tient son rangement : ses fichiers du lot, les dossiers gardés ou retirés, et ce que `GFS_Filing` disait d'elle
   // (`carryOver`), que le lot reprend sans le doubler.
   #appBatch(app, target, { entries, add, drop }, gfs, identity) {
     const own = entries.filter(entry => entry.app === app).map(({ file, pinned, folder }) => ({ file, pinned, folder }));

@@ -2,7 +2,7 @@
 // La vraie fenêtre (js/sharing/share-receive-window.js) sur un parcours dont les réponses sont des doublures (test/pages/explorateur.js, `window.__receive`) : le moteur et Grist se mesurent dans un vrai Grist (labo/run-partager-recevoir.mjs) ;
 // ici, la mise en page et les gestes, à la vraie souris et au vrai clavier. À chaque écran (le code à coller, l'accord, le lien du formulaire, la réponse) : la fenêtre tient dans la page, son titre et ses boutons restent en place,
 // rien n'en sort, le clavier est sur le bon bouton ; « Continuer » reste grisé tant que rien n'est collé et un refus est dit sans quitter l'écran ; l'accord dit ce que GFS ajoute dans la table libre (GFS_Recus, puis GFS_Recus_2) et
-// n'écrit rien (Échap) ; une réception déjà là dit qu'elle reprend ; le lien refusé laisse la fenêtre où elle est ; la réponse et son code de contrôle s'affichent ; fermer avant la réponse défait ce qui a été créé, après elle non.
+// n'écrit rien (Échap) ; une réception déjà là dit qu'elle reprend ; le lien refusé laisse la fenêtre où elle est ; la réponse et son code de contrôle s'affichent ; fermer avant la réponse défait ce qui a été créé, après elle non ; la fenêtre rouverte par la page que Grist a rechargée revient au lien du formulaire.
 import { createI18n } from '../js/i18n/i18n.js';
 import { Run } from './corbeille-firefox.mjs';
 import { LONG_DOC, windowMeasure, windowTools } from './fenetre-firefox.mjs';
@@ -19,12 +19,19 @@ function toolsFor(page, tag, found) {
     await page.run(name => { window.__receive(name); }, flow);
     return expect(kind, 'la fenêtre devait s\'ouvrir sur le code à coller, le clavier dessus, « Continuer » grisé', s => s.modal && s.modal.keys.includes('sr-invite') && s.modal.focus === 'sr-invite' && s.modal.greyed.includes('sr-continue'));
   };
+  // La fenêtre rouverte par la page rechargée (Grist recharge la page quand le formulaire est publié) : elle s'ouvre directement sur le lien du formulaire.
+  const reopen = async kind => {
+    await run.reset();
+    await page.run(() => { window.__receive('reprise'); });
+    return expect(kind, 'la fenêtre devait s\'ouvrir directement sur le lien du formulaire, le clavier dessus, « Vérifier le lien » grisé, sans redemander le code',
+      s => s.modal && s.modal.keys.includes('sr-link') && !s.modal.keys.includes('sr-invite') && s.modal.focus === 'sr-link' && s.modal.greyed.includes('sr-check'));
+  };
   const paste = async (kind, key, text) => {
     await press(kind, key);
     await page.chord('Control', 'a');
     await page.press(...text.split(''));
   };
-  return { run, snap, expect, press, fits, open, paste };
+  return { run, snap, expect, press, fits, open, reopen, paste };
 }
 
 // Du code collé à l'accord : « Continuer » grisé tant que rien n'est collé, un refus dit sans quitter l'écran, puis l'accord (`table` : la table qu'il annonce).
@@ -54,7 +61,7 @@ async function accordFlow(page, tools, t, flow, table) {
   tools.fits(kind, now, 'l\'accord');
   // La structure du document se ferme avec le journal (choix du porteur, 18/11) : l'accord le dit avec les mots de la question d'activation du partage.
   for (const part of [LONG_DOC, t('sr.accord.adds'), table, t('sr.accord.keep'), t('sr.accord.rules'), t('rights.ask.sharing.structure'), t('rights.ask.close.item2')]) if (!now.modal.body.toLowerCase().includes(part.toLowerCase())) tools.run.note(kind, `l'accord devait dire « ${part} » (il dit « ${now.modal.body.slice(0, 200)} »)`);
-  if (flow === 'second' && now.modal.body.includes('GFS_Recus ')) tools.run.note(kind, 'l\'accord du second partage ne devait pas annoncer la table du premier');
+  if (flow === 'second' && now.modal.body.includes('GFS_Received ')) tools.run.note(kind, 'l\'accord du second partage ne devait pas annoncer la table du premier');
   for (let i = 0; i < 3; i += 1) { await page.press('Tab'); const inside = await tools.snap(); if (!inside.modal || !inside.modal.inside) tools.run.note(kind, 'Tab devait rester dans la fenêtre'); }
   await page.press('Escape');
   const closed = await tools.expect(kind, 'Échap devait fermer la fenêtre', s => s.modal === null);
@@ -91,12 +98,37 @@ async function replyFlow(page, tools, t) {
   await tools.press(kind, 'sr-check');
   const reply = await tools.expect(kind, 'la réponse devait s\'afficher avec son code de contrôle, le clavier sur le code', s => s.modal && s.modal.keys.includes('sr-code') && s.modal.control === 'N5H-2AH' && s.modal.focus === 'sr-code');
   tools.fits(kind, reply, 'la réponse');
-  if (reply.modal && !reply.modal.body.includes(t('sr.reply.after', { table: 'GFS_Recus' }))) tools.run.note(kind, `la fenêtre devait dire où les fichiers arriveront (« ${t('sr.reply.after', { table: 'GFS_Recus' })} »)`);
+  if (reply.modal && !reply.modal.body.includes(t('sr.reply.after', { table: 'GFS_Received' }))) tools.run.note(kind, `la fenêtre devait dire où les fichiers arriveront (« ${t('sr.reply.after', { table: 'GFS_Received' })} »)`);
   await tools.press(kind, 'sr-copy');
   await tools.expect(kind, 'copier devait dire « copié » ou « sélectionné »', s => s.modal && [t('so.code.copied'), t('so.code.select')].includes(s.modal.note));
   await tools.press(kind, 'so-close');
   const closed = await tools.expect(kind, '« Fermer » devait fermer la fenêtre', s => s.modal === null);
   if (closed.acts.some(act => act[0] === 'abort' && act[1] !== true)) tools.run.note(kind, 'fermer après la réponse ne devait rien défaire');
+}
+
+// Grist a rechargé la page pendant que la fenêtre attendait le lien du formulaire (retour du porteur du 25/11) : la fenêtre revient à cette étape, le dit en une phrase, et
+// la suite est celle d'avant : le lien, la réponse ; « Annuler » défait ce qui avait été créé.
+async function resumedFlow(page, tools, t) {
+  const kind = 'réception reprise après le rechargement';
+  const link = await tools.reopen(kind);
+  if (!link.modal) return;
+  tools.fits(kind, link, 'le lien du formulaire repris');
+  const said = t('sr.link.resumed', { name: LONG_DOC });
+  if (!link.modal.body.includes(said)) tools.run.note(kind, `la fenêtre devait dire que Grist a rechargé la page et que la réception reprend ici (« ${said} ») (il dit « ${link.modal.body.slice(0, 220)} »)`);
+  if (!link.modal.body.includes(t('sr.link.hint', { journal: `GFS_Journal_${LONG_DOC.replace(/ /g, '_')}` }))) tools.run.note(kind, 'la fenêtre devait redire quelle page ouvrir');
+  if (link.acts.some(act => act[0] === 'read' || act[0] === 'accept')) tools.run.note(kind, 'une réception reprise ne devait ni relire le code ni accepter de nouveau');
+  await tools.paste(kind, 'sr-link', 'https://exemple.fr/o/x/forms/abc/1');
+  await tools.press(kind, 'sr-check');
+  const reply = await tools.expect(kind, 'le lien collé devait donner la réponse et son code de contrôle', s => s.modal && s.modal.keys.includes('sr-code') && s.modal.control === 'N5H-2AH');
+  tools.fits(kind, reply, 'la réponse après la reprise');
+  await tools.press(kind, 'so-close');
+  const closed = await tools.expect(kind, '« Fermer » devait fermer la fenêtre', s => s.modal === null);
+  if (closed.acts.some(act => act[0] === 'abort' && act[1] !== true)) tools.run.note(kind, 'fermer après la réponse ne devait rien défaire');
+  // « Annuler » avant la réponse : le parcours est appelé pour défaire.
+  await tools.reopen(kind);
+  await tools.press(kind, 'so-cancel');
+  const undone = await tools.expect(kind, '« Annuler » devait fermer la fenêtre reprise et défaire ce qui avait été créé', s => s.modal === null && s.acts.some(act => act[0] === 'abort'));
+  if (undone.acts.some(act => act[0] === 'abort' && act[1] === true)) tools.run.note(kind, 'rien n\'avait été répondu');
 }
 
 async function abortFlow(page, tools, t) {
@@ -145,11 +177,12 @@ export async function partagerRecevoirProblems(page, language, tag) {
   const t = createI18n(language).t;
   const tools = toolsFor(page, tag, found);
   try {
-    await accordFlow(page, tools, t, 'ok', 'GFS_Recus');
-    await accordFlow(page, tools, t, 'second', 'GFS_Recus_2');
+    await accordFlow(page, tools, t, 'ok', 'GFS_Received');
+    await accordFlow(page, tools, t, 'second', 'GFS_Received_2');
     await knownFlow(page, tools, t);
     await replyFlow(page, tools, t);
     await abortFlow(page, tools, t);
+    await resumedFlow(page, tools, t);
     await refusalFlow(page, tools, t);
     await otherServerFlow(page, tools, t);
   } catch (error) {

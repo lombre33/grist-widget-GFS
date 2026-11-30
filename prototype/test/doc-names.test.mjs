@@ -246,7 +246,7 @@ test('la corbeille : un modèle d\'un document anglais part et revient sous ses 
   assert.deepEqual(run.tables.Publipostage_Templates.rows.map(row => row.id), [1, 3]);
   const [stored] = run.tables[BIN_TABLE].rows;
   assert.equal(stored.Table, 'Publipostage_Modeles', 'la clé de la corbeille est le nom du manifeste : elle ne change pas quand le document est renommé');
-  const snapshot = parseSnapshot(stored.Instantane);
+  const snapshot = parseSnapshot(stored.Snapshot);
   assert.equal(snapshot.valeurs.Nom, 'Attestation', 'l\'instantané garde les noms du manifeste');
   assert.equal(snapshot.valeurs.Name, undefined);
   const after = await loadFiles(run.port, [{ manifest: run.adapted }], '');
@@ -369,7 +369,7 @@ test('DocNames : un serveur qui refuse la lecture SQL (la DINUM) n\'est interrog
   await names.refresh([item]);
   assert.equal(names.adaptItem(item).manifest.fichiers[0].table, 'Publipostage_Templates', 'l\'anglaise a des lignes, l\'ancienne est vide');
   for (let i = 0; i < 3; i++) await names.refresh([item]); // l'explorateur se redessine
-  assert.equal(sent.length, 1, 'une requête refusée, pas une par table et par affichage (avant : deux par affichage, quatre tables comptées)');
+  assert.equal(sent.length, 2, 'deux requêtes refusées (le jeton prudent, puis celui qui peut écrire : un éditeur n\'obtient rien des deux), pas une par table et par affichage (avant : deux par affichage, quatre tables comptées)');
   assert.equal(names.adaptItem(item).manifest.fichiers[0].table, 'Publipostage_Templates');
 });
 

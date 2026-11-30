@@ -3,7 +3,7 @@
    Les couleurs par type (document, grille, présentation, PDF) ne servent que dans l'explorateur (explorer.css) ; une ambiance les redit (js/theme/ambiance-types.js, comme pour les autres jetons : ce sont ici celles d'origine). */
 :root {
   color-scheme: light;
-  --bg: #f4f6fa; --surface: #ffffff; --surface-sunken: #eef1f6;
+  --bg: #f4f6fa; --surface: #ffffff; --surface-sunken: #eef1f6; --image-ground: #ffffff;
   --border: #dde2ea; --border-strong: #c3cad6;
   --text: #1b2430; --text-muted: #5f6b7e;
   --accent: #2f6fed; --accent-hover: #2558c4; --accent-solid: #2f6fed; --accent-solid-hover: #2558c4; --accent-ink: #2558c4; --on-accent: #ffffff;
@@ -20,6 +20,7 @@
   --t-pdf: #d32c4d; --t-pdf-ink: #af1a3c; --t-pdf-soft: #ffebeb; --t-pdf-line: #f9cacb;
   --t-email: #8c57c9; --t-email-ink: #7243a5; --t-email-soft: #f3edfe; --t-email-line: #decef8;
   --t-annuaire: #0e8a8a; --t-annuaire-ink: #0a6666; --t-annuaire-soft: #e2f4f4; --t-annuaire-line: #b5e2e1;
+  --t-guide: #b0378b; --t-guide-ink: #8a276c; --t-guide-soft: #ffebf7; --t-guide-line: #f9c6e4;
   --scrim: rgba(15, 23, 42, .45);
   --shadow-float: 0 14px 32px -8px rgba(9, 16, 35, .35), 0 2px 8px rgba(9, 16, 35, .12);
   --shadow-card: 0 1px 2px rgba(20, 28, 46, .05);
@@ -63,6 +64,7 @@
     --t-email: #b68cf1; --t-email-ink: #c8a5fb; --t-email-soft: #312741; --t-email-line: #574473;
     --t-annuaire: #3dbbc7; --t-annuaire-ink: #66d2dd; --t-annuaire-soft: #12302f; --t-annuaire-line: #24605e;
     --scrim: rgba(3, 6, 12, .62);
+    --t-guide: #f178d2; --t-guide-ink: #f9a3e1; --t-guide-soft: #361c2f; --t-guide-line: #6c385e;
     --shadow-float: 0 14px 32px -8px rgba(0, 0, 0, .65), 0 2px 8px rgba(0, 0, 0, .45);
     --shadow-card: 0 1px 2px rgba(0, 0, 0, .45);
   }
@@ -86,12 +88,13 @@
   --t-annuaire: #3dbbc7; --t-annuaire-ink: #66d2dd; --t-annuaire-soft: #12302f; --t-annuaire-line: #24605e;
   --scrim: rgba(3, 6, 12, .62);
   --shadow-float: 0 14px 32px -8px rgba(0, 0, 0, .65), 0 2px 8px rgba(0, 0, 0, .45);
+  --t-guide: #f178d2; --t-guide-ink: #f9a3e1; --t-guide-soft: #361c2f; --t-guide-line: #6c385e;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, .45);
 }
 /* L'accessibilité renforcée (décision du 04/11, js/theme/theme.js) tient le texte à 7:1 sur les fonds de l'ambiance ; les couleurs d'état de la charte, qui ne changent pas d'une ambiance à l'autre, et celles de type
    (le message de l'accessibilité renforcée a l'`id` `renforcee` et pas de couleur de type propre : ce sont celles d'origine, ci-dessus) ne le tiennent pas toutes. Leur texte prend donc celui de la page, après les deux
    blocs sombres ci-dessus (même poids, le dernier gagne) ; l'icône, le contour et le fond doux gardent la couleur : l'état ou le type se lit aussi par le mot et par l'icône. */
-:root[data-ambiance="renforcee"] { --danger-ink: var(--text); --warn-ink: var(--text); --good: var(--text); --t-doc-ink: var(--text); --t-grid-ink: var(--text); --t-slides-ink: var(--text); --t-pdf-ink: var(--text); --t-email-ink: var(--text); --t-annuaire-ink: var(--text); }
+:root[data-ambiance="renforcee"] { --danger-ink: var(--text); --warn-ink: var(--text); --good: var(--text); --t-doc-ink: var(--text); --t-grid-ink: var(--text); --t-slides-ink: var(--text); --t-pdf-ink: var(--text); --t-email-ink: var(--text); --t-annuaire-ink: var(--text); --t-guide-ink: var(--text); }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
@@ -102,6 +105,36 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 var(
 /* La scène : les sous-cadres des apps, l'explorateur et les fenêtres par-dessus. */
 .stage { position: relative; height: 100%; }
 .frames { position: absolute; inset: 0; z-index: var(--z-frames); }
+/* Le squelette de l'explorateur (index.html, `#boot`) : la grille de l'explorateur (`.ex`, `.ex-head`, `.ex-tree`…) avec des barres de gris à la place du texte. Il passe sous les
+   cadres des apps et sous l'explorateur (`z-index` 0 contre `--z-frames`) : il ne se voit que tant que ni l'un ni l'autre n'est là. Décor : aucun texte, rien à lire ni à cliquer. */
+.ex.boot { z-index: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.boot .ex-scroll { overflow: hidden; }
+.boot-bar { display: block; flex: none; height: 12px; border-radius: 6px; background: var(--border); animation: boot-pulse 1.6s ease-in-out infinite; }
+.boot-title { width: 132px; height: 16px; }
+.boot-tools { width: 150px; height: 30px; border-radius: var(--radius-btn); }
+.boot-crumbs { flex: 1; max-width: 190px; }
+.boot-search { width: 176px; height: 30px; border-radius: var(--radius-input); }
+.boot-button { width: 86px; height: 30px; border-radius: var(--radius-btn); }
+.boot-leaf { margin: 11px 6px 0; width: 64%; }
+.boot-leaf:nth-child(2n) { width: 48%; }
+.boot-leaf:nth-child(3n) { width: 76%; }
+.boot-row { display: flex; align-items: center; gap: 9px; height: 28px; padding: 0 14px; border-bottom: 1px solid var(--border); }
+.boot-th { height: 26px; gap: 28px; }
+.boot-h1 { width: 56px; height: 8px; }
+.boot-h2 { width: 40px; height: 8px; }
+.boot-ic { width: 15px; height: 15px; border-radius: 4px; }
+.boot-name { width: 46%; height: 10px; }
+.boot-row:nth-child(2n) .boot-name { width: 34%; }
+.boot-row:nth-child(3n) .boot-name { width: 56%; }
+.boot-row:nth-child(5n) .boot-name { width: 40%; }
+.boot-info { width: 150px; height: 10px; }
+@keyframes boot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (max-width: 519px) {
+  .boot-tools { width: 96px; }
+  .boot-crumbs { flex-basis: 100%; max-width: none; }
+  .boot-search { flex: 1; width: auto; min-width: 120px; }
+  .boot-leaf { display: none; }
+}
 .app-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--surface); }
 .app-frame--hidden { visibility: hidden; }
 .app-frame--behind { visibility: hidden; }
@@ -138,6 +171,12 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 var(
   background: var(--solid-neutral); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow-float); color: var(--on-neutral); font-size: max(12.5px, var(--fs-min)); }
 .status--bad { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-ink); }
 .toast { bottom: 64px; }
+/* La garde de démarrage (js/shell/boot-guard.js) : un fichier de GFS n'a pas chargé ; la page le dit au lieu de rester blanche. Elle vit sans le reste du code : seuls les jetons de couleur de cette feuille. */
+.boot-failure { box-sizing: border-box; max-width: 460px; margin: 24px auto; padding: 12px 16px; background: var(--danger-soft); border: 1px solid var(--danger); border-radius: var(--radius-sm);
+  color: var(--danger-ink); font-size: max(13px, var(--fs-min)); line-height: 1.45; }
+.boot-failure p { margin: 0 0 8px; }
+.boot-failure__detail { font-family: ui-monospace, monospace; font-size: max(12px, var(--fs-min)); overflow-wrap: anywhere; }
+.boot-failure .btn { min-height: 28px; padding: 3px 12px; border-radius: var(--radius-sm); }
 /* Barre en bas : les phrases d'état se posent au-dessus d'elle. */
 .floaters[data-edge="bas"] ~ .status { bottom: 46px; }
 .floaters[data-edge="bas"] ~ .toast { bottom: 98px; }

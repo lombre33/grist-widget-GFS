@@ -6,6 +6,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { layoutOrg, defaultOpen, allOpen, step, fitZoom } from './annuaire-org.js';
+import { avatarNode, logoNode } from './annuaire-images.js';
 
 // La carte (largeur, hauteur) et l'espace entre deux cartes d'un étage (gx) et entre deux étages (gy) ; chaque petite ligne de relation ajoute LINE à la
 // hauteur.
@@ -40,7 +41,7 @@ export class OrgView {
       modes: h('div', { class: 'an-seg', role: 'group' }),
       out: button('org-out', 'minus'), zoom: h('span', { class: 'an-zoom', 'aria-live': 'polite' }), in: button('org-in', 'plus'),
       fit: button('org-fit', 'fit'), all: button('org-all', 'chev-down'),
-      tools: h('div', { class: 'an-org-tools' }),
+      tools: h('div', { class: 'an-org-tools' }), filters: h('div', { class: 'an-org-fbar' }),
       canvas: h('div', { class: 'an-org-canvas' }),
       empty: h('p', { class: 'an-org-none', hidden: true }),
     };
@@ -49,7 +50,7 @@ export class OrgView {
     this.element = h('div', { class: 'an-org' },
       h('div', { class: 'an-org-bar' }, this.#refs.modes, this.#refs.tools, h('span', { class: 'an-grow' }),
         h('div', { class: 'an-zoombar', role: 'group' }, this.#refs.out, this.#refs.zoom, this.#refs.in, this.#refs.fit, this.#refs.all)),
-      this.#refs.scroll);
+      this.#refs.filters, this.#refs.scroll);
     this.#refs.canvas.style.setProperty('--ow', `${BOX.w}px`);
     this.#refs.canvas.style.setProperty('--oh', `${BOX.h}px`);
     this.element.addEventListener('click', event => this.#click(event));
@@ -63,6 +64,9 @@ export class OrgView {
 
   // L'endroit des boutons que la fenêtre ajoute à la barre (les filtres, les personnes) : elle les dessine, l'organigramme ne fait que leur donner la place.
   get tools() { return this.#refs.tools; }
+
+  // L'endroit de la barre des filtres, sous la barre d'outils, quand l'annuaire montre ses filtres en barre.
+  get filters() { return this.#refs.filters; }
 
   // Montre `roots` ([{ id, ch, card, pick, people }]). `key` : change quand ce sont d'autres éléments (un autre annuaire, l'autre organigramme) : les branches
   // repliées et le zoom repartent de zéro, sinon ils restent comme la personne les a laissés. `expand` : change quand ce qu'on voit change de fond (les
@@ -155,7 +159,7 @@ export class OrgView {
     const extra = (card.lines || []).map(text => h('span', { class: 'an-oc-line', title: text }, text));
     const body = h('button', { type: 'button', class: `an-oc${card.dim ? ' is-dim' : ''}`, 'aria-pressed': String(item.id === this.#selected),
       dataset: { act: 'org-pick', id: item.id, fk: `oc:${item.id}` } },
-      card.initials ? h('span', { class: 'an-av' }, card.initials) : null,
+      card.initials ? avatarNode({ id: card.avatar, text: card.initials }) : null, logoNode(card.logo),
       h('span', { class: 'an-oc-text' }, h('span', { class: 'an-oc-title' }, card.title), card.head ||
         card.sub ? h('span', { class: 'an-oc-sub' }, card.head || card.sub) : null, ...extra),
       card.count ? h('span', { class: 'an-pill' }, String(card.count)) : null);
@@ -173,7 +177,7 @@ export class OrgView {
     const { card } = entry.item;
     const body = h('button', { type: 'button', class: 'an-oc is-person', 'aria-pressed': String(entry.item.id === this.#selected),
       title: [card.title, card.sub].filter(Boolean).join(' · '),
-      dataset: { act: 'org-pick', id: entry.item.id, fk: `oc:${entry.item.id}` } }, h('span', { class: 'an-av an-av-s' }, card.initials),
+      dataset: { act: 'org-pick', id: entry.item.id, fk: `oc:${entry.item.id}` } }, avatarNode({ id: card.avatar, text: card.initials, cls: 'an-av-s' }),
     h('span', { class: 'an-oc-text' }, h('span', { class: 'an-oc-title' }, card.title), card.sub ? h('span', { class: 'an-oc-sub' }, card.sub) : null));
     return h('div', { class: 'an-ocw is-person', vars: { '--x': `${entry.x}px`, '--y': `${entry.y}px`, '--oh': `${entry.h}px` } }, body);
   }

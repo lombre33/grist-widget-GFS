@@ -8,9 +8,13 @@
 //     qu'il le sait lourd (`learn`, plus de 4 Mo de fichiers, à cette visite ou à une précédente : le souvenir de js/explorer/heavy-hint.js). Un document
 //     connu léger garde la lecture complète, sans cadre d'envoi ni jeton de plus. Avant, la première lecture d'un document était toujours complète : 23 s
 //     pour 118 Mo sur un serveur lent, et au-delà de 500 Mo Grist coupait la connexion et GFS redémarrait sans fin (faits vérifiés 161) ;
-//   - elle n'emploie que le jeton en lecture seule : Grist ne rend `/sql` qu'à qui peut tout copier (faits vérifiés 43) ; un refus, une lecture coupée ou un
-//     serveur muet l'éteignent pour la session et l'explorateur relit comme avant (jamais de jeton qui peut écrire pour une lecture que la personne n'a pas
-//     demandée) ;
+//   - elle part avec le jeton en lecture seule, et passe au jeton qui peut écrire après le refus de Grist (js/broker/sql-gate.js ; choix du porteur du 25/11) :
+//   Grist ne
+//     rend `/sql` qu'à qui peut tout copier, et dans un document à règles d'accès le jeton en lecture seule est refusé même au propriétaire (faits vérifiés
+//     43). Un
+//     éditeur, un lecteur ou un serveur muet l'éteignent pour la session et l'explorateur relit comme avant ; les lectures sont toutes écrites ici, jamais d'un
+//     texte lu
+//     ailleurs ;
 //   - le poids rendu est celui de `js/weight/weight.js` : les colonnes du texte (texte, choix, listes, pièces jointes) se comptent en SQL
 //     (`length(CAST(… AS BLOB))`, les octets UTF-8 que SQLite garde) quand la lecture ne les rend pas, toutes les autres sont lues (ce sont des nombres) et
 //     pèsent par `cellBytes`, la fonction de la lecture complète : les deux lectures donnent le même poids à l'octet près.
@@ -25,7 +29,7 @@ import { cellBytes } from '../weight/weight.js';
 export const HEAVY_BYTES = 4 * 1024 * 1024;
 
 const TEXT_TYPES = new Set(['Text', 'Choice', 'ChoiceList', 'Attachments']);
-const isText = type => TEXT_TYPES.has(type) || String(type).startsWith('RefList:');
+export const isText = type => TEXT_TYPES.has(type) || String(type).startsWith('RefList:');
 const isList = type => type === 'ChoiceList' || type === 'Attachments' || String(type).startsWith('RefList:');
 
 // Les colonnes d'une table de fichiers que `readFiles` lit (js/explorer/explorer-model.js) d'après `spec` ; `id` est toujours rendu. Tout ce qui lit une
@@ -55,8 +59,10 @@ export function schemaStatement(tables) {
 
 // La lecture d'une table : le numéro de ligne, les colonnes voulues (`wanted`) et toutes celles qui ne sont pas du texte, et la somme des octets des colonnes
 // de texte que la lecture ne rend pas. Rend { statement, keep } : `keep` sont les colonnes lues, dans l'ordre de la lecture.
+export const keptColumns = (columns, wanted) => columns.filter(column => valid(column.colId) && (wanted.has(column.colId) || !isText(column.type)));
+
 export function rowsStatement(table, columns, wanted) {
-  const keep = columns.filter(column => valid(column.colId) && (wanted.has(column.colId) || !isText(column.type)));
+  const keep = keptColumns(columns, wanted);
   const counted = columns.filter(column => valid(column.colId) && isText(column.type) && !wanted.has(column.colId));
   const bytes = counted.length ? counted.map(column => `COALESCE(length(CAST(${quote(column.colId)} AS BLOB)), 0)`).join(' + ') : '0';
   return { statement: `SELECT id${keep.map(column => `, ${quote(column.colId)}`).join('')}, ${bytes} AS gfs_octets FROM ${quote(table)}`, keep };

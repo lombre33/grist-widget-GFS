@@ -1,15 +1,18 @@
-// La lecture et l'écriture d'un annuaire dans le document (module Annuaire, demande du porteur du 25/11). La définition vit dans `GFS_Annuaires` (une table de
-// GFS, créée avec l'accord de la personne : js/files/own-table.js et js/annuaire/annuaire-config.js) ; les personnes restent dans la table que la définition
+// La lecture et l'écriture d'un annuaire dans le document (module Annuaire, demande du porteur du 25/11). La définition vit dans `GFS_Directories` (une table
+// de GFS, créée avec l'accord de la personne : js/files/own-table.js et js/annuaire/annuaire-config.js) ; les personnes restent dans la table que la définition
 // désigne : GFS la lit et n'en garde aucune copie (cahier 2, « deux zones ») ; elle ne l'écrit que sur le geste « Enregistrer » de la fenêtre « Modifier »
 // (`update`). Lire ne crée rien ; seule la création d'un annuaire, qui écrit
 // une ligne, peut demander à la personne de créer la table. Les gestes s'enchaînent l'un après l'autre.
 
 import { OwnTable, TableDeclined } from '../files/own-table.js';
-import { ANNUAIRES_TABLE, ANNUAIRES_COLUMNS, PEOPLE_COLUMNS, annuairesOf, newRecord, addAction, updateAction, addColumnAction, addTableAction, displayAction,
-  writeConfig, readConfig, effectiveConfig } from './annuaire-config.js';
+import { DocTools } from '../files/doc-tools.js';
+import { ANNUAIRES_TABLE, ANNUAIRES_COLUMNS, PEOPLE_COLUMNS, PLAN_COLUMNS, PLAN_TABLE, annuairesOf, newRecord, addAction, updateAction, writeConfig, readConfig,
+  effectiveConfig } from './annuaire-config.js';
+import { planOf } from './annuaire-plan.js';
 import { SHARES_TABLE, PLACE_TABLE } from '../sharing/sharing-model.js';
 import { TABLE as FILING_TABLE } from '../files/rangement.js';
-import { schemaOf, tablesNeeded, targetOf } from './annuaire-schema.js';
+import { tablesNeeded } from './annuaire-schema.js';
+import { aliased } from '../sharing/helper-names.js';
 import { buildPeople, buildTree } from './annuaire-model.js';
 import { isSub, unpackFiches, subRecord, refreshRecord } from './annuaire-sub.js';
 
@@ -34,21 +37,20 @@ const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().t
 export class AnnuaireStore {
   #port;
   #own;
+  #tools;
   #queue = Promise.resolve();
 
-  // opts : { port ({ doc }), consent() -> Promise<boolean> (créer `GFS_Annuaires` ?) }
+  // opts : { port ({ doc }), consent() -> Promise<boolean> (créer `GFS_Directories` ?) }
   constructor({ port, consent }) {
     this.#port = port;
+    this.#tools = new DocTools(port);
     this.#own = new OwnTable({ port, name: ANNUAIRES_TABLE, columns: ANNUAIRES_COLUMNS, consent });
   }
 
   // Les tables et les colonnes du document, lues dans les tables internes de Grist (il faut l'accès complet : sans lui, Grist refuse cette lecture).
-  async schema() {
-    const [tables, columns] = await Promise.all([this.#port.doc.fetchTable('_grist_Tables'), this.#port.doc.fetchTable('_grist_Tables_column')]);
-    return schemaOf(tables, columns);
-  }
+  schema() { return this.#tools.schema(); }
 
-  // Les annuaires du document : [] quand `GFS_Annuaires` n'existe pas (lire ne la crée jamais).
+  // Les annuaires du document : [] quand `GFS_Directories` n'existe pas (lire ne la crée jamais).
   async list() {
     const state = await this.#own.load();
     return state.exists ? annuairesOf(state.data) : [];
@@ -70,68 +72,68 @@ export class AnnuaireStore {
     };
     await Promise.all([...tablesNeeded(config, annuaire.table, schema)].map(async name => { data[name] = await fetch(name); }));
     const people = buildPeople(config, annuaire.table, data, schema);
-    return { annuaire, config, schema, people, tree: buildTree(people, config.levels, annuaire.name), data };
+    return { annuaire, config, schema, people, tree: buildTree(people, config.levels, annuaire.name), data, plan: planOf(config, annuaire.table, data) };
   }
 
   // Un sous-annuaire lu : sa copie (js/annuaire/annuaire-sub.js), sans toucher à la table des personnes ni lire le schéma du document : la copie porte le sien.
   // `data` est vide : rien dans la copie ne se modifie (les fiches se modifient dans l'annuaire d'origine) et « Ma présence » n'y a pas de colonne à lire.
   #readSub(annuaire) {
     const base = effectiveConfig(annuaire.config);
-    const config = { ...base, presence: { ...base.presence, on: false } }; // « Ma présence » se règle et se lit dans l'annuaire d'origine
+    // « Ma présence » se règle et se lit dans l'annuaire d'origine, le plan aussi (la copie ne porte pas les lieux)
+    const config = { ...base, presence: { ...base.presence, on: false }, plan: { table: '', office: '' } };
     const { people, schema, at } = unpackFiches(annuaire.fiches, config.levels.length);
-    return { annuaire, config, schema, people, tree: buildTree(people, config.levels, annuaire.name), data: {}, copy: { at } };
+    return { annuaire, config, schema, people, tree: buildTree(people, config.levels, annuaire.name), data: {}, copy: { at }, plan: null };
   }
 
   // Écrit la fiche d'une personne : `action` est l'`UpdateRecord` de js/annuaire/annuaire-edit.js (une ligne, les colonnes changées). Le geste vient du bouton
   // « Enregistrer » d'une fenêtre qui a dit ce qui change ; Grist répond par ses règles d'accès (une erreur dit pourquoi : la fenêtre la montre telle quelle).
+  // Plusieurs actions d'un coup (le tracé des locaux : js/annuaire/annuaire-trace.js) : une liste d'actions, que Grist applique ensemble (une seule étape
+  // d'annulation).
   update(action) {
-    return this.#then(() => this.#port.doc.applyUserActions([action]));
+    return this.#then(() => this.#port.doc.applyUserActions(Array.isArray(action[0]) ? action : [action]));
   }
 
   // Une table du document, en tableaux de colonnes (pour les exemples du réglage).
-  table(name) { return this.#port.doc.fetchTable(name); }
+  table(name) { return this.#port.doc.fetchTable(name).then(aliased); }
 
-  // Ajoute la colonne `name` (vide, du type `type` : « Text », « Ref:Personnes »…) à `table` : { id }. Grist choisit l'identifiant (il peut différer du nom) :
-  // on le relit dans sa réponse. Le geste vient d'une fenêtre qui a dit ce qui s'écrit (js/annuaire/annuaire-setup-path.js).
-  // Une référence montre la colonne `show` de sa table (le nom de la personne, pas son numéro : sans cela, la table montrerait des chiffres dans Grist) ; si ce
-  // réglage échoue, la colonne reste créée, avec ses numéros.
-  addColumn(table, name, type, show = '') {
+  // Ajoute la colonne `name` (vide, du type `type` : « Text », « Ref:Personnes »…) à `table` : { id } (js/files/doc-tools.js). Le geste vient d'une fenêtre qui
+  // a dit ce qui s'écrit (js/annuaire/annuaire-setup-path.js). Une référence montre la colonne `show` de sa table (le nom de la personne, pas son numéro).
+  addColumn(table, name, type, show = '', choices = []) { return this.#then(() => this.#tools.addColumn(table, name, type, show, choices)); }
+
+  // Crée la table des personnes `name` avec son nom et son adresse e-mail : { id, columns: [{ id, type }] }. Le geste vient d'une fenêtre qui a dit ce qui
+  // s'écrit (js/annuaire/annuaire-setup-table.js).
+  addTable(name) { return this.#then(() => this.#tools.addTable(name, PEOPLE_COLUMNS)); }
+
+  // Crée la table des lieux du plan `name` : { id, name, parent } (l'identifiant réel de la table, la colonne du nom, la colonne `Parent`). `Parent` s'ajoute
+  // juste après, une référence à la table qu'on vient de créer qui montre `Name` (Grist ne connaît pas la table avant qu'elle naisse ; `visibleCol` : sans lui,
+  // la colonne ne montrerait que des numéros, mesuré dans un vrai Grist : faits vérifiés, 200). Le geste vient d'une fenêtre qui a dit ce qui s'écrit
+  // (js/annuaire/annuaire-setup-table.js) ; si `Parent` échoue, la table reste créée sans lui et l'erreur remonte.
+  addPlanTable(name) {
     return this.#then(async () => {
-      const target = targetOf(type);
-      const shown = target && show ? await this.#columnRef(target, show) : 0;
-      const result = await this.#port.doc.applyUserActions([addColumnAction(table, name, type, shown)]);
-      const made = result && Array.isArray(result.retValues) ? result.retValues[0] : null;
-      const id = made && typeof made.colId === 'string' && made.colId ? made.colId : String(name).trim();
-      if (shown && made && made.colRef) {
-        try { await this.#port.doc.applyUserActions([displayAction(table, made.colRef, id, show)]); }
-          catch (error) { console.warn('GFS : la colonne créée montre des numéros', error); }
-      }
-      return { id };
+      const made = await this.#tools.addTable(name, PLAN_COLUMNS);
+      const shows = made.columns[0].id;
+      const parent = await this.#tools.addColumn(made.id, PLAN_TABLE.parent, `Ref:${made.id}`, shows);
+      return { id: made.id, name: shows, parent: parent.id };
     });
   }
 
-  // Crée la table des personnes `name` avec son nom et son adresse e-mail : { id, columns: [{ id, type }] }. Grist choisit les identifiants (ils peuvent
-  // différer de ce qu'on demande) : on les relit dans sa réponse. Le geste vient d'une fenêtre qui a dit ce qui s'écrit (js/annuaire/annuaire-setup-table.js).
-  addTable(name) {
+  // Ce que Grist garde d'une colonne, pour changer son type ou ses valeurs (js/annuaire/annuaire-field-edit.js) : { ids (les numéros de ligne), cells, raw (le
+  // texte de ses options, que le changement réécrit sans perdre les autres réglages) }, relus à l'instant ; une colonne qu'on ne trouve pas donne des cellules
+  // vides.
+  columnState(table, column) {
     return this.#then(async () => {
-      const result = await this.#port.doc.applyUserActions([addTableAction(name, PEOPLE_COLUMNS)]);
-      const made = result && Array.isArray(result.retValues) ? result.retValues[0] : null;
-      const id = made && typeof made.table_id === 'string' && made.table_id ? made.table_id : String(name).trim();
-      const ids = made && Array.isArray(made.columns) && made.columns.length === PEOPLE_COLUMNS.length ? made.columns.map(String) :
-        PEOPLE_COLUMNS.map(col => col.id);
-      return { id, columns: PEOPLE_COLUMNS.map((col, at) => ({ id: ids[at], type: col.type })) };
-    });
-  }
-
-  // Le numéro (interne à Grist) d'une colonne d'une table : 0 quand on ne le trouve pas ou que la lecture est refusée.
-  async #columnRef(table, column) {
-    try {
-      const [tables, columns] = await Promise.all([this.#port.doc.fetchTable('_grist_Tables'), this.#port.doc.fetchTable('_grist_Tables_column')]);
+      const [data, tables, columns] = await Promise.all([this.#port.doc.fetchTable(table), this.#port.doc.fetchTable('_grist_Tables'),
+        this.#port.doc.fetchTable('_grist_Tables_column')]);
       const parent = tables.id[tables.tableId.indexOf(table)];
-      return columns.id.find((ref, i) => columns.parentId[i] === parent && columns.colId[i] === column) || 0;
-    } catch (error) {
-      return 0;
-    }
+      const at = columns.id.findIndex((ref, i) => columns.parentId[i] === parent && columns.colId[i] === column);
+      return { ids: [...data.id], cells: Array.isArray(data[column]) ? [...data[column]] : [], raw: at >= 0 ? String(columns.widgetOptions[at] || '') : '' };
+    });
+  }
+
+  // Écrit un changement de colonne : les actions de js/annuaire/annuaire-field-edit.js (`modifyActions`), en un seul lot. Le geste vient du bouton d'une
+  // fenêtre qui a dit ce qui s'écrit ; Grist répond par ses règles d'accès (une erreur dit pourquoi : la fenêtre la montre telle quelle).
+  modify(actions) {
+    return this.#then(() => this.#port.doc.applyUserActions(actions));
   }
 
   #then(task) {
@@ -140,7 +142,7 @@ export class AnnuaireStore {
     return run;
   }
 
-  // Crée l'annuaire `name` sur la table `table` : { annuaire } ; `TableDeclined` quand la personne refuse de créer `GFS_Annuaires`, `NameTaken` quand le nom
+  // Crée l'annuaire `name` sur la table `table` : { annuaire } ; `TableDeclined` quand la personne refuse de créer `GFS_Directories`, `NameTaken` quand le nom
   // est pris.
   create({ name, table, config }) {
     return this.#then(async () => {
@@ -153,7 +155,7 @@ export class AnnuaireStore {
     });
   }
 
-  // Crée le sous-annuaire `name` : une ligne de `GFS_Annuaires` qui porte sa copie des personnes. `parent` : l'annuaire d'origine ; `sub` : { key, label,
+  // Crée le sous-annuaire `name` : une ligne de `GFS_Directories` qui porte sa copie des personnes. `parent` : l'annuaire d'origine ; `sub` : { key, label,
   // values } ;
   // `read` : la lecture de l'annuaire d'origine. Rend { annuaire } (la ligne relue) ; `TableDeclined` quand la personne refuse de créer la table, `NameTaken`
   //   quand le nom est pris. La ligne n'est écrite qu'une fois les règles du partage en place (js/annuaire/annuaire-control.js : le verrou d'abord, la copie
@@ -165,7 +167,7 @@ export class AnnuaireStore {
       const { people, record } = subRecord({ name, parent, sub, read, at });
       const result = await this.#port.doc.applyUserActions([addAction(this.#own.id, record)]);
       const row = result && Array.isArray(result.retValues) ? result.retValues[0] : null;
-      return { row, name: record.Nom, table: record.Table, config: readConfig(record.Config), parent: record.Parent, fiches: record.Fiches,
+      return { row, name: record.Name, table: record.Table, config: readConfig(record.Config), parent: record.Parent, fiches: record.Copy,
         count: people.length };
     });
   }
@@ -177,7 +179,7 @@ export class AnnuaireStore {
       if (!state || !annuairesOf(state.data).some(each => each.row === annuaire.row)) throw new MissingTable(ANNUAIRES_TABLE);
       const { people, record } = refreshRecord({ sub: annuaire.config.sub, parent, read, at });
       await this.#port.doc.applyUserActions([updateAction(this.#own.id, annuaire.row, record)]);
-      return { annuaire: { ...annuaire, table: record.Table, config: readConfig(record.Config), fiches: record.Fiches }, count: people.length };
+      return { annuaire: { ...annuaire, table: record.Table, config: readConfig(record.Config), fiches: record.Copy }, count: people.length };
     });
   }
 
@@ -194,7 +196,7 @@ export class AnnuaireStore {
     });
   }
 
-  // Réécrit la définition d'un annuaire qui existe déjà (ses niveaux, ses champs, et sa table quand elle a changé) : ne crée jamais la table `GFS_Annuaires`.
+  // Réécrit la définition d'un annuaire qui existe déjà (ses niveaux, ses champs, et sa table quand elle a changé) : ne crée jamais la table `GFS_Directories`.
   save(annuaire, config, table = annuaire.table) {
     return this.#then(async () => {
       const state = await this.#own.existing();

@@ -8,6 +8,14 @@ import { ANNUAIRE_SUB_STRINGS } from './i18n-annuaire-sub.js';
 import { ANNUAIRE_MERGE_STRINGS } from './i18n-annuaire-merge.js';
 import { ANNUAIRE_LINKS_STRINGS } from './i18n-annuaire-links.js';
 import { ANNUAIRE_TABLE_STRINGS } from './i18n-annuaire-table.js';
+import { ANNUAIRE_FILTER_STRINGS } from './i18n-annuaire-filters.js';
+import { ANNUAIRE_RIGHTS_STRINGS } from './i18n-annuaire-rights.js';
+import { ANNUAIRE_LOCK_STRINGS } from './i18n-annuaire-lock.js';
+import { ANNUAIRE_ADD_STRINGS } from './i18n-annuaire-add.js';
+import { ANNUAIRE_FIELD_STRINGS } from './i18n-annuaire-field.js';
+import { ANNUAIRE_IMAGES_STRINGS } from './i18n-annuaire-images.js';
+import { ANNUAIRE_PLAN_STRINGS } from './i18n-annuaire-plan.js';
+import { ANNUAIRE_TRACE_STRINGS } from './i18n-annuaire-trace.js';
 
 export const ANNUAIRE_STRINGS = Object.freeze({
   fr: {
@@ -17,6 +25,14 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     ...ANNUAIRE_MERGE_STRINGS.fr,
     ...ANNUAIRE_LINKS_STRINGS.fr,
     ...ANNUAIRE_TABLE_STRINGS.fr,
+    ...ANNUAIRE_FILTER_STRINGS.fr,
+    ...ANNUAIRE_RIGHTS_STRINGS.fr,
+    ...ANNUAIRE_LOCK_STRINGS.fr,
+    ...ANNUAIRE_ADD_STRINGS.fr,
+    ...ANNUAIRE_FIELD_STRINGS.fr,
+    ...ANNUAIRE_IMAGES_STRINGS.fr,
+    ...ANNUAIRE_PLAN_STRINGS.fr,
+    ...ANNUAIRE_TRACE_STRINGS.fr,
     'an.tip': 'Annuaire',
     'an.tipLong': 'Annuaire des personnes du document',
     'an.title': 'Annuaire',
@@ -53,6 +69,11 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.fiche.attach': 'Rattachement',
     'an.fiche.fields': 'Informations',
     'an.fiche.post': 'Poste',
+    'an.fiche.guide': 'Démarches',
+    'an.guide.hint': 'Les démarches du guide où cette personne est le contact à joindre.',
+    'an.guide.see': 'Voir les démarches',
+    'an.guide.tip': 'Ouvrir le guide sur les démarches de cette personne',
+    'an.guide.none': 'Ce document n’a pas encore de guide des démarches : créez-en un depuis l’explorateur (Nouveau > Guide).',
     'an.fiche.empty': 'Non renseigné',
     'an.write': 'Écrire',
     'an.writeTo': 'Écrire à {name}',
@@ -81,8 +102,8 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.readFailed': 'La lecture a échoué : {reason}',
     'an.saveFailed': 'L’enregistrement a échoué : {reason}',
     'an.loadFailed': 'L’annuaire n’a pas pu se charger. Rechargez la page, puis réessayez.',
-    'an.declined': 'Rien n’a été créé : la table GFS_Annuaires n’a pas été créée.',
-    'an.table.title': 'Créer la table GFS_Annuaires ?',
+    'an.declined': 'Rien n’a été créé : la table GFS_Directories n’a pas été créée.',
+    'an.table.title': 'Créer la table GFS_Directories ?',
     'an.table.text': 'GFS y garde la définition de vos annuaires (leur table, leurs niveaux, leurs champs) : une ligne par annuaire. Les personnes restent dans leur table, que GFS lit sans jamais la modifier. La table est ajoutée au document.',
     // L'organigramme.
     'an.org.label': 'Organigramme',
@@ -281,6 +302,14 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     ...ANNUAIRE_MERGE_STRINGS.en,
     ...ANNUAIRE_LINKS_STRINGS.en,
     ...ANNUAIRE_TABLE_STRINGS.en,
+    ...ANNUAIRE_FILTER_STRINGS.en,
+    ...ANNUAIRE_RIGHTS_STRINGS.en,
+    ...ANNUAIRE_LOCK_STRINGS.en,
+    ...ANNUAIRE_ADD_STRINGS.en,
+    ...ANNUAIRE_FIELD_STRINGS.en,
+    ...ANNUAIRE_IMAGES_STRINGS.en,
+    ...ANNUAIRE_PLAN_STRINGS.en,
+    ...ANNUAIRE_TRACE_STRINGS.en,
     'an.tip': 'Directory',
     'an.tipLong': 'Directory of the people in the document',
     'an.title': 'Directory',
@@ -317,6 +346,11 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.fiche.attach': 'Placement',
     'an.fiche.fields': 'Details',
     'an.fiche.post': 'Position',
+    'an.fiche.guide': 'Procedures',
+    'an.guide.hint': 'The procedures in the guide where this person is the contact to reach.',
+    'an.guide.see': 'See procedures',
+    'an.guide.tip': 'Open the guide on this person’s procedures',
+    'an.guide.none': 'This document has no procedures guide yet: create one from the explorer (New > Guide).',
     'an.fiche.empty': 'Not filled in',
     'an.write': 'Write',
     'an.writeTo': 'Write to {name}',
@@ -344,8 +378,8 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.readFailed': 'Reading failed: {reason}',
     'an.saveFailed': 'Saving failed: {reason}',
     'an.loadFailed': 'The directory could not load. Reload the page, then try again.',
-    'an.declined': 'Nothing was created: the GFS_Annuaires table was not created.',
-    'an.table.title': 'Create the GFS_Annuaires table?',
+    'an.declined': 'Nothing was created: the GFS_Directories table was not created.',
+    'an.table.title': 'Create the GFS_Directories table?',
     'an.table.text': 'GFS keeps the definition of your directories there (their table, levels and fields): one row per directory. The people stay in their own table, which GFS reads and never changes. The table is added to the document.',
     'an.org.label': 'Org chart',
     'an.org.modes': 'Org chart to show',

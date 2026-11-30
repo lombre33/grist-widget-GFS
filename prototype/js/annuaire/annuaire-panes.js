@@ -5,9 +5,12 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { initials, levelLabel, headsOf, telHref } from './annuaire-items.js';
+import { avatarNode, logoNode } from './annuaire-images.js';
 import { fieldLabel } from './annuaire-config.js';
 import { maskedPill, presenceRow } from './annuaire-tools.js';
 import { insertButton } from './annuaire-insert-menu.js';
+import { placeContent } from './annuaire-plan-fiche.js';
+import { guideContent } from './annuaire-guide-link.js';
 
 // Combien de personnes une relation montre avant « +n » (une ligne de la fiche).
 export const CHIPS_SHOWN = 6;
@@ -74,7 +77,7 @@ export function personRow(person, { selected, tabStop, extra = [], cells = null,
   return h('button', { type: 'button', class: `an-person${cells ? ' has-cols' : ''}${masked ? ' is-masked' : ''}`, 'aria-pressed': String(selected),
     tabindex: tabStop ? '0' : '-1',
     dataset: { act: 'person', row: String(person.row), fk: `pe:${person.row}` } },
-  h('span', { class: 'an-av' }, who(person)),
+  avatarNode({ id: person.avatar, text: who(person) }),
   h('span', { class: 'an-pe-text' }, h('span', { class: 'an-pe-name' }, person.name), person.title ? h('span', { class: 'an-pe-sub' }, person.title) : null),
   masked && t ? maskedPill(t) : null,
   ...(cells || []).map(([label, text]) => h('span', { class: 'an-pe-col', title: text, dataset: { label } }, text)),
@@ -101,7 +104,7 @@ export function columnHead(columns, t, sort = null) {
 export function personCard(person, { selected, tabStop, extra = [], masked = false, t = null }) {
   return h('button', { type: 'button', class: `an-pcard${masked ? ' is-masked' : ''}`, 'aria-pressed': String(selected), tabindex: tabStop ? '0' : '-1',
     dataset: { act: 'person', row: String(person.row), fk: `pe:${person.row}` } },
-  h('span', { class: 'an-av an-av-l' }, who(person)),
+  avatarNode({ id: person.avatar, text: who(person), cls: 'an-av-l' }), logoNode(person.logo),
   h('span', { class: 'an-pe-name' }, person.name), person.title ? h('span', { class: 'an-pe-sub' }, person.title) : null, masked && t ? maskedPill(t) : null,
   h('span', { class: 'an-pe-pills' }, ...[...pathOf(person).slice(-2), ...extra].slice(0, 4).map(value => h('span', { class: 'an-pill' }, value))),
   person.email ? h('span', { class: 'an-pc-line' }, icon('mail'), person.email) : null,
@@ -184,32 +187,37 @@ function ficheActions(person, ctx) {
   const { t } = ctx;
   const mail = person.email ? h('a', { class: 'btn sm an-write', href: `mailto:${person.email}`, target: '_blank', rel: 'noopener',
     title: t('an.writeTo', { name: person.name }), dataset: { fk: 'write' } }, icon('mail'), t('an.write')) : null;
-  // « Modifier » : grisé, jamais masqué, quand le document ne s'écrit pas (`ctx.writeBlock` dit pourquoi) ; un clic le redit dans le pied de la fenêtre
-  const edit = h('button', { type: 'button', class: 'btn sm an-edit-b', 'aria-disabled': ctx.writeBlock ? 'true' : null, title: ctx.writeBlock ||
-    t('an.edit.tip'),
+  // « Modifier » : grisé, jamais masqué, quand le document ne s'écrit pas ou que la règle de l'annuaire ne l'ouvre pas à cette personne (`ctx.editBlock` dit
+  // pourquoi) ; un clic le redit dans le pied de la fenêtre
+  const blocked = ctx.editBlock ? ctx.editBlock(person) : ctx.writeBlock;
+  const edit = h('button', { type: 'button', class: 'btn sm an-edit-b', 'aria-disabled': blocked ? 'true' : null, title: blocked || t('an.edit.tip'),
     dataset: { act: 'edit', row: String(person.row), fk: 'edit' } }, icon('edit'), t('an.edit'));
   return h('div', { class: 'an-fiche-acts' }, mail, edit, ctx.insert ? insertButton(person, t) : null);
 }
 
 // La fiche d'une personne, en sections comme la carte du suivi de projet du porteur : l'en-tête (avatar, nom, poste, « Écrire »), « Coordonnées »,
 // « Rattachement » (le découpage hiérarchique), « Informations » (les champs). `ctx` : { t, locale, levels, config, genres: { colonne: genre }, relations,
-// index, writeBlock (ce qui empêche d'écrire : le texte, ou rien), masked (Set : les fiches masquées qu'on voit grisées), presence(personne) -> { on, can,
-// blocked } ou rien : la ligne « Apparaître dans l'annuaire » quand l'option « Ma présence » est allumée, insert (vrai : le bouton « Insérer dans… »
-// est posé ; js/annuaire/annuaire-insert-menu.js) }.
+// index, plan (le plan lu : js/annuaire/annuaire-plan.js ; la section « Lieu »), writeBlock (ce qui empêche d'écrire : le texte, ou rien), editBlock(personne)
+// (ce qui empêche de modifier cette fiche : le texte, ou rien), masked
+// (Set : les fiches masquées qu'on voit grisées), presence(personne) -> { on, can, blocked } ou rien : la ligne « Apparaître dans l'annuaire » quand l'option
+// « Ma présence » est allumée, insert (vrai : le bouton « Insérer dans… » est posé ; js/annuaire/annuaire-insert-menu.js) }.
 export function fiche(person, ctx) {
   const { t } = ctx;
   const contact = contactRows(person, ctx);
   const fields = fieldRows(person, ctx);
   const path = attachment(person, ctx);
+  const extras = [[t('an.fiche.place'), placeContent(person, ctx)], [t('an.fiche.guide'), ctx.guide ? guideContent(person, ctx) : null]]
+    .filter(([, body]) => body).map(([title, body]) => section(title, ...body));
   const write = ficheActions(person, ctx);
   return h('div', { class: 'an-fiche-card' },
-    h('div', { class: 'an-fiche-head' }, h('span', { class: 'an-av an-av-xl' }, who(person)),
+    h('div', { class: 'an-fiche-head' }, avatarNode({ id: person.avatar, text: who(person), cls: 'an-av-xl' }),
       h('div', { class: 'an-fiche-id' }, h('h3', null, person.name), person.title ? h('p', { class: 'an-pe-sub' }, person.title) : null,
-        ctx.masked && ctx.masked.has(person.row) ? maskedPill(t) : null)), write,
+        ctx.masked && ctx.masked.has(person.row) ? maskedPill(t) : null), logoNode(person.logo, 'an-logo-l')), write,
     ctx.presence && ctx.presence(person) ? presenceRow(person, ctx.presence(person), t) : null,
     contact.length ? section(t('an.fiche.contact'), h('dl', { class: 'an-fiche-rows' }, ...contact)) : null, path ? section(t('an.fiche.attach'), path) : null,
+    ...extras,
     fields.length ? section(t('an.fiche.fields'), h('dl', { class: 'an-fiche-rows' }, ...fields)) : null,
-    contact.length || path || fields.length ? null : h('p', { class: 'an-note' }, t('an.fiche.bare')));
+    contact.length || path || extras.length || fields.length ? null : h('p', { class: 'an-note' }, t('an.fiche.bare')));
 }
 
 // La fiche d'une structure (un clic sur sa carte de l'organigramme) : son nom, son niveau, combien de personnes, qui en est responsable, et le moyen de voir
@@ -222,54 +230,9 @@ export function nodeFiche(node, ctx) {
     dataset: { act: 'person', row: String(person.row), fk: `ph:${person.row}` } }, person.name));
   return h('div', { class: 'an-fiche-card' },
     h('div', { class: 'an-fiche-head' }, h('span', { class: 'an-av an-av-xl' }, icon('users')),
-      h('div', { class: 'an-fiche-id' }, h('h3', null, node.name), level ? h('p', { class: 'an-pe-sub' }, level) : null)),
+      h('div', { class: 'an-fiche-id' }, h('h3', null, node.name), level ? h('p', { class: 'an-pe-sub' }, level) : null), logoNode(node.logo, 'an-logo-l')),
     h('div', { class: 'an-fiche-levels' }, h('span', { class: 'an-pill' }, t('an.count', { n: node.count }))),
     heads.length ? h('dl', { class: 'an-fiche-rows' }, ficheRow(t('an.heads', { n: heads.length }), h('span', { class: 'an-fr-vals' }, ...names), '', t)) :
       null,
     h('button', { type: 'button', class: 'btn sm an-see', dataset: { act: 'node-list', id: node.id, fk: 'node-list' } }, icon('list'), t('an.seePeople')));
-}
-
-// Combien de valeurs un filtre montre dans le panneau avant « Voir les n autres… » (le reste se choisit dans la liste avec recherche).
-export const VALUES_SHOWN = 8;
-
-// Un filtre ouvert par défaut : celui qui a une valeur choisie, sinon les deux premiers (la maquette du porteur : les premiers filtres dépliés, les autres
-// repliés avec le nombre de leurs valeurs).
-export function sectionOpen(option, index, filters, opened) {
-  if (opened.has(option.col)) return opened.get(option.col);
-  return index < 2 || (filters[option.col] && filters[option.col].size > 0);
-}
-
-// Une ligne du panneau des filtres : une case, la valeur, son nombre de personnes (retour du porteur, 25/11 : le bouton « Filtres » ouvre un panneau, comme la
-// maquette de l'annuaire, au lieu d'une barre de pastilles).
-function valueRow(option, entry, on, ctx) {
-  const text = shown(entry.value, option.genre, ctx);
-  return h('button', { type: 'button', class: 'an-fv', role: 'checkbox', 'aria-checked': String(on), title: text,
-    dataset: { act: 'filter', col: option.col, value: entry.value, fk: `fl:${option.col}:${entry.value}` } },
-  h('span', { class: 'an-box', 'aria-hidden': 'true' }, on ? icon('check') : null), h('span', { class: 'an-fv-t' }, text),
-    h('span', { class: 'an-fv-n' }, String(entry.count)));
-}
-
-// Un filtre du panneau : son titre (un bouton qui le replie ou le déplie, avec le nombre de choix ou de valeurs) puis ses valeurs, les plus nombreuses
-// d'abord ; une valeur choisie reste visible même au-delà des premières.
-function sectionOf(option, index, filters, ctx) {
-  const on = filters[option.col] || new Set();
-  const open = sectionOpen(option, index, filters, ctx.opened);
-  const label = option.label || option.col;
-  const visible = option.values.filter((entry, at) => at < VALUES_SHOWN || on.has(entry.value));
-  const rest = option.values.length - visible.length;
-  const head = h('button', { type: 'button', class: 'an-fsec-h', 'aria-expanded': String(open),
-    dataset: { act: 'fsec', col: option.col, fk: `fs:${option.col}` } },
-    icon(open ? 'chev-down' : 'chev-right'), h('span', { class: 'an-fsec-t' }, label),
-    on.size ? h('b', { class: 'an-badge' }, String(on.size)) : h('span', { class: 'an-fsec-n' }, ctx.t('an.filter.values', { n: option.values.length })));
-  return h('section', { class: 'an-fsec' }, head, open ? h('div', { class: 'an-fvals', role: 'group', 'aria-label': label },
-    ...visible.map(entry => valueRow(option, entry, on.has(entry.value), ctx)),
-    rest > 0 ? h('button', { type: 'button', class: 'an-fv an-fmore', dataset: { act: 'filter-more', col: option.col, fk: `fm:${option.col}` } },
-      h('span', { class: 'an-fv-t' }, ctx.t('an.filter.more', { n: rest })), icon('chev-right')) : null) : null);
-}
-
-// Le panneau des filtres : un titre et ses valeurs par filtre (un par niveau de la hiérarchie, puis un par champ réglé « Filtre »).
-// `options` : voir `filterOptions` ; `filters` : { colonne: Set(valeurs) } ; `ctx` : { t, locale, opened (Map : colonne -> déplié ou non, ce que la personne a
-//   décidé) }.
-export function filterPanel(options, filters, ctx) {
-  return h('div', { class: 'an-fp' }, ...options.filter(option => option.values.length).map((option, index) => sectionOf(option, index, filters, ctx)));
 }

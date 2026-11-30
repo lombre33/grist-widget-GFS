@@ -1,19 +1,24 @@
 // Le module Annuaire de GFS (demande du porteur du 25/11) : il tient la lecture des annuaires du document (js/annuaire/annuaire-store.js), la fenêtre qui les
 // montre (js/annuaire/annuaire-window.js) et le réglage (js/annuaire/annuaire-setup.js). Le module ne se charge qu'au premier clic sur son bouton
 // (js/shell/annuaire-entry.js) : GFS ne paie rien tant que la personne n'ouvre pas l'annuaire. Lire ne crée rien ; créer un annuaire écrit une ligne dans
-// `GFS_Annuaires`, que GFS crée alors avec l'accord de la personne. Les personnes restent dans leur table : GFS la lit, ne l'écrit pas.
+// `GFS_Directories`, que GFS crée alors avec l'accord de la personne. Les personnes restent dans leur table : GFS la lit, ne l'écrit pas.
 
 import { AnnuaireStore, MissingTable, NameTaken, TableDeclined } from './annuaire-store.js';
 import { AnnuaireWindow } from './annuaire-window.js';
 import { AnnuaireSetup } from './annuaire-setup.js';
 import { pickFrom } from '../ui/pick-window.js';
+import { guideBlock } from './annuaire-guide-link.js';
+import { openGuideForPerson } from '../shell/guide-entry.js';
 import { shown } from './annuaire-panes.js';
 import { EditWindow } from './annuaire-edit-window.js';
+import { openAdd } from './annuaire-add-window.js';
+import { addBlock } from './annuaire-add.js';
 import { editableFields, personValues } from './annuaire-edit.js';
 import { CheckWindow } from './annuaire-check-window.js';
 import { MailWindow } from './annuaire-mail-window.js';
 import { runChecks, checkNeeds } from './annuaire-check.js';
 import { presenceView, presenceCol } from './annuaire-presence.js';
+import { editRight, editorRows, editWhy } from './annuaire-edit-rights.js';
 import { csvColumns } from './annuaire-mail.js';
 import { CHECK_KINDS, updateAction } from './annuaire-config.js';
 import { columnOf } from './annuaire-schema.js';
@@ -21,10 +26,15 @@ import { fieldGenres } from './annuaire-model.js';
 import { copyText } from './annuaire-copy.js';
 import { saveText } from '../apps/dependencies-export.js';
 import { SubControl } from './annuaire-sub-control.js';
+import { LockControl } from './annuaire-lock-control.js';
 import { isSub, parentOf, orderAnnuaires } from './annuaire-sub.js';
 import { MergedView, canMerge } from './annuaire-merge-view.js';
 import { MERGED_ROW, mergeReads } from './annuaire-merge.js';
 import { PickWindow, personPayload } from './annuaire-pick.js';
+import { useImages } from './annuaire-images.js';
+import { writePlanImage } from './annuaire-plan-image.js';
+import { imageWhy, traceWhy } from './annuaire-plan-pane.js';
+import { traceRooms } from './annuaire-trace-go.js';
 
 const NEW = '__new__';
 const NEW_SUB = '__new_sub__';
@@ -40,15 +50,19 @@ export class AnnuaireControl {
   #reading = 0; // le numéro de la dernière lecture lancée : une lecture plus ancienne qui finit après ne montre rien
   #data = null; // la dernière lecture de l'annuaire montré (le formulaire « Modifier » en prend les valeurs et les choix), vue de la personne qui lit
   #sub; // les gestes d'un sous-annuaire (js/annuaire/annuaire-sub-control.js)
+  #lock; // le verrou réel dans Grist, sur demande (js/annuaire/annuaire-lock-control.js)
   #merge = new MergedView(); // la vue « Tous mes annuaires » (js/annuaire/annuaire-merge-view.js)
   #picker = null; // la fenêtre « Choisir une personne » qu'une app a demandée (js/annuaire/annuaire-pick.js)
+  #loaded = false; // la liste des annuaires a été lue (sans erreur) à la dernière lecture
   #admin = null; // la preuve qu'a GFS que la personne administre le document (une promesse, demandée une fois : js/broker/transfer.js, `isOwner`)
 
   // opts : { port ({ doc }), container, t, locale(), inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), writeBlock() -> texte ou null, fullAccess(),
+  //   images ({ download(numéro) -> Blob, upload(fichier, nom) -> numéro } : les pièces jointes des photos et des logos, js/annuaire/annuaire-images.js),
   //   isOwner() -> Promise<vrai, faux ou null> (jamais deviné : seul « vrai » compte), identity() -> l'adresse de la personne, ou '' tant qu'on ne la connaît
   //   pas }
   constructor(opts) {
     this.#o = opts;
+    useImages(opts.images || null);
     const consent = () => opts.ask({ title: opts.t('an.table.title'), message: opts.t('an.table.text'), confirmLabel: opts.t('table.create'),
       cancelLabel: opts.t('table.cancel') });
     this.#store = new AnnuaireStore({ port: opts.port, consent });
@@ -57,12 +71,15 @@ export class AnnuaireControl {
       notice: text => opts.notice(text), say: text => this.#window.say(text), writeBlock: () => opts.writeBlock(), admin: () => this.#admin,
         identity: opts.identity,
       rights: opts.rights, origin: parent => this.#origin(parent), reload: row => this.#reload(row) });
+    this.#lock = new LockControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
+      notice: text => opts.notice(text), port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock() });
     this.#window = new AnnuaireWindow({ container: opts.container, t: opts.t, locale: opts.locale, inertTargets: opts.inertTargets, writeBlock: opts.writeBlock,
       onSwitch: () => void this.#switch(), onConfigure: () => void this.#configure(), onNew: () => void this.#create(), onEdit: row => this.#edit(row),
+        onAdd: () => this.#addPeople(), onPlan: { image: (id, file) => void this.#planImage(id, file), trace: id => void this.#planTrace(id) },
       onCheck: () => this.#check(), onMail: people => this.#mail(people), onPresence: (row, on) => this.#setPresence(row, on),
         onSub: key => this.#subGesture(key), onMergePick: row => this.#mergePick(row), targets: () => (opts.targets ? opts.targets() : []),
       onInsert: (id, person) => this.#insert(id, person), onUnlock: target => (opts.unlock ? opts.unlock(target) : undefined),
-      onApps: () => (opts.apps ? opts.apps() : undefined),
+      onApps: () => (opts.apps ? opts.apps() : undefined), onGuide: opts.guide ? row => void this.#guide(row) : null,
       onFilterMore: (col, option) => this.#more(col, option), onSortPick: (keys, sort) => this.#pickSort(keys, sort), onClose: () => {} });
   }
 
@@ -88,6 +105,18 @@ export class AnnuaireControl {
 
   close() { this.#window.close(); }
 
+  // « Nouveau > Annuaire » de l'explorateur (retour du porteur, 25/11 : « si c'est le premier, on bascule sur le réglage du premier, sinon c'est un
+  // sous-annuaire qui hérite des paramètres du premier ») : la fenêtre s'ouvre, puis le réglage d'un premier annuaire quand le document n'en a aucun, sinon un
+  // sous-annuaire de celui qu'on voit (il reprend sa définition ; seul un propriétaire en crée un, et la phrase le dit sinon). Une lecture qui a échoué se dit
+  // dans la fenêtre : rien n'est proposé.
+  async createNew() {
+    if (!this.#window.isOpen) await this.open(null);
+    if (!this.#loaded) return;
+    if (!this.#list.length) { await this.#create(); return; }
+    if (!(await this.#proof())) { this.#o.notice(this.#o.t('an.sub.newWhy')); return; }
+    await this.#newSub();
+  }
+
   // ---------- les liens avec les apps (contrats 5.4, point 16) ----------
 
   // « Insérer dans… » : l'app s'ouvre avec la personne ; la fenêtre de l'annuaire se referme quand l'ouverture est partie.
@@ -96,6 +125,16 @@ export class AnnuaireControl {
     const opened = await this.#o.insert(appId, person);
     if (opened) this.#window.close();
     return opened;
+  }
+
+  // « Démarches » d'une fiche : le guide du document s'ouvre sur les démarches de la personne ; la fenêtre de l'annuaire se referme juste avant qu'il s'ouvre
+  // (sinon la fenêtre qui se ferme rendrait la page cliquable sous celle qui s'ouvre). Grisé, le bouton dit pourquoi (le document n'a pas de guide) ; un guide
+  // qui ne s'appuie pas sur cet annuaire le dit en s'ouvrant.
+  async #guide(row) {
+    const blocked = guideBlock(this.#data, this.#o.t);
+    if (blocked) { this.#o.notice(blocked); return; }
+    const current = this.#current;
+    if (current) await this.#o.guide(current.parent || current.row, row, () => this.#window.close());
   }
 
   // Les groupes de la fenêtre « Choisir une personne » : « Tous mes annuaires » (quand il y en a plusieurs : une adresse e-mail ne fait qu'une personne), puis
@@ -150,6 +189,7 @@ export class AnnuaireControl {
   // Lit la liste des annuaires, puis celui qu'on montre (le dernier vu, sinon le premier).
   async #load() {
     const t = this.#o.t;
+    this.#loaded = false;
     if (!this.#o.fullAccess()) { this.#window.show({ state: 'error', error: t('an.needsAccess'), annuaires: [], current: null, data: null }); return; }
     try {
       this.#list = orderAnnuaires(await this.#store.list());
@@ -158,6 +198,7 @@ export class AnnuaireControl {
       this.#window.show({ state: 'error', error: t('an.readFailed', { reason: String(error && error.message) }), annuaires: [], current: null, data: null });
       return;
     }
+    this.#loaded = true;
     if (!this.#list.length) { this.#row = null; this.#window.show({ state: 'none', annuaires: [], current: null, data: null }); return; }
     if (!this.#current) this.#row = this.#row === null && canMerge(this.#list) ? MERGED_ROW : this.#list[0].row; // la première fois : tous les annuaires réunis
     await this.#read();
@@ -209,7 +250,7 @@ export class AnnuaireControl {
     }
     const on = CHECK_KINDS.some(kind => view.config.checks.includes(kind) && !checkNeeds(kind, view.config));
     const found = admin && on ? runChecks(view) : { issues: [], counts: {}, total: 0 };
-    return { ...view, admin, identity, found, checks: { admin, on, total: found.total } };
+    return { ...view, admin, identity, found, checks: { admin, on, total: found.total }, editors: editorRows(view) };
   }
 
   // « Modifier » une fiche : le formulaire des colonnes directes de la personne, la relecture, puis l'écriture (une ligne de la table des personnes, sur le
@@ -219,16 +260,34 @@ export class AnnuaireControl {
     const read = this.#data;
     const person = read && read.people.find(each => each.row === row);
     if (!person) return;
+    // la fenêtre grise déjà « Modifier » : une seconde garde
+    if (!editRight(person, read).can) { this.#o.notice(editWhy(read.config, t, this.#o.locale(), read.identity || '')); return false; }
     const table = read.annuaire.table;
     const { fields, locked } = editableFields(read.config, read.schema, table, t);
     const saved = await new EditWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, locale: this.#o.locale(), person, table, fields,
       locked,
-      values: personValues(fields, read.data[table], row), options: { data: read.data, people: read.people, table },
+      values: personValues(fields, read.data[table], row), options: { data: read.data, people: read.people, table, plan: read.plan },
       lockedText: entry => (['name', 'title', 'email', 'phone'].includes(entry.key) ? person[entry.key] : (person.fields[entry.key] || []).join(', ')),
       save: action => this.#store.update(action) }).run();
     if (!saved) return false;
     await this.#read(true);
     this.#window.say(t('an.edit.saved', { name: person.name }));
+    return true;
+  }
+
+  // « Ajouter » : la fenêtre « Modifier » à vide, avec les fiches préparées l'une après l'autre ; une seule relecture, puis une seule écriture (les lignes
+  // s'ajoutent à la table des personnes, rien d'autre). La liste se relit, le pied dit combien de personnes sont ajoutées.
+  async #addPeople() {
+    const read = this.#data;
+    const { t } = this.#o;
+    if (!read) return false;
+    const blocked = addBlock(read, this.#o.writeBlock ? this.#o.writeBlock() : null, t);
+    if (blocked) { this.#window.say(blocked); return false; } // le bouton grisé redit sa raison dans le pied
+    const { saved, names } = await openAdd({ read, t, locale: this.#o.locale(), container: this.#o.container, inertTargets: this.#o.inertTargets,
+      save: action => this.#store.update(action) });
+    if (!saved) return false;
+    await this.#read(true);
+    this.#window.say(t('an.add.done', { n: names.length, names: names.length > 3 ? `${names.slice(0, 3).join(', ')}…` : names.join(', ') }));
     return true;
   }
 
@@ -286,6 +345,36 @@ export class AnnuaireControl {
     await this.#read(true);
     this.#window.say(t(on ? 'an.pres.shown' : 'an.pres.hidden', { name: person.name }));
     return true;
+  }
+
+  // L'image du plan d'un lieu : choisie, remplacée ou retirée (`file` : null). Réservée aux administrateurs ; une seule cellule s'écrit
+  // (js/annuaire/annuaire-plan-image.js).
+  async #planImage(id, file) {
+    const { t } = this.#o;
+    const read = this.#data;
+    if (!read || !read.plan) return;
+    const blocked = this.#o.writeBlock();
+    if (blocked) { this.#o.notice(blocked); return; }
+    const why = imageWhy(read);
+    if (why) { this.#window.say(t(why)); return; }
+    const done = await writePlanImage({ store: this.#store, plan: read.plan, id, file, t });
+    if (done.ok) await this.#read(true);
+    this.#window.say(done.say);
+  }
+
+  // Le tracé des locaux d'un plan : la fenêtre de tracé, puis une seule écriture (js/annuaire/annuaire-trace-go.js). Réservé aux administrateurs, comme
+  // l'image.
+  async #planTrace(id) {
+    const read = this.#data;
+    if (!read || !read.plan) return;
+    const blocked = this.#o.writeBlock();
+    if (blocked) { this.#o.notice(blocked); return; }
+    const why = traceWhy(read);
+    if (why) { this.#window.say(this.#o.t(why)); return; }
+    const o = this.#o;
+    const done = await traceRooms({ store: this.#store, read, id, t: o.t, container: o.container, inertTargets: o.inertTargets, ask: x => o.ask(x) });
+    if (done.ok) await this.#read(true);
+    if (done.say) this.#window.say(done.say);
   }
 
   // La lecture d'un annuaire principal, vue d'un administrateur (les fiches masquées y sont) : de quoi prendre la copie d'un sous-annuaire.
@@ -350,7 +439,7 @@ export class AnnuaireControl {
     await this.#read();
   }
 
-  // Un nouvel annuaire : le réglage, puis l'écriture (la table `GFS_Annuaires` naît avec l'accord de la personne).
+  // Un nouvel annuaire : le réglage, puis l'écriture (la table `GFS_Directories` naît avec l'accord de la personne).
   async #create() {
     const t = this.#o.t;
     const blocked = this.#o.writeBlock();
@@ -380,10 +469,15 @@ export class AnnuaireControl {
     if (blocked) { this.#o.notice(blocked); return; }
     const schema = await this.#schema();
     if (!schema) return;
-    const done = await new AnnuaireSetup({ ...this.#setupTools(schema), annuaire: current, taken: [],
+    const admin = (await this.#proof()) === true;
+    const setup = new AnnuaireSetup({ ...this.#setupTools(schema), annuaire: current, taken: [], lock: this.#lock.forSetup(current, admin),
       read: (draft, cache) => this.#store.read({ ...current, ...draft },
-      schema, cache) }).run();
-    if (!done) return;
+      schema, cache) });
+    const done = await setup.run();
+    if (!done) {
+      if (setup.wrote) await this.#read(); // une colonne créée ou modifiée pendant le réglage : l'annuaire se relit avec ce que Grist a maintenant
+      return;
+    }
     try {
       const saved = await this.#store.save(current, done.config, done.table);
       this.#list = this.#list.map(each => (each.row === saved.row ? saved : each));
@@ -399,8 +493,9 @@ export class AnnuaireControl {
   #setupTools(schema) {
     return { container: this.#o.container, inertTargets: this.#o.inertTargets, t: this.#o.t, schema,
       read: (draft, cache) => this.#store.read(draft, schema, cache),
-      fetch: name => this.#store.table(name), createColumn: (table, name, type, show) => this.#store.addColumn(table, name, type, show),
-      createTable: name => this.#store.addTable(name),
+      fetch: name => this.#store.table(name), createColumn: (table, name, type, show, choices) => this.#store.addColumn(table, name, type, show, choices),
+      columnState: (table, column) => this.#store.columnState(table, column), modify: actions => this.#store.modify(actions),
+      createTable: name => this.#store.addTable(name), createPlanTable: name => this.#store.addPlanTable(name),
         writeBlock: () => this.#o.writeBlock() };
   }
 
@@ -439,6 +534,8 @@ export class AnnuaireControl {
 export function createAnnuaire(c) {
   return new AnnuaireControl({ port: c.port, container: c.$('stage'), t: c.t, locale: () => c.locale, inertTargets: c.inertTargets, ask: opts => c.ask(opts),
     notice: text => c.notice(text), writeBlock: () => c.writeBlock(), fullAccess: () => c.fullAccess, isOwner: () => c.transfer.isOwner(),
+    images: { download: id => c.transfer.download(id), upload: (file, name) => c.transfer.upload(file, name) },
     identity: () => c.identity || '', rights: c.rights, targets: () => c.personTargets(), insert: (id, person) => c.openings.openPerson(id, person),
-    unlock: target => c.unlock({ text: target.lock, focus: target.focus }), apps: () => c.openModules() });
+    unlock: target => c.unlock({ text: target.lock, focus: target.focus }), apps: () => c.openModules(),
+    guide: (directory, row, before) => openGuideForPerson(c, directory, row, before) });
 }

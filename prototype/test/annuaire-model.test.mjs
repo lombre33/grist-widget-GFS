@@ -49,20 +49,20 @@ test('config : les niveaux sans colonne et les champs en double sont écartés, 
     fields: [{ col: 'Contrat', filter: 1 }, { col: 'Contrat' }, { col: '' }, { col: 'Site', filter: false }], inconnue: 'perdue' });
   assert.equal(config.name, 'Nom');
   assert.deepEqual(config.levels, [{ label: 'Pôle', path: ['Structure', 'Pole'] }]);
-  assert.deepEqual(config.fields, [{ col: 'Contrat', path: [], filter: true, list: false, column: false }, { col: 'Site', path: [], filter: false, list: false, column: false }]);
+  assert.deepEqual(config.fields, [{ col: 'Contrat', path: [], label: '', filter: true, list: false, column: false }, { col: 'Site', path: [], label: '', filter: false, list: false, column: false }]);
   assert.equal('inconnue' in config, false);
   assert.deepEqual(readConfig(writeConfig(config)), config);
 });
 
 test('config : les annuaires d\'une table lue ; une ligne sans nom ou sans table est ignorée', () => {
-  const data = { id: [1, 2, 3], Nom: ['Principal', '', 'Sans table'], Table: ['Personnes', 'Personnes', ''], Config: [writeConfig(configFixture()), '', ''], Parent: ['', '', ''] };
+  const data = { id: [1, 2, 3], Name: ['Principal', '', 'Sans table'], Table: ['Personnes', 'Personnes', ''], Config: [writeConfig(configFixture()), '', ''], Parent: ['', '', ''] };
   const found = annuairesOf(data);
   assert.equal(found.length, 1);
   assert.deepEqual([found[0].row, found[0].name, found[0].table, found[0].parent], [1, 'Principal', 'Personnes', '']);
   assert.deepEqual(found[0].config.levels.map(level => level.label), ['Pôle', 'Direction', 'Service']);
   assert.deepEqual(annuairesOf(null), []);
-  assert.deepEqual(ANNUAIRES_COLUMNS.map(column => column.id), ['Nom', 'Table', 'Config', 'Parent', 'Fiches']);
-  assert.deepEqual(addAction('GFS_Annuaires', newRecord(' A ', 'Personnes', configFixture())).slice(0, 3), ['AddRecord', 'GFS_Annuaires', null]);
+  assert.deepEqual(ANNUAIRES_COLUMNS.map(column => column.id), ['Name', 'Table', 'Config', 'Parent', 'Copy']);
+  assert.deepEqual(addAction('GFS_Directories', newRecord(' A ', 'Personnes', configFixture())).slice(0, 3), ['AddRecord', 'GFS_Directories', null]);
 });
 
 test('schéma : les colonnes de chaque table, leur genre et la table visée ; les colonnes de Grist sont ignorées', () => {
@@ -80,12 +80,12 @@ test('schéma : les colonnes de chaque table, leur genre et la table visée ; le
   assert.deepEqual(columnOf(schema, 'Personnes', 'Structure'), { id: 'Structure', type: 'Ref:Structures', genre: 'ref', ref: 'Structures', visible: 'Nom', formula: false, choices: [] });
   assert.equal(columnOf(schema, 'Personnes', 'Absente'), null);
   assert.equal(isPeopleTable('Personnes'), true);
-  assert.equal(isPeopleTable('GFS_Annuaires'), false);
+  assert.equal(isPeopleTable('GFS_Directories'), false);
   assert.equal(isPeopleTable('_grist_Tables'), false);
 });
 
 test('schéma : une table de synthèse n\'est pas proposée', () => {
-  const tables = { ...metaTables(), id: [1, 2, 3, 9], tableId: ['Personnes', 'Structures', 'GFS_Annuaires', 'Personnes_summary_Pole'], summarySourceTable: [0, 0, 0, 1] };
+  const tables = { ...metaTables(), id: [1, 2, 3, 9], tableId: ['Personnes', 'Structures', 'GFS_Directories', 'Personnes_summary_Pole'], summarySourceTable: [0, 0, 0, 1] };
   assert.equal('Personnes_summary_Pole' in schemaOf(tables, metaColumns()), false);
 });
 
@@ -233,7 +233,7 @@ test('config : l\'ordre du nom est celui qu\'on a dit, sinon « prénom nom » ;
   assert.equal(readConfig({ order: 'last-comma' }).order, 'last-comma');
   assert.deepEqual([readConfig({}).upper, readConfig({ upper: true }).upper, readConfig({ upper: 'oui' }).upper], [false, true, false]);
   assert.equal(readConfig({ first: ' Prénom ' }).first, 'Prénom');
-  assert.deepEqual(readConfig({ fields: [{ col: 'Contrat', list: true }] }).fields, [{ col: 'Contrat', path: [], filter: false, list: true, column: false }]);
+  assert.deepEqual(readConfig({ fields: [{ col: 'Contrat', list: true }] }).fields, [{ col: 'Contrat', path: [], label: '', filter: false, list: true, column: false }]);
 });
 
 test('nom : une colonne seule, ou le prénom et le nom dans l\'ordre dit ; le tri est par nom de famille, les initiales celles du prénom et du nom', () => {
@@ -283,12 +283,12 @@ test('numéro : le lien d\'appel ne garde que ce qui se compose (chiffres, « + 
 
 test('champs : une colonne de la table, ou un chemin à suivre (retour du porteur, 25/11) ; sa clé, son nom, son genre, ses valeurs, son filtre et les tables lues', () => {
   const read = readConfig({ fields: [{ col: 'Contrat' }, { path: ['Structure', 'Pole'], filter: true, list: true }, { col: 'Structure', path: ['Structure'] }, { path: ['Structure', 'Pole'] }] });
-  assert.deepEqual(read.fields, [{ col: 'Contrat', path: [], filter: false, list: false, column: false },
-    { col: 'Structure › Pole', path: ['Structure', 'Pole'], filter: true, list: true, column: false },
-    { col: 'Structure', path: [], filter: false, list: false, column: false }], 'une colonne seule garde sa clé ; le même chemin ne compte qu\'une fois');
+  assert.deepEqual(read.fields, [{ col: 'Contrat', path: [], label: '', filter: false, list: false, column: false },
+    { col: 'Structure › Pole', path: ['Structure', 'Pole'], label: '', filter: true, list: true, column: false },
+    { col: 'Structure', path: [], label: '', filter: false, list: false, column: false }], 'une colonne seule garde sa clé ; le même chemin ne compte qu\'une fois');
   const [contrat, chemin] = read.fields;
   assert.deepEqual([fieldPath(contrat), fieldPath(chemin), fieldLabel(contrat), fieldLabel(chemin)], [['Contrat'], ['Structure', 'Pole'], 'Contrat', 'Pole']);
-  assert.deepEqual(JSON.parse(writeConfig(read)).fields[1], { col: 'Structure › Pole', path: ['Structure', 'Pole'], filter: true, list: true, column: false });
+  assert.deepEqual(JSON.parse(writeConfig(read)).fields[1], { col: 'Structure › Pole', path: ['Structure', 'Pole'], label: '', filter: true, list: true, column: false });
   const config = { ...configFixture(), fields: [{ col: 'Pôle de la structure', path: ['Structure', 'Pole'], filter: true, list: true }] };
   const built = buildPeople(config, 'Personnes', doc, schema);
   assert.deepEqual(built.find(person => person.row === 1).fields['Pôle de la structure'], ['Pôle Ressources']);
@@ -362,4 +362,11 @@ test('responsables : une recherche garde aussi leurs responsables, jusqu\'au som
   assert.deepEqual(withManagers(people, []), []);
   const loop = [{ row: 1, name: 'A', manager: 2 }, { row: 2, name: 'B', manager: 1 }];
   assert.equal(withManagers(loop, [loop[0]]).length, 2, 'un cycle ne boucle pas');
+});
+
+test('config : l\'affichage des filtres (panneau ou barre) est un choix de l\'annuaire ; sans lui, le panneau, et une valeur inconnue y revient', () => {
+  assert.equal(readConfig({}).filterMode, 'panel');
+  assert.equal(readConfig({ filterMode: 'bar' }).filterMode, 'bar');
+  assert.equal(readConfig({ filterMode: 'horizontal' }).filterMode, 'panel');
+  assert.equal(readConfig(writeConfig({ ...configFixture(), filterMode: 'bar' })).filterMode, 'bar', 'il survit à l\'écriture dans la ligne de l\'annuaire');
 });

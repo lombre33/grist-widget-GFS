@@ -7,10 +7,12 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { listItems, treeRows, typeChoices, rowKey } from './explorer-model.js';
+import { listItems, treeRows, typeChoices, rowKey, existingPinned } from './explorer-model.js';
 import { shownReceived, pendingOf, NO_RECEIVED } from '../sharing/received-files.js';
 import { receivedFolders } from '../sharing/received-folders.js';
 import { directFiles } from '../sharing/direct-shares.js';
+import { ACCEPTED } from '../sharing/received-state.js';
+import { originOf } from '../files/shortcuts.js';
 import { NO_OPENED } from './opened-files.js';
 import { words } from '../ui/search.js';
 import { buildShell, relabel, paintBell, crumbs, tree, listHead, fileRow, folderRow, tile, emptyMessage, infoBar, trashBar, groupBar, totalBar,
@@ -20,6 +22,7 @@ import { PiecesBox } from './explorer-pj.js';
 import { Removal } from './explorer-removal.js';
 import { parentPath } from './explorer-keys.js';
 import { Keyboard } from './explorer-keyboard.js';
+import { applyPlace } from './explorer-place.js';
 import { UndoStack } from '../files/undo-stack.js';
 import { undoable } from './explorer-undo.js';
 import { Clipboard } from './explorer-clipboard.js';
@@ -47,12 +50,15 @@ export class Explorer {
   #win; // la liste fenêtrée quand elle est longue (js/explorer/explorer-window.js)
   #refs;
   #files = [];
-  // les fichiers et les dossiers tels que la lecture les a rendus : `#files` et `#folders` y ajoutent les changements en attente
-  #raw = { files: [], folders: [] };
+  // les fichiers et les dossiers tels que la lecture les a rendus : `#files`, `#folders`, `#pinned` et `#looks` y ajoutent les changements en attente
+  #raw = { files: [], folders: [], pinned: [], looks: new Map() };
   #received = []; // les arrivées d'un autre document, telles que la lecture les a rendues
   #trashed = []; // les fichiers à la corbeille (la vue « Corbeille »)
+  #notices = { items: [], unread: 0 }; // ce qu'on a donné à la personne dans le document (js/sharing/notice-store.js), pour la cloche
   #arrivals = []; // les fichiers reçus d'un autre document, refusés exceptés (la vue « Partagés avec moi », js/sharing/received-files.js)
   #folders = []; // les dossiers que la personne garde sans fichier (js/explorer/explorer-data.js)
+  #pinned = []; // ceux de ses dossiers qu'elle a mis en favori (la colonne « Favori » de leur ligne d'état)
+  #looks = new Map(); // l'apparence des dossiers : chemin -> { color, glyph, emoji } (js/files/folder-looks.js)
   #rows = [];
   // la clé de chaque ligne de la liste, dans l'ordre : le clavier et la sélection lisent ceci, non le DOM (une liste longue n'en construit qu'une part)
   #keys = [];
@@ -93,13 +99,15 @@ export class Explorer {
   });
 
   // opts : { container, i18n, locale, now(), appName(id), typeLabel(file), lockOf(file), newTypes(), importTypes(), onOpen(file), onNew(entry),
-  //   onImport(entry), onTemplates(), onClose(), onApps(), onAnnuaire(), canClose(), notice(text),
+  //   onImport(entry), onTemplates(), onClose(), onApps(), onAnnuaire(), onGuide(), canClose(), notice(text),
   //          settings() → les articles du menu « Réglages » (js/shell/settings-menu.js : langue, thème, position de la barre, « À propos »),
   //          alerts({ detail }) → [élément] (le bandeau d'erreur du poids du document, rien sous la limite ; `detail()` ouvre le poids exact),
   //          onWeight({ list, pj }) (le total du pied ouvre la fenêtre « Poids du document » : la liste en octets et, case cochée et lue, les pièces jointes),
   //          personal() → le rangement est-il à la personne seule ?,
-  //          filing: { togglePin(file), rename(file), moveFile(file), renameFolder(path), moveFolder(path), moveFileTo(file, dossier), moveFolderTo(path,
-  //          dossier) },
+  //          filing: { togglePin(file), togglePinFolder(path), rename(file), moveFile(file), renameFolder(path), moveFolder(path), moveFileTo(file, dossier),
+  //          moveFolderTo(path, dossier) },
+  //          shortcuts?: les raccourcis de fichiers (js/explorer/shortcut-gestures.js) : { whyNot(file), create(file), rename(file), remove(file) },
+  //          lookGestures?: l'apparence des dossiers (js/explorer/look-gestures.js) : { whyNot(path) -> phrase | null, change(path) },
   //          kept?: les fichiers que GFS garde lui-même (js/files/kept-files.js) : { has(file), openAs(file) -> { label, icon, greyed }, opensIn(file),
   //          extras(file)
   //          -> [article de menu] },
@@ -148,9 +156,21 @@ export class Explorer {
 
   get isOpen() { return !this.root.hidden; }
 
+  // Va à l'endroit que la reprise après un rechargement a retenu (js/explorer/explorer-place.js, js/broker/resume.js).
+  goTo(place) {
+    applyPlace(this.state, place);
+    this.#refs.search.value = '';
+    this.render();
+  }
+
   get files() { return this.#files; }
 
   get folders() { return this.#folders; }
+
+  get pinnedFolders() { return this.#pinned; }
+
+  // L'apparence des dossiers telle que la vue la montre (chemin -> { color, glyph, emoji }) : celle que la lecture a rendue, avec les gestes en attente.
+  get looks() { return this.#looks; }
 
   // Les fichiers que la liste peut montrer : tous, ou, en mode choix, ceux que la demande de l'app laisse passer.
   get #pool() { return this.#choice ? this.#files.filter(this.#choice.accept) : this.#files; }
@@ -177,9 +197,10 @@ export class Explorer {
   }
 
   // `files` : les fichiers vivants ; `trashed` : ceux qui sont à la corbeille ; `folders` : les dossiers gardés sans fichier ; `received` : les arrivées d'un
-  //   autre document, tous états (js/explorer/explorer-data.js).
-  setFiles(files, trashed = [], folders = [], received = []) {
-    this.#show(files, trashed, folders, received);
+  //   autre document, tous états (js/explorer/explorer-data.js) ; `looks` : l'apparence des dossiers, `pinned` : les dossiers en favori (ceux d'avant quand la
+  //   lecture n'en dit rien).
+  setFiles(files, trashed = [], folders = [], received = [], looks = this.#raw.looks, pinned = this.#raw.pinned) {
+    this.#show(files, trashed, folders, received, looks, pinned);
     this.#pieces.filesChanged();
     if (this.isOpen) {
       this.render();
@@ -189,13 +210,15 @@ export class Explorer {
 
   // Les listes que la vue montre : celles que la lecture a rendues, avec par-dessus les gestes de rangement qui s'affichent avant d'être écrits
   // (js/explorer/pending.js).
-  #show(files, trashed, folders, received) {
-    this.#raw = { files, folders };
+  #show(files, trashed, folders, received, looks = new Map(), pinned = []) {
+    this.#raw = { files, folders, looks, pinned };
     this.#received = received;
     const shown = this.#opts.pending ? this.#opts.pending.apply(this.#raw) : this.#raw;
     this.#files = shown.files;
     this.#trashed = trashed;
     this.#folders = shown.folders;
+    this.#pinned = shown.pinned || [];
+    this.#looks = shown.looks;
     this.#arrivals = shownReceived(received);
     const keys = new Set([...shown.files, ...trashed, ...this.#arrivals].map(file => file.key));
     if (this.state.sel && !/^(dir|grp):/.test(this.state.sel) && !keys.has(this.state.sel)) this.state.sel = null;
@@ -205,11 +228,19 @@ export class Explorer {
 
   // Les arrivées d'un autre document ont changé pendant que l'explorateur est ouvert (js/sharing/sync-service.js, `whenReceived`) : seule leur liste se
   // remplace, le reste ne bouge pas.
-  setReceived(received) { this.setFiles(this.#raw.files, this.#trashed, this.#raw.folders, received); }
+  setReceived(received) { this.setFiles(this.#raw.files, this.#trashed, this.#raw.folders, received, this.#raw.looks, this.#raw.pinned); }
+
+  // Ce qu'on a donné à la personne a changé (js/sharing/notice-store.js) : la pastille de la cloche suit, rien d'autre ne bouge.
+  setNotices(state) {
+    this.#notices = state;
+    if (this.isOpen) paintBell(this.#refs, this.#opts.i18n.t, this.#bellCount(), this.#choice !== null);
+  }
+
+  #bellCount() { return pendingOf(this.#arrivals).length + this.#notices.unread; }
 
   // Un changement de rangement s'affiche ou s'en va avant qu'une lecture n'arrive (js/explorer/pending.js) : la liste se redessine d'après la dernière lecture.
   repaint() {
-    this.#show(this.#raw.files, this.#trashed, this.#raw.folders, this.#received);
+    this.#show(this.#raw.files, this.#trashed, this.#raw.folders, this.#received, this.#raw.looks, this.#raw.pinned);
     if (this.isOpen) this.render();
   }
 
@@ -300,8 +331,10 @@ export class Explorer {
     const row = sel ? this.#rows.find(r => rowKey(r) === sel) : null;
     return {
       t: this.#opts.i18n.t, state, locale: this.#opts.locale, now: this.#opts.now(), appName: this.#opts.appName, typeLabel: this.#opts.typeLabel,
-      lockOf: this.#opts.lockOf, opensIn: file => this.#opensIn(file), sort: this.#sort(), filtering: this.#filtering,
-        favCount: this.#pool.filter(file => file.pinned).length, totalFiles: this.#pool.length,
+      lockOf: this.#opts.lockOf, lookOf: path => this.#looks.get(path) || null, opensIn: file => this.#opensIn(file), sort: this.#sort(),
+        filtering: this.#filtering,
+        favCount: this.#pool.filter(file => file.pinned && !file.shortcut).length + existingPinned(this.#pool, this.#pinned, this.#spare).length,
+        totalFiles: this.#pool.filter(file => !file.shortcut).length,
       openedCount: this.#opened.length, shownKey: this.#openedSource.shown(), trashCount: this.#trashed.length, sharedPending: pendingOf(this.#arrivals).length,
         selected: row, personal: this.#opts.personal(), choosing: this.#choice !== null, total: this.#total, pj: this.#pieces.facts(), ...extra,
     };
@@ -314,6 +347,7 @@ export class Explorer {
     this.#renderCrumbs();
     this.#renderTree();
     this.#renderList();
+    if (this.#opts.onPlace) this.#opts.onPlace(); // la reprise retient l'endroit (elle n'écrit que ce qui change)
   }
 
   #renderHead() {
@@ -331,7 +365,7 @@ export class Explorer {
     // « Fermer » ramène à l'app ouverte, « Annuler » (un choix de fichier) à celle qui l'attendait ; sans l'une ni l'autre il ne ferait rien : il se cache
     // (décidé le 12/11). Échap garde son explication.
     closeBtn.hidden = !this.#choice && !this.#opts.canClose();
-    paintBell(this.#refs, t, pendingOf(this.#arrivals).length, this.#choice !== null);
+    paintBell(this.#refs, t, this.#bellCount(), this.#choice !== null);
   }
 
   #renderCrumbs() { this.#refs.crumbs.replaceChildren(...crumbs(this.#ctx())); }
@@ -347,7 +381,7 @@ export class Explorer {
     const top = scroll.scrollTop;
     const focused = this.#focusedKey();
     const result = listItems(this.#shown, { ...this.state, sort: this.#sort() },
-      { locale: this.#opts.locale, typeLabel: this.#opts.typeLabel, spare: this.#spare });
+      { locale: this.#opts.locale, typeLabel: this.#opts.typeLabel, spare: this.#spare, pinned: this.#pinned });
     this.#rows = result.rows;
     this.#total = sumWeights(result.covered);
     this.#keys = this.#rows.map(rowKey);
@@ -408,6 +442,7 @@ export class Explorer {
 
   // Où s'ouvre le fichier : dans son app, ou, pour un fichier que GFS garde, sur l'ordinateur de la personne.
   #opensIn(file) {
+    if (file.shortcut) { const target = this.#targetOf(file); return target ? this.#opensIn(target) : ''; } // un raccourci s'ouvre où s'ouvre son fichier
     return this.#kept.has(file) ? this.#kept.opensIn(file) : this.#opts.i18n.t('ex.opensIn', { app: this.#opts.appName(file.app) });
   }
 
@@ -423,6 +458,10 @@ export class Explorer {
 
   // Le geste principal d'un fichier : « Ouvrir », ou celui d'un fichier que GFS garde (js/files/kept-files.js) ; à la corbeille : « Restaurer ».
   #openAs(file) {
+    if (file && file.shortcut) { // un raccourci fait ce que fait son fichier ; grisé quand on ne le lit plus
+      const target = this.#targetOf(file);
+      return target ? this.#openAs(target) : { label: this.#opts.i18n.t('ex.open'), icon: 'open', greyed: true };
+    }
     if (this.state.view === 'trash') return { label: this.#opts.i18n.t('trash.restore'), icon: 'restore', greyed: false };
     const answer = this.state.view === 'shared' && file && this.#shared.openAs(file);
     if (answer) return answer;
@@ -437,7 +476,7 @@ export class Explorer {
     for (const row of rows) row.tabIndex = row === chosen ? 0 : -1;
   }
 
-  #types() { return typeChoices(this.#shown, this.#opts.typeLabel); }
+  #types() { return typeChoices(this.#shown.filter(file => !file.shortcut), this.#opts.typeLabel); }
 
   // ---------- la case « + pièces jointes » ----------
 
@@ -467,6 +506,7 @@ export class Explorer {
     search.addEventListener('input', () => { this.state.q = search.value; this.state.sel = null; this.#renderCrumbs(); this.#renderList(); });
     appsBtn.addEventListener('click', () => this.#opts.onApps());
     this.#refs.annuaireBtn.addEventListener('click', () => this.#opts.onAnnuaire());
+    this.#refs.guideBtn.addEventListener('click', () => this.#opts.onGuide());
     settingsBtn.addEventListener('click', () => this.#settingsMenu());
     this.#refs.bellBtn.addEventListener('click', () => this.#bellMenu());
     this.#refs.total.addEventListener('click', () => this.#openWeight());
@@ -624,10 +664,31 @@ export class Explorer {
       const arrival = this.#arrivals.find(item => item.key === key); if (arrival) { this.#shared.activate(arrival); return; } }
     const file = this.#files.find(item => item.key === key);
     if (!file) return;
-    if (this.#choice) this.#choice.onPick(file); else this.#opts.onOpen(file);
+    const real = file.shortcut ? this.#targetOf(file) : file;
+    if (!real) { this.#opts.notice(this.#opts.i18n.t('sc.missing')); return; }
+    if (this.#choice) this.#choice.onPick(real); else this.#opts.onOpen(real);
   }
 
+  // Le fichier que vise un raccourci (js/files/shortcuts.js), tel que la liste le montre : un fichier vivant ou une arrivée acceptée ; rien quand la cible
+  // n'est plus lue.
+  #targetOf(file) {
+    if (file.shortcut.state !== 'ok') return null;
+    const { target } = file.shortcut;
+    return this.#files.find(item => item.key === target) || this.#arrivals.find(item => item.key === target && item.received.state === ACCEPTED) || null;
+  }
+
+  // « Aller au fichier d'origine » : la liste s'ouvre sur le dossier de la cible (ou sur « Partagés avec moi »), et la ligne prend le clavier.
+  #showOrigin(file) {
+    const target = this.#targetOf(file);
+    if (!target) { this.#opts.notice(this.#opts.i18n.t('sc.missing')); return; }
+    const at = originOf(target);
+    if (at.view === 'shared') this.#goView('shared'); else this.#goFolder(at.path);
+    this.#reveal(target.key);
+  }
+
+  // L'épingle d'une ligne : un fichier, ou un dossier de « Moi » (la clé « dir:<chemin> »).
   #togglePin(key) {
+    if (key.startsWith('dir:')) { void this.#opts.filing.togglePinFolder(key.slice(4)); return; }
     const file = this.#files.find(item => item.key === key);
     if (file) void this.#opts.filing.togglePin(file);
   }
@@ -650,9 +711,17 @@ export class Explorer {
   #bellMenu() {
     const { t } = this.#opts.i18n;
     if (this.#choice) { this.#opts.notice(t('ex.choose.newOff')); return; }
+    const marks = this.#opts.notices;
     const x = { t, pending: pendingOf(this.#arrivals), notice: this.#opts.notice, ask: file => this.#shared.activate(file),
-      askFolder: folder => this.#shared.askFolder(folder), openShared: () => this.#goView('shared') };
+      askFolder: folder => this.#shared.askFolder(folder), openShared: () => this.#goView('shared'),
+      ...(marks ? { notices: this.#notices, openNotice: item => this.#openNotice(item), markAll: () => void marks.markRead() } : {}) };
     openMenu(this.#refs.bellBtn, notificationItems(x), { host: this.root, align: 'right', label: t('nt.menu') });
+  }
+
+  // Un clic sur ce qui est donné : il se marque lu et s'ouvre (l'espace, ou « Partagés avec moi » pour un fichier ou un dossier donnés).
+  #openNotice(item) {
+    void this.#opts.notices.markRead([item.cle]);
+    if (item.path) this.#goFolder(item.path); else this.#goView('shared');
   }
 
   // Le menu « Réglages » : ses articles sont ceux du contrôleur (js/shell/settings-menu.js : la langue, le thème, la position de la barre, « À propos »). Le
@@ -691,7 +760,7 @@ export class Explorer {
       openAs: file => this.#openAs(file),
       act: { activate: at => this.#activate(at), deleteFolder: at => this.#removal.deleteFolder(at), restore: at => this.#removal.restore(at),
         purge: at => this.#removal.purge(at), trashKey: at => this.#removal.trash(at), duplicate: file => this.#clipboard.duplicate(file),
-        dropOpened: at => this.#dropOpened(at) },
+        dropOpened: at => this.#dropOpened(at), showOrigin: file => this.#showOrigin(file) },
     }, key);
     if (items) openMenu(anchor, items, { host: this.root, align: 'right', label: this.#opts.i18n.t('ex.more') });
   }
@@ -718,6 +787,6 @@ export class Explorer {
     const { filing } = this.#opts;
     if (key.startsWith('dir:')) { void filing.renameFolder(key.slice(4)); return; }
     const file = this.#files.find(item => item.key === key);
-    if (file) void filing.rename(file);
+    if (file) void (file.shortcut ? this.#opts.shortcuts.rename(file) : filing.rename(file));
   }
 }

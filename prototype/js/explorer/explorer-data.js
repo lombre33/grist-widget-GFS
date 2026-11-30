@@ -1,8 +1,10 @@
 // La lecture des fichiers pour l'explorateur (contrats 2.4) : GFS lit les tables de fichiers que les manifestes déclarent, par sa propre
 // connexion à Grist, et n'en garde que les colonnes déclarées. Une table que l'app n'a pas encore créée n'est pas un problème (aucun fichier) ;
-// une table présente mais illisible est dite, app par app. Le rangement de GFS (`GFS_Rangement`, 6.4) passe devant celui de chaque app.
+// une table présente mais illisible est dite, app par app. Le rangement de GFS (`GFS_Filing`, 6.4) passe devant celui de chaque app.
 
-import { readFiles, readFiling, readGfsFiling, readGfsFolders, applyFiling } from './explorer-model.js';
+import { readFiles, readFiling, readGfsFiling, readGfsFolders, readGfsPinnedFolders, applyFiling } from './explorer-model.js';
+import { readShortcuts } from '../files/shortcuts.js';
+import { readFolderLooks } from '../files/folder-looks.js';
 import { TABLE } from '../files/rangement.js';
 import { readAppFolders, usable } from '../files/app-filing.js';
 import { BIN_TABLE, recipeOf, binFiles } from '../files/gfs-trash.js';
@@ -13,13 +15,16 @@ import { applyLinks } from '../sharing/space-links.js';
 import { SHARES_TABLE } from '../sharing/sharing-model.js';
 import { rowsOf } from '../rights/rights.js';
 import { loadReceived } from '../sharing/received-files.js';
+import { loadNoticeSources } from '../sharing/notice-store.js';
 import { neededColumns } from './explorer-sql.js';
+import { hasIndex, readIndexedTable, readIndexedLinks } from './index-reader.js';
+import { aliased, wantedBoth } from '../sharing/helper-names.js';
 
 const sameName = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
 // Les colonnes de la corbeille que l'explorateur montre (js/files/gfs-trash.js, `binFiles`) : l'identifiant de l'entrée et la copie JSON de la ligne
-// (`Instantane`) n'y sont pas, mais pèsent dans le poids.
-const BIN_LIGHT = ['App', 'Table', 'FichierId', 'Nom', 'Type', 'Date', 'Auteur', 'SupprimeLe', 'SupprimePar'];
+// (`Snapshot`) n'y sont pas, mais pèsent dans le poids.
+const BIN_LIGHT = ['App', 'Table', 'FileId', 'Name', 'Type', 'Date', 'Author', 'DeletedAt', 'DeletedBy'];
 
 // Les lectures que la lecture légère aura à faire (js/explorer/explorer-sql.js, `prepare`) : [{ table, wanted }], une par table lue plus bas avec les mêmes
 // colonnes voulues : les tables des fichiers des apps, leurs tables liées et la corbeille, sous le nom que le document leur donne.
@@ -27,7 +32,8 @@ function lightPlan(tables, apps) {
   const plan = [{ table: nameIn(tables, BIN_TABLE), wanted: BIN_LIGHT }];
   for (const { manifest } of apps) {
     for (const spec of manifest.fichiers || []) {
-      plan.push({ table: nameIn(tables, spec.table), wanted: neededColumns(spec) });
+      if (hasIndex(tables, spec)) continue; // l'index des noms rend ces lignes sans la lecture SQL (js/explorer/index-reader.js)
+      plan.push({ table: nameIn(tables, spec.table), wanted: wantedBoth(neededColumns(spec)) });
       for (const rule of (spec.poids && spec.poids.liees) || []) plan.push({ table: nameIn(tables, rule.table), wanted: [rule.colonne] });
     }
   }
@@ -53,9 +59,9 @@ const nameIn = (tables, tableId) => (tables && tables.find(name => sameName(name
 async function readTable(port, tables, tableId, light = null, wanted = null) {
   if (tables && !tables.some(name => sameName(name, tableId))) return { data: null };
   const found = nameIn(tables, tableId);
-  const one = light && wanted ? await light.read(found, wanted) : null;
-  if (one) return one;
-  try { return { data: await port.doc.fetchTable(found) }; } catch (error) { return { error }; }
+  const one = light && wanted ? await light.read(found, wantedBoth(wanted)) : null;
+  if (one) return { ...one, data: aliased(one.data) };
+  try { return { data: aliased(await port.doc.fetchTable(found)) }; } catch (error) { return { error }; }
 }
 
 // Les tables liées aux fichiers d'une table (`poids.liees`, contrats 2.4, point 5) : [{ table, fichier, bytes }], `bytes` les octets des lignes de la table
@@ -80,19 +86,27 @@ export async function loadAttachments(port) {
   try { return { data: await port.doc.fetchTable('_grist_Attachments') }; } catch (error) { return { error }; }
 }
 
-// Les tables d'une table de fichiers d'une app, lues ensemble : { main, filing, links } (la table des fichiers, son rangement, ses tables liées).
+// Les lignes d'une table de fichiers d'après son index des noms (js/explorer/index-reader.js) : { main, links }, ou null (pas d'index, ou il n'est pas sûr).
+async function readIndexed(port, tables, spec) {
+  if (!tables || !hasIndex(tables, spec)) return null;
+  const [main, links] = await Promise.all([readIndexedTable(port.doc, tables, spec), readIndexedLinks(port.doc, tables, spec)]);
+  return main && links ? { main: { ...main, data: aliased(main.data) }, links } : null;
+}
+
+// Les tables d'une table de fichiers d'une app, lues ensemble : { main, filing, links, indexed } (la table des fichiers, son rangement, ses tables liées ;
+// `indexed` : les deux premières viennent de l'index des noms, sans lire de contenu).
 async function readSpec(port, tables, spec, light) {
-  const [main, filing, links] = await Promise.all([
-    readTable(port, tables, spec.table, light, neededColumns(spec)),
-    spec.rangement ? readTable(port, tables, spec.rangement.table) : { data: null },
-    readLinked(port, tables, spec, light),
-  ]);
-  return { main, filing, links };
+  const filing = spec.rangement ? readTable(port, tables, spec.rangement.table) : { data: null };
+  const indexed = await readIndexed(port, tables, spec);
+  if (indexed) return { ...indexed, filing: await filing, indexed: true };
+  const [main, rest, links] = await Promise.all([readTable(port, tables, spec.table, light, neededColumns(spec)), filing,
+    readLinked(port, tables, spec, light)]);
+  return { main, filing: rest, links, indexed: false };
 }
 
 // Tout ce que la lecture demande à Grist, en deux temps : la liste des tables, puis toutes les tables ensemble (chacune ne dépend que de son nom, jamais d'une
 // autre ni de l'adresse de la personne). Une lecture qui allait table après table coûtait un aller-retour de réseau par table, et l'explorateur paraissait lent
-// dès que Grist n'était pas sur la même machine. Rend { tables, light, gfs, spaces, bin, received, reads: [{ manifest, spec, main, filing, links }] }.
+// dès que Grist n'était pas sur la même machine. Rend { tables, light, gfs, spaces, bin, received, notices, reads: [{ manifest, spec, main, filing, links }] }.
 // `real` : le port de GFS ; `guard` : le garde-fou des lectures complètes, ou rien.
 async function readEverything(real, apps, reader, guard) {
   const tables = await existingTables(real);
@@ -101,14 +115,16 @@ async function readEverything(real, apps, reader, guard) {
   // pas redemandée sans fin
   const port = guard ? { doc: { fetchTable: name => guard.run(name, () => real.doc.fetchTable(name)) } } : real;
   // le rangement de GFS, les espaces et les fichiers reçus se lisent pendant que la lecture légère prépare la sienne
-  const own = Promise.all([readTable(port, tables, TABLE), loadSpaces(real.doc, tables), loadReceived(real, tables)]);
+  const own = Promise.all([readTable(port, tables, TABLE), loadSpaces(real.doc, tables), loadReceived(real, tables), loadNoticeSources(real.doc, tables)]);
   // seulement les tables que le document a : un document sans aucune table de fichiers ne demande ni cadre d'envoi ni jeton
-  if (light) await light.prepare(lightPlan(tables, apps).filter(item => tables.includes(item.table)));
+  const plan = tables ? lightPlan(tables, apps).filter(item => tables.includes(item.table)) : [];
+  if (light && plan.length) await light.prepare(plan);
   const specs = apps.flatMap(({ manifest }) => (manifest.fichiers || []).map(spec => ({ manifest, spec })));
   const [bin, ...found] = await Promise.all([readTable(port, tables, BIN_TABLE, light, BIN_LIGHT),
     ...specs.map(({ spec }) => readSpec(port, tables, spec, light))]);
-  const [gfs, spaces, received] = await own;
-  return { tables, light, gfs, spaces, bin, received, reads: specs.map((item, index) => ({ ...item, ...found[index] })) };
+  const [gfs, spaces, received, notices] = await own;
+  return { tables, light, usedLight: Boolean(light && plan.length), gfs, spaces, bin, received, notices,
+    reads: specs.map((item, index) => ({ ...item, ...found[index] })) };
 }
 
 // `apps` : les apps installées dont le manifeste est valide, { manifest }. `identity` : l'adresse de la personne, '' tant que GFS ne la connaît pas ; ou la
@@ -117,7 +133,8 @@ async function readEverything(real, apps, reader, guard) {
 // Rend { files, trash, folders, received, spaces, problems: [{ app, reason, held }], stats: { ms, tables, rows } } :
 //   `spaces` ce que disent les espaces partagés (js/sharing/spaces-filing.js, null sans partage), dont les dossiers sont ajoutés à `folders` ;
 //   `files` les fichiers vivants, `trash` ceux qui sont à la corbeille (js/explorer/explorer-model.js, `trashed`) : ils ne sont jamais mêlés, pour que rien de
-//   ce qui lit `files` (choisir, ouvrir, lire) ne voie un fichier supprimé ; `folders` les dossiers que la personne garde sans fichier (6.4, point 11) ;
+//   ce qui lit `files` (choisir, ouvrir, lire) ne voie un fichier supprimé ; `folders` les dossiers que la personne garde sans fichier (6.4, point 11) et
+//   `pinned` ceux de ses dossiers qu'elle a mis en favori (la colonne « Favori » de leur ligne d'état) ;
 //   `gfsTable` le nom que le document donne à la table du rangement, ou null quand elle n'existe pas ; `binTable` celui de la table de la corbeille
 //   (js/files/gfs-trash.js), ou null. Un rangement de GFS illisible ne cache aucun fichier : ils restent à leur place d'avant.
 // `reader` : la lecture légère (js/explorer/explorer-sql.js), qui lit d'abord et tant que le document n'est pas connu léger ; sans elle, ou éteinte, tout
@@ -127,7 +144,7 @@ export async function loadFiles(port, apps, identity = '', reader = null, guard 
   const started = performance.now();
   const raw = await readEverything(port, apps, reader, guard);
   const who = await identity;
-  const { context, folders } = await arrange(port, raw, who);
+  const { context, folders, pinned } = await arrange(port, raw, who);
   const files = [];
   const trash = [];
   const problems = [];
@@ -142,15 +159,29 @@ export async function loadFiles(port, apps, identity = '', reader = null, guard 
     stats.rows += one.found.length;
   }
   stats.bytes = [...files, ...trash].reduce((sum, file) => sum + file.weight, 0);
-  stats.light = Boolean(raw.light && raw.light.isActive());
+  stats.light = Boolean(raw.usedLight && raw.light.isActive());
+  stats.indexed = noContent(raw);
   if (reader) reader.learn(stats.bytes, problems.length > 0);
   stats.ms = Math.round(performance.now() - started);
-  return { files, trash, folders, received: raw.received, spaces: raw.spaces, problems, stats, gfsTable: raw.gfs.data ? nameIn(raw.tables, TABLE) : null,
+  return { files, trash, folders, pinned, received: raw.received, spaces: raw.spaces, notices: raw.notices, problems, stats,
+    shortcuts: raw.gfs.data ? readShortcuts(raw.gfs.data, who) : [],
+    looks: new Map([...(raw.gfs.data ? readFolderLooks(raw.gfs.data, who) : []), ...((raw.spaces && raw.spaces.looks) || [])]),
+    gfsTable: raw.gfs.data ? nameIn(raw.tables, TABLE) : null,
     binTable: raw.bin.data ? nameIn(raw.tables, BIN_TABLE) : null };
 }
 
+// La lecture n'a lu le contenu d'aucun fichier : chaque table de fichiers que le document a vient de son index des noms, et la corbeille de GFS (qui garde une
+// copie de chaque ligne supprimée) est absente, vide ou lue par la lecture légère (js/explorer/live-list.js : seule une telle lecture se refait toute seule sur
+// un gros document).
+function noContent(raw) {
+  const present = raw.reads.filter(({ spec }) => raw.tables && raw.tables.some(name => sameName(name, spec.table)));
+  const bin = raw.bin;
+  const binRows = bin && bin.data && Array.isArray(bin.data.id) ? bin.data.id.length : 0;
+  return present.length > 0 && present.every(read => read.indexed) && (binRows === 0 || Boolean(bin.weights));
+}
+
 // Ce que la lecture range avec l'adresse de la personne : le rangement de GFS, les espaces partagés et la corbeille des apps. Rend { context, folders },
-// `context` ce que `readAppFiles` reçoit, `folders` les dossiers de GFS et ceux des espaces.
+// `context` ce que `readAppFiles` reçoit, `folders` les dossiers de GFS et ceux des espaces, `pinned` les dossiers de GFS en favori.
 async function arrange(port, raw, identity) {
   const { tables, light, gfs, spaces, bin } = raw;
   if (gfs.error) console.warn('GFS : le rangement de GFS est illisible', gfs.error);
@@ -158,7 +189,8 @@ async function arrange(port, raw, identity) {
   if (spaces) folders.push(...spaces.folders);
   const address = identity || await sharedAddress(port, tables);
   if (bin.error) console.warn('GFS : la corbeille des apps est illisible', bin.error);
-  return { folders, context: { identity, address, spaces, bin, gfsFiling: gfs.data ? readGfsFiling(gfs.data, identity) : null } };
+  return { folders, pinned: gfs.data ? readGfsPinnedFolders(gfs.data, identity) : [],
+    context: { identity, address, spaces, bin, gfsFiling: gfs.data ? readGfsFiling(gfs.data, identity) : null } };
 }
 
 // Les fichiers d'une table de fichiers d'une app, rangés et placés : { found, binned } (`binned` : ceux qu'elle a mis à la corbeille de GFS), ou { problem }
@@ -177,7 +209,7 @@ function readAppFiles({ identity, address, spaces, bin, gfsFiling }, { manifest,
   return { found, folders, binned: binnedFiles(manifest, spec, bin, { filing, gfsFiling, appFirst }) };
 }
 
-// Les fichiers de l'app que la personne a mis à la corbeille ne sont plus dans sa table : ils sont dans `GFS_Corbeille` (js/files/gfs-trash.js), et gardent
+// Les fichiers de l'app que la personne a mis à la corbeille ne sont plus dans sa table : ils sont dans `GFS_Trash` (js/files/gfs-trash.js), et gardent
 // leur dossier, que le rangement n'a pas quitté.
 function binnedFiles(manifest, spec, bin, { filing, gfsFiling, appFirst }) {
   if (!recipeOf(spec) || !bin.data) return [];

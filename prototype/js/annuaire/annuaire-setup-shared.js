@@ -11,7 +11,18 @@ export const FILTERABLE = Object.freeze(['choice', 'choicelist', 'bool', 'ref', 
 export const MAX_PATH = 4;
 const TYPE_KEYS = Object.freeze({ choice: 'an.type.choice', choicelist: 'an.type.choicelist', bool: 'an.type.bool', date: 'an.type.date',
   number: 'an.type.number',
-  ref: 'an.type.ref', reflist: 'an.type.reflist', text: 'an.type.text' });
+  ref: 'an.type.ref', reflist: 'an.type.reflist', text: 'an.type.text', file: 'an.type.file' });
+
+// Les colonnes que GFS lit déjà par un nom ou que les niveaux suivent : elles ne se proposent pas en champ.
+export function takenColumns(config) {
+  const taken = new Set(['name', 'first', 'title', 'email', 'phone', 'lead', 'manager'].map(key => config[key]).filter(Boolean));
+  for (const level of config.levels) if (level.path[0]) taken.add(level.path[0]);
+  for (const rel of config.relations) if (rel.col) taken.add(rel.col);
+  for (const field of config.fields) taken.add(field.col);
+  // les colonnes des options (départ, présence, bureau) ne se proposent pas en champ
+  for (const col of [config.leave, config.presence.col, (config.plan || {}).office]) if (col) taken.add(col);
+  return taken;
+}
 
 // Le type d'une colonne, en un mot (« Choix », « Oui / non », « Personne » pour une référence à la table des personnes elle-même).
 export function typeLabel(col, table, t) {
@@ -51,3 +62,7 @@ export function shift(list, at, by) {
   [list[at], list[to]] = [list[to], list[at]];
   return true;
 }
+
+// Un bloc d'un onglet du réglage : son titre, sa phrase, ses lignes (les « Options », les « Lieux »).
+export const block = (title, sub, ...rows) => h('section', { class: 'an-ob' }, h('header', { class: 'an-ob-h' }, h('b', null, title), h('small', null, sub)),
+  h('div', { class: 'an-ob-b' }, ...rows.filter(Boolean)));

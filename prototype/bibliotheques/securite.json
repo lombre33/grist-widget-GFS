@@ -1,10 +1,10 @@
 {
   "contrat": 0,
-  "controle": "2026-11-25T10:55:22.535Z",
+  "controle": "2026-11-30T07:43:24.532Z",
   "origine": "actions",
   "catalogue": {
     "cdn": {
-      "lu": "2026-11-25",
+      "lu": "2026-11-30",
       "entrees": [
         {
           "id": "docx",
@@ -105,7 +105,7 @@
       ]
     },
     "npm": {
-      "releve": "2026-11-25T10:55:18.850Z",
+      "releve": "2026-11-30T07:43:20.931Z",
       "paquets": 17,
       "valides": 17,
       "nonVerifiees": 0,
@@ -190,15 +190,6 @@
           "etat": "a-noter",
           "motifs": [
             {
-              "code": "empreinte-changee",
-              "gravite": "a-noter",
-              "immuable": false,
-              "adresses": [
-                "https://esm.sh/prosemirror-view@^1.0.0?target=es2022"
-              ],
-              "nombre": 1
-            },
-            {
               "code": "non-retrouvee",
               "gravite": "a-noter",
               "hotes": [
@@ -263,15 +254,15 @@
         },
         "S3": {
           "etat": "non-tenue",
-          "texte": "non tenue · `img-src` garde `blob:` (images décodées sur place, diaporama) et `data:` comme avant, en attendant le choix du porteur (carte posée chez GFS) ; plus aucun autre site (24/11, `3930bbe`) : "
+          "texte": "non tenue · `img-src` garde `blob:` et `data:` : le porteur a choisi de les garder (25/11, la carte de GFS) en les renforçant (`842d72d1` : `blob:` seulement pour une photo que ses premiers octets dis"
         },
         "S4": {
           "etat": "tenue",
-          "texte": "tenue · script-src : 'self', l'API de Grist avec 'unsafe-eval', des adresses exactes et 6 empreintes ; réserve : 4 cales d'esm.sh sans version, que ce service ne fige pas"
+          "texte": "tenue · script-src : 'self', l'API de Grist avec 'unsafe-eval', des adresses exactes et 4 empreintes ; plus de réserve : l'éditeur ne vient plus d'esm.sh (25/11)"
         },
         "S5": {
-          "etat": "non-tenue",
-          "texte": "non tenue · 9 fichiers de cdnjs et de jsDelivr portent integrity ; les 96 fichiers d'esm.sh de l'éditeur non : empreintes relevées, 92 figées, pas posées dans la carte d'importation"
+          "etat": "tenue",
+          "texte": "tenue · 9 fichiers de jsDelivr portent integrity ; l'éditeur ne vient plus d'un site tiers : ses 33 fichiers sont servis avec l'app (25/11, consigne 107) ; quand un fichier de jsDelivr échoue, la copi"
         },
         "S6": {
           "etat": "tenue",
@@ -283,7 +274,7 @@
         },
         "S8": {
           "etat": "tenue",
-          "texte": "tenue · kit 0.27.0 (ed0a575) depuis le 19/11 ; le relais démarre dans GFS avant les autres scripts, hôte seul ; il informe sans protéger : un fetch ou une image que la politique permet ne lève rien ; "
+          "texte": "tenue · kit 0.31.0 (4774a99) depuis le 25/11, 0.27.0 depuis le 19/11 ; le relais démarre dans GFS avant les autres scripts, hôte seul ; il informe sans protéger : un fetch ou une image que la politiqu"
         },
         "S9": {
           "etat": "tenue",
@@ -344,20 +335,8 @@
             ]
           },
           "S4": {
-            "etat": "a-noter",
-            "motifs": [
-              {
-                "code": "sans-version",
-                "nombre": 4,
-                "exemples": [
-                  "https://esm.sh/node/async_hooks.mjs",
-                  "https://esm.sh/node/events.mjs",
-                  "https://esm.sh/node/process.mjs",
-                  "https://esm.sh/node/tty.mjs"
-                ],
-                "gravite": "a-noter"
-              }
-            ],
+            "etat": "tenue",
+            "motifs": [],
             "notes": [
               "'unsafe-eval'"
             ]
@@ -393,7 +372,7 @@
           "id": "docx",
           "paquet": "docx",
           "version": "9.15.1",
-          "derniere": "9.16.0",
+          "derniere": "9.16.2",
           "ecart": "mineure",
           "avis": []
         },
@@ -1270,7 +1249,7 @@
           "vu": "2026-11-25"
         }
       ],
-      "empreintesLe": "2026-11-25"
+      "empreintesLe": "2026-11-30"
     },
     "automation": {
       "depot": "lombre33/GRIST_automation",
@@ -1358,7 +1337,7 @@
         },
         "S5": {
           "etat": "tenue",
-          "texte": "tenue · aucune bibliothèque d'un CDN : seul le script d'API de Grist vient d'un autre site ; les adresses de CDN de `kit/outils` et `kit/test` sont des exemples (« Questions pour GFS »)"
+          "texte": "tenue · aucune bibliothèque d'un CDN : seul le script d'API de Grist vient d'un autre site ; le contrôle de GFS ne lit plus `kit/` (027)"
         },
         "S6": {
           "etat": "tenue",
@@ -1370,7 +1349,7 @@
         },
         "S8": {
           "etat": "tenue",
-          "texte": "tenue · le relais du kit démarre avec la page (premier import de `js/gfs.js`, kit `ed0a575` du 2026-11-19) : l'hôte d'un appel bloqué est dit à GFS ; une limite est dite (« Questions pour GFS »)"
+          "texte": "tenue · le relais du kit démarre avec la page (premier import de `js/gfs.js`) ; limite acceptée (027) : un appel bloqué pendant le chargement des scripts classiques n'est pas relayé"
         },
         "S9": {
           "etat": "tenue",
@@ -1384,7 +1363,7 @@
       },
       "bibliotheques": [],
       "empreintes": [],
-      "empreintesLe": "2026-11-25"
+      "empreintesLe": "2026-11-30"
     },
     "form": {
       "depot": "lombre33/FormPlus",
@@ -1572,7 +1551,7 @@
           "vu": "2026-11-23"
         }
       ],
-      "empreintesLe": "2026-11-25"
+      "empreintesLe": "2026-11-30"
     },
     "bi": {
       "depot": "lombre33/Grist-BI",
@@ -1708,7 +1687,7 @@
         },
         "S3": {
           "etat": "tenue",
-          "texte": "tenue **avec l'exception dite** (« à noter ») · `connect-src 'self' https: blob: data:` : `https:` seulement pour la pièce jointe que le serveur Grist de la personne désigne (ligne « serveur Grist de "
+          "texte": "tenue **avec l'exception dite** (« à noter ») · `connect-src 'self' https: blob: data:` : `https:` seulement pour la pièce jointe que le serveur Grist de la personne désigne et pour la preuve de propr"
         },
         "S5": {
           "etat": "tenue",
@@ -1776,7 +1755,7 @@
           "vu": "2026-11-23"
         }
       ],
-      "empreintesLe": "2026-11-25"
+      "empreintesLe": "2026-11-30"
     }
   }
 }

@@ -16,6 +16,7 @@ import { FILES_APP, cleanName } from '../files/gfs-files.js';
 import { isTable } from '../apps/doc-names.js';
 import { buildAppFiles, buildKept } from '../files/file-managers.js';
 import { Trash } from '../files/trash.js';
+import { ImportQueue } from '../files/import-queue.js';
 import { Copying } from '../files/copying.js';
 import { ReceivedControl } from '../sharing/received-control.js';
 import { settingsItems } from '../shell/settings-menu.js';
@@ -87,6 +88,12 @@ export function buildExplorer(c) {
   c.kept = buildKept(c, { ask: askFor, hideNotice: () => c.hideNotice() });
   // les gardiens des fichiers : les PDF de GFS, les fichiers des apps (la corbeille et la copie les interrogent)
   c.appFiles = buildAppFiles(c, { ask: askFor });
+  // la liste d'import : les fichiers déposés dans l'explorateur partent un par un (js/files/import-queue.js), la liste se relit après chacun
+  c.imports = new ImportQueue({ run: async (item, batch) => {
+    const done = await c.kept.receive(item.entry, item.file, item.folder, batch);
+    if (done.state !== 'failed' || done.sent) await c.refreshFiles();
+    return done;
+  } });
   const managers = [c.kept, c.appFiles];
   const gestures = { t: c.t, notice: text => c.notice(text), refresh: () => c.refreshFiles() };
   c.filing = buildFiling(c);
@@ -113,7 +120,8 @@ export function buildExplorer(c) {
     opened: { keys: () => c.opened.keys(), shown: () => c.opened.shown(c.session), remove: key => c.opened.remove(key) },
     settings: settingsOf(c), onPlace: () => c.resume.sync(),
     sharing: c.rights.sharing, links: c.rights.links, onWeight: estimate => void c.weight.open(estimate), alerts: ctx => c.weight.alerts(ctx),
-    onOpen: file => c.openings.openFile(file), onNew: entry => c.openings.openNew(entry), onImport: entry => void c.openings.importFile(entry),
+    onOpen: file => c.openings.openFile(file), onNew: entry => c.openings.openNew(entry),
+      onImport: entry => void c.openings.importFile(entry), onDrop: (planned, folder) => c.imports.add(planned, folder), imports: c.imports,
       onTemplates: () => void c.templates.open(),
       onClose: () => c.hideExplorer(), onApps: () => void c.openModules(), onAnnuaire: () => void openAnnuaire(c), onGuide: () => void openGuide(c),
     personal: () => Boolean(c.identity), filing, shortcuts: c.shortcuts, lookGestures: c.lookGestures, pending: c.pending, kept: c.kept,

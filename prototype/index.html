@@ -11,9 +11,9 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-RlmMtOG+ZQNL5pUx6y9k54nYS99TIOkA2+yau4qJ4H0='; style-src 'self'; img-src 'self' data:; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-5ZcMDwB3lgAW18RMDjgR83O8xh3tumEKfKoM8dgRLEg='; style-src 'self'; img-src 'self' data:; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=6ad7dc03e9">
-<link rel="stylesheet" href="css/explorer.css?v=21d07db54c">
+<link rel="stylesheet" href="css/explorer.css?v=3672fc14bb">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
 <link rel="stylesheet" href="css/templates.css?v=48d8b4f22f">
 <link rel="stylesheet" href="css/rights.css?v=bece849c11">
@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="css/annuaire-plan.css?v=817c6bc707">
 <link rel="stylesheet" href="css/folder-looks.css?v=cfc86893cb">
 <link rel="stylesheet" href="kit/css/color-picker.css?v=c5a41d6681">
-<link rel="stylesheet" href="css/acces.css?v=37f61fd8f0">
+<link rel="stylesheet" href="css/acces.css?v=03d4c7d42f">
 <!-- Le routeur d'abord : il doit être enregistré avant que le script d'API de Grist n'affecte window.onmessage (contrats 1.2). -->
 <script src="js/broker/router.js?v=20d0f9a823"></script>
 <!-- La garde de démarrage ensuite : un module qui ne charge pas (404 de GitHub Pages gardé par son CDN) ne laisse pas une page blanche (js/shell/boot-guard.js). Script classique, avant le module d'entrée. -->
@@ -194,10 +194,11 @@
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=79ce30f54e",
     "./js/controller.js": "./js/controller.js?v=5e3ee8112e",
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
-    "./js/explorer/explorer-assembly.js": "./js/explorer/explorer-assembly.js?v=f5a4ec3341",
+    "./js/explorer/explorer-assembly.js": "./js/explorer/explorer-assembly.js?v=b86053d968",
     "./js/explorer/explorer-clipboard.js": "./js/explorer/explorer-clipboard.js?v=687fc21cc8",
     "./js/explorer/explorer-data.js": "./js/explorer/explorer-data.js?v=35cb09087d",
     "./js/explorer/explorer-drag.js": "./js/explorer/explorer-drag.js?v=bb4575a2a0",
+    "./js/explorer/explorer-drop.js": "./js/explorer/explorer-drop.js?v=5b86dd0267",
     "./js/explorer/explorer-keyboard.js": "./js/explorer/explorer-keyboard.js?v=263046c444",
     "./js/explorer/explorer-keys.js": "./js/explorer/explorer-keys.js?v=15a584580c",
     "./js/explorer/explorer-menus.js": "./js/explorer/explorer-menus.js?v=87aeb40921",
@@ -207,15 +208,16 @@
     "./js/explorer/explorer-removal.js": "./js/explorer/explorer-removal.js?v=0fab77e6d7",
     "./js/explorer/explorer-sql.js": "./js/explorer/explorer-sql.js?v=f854ad11bc",
     "./js/explorer/explorer-undo.js": "./js/explorer/explorer-undo.js?v=c36b8ccc27",
-    "./js/explorer/explorer-view.js": "./js/explorer/explorer-view.js?v=3afa069913",
+    "./js/explorer/explorer-view.js": "./js/explorer/explorer-view.js?v=cd0d8ae8b8",
     "./js/explorer/explorer-window.js": "./js/explorer/explorer-window.js?v=6ea159dddf",
-    "./js/explorer/explorer.js": "./js/explorer/explorer.js?v=c21ddc37b6",
+    "./js/explorer/explorer.js": "./js/explorer/explorer.js?v=8e4ccda235",
     "./js/explorer/file-refresh.js": "./js/explorer/file-refresh.js?v=14ee4e203f",
     "./js/explorer/files-reading.js": "./js/explorer/files-reading.js?v=8350af4251",
     "./js/explorer/filing-window.js": "./js/explorer/filing-window.js?v=1ffb1c7425",
     "./js/explorer/filing.js": "./js/explorer/filing.js?v=8517e7ef0d",
     "./js/explorer/folder-look-view.js": "./js/explorer/folder-look-view.js?v=8dd4d62b03",
     "./js/explorer/heavy-hint.js": "./js/explorer/heavy-hint.js?v=b10999c56c",
+    "./js/explorer/import-list.js": "./js/explorer/import-list.js?v=aea0dc4e3e",
     "./js/explorer/index-model.js": "./js/explorer/index-model.js?v=a54ba16326",
     "./js/explorer/index-reader.js": "./js/explorer/index-reader.js?v=565cc89a81",
     "./js/explorer/list-signature.js": "./js/explorer/list-signature.js?v=8ba09c5d85",
@@ -243,7 +245,8 @@
     "./js/files/gfs-trash.js": "./js/files/gfs-trash.js?v=cfb556bc0b",
     "./js/files/guide-files.js": "./js/files/guide-files.js?v=4d7b85fe73",
     "./js/files/import-file.js": "./js/files/import-file.js?v=916d102222",
-    "./js/files/kept-files.js": "./js/files/kept-files.js?v=b3b97d4d48",
+    "./js/files/import-queue.js": "./js/files/import-queue.js?v=398fe64a54",
+    "./js/files/kept-files.js": "./js/files/kept-files.js?v=387cd14d29",
     "./js/files/names-update.js": "./js/files/names-update.js?v=9eef56ddc1",
     "./js/files/own-table.js": "./js/files/own-table.js?v=1357439c4a",
     "./js/files/page-tree.js": "./js/files/page-tree.js?v=70269f6676",
@@ -285,7 +288,7 @@
     "./js/i18n/i18n-annuaire-trace.js": "./js/i18n/i18n-annuaire-trace.js?v=ec6bbf1407",
     "./js/i18n/i18n-annuaire.js": "./js/i18n/i18n-annuaire.js?v=e5fb0176f1",
     "./js/i18n/i18n-dependencies.js": "./js/i18n/i18n-dependencies.js?v=6d1bf6469a",
-    "./js/i18n/i18n-explorer.js": "./js/i18n/i18n-explorer.js?v=43433f2b8d",
+    "./js/i18n/i18n-explorer.js": "./js/i18n/i18n-explorer.js?v=ed944975a4",
     "./js/i18n/i18n-folders.js": "./js/i18n/i18n-folders.js?v=d284a5dc12",
     "./js/i18n/i18n-guide.js": "./js/i18n/i18n-guide.js?v=863ad05110",
     "./js/i18n/i18n-looks.js": "./js/i18n/i18n-looks.js?v=bd7253d159",
@@ -564,7 +567,7 @@
 <link rel="modulepreload" href="./js/explorer/doc-key.js?v=4c44c49f1a">
 <link rel="modulepreload" href="./js/shell/stored-choice.js?v=038e7aba55">
 <link rel="modulepreload" href="./js/explorer/pending.js?v=64fa1a7838">
-<link rel="modulepreload" href="./js/explorer/explorer-assembly.js?v=f5a4ec3341">
+<link rel="modulepreload" href="./js/explorer/explorer-assembly.js?v=b86053d968">
 <link rel="modulepreload" href="./js/shell/dock-assembly.js?v=700303a1e8">
 <link rel="modulepreload" href="./js/sharing/received-files.js?v=b8fa94e47e">
 <link rel="modulepreload" href="./js/broker/publication-window.js?v=387f9b97c4">
@@ -601,7 +604,7 @@
 <link rel="modulepreload" href="./js/i18n/i18n-looks.js?v=bd7253d159">
 <link rel="modulepreload" href="./js/i18n/i18n-received.js?v=684f00488e">
 <link rel="modulepreload" href="./js/i18n/i18n-notifications.js?v=67008acb81">
-<link rel="modulepreload" href="./js/i18n/i18n-explorer.js?v=43433f2b8d">
+<link rel="modulepreload" href="./js/i18n/i18n-explorer.js?v=ed944975a4">
 <link rel="modulepreload" href="./js/i18n/i18n-sharing.js?v=7e09272a2c">
 <link rel="modulepreload" href="./js/i18n/i18n-templates.js?v=3194fa28f0">
 <link rel="modulepreload" href="./js/i18n/i18n-dependencies.js?v=6d1bf6469a">
@@ -660,7 +663,7 @@
 <link rel="modulepreload" href="./js/explorer/list-signature.js?v=8ba09c5d85">
 <link rel="modulepreload" href="./js/sharing/notice-model.js?v=81b38a2d61">
 <link rel="modulepreload" href="./js/ui/search.js?v=0921c92eb3">
-<link rel="modulepreload" href="./js/explorer/explorer.js?v=c21ddc37b6">
+<link rel="modulepreload" href="./js/explorer/explorer.js?v=8e4ccda235">
 <link rel="modulepreload" href="./js/explorer/filing.js?v=8517e7ef0d">
 <link rel="modulepreload" href="./js/explorer/shortcut-gestures.js?v=1e4572c3e9">
 <link rel="modulepreload" href="./js/explorer/look-gestures.js?v=656482c499">
@@ -669,6 +672,7 @@
 <link rel="modulepreload" href="./js/sharing/folder-shares.js?v=32c00ae828">
 <link rel="modulepreload" href="./js/files/file-managers.js?v=846233fe95">
 <link rel="modulepreload" href="./js/files/trash.js?v=3e36b5ca0a">
+<link rel="modulepreload" href="./js/files/import-queue.js?v=398fe64a54">
 <link rel="modulepreload" href="./js/files/copying.js?v=a806ab3271">
 <link rel="modulepreload" href="./js/sharing/received-control.js?v=9602f0a1c2">
 <link rel="modulepreload" href="./js/shell/settings-menu.js?v=eed154a53f">
@@ -719,7 +723,7 @@
 <link rel="modulepreload" href="./js/sharing/manage-window.js?v=e874ad4d6b">
 <link rel="modulepreload" href="./js/ui/pick-window.js?v=3fff60a7b6">
 <link rel="modulepreload" href="./js/sharing/group-suggest.js?v=5030668c75">
-<link rel="modulepreload" href="./js/explorer/explorer-view.js?v=3afa069913">
+<link rel="modulepreload" href="./js/explorer/explorer-view.js?v=cd0d8ae8b8">
 <link rel="modulepreload" href="./js/explorer/explorer-pj.js?v=d42f8b3b9a">
 <link rel="modulepreload" href="./js/explorer/explorer-removal.js?v=0fab77e6d7">
 <link rel="modulepreload" href="./js/explorer/explorer-keys.js?v=15a584580c">
@@ -728,13 +732,14 @@
 <link rel="modulepreload" href="./js/explorer/explorer-undo.js?v=c36b8ccc27">
 <link rel="modulepreload" href="./js/explorer/explorer-clipboard.js?v=687fc21cc8">
 <link rel="modulepreload" href="./js/explorer/explorer-drag.js?v=bb4575a2a0">
+<link rel="modulepreload" href="./js/explorer/explorer-drop.js?v=5b86dd0267">
 <link rel="modulepreload" href="./js/explorer/explorer-window.js?v=6ea159dddf">
 <link rel="modulepreload" href="./js/explorer/explorer-menus.js?v=87aeb40921">
 <link rel="modulepreload" href="./js/sharing/notifications.js?v=0a6254b953">
 <link rel="modulepreload" href="./js/sharing/space-looks.js?v=e89fd638a9">
 <link rel="modulepreload" href="./js/explorer/folder-look-view.js?v=8dd4d62b03">
 <link rel="modulepreload" href="./js/files/files-store.js?v=e6411f22f3">
-<link rel="modulepreload" href="./js/files/kept-files.js?v=b3b97d4d48">
+<link rel="modulepreload" href="./js/files/kept-files.js?v=387cd14d29">
 <link rel="modulepreload" href="./js/files/app-files.js?v=59b3119c94">
 <link rel="modulepreload" href="./js/broker/app-calls.js?v=b78fa262c3">
 <link rel="modulepreload" href="./js/sharing/received-window.js?v=4e40f52a8a">
@@ -753,6 +758,7 @@
 <link rel="modulepreload" href="./js/ui/tabs.js?v=b412c3fcbc">
 <link rel="modulepreload" href="./js/sharing/address-field.js?v=ad7b0dfabb">
 <link rel="modulepreload" href="./js/sharing/manage-other-tab.js?v=74766ea3c3">
+<link rel="modulepreload" href="./js/explorer/import-list.js?v=aea0dc4e3e">
 <link rel="modulepreload" href="./js/files/conflict-window.js?v=cd891b5136">
 <link rel="modulepreload" href="./js/broker/deposit.js?v=357a730c38">
 <link rel="modulepreload" href="./js/files/gfs-copy.js?v=a43281652a">

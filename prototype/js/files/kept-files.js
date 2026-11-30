@@ -99,28 +99,44 @@ export class KeptFiles {
 
   // ---------- importer ----------
 
-  // Le sélecteur de fichier s'ouvre tout de suite (dans le geste de la personne : le navigateur refuse sinon), puis les vérifications, la décision en cas de
-  // nom pris, l'envoi.
+  // Le sélecteur de fichier s'ouvre tout de suite (dans le geste de la personne : le navigateur refuse sinon), puis le fichier est reçu comme un fichier
+  // déposé (`receive`) et chaque phrase est dite en bandeau ; il va dans le dossier ouvert.
   async importFile(entry) {
     const { t, notice } = this.#opts;
     if (entry.greyed) { notice(entry.reason || entry.hint); return; }
     const file = await pickFile(this.#opts.doc, entry.extensions.join(','));
     if (!file) return;
+    const done = await this.receive(entry, file, this.#opts.folder(), {}, () => notice(t('files.sending', { name: cleanName(file.name) })));
+    if (done.state !== 'skipped') notice(done.text);
+    if (done.warning) notice(done.warning);
+    if (done.state !== 'failed' || done.sent) await this.#opts.refresh();
+  }
+
+  // Un fichier reçu sans rien dire à la personne : le geste de « Nouveau > Importer » et de la liste d'import (js/files/import-queue.js, le glisser-déposer de
+  // js/explorer/explorer-drop.js). Vérifie le format, envoie (`onUpload` dit quand l'envoi part), demande quoi faire d'un nom pris, range le fichier dans
+  // `folder` ('' : la racine). `batch` : ce qui vaut pour tout le lot ({ choice, declined, noFolder, more } : `more` quand d'autres fichiers attendent, pour
+  // offrir « Faire pareil pour les suivants »). Rend { state: 'done' | 'skipped' | 'failed', how: 'added' | 'replaced' | 'copied', name (le nom gardé), text
+  // (la phrase), warning (le rangement qui a échoué : le fichier est gardé quand même, sans dossier), sent (l'envoi est parti) }.
+  async receive(entry, file, folder, batch = {}, onUpload = () => {}) {
+    const { t } = this.#opts;
     const name = cleanName(file.name);
+    const failed = (text, sent = false) => ({ state: 'failed', text, sent });
     try {
       const problem = await this.#check(file, entry);
-      if (problem) { notice(problem); return; }
-      const result = await this.#store.add({ file, name, decide: (existing, copy) => this.#decide(existing, copy),
-        onUpload: () => notice(t('files.sending', { name })) });
-      if (result) {
-        notice(this.#saidAfter(result, name));
-        const unfiled = await this.#file(result, this.#opts.folder());
-        if (unfiled) notice(unfiled instanceof TableDeclined ? t('ex.filingDeclined') : this.#failure(unfiled, 'ex.filingFailed'));
-      }
+      if (problem) return failed(problem);
+      if (batch.declined) return failed(t('files.declined', { table: filesNames().table }));
+      const result = await this.#store.add({ file, name, onUpload, decide: (existing, copy) =>
+        this.#decideFor(existing, copy, { appName: '', repeat: Boolean(batch.more), batch }) });
+      if (!result) return { state: 'skipped', text: '' };
+      const how = result.status === 'replaced' ? 'replaced' : (result.name === name ? 'added' : 'copied');
+      const unfiled = batch.noFolder ? null : await this.#file(result, folder);
+      if (unfiled instanceof TableDeclined) batch.noFolder = true;
+      const warning = !unfiled ? '' : (unfiled instanceof TableDeclined ? t('ex.filingDeclined') : this.#failure(unfiled, 'ex.filingFailed'));
+      return { state: 'done', how, name: result.name, text: this.#saidAfter(result, name), warning, sent: true };
     } catch (error) {
-      notice(this.#failure(error, 'files.failed', { name }));
+      if (error instanceof TableDeclined) { batch.declined = true; return failed(this.#failure(error, 'files.failed', { name })); }
+      return failed(this.#failure(error, 'files.failed', { name }), true);
     }
-    await this.#opts.refresh();
   }
 
   // Un fichier du bon format, non vide, qui commence comme un PDF : le problème, dit à la personne, ou ''.
@@ -148,12 +164,6 @@ export class KeptFiles {
     const when = typeof existing.ts === 'number' ? t('ex.modifiedOn', { date: formatDate(existing.ts, new Date(now()), locale(), t) }) : '';
     const detail = [when, who ? t('ex.modifiedBy', { by: who }) : ''].filter(Boolean).join(' · ');
     return this.#opts.conflict({ container: this.#opts.container, inertTargets: this.#opts.inertTargets, t, name: existing.name, detail, copy, ...from });
-  }
-
-  // Ce que le magasin attend de la décision : 'replace', 'both', ou null quand la personne renonce.
-  async #decide(existing, copy) {
-    const { choice } = await this.#askName(existing, copy);
-    return choice === 'skip' ? null : choice;
   }
 
   // La phrase qui dit ce que GFS a fait.

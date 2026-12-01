@@ -15,7 +15,7 @@ import { installApp } from './lab-gestes.mjs';
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
 const run = `bi-fermer-${lang}-${scheme}`;
-const WORDS = lang === 'fr' ? { report: 'Rapport BI', document: 'Document', createPage: 'Créer la page' } : { report: 'BI report', document: 'Document', createPage: 'Create page' };
+const WORDS = lang === 'fr' ? { report: 'Rapport BI', document: 'Document', createPage: 'Créer l’onglet' } : { report: 'BI report', document: 'Document', createPage: 'Create tab' };
 const BI_URL = /(apps\/bi|Grist-BI)\//;
 const PP_URL = /(apps\/publipostage|publipostageGrist)\//;
 const DEBOUNCE = { chemin: '/prototype/apps/bi/js/main-session.js', de: '    }, 600);\n  }\n\n  // Partagé par scheduleSave/flushPendingSave', vers: '    }, 600000);\n  }\n\n  // Partagé par scheduleSave/flushPendingSave' };
@@ -45,7 +45,7 @@ const configState = () => frame.evaluate(async () => {
   if (!(await grist.docApi.listTables()).map(String).includes('BI_Dashboard_Config')) return { table: false, rows: [] };
   const data = await grist.docApi.fetchTable('BI_Dashboard_Config');
   const pages = json => { try { return JSON.parse(json).pages.map(each => each.name); } catch (error) { return null; } };
-  return { table: true, rows: data.id.map((id, i) => ({ id, TableId: data.TableId[i], Nom: data.Nom ? data.Nom[i] : undefined, pages: pages(data.ConfigJSON[i]) })) };
+  return { table: true, rows: data.id.map((id, i) => ({ id, TableId: data.TableId[i], Nom: (data.Name || data.Nom) ? (data.Name || data.Nom)[i] : undefined, pages: pages(data.ConfigJSON[i]) })) };
 });
 
 await restart();

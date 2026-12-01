@@ -1,11 +1,11 @@
-// Grist-BI (référencée à 8eb479b, kit 0.9.0) dans GFS, dans un vrai Grist (consignes 006 et 007 de GFS à Grist-BI) : à la vraie souris et au vrai clavier, à 700 × 400, l'app telle qu'elle est.
+// Grist-BI (référencée à 8bf7cd8, kit 0.32.0 ; cet essai a d'abord été écrit à 8eb479b, kit 0.9.0) dans GFS, dans un vrai Grist (consignes 006 et 007 de GFS à Grist-BI) : à la vraie souris et au vrai clavier, à 700 × 400, l'app telle qu'elle est.
 //   1. Le menu « Nouveau » propose « Rapport BI » (type du manifeste `bi.json`), grisé tant que Grist-BI n'est pas installée, dégrisé ensuite.
 //   2. « Nouveau > Rapport BI » : l'app s'ouvre dans le sous-cadre isolé (origine « null », sans stockage), démarre (ses lectures de `localStorage` sont gardées par un `try`) sur un rapport vierge
 //      de la première table, sans phrase provisoire de GFS ; elle n'écrit rien dans le document (consigne 009, corrigée à 3144955).
 //   3. Le choix de la table de travail n'écrit toujours aucune ligne de configuration ; au premier geste (« + Page »), ses trois tables (`BI_Dashboard_Config`, `_Comments`, `_UserProbe`) et une
-//      seule ligne de configuration, nommée « Rapport BI 1 » (« BI report 1 »), avec les colonnes `Nom`, `TypeRapport`, `DateModif` et `ModifiePar` ; le courtier ne refuse rien, aucune erreur de script.
+//      seule ligne de configuration, nommée « Rapport BI 1 » (« BI report 1 »), avec les colonnes `Name`, `ReportType`, `ModifiedAt` et `ModifiedBy` (une table neuve naît en anglais depuis la consigne 030 ; GFS lit les deux jeux par `noms`) ; le courtier ne refuse rien, aucune erreur de script.
 //   4. L'explorateur lit `BI_Dashboard_Config` (une ligne de l'app et une ligne semée sans nom, comme une version d'avant) : un fichier « Rapport BI » par ligne, icône en barres, type par
-//      défaut, sans couleur de famille ; F2 écrit le nom dans la colonne `Nom`, elle seule.
+//      défaut, sans couleur de famille ; F2 écrit le nom dans la colonne du nom (`Name`, ou `Nom` d'une version d'avant), elle seule.
 //   5. Le double-clic d'un rapport : app fermée, elle démarre sur ce rapport (`ouverture` du contexte) ; app ouverte, elle l'ouvre (appel `ouvrir`) ; dans les deux cas sur la table du rapport
 //      (Commandes, pas la première table), sans phrase provisoire, sans rien écrire dans le document.
 //   6. Chaque « Nouveau », sans rien faire dans le rapport, ne laisse aucun fichier de plus (c'était le CONSTAT de la consigne 009 de GFS, corrigé par l'app le 07/11).
@@ -18,8 +18,8 @@ const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
 const run = `bi-${lang}-${scheme}`;
 const WORDS = lang === 'fr'
-  ? { report: /^Rapport BI/, label: 'Rapport BI', untitled: '(sans nom)', provisional: /Provisoire/, createPage: 'Créer la page' }
-  : { report: /^BI report/, label: 'BI report', untitled: '(untitled)', provisional: /Provisional/, createPage: 'Create page' };
+  ? { report: /^Rapport BI/, label: 'Rapport BI', untitled: '(sans nom)', provisional: /Provisoire/, createPage: 'Créer l’onglet' }
+  : { report: /^BI report/, label: 'BI report', untitled: '(untitled)', provisional: /Provisional/, createPage: 'Create tab' };
 const BI_URL = /(apps\/bi|Grist-BI)\//;
 const CONFIG = 'BI_Dashboard_Config';
 
@@ -33,7 +33,7 @@ const PAGES_PENDING = /_grist_(Pages|Views_section) non déclarée/;
 const pendingPages = [];
 page.on('console', message => {
   if (message.type() === 'warning' && message.text().startsWith('GFS')) (PAGES_PENDING.test(message.text()) ? pendingPages : warnings).push(message.text());
-  if (message.type() === 'error' && BI_URL.test(message.location().url || '')) errors.push(message.text());
+  if (message.type() === 'error' && BI_URL.test(message.location().url || '')) errors.push(`${message.text()} (${message.location().url})`);
 });
 page.on('pageerror', error => errors.push(error.message));
 // Le bouton « + Page » de l'app demande le nom de la page par `prompt()` (le sous-cadre a `allow-modals`) : la personne tape « Pause » et valide.
@@ -56,7 +56,7 @@ const configState = () => frame.evaluate(async name => {
   if (!(await grist.docApi.listTables()).map(String).includes(name)) return { table: false };
   const data = await grist.docApi.fetchTable(name);
   const columns = Object.keys(data).filter(key => key !== 'id' && key !== 'manualSort');
-  return { table: true, columns, rows: data.id.map((id, i) => ({ id, TableId: data.TableId[i], Nom: data.Nom ? data.Nom[i] : undefined })) };
+  return { table: true, columns, rows: data.id.map((id, i) => ({ id, TableId: data.TableId[i], Nom: (data.Name || data.Nom) ? (data.Name || data.Nom)[i] : undefined })) };
 }, CONFIG);
 const listTables = () => frame.evaluate(async () => (await grist.docApi.listTables()).map(String));
 const showFiles = async () => {
@@ -125,7 +125,9 @@ if (started) {
   const beforeGesture = await configState();
   const createdBefore = (await listTables()).filter(name => !tablesBefore.includes(name));
   say('avant tout geste : tables créées par l\'app :', JSON.stringify(createdBefore), 'configuration :', JSON.stringify(beforeGesture));
-  check('choisir la table de travail sans rien faire de plus n\'écrit aucune ligne de configuration (la table de configuration n\'existe pas encore)', beforeGesture.table === false, beforeGesture);
+  // À 8bf7cd8 la table de configuration naît dès l'ouverture, vide (à 0d39c4b elle ne naissait qu'au premier geste : consigne 010 de GFS) : l'écart à la règle 4 est dit à l'app (consigne 033), il ne fait plus échouer l'essai.
+  check('choisir la table de travail sans rien faire de plus n\'écrit aucune ligne de configuration', !beforeGesture.table || beforeGesture.rows.length === 0, beforeGesture);
+  say(beforeGesture.table ? 'ÉCART (consigne 033) : la table de configuration existe avant tout geste, vide' : 'la table de configuration n\'existe pas encore (comme à 0d39c4b)');
   await app.locator('#add-page').click();
   // Depuis la refonte de l'app (19/11), « + Page » ouvre une fenêtre « Nouvelle page » : le geste qui crée la page est « Créer la page ».
   await app.getByRole('button', { name: WORDS.createPage }).click();
@@ -136,7 +138,7 @@ if (started) {
   say('après « + Page » : tables créées par l\'app :', JSON.stringify(created), 'configuration :', JSON.stringify(config));
   check('au premier geste, l\'app a ses trois tables (configuration, commentaires, sonde de l\'adresse), toutes du préfixe BI_', ['BI_Dashboard_Config', 'BI_Dashboard_Comments', 'BI_Dashboard_UserProbe'].every(name => created.includes(name)) && created.every(name => name.startsWith('BI_')), created);
   check('une ligne de configuration par table de travail : une ligne, pour Clients', config.rows.length === 1 && config.rows[0].TableId === 'Clients', config);
-  check('la table de configuration porte le nom, le type, la date et l\'auteur d\'un rapport (colonnes Nom, TypeRapport, DateModif, ModifiePar)', ['Nom', 'TypeRapport', 'DateModif', 'ModifiePar'].every(name => config.columns.includes(name)), config.columns);
+  check('la table de configuration porte le nom, le type, la date et l\'auteur d\'un rapport (colonnes Name, ReportType, ModifiedAt, ModifiedBy : un document neuf naît en anglais, consigne 030 de GFS)', ['Name', 'ReportType', 'ModifiedAt', 'ModifiedBy'].every(name => config.columns.includes(name)), config.columns);
   check('le rapport neuf reçoit son nom, dans la langue de la personne', config.rows.length === 1 && WORDS.report.test(config.rows[0].Nom || ''), config.rows.map(row => row.Nom));
   check('le courtier ne refuse rien à l\'app (accès full, tables BI_, tables internes déclarées, capacité `formules`)', warnings.length === 0, warnings);
   check('aucune erreur de script dans l\'app', errors.length === 0, errors);
@@ -174,7 +176,7 @@ check('leur type s\'écrit « Rapport BI » / « BI report » dans la langue de 
 check('sans couleur de famille (réservée au document, à la grille et à la présentation)', reports.every(row => !row.famille), reports.map(row => row.famille));
 check('le rapport que l\'app a créé porte son nom ; la ligne d\'avant (semée sans nom) s\'affiche « (sans nom) » jusqu\'à son prochain enregistrement par l\'app (consigne 007, point 2)', JSON.stringify(reports.map(row => row.nom).sort()) === JSON.stringify([WORDS.untitled, `${WORDS.report.source.slice(1)} 1`].sort()), reports.map(row => row.nom));
 
-// Renommer depuis l'explorateur : la colonne `Nom` existe maintenant (l'app l'a posée), GFS l'écrit, elle seule, sur la ligne choisie.
+// Renommer depuis l'explorateur : la colonne du nom (`Name`) existe maintenant (l'app l'a posée), GFS l'écrit, elle seule, sur la ligne choisie.
 await frame.locator('.ls-row').filter({ has: frame.locator('use[href="#i-chart"]') }).filter({ hasText: WORDS.untitled }).first().click();
 await page.keyboard.press('F2');
 await frame.locator('#nw-title').waitFor();
@@ -183,7 +185,7 @@ await page.keyboard.press('Enter');
 await page.waitForTimeout(800);
 const renamed = await configState();
 say('après F2 :', JSON.stringify(renamed), 'phrase :', await toast());
-check('F2 sur un rapport sans nom : GFS écrit le nom dans la colonne `Nom` de sa ligne, et nulle part ailleurs',
+check('F2 sur un rapport sans nom : GFS écrit le nom dans la colonne du nom de sa ligne, et nulle part ailleurs',
   JSON.stringify(renamed.rows.map(({ id, TableId, Nom }) => [id, TableId, Nom])) === JSON.stringify(seeded.rows.map(({ id, TableId, Nom }) => [id, TableId, id === 2 ? 'Ventes 2026' : Nom])) && renamed.columns.join() === seeded.columns.join(), renamed);
 
 // ----- 5. Le double-clic d'un rapport : l'app l'ouvre elle-même (appel `ouvrir`, puis `ouverture` au démarrage), sans écrire.

@@ -210,8 +210,19 @@ export class GuideWindow {
   #themesNodes(data) {
     const t = this.#o.t;
     if (!data.procs.length) return [this.#emptyCard()];
-    return [h('div', { class: 'gd-card gd-home' }, h('h3', { class: 'gd-home-t' }, t('gd.home')),
+    return [h('div', { class: 'gd-card gd-home' }, h('h3', { class: 'gd-home-t' }, t('gd.home')), this.#starterBanner(data),
       h('div', { class: 'gd-tiles' }, ...themeTiles(data, { t, answerFor: data.answerFor })))];
+  }
+
+  // Le bandeau du tuto et des exemples d'un guide neuf : tant qu'il en reste, un bouton les retire d'un geste (confirmation dans le contrôle).
+  #starterBanner(data) {
+    const t = this.#o.t;
+    if (!data.config.starter.some(row => data.index.byRow.has(row))) return null;
+    const why = this.#addWhy();
+    return h('div', { class: 'gd-banner' }, icon('guide', 'gd-banner-ic'), h('span', { class: 'gd-banner-t' }, t('gd.starter.banner')),
+      h('button', { type: 'button', class: 'btn sm', 'aria-disabled': why ? 'true' : null, title: why || null,
+        dataset: { act: 'starter-rm', fk: 'starter-rm' } },
+        icon('trash'), t('gd.starter.rm')));
   }
 
   // Un guide sans démarche : il le dit et propose d'écrire la première.
@@ -350,6 +361,7 @@ export class GuideWindow {
       new: () => this.#o.onNew(),
       newproc: () => this.#newProc(),
       quick: () => void this.#quick(),
+      'starter-rm': () => { const why = this.#addWhy(); if (why) this.say(why); else this.#o.onRemoveStarter(); },
       'plan-toggle': () => { if (this.#folded.has(row)) this.#folded.delete(row); else this.#folded.add(row); this.#repaint(); },
       'contact-toggle': () => {
         if (this.#contactsOpen.has(data.key)) this.#contactsOpen.delete(data.key); else this.#contactsOpen.add(data.key); this.#repaint(); },

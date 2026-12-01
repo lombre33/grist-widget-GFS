@@ -38,6 +38,7 @@ export const MAX_FIELDS = 16;
 export const MAX_TYPES = 12;
 export const REVIEW_MONTHS = 12; // la relecture que « À vérifier » attend d'une démarche tant que le guide n'en dit pas d'autre
 export const MAX_REVIEW_MONTHS = 60;
+export const STARTER_LIMIT = 100; // les démarches du tuto et des exemples qu'un guide neuf garde en mémoire pour les retirer d'un geste
 const ID_RE = /^[a-z][a-z0-9]{0,23}$/;
 
 // Les champs en plus et les types (27/11, option A du porteur : « champs par type, plus un texte libre ») : `kind` est la colonne qui garde le type d'une
@@ -100,6 +101,7 @@ export function readConfig(source) {
   config.verified = once(input.verified);
   const months = Number(input.reviewMonths);
   config.reviewMonths = Number.isInteger(months) && months >= 0 && months <= MAX_REVIEW_MONTHS ? months : REVIEW_MONTHS;
+  config.starter = Array.isArray(input.starter) ? [...new Set(input.starter.filter(row => Number.isInteger(row) && row > 0))].slice(0, STARTER_LIMIT) : [];
   config.fields = readFields(input.fields, once);
   config.types = readTypes(input.types, config.fields);
   return config;

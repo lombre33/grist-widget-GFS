@@ -10,6 +10,8 @@ import { GuideSetup } from './guide-setup.js';
 import { GuideWizard } from './guide-wizard.js';
 import { GuideEdit } from './guide-edit-window.js';
 import { fieldsOf, recordOf, quickRecord } from './guide-write.js';
+import { missingBuiltins, withBuiltins, KIND_COLUMN } from './guide-types.js';
+import { starterPlan, starterRows } from './guide-starter.js';
 import { verifiedValue } from './guide-checks.js';
 import { PROCEDURE_COLUMNS, PROCEDURE_TABLE, GUIDES_TABLE, readConfig } from './guide-config.js';
 import { rolesFor } from './guide-model.js';
@@ -47,7 +49,8 @@ export class GuideControl {
     this.#annuaires = new AnnuaireStore({ port: opts.port, consent: () => Promise.resolve(false) }); // le guide lit les annuaires, il n'en crée jamais
     this.#window = new GuideWindow({ container: opts.container, t: opts.t, inertTargets: opts.inertTargets, onSwitch: () => void this.#switch(),
       onConfigure: () => void this.#configure(), onNew: () => void this.#create(), onNewProc: parent => void this.#editProc(null, parent),
-        onEditProc: row => void this.#editProc(row), onQuickAdd: (title, parent) => this.#quickAdd(title, parent), onMark: row => void this.#mark(row),
+        onEditProc: row => void this.#editProc(row), onQuickAdd: (title, parent) => this.#quickAdd(title, parent),
+          onRemoveStarter: () => void this.#removeStarter(), onMark: row => void this.#mark(row),
       writeBlock: () => opts.writeBlock(), onCopy: text => copyText(text, opts.container.ownerDocument),
         onClose: () => {} });
   }
@@ -274,6 +277,7 @@ export class GuideControl {
       const made = choice.advanced ? await this.#setup(null, choice.name) : await this.#quickGuide(choice, schema, directories);
       if (!made) return;
       const guide = await this.#store.create(made);
+      if (!choice.advanced) await this.#writeStarter(guide);
       this.#row = guide.row;
       await this.#load();
     } catch (error) {
@@ -295,12 +299,67 @@ export class GuideControl {
     try {
       const contact = await this.#store.addColumn(cols.table, t('gd.wiz.contactColumn'), directory ? `Ref:${directory.table}` : 'Text',
         directory ? directory.show : '');
-      return { name: choice.name, table: cols.table, config: readConfig({ ...cols, directory: directory ? String(directory.row) : '',
-        roles: [{ col: contact.id, label: t('gd.preset.ask'), preset: 'ask' }] }) };
+      const base = readConfig({ ...cols, directory: directory ? String(directory.row) : '',
+        roles: [{ col: contact.id, label: t('gd.preset.ask'), preset: 'ask' }] });
+      return { name: choice.name, table: cols.table, config: withBuiltins(base, await this.#addTypeColumns(cols.table, base)) };
     } catch (error) {
       console.error('GFS : création de la colonne de contact impossible', error);
       this.#o.notice(t('gd.fld.failed', { reason: String(error && error.message) }));
       return null;
+    }
+  }
+
+  // Les colonnes de texte des six types livrés, ajoutées d'un coup à la table (l'accord est celui de l'assistant, qui les a nommées). Rend { champ ou 'kind' :
+  // l'identifiant réel de la colonne }.
+  async #addTypeColumns(table, config) {
+    const todo = missingBuiltins(config);
+    const specs = [...todo.fields.map(field => ({ key: field.id, name: field.col })), ...(todo.kind ? [{ key: 'kind', name: KIND_COLUMN }] : [])];
+    const made = {};
+    for (const spec of specs) made[spec.key] = (await this.#store.addColumn(table, spec.name, 'Text')).id;
+    return made;
+  }
+
+  // Le tuto et les exemples d'un guide neuf : écrits parents d'abord, leurs numéros de ligne gardés dans la configuration (pour les retirer d'un geste). Un
+  // échec en route laisse ce qui est écrit (et gardé) : le guide existe, la personne en est prévenue.
+  async #writeStarter(guide) {
+    const { t } = this.#o;
+    const { config } = guide;
+    const rows = new Map();
+    try {
+      for (const node of starterPlan(config, t, { contactText: !config.directory })) {
+        const record = config.parent ? { ...node.record, [config.parent]: node.parent ? rows.get(node.parent) || 0 : 0 } : node.record;
+        rows.set(node.id, await this.#store.saveProcedure(guide, null, record));
+      }
+    } catch (error) {
+      console.error('GFS : écriture du tuto impossible', error);
+      this.#o.notice(t('gd.starter.failed', { reason: String(error && error.message) }));
+    }
+    if (rows.size) await this.#store.save(guide, { config: { ...config, starter: starterRows([...rows.values()]) } });
+  }
+
+  // « Retirer le tuto et les exemples » : après confirmation, les démarches écrites à la création partent d'un seul lot (même modifiées) ; les démarches de la
+  // personne qui étaient dessous passent à la racine.
+  async #removeStarter() {
+    const { t } = this.#o;
+    const data = this.#data;
+    const current = this.#current;
+    if (!data || !current) return;
+    const blocked = this.#o.writeBlock();
+    if (blocked) { this.#o.notice(blocked); return; }
+    const rows = current.config.starter.filter(row => data.index.byRow.has(row));
+    const ok = await this.#o.ask({ title: t('gd.starter.rm.title'), message: t('gd.starter.rm.text', { n: rows.length, table: current.table }),
+      confirmLabel: t('gd.starter.rm.yes'), cancelLabel: t('table.cancel') });
+    if (!ok) return;
+    try {
+      const list = rows.map(row => ({ row, kids: (data.index.children.get(row) || []).map(kid => kid.row).filter(kid => !rows.includes(kid)) }));
+      if (list.length) await this.#store.removeProcedures(current, list);
+      const saved = await this.#store.save(current, { config: { ...current.config, starter: [] } });
+      this.#list = this.#list.map(each => (each.row === saved.row ? saved : each));
+      await this.#read();
+      this.#window.say(t('gd.starter.removed', { n: rows.length }));
+    } catch (error) {
+      console.error('GFS : retrait du tuto impossible', error);
+      this.#o.notice(t('gd.proc.saveFailed', { reason: String(error && error.message) }));
     }
   }
 

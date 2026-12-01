@@ -3,10 +3,12 @@
 // cherche à faire (poser un congé) ; « thème » : une démarche sans mère ; « rôle » : une colonne de la table des démarches qui désigne un contact.
 
 import { GUIDE_WRITE_STRINGS } from './i18n-guide-write.js';
+import { GUIDE_STARTER_STRINGS } from './i18n-guide-starter.js';
 
 export const GUIDE_STRINGS = Object.freeze({
   fr: {
     ...GUIDE_WRITE_STRINGS.fr,
+    ...GUIDE_STARTER_STRINGS.fr,
     'gd.tip': 'Guide',
     'gd.tipLong': 'Guide des démarches : qui contacter pour faire quoi',
     'gd.title': 'Guide',
@@ -288,6 +290,7 @@ export const GUIDE_STRINGS = Object.freeze({
   },
   en: {
     ...GUIDE_WRITE_STRINGS.en,
+    ...GUIDE_STARTER_STRINGS.en,
     'gd.tip': 'Guide',
     'gd.tipLong': 'Procedures guide: who to contact for what',
     'gd.title': 'Guide',

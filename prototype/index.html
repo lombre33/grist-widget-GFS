@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-Syb+8QMo+qqOR78CnFtzBa35vGhpHHEIPLeYE3CkJWM='; style-src 'self'; img-src 'self' data:; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-Ppi2T27QgAL1F72A8/UeOxKUtS5DzFit9QzVPzoJX3g='; style-src 'self'; img-src 'self' data:; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=6ad7dc03e9">
 <link rel="stylesheet" href="css/explorer.css?v=3672fc14bb">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="css/annuaire.css?v=5b3e38867f">
 <link rel="stylesheet" href="css/annuaire-edit.css?v=d5c91ced58">
 <link rel="stylesheet" href="css/annuaire-tools.css?v=96898deb53">
-<link rel="stylesheet" href="css/guide.css?v=2a6e6c9ada">
+<link rel="stylesheet" href="css/guide.css?v=0042713e3e">
 <link rel="stylesheet" href="css/annuaire-plan.css?v=817c6bc707">
 <link rel="stylesheet" href="css/folder-looks.css?v=cfc86893cb">
 <link rel="stylesheet" href="kit/css/color-picker.css?v=c5a41d6681">
@@ -258,10 +258,10 @@
     "./js/files/undo-stack.js": "./js/files/undo-stack.js?v=bb94cd21d3",
     "./js/guide/guide-check-view.js": "./js/guide/guide-check-view.js?v=79f38cbfaf",
     "./js/guide/guide-checks.js": "./js/guide/guide-checks.js?v=08955ebd56",
-    "./js/guide/guide-config.js": "./js/guide/guide-config.js?v=eadf7510a3",
+    "./js/guide/guide-config.js": "./js/guide/guide-config.js?v=c3069bf58c",
     "./js/guide/guide-contacts-index.js": "./js/guide/guide-contacts-index.js?v=bb8b6ef92e",
     "./js/guide/guide-contacts.js": "./js/guide/guide-contacts.js?v=ab174738b0",
-    "./js/guide/guide-control.js": "./js/guide/guide-control.js?v=50f757af89",
+    "./js/guide/guide-control.js": "./js/guide/guide-control.js?v=0a6edd9f06",
     "./js/guide/guide-edit-window.js": "./js/guide/guide-edit-window.js?v=71922f05b3",
     "./js/guide/guide-fill.js": "./js/guide/guide-fill.js?v=60a68e3897",
     "./js/guide/guide-keys.js": "./js/guide/guide-keys.js?v=0b7d574fc8",
@@ -269,11 +269,12 @@
     "./js/guide/guide-panes.js": "./js/guide/guide-panes.js?v=080591b181",
     "./js/guide/guide-plan.js": "./js/guide/guide-plan.js?v=aa371e5590",
     "./js/guide/guide-setup.js": "./js/guide/guide-setup.js?v=0f8854e491",
-    "./js/guide/guide-store.js": "./js/guide/guide-store.js?v=0e16ffb4dd",
+    "./js/guide/guide-starter.js": "./js/guide/guide-starter.js?v=11fc58744e",
+    "./js/guide/guide-store.js": "./js/guide/guide-store.js?v=69bd00bb07",
     "./js/guide/guide-types-window.js": "./js/guide/guide-types-window.js?v=2eba620f04",
-    "./js/guide/guide-types.js": "./js/guide/guide-types.js?v=1947c73d69",
-    "./js/guide/guide-window.js": "./js/guide/guide-window.js?v=f09bad6983",
-    "./js/guide/guide-wizard.js": "./js/guide/guide-wizard.js?v=7d04fd8ad9",
+    "./js/guide/guide-types.js": "./js/guide/guide-types.js?v=c1763dbebd",
+    "./js/guide/guide-window.js": "./js/guide/guide-window.js?v=b9bfa605a8",
+    "./js/guide/guide-wizard.js": "./js/guide/guide-wizard.js?v=caa931ff1c",
     "./js/guide/guide-write.js": "./js/guide/guide-write.js?v=f80d00d8ed",
     "./js/i18n/i18n-annuaire-add.js": "./js/i18n/i18n-annuaire-add.js?v=f6a8c69cd6",
     "./js/i18n/i18n-annuaire-edit.js": "./js/i18n/i18n-annuaire-edit.js?v=3a2235d58a",
@@ -293,8 +294,9 @@
     "./js/i18n/i18n-dependencies.js": "./js/i18n/i18n-dependencies.js?v=6d1bf6469a",
     "./js/i18n/i18n-explorer.js": "./js/i18n/i18n-explorer.js?v=4d420bba86",
     "./js/i18n/i18n-folders.js": "./js/i18n/i18n-folders.js?v=d284a5dc12",
-    "./js/i18n/i18n-guide-write.js": "./js/i18n/i18n-guide-write.js?v=bc3625ed88",
-    "./js/i18n/i18n-guide.js": "./js/i18n/i18n-guide.js?v=dac958bef5",
+    "./js/i18n/i18n-guide-starter.js": "./js/i18n/i18n-guide-starter.js?v=c39ab8f938",
+    "./js/i18n/i18n-guide-write.js": "./js/i18n/i18n-guide-write.js?v=36663a4be3",
+    "./js/i18n/i18n-guide.js": "./js/i18n/i18n-guide.js?v=c4245428cc",
     "./js/i18n/i18n-lazy.js": "./js/i18n/i18n-lazy.js?v=785ee6ce88",
     "./js/i18n/i18n-looks.js": "./js/i18n/i18n-looks.js?v=bd7253d159",
     "./js/i18n/i18n-manage.js": "./js/i18n/i18n-manage.js?v=a403d7a967",
@@ -616,7 +618,7 @@
 <link rel="modulepreload" href="./js/i18n/i18n-dependencies.js?v=6d1bf6469a">
 <link rel="modulepreload" href="./js/i18n/i18n-security.js?v=7139f06696">
 <link rel="modulepreload" href="./js/i18n/i18n-annuaire.js?v=e5fb0176f1">
-<link rel="modulepreload" href="./js/i18n/i18n-guide.js?v=dac958bef5">
+<link rel="modulepreload" href="./js/i18n/i18n-guide.js?v=c4245428cc">
 <link rel="modulepreload" href="./js/i18n/i18n-lazy.js?v=785ee6ce88">
 <link rel="modulepreload" href="./js/theme/ambiance.js?v=6608543445">
 <link rel="modulepreload" href="./js/theme/oklch.js?v=7ef04e0793">
@@ -717,7 +719,8 @@
 <link rel="modulepreload" href="./js/i18n/i18n-annuaire-images.js?v=e236f0d888">
 <link rel="modulepreload" href="./js/i18n/i18n-annuaire-plan.js?v=a14029db8a">
 <link rel="modulepreload" href="./js/i18n/i18n-annuaire-trace.js?v=ec6bbf1407">
-<link rel="modulepreload" href="./js/i18n/i18n-guide-write.js?v=bc3625ed88">
+<link rel="modulepreload" href="./js/i18n/i18n-guide-write.js?v=36663a4be3">
+<link rel="modulepreload" href="./js/i18n/i18n-guide-starter.js?v=c39ab8f938">
 <link rel="modulepreload" href="./kit/js/color-math.js?v=e9650179cf">
 <link rel="modulepreload" href="./kit/js/dom.js?v=bb61d5ebe7">
 <link rel="modulepreload" href="./js/ui/layers.js?v=8fb5891dcf">

@@ -41,7 +41,8 @@ export class GuideWizard {
   // Ce que GFS ajoutera, dit mot pour mot.
   #plan() {
     const { t, table, guidesExist } = this.#o;
-    const lines = [t('gd.wiz.doTable', { table }), t(this.#directory ? 'gd.wiz.doContactDirectory' : 'gd.wiz.doContactText')];
+    const lines = [t('gd.wiz.doTable', { table }), t(this.#directory ? 'gd.wiz.doContactDirectory' : 'gd.wiz.doContactText'), t('gd.wiz.doTypes'),
+      t('gd.wiz.doStarter')];
     if (!guidesExist) lines.push(t('gd.wiz.doGuides'));
     return h('div', { class: 'an-set-why gd-wiz-plan' }, h('div', null, h('p', { class: 'gd-wiz-lead' }, t('gd.wiz.willDo')),
       h('ul', { class: 'gd-wiz-list' }, ...lines.map(line => h('li', null, line))), h('p', { class: 'an-set-hint' }, t('gd.wiz.keep'))));

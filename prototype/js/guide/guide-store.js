@@ -122,6 +122,11 @@ export class GuideStore {
     });
   }
 
+  // Retire plusieurs démarches d'un seul lot : [{ row, kids (leurs filles qui restent : elles passent à la racine) }].
+  removeProcedures(guide, list) {
+    return this.#then(() => this.#port.doc.applyUserActions(list.flatMap(each => removeActions(guide.table, each.row, each.kids, guide.config.parent))));
+  }
+
   // Retire une démarche ; ses filles (`kids` : les lignes) passent à la racine dans le même lot (leur mère n'existe plus).
   removeProcedure(guide, row, kids) {
     return this.#then(() => this.#port.doc.applyUserActions(removeActions(guide.table, row, kids, guide.config.parent)));

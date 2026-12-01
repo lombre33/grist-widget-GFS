@@ -88,9 +88,9 @@ export function valueOf(field, raw) {
   return { text: value };
 }
 
-// L'ordre d'un parcours : « J−90 », « J+15 », « J-3 » (jours avant ou après le jour J) ; null quand le texte n'en dit pas.
+// L'ordre d'un parcours : « J−90 », « J+15 », « J-3 » (jours avant ou après le jour J ; « D » en anglais : D−90) ; null quand le texte n'en dit pas.
 export function dayOf(text) {
-  const found = /^\s*J\s*([−–+-])\s*(\d+)\s*$/i.exec(String(text ?? ''));
+  const found = /^\s*[JD]\s*([−–+-])\s*(\d+)\s*$/i.exec(String(text ?? ''));
   return found ? (found[1] === '+' ? 1 : -1) * Number(found[2]) : null;
 }
 

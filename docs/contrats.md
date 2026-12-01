@@ -1964,10 +1964,18 @@ raccourcis, zoom…) et les lui rend. **Le porteur a demandé le 21/10 de le fai
    l'autre et attend la réponse. Les règles de « quitter l'app active » (point 3) valent : une autre app active est d'abord invitée à se fermer. GFS n'envoie
    `importer-en-coulisse` qu'à une app qui a déclaré `enCoulisse` pour ce format ; une app qui ne le sait pas le lirait comme un « Nouveau » du type et perdrait
    le fichier (la précaution d'« Importer », ci-dessus). Le kit n'a rien à changer : `normalizeOpening` garde `raison` et `importation` tels quels.
-   [M] **Mesuré le 01/12, côté GFS** (vrai Grist, Chromium 700 × 400, `labo/run-depot-coulisse.mjs`, faits vérifiés 210) avec la Publipostage+ d'avant la consigne 111,
+   **Une app que la personne ne voit pas ne crée pas de table à son insu** (01/12, demande du porteur : « avoir une fenêtre qui pop pour confirmer la création des
+   tables ») : tant qu'un import en coulisse dure, depuis le démarrage de l'app jusqu'à sa réponse, le premier lot qui contient un `AddTable` ouvre une fenêtre de
+   GFS (« Créer des tables pour importer ce fichier ? » : le nom de l'app, celui du fichier, les tables ; le clavier commence sur « Refuser » ; un clic hors de la
+   fenêtre ne la ferme pas). Une seule question par fichier déposé : accordée, les lots suivants du même import passent ; refusée (« Refuser », Échap), ce lot et
+   les suivants sont refusés par `GFS_ANNULE`, GFS ne repose pas la question et dit à la personne que le fichier n'est pas importé, **quelle que soit la réponse de
+   l'app**. Le délai de l'app (démarrage, réponse) ne court pas pendant que la fenêtre est ouverte. L'app n'a rien à faire de plus : une ouverture normale (app
+   visible) crée ses tables comme avant, sans cette fenêtre. L'app démarrée en coulisse reste gardée après sa réponse, jusqu'à ce que la personne la montre (elle finit son démarrage : sa table de
+   reconnaissance de la personne, par exemple), et le refus tient pour tout ce qu'elle crée jusque-là (js/broker/quiet-import.js, `agreeTables` ; `AppSession.behind` ; js/broker/broker.js).
+   [M] **Mesuré le 01/12, côté GFS** (vrai Grist, Chromium 700 × 400, `labo/run-depot-coulisse.mjs`, 29 vérifications, faits vérifiés 210) avec la Publipostage+ d'avant la consigne 111,
    à qui l'essai fait déclarer `enCoulisse` pour Markdown : le cadre de l'app reste caché tout l'import, l'explorateur reste, ni fenêtre ni phrase de GFS ; une app qui
    répond `ouvert` sans rien écrire est dite en échec (« n'a enregistré aucun modèle ») ; le dépôt suivant repart avec l'app déjà là. **Le chemin qui réussit attend
-   l'app qui fait la consigne 111.**
+   l'app qui fait la consigne 111.** La fenêtre des tables est mesurée : elle sort avant toute création, « Créer » crée, « Refuser » (Échap) ne crée rien, même après la réponse de l'app.
    [M] **Mesuré le 23/10 avec la vraie Publipostage+** (`0c37c4b`, `run-importer-pp.mjs`, 33 vérifications dans chacune des quatre
    combinaisons langue × thème, à 700 × 400, à la vraie souris et au vrai clavier) : Excel et Markdown ne sont plus grisés (le type de
    chacun en mention, sa couleur), PowerPoint attend l'extension « Diapositives » puis se dégrise ; **au démarrage**, l'app ouvre le ★ puis

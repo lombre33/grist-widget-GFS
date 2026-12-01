@@ -23,9 +23,11 @@ export class AppSession {
   #lastContent;
   #pinnedUrl = null; // la copie figée de l'app, tant que le site vivant n'a pas répondu : c'est là qu'on se replie
   #gaveUp = false; // l'app n'a rien dit après le délai, copie figée comprise : « ne répond pas »
+  #behind = false; // voir `behind`
 
   // ctx : { entry, manifest, catalogue, state, port, router, container, readonly, preferences, base, live, lang, onStatus, envelopeHandlers(session),
-  //   authorize(manifest, opens), viewOptions, onApplied(session, actions, result) (un lot que l'app a écrit est appliqué : js/broker/created-files.js) }
+  //   authorize(manifest, opens), agreeTables(session, noms) (l'import en coulisse : js/broker/quiet-import.js), viewOptions, onApplied(session, actions,
+  //   result) (un lot que l'app a écrit est appliqué : js/broker/created-files.js) }
   constructor(ctx) {
     this.ctx = ctx;
     this.manifest = ctx.manifest;
@@ -64,6 +66,7 @@ export class AppSession {
       policy: this.policy, port: ctx.port, level: this.access, readonly: ctx.readonly,
       declared: this.policy.reglages, onConfigure: settings => { this.hasCustomOptions = Boolean(settings.hasCustomOptions); },
       authorize: ctx.authorize ? opens => ctx.authorize(this.manifest, opens) : undefined,
+      agreeTables: ctx.agreeTables ? names => ctx.agreeTables(this, names) : undefined,
       viewOptions: ctx.viewOptions, onSaved: saved => this.sendSaved(saved),
       onApplied: (actions, result) => { if (ctx.onApplied) ctx.onApplied(this, actions, result); },
     };
@@ -243,8 +246,14 @@ export class AppSession {
   // L'app est-elle sous les yeux de la personne ? Faux tant que l'explorateur la cache (un appel du lecteur de vidéos qui arrive alors est ignoré).
   get shown() { return this.#shown; }
 
+  // Démarrée derrière l'explorateur sans que la personne l'ait demandée (l'import en coulisse, js/broker/quiet-import.js) : vrai jusqu'à ce qu'on la montre.
+  get behind() { return this.#behind; }
+
+  markBehind() { this.#behind = true; }
+
   show(visible) {
     this.#shown = Boolean(visible);
+    if (visible) this.#behind = false;
     if (this.#frame) this.#frame.classList.toggle('app-frame--behind', !visible);
     if (!visible) this.#leavers.forEach(listener => listener());
   }

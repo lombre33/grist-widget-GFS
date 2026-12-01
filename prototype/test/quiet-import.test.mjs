@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { QuietImport } from '../js/broker/quiet-import.js';
+import { tablesQuestion } from '../js/broker/quiet-tables-window.js';
 import { CreatedFiles } from '../js/broker/created-files.js';
 import { ERR } from '../js/broker/filter.js';
 import { createI18n } from '../js/i18n/i18n.js';
@@ -14,26 +15,27 @@ const FILE = { name: 'Notes.md' };
 const TIMING = { poll: 1, start: 30, answer: 40 };
 
 // `writes` : ce que l'app écrit pendant `ouvrir` (un ajout à sa table de fichiers rend le numéro 7) ; `answer` : sa réponse, ou une fonction (qui peut rejeter).
-function setup({ open = true, served = true, answer = { ouvert: true }, writes = true, leave = async () => true, explorerOpen = true, activate = true, folder = 'Archives' } = {}) {
-  const log = { placed: [], calls: [], opened: [], shown: 0, activated: [], left: [], serveAfter: null };
+function setup({ open = true, served = true, answer = { ouvert: true }, writes = true, leave = async () => true, explorerOpen = true, activate = true, ask = async () => true, creates = null } = {}) {
+  const log = { placed: [], calls: [], opened: [], shown: 0, activated: [], left: [], asked: [], creating: [] };
   const manifest = { fichiers: [{ table: 'Modeles' }] };
   const created = new CreatedFiles({ manifestOf: () => manifest, place: async entries => { log.placed.push(entries); }, done: () => {} });
   const state = { open, served, explorer: explorerOpen, session: open ? { id: 'publipostage' } : null };
   const session = { id: 'publipostage', openFile: async opening => {
     log.calls.push(opening);
+    if (creates) log.creating.push(await creates(quiet, session));
     if (writes) created.written(session, [['AddRecord', 'Modeles', null, { Nom: 'Notes' }]], { retValues: [7] });
     return typeof answer === 'function' ? answer() : answer;
   } };
   if (open) state.session = session;
   const c = {
-    t, appName: id => (id === 'publipostage' ? 'Publipostage+' : id), explorer: { get isOpen() { return state.explorer; } },
+    t, ask: opts => { log.asked.push(opts); return ask(opts); }, appName: id => (id === 'publipostage' ? 'Publipostage+' : id), explorer: { get isOpen() { return state.explorer; } },
     isOpen: id => Boolean(state.session) && state.session.id === id, get contextServed() { return state.served; }, get session() { return state.session; },
-    activateBehind: id => { log.activated.push(id); if (!activate) return false; state.session = session; state.open = true; setTimeout(() => { state.served = true; }, 5); return true; },
+    activateBehind: id => { log.activated.push(id); if (!activate) return false; state.session = session; session.behind = true; state.open = true; setTimeout(() => { state.served = true; }, 5); return true; },
     showExplorer: () => { log.shown += 1; state.explorer = true; },
   };
   const quiet = new QuietImport({ c, created, timing: TIMING, leave: async (reason, target) => { log.left.push([reason, target]); const ok = await leave(); if (ok) state.explorer = false; return ok; } });
   if (!served) state.served = false;
-  return { quiet, log, state, created, c };
+  return { quiet, log, state, created, c, session };
 }
 
 test('l\'app est déjà ouverte : l\'appel `ouvrir` part tel que le contrat le dit, le modèle écrit est rangé dans le dossier du dépôt, la ligne dit « importé »', async () => {
@@ -108,4 +110,86 @@ test('deux fichiers à la suite : chacun son appel, chacun son rangement, dans l
   await quiet.run(ENTRY, { name: 'b.md' }, 'Deux');
   assert.deepEqual(log.calls.map(call => call.importation.fichier.name), ['a.md', 'b.md']);
   assert.deepEqual(log.placed.map(([place]) => place.folder), ['Un', 'Deux']);
+});
+
+test('l\'app que la personne ne voit pas veut créer une table : une fenêtre le demande, une seule fois par fichier, et ce qu\'elle crée ensuite passe sans question', async () => {
+  const { quiet, log } = setup({ creates: async (q, session) => [await q.agreeTables(session, ['Publipostage_Liens']), await q.agreeTables(session, ['Publipostage_Autre'])] });
+  const done = await quiet.run(ENTRY, FILE, 'Archives');
+  assert.equal(done.state, 'done');
+  assert.deepEqual(log.creating, [[true, true]]);
+  assert.equal(log.asked.length, 1, 'une seule fenêtre pour ce fichier');
+  assert.deepEqual([log.asked[0].title, log.asked[0].items, log.asked[0].safeFirst], [t('ex.imp.tables.title'), [t('ex.imp.tables.item', { table: 'Publipostage_Liens' })], true]);
+  assert.match(log.asked[0].message, /Publipostage\+/);
+  assert.match(log.asked[0].message, /Notes\.md/);
+});
+
+test('la personne refuse la création : la table n\'est pas créée, la ligne dit pourquoi (même si l\'app dit autre chose), et la question n\'est pas reposée', async () => {
+  const { quiet, log } = setup({ ask: async () => false, writes: false, answer: { ouvert: false },
+    creates: async (q, session) => [await q.agreeTables(session, ['Publipostage_Liens']), await q.agreeTables(session, ['Publipostage_Autre'])] });
+  const done = await quiet.run(ENTRY, FILE, '');
+  assert.deepEqual([done.state, done.text], ['failed', t('ex.imp.noTables', { name: 'Notes.md', app: 'Publipostage+' })]);
+  assert.deepEqual(log.creating, [[false, false]]);
+  assert.equal(log.asked.length, 1, 'refusé une fois, refusé pour tout l\'import');
+});
+
+test('une fenêtre qui plante vaut un refus ; le gabarit de la question est celui d\'une table ou de plusieurs, les noms au-delà de six sont comptés', async () => {
+  const broken = setup({ ask: async () => { throw new Error('fenêtre'); }, writes: false, creates: async (q, session) => q.agreeTables(session, ['A']) });
+  assert.equal((await broken.quiet.run(ENTRY, FILE, '')).text, t('ex.imp.noTables', { name: 'Notes.md', app: 'Publipostage+' }));
+  const many = tablesQuestion({ t, app: 'Publipostage+', name: 'Notes.md', tables: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] });
+  assert.equal(many.items.length, 7);
+  assert.equal(many.items[6], t('ex.imp.tables.more', { n: 2 }));
+  assert.match(tablesQuestion({ t, app: 'Publipostage+', name: 'Notes.md', tables: ['A'] }).message, /une table/);
+  assert.match(many.message, /des tables/);
+});
+
+test('ce qui n\'est pas cet import n\'est pas gardé : aucun import en cours, ou une autre app, créent leurs tables sans fenêtre', async () => {
+  const { quiet, log, session } = setup();
+  assert.equal(await quiet.agreeTables(session, ['Publipostage_Liens']), true, 'aucun import en cours');
+  const other = setup({ creates: async q => q.agreeTables({ id: 'automation' }, ['Automation_Regles']) });
+  await other.quiet.run(ENTRY, FILE, '');
+  assert.deepEqual(other.log.creating, [true], 'une autre app que celle de l\'import');
+  assert.deepEqual([log.asked.length, other.log.asked.length], [0, 0]);
+});
+
+test('le délai de l\'app ne court pas pendant que la personne lit la fenêtre : une réponse lente à cause de la question n\'est pas « sans réponse »', async () => {
+  let release;
+  const slow = new Promise(resolve => { release = resolve; });
+  const { quiet, log } = setup({ ask: () => slow, creates: async (q, session) => q.agreeTables(session, ['Publipostage_Liens']) });
+  const running = quiet.run(ENTRY, FILE, '');
+  await new Promise(resolve => setTimeout(resolve, 150)); // bien plus que le délai de l'essai (40 ms) : la fenêtre est ouverte, l'horloge est arrêtée
+  assert.equal(log.asked.length, 1);
+  release(true);
+  assert.equal((await running).state, 'done');
+});
+
+test('l\'app que l\'import a démarrée en coulisse finit son démarrage après sa réponse : tant que la personne ne l\'a pas montrée, elle ne crée pas de table sans la fenêtre, et le refus tient', async () => {
+  const { quiet, log, session } = setup({ open: false, served: false, ask: async () => false, writes: false, answer: { ouvert: false },
+    creates: async (q, one) => q.agreeTables(one, ['Publipostage_Liens']) });
+  assert.equal((await quiet.run(ENTRY, FILE, '')).text, t('ex.imp.noTables', { name: 'Notes.md', app: 'Publipostage+' }));
+  assert.equal(log.asked.length, 1);
+  assert.equal(await quiet.agreeTables(session, ['Publipostage_UserProbe']), false, 'l\'import est fini, l\'app crée une autre table : le refus tient');
+  assert.equal(log.asked.length, 1, 'sans reposer la question');
+  session.behind = false; // la personne la montre (session.show(true))
+  assert.equal(await quiet.agreeTables(session, ['Publipostage_UserProbe']), true, 'la personne a montré l\'app : elle crée ses tables comme à toute ouverture');
+  assert.equal(log.asked.length, 1);
+});
+
+test('accordé pour ce fichier, l\'app démarrée en coulisse crée ensuite ses tables sans autre question ; un nouveau fichier déposé repose la question', async () => {
+  let answers = [true, false];
+  const { quiet, log, session } = setup({ open: false, served: false, ask: async () => answers.shift(), writes: false, answer: { ouvert: false },
+    creates: async (q, one) => q.agreeTables(one, ['Publipostage_Liens']) });
+  await quiet.run(ENTRY, FILE, '');
+  assert.equal(await quiet.agreeTables(session, ['Publipostage_UserProbe']), true);
+  assert.equal(log.asked.length, 1);
+  const second = await quiet.run(ENTRY, { name: 'Autre.md' }, '');
+  assert.equal(log.asked.length, 2, 'un autre fichier, une autre question');
+  assert.equal(second.text, t('ex.imp.noTables', { name: 'Autre.md', app: 'Publipostage+' }));
+  answers = [];
+});
+
+test('une app que la personne avait déjà ouverte n\'est pas gardée hors de l\'import : elle crée ses tables comme à son habitude', async () => {
+  const { quiet, log, session } = setup({ open: true, writes: false, answer: { ouvert: false } });
+  await quiet.run(ENTRY, FILE, '');
+  assert.equal(await quiet.agreeTables(session, ['Publipostage_Liens']), true);
+  assert.equal(log.asked.length, 0);
 });

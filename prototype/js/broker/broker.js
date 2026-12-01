@@ -112,11 +112,20 @@ function applied(env, actions, result) {
   return result;
 }
 
+// Une app que la personne ne voit pas (l'import en coulisse, js/broker/quiet-import.js) ne crée pas de table à son insu : GFS le lui demande dans une fenêtre.
+// Les autres sessions n'ont pas `agreeTables` : rien ne change pour elles.
+async function agreeTables(env, actions) {
+  if (typeof env.agreeTables !== 'function') return;
+  const names = actions.filter(action => Array.isArray(action) && action[0] === 'AddTable').map(action => action[1]);
+  if (names.length && !(await env.agreeTables(names))) fail(ERR.ANNULE, 'La personne a refusé que cette app crée ces tables.');
+}
+
 async function applyActions(env, [actions, options]) {
   guardWrite(env);
   const ctx = Array.isArray(actions) && batchCreatesSection(actions) ? { tableRefs: await tableMap(env.port) } : {};
   const verdict = checkBatch(env.policy, actions, ctx);
   if (!verdict.ok) fail(ERR.REFUSE, `Action ${verdict.rank + 1} refusée : ${verdict.reason}`);
+  await agreeTables(env, actions);
   const sharing = touchesSharing(actions);
   if (!sharing && !touchesPublication(actions)) return applied(env, actions, await applyChecked(env, actions, options));
   return inLane(env, async () => {

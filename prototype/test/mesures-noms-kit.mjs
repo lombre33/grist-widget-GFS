@@ -90,7 +90,7 @@ async function normalCase(page, site, language, mode, tag, words, found) {
   await page.press('Escape');
   await page.click(5, 5);
   if (!(await page.run(isOpen))) note('bloquante', 'Échap ou un clic sur le voile a fermé la fenêtre avant la mise à jour');
-  for (const [what, selector] of [['le titre', '.nu-box h3'], ['le texte', '.nu-text'], ['le titre de la liste', '.nu-details summary'], ['le bouton principal', '.pp-modal-primary']]) {
+  for (const [what, selector] of [['le titre', '.nu-box h2'], ['le texte', '.nu-text'], ['le titre de la liste', '.nu-details summary'], ['le bouton principal', '.pp-modal-primary']]) {
     const ratio = await page.run(contrastOf, selector);
     if (ratio === null || ratio < 4.5) note('contraste', `${what} : ${ratio}:1 (4,5:1 au moins)`);
   }

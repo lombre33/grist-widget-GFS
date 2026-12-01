@@ -146,7 +146,7 @@
     { "id": "grist-api", "nom": "API de Grist", "adresse": "https://docs.getgrist.com/", "quand": "demarrage",
       "note": { "fr": "Le script de l’API des widgets de Grist : indispensable pour parler au document, demandé à cette adresse, sans copie dans l’app.",
         "en": "The script of Grist’s widget API: needed to talk to the document, asked for at this address, with no copy in the app." } },
-    { "id": "leaflet", "nom": "Leaflet", "version": "1.9.4", "adresse": "https://unpkg.com/", "quand": "option", "paquet": "leaflet", "contient": ["leaflet.js", "leaflet.css"],
+    { "id": "leaflet", "nom": "Leaflet", "version": "1.9.4", "adresse": "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/", "quand": "option", "paquet": "leaflet", "contient": ["leaflet.js", "leaflet.css"],
       "note": { "fr": "Type de question « Lieu sur carte » : inactive aujourd’hui, dans GFS comme ailleurs ; rien n’est chargé tant que la carte n’est pas activée.",
         "en": "“Place on a map” question type: inactive today, in GFS as elsewhere; nothing is loaded until the map is turned on." } },
     { "id": "tuiles-openstreetmap", "nom": "Tuiles de la carte OpenStreetMap", "adresse": "https://tile.openstreetmap.org/", "quand": "option",

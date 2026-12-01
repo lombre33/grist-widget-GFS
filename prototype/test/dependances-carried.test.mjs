@@ -134,6 +134,7 @@ test('Grist-BI, Form+ et Automation+ déclarent ce qu\'ils chargent eux-mêmes (
   assert.deepEqual(ids('form'), ['grist-api', 'leaflet', 'tuiles-openstreetmap', 'qrcodejs']);
   assert.deepEqual(ids('automation'), ['grist-api'], 'Automation+ : le script de Grist et rien d\'autre');
   assert.equal(manifest('form').portees.find(entry => entry.id === 'leaflet').quand, 'option', 'Leaflet est inactive tant que la carte n\'est pas activée');
+  assert.equal(manifest('form').portees.find(entry => entry.id === 'leaflet').adresse, 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/', 'Leaflet chez jsDelivr, le CDN de la suite, depuis la consigne 041 (ebe90ac de Form+, 01/12) : plus unpkg.com');
   assert.equal(manifest('bi').portees.find(entry => entry.id === 'duckdb-wasm').quand, 'usage', 'DuckDB-WASM (34 Mo) : jamais à l\'ouverture');
   for (const id of ['publipostage', 'bi', 'form', 'automation']) assert.ok(!manifest(id).portees.some(entry => entry.id === 'kit'), `${id} : pas de ligne « kit »`);
 });

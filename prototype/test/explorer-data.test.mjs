@@ -473,3 +473,18 @@ test('un index qui n\'est pas sûr (deux lignes d\'origine dans un groupe) : la 
   assert.deepEqual(found.files.map(file => file.name), ['Convocation', 'Attestation']);
   assert.equal(found.stats.indexed, false);
 });
+
+test('les fichiers que la personne suit (lignes `gfs-watch` de GFS_Filing) : la liste les marque et rend leur état, pour elle seule ; la ligne ne range aucun fichier', async () => {
+  const data = tables();
+  const state = JSON.stringify({ at: 5, by: 'ben@exemple.org', c: 0, p: 0 });
+  data.gfs_filing = { id: [1, 2, 3], User: ['ana@exemple.org', 'ben@exemple.org', 'ana@exemple.org'], App: ['gfs-watch', 'gfs-watch', 'gfs-watch'],
+    File: ['publipostage:2', 'publipostage:1', 'publipostage:9'], Favorite: [false, false, false], Folder: ['', '', ''], Value: [state, state, state] };
+  const ana = await loadFiles(port(data), [{ manifest }], 'ana@exemple.org');
+  assert.deepEqual(ana.files.map(file => [file.id, Boolean(file.watched)]), [['1', false], ['2', true]], 'le suivi de Ben ne marque rien chez Ana');
+  assert.deepEqual([...ana.watched.keys()], ['publipostage:2', 'publipostage:9'], 'un fichier qu\'on ne lit plus reste dans la liste du suivi, sans marquer personne');
+  assert.deepEqual(ana.watched.get('publipostage:2'), { row: 1, state: { at: 5, by: 'ben@exemple.org', c: 0, p: 0 } });
+  assert.deepEqual(ana.files.map(file => [file.id, file.folder, file.pinned]), [['1', '', false], ['2', '', false]], 'ces lignes ne rangent rien');
+  assert.equal(ana.gfsTable, 'gfs_filing', 'le nom de la table où s\'écrit ce que la personne sait');
+  assert.equal((await loadFiles(port(data), [{ manifest }], '')).watched.size, 0, 'sans adresse connue : rien n\'est suivi');
+  assert.equal((await loadFiles(port(tables()), [{ manifest }], 'ana@exemple.org')).watched.size, 0);
+});

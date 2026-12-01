@@ -7,6 +7,7 @@ import { Explorer } from './explorer.js';
 import { loadAttachments } from './explorer-data.js';
 import { Filing } from './filing.js';
 import { ShortcutGestures } from './shortcut-gestures.js';
+import { WatchGestures } from './watch-gestures.js';
 import { LookGestures } from './look-gestures.js';
 import { askLook } from './look-window.js';
 import { askName, chooseFolder } from './filing-window.js';
@@ -55,6 +56,15 @@ function buildShortcuts(c, filing) {
       here: () => (c.explorer.state.view === 'folder' ? c.explorer.state.path : ''),
     windows: { name: opts => askName(layer(opts)), folder: opts => chooseFolder(layer(opts)) }, queue: task => filing.queued(task), undoStack: filing.undoStack,
     refresh: opts => c.refreshFiles(opts),
+  });
+}
+
+// Suivre un fichier (js/explorer/watch-gestures.js) : l'écriture dans la file du rangement et la pile d'annulation du rangement ; la cloche dit si ses
+// notifications s'écrivent (js/sharing/notice-store.js).
+function buildWatching(c, filing) {
+  return new WatchGestures({
+    rangement: c.rangement, t: c.t, notice: text => c.notice(text), writeBlock: () => c.writeBlock(), ready: () => c.notices.ready,
+    comments: file => c.notices.commentsOf(file), queue: task => filing.queued(task), undoStack: filing.undoStack, refresh: opts => c.refreshFiles(opts),
   });
 }
 
@@ -110,6 +120,7 @@ export function buildExplorer(c) {
   });
   // les raccourcis de fichiers dans « Moi » (js/explorer/shortcut-gestures.js) : créés depuis le menu de toute ligne de fichier
   c.shortcuts = buildShortcuts(c, filing);
+  c.watching = buildWatching(c, filing);
   c.lookGestures = buildLooks(c, filing);
   const labelOf = file => (file.received ? c.received.typeLabel(file) : c.typeLabel(file));
   c.explorer = new Explorer({
@@ -124,7 +135,7 @@ export function buildExplorer(c) {
       onImport: entry => void c.openings.importFile(entry), onDrop: (planned, folder) => c.imports.add(planned, folder), imports: c.imports,
       onTemplates: () => void c.templates.open(),
       onClose: () => c.hideExplorer(), onApps: () => void c.openModules(), onAnnuaire: () => void openAnnuaire(c), onGuide: () => void openGuide(c),
-    personal: () => Boolean(c.identity), filing, shortcuts: c.shortcuts, lookGestures: c.lookGestures, pending: c.pending, kept: c.kept,
+    personal: () => Boolean(c.identity), filing, shortcuts: c.shortcuts, watching: c.watching, lookGestures: c.lookGestures, pending: c.pending, kept: c.kept,
       attachments: () => loadAttachments(c.port),
     trash: new Trash({ managers, ask: opts => c.ask(opts), keepFolders: file => filing.keepFoldersOf(file), later, ...gestures }),
     copying: new Copying({ managers, file: (app, id, folder) => filing.rangeNew([{ app, file: id, pinned: false, folder }]), ...gestures }),

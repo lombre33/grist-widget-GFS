@@ -7,8 +7,11 @@
 // Chaque personne écrit SES lignes, jamais celles d'un autre : GFS n'écrit rien pour quelqu'un d'autre, et un éditeur ne peut pas forger la notification d'un
 // autre (mesuré dans un vrai Grist, faits vérifiés 179). Un lecteur (rôle « lecteur » de Grist) n'écrit rien : son « lu » reste dans son navigateur.
 
+import { EVENT_TYPES, isEvent } from './watch-model.js';
+
 export const NOTICES_TABLE = 'GFS_Notifications';
-export const NOTICE_TYPES = Object.freeze(['fichier', 'dossier', 'espace']);
+// Ce qui est donné à la personne (fichier, dossier, espace) et ce qui arrive à un fichier qu'elle suit ou qui la cite (js/sharing/watch-model.js).
+export const NOTICE_TYPES = Object.freeze(['fichier', 'dossier', 'espace', ...EVENT_TYPES]);
 
 const lower = value => String(value ?? '').trim().toLowerCase();
 
@@ -103,11 +106,22 @@ export function noticeRows(data, identity) {
   return rows;
 }
 
+// Les nouveautés d'un fichier (une modification, un commentaire, une proposition, une citation) : leurs lignes dans la table de la personne (`rows`, de
+// `noticeRows`) jointes aux fichiers qu'elle lit (`files`). Une ligne dont le fichier n'est plus lu (supprimé, partage retiré) ne s'annonce pas : la cloche ne
+// parle pas de ce que la personne ne peut plus ouvrir. [{ cle, type, cible, nom, par, row, quand, lu }].
+export function eventItems(rows, files = []) {
+  const byKey = new Map(files.map(file => [file.key, file]));
+  return rows.filter(row => isEvent(row.type) && byKey.has(row.cible)).map(row =>
+    ({ cle: row.cle, type: row.type, cible: row.cible, nom: byKey.get(row.cible).name,
+    par: row.par, row: row.id, quand: row.quand, lu: row.lu }));
+}
+
 // Ce que la cloche doit dire : chaque chose donnée avec sa ligne (`row` : le numéro de la ligne de la table, ou null quand elle n'est pas encore écrite), si
-// elle est lue (`lu`) et quand elle a été annoncée (`quand`, 0 tant qu'elle ne l'est pas). `read` : les clés que le navigateur sait lues (le repli d'un
-// lecteur, ou d'un document sans table). Et `add` : les lignes à écrire pour que la table dise ce que le navigateur sait ; vide quand `write` est faux (un
-// lecteur n'écrit rien). Les plus récentes d'abord, les non lues avant les lues.
-export function planNotices({ given, rows = [], read = [], identity, write = true }) {
+// elle est lue (`lu`) et quand elle a été annoncée (`quand`, 0 tant qu'elle ne l'est pas), puis les nouveautés des fichiers (`eventItems`, `files` les fichiers
+// que la personne lit). `read` : les clés que le navigateur sait lues (le repli d'un lecteur, ou d'un document sans table). Et `add` : les lignes à écrire pour
+// que la table dise ce que le navigateur sait, et `extra` (les nouveautés que js/sharing/watch-model.js vient de constater : { Type, Target, By, Key }) ; vide
+// quand `write` est faux (un lecteur n'écrit rien). Les plus récentes d'abord, les non lues avant les lues.
+export function planNotices({ given, rows = [], read = [], identity, write = true, files = [], extra = [] }) {
   const me = lower(identity);
   const byKey = new Map(rows.map(row => [row.cle, row]));
   const seen = new Set(read);
@@ -115,9 +129,11 @@ export function planNotices({ given, rows = [], read = [], identity, write = tru
     const row = byKey.get(item.cle) || null;
     return { ...item, row: row ? row.id : null, quand: row ? row.quand : 0, lu: Boolean((row && row.lu) || seen.has(item.cle)) };
   });
+  items.push(...eventItems(rows, files).map(item => ({ ...item, lu: item.lu || seen.has(item.cle) })));
   const when = item => item.quand || Number.MAX_SAFE_INTEGER; // une notification pas encore écrite est la plus récente
   items.sort((a, b) => Number(a.lu) - Number(b.lu) || when(b) - when(a));
-  const add = write && me ? items.filter(item => item.row === null).map(item => (
-    { Recipient: me, Type: item.type, Target: item.cible, By: item.par, Key: item.cle })) : [];
+  const add = write && me ? [...items.filter(item => item.row === null).map(item => (
+    { Recipient: me, Type: item.type, Target: item.cible, By: item.par, Key: item.cle })),
+  ...extra.filter(line => !byKey.has(line.Key)).map(line => ({ Recipient: me, ...line }))] : [];
   return { items, add, unread: items.filter(item => !item.lu).length };
 }

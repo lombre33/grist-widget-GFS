@@ -291,3 +291,40 @@ test('le menu d\'un raccourci grisé (cible qu\'on ne lit plus) : « Aller au fi
   during[2].run(); during.at(-1).run();
   assert.deepEqual([during[2].greyed, during.at(-1).greyed, choosing.calls, choosing.notices], [true, true, [], [t('ex.choose.newOff'), t('ex.choose.newOff')]]);
 });
+
+// Suivre un fichier (js/files/watching.js ; demande du porteur, 01/12) : l'article est dans le menu de tout fichier ; il dit « Ne plus suivre » d'un fichier suivi.
+const withWatching = (extra = {}, why = null) => {
+  const x = context(extra);
+  x.opts.watching = { whyNot: f => (f.shortcut ? t('wa.why.shortcut') : why), toggle: (...args) => x.calls.push(['toggleWatch', ...args]) };
+  return x;
+};
+
+test('« Suivre » : dans le menu d\'un fichier de chaque vue, avec l\'œil ; un fichier suivi dit « Ne plus suivre » ; le clic bascule le suivi', () => {
+  for (const view of ['folder', 'recent', 'fav', 'opened', 'shared']) {
+    const x = withWatching({ view, ...(view === 'shared' ? { shown: [{ ...file(), direct: { by: 'marc@x.fr' } }] } : {}) });
+    const entry = rowItems(x, 'publipostage:7').find(each => each.label === t('wa.menu'));
+    assert.ok(entry, `dans « ${view} »`);
+    assert.deepEqual([entry.icon, entry.greyed], ['watch', false]);
+    entry.run();
+    assert.deepEqual(x.calls, [['toggleWatch', x.shown[0]]]);
+  }
+  const followed = withWatching({ shown: [file({ watched: true })] });
+  const off = rowItems(followed, 'publipostage:7').find(each => each.label === t('wa.menuOff'));
+  assert.ok(off);
+  assert.equal(labels(rowItems(followed, 'publipostage:7')).includes(t('wa.menu')), false);
+});
+
+test('« Suivre » : grisé pendant un choix et sans notifications, absent du menu d\'un raccourci ; le clic dit pourquoi, rien ne part ; absent sans le contrôle du suivi', () => {
+  const choosing = withWatching({ choice: true });
+  const entry = rowItems(choosing, 'publipostage:7').find(each => each.label === t('wa.menu'));
+  assert.equal(entry.greyed, true);
+  entry.run();
+  assert.deepEqual([choosing.notices, choosing.calls], [[t('ex.choose.newOff')], []]);
+  const noTable = withWatching({}, t('wa.why.noTable'));
+  const grey = rowItems(noTable, 'publipostage:7').find(each => each.label === t('wa.menu'));
+  grey.run();
+  assert.deepEqual([grey.greyed, noTable.notices, noTable.calls], [true, [t('wa.why.noTable')], []]);
+  const shortcut = withWatching({ shown: [file({ shortcut: { state: 'ok' } })] });
+  assert.equal(labels(rowItems(shortcut, 'publipostage:7')).includes(t('wa.menu')), false, 'le menu d\'un raccourci a le sien : on suit le fichier d\'origine');
+  assert.equal(labels(rowItems(context(), 'publipostage:7')).includes(t('wa.menu')), false, 'les essais de l\'explorateur seul ne le montrent pas');
+});

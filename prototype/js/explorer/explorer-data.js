@@ -4,6 +4,7 @@
 
 import { readFiles, readFiling, readGfsFiling, readGfsFolders, readGfsPinnedFolders, applyFiling } from './explorer-model.js';
 import { readShortcuts } from '../files/shortcuts.js';
+import { readWatched } from '../files/watching.js';
 import { readFolderLooks } from '../files/folder-looks.js';
 import { TABLE } from '../files/rangement.js';
 import { readAppFolders, usable } from '../files/app-filing.js';
@@ -163,10 +164,18 @@ export async function loadFiles(port, apps, identity = '', reader = null, guard 
   stats.indexed = noContent(raw);
   if (reader) reader.learn(stats.bytes, problems.length > 0);
   stats.ms = Math.round(performance.now() - started);
-  return { files, trash, folders, pinned, received: raw.received, spaces: raw.spaces, notices: raw.notices, problems, stats,
-    shortcuts: raw.gfs.data ? readShortcuts(raw.gfs.data, who) : [],
-    looks: new Map([...(raw.gfs.data ? readFolderLooks(raw.gfs.data, who) : []), ...((raw.spaces && raw.spaces.looks) || [])]),
-    gfsTable: raw.gfs.data ? nameIn(raw.tables, TABLE) : null,
+  return { files, trash, folders, pinned, received: raw.received, spaces: raw.spaces, notices: raw.notices, problems, stats, ...ownParts(raw, who, files) };
+}
+
+// Ce que la lecture tire encore du rangement de GFS pour la personne `who` : les fichiers qu'elle suit (js/files/watching.js : la liste les marque, la cloche
+// les compare à ce qu'elle en sait), ses raccourcis, l'apparence de ses dossiers et les noms que le document donne aux tables de GFS.
+function ownParts(raw, who, files) {
+  const data = raw.gfs.data;
+  const watched = data ? readWatched(data, who) : new Map();
+  for (const file of files) if (watched.has(file.key)) file.watched = true;
+  return { watched, shortcuts: data ? readShortcuts(data, who) : [],
+    looks: new Map([...(data ? readFolderLooks(data, who) : []), ...((raw.spaces && raw.spaces.looks) || [])]),
+    gfsTable: data ? nameIn(raw.tables, TABLE) : null,
     binTable: raw.bin.data ? nameIn(raw.tables, BIN_TABLE) : null };
 }
 

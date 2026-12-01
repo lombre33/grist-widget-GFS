@@ -62,7 +62,7 @@ import { OpenedFiles } from './explorer/opened-files.js';
 import { FilesReading } from './explorer/files-reading.js';
 import { createHeavyHint } from './explorer/heavy-hint.js';
 import { LiveList } from './explorer/live-list.js';
-import { NoticeStore, noticeStorage } from './sharing/notice-store.js';
+import { NoticeStore, noticeStorage, noticeInput } from './sharing/notice-store.js';
 import { createReadGuard } from './explorer/read-guard.js';
 import { docKey } from './explorer/doc-key.js';
 import { keyStore } from './shell/stored-choice.js';
@@ -177,7 +177,7 @@ export class GfsController {
       prepare: () => this.names.refresh(this.apps.filter(item => item.ok)),
       explorer: () => this.explorer, openedBar: () => this.openedBar, appName: this.appName, t: this.t, onSpaces: spaces => this.#onSpaces(spaces),
       onFiles: files => void this.followFolders(files),
-      onNotices: result => void this.notices.update({ files: result.files, spaces: result.spaces, sources: result.notices }),
+      onNotices: result => void this.notices.update(noticeInput(result)),
       onStats: stats => { this.doc.body.dataset.explorerStats = JSON.stringify(stats); this.liveList.note(stats); },
     });
     this.#buildLive(docId);

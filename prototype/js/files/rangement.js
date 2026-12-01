@@ -355,6 +355,9 @@ export class Rangement {
   // quand un lot est parti. Un raccourci est à la personne seule : sans son adresse, rien ne s'écrit (`false`).
   writeShortcuts(make) { return this.#writeRows(make); }
 
+  // Les fichiers que la personne suit (js/files/watching.js) : une ligne de plus du rangement, sous l'app `gfs-watch`. Mêmes règles que les raccourcis.
+  writeWatch(make) { return this.#writeRows(make); }
+
   // L'apparence des dossiers de la personne (js/files/folder-looks.js) : la valeur de la ligne d'état du dossier. Mêmes règles que les raccourcis : l'accord
   // pour créer la table, rien sans l'adresse de la personne (l'apparence est à elle seule), true quand un lot est parti.
   writeLooks(make) { return this.#writeRows(make); }

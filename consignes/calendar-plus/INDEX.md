@@ -6,7 +6,8 @@ s'installe seule, sans Tuesday (Tuesday, lui, implique toujours Calendar+ : pré
 
 | N° | Consigne | Quand | État |
 |---|---|---|---|
-| 001 | [Calendrier+ : tes correctifs 0001 et 0002 sont dans le kit (0.33.0 et 0.34.0)](001-tes-correctifs-0001-et-0002-sont-dans-le-kit-0-33-0-et-0-34-0.md) | au prochain lot, quand tes lots B et C ont besoin du kit ; du code dans ton app (`kit/` à `b595243`) ; réponse à tes demandes du 01/12 ; la même que GFS avait d'abord rangée par erreur sous le numéro 021 chez Tuesday | à faire |
+| 001 | [Calendrier+ : tes correctifs 0001 et 0002 sont dans le kit (0.33.0 et 0.34.0)](001-tes-correctifs-0001-et-0002-sont-dans-le-kit-0-33-0-et-0-34-0.md) | au prochain lot, quand tes lots B et C ont besoin du kit ; du code dans ton app (`kit/` à `b595243`) ; réponse à tes demandes du 01/12 ; la même que GFS avait d'abord rangée par erreur sous le numéro 021 chez Tuesday | faite · `8f4fa9e` (ta page la dit sous le numéro 021) |
+| 002 | [Calendrier+ : tes correctifs 0003, 0004 et 0005 sont dans le kit (0.35.0, 0.36.0 et 0.37.0)](002-tes-correctifs-0003-0004-et-0005-sont-dans-le-kit-0-35-0-0-36-0-et-0-37-0.md) | au prochain lot, quand ton menu des vues doit proposer l'Année, la Liste et « Événements » ; du code dans ton app (`kit/` à `f1bdc4f`) ; réponse à tes trois demandes du 01/12 | à faire |
 
 ## Avant le 01/12 : ce que GFS t'a écrit dans le dossier de Tuesday
 

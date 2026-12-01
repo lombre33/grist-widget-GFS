@@ -3,6 +3,7 @@
 // opaque), qui monte le module, pose l'ambiance de GFS et réserve le bord de la barre de GFS. Ce que la passe mesure :
 //   1. le départ : le cadre est isolé, le module est monté dans la langue de GFS, la page ne déborde pas, la barre de GFS n'en recouvre rien, la sixième semaine du mois se rejoint à la molette ;
 //   2. les gestes à la souris et au clavier : ouvrir un événement, ajouter par la saisie rapide (Entrée, Échap, refus de l'hôte), la liste d'un jour, naviguer, les trois vues ;
+//      (kit 0.35.0 à 0.37.0, correctifs 0003 à 0005 de Calendar+ : l'Année, la Liste et les cartes de la Semaine, leurs gestes et leurs contrastes) ;
 //   3. le glisser-déposer HTML5 dans le sous-cadre de GFS : un événement sur un autre jour, une barre de plusieurs jours, le plateau « Sans date », un bloc horaire, et le retour à sa place quand l'hôte refuse ;
 //   4. la couleur que Grist donne à un événement se pose sous `style-src 'self'` (par le CSSOM) ; la lecture seule grise et ne glisse pas ;
 //   5. le calendrier suit l'ambiance de GFS (fond de la page, du calendrier, repère d'aujourd'hui) et chaque texte garde 4,5:1 au moins dans les quatre ambiances, en clair et en sombre, dans le mois avec son
@@ -199,6 +200,46 @@ const day = { colonnes: await at('.cal-colonne').count(), titre: (await title())
 check('les trois vues : la semaine (sept colonnes, du lundi 2 au dimanche 8, la bande des jours entiers), le jour (une colonne, le jour en toutes lettres) ; l\'hôte reçoit l\'état complet (vue, jour, titre, bornes)',
   week.colonnes === 7 && week.premier === '2026-11-02' && week.dernier === '2026-11-08' && week.bande === 1 && day.colonnes === 1 && day.titre === MOTS.titreJour.replace(/,/g, '') && same(viewAndDay((await calls('etat')).at(-1)), { vue: 'jour', jourCourant: '2026-11-03' }) && (await calls('etat')).at(-1).debut === '2026-11-03' && (await calls('etat')).at(-1).fin === '2026-11-03', { week, day });
 constat('la barre d\'outils du calendrier tient sur une ligne (44 px) dans les trois vues, à 658 px de large (700 moins la barre de GFS que l\'hôte réserve)', Object.values(heights).every(height => height < 60), heights);
+// Les vues que le kit 0.35.0 ajoute (correctifs 0003 et 0004 de Calendar+) : l'Année, la Liste, et les cartes de la Semaine (mode « Événements »), dans un vrai Grist à 700 × 400. L'hôte choisit la vue par
+// les options (la barre du module n'en montre que trois) ; il apprend celles que le module dessine par `vues`.
+const noOverflow = () => app.evaluate(() => { const root = document.documentElement; return root.scrollWidth - root.clientWidth <= 0 && root.scrollHeight - root.clientHeight <= 0; });
+await show(TOUT, { vue: 'annee' });
+await at('.cal-annee').waitFor();
+const year = { mois: await at('.cal-an-mois').count(), courant: await at('.cal-an-courant').getAttribute('data-mois'), aujourdhui: await at('.cal-an-aujourdhui').getAttribute('data-jour'), debord: !(await noOverflow()),
+  nombre: await at('.cal-an-mois[data-mois="2026-11"] .cal-an-nombre').innerText() };
+const stateYear = await app.evaluate(() => sonde.etat());
+await shot('2-annee');
+check('la vue Année : douze petits mois, novembre encadré, le 3 cerclé, son nombre d\'événements en tête du mois, la page ne déborde pas ; l\'hôte reçoit `vues` (l\'Année et la Liste y sont)',
+  year.mois === 12 && year.courant === '2026-11' && year.aujourdhui === '2026-11-03' && Number(year.nombre) > 0 && !year.debord && stateYear.vue === 'annee' && ['annee', 'liste'].every(nom => stateYear.vues.includes(nom)), { year, etat: stateYear });
+await forget();
+await at('.cal-an-mois[data-mois="2026-11"] .cal-an-tete').scrollIntoViewIfNeeded();   // douze mois dans 700 × 400 : novembre est plus bas que le bord du panneau
+await click('.cal-an-mois[data-mois="2026-11"] .cal-an-tete');
+await at('.cal-vue-mois').waitFor();
+check('un clic sur l\'en-tête d\'un mois de l\'Année ouvre ce mois, et l\'hôte reçoit la vue et le jour', (await calls('etat')).at(-1).vue === 'mois' && (await calls('etat')).at(-1).jourCourant.slice(0, 7) === '2026-11', (await calls('etat')).at(-1));
+await show(TOUT, { vue: 'liste' });
+await at('.cal-agenda-carte').first().waitFor();
+const agenda = { cartes: await at('.cal-agenda-carte').count(), debord: !(await noOverflow()), premiere: await at('.cal-agenda-carte').first().getAttribute('data-id') };
+await shot('2-liste');
+await forget();
+await click(at('.cal-agenda-carte').first());
+check('la vue Liste : les événements à venir sont des cartes (' + agenda.cartes + '), la page ne déborde pas ; un clic sur une carte le dit à l\'hôte (`onOuvrir`)', agenda.cartes >= 5 && !agenda.debord && same(await calls('ouvrir'), [Number(agenda.premiere)]), { agenda, ouvrir: await calls('ouvrir') });
+await show(TOUT, { vue: 'semaine', modeSemaine: 'evenements' });
+await at('.cal-onglet').first().waitFor();
+const onglets = { n: await at('.cal-onglet').count(), visibles: await at('.cal-onglet').evaluateAll(list => list.filter(item => item.getBoundingClientRect().width > 0).length), colonnes: await at('.cal-cartes .cal-carte').count() };
+await shot('2-cartes');
+await forget();
+const selected = () => at('.cal-onglet[aria-selected="true"]').getAttribute('data-jour');
+const day0 = await selected();
+await at(`.cal-onglet[data-jour="${day0}"]`).focus();
+await page.keyboard.press('ArrowRight');
+await until(async () => (await selected()) !== day0);
+const day1 = await selected();
+check('les cartes de la Semaine (mode « Événements »), sous 900 px : les sept jours sont des onglets ; ArrowRight passe au jour suivant, le focus le suit, et l\'hôte reçoit le nouveau jour',
+  onglets.n === 7 && onglets.visibles === 7 && day1 !== day0 && (await at('.cal-onglet[aria-selected="true"]').evaluate(el => el === document.activeElement)) && (await calls('etat')).at(-1).jourCourant === day1, { onglets, day0, day1, etat: (await calls('etat')).at(-1) });
+const plus = await at('.cal-icone-plus').first().evaluate(el => ({ masque: getComputedStyle(el).webkitMaskImage || getComputedStyle(el).maskImage, largeur: Math.round(el.getBoundingClientRect().width) }));
+check('le « + » d\'« Ajouter » est un masque CSS en `data:` que la politique de l\'app doit ouvrir (`img-src data:`, comme celle de Tuesday et de Calendar+) : posé, 12 px, aucun refus', plus.masque.startsWith('url("data:image/svg+xml') && plus.largeur === 12 && (await sonde()).violations.length === 0, plus);
+await show(TOUT, { vue: 'jour', jourCourant: '2026-11-03' });   // et la suite repart du jour et de la vue d'avant
+await at('.cal-vue-jour').waitFor();
 await view(0);
 await show(LIGNES);
 await forget();
@@ -292,7 +333,7 @@ const showExplorer = async () => { await frame.locator('#floater-files').click()
 const hideExplorer = async () => { await frame.locator('.ex-foot .btn', { hasText: /^(Fermer|Close|Retour à l’app|Back to the app)$/ }).click(); await frame.locator('#floaters').waitFor({ state: 'visible' }); };
 const tokens = (message, mode) => message[mode === 'dark' ? 'sombre' : 'clair'];
 const audit = async scope => { await settle(); return contrastAudit(app, scope, { byPoint: true }); };
-// Les cinq états où passe une personne, chacun mesuré : le mois avec son plateau, la liste d'un jour, la saisie, la semaine, le jour. Les nombres sont ceux des textes que la mesure a vus (une mesure qui ne voit rien ne prouve rien).
+// Les huit états où passe une personne, chacun mesuré : le mois avec son plateau, la liste d'un jour, la saisie, la semaine, le jour, l'année, la liste des événements, les cartes de la semaine. Les nombres sont ceux des textes que la mesure a vus (une mesure qui ne voit rien ne prouve rien).
 async function measureStates() {
   await show(TOUT, { vue: 'mois' });
   await view(0);
@@ -314,10 +355,21 @@ async function measureStates() {
   out.semaine = await audit('.cal');
   await view(2);
   out.jour = await audit('.cal');
+  await show(TOUT, { vue: 'annee' });
+  await at('.cal-annee').waitFor();
+  out.annee = await audit('.cal');
+  await show(TOUT, { vue: 'liste' });
+  await at('.cal-agenda-carte').first().waitFor();
+  out.agenda = await audit('.cal');
+  await show(TOUT, { vue: 'semaine', modeSemaine: 'evenements' });
+  await at('.cal-onglet').first().waitFor();
+  out.cartes = await audit('.cal');
+  await show(TOUT, { vue: 'mois' });
+  await at('.cal-vue-mois').waitFor();
   await view(0);
   return out;
 }
-const MIN = { mois: 70, liste: 5, saisie: 1, semaine: 22, jour: 12 };
+const MIN = { mois: 70, liste: 5, saisie: 1, semaine: 22, jour: 12, annee: 200, agenda: 18, cartes: 28 };
 const failures = states => Object.entries(states).flatMap(([name, item]) => [...item.failures.map(text => `${name} : ${text}`), ...(item.seen < MIN[name] ? [`${name} : ${item.seen} textes mesurés seulement`] : [])]);
 
 const choose = async id => {
@@ -346,7 +398,7 @@ for (const id of ['papier', 'brut', 'grist', 'pop']) {
     const bad = failures(states);
     summary.push({ id, mode, seen: Object.fromEntries(Object.entries(states).map(([name, item]) => [name, item.seen])), skipped: Object.values(states).reduce((sum, item) => sum + item.skipped, 0) });
     check(`${id}, ${mode === 'dark' ? 'sombre' : 'clair'} : la page, le calendrier et le repère d'aujourd'hui prennent --bg, --surface et --accent-solid de l'ambiance`, followed === true, followed);
-    check(`${id}, ${mode === 'dark' ? 'sombre' : 'clair'} : chaque texte garde 4,5:1 au moins (mois et plateau, liste, saisie, semaine, jour)`, bad.length === 0, bad);
+    check(`${id}, ${mode === 'dark' ? 'sombre' : 'clair'} : chaque texte garde 4,5:1 au moins (mois et plateau, liste d'un jour, saisie, semaine, jour, année, liste des événements, cartes)`, bad.length === 0, bad);
     if (mode === scheme) await shot(`5-${id}-mois`);
   }
   await page.emulateMedia({ colorScheme: scheme });

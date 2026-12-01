@@ -39,6 +39,8 @@ const afficher = () => { if (monte) calendrier.definir({ lignes: demande.lignes,
 // Les lignes et les options que le labo veut voir, au jour de la sonde et dans la langue de GFS.
 sonde.definir = (lignes, options = {}) => { demande = { lignes, options }; afficher(); };
 sonde.detruire = () => calendrier.detruire();
+// L'état que l'hôte lit à la demande (`etat()`, kit 0.33.0) : le module n'appelle `onEtat` que pour un geste, pas quand l'hôte change la vue par les options.
+sonde.etat = () => JSON.parse(JSON.stringify(calendrier.etat()));
 
 GfsLink.onLanguage(langue => { sonde.langue = langue || 'fr'; afficher(); });
 GfsLink.onBar(barre => { sonde.barre = barre; reserver(barre); });

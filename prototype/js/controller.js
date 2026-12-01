@@ -694,6 +694,13 @@ export class GfsController {
     return true;
   }
 
+  // Active l'app derrière l'explorateur, qui reste là : son cadre reste caché (contrats 5.4, point 1, « Importer en coulisse »).
+  activateBehind(id) {
+    if (!this.activate(id, null)) return false;
+    if (this.session) this.session.show(false);
+    return true;
+  }
+
   // L'app est déjà ouverte et vivante : une app qui a renoncé (« ne répond pas ») ne l'est plus, la rouvrir la relance au lieu de rendre le cadre muet.
   isOpen(id) { return Boolean(this.session) && this.session.id === id && !this.session.gaveUp; }
 

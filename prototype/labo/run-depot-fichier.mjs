@@ -244,6 +244,11 @@ try {
     && (await frame.evaluate(() => document.activeElement && document.activeElement.dataset.fk)) === 'import-fold');
   await frame.locator('[data-fk="import-fold"]').click();
   check('« Déplier » rend les trois lignes', (await frame.locator('.imp-row').count()) === 3);
+  // L'accessibilité renforcée : les boutons de la liste d'import (`.rb`) ont la cible de 36 px que leur donne css/explorer.css (css/acces.css ne nomme plus `.rb` : une classe, une seule feuille).
+  const ambiance = await frame.evaluate(() => { const before = document.documentElement.getAttribute('data-ambiance'); document.documentElement.setAttribute('data-ambiance', 'renforcee'); return before; });
+  const targets = await frame.locator('.imp .rb').evaluateAll(nodes => nodes.map(node => { const box = node.getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height)]; }));
+  check('en accessibilité renforcée, les boutons de la liste d\'import (réduire, fermer) font 36 × 36 px', targets.length >= 2 && targets.every(size => same(size, [36, 36])), targets);
+  await frame.evaluate(before => { if (before === null) document.documentElement.removeAttribute('data-ambiance'); else document.documentElement.setAttribute('data-ambiance', before); }, ambiance);
   await shot('5-liste-trois');
   await frame.locator('[data-fk="import-close"]').click();
 

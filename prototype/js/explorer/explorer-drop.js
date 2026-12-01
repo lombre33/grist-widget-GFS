@@ -100,9 +100,10 @@ export class FileDrop {
       if (directory) return { file, reason: t('ex.drop.folder', { name: file.name }) };
       const found = importersOf(all, file.name);
       if (!found.length) return { file, reason: t('ex.drop.unknown', { name: file.name }) };
-      const kept = found.find(entry => entry.app === FILES_APP);
-      if (!kept) return { file, reason: t('ex.drop.later', { name: file.name }) };
-      return kept.greyed ? { file, reason: kept.reason || kept.hint } : { file, entry: kept };
+      const quiet = found.filter(entry => entry.quiet);
+      const taker = found.find(entry => entry.app === FILES_APP) || quiet.find(entry => !entry.greyed) || quiet[0];
+      if (!taker) return { file, reason: t('ex.drop.later', { name: file.name }) };
+      return taker.greyed ? { file, reason: taker.reason || taker.hint } : { file, entry: taker };
     });
   }
 

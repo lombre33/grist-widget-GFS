@@ -27,6 +27,7 @@ export function createdRows(manifest, actions, result) {
 export class CreatedFiles {
   #opts;
   #waiting = null; // { app, folder, session } : la création que la personne vient de demander, qui attend l'écriture de l'app
+  #shelving = Promise.resolve(); // le dernier rangement parti (`settled`)
 
   // opts : { manifestOf(id) -> le manifeste de l'app, place(entries) -> Promise (le rangement de fichiers neufs : `Filing.rangeNew`), done() (la liste montre
   //   le
@@ -50,8 +51,17 @@ export class CreatedFiles {
     const ids = createdRows(this.#opts.manifestOf(session.id), actions, result);
     if (!ids.length) return;
     this.#waiting = null;
-    if (waiting.folder) void this.#shelve(waiting.app, ids, waiting.folder);
+    if (waiting.folder) this.#shelving = this.#shelve(waiting.app, ids, waiting.folder);
   }
+
+  // Une création attend encore l'écriture de l'app (rien n'a été écrit depuis `opened`).
+  get waiting() { return this.#waiting !== null; }
+
+  // On n'attend plus l'écriture : ce que l'app écrirait ensuite n'est pas cette création (la fin d'un import en coulisse, js/broker/quiet-import.js).
+  cancel() { this.#waiting = null; }
+
+  // Le rangement parti est fini (réussi ou non : il ne rejette jamais).
+  settled() { return this.#shelving; }
 
   async #shelve(app, ids, folder) {
     try {

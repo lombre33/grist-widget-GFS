@@ -8,6 +8,7 @@ import { CATALOGUE } from '../js/apps/catalogue.js';
 import { makePolicy, checkBatch, tokenOptions } from '../js/broker/filter.js';
 import { iconNames } from '../js/ui/icons.js';
 import { familyOf } from '../js/explorer/explorer-model.js';
+import { commentRows, commentSpecs } from '../js/sharing/comments-reader.js';
 import { publipostage, automation, form, bi, catalogue, readJson, ROOT } from './helpers.mjs';
 
 const bad = (mutate, others) => { const m = publipostage(); mutate(m); const r = validateManifest(m, others); assert.equal(r.ok, false); return r.errors.join(' | '); };
@@ -653,3 +654,28 @@ test('contrats 3.3 et 3.4 : Grist-BI lit ses pièces jointes par `jeton` en lect
   assert.equal(batch([['AddColumn', 'PubliPostage_Modeles', 'MotsCles', { type: 'Text' }]]).ok, false, 'jamais la table d\'une autre app');
   assert.equal(batch([['ModifyColumn', 'Publications', 'MotsCles', { type: 'Int' }]]).ok, false, '`ModifyColumn` n\'est pas dans la liste des verbes');
 });
+
+test('`commentaires` d\'une table de fichiers (contrats 11.18, point 5) : Publipostage+ déclare sa table de commentaires, une déclaration mal formée ou hors du préfixe est refusée', () => {
+  const manifest = publipostage();
+  assert.deepEqual(manifest.fichiers[0].commentaires, { table: 'Publipostage_Commentaires', fichier: 'ModeleId', auteur: 'Auteur', date: 'CreeLe', texte: 'Texte' });
+  assert.equal(manifest.fichiers[0].colonnes.propositions, 'Proposals', 'le nombre de propositions de modification que l\'app tient (point 6)');
+  assert.ok(validateManifest(manifest, [automation()]).ok);
+  const errorsOf = commentaires => { const m = publipostage(); m.fichiers[0].commentaires = commentaires; return validateManifest(m, [automation()]).errors.join(' | '); };
+  assert.match(errorsOf('oui'), /commentaires : \{ table, fichier, auteur, date, texte \} en texte attendu/);
+  assert.match(errorsOf({ table: 'Publipostage_Commentaires', fichier: 'ModeleId', auteur: 'Auteur', date: 'CreeLe' }), /commentaires : \{ table, fichier, auteur, date, texte \} en texte attendu/);
+  assert.match(errorsOf({ table: 'Clients', fichier: 'a', auteur: 'b', date: 'c', texte: 'd' }), /commentaires\.table hors du préfixe/);
+  const none = publipostage();
+  delete none.fichiers[0].commentaires;
+  assert.ok(validateManifest(none, [automation()]).ok, 'les commentaires sont facultatifs');
+});
+
+test('`commentaires` de Grist-BI (consigne 031) : la table de commentaires, avec `ReportId` pour le rapport ; les anciens commentaires (rapport 0) ne disent rien d\'un fichier', () => {
+  const manifest = bi();
+  assert.deepEqual(manifest.fichiers[0].commentaires, { table: 'BI_Dashboard_Comments', fichier: 'ReportId', auteur: 'Author', date: 'CreatedAt', texte: 'Text' });
+  assert.ok(validateManifest(manifest, [automation()]).ok);
+  const found = commentRows(commentSpecs([{ manifest }])[0], { id: [1, 2, 3], ReportId: [4, 0, 4], Author: ['a@x.fr', 'b@x.fr', 'c@x.fr'], Text: ['un', 'ancien', 'deux'],
+    CreatedAt: [1764590000, 1764590001, 1764590002] });
+  assert.deepEqual([...found.keys()], ['bi:4']);
+  assert.deepEqual(found.get('bi:4').map(row => row.text), ['un', 'deux']);
+});
+

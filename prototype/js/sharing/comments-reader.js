@@ -114,3 +114,10 @@ export class CommentsReader {
 function sameComments(a, b) {
   return Boolean(a && b) && JSON.stringify(commentsSignature(a)) === JSON.stringify(commentsSignature(b));
 }
+
+// Le lecteur du document que lit `port` : le même d'une lecture à l'autre (il garde la dernière lecture), un autre pour un autre port.
+const readers = new WeakMap();
+export function commentsFor(port) {
+  if (!readers.has(port)) readers.set(port, new CommentsReader());
+  return readers.get(port);
+}

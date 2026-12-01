@@ -44,11 +44,16 @@
         "QualitePdf": ["PdfQuality"], "LignesExport": ["ExportLines"]
       }
     },
-    "Publipostage_Versions": { "colonnes": { "Jeton": ["Token"], "Auteur": ["Author"], "Nom": ["Name"], "Genre": ["Kind"], "Donnees": ["Data"] } }
+    "Publipostage_Versions": { "colonnes": { "Jeton": ["Token"], "Auteur": ["Author"], "Nom": ["Name"], "Genre": ["Kind"], "Donnees": ["Data"] } },
+    "Publipostage_Commentaires": {
+      "aussi": ["Publipostage_Comments"],
+      "colonnes": { "ModeleId": ["TemplateId"], "Auteur": ["Author"], "Texte": ["Text"], "CreeLe": ["CreatedAt"] }
+    }
   },
   "fichiers": [{
     "table": "Publipostage_Modeles",
-    "colonnes": { "id": "id", "nom": "Nom", "type": "TypeModele", "date": "DateModif", "par": "ModifiePar" },
+    "colonnes": { "id": "id", "nom": "Nom", "type": "TypeModele", "date": "DateModif", "par": "ModifiePar", "propositions": "Proposals" },
+    "commentaires": { "table": "Publipostage_Commentaires", "fichier": "ModeleId", "auteur": "Auteur", "date": "CreeLe", "texte": "Texte" },
     "typeParDefaut": "document",
     "types": [
       { "valeur": "document", "nom": { "fr": "Document", "en": "Document" }, "icone": "doc", "couleur": "document" },

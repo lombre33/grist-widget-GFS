@@ -488,3 +488,45 @@ test('les fichiers que la personne suit (lignes `gfs-watch` de GFS_Filing) : la 
   assert.equal((await loadFiles(port(data), [{ manifest }], '')).watched.size, 0, 'sans adresse connue : rien n\'est suivi');
   assert.equal((await loadFiles(port(tables()), [{ manifest }], 'ana@exemple.org')).watched.size, 0);
 });
+
+// Les commentaires que l'app déclare (contrats 11.18, point 5) : la lecture des fichiers les rend avec la liste, rangés par fichier, lus au plus toutes les 15 secondes.
+const commentTable = () => ({ id: [1, 2, 3, 4], ModeleId: [1, 1, 2, 0], Auteur: ['ana@exemple.org', 'ben@exemple.org', 'ana@exemple.org', 'ana@exemple.org'],
+  Texte: ['Bonjour', 'Merci @[Cécile](cecile@exemple.org)', 'Autre', 'Fil de PDF'], CreeLe: ['2026-12-01T10:00:00.000Z', 1764590000, 1764590100, 1764590200] });
+
+test('les commentaires déclarés par l\'app se lisent avec la liste : par fichier, sans les lignes qui n\'ont pas de fichier, lus une seule fois dans le quart de minute', async () => {
+  const data = { ...tables(), Publipostage_Commentaires: commentTable() };
+  const reads = [];
+  const counting = { doc: { listTables: async () => Object.keys(data), fetchTable: async name => { reads.push(name); return data[name]; } } };
+  const first = await loadFiles(counting, [{ manifest }], '');
+  assert.deepEqual([...first.comments.keys()], ['publipostage:1', 'publipostage:2']);
+  assert.deepEqual(first.comments.get('publipostage:1').map(row => [row.id, row.by, row.text]), [[1, 'ana@exemple.org', 'Bonjour'], [2, 'ben@exemple.org', 'Merci @[Cécile](cecile@exemple.org)']]);
+  assert.equal(first.comments.get('publipostage:1')[0].ts, Date.parse('2026-12-01T10:00:00.000Z') / 1000, 'la date ISO de Publipostage+ devient des secondes');
+  const second = await loadFiles(counting, [{ manifest }], '');
+  assert.equal(second.comments, first.comments, 'la même lecture : la liste voit le même état');
+  assert.equal(reads.filter(name => name === 'Publipostage_Commentaires').length, 1);
+});
+
+test('sans commentaires déclarés, ou sans la table dans le document, ou avec une table refusée : la liste n\'est jamais gênée', async () => {
+  const bare = structuredClone(manifest);
+  delete bare.fichiers[0].commentaires;
+  assert.equal((await loadFiles(port({ ...tables(), Publipostage_Commentaires: commentTable() }), [{ manifest: bare }], '')).comments, null, 'aucune app n\'en déclare');
+  const missing = await loadFiles(port(tables()), [{ manifest }], '');
+  assert.deepEqual([missing.comments.size, missing.files.length], [0, 2], 'l\'app n\'a pas encore créé sa table');
+  const warn = console.warn;
+  const warned = [];
+  console.warn = (...args) => warned.push(String(args[0]));
+  try {
+    const data = { ...tables(), Publipostage_Commentaires: commentTable() };
+    const found = await loadFiles(port(data, { broken: 'Publipostage_Commentaires' }), [{ manifest }], '');
+    assert.deepEqual([found.comments.size, found.files.length, found.problems], [0, 2, []]);
+    assert.equal(warned.length, 1);
+  } finally { console.warn = warn; }
+});
+
+test('les propositions de modification que l\'app tient se lisent avec la liste (lecture entière), un entier ou rien', async () => {
+  const data = tables();
+  data[spec.table].Proposals = [2, null];
+  const found = await loadFiles(port(data), [{ manifest }], '');
+  assert.deepEqual(found.files.map(file => file.proposals), [2, undefined]);
+});
+

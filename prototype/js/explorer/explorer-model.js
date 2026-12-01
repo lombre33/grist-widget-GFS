@@ -53,6 +53,13 @@ export function isExcluded(spec, data, i) {
 // La clé d'un fichier dans l'explorateur et dans le rangement de GFS : « app:identifiant ».
 export const fileKey = (app, id) => `${app}:${id}`;
 
+// Les propositions de modification en attente d'un fichier (contrats 11.18, point 6) : un entier que l'app tient dans `colonnes.propositions` ; autre chose, ou
+// rien, ne dit rien (pas de clé `proposals`). Jamais lue pour l'index des noms ni par la lecture légère : elles ne sont pas dans `neededColumns`.
+const proposalsOf = (cols, data, i) => {
+  const value = cols.propositions ? cell(data, cols.propositions, i) : undefined;
+  return Number.isInteger(value) && value >= 0 ? { proposals: value } : {};
+};
+
 // Les fichiers d'une table : { key, app, id, table, row, name, type, typeInfo, known, family, icon, ts, by, folder, pinned, trashed, weight, pieces, search } ;
 // `table` et `row` : la table du manifeste et la ligne de Grist (renommer) ; `trashed` : { ts, by } quand le fichier est à la corbeille (le manifeste déclare
 // alors `corbeille`), sinon null. La liste des fichiers vivants et celle de la corbeille se séparent après la lecture (js/explorer/explorer-data.js) : ce
@@ -82,6 +89,7 @@ export function readFiles(manifest, spec, data, weights = null, linked = null) {
       ts: seconds(cell(data, cols.date, i)), by: text(cell(data, cols.par, i)), folder: normalizePath(cell(data, cols.dossier, i)), pinned: false,
       trashed: trashOf(spec.corbeille, data, i), weight: (weights ? weights[i] : weigh(i)) + pieces.reduce((sum, [, size]) => sum + size, 0), pieces,
         search: '',
+      ...proposalsOf(cols, data, i),
     });
   }
   return files;

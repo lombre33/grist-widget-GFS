@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-Qfg6FQggJ+Lgt4qUzVT0/g/uEEKsLeKHeZRz47DM9oo='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-71O/Lm6dUNWGzv2p6IrS4SeRSLiBeaSeeQg5ftkf+jI='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=6ad7dc03e9">
 <link rel="stylesheet" href="css/explorer.css?v=e1de7b32c6">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -133,14 +133,14 @@
     "./js/apps/dependencies-source-view.js": "./js/apps/dependencies-source-view.js?v=ad87b7ba0a",
     "./js/apps/dependencies-source.js": "./js/apps/dependencies-source.js?v=f91ad88e18",
     "./js/apps/dependencies-window.js": "./js/apps/dependencies-window.js?v=4d6dd42249",
-    "./js/apps/doc-names.js": "./js/apps/doc-names.js?v=c02f468ae7",
+    "./js/apps/doc-names.js": "./js/apps/doc-names.js?v=4198dd2d7f",
     "./js/apps/extensions.js": "./js/apps/extensions.js?v=753ee79a2f",
     "./js/apps/fiche.js": "./js/apps/fiche.js?v=ae45286f23",
     "./js/apps/libraries.js": "./js/apps/libraries.js?v=c7b6ef11fd",
     "./js/apps/licences.js": "./js/apps/licences.js?v=74fe9ec9ae",
     "./js/apps/manifest-carried.js": "./js/apps/manifest-carried.js?v=a1c60ab0bd",
     "./js/apps/manifest-names.js": "./js/apps/manifest-names.js?v=c4e17ea272",
-    "./js/apps/manifest.js": "./js/apps/manifest.js?v=4c2bbc611f",
+    "./js/apps/manifest.js": "./js/apps/manifest.js?v=3deebe03a9",
     "./js/apps/modules-model.js": "./js/apps/modules-model.js?v=c3fd60515a",
     "./js/apps/modules-window.js": "./js/apps/modules-window.js?v=6f0bda466f",
     "./js/apps/natives.js": "./js/apps/natives.js?v=1595303d5d",
@@ -202,13 +202,13 @@
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
     "./js/explorer/explorer-assembly.js": "./js/explorer/explorer-assembly.js?v=4fba8e8bce",
     "./js/explorer/explorer-clipboard.js": "./js/explorer/explorer-clipboard.js?v=687fc21cc8",
-    "./js/explorer/explorer-data.js": "./js/explorer/explorer-data.js?v=613e0456b6",
+    "./js/explorer/explorer-data.js": "./js/explorer/explorer-data.js?v=a1554f394c",
     "./js/explorer/explorer-drag.js": "./js/explorer/explorer-drag.js?v=bb4575a2a0",
     "./js/explorer/explorer-drop.js": "./js/explorer/explorer-drop.js?v=bd6c998323",
     "./js/explorer/explorer-keyboard.js": "./js/explorer/explorer-keyboard.js?v=263046c444",
     "./js/explorer/explorer-keys.js": "./js/explorer/explorer-keys.js?v=15a584580c",
     "./js/explorer/explorer-menus.js": "./js/explorer/explorer-menus.js?v=07990e23af",
-    "./js/explorer/explorer-model.js": "./js/explorer/explorer-model.js?v=6cfac09ee2",
+    "./js/explorer/explorer-model.js": "./js/explorer/explorer-model.js?v=c9b2416314",
     "./js/explorer/explorer-pj.js": "./js/explorer/explorer-pj.js?v=d42f8b3b9a",
     "./js/explorer/explorer-place.js": "./js/explorer/explorer-place.js?v=c6782f27c5",
     "./js/explorer/explorer-removal.js": "./js/explorer/explorer-removal.js?v=0fab77e6d7",
@@ -226,7 +226,7 @@
     "./js/explorer/import-list.js": "./js/explorer/import-list.js?v=aea0dc4e3e",
     "./js/explorer/index-model.js": "./js/explorer/index-model.js?v=a54ba16326",
     "./js/explorer/index-reader.js": "./js/explorer/index-reader.js?v=565cc89a81",
-    "./js/explorer/list-signature.js": "./js/explorer/list-signature.js?v=8ba09c5d85",
+    "./js/explorer/list-signature.js": "./js/explorer/list-signature.js?v=35d8cd7c60",
     "./js/explorer/live-list.js": "./js/explorer/live-list.js?v=0fbb497162",
     "./js/explorer/look-gestures.js": "./js/explorer/look-gestures.js?v=656482c499",
     "./js/explorer/look-window.js": "./js/explorer/look-window.js?v=df4cbdec3d",
@@ -332,7 +332,7 @@
     "./js/rights/rights-writer.js": "./js/rights/rights-writer.js?v=0c8460ef61",
     "./js/rights/rights.js": "./js/rights/rights.js?v=e23059be21",
     "./js/sharing/address-field.js": "./js/sharing/address-field.js?v=ad7b0dfabb",
-    "./js/sharing/comments-reader.js": "./js/sharing/comments-reader.js?v=45c2701395",
+    "./js/sharing/comments-reader.js": "./js/sharing/comments-reader.js?v=563162d12f",
     "./js/sharing/direct-shares.js": "./js/sharing/direct-shares.js?v=40c1780cfa",
     "./js/sharing/folder-identity.js": "./js/sharing/folder-identity.js?v=a358bcf620",
     "./js/sharing/folder-shares.js": "./js/sharing/folder-shares.js?v=32c00ae828",
@@ -524,7 +524,7 @@
 <link rel="modulepreload" href="./js/controller.js?v=8d855c6143">
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=2e588e5749">
-<link rel="modulepreload" href="./js/apps/manifest.js?v=4c2bbc611f">
+<link rel="modulepreload" href="./js/apps/manifest.js?v=3deebe03a9">
 <link rel="modulepreload" href="./js/broker/state.js?v=69aa288268">
 <link rel="modulepreload" href="./js/broker/broker.js?v=3fe044bd2a">
 <link rel="modulepreload" href="./js/broker/startup-reads.js?v=cd3775dddd">
@@ -545,13 +545,13 @@
 <link rel="modulepreload" href="./js/theme/theme-window.js?v=be3e075a12">
 <link rel="modulepreload" href="./js/broker/app-storage.js?v=d24c6008f9">
 <link rel="modulepreload" href="./js/ui/icons.js?v=a8c39764b6">
-<link rel="modulepreload" href="./js/explorer/explorer-data.js?v=613e0456b6">
+<link rel="modulepreload" href="./js/explorer/explorer-data.js?v=a1554f394c">
 <link rel="modulepreload" href="./js/explorer/explorer-sql.js?v=f854ad11bc">
 <link rel="modulepreload" href="./js/broker/links.js?v=ce850aa50e">
 <link rel="modulepreload" href="./js/apps/libraries.js?v=c7b6ef11fd">
 <link rel="modulepreload" href="./js/apps/extensions.js?v=753ee79a2f">
 <link rel="modulepreload" href="./js/apps/apps-state.js?v=a9238d6e1b">
-<link rel="modulepreload" href="./js/apps/doc-names.js?v=c02f468ae7">
+<link rel="modulepreload" href="./js/apps/doc-names.js?v=4198dd2d7f">
 <link rel="modulepreload" href="./js/apps/row-count.js?v=156be165af">
 <link rel="modulepreload" href="./js/broker/sql-gate.js?v=9cb1720289">
 <link rel="modulepreload" href="./js/broker/arrival.js?v=7694fcdfd6">
@@ -642,7 +642,7 @@
 <link rel="modulepreload" href="./js/ui/modal.js?v=d97dd5e41e">
 <link rel="modulepreload" href="./js/theme/theme-color.js?v=c94f777ad7">
 <link rel="modulepreload" href="./js/ui/icons-looks.js?v=7ff4cd850c">
-<link rel="modulepreload" href="./js/explorer/explorer-model.js?v=6cfac09ee2">
+<link rel="modulepreload" href="./js/explorer/explorer-model.js?v=c9b2416314">
 <link rel="modulepreload" href="./js/files/shortcuts.js?v=90ccc8cd3c">
 <link rel="modulepreload" href="./js/files/watching.js?v=3ab0c0ec74">
 <link rel="modulepreload" href="./js/files/folder-looks.js?v=f1694513ba">
@@ -652,6 +652,7 @@
 <link rel="modulepreload" href="./js/sharing/direct-shares.js?v=40c1780cfa">
 <link rel="modulepreload" href="./js/sharing/space-links.js?v=9e4af9335e">
 <link rel="modulepreload" href="./js/rights/rights.js?v=e23059be21">
+<link rel="modulepreload" href="./js/sharing/comments-reader.js?v=563162d12f">
 <link rel="modulepreload" href="./js/explorer/index-reader.js?v=565cc89a81">
 <link rel="modulepreload" href="./js/weight/weight-reader.js?v=29bbcd0374">
 <link rel="modulepreload" href="./js/apps/settings.js?v=0f283908bd">
@@ -686,7 +687,7 @@
 <link rel="modulepreload" href="./js/broker/resume-place.js?v=33f4feb77b">
 <link rel="modulepreload" href="./js/broker/resume-early.js?v=e5f3222eab">
 <link rel="modulepreload" href="./js/explorer/file-refresh.js?v=14ee4e203f">
-<link rel="modulepreload" href="./js/explorer/list-signature.js?v=8ba09c5d85">
+<link rel="modulepreload" href="./js/explorer/list-signature.js?v=35d8cd7c60">
 <link rel="modulepreload" href="./js/sharing/notice-model.js?v=ddd52deaf3">
 <link rel="modulepreload" href="./js/sharing/watch-model.js?v=b269450fe4">
 <link rel="modulepreload" href="./js/ui/search.js?v=0921c92eb3">

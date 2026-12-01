@@ -513,3 +513,17 @@ test('listItems : un raccourci (js/files/shortcuts.js) se montre dans son dossie
   assert.equal(ids({ q: 'convocation' }).includes('s1'), false, 'pas dans une recherche');
   assert.equal(ids({ q: 'convocation' }).includes('2'), true, 'le fichier visé y est');
 });
+
+test('readFiles : les propositions de modification en attente (`colonnes.propositions`) : un entier que l\'app tient, sinon rien', () => {
+  assert.equal(spec.colonnes.propositions, 'Proposals', 'Publipostage+ déclare la colonne');
+  const data = { ...models(), Proposals: [3, 0, 9, 'trois', 2.5, -1] };
+  const list = readFiles(manifest, spec, data);
+  assert.deepEqual(list.map(file => file.id), ['1', '2', '4', '5', '6'], 'la ligne réservée (3) reste exclue');
+  assert.deepEqual(list.map(file => file.proposals), [3, 0, undefined, undefined, undefined],
+    'un entier ou zéro ; un texte, un décimal, un négatif : rien');
+  assert.equal('proposals' in list[2], false, 'pas de clé quand l\'app ne dit rien');
+  const undeclared = { ...spec, colonnes: { ...spec.colonnes } };
+  delete undeclared.colonnes.propositions;
+  assert.equal(readFiles(manifest, undeclared, data).some(file => 'proposals' in file), false, 'sans déclaration, la colonne n\'est pas lue');
+  assert.equal(readFiles(manifest, spec, models()).some(file => 'proposals' in file), false, 'une colonne que la table n\'a pas (une app plus ancienne) : rien');
+});

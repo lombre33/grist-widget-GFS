@@ -58,7 +58,7 @@ test('un document aux noms anglais : la table, les colonnes, le rangement, les r
   const [spec] = adapted.fichiers;
   assert.equal(spec.table, 'Publipostage_Templates');
   assert.equal(spec.canonique, 'Publipostage_Modeles', 'le manifeste garde son nom : c\'est la clé de ce que GFS écrit');
-  assert.deepEqual(spec.colonnes, { id: 'id', nom: 'Name', type: 'TemplateType', date: 'ModifiedAt', par: 'ModifiedBy' });
+  assert.deepEqual(spec.colonnes, { id: 'id', nom: 'Name', type: 'TemplateType', date: 'ModifiedAt', par: 'ModifiedBy', propositions: 'Proposals' });
   assert.deepEqual(spec.exclure, { TemplateType: ['reglages'] });
   assert.deepEqual(spec.rangement, { table: 'Publipostage_TemplatePreferences', utilisateur: 'User', fichier: 'TemplateId', dossier: 'Folder', epingle: 'Pinned', ecriture: { dossiers: 0 } });
   assert.deepEqual([spec.suppression.uniques, spec.suppression.exclusives], [['Token'], ['IsDefault']]);
@@ -67,6 +67,18 @@ test('un document aux noms anglais : la table, les colonnes, le rangement, les r
   assert.equal(spec.renommees.Nom, 'Name');
   assert.equal(spec.renommees.Jeton, 'Token');
   assert.equal(manifest.fichiers[0].table, 'Publipostage_Modeles', 'le manifeste lu n\'est pas modifié');
+});
+
+test('les commentaires que l\'app déclare prennent les noms du document : la table et ses quatre colonnes, anglais ou d\'avant', () => {
+  const english = { ...ENGLISH, Publipostage_Comments: ['TemplateId', 'Author', 'Text', 'CreatedAt', 'PdfId'] };
+  const [spec] = adaptManifest(manifest, schemaFrom(english), quiet().warn).fichiers;
+  assert.deepEqual(spec.commentaires, { table: 'Publipostage_Comments', fichier: 'TemplateId', auteur: 'Author', date: 'CreatedAt', texte: 'Text' });
+  const legacy = { ...LEGACY, Publipostage_Commentaires: ['ModeleId', 'Auteur', 'Texte', 'CreeLe'] };
+  const [old] = adaptManifest(manifest, schemaFrom(legacy), quiet().warn).fichiers;
+  assert.deepEqual(old.commentaires, manifest.fichiers[0].commentaires, 'un document d\'avant garde les noms du manifeste');
+  const [none] = adaptManifest(manifest, schemaFrom(ENGLISH), quiet().warn).fichiers;
+  assert.equal(none.commentaires.table, 'Publipostage_Commentaires', 'une table que l\'app n\'a pas encore créée garde le nom du manifeste');
+  assert.equal(manifest.fichiers[0].commentaires.table, 'Publipostage_Commentaires', 'le manifeste lu n\'est pas modifié');
 });
 
 test('un document à moitié renommé : chaque table, chaque colonne a le nom qu\'elle porte', () => {

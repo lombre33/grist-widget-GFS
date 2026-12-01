@@ -2,6 +2,7 @@
 // fichier, lue au plus toutes les 15 secondes, sans jamais gêner la liste quand elle manque ou qu'elle est refusée.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { listSignature } from '../js/explorer/list-signature.js';
 import { CommentsReader, commentRows, commentSpecs, commentsSignature, toSeconds, PACE, SLOW_PACE, SLOW_AFTER } from '../js/sharing/comments-reader.js';
 
 const pp = (extra = {}) => ({ manifest: { id: 'publipostage', fichiers: [{ table: 'Publipostage_Modeles', colonnes: { id: 'id', nom: 'Nom' },
@@ -112,3 +113,13 @@ test('une table absente, refusée ou une page cachée : jamais d\'erreur, aucun 
   assert.equal(hidden.log.fetched.length, 1, 'page cachée : jamais de relecture');
   assert.equal(await bench().reader.read(bench().port, null, [{ manifest: { id: 'form', fichiers: [] } }]), null, 'aucune app n\'en déclare : rien (null)');
 });
+
+test('la liste se redessine quand un commentaire arrive ; sans table déclarée la signature est celle d\'avant', () => {
+  const read = comments => ({ files: [], trash: [], folders: [], comments });
+  const some = new Map([['publipostage:1', [{ id: 1, by: 'a', ts: 1, text: 'Bonjour' }]]]);
+  assert.notEqual(listSignature(read(some)), listSignature(read(new Map())));
+  assert.notEqual(listSignature(read(some)), listSignature(read(new Map([['publipostage:1', [{ id: 1, by: 'a', ts: 1, text: 'Bonjour @[Cécile](c@e.org)' }]]]))), 'un tag ajouté à un texte déjà écrit');
+  assert.equal(listSignature(read(some)), listSignature(read(new Map([['publipostage:1', [{ id: 1, by: 'a', ts: 1, text: 'Bonjour' }]]]))));
+  assert.equal(listSignature(read(null)), listSignature(read(undefined)));
+});
+

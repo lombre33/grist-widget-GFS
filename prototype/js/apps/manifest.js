@@ -68,7 +68,20 @@ function checkFiles(m, errors) {
     checkRecipe(file.suppression, 'suppression', 'remettre', errors);
     checkRecipe(file.copie, 'copie', 'valeurs', errors);
     checkWeight(file.poids, prefix, errors);
+    checkComments(file.commentaires, prefix, errors);
   }
+}
+
+// Les commentaires d'un fichier (2.4 ; contrats 11.18, point 5) : la table de commentaires de l'app (du préfixe) et les quatre colonnes que GFS y lit
+// (`fichier` : l'`id` de la ligne du fichier ; `auteur`, `date`, `texte`), toutes en texte. Facultatifs ; une déclaration mal formée est refusée avec son
+// manifeste.
+function checkComments(comments, prefix, errors) {
+  if (comments === undefined) return;
+  if (!isObject(comments) || !['table', 'fichier', 'auteur', 'date', 'texte'].every(key => isText(comments[key]))) {
+    errors.push('fichiers[].commentaires : { table, fichier, auteur, date, texte } en texte attendu');
+    return;
+  }
+  if (!comments.table.toLowerCase().startsWith(prefix.toLowerCase())) errors.push('fichiers[].commentaires.table hors du préfixe');
 }
 
 // Le poids d'un fichier (2.4, point 5) : `pieces` { colonne, taille } (le fichier EST une pièce jointe), `liees` [{ table, colonne, fichier }] (les lignes

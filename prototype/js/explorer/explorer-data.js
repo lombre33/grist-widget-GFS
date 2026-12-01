@@ -17,6 +17,7 @@ import { SHARES_TABLE } from '../sharing/sharing-model.js';
 import { rowsOf } from '../rights/rights.js';
 import { loadReceived } from '../sharing/received-files.js';
 import { loadNoticeSources } from '../sharing/notice-store.js';
+import { commentsFor } from '../sharing/comments-reader.js';
 import { neededColumns } from './explorer-sql.js';
 import { hasIndex, readIndexedTable, readIndexedLinks } from './index-reader.js';
 import { aliased, wantedBoth } from '../sharing/helper-names.js';
@@ -107,7 +108,8 @@ async function readSpec(port, tables, spec, light) {
 
 // Tout ce que la lecture demande à Grist, en deux temps : la liste des tables, puis toutes les tables ensemble (chacune ne dépend que de son nom, jamais d'une
 // autre ni de l'adresse de la personne). Une lecture qui allait table après table coûtait un aller-retour de réseau par table, et l'explorateur paraissait lent
-// dès que Grist n'était pas sur la même machine. Rend { tables, light, gfs, spaces, bin, received, notices, reads: [{ manifest, spec, main, filing, links }] }.
+// dès que Grist n'était pas sur la même machine. Rend { tables, light, gfs, spaces, bin, received, notices, comments, reads: [{ manifest, spec, main, filing,
+// links }] }.
 // `real` : le port de GFS ; `guard` : le garde-fou des lectures complètes, ou rien.
 async function readEverything(real, apps, reader, guard) {
   const tables = await existingTables(real);
@@ -116,15 +118,17 @@ async function readEverything(real, apps, reader, guard) {
   // pas redemandée sans fin
   const port = guard ? { doc: { fetchTable: name => guard.run(name, () => real.doc.fetchTable(name)) } } : real;
   // le rangement de GFS, les espaces et les fichiers reçus se lisent pendant que la lecture légère prépare la sienne
-  const own = Promise.all([readTable(port, tables, TABLE), loadSpaces(real.doc, tables), loadReceived(real, tables), loadNoticeSources(real.doc, tables)]);
+  // et les commentaires que les apps déclarent (js/sharing/comments-reader.js : au plus toutes les 15 secondes)
+  const own = Promise.all([readTable(port, tables, TABLE), loadSpaces(real.doc, tables), loadReceived(real, tables), loadNoticeSources(real.doc, tables),
+    commentsFor(real).read(real, tables, apps)]);
   // seulement les tables que le document a : un document sans aucune table de fichiers ne demande ni cadre d'envoi ni jeton
   const plan = tables ? lightPlan(tables, apps).filter(item => tables.includes(item.table)) : [];
   if (light && plan.length) await light.prepare(plan);
   const specs = apps.flatMap(({ manifest }) => (manifest.fichiers || []).map(spec => ({ manifest, spec })));
   const [bin, ...found] = await Promise.all([readTable(port, tables, BIN_TABLE, light, BIN_LIGHT),
     ...specs.map(({ spec }) => readSpec(port, tables, spec, light))]);
-  const [gfs, spaces, received, notices] = await own;
-  return { tables, light, usedLight: Boolean(light && plan.length), gfs, spaces, bin, received, notices,
+  const [gfs, spaces, received, notices, comments] = await own;
+  return { tables, light, usedLight: Boolean(light && plan.length), gfs, spaces, bin, received, notices, comments,
     reads: specs.map((item, index) => ({ ...item, ...found[index] })) };
 }
 
@@ -164,7 +168,8 @@ export async function loadFiles(port, apps, identity = '', reader = null, guard 
   stats.indexed = noContent(raw);
   if (reader) reader.learn(stats.bytes, problems.length > 0);
   stats.ms = Math.round(performance.now() - started);
-  return { files, trash, folders, pinned, received: raw.received, spaces: raw.spaces, notices: raw.notices, problems, stats, ...ownParts(raw, who, files) };
+  return { files, trash, folders, pinned, received: raw.received, spaces: raw.spaces, notices: raw.notices, comments: raw.comments, problems, stats,
+    ...ownParts(raw, who, files) };
 }
 
 // Ce que la lecture tire encore du rangement de GFS pour la personne `who` : les fichiers qu'elle suit (js/files/watching.js : la liste les marque, la cloche

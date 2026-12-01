@@ -121,6 +121,14 @@ function adaptWeight(weight, own, at) {
   return out;
 }
 
+// Les commentaires du fichier (contrats 11.18, point 5) : leur table et les quatre colonnes que GFS y lit, sous les noms du document.
+function adaptComments(comments, at) {
+  if (!comments || typeof comments !== 'object') return comments;
+  const out = { ...comments, table: at.table(comments.table) };
+  for (const key of ['fichier', 'auteur', 'date', 'texte']) if (typeof comments[key] === 'string') out[key] = at.column(comments.table, comments[key]);
+  return out;
+}
+
 // Les colonnes de la table du fichier que le document nomme autrement que le manifeste : { nom du manifeste: nom du document }.
 function renamedColumns(spec, noms, at) {
   const changed = {};
@@ -143,6 +151,7 @@ function adaptSpec(spec, at, noms) {
   if (spec.suppression) out.suppression = adaptRecipe(spec.suppression, own);
   if (spec.copie) out.copie = adaptRecipe(spec.copie, own);
   if (spec.poids) out.poids = adaptWeight(spec.poids, own, at);
+  if (spec.commentaires) out.commentaires = adaptComments(spec.commentaires, at);
   return out;
 }
 

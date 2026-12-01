@@ -1963,6 +1963,10 @@ raccourcis, zoom…) et les lui rend. **Le porteur a demandé le 21/10 de le fai
    l'autre et attend la réponse. Les règles de « quitter l'app active » (point 3) valent : une autre app active est d'abord invitée à se fermer. GFS n'envoie
    `importer-en-coulisse` qu'à une app qui a déclaré `enCoulisse` pour ce format ; une app qui ne le sait pas le lirait comme un « Nouveau » du type et perdrait
    le fichier (la précaution d'« Importer », ci-dessus). Le kit n'a rien à changer : `normalizeOpening` garde `raison` et `importation` tels quels.
+   [M] **Mesuré le 01/12, côté GFS** (vrai Grist, Chromium 700 × 400, `labo/run-depot-coulisse.mjs`, faits vérifiés 210) avec la Publipostage+ d'avant la consigne 111,
+   à qui l'essai fait déclarer `enCoulisse` pour Markdown : le cadre de l'app reste caché tout l'import, l'explorateur reste, ni fenêtre ni phrase de GFS ; une app qui
+   répond `ouvert` sans rien écrire est dite en échec (« n'a enregistré aucun modèle ») ; le dépôt suivant repart avec l'app déjà là. **Le chemin qui réussit attend
+   l'app qui fait la consigne 111.**
    [M] **Mesuré le 23/10 avec la vraie Publipostage+** (`0c37c4b`, `run-importer-pp.mjs`, 33 vérifications dans chacune des quatre
    combinaisons langue × thème, à 700 × 400, à la vraie souris et au vrai clavier) : Excel et Markdown ne sont plus grisés (le type de
    chacun en mention, sa couleur), PowerPoint attend l'extension « Diapositives » puis se dégrise ; **au démarrage**, l'app ouvre le ★ puis

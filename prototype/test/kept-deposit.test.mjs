@@ -186,7 +186,8 @@ test('l\'import par la personne ne change pas : la fenêtre ne nomme aucune app,
   const run = setup({ add: taken, conflict: async options => { asked.push(options); return { choice: 'skip', again: true }; } });
   await run.importing(pdf('Facture.pdf'));
   assert.equal(asked.length, 1);
-  assert.deepEqual([asked[0].app, asked[0].repeat], [undefined, undefined]);
+  // Depuis le dépôt de fichiers (30/11), `receive` passe `app: ''` et `repeat: Boolean(batch.more)` : un seul fichier, donc aucune app nommée et pas de case.
+  assert.deepEqual([Boolean(asked[0].app), Boolean(asked[0].repeat)], [false, false]);
   assert.deepEqual(run.log.notices, [], 'renoncer ne dit rien (rien n\'a été fait)');
   const kept = setup({ add: taken, conflict: async () => ({ choice: 'replace', again: false }) });
   await kept.importing(pdf('Facture.pdf'));

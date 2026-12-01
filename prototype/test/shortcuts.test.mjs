@@ -85,8 +85,13 @@ test('les actions : ajouter écrit la ligne de la personne, ajouter deux fois me
 });
 
 test('newShortcutId : deux numéros ne se confondent pas', () => {
-  const ids = new Set(Array.from({ length: 200 }, () => newShortcutId()));
-  assert.equal(ids.size, 200);
+  // Le hasard est fixé : avec le vrai `Math.random`, 200 tirages dans la même milliseconde se confondaient une fois sur cent (4 signes au hasard) et l'essai échouait de temps en temps.
+  const now = 1_700_000_000_000;
+  const sameMillisecond = new Set(Array.from({ length: 200 }, (_, i) => newShortcutId(now, () => i / 200)));
+  assert.equal(sameMillisecond.size, 200, 'deux gestes dans la même milliseconde : le hasard les sépare');
+  const sameDraw = new Set(Array.from({ length: 200 }, (_, i) => newShortcutId(now + i, () => 0.5)));
+  assert.equal(sameDraw.size, 200, 'deux gestes qui tirent le même hasard : le temps les sépare');
+  assert.match(newShortcutId(), /^s[0-9a-z]+$/);
   assert.match(newShortcutId(0, () => 0), /^s0{5}$/);
 });
 

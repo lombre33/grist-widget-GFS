@@ -200,3 +200,16 @@ test('l\'annonce d\'ouverture : un réglage écrit avant la réponse la dépasse
   await Promise.resolve();
   assert.deepEqual(sent, [reglages(false)]);
 });
+
+test('démarrée en coulisse (l\'import d\'un fichier déposé) : la session est « derrière » jusqu\'à ce qu\'on la montre ; la cacher ensuite sous l\'explorateur ne la remet pas derrière', t => {
+  const { session, frames } = setup(t);
+  assert.equal(session.behind, false, 'une ouverture ordinaire n\'est pas derrière');
+  session.show(false);
+  session.markBehind();
+  assert.equal(session.behind, true);
+  assert.equal(frames[0].classList.contains('app-frame--behind'), true, 'le cadre est caché');
+  session.show(true);
+  assert.equal(session.behind, false, 'la personne l\'a montrée');
+  session.show(false);
+  assert.equal(session.behind, false, 'l\'explorateur la recouvre de nouveau : ce n\'est plus une app que la personne ne connaît pas');
+});

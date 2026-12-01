@@ -697,7 +697,7 @@ export class GfsController {
   // Active l'app derrière l'explorateur, qui reste là : son cadre reste caché (contrats 5.4, point 1, « Importer en coulisse »).
   activateBehind(id) {
     if (!this.activate(id, null)) return false;
-    if (this.session) this.session.show(false);
+    if (this.session) { this.session.show(false); this.session.markBehind(); }
     return true;
   }
 
@@ -712,6 +712,7 @@ export class GfsController {
         base: this.doc.baseURI, live: this.live, lang: this.lang, onStatus: (kind, current) => this.#onStatus(kind, current),
       envelopeHandlers: session => this.#envelopeHandlers(session), authorize: (manifest, opens) => this.#askPublication(manifest, opens),
         viewOptions: this.viewOptions, onApplied: (session, actions, result) => this.openings.created.written(session, actions, result),
+      agreeTables: (session, names) => this.openings.quiet.agreeTables(session, names),
     };
   }
 

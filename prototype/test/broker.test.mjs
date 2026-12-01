@@ -242,3 +242,29 @@ test('un lot refusé par le filtre ou par la personne n\'est pas dit comme appli
   await agreed.apply(publish());
   assert.equal(told.length, 1, 'le lot qui publie, une fois accordé et appliqué, est dit aussi');
 });
+
+// L'import en coulisse (js/broker/quiet-import.js) : une app que la personne ne voit pas ne crée pas de table à son insu.
+const createTable = (name = 'FormPlus_Neuve') => [['AddTable', name, [{ id: 'Nom', type: 'Text' }]]];
+
+test('une session qui sait demander (`agreeTables`) : un lot qui crée une table ne passe qu\'avec l\'accord, et la question dit les noms des tables', async () => {
+  const names = [];
+  const agreed = setup({ agreeTables: async tables => { names.push(tables); return true; } });
+  await agreed.apply([...createTable('FormPlus_Neuve'), ...createTable('FormPlus_Autre')]);
+  assert.deepEqual(names, [['FormPlus_Neuve', 'FormPlus_Autre']]);
+  assert.equal(agreed.calls.applied.length, 1, 'le lot est appliqué une fois, après l\'accord');
+  const declined = setup({ agreeTables: async () => false });
+  await assert.rejects(() => declined.apply(createTable()), error => error.code === 'GFS_ANNULE');
+  assert.equal(declined.calls.applied.length, 0, 'refusé : rien n\'est appliqué');
+});
+
+test('`agreeTables` ne demande rien quand le lot ne crée pas de table, ni à une session qui ne sait pas demander ; un lot que le filtre refuse n\'est pas demandé non plus', async () => {
+  const names = [];
+  const asking = setup({ agreeTables: async tables => { names.push(tables); return true; } });
+  await asking.apply([['AddRecord', 'FormPlus_Reponses', null, { Nom: 'a' }]]);
+  assert.deepEqual(names, [], 'des lignes ne sont pas des tables');
+  await assert.rejects(() => asking.apply(createTable('GFS_Neuve')), error => error.code === 'GFS_REFUSE');
+  assert.deepEqual(names, [], 'refusé par le filtre : la personne n\'est pas dérangée');
+  const plain = setup();
+  await plain.apply(createTable());
+  assert.equal(plain.calls.applied.length, 1, 'une session ordinaire crée sa table comme avant');
+});

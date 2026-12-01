@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-5QJGvrZvJX4rOs+hECLtdP+0TUCg94JdIt79wE7Rmgk='; style-src 'self'; img-src 'self' data:; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-T7mwds3E3xXG3U3/U6PolK4I0XCbLEj8cdQCeqf90Nw='; style-src 'self'; img-src 'self' data:; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=6ad7dc03e9">
 <link rel="stylesheet" href="css/explorer.css?v=e1de7b32c6">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -160,7 +160,7 @@
     "./js/broker/arrival-table.js": "./js/broker/arrival-table.js?v=58ba2ca762",
     "./js/broker/arrival.js": "./js/broker/arrival.js?v=7694fcdfd6",
     "./js/broker/attach.js": "./js/broker/attach.js?v=1c1097b59b",
-    "./js/broker/broker.js": "./js/broker/broker.js?v=0211463248",
+    "./js/broker/broker.js": "./js/broker/broker.js?v=3fe044bd2a",
     "./js/broker/context.js": "./js/broker/context.js?v=319559f3bd",
     "./js/broker/created-files.js": "./js/broker/created-files.js?v=0a0573cafc",
     "./js/broker/deposit.js": "./js/broker/deposit.js?v=357a730c38",
@@ -177,14 +177,15 @@
     "./js/broker/player.js": "./js/broker/player.js?v=4044b3ca68",
     "./js/broker/publication-window.js": "./js/broker/publication-window.js?v=387f9b97c4",
     "./js/broker/publication.js": "./js/broker/publication.js?v=fc697bbcec",
-    "./js/broker/quiet-import.js": "./js/broker/quiet-import.js?v=732f89e910",
+    "./js/broker/quiet-import.js": "./js/broker/quiet-import.js?v=71122320d1",
+    "./js/broker/quiet-tables-window.js": "./js/broker/quiet-tables-window.js?v=ee10df1ab2",
     "./js/broker/reading.js": "./js/broker/reading.js?v=750a14c1da",
     "./js/broker/resume-early.js": "./js/broker/resume-early.js?v=e5f3222eab",
     "./js/broker/resume-place.js": "./js/broker/resume-place.js?v=33f4feb77b",
     "./js/broker/resume.js": "./js/broker/resume.js?v=d6383b7d3d",
     "./js/broker/rpc.js": "./js/broker/rpc.js?v=d54b5c5f33",
     "./js/broker/security-relay.js": "./js/broker/security-relay.js?v=2e0d2107de",
-    "./js/broker/session.js": "./js/broker/session.js?v=7a615e2d56",
+    "./js/broker/session.js": "./js/broker/session.js?v=70ff25150b",
     "./js/broker/sharing-rules.js": "./js/broker/sharing-rules.js?v=efe8774466",
     "./js/broker/sharing.js": "./js/broker/sharing.js?v=e6dccec1cd",
     "./js/broker/sql-gate.js": "./js/broker/sql-gate.js?v=9cb1720289",
@@ -193,7 +194,7 @@
     "./js/broker/transfer.js": "./js/broker/transfer.js?v=063ac32914",
     "./js/broker/view-link.js": "./js/broker/view-link.js?v=1853f29883",
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=79ce30f54e",
-    "./js/controller.js": "./js/controller.js?v=150dc8ff8c",
+    "./js/controller.js": "./js/controller.js?v=8d855c6143",
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
     "./js/explorer/explorer-assembly.js": "./js/explorer/explorer-assembly.js?v=4fba8e8bce",
     "./js/explorer/explorer-clipboard.js": "./js/explorer/explorer-clipboard.js?v=687fc21cc8",
@@ -294,7 +295,7 @@
     "./js/i18n/i18n-annuaire-trace.js": "./js/i18n/i18n-annuaire-trace.js?v=ec6bbf1407",
     "./js/i18n/i18n-annuaire.js": "./js/i18n/i18n-annuaire.js?v=e5fb0176f1",
     "./js/i18n/i18n-dependencies.js": "./js/i18n/i18n-dependencies.js?v=6d1bf6469a",
-    "./js/i18n/i18n-explorer.js": "./js/i18n/i18n-explorer.js?v=4d420bba86",
+    "./js/i18n/i18n-explorer.js": "./js/i18n/i18n-explorer.js?v=b2d09dddb7",
     "./js/i18n/i18n-folders.js": "./js/i18n/i18n-folders.js?v=d284a5dc12",
     "./js/i18n/i18n-guide-starter.js": "./js/i18n/i18n-guide-starter.js?v=c39ab8f938",
     "./js/i18n/i18n-guide-write.js": "./js/i18n/i18n-guide-write.js?v=36663a4be3",
@@ -514,12 +515,12 @@
      Le navigateur les demande tous d'un coup au lieu d'un niveau d'imports à la fois (9 niveaux, donc 9 allers-retours de réseau). Après la carte d'importation, jamais avant : une page qui commence à
      charger un module avant elle l'ignore et demande les modules sans leur ?v=. -->
 <!-- préchargement -->
-<link rel="modulepreload" href="./js/controller.js?v=150dc8ff8c">
+<link rel="modulepreload" href="./js/controller.js?v=8d855c6143">
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=2e588e5749">
 <link rel="modulepreload" href="./js/apps/manifest.js?v=4c2bbc611f">
 <link rel="modulepreload" href="./js/broker/state.js?v=69aa288268">
-<link rel="modulepreload" href="./js/broker/broker.js?v=0211463248">
+<link rel="modulepreload" href="./js/broker/broker.js?v=3fe044bd2a">
 <link rel="modulepreload" href="./js/broker/startup-reads.js?v=cd3775dddd">
 <link rel="modulepreload" href="./js/broker/view-options.js?v=79ce30f54e">
 <link rel="modulepreload" href="./js/broker/own-section.js?v=b4451c0cb2">
@@ -528,7 +529,7 @@
 <link rel="modulepreload" href="./js/files/file-specs.js?v=cddaf0ecc9">
 <link rel="modulepreload" href="./js/explorer/index-model.js?v=a54ba16326">
 <link rel="modulepreload" href="./js/files/own-table.js?v=1357439c4a">
-<link rel="modulepreload" href="./js/broker/session.js?v=7a615e2d56">
+<link rel="modulepreload" href="./js/broker/session.js?v=70ff25150b">
 <link rel="modulepreload" href="./js/broker/app-status.js?v=651007029f">
 <link rel="modulepreload" href="./js/broker/frames.js?v=f45d5dcf64">
 <link rel="modulepreload" href="./js/i18n/i18n.js?v=cf4cc3d32f">
@@ -619,7 +620,7 @@
 <link rel="modulepreload" href="./js/i18n/i18n-looks.js?v=bd7253d159">
 <link rel="modulepreload" href="./js/i18n/i18n-received.js?v=684f00488e">
 <link rel="modulepreload" href="./js/i18n/i18n-notifications.js?v=6cd1372c52">
-<link rel="modulepreload" href="./js/i18n/i18n-explorer.js?v=4d420bba86">
+<link rel="modulepreload" href="./js/i18n/i18n-explorer.js?v=b2d09dddb7">
 <link rel="modulepreload" href="./js/i18n/i18n-sharing.js?v=7e09272a2c">
 <link rel="modulepreload" href="./js/i18n/i18n-templates.js?v=3194fa28f0">
 <link rel="modulepreload" href="./js/i18n/i18n-dependencies.js?v=6d1bf6469a">
@@ -672,7 +673,7 @@
 <link rel="modulepreload" href="./js/broker/reading.js?v=750a14c1da">
 <link rel="modulepreload" href="./js/apps/templates-catalogue.js?v=29be066234">
 <link rel="modulepreload" href="./js/broker/created-files.js?v=0a0573cafc">
-<link rel="modulepreload" href="./js/broker/quiet-import.js?v=732f89e910">
+<link rel="modulepreload" href="./js/broker/quiet-import.js?v=71122320d1">
 <link rel="modulepreload" href="./js/broker/leave.js?v=5437d0c5dc">
 <link rel="modulepreload" href="./js/shell/guide-entry.js?v=44f33a1667">
 <link rel="modulepreload" href="./js/explorer/explorer-place.js?v=c6782f27c5">
@@ -746,6 +747,7 @@
 <link rel="modulepreload" href="./js/sharing/manage-window.js?v=e874ad4d6b">
 <link rel="modulepreload" href="./js/ui/pick-window.js?v=3fff60a7b6">
 <link rel="modulepreload" href="./js/sharing/group-suggest.js?v=5030668c75">
+<link rel="modulepreload" href="./js/broker/quiet-tables-window.js?v=ee10df1ab2">
 <link rel="modulepreload" href="./js/sharing/tags.js?v=f640e9aca2">
 <link rel="modulepreload" href="./js/explorer/explorer-view.js?v=3286f379d8">
 <link rel="modulepreload" href="./js/explorer/explorer-pj.js?v=d42f8b3b9a">

@@ -3,10 +3,24 @@
 class FakeNode {
   constructor(tag) { this.tag = tag; this.attrs = {}; this.dataset = {}; this.style = { setProperty() {} }; this.className = ''; this.children = []; this.listeners = {}; this.title = undefined; }
   setAttribute(name, value) { this.attrs[name] = value; }
+  getAttribute(name) { return Object.hasOwn(this.attrs, name) && this.attrs[name] !== undefined ? this.attrs[name] : null; }
   addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
-  append(...nodes) { for (const node of nodes) this.children.push(node); }
-  prepend(...nodes) { this.children.unshift(...nodes); }
-  replaceChildren(...nodes) { this.children = [...nodes]; }
+  append(...nodes) { for (const node of nodes) { this.#detach(node); this.children.push(node); this.#adopt(node); } }
+  prepend(...nodes) { for (const node of nodes) this.#detach(node); this.children.unshift(...nodes); nodes.forEach(node => this.#adopt(node)); }
+  replaceChildren(...nodes) { for (const node of this.children) if (typeof node !== 'string') node.parent = null; this.children = [...nodes]; nodes.forEach(node => this.#adopt(node)); }
+  // Le DOM qu'il faut à `syncChildren` (js/ui/sync-children.js) : les enfants, insérer devant un nœud, se retirer.
+  get childNodes() { return this.children; }
+  get parentNode() { return this.parent || null; }
+  insertBefore(node, ref) {
+    this.#detach(node);
+    const at = ref ? this.children.indexOf(ref) : -1;
+    this.children.splice(at < 0 ? this.children.length : at, 0, node);
+    this.#adopt(node);
+    return node;
+  }
+  remove() { if (this.parent) this.parent.children = this.parent.children.filter(node => node !== this); this.parent = null; }
+  #adopt(node) { if (node && typeof node !== 'string') node.parent = this; }
+  #detach(node) { if (node && typeof node !== 'string' && node.parent) node.remove(); }
   cloneNode() { return this; }
   // Les classes d'un nœud, lues et écrites dans `className` (`add`, `remove`, `toggle`, `contains`).
   get classList() {

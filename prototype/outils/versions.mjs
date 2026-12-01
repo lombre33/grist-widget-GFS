@@ -6,7 +6,7 @@
 //   - dans la politique de sécurité du contenu, l'empreinte (sha256) du script en ligne qui porte cette carte ;
 //   - le préchargement : un <link rel="modulepreload"> par module du chemin de démarrage (les imports statiques du script d'entrée, de proche en proche), à son adresse de la carte, juste après la carte.
 //     Sans lui, le navigateur ne découvre les modules qu'un niveau d'imports à la fois (9 niveaux, donc 9 allers-retours de réseau : audit vitesse du 10/11, faits vérifiés 82).
-// Les pages qui n'ont qu'un script à côté d'elles (le cadre d'envoi, `transfer/`) portent aussi la `?v=` de ce script.
+// Les pages qui n'ont qu'un script ou une feuille à côté d'elles (le cadre d'envoi, `transfer/` ; le cadre de carte, `carte/`) portent aussi la `?v=` de ces fichiers.
 // Le kit (sous-module `kit/`, dépôt lombre33/grist-factory-kit) est versionné comme le reste : ses feuilles (`kit/css/`) et ses modules (`kit/js/`) sont dans la carte et les balises. Son dossier vient
 // avec `git submodule update --init kit` ; l'outil le récupère lui-même quand il manque.
 // Le résultat est commité : aucune étape de construction pour servir.
@@ -26,8 +26,8 @@ const FOLDERS = ['css', 'kit/css', 'kit/js'];
 // Les dossiers que GFS charge avec tous leurs sous-dossiers : ses propres modules (js/, rangés par sujet : broker/, explorer/…) et le moteur de partage du kit (kit/js/synchro/, logic/, source/, target/). Les autres modules du kit (le calendrier…) ne sont pas ceux de GFS.
 const NESTED = ['js', 'kit/js/synchro'];
 // Les pages qui citent un script de leur propre dossier : { page, dossier }.
-const SIDE_PAGES = [{ page: 'transfer/index.html', folder: 'transfer' }];
-const SIDE_TAG_RE = /(<script\b[^>]*?\bsrc=")([^"?:/]+\.js)(?:\?v=([^"]*))?(")/g;
+const SIDE_PAGES = [{ page: 'transfer/index.html', folder: 'transfer' }, { page: 'carte/index.html', folder: 'carte' }];
+const SIDE_TAG_RE = /(<script\b[^>]*?\bsrc="|<link\b[^>]*?\bhref=")([^"?:/]+\.(?:js|css))(?:\?v=([^"]*))?(")/g;
 
 // Les balises locales de la page : <link ... href="css/x.css?v=…"> et <script ... src="js/x.js?v=…">.
 const TAG_RE = /(<(?:link|script)\b[^>]*?\b(?:href|src)=")((?:kit\/)?(?:css|js)\/[^"?]+)(?:\?v=([^"]*))?(")/g;
@@ -62,14 +62,14 @@ export function readFiles(root = ROOT) {
   return files;
 }
 
-// { 'transfer.js': octets } : les scripts du dossier d'une page à script voisin.
+// { 'transfer.js': octets } : les scripts et les feuilles du dossier d'une page à fichiers voisins.
 export function readSideFiles(folder, root = ROOT) {
   const files = {};
-  for (const name of readdirSync(join(root, folder)).sort()) if (name.endsWith('.js')) files[name] = readFileSync(join(root, folder, name));
+  for (const name of readdirSync(join(root, folder)).sort()) if (/\.(?:js|css)$/.test(name)) files[name] = readFileSync(join(root, folder, name));
   return files;
 }
 
-// Une page à script voisin telle qu'elle doit être pour ces fichiers : chaque balise <script src="x.js"> porte l'empreinte de x.js.
+// Une page à fichiers voisins telle qu'elle doit être pour ces fichiers : chaque balise <script src="x.js"> ou <link href="x.css"> porte l'empreinte de x.js ou x.css.
 export function applySideVersions(html, files) {
   return html.replace(SIDE_TAG_RE, (all, open, name, had, close) => {
     if (!files[name]) throw new Error(`la page cite ${name}, qui n'existe pas`);
@@ -77,7 +77,7 @@ export function applySideVersions(html, files) {
   });
 }
 
-// Ce qui est périmé dans une page à script voisin (liste vide : tout est à jour).
+// Ce qui est périmé dans une page à fichiers voisins (liste vide : tout est à jour).
 export function staleSideItems(html, files) {
   return [...html.matchAll(SIDE_TAG_RE)].filter(match => files[match[2]] && match[3] !== version(files[match[2]]))
     .map(match => `${match[2]} : ?v=${match[3] === undefined ? '(absente)' : match[3]} au lieu de ?v=${version(files[match[2]])}`);

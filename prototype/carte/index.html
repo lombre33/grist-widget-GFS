@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Cadre de carte de GFS</title>
+<!-- Le cadre de carte de GFS (js/annuaire/annuaire-geo-frame.js) : isolé (sandbox sans allow-same-origin, origine opaque), il dessine le fond de carte OpenStreetMap et les repères
+     des lieux de l'annuaire pour GFS, qui lui donne chaque repère par un canal privé. GFS ne peut imposer aucune politique à un sous-cadre : celle-ci est la sienne, et elle ne
+     nomme que ce qu'il sert à faire, ligne par ligne :
+     script-src : son script (carte.js, à côté de cette page) et la seule adresse de Leaflet que donne le catalogue de GFS (CDN, avec l'empreinte du fichier) ; la copie de GFS
+     (vendor/) est de même origine que la page ; le reste est fermé par default-src 'none' ;
+     style-src : sa feuille (carte.css) et la feuille de Leaflet, de la même façon ; aucun style en ligne (Leaflet pose ses styles par le DOM) ;
+     le reste (images, connexions, cadres, formulaires) : fermé. Ce cadre n'a aucune adresse d'images : un document d'origine opaque n'envoie aucun Referer, et OpenStreetMap en
+     exige un pour ses tuiles ; GFS les charge (js/annuaire/annuaire-geo-tiles.js) et les lui rend décodées.
+     Le bloc entre « carte:debut » et « carte:fin » est écrit par outils/carte.mjs d'après bibliotheques/catalogue.json : ne pas le modifier à la main. -->
+<!-- carte:debut -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'self' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; base-uri 'none'; form-action 'none'">
+<script type="application/json" id="carte-lib">{"js":{"cdn":{"src":"https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js","integrite":"sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"},"copie":{"chemin":"../vendor/leaflet/1.9.4/dist/leaflet.js","integrite":"sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"}},"css":{"cdn":{"src":"https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css","integrite":"sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"},"copie":{"chemin":"../vendor/leaflet-css/1.9.4/dist/leaflet.css","integrite":"sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"}}}</script>
+<!-- carte:fin -->
+<link rel="stylesheet" href="carte.css?v=aa780c603d">
+</head>
+<body>
+<div id="carte-map" role="group"></div>
+<button type="button" id="carte-attribution"></button>
+<p id="carte-note" hidden></p>
+<script src="carte.js?v=973209c7c3"></script>
+</body>
+</html>

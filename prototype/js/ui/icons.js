@@ -115,6 +115,7 @@ const ICONS = {
   corner: '<path d="M5 4v9a3 3 0 0 0 3 3h11"/><path d="M15 12l4 4-4 4"/>',
   // Le plan des bâtiments de l'annuaire (27/11) : le plan d'un étage (des murs) et un local (sa porte) ; l'étage est « stack » et
   // le site « pin ».
+  map: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7z"/><path d="M9 4v13M15 7v13"/>',
   plan: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 11h8M11 4v9M11 17v3M15 11h6M15 11v9"/>',
   door: '<path d="M7 21V3.5h10V21M4 21h16"/><path d="M14 12.5v.1"/>',
   // Les outils de tracé des locaux (js/annuaire/annuaire-trace-window.js) : choisir, tracer un rectangle, tracer un polygone, annuler, rétablir.

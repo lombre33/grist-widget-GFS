@@ -146,10 +146,17 @@ export function siblingsOf(plan, id) {
 // Rien n'est chargé : c'est un lien que la personne clique. '' sans l'un ni l'autre. Une colonne numérique que Grist laisse « vide » vaut 0 : le couple
 // (0, 0) est donc une cellule vide, jamais un endroit (mesuré dans le vrai Grist : le lien tombait en plein golfe de Guinée).
 export function mapLinkOf(place) {
-  const { lat, lng, address } = place;
+  const at = coordsOf(place);
+  if (at) return `https://www.openstreetmap.org/?mlat=${at.lat}&mlon=${at.lng}#map=18/${at.lat}/${at.lng}`;
+  return place.address ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(place.address)}` : '';
+}
+
+// Où se trouve le lieu : { lat, lng } d'après ses colonnes « Lat » et « Lng », ou null quand elles ne disent rien de juste (vides, hors de la Terre, ou le
+// couple (0, 0) d'une cellule numérique vide). Sans géocodage : une adresse seule ne donne pas de position (js/annuaire/annuaire-geo.js).
+export function coordsOf(place) {
+  const { lat, lng } = place;
   const exact = lat !== null && lng !== null && (lat !== 0 || lng !== 0) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-  if (exact) return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`;
-  return address ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(address)}` : '';
+  return exact ? { lat, lng } : null;
 }
 
 // Où le lieu `id` se voit sur une carte en ligne : le lieu lui-même, sinon son plus proche ancêtre qui a des coordonnées ou une adresse (un étage se situe par

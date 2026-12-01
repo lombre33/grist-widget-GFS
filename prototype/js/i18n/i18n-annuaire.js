@@ -16,6 +16,7 @@ import { ANNUAIRE_FIELD_STRINGS } from './i18n-annuaire-field.js';
 import { ANNUAIRE_IMAGES_STRINGS } from './i18n-annuaire-images.js';
 import { ANNUAIRE_PLAN_STRINGS } from './i18n-annuaire-plan.js';
 import { ANNUAIRE_TRACE_STRINGS } from './i18n-annuaire-trace.js';
+import { ANNUAIRE_GEO_STRINGS } from './i18n-annuaire-geo.js';
 
 export const ANNUAIRE_STRINGS = Object.freeze({
   fr: {
@@ -33,6 +34,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     ...ANNUAIRE_IMAGES_STRINGS.fr,
     ...ANNUAIRE_PLAN_STRINGS.fr,
     ...ANNUAIRE_TRACE_STRINGS.fr,
+    ...ANNUAIRE_GEO_STRINGS.fr,
     'an.tip': 'Annuaire',
     'an.tipLong': 'Annuaire des personnes du document',
     'an.title': 'Annuaire',
@@ -310,6 +312,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     ...ANNUAIRE_IMAGES_STRINGS.en,
     ...ANNUAIRE_PLAN_STRINGS.en,
     ...ANNUAIRE_TRACE_STRINGS.en,
+    ...ANNUAIRE_GEO_STRINGS.en,
     'an.tip': 'Directory',
     'an.tipLong': 'Directory of the people in the document',
     'an.title': 'Directory',

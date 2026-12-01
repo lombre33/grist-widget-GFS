@@ -65,7 +65,7 @@ function readOptions(input) {
     checks: Array.isArray(input.checks) ? CHECK_KINDS.filter(kind => input.checks.includes(kind)) : [...DEFAULT_CHECKS],
     presence: { on: presence.on === true && Boolean(text(presence.col)), col: text(presence.col) },
     mail: { per: Number.isFinite(per) ? Math.min(MAIL_PER.max, Math.max(MAIL_PER.min, per)) : MAIL_DEFAULT.per, to: mail.to === 'to' ? 'to' : 'bcc' },
-    plan: { table: text(object(input.plan).table), office: text(object(input.plan).office) } };
+    plan: { table: text(object(input.plan).table), office: text(object(input.plan).office), map: object(input.plan).map === true } };
 }
 
 // Le critère d'un sous-annuaire (js/annuaire/annuaire-sub.js) : { key (la clé du filtre : celle d'un niveau de la hiérarchie, ou la colonne d'un champ), label
@@ -93,9 +93,11 @@ function readSub(input) {
 // `presence` (« Ma présence », une option de l'administrateur) : { on, col } : `col` est une colonne oui/non de la personne, « apparaître dans l'annuaire » ;
 // `mail` : { per, to } (« Écrire au groupe ») ; `filterMode` : « panel » ou « bar » (voir FILTER_MODES) ; `edit` : { self, level, role } (qui modifie les
 //   fiches, voir EDIT_LEVELS ; `role` est une colonne oui/non de la personne : les personnes dont la case est cochée modifient toutes les fiches).
-// `plan` (le plan des bâtiments, décision du porteur du 27/11 : « le plan comme base ») : { table, office } : `table` est la table des lieux (`PLAN_TABLE`,
-// plus bas : celle que GFS crée avec l'accord de la personne), `office` la colonne « référence » de la table des personnes qui désigne le bureau de chacun ;
-// vides, il n'y a pas de plan (la vue « Plan » reste grisée, avec sa raison).
+// `plan` (le plan des bâtiments, décision du porteur du 27/11 : « le plan comme base ») : { table, office, map } : `table` est la table des lieux
+// (`PLAN_TABLE`, plus bas : celle que GFS crée avec l'accord de la personne), `office` la colonne « référence » de la table des personnes qui désigne le bureau
+// de chacun ; vides, il n'y a pas de plan (la vue « Plan » reste grisée, avec sa raison). `map` (choix du porteur, 01/12 : « une case dans le réglage de
+// l'annuaire ») : la case « Fond de carte OpenStreetMap » est cochée, le bouton « Carte » du plan est alors ouvert (js/annuaire/annuaire-geo.js) ; elle se
+// coche à la main, jamais d'elle-même.
 // `hierarchy` : l'option « postes et hiérarchie » (décision du porteur, 25/11 : par défaut seulement le nom et l'adresse). Une ligne écrite avant elle, qui a
 // déjà un poste ou des niveaux, la garde allumée : rien ne change pour elle. Éteinte, elle garde ses niveaux écrits (on les retrouve en la rallumant) mais
 // la lecture ne s'en sert pas : voir `effectiveConfig`.
@@ -211,3 +213,5 @@ export const PLAN_COLUMNS = Object.freeze([{ id: 'Name', type: 'Text' }, { id: '
     { id: 'Capacity', type: 'Int' }]);
 // Le plan est réglé : la table des lieux et la colonne du bureau sont dites.
 export const planReady = config => Boolean(config && config.plan && config.plan.table && config.plan.office);
+// La case « Fond de carte OpenStreetMap » du réglage est cochée.
+export const mapOn = config => Boolean(config && config.plan && config.plan.map);

@@ -220,3 +220,8 @@ test('transfer/index.html est à jour : le ?v= de transfer.js (sinon : node outi
   const html = readFileSync(join(ROOT, 'transfer/index.html'), 'utf8');
   assert.deepEqual(staleSideItems(html, readSideFiles('transfer')), []);
 });
+
+test('carte/index.html est à jour : les ?v= de carte.js et de carte.css (sinon : node outils/versions.mjs)', () => {
+  const html = readFileSync(join(ROOT, 'carte/index.html'), 'utf8');
+  assert.deepEqual(staleSideItems(html, readSideFiles('carte')), []);
+});

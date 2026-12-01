@@ -37,13 +37,17 @@ const planConfig = (extra = {}) => readConfig({ name: 'Nom', plan: { table: 'Dir
 const data = () => ({ Personnes: people(), Directory_Places: places() });
 const shown = ['Camille Durand', 'Inès Marchand', 'Nathan Roussel', 'Louis Girard'].map((name, i) => ({ row: i + 1, name, levels: [], title: '', avatar: 0 }));
 
-test('la configuration : le plan se règle par une table et une colonne, vides par défaut, et ne casse jamais', () => {
-  assert.deepEqual(readConfig({}).plan, { table: '', office: '' });
-  assert.deepEqual(readConfig({ plan: { table: ' Directory_Places ', office: 'Bureau', extra: 1 } }).plan, { table: 'Directory_Places', office: 'Bureau' });
-  assert.deepEqual(readConfig({ plan: 'n\'importe quoi' }).plan, { table: '', office: '' });
+test('la configuration : le plan se règle par une table et une colonne, vides par défaut, et ne casse jamais ; le fond de carte est une case décochée', () => {
+  assert.deepEqual(readConfig({}).plan, { table: '', office: '', map: false });
+  assert.deepEqual(readConfig({ plan: { table: ' Directory_Places ', office: 'Bureau', extra: 1 } }).plan, { table: 'Directory_Places', office: 'Bureau', map: false });
+  assert.deepEqual(readConfig({ plan: 'n\'importe quoi' }).plan, { table: '', office: '', map: false });
   assert.equal(planReady(readConfig({ plan: { table: 'Directory_Places' } })), false, 'sans la colonne du bureau, le plan n\'est pas prêt');
   assert.equal(planReady(planConfig()), true);
   assert.deepEqual(readConfig(JSON.stringify(planConfig())).plan, planConfig().plan, 'écrite puis relue, la configuration garde son plan');
+  // la case « Fond de carte OpenStreetMap » : décochée par défaut, cochée seulement par un vrai `true` (jamais « true » en texte, jamais 1), gardée à la relecture
+  assert.equal(readConfig({ plan: { table: 'T', office: 'B', map: true } }).plan.map, true);
+  for (const bad of ['true', 1, 'oui', null, {}, []]) assert.equal(readConfig({ plan: { table: 'T', office: 'B', map: bad } }).plan.map, false, String(bad));
+  assert.equal(readConfig(JSON.stringify(planConfig({ plan: { table: 'T', office: 'B', map: true } }))).plan.map, true, 'écrite puis relue, la case reste cochée');
 });
 
 test('les lieux : l\'arbre, les profondeurs, l\'ordre naturel et le genre', () => {

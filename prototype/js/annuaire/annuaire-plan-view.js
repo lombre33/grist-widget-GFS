@@ -13,7 +13,10 @@ import { icon } from '../ui/icons.js';
 import { childrenOf, pathOf, kindAt, occupancy, mapOf, NO_SEATS } from './annuaire-plan.js';
 import { personRow } from './annuaire-panes.js';
 import { PlanMap } from './annuaire-plan-map.js';
-import { siblingsBar, geoLink } from './annuaire-plan-nav.js';
+import { siblingsBar, geoLink, geoToggle } from './annuaire-plan-nav.js';
+import { GeoMap } from './annuaire-geo-map.js';
+import { geoPoints, geoWhy } from './annuaire-geo.js';
+import { syncChildren } from '../ui/sync-children.js';
 import { layerOf } from './annuaire-plan-shapes.js';
 import { imagesReady } from './annuaire-images.js';
 
@@ -23,6 +26,10 @@ const GLYPHS = Object.freeze({ site: 'pin', building: 'building', floor: 'stack'
 export class PlanView {
   #refs;
   #map = new PlanMap();
+  // le fond de carte OpenStreetMap (lot 5) : un cadre isolé, créé au premier « Carte » et retiré quand la carte n'est plus montrée
+  #geo = new GeoMap({ escape: () => this.#focusToggle() });
+  #geoOn = false; // la personne a pressé « Carte » (le volet ne la montre que si le cran et les coordonnées le permettent)
+  #last = null; // le dernier état montré : « Carte » redessine le volet sans attendre la fenêtre
   #send = null; // { image(lieu, fichier | null), trace(lieu) } : ce que le volet demande quand on choisit ou retire une image, ou qu'on veut tracer les locaux
   #target = 0;
 
@@ -42,37 +49,67 @@ export class PlanView {
 
   get filters() { return this.#refs.filters; }
 
+  // Un autre annuaire : la carte s'éteint (le cadre est retiré).
+  reset() {
+    this.#geoOn = false;
+    this.#geo.release();
+  }
+
+  // Les repères de la carte et ce qui la permet : { points, why (la raison du bouton grisé, ou ''), on, show }.
+  #geoState(state, count) {
+    const { plan, current, here, filtered } = state;
+    const points = geoPoints(plan, current, count, { here, filtered });
+    const why = geoWhy({ option: state.geoOption, plan, current, points });
+    return { points, why, on: this.#geoOn, show: this.#geoOn && !why };
+  }
+
   // Montre le lieu `current` (0 : tous les lieux). `state` : { t, plan, people (celles que l'annuaire montre), current, here (le lieu à repérer : le bureau de
   // la personne dont la fiche s'ouvre), selected (la ligne de la personne dont la fiche est ouverte), masked (Set), imageWhy (la phrase qui grise les boutons
-  // de l'image, ou ''), traceWhy (celle qui grise « Tracer les locaux », ou ''), send (voir `#send`) }.
+  // de l'image, ou ''), traceWhy (celle qui grise « Tracer les locaux », ou ''), filtered (l'annuaire a réduit les personnes), geoOption (la case « Fond de
+  // carte » du réglage), send (voir `#send`, plus `go(lieu)`) }.
   show(state) {
-    const { t, plan, people, current } = state;
+    const { plan, people, current } = state;
     this.#send = state.send || null;
+    this.#last = state;
     const count = occupancy(plan, people);
+    this.#paintCrumb(state);
+    const place = current ? plan.byId.get(current) : null;
+    const geo = this.#geoState(state, count);
+    const area = this.#paintArea(state, count, geo);
+    this.#refs.body.className = area ? 'an-pl-body has-map' : 'an-pl-body';
+    // Les enfants qui restent ne sont pas retirés (un cadre qu'on retire recharge sa page) : le cadre de la carte garde sa vue quand le volet se redessine.
+    syncChildren(this.#refs.body, [head(state, place, count.total.get(current) || 0, place ? siblingsBar(state, place, count) : null, geo), area,
+      side(state, count)].filter(Boolean));
+  }
+
+  // Le fil d'Ariane : « Tous les lieux » puis chaque lieu au-dessus de celui où l'on est.
+  #paintCrumb({ t, plan, current }) {
     const trail = pathOf(plan, current);
     this.#refs.crumb.setAttribute('aria-label', t('an.plan.crumb'));
     this.#refs.crumb.replaceChildren(h('ol', { class: 'an-pl-trail' }, h('li', null, step(t('an.plan.all'), 0, trail.length === 0)),
       ...trail.map((place, i) => h('li', null, step(place.name, place.id, i === trail.length - 1)))));
-    const kids = childrenOf(plan, current);
-    const place = current ? plan.byId.get(current) : null;
-    const direct = count.direct.get(current) || [];
-    const grid = kids.length ? h('div', { class: 'an-pl-grid' }, ...kids.map(kid => tile(kid, state, count))) : null;
-    const map = current ? mapOf(plan, current) : null;
-    const mapped = Boolean(map && imagesReady());
-    if (mapped) {
-      const trace = { id: map.host.id, why: state.traceWhy ? t(state.traceWhy) : '', go: id => this.#send && this.#send.trace(id) };
-      this.#map.show({ t, place: map.host, layer: layerOf({ plan, map, count, state }), focus: map.focus, trace });
+  }
+
+  // Ce qui prend la place du cadre du volet : la carte quand elle est montrée, sinon l'image du plan du lieu (avec ses tracés). Rend le nœud, ou null quand il
+  // n'y a ni l'un ni l'autre ; le cadre de la carte n'existe que tant qu'elle est montrée.
+  #paintArea(state, count, geo) {
+    const { t, plan, current } = state;
+    if (geo.show) {
+      this.#geo.show({ t, points: geo.points, go: id => this.#send && this.#send.go && this.#send.go(id) });
+      return this.#geo.element;
     }
-    this.#refs.body.className = mapped ? 'an-pl-body has-map' : 'an-pl-body';
-    this.#refs.body.replaceChildren(...[head(state, place, count.total.get(current) || 0, place ? siblingsBar(state, place, count) : null),
-      mapped ? this.#map.element : null,
-      h('div', { class: 'an-pl-side' }, ...[grid, direct.length ? occupants(state, direct, kids.length > 0) : null,
-        empty(state, kids.length + direct.length), current ? null : unplacedNote(state, count.unplaced)].filter(Boolean))].filter(Boolean));
+    this.#geo.release();
+    const map = current ? mapOf(plan, current) : null;
+    if (!map || !imagesReady()) return null;
+    const trace = { id: map.host.id, why: state.traceWhy ? t(state.traceWhy) : '', go: id => this.#send && this.#send.trace(id) };
+    this.#map.show({ t, place: map.host, layer: layerOf({ plan, map, count, state }), focus: map.focus, trace });
+    return this.#map.element;
   }
 
   // Choisir, remplacer ou retirer l'image du plan : le sélecteur de fichiers du système s'ouvre au geste ; le fichier choisi part vers `send` (jamais avant).
   #press(event) {
     const button = event.target.closest('[data-pl]');
+    if (button && button.dataset.pl === 'geo-toggle' && button.getAttribute('aria-disabled') !== 'true') { this.#toggleGeo(); return; }
     if (!button || button.getAttribute('aria-disabled') === 'true' || !this.#send) return;
     if (button.dataset.pl === 'img-clear') { this.#send.image(Number(button.dataset.id), null); return; }
     if (button.dataset.pl !== 'img-pick') return;
@@ -81,10 +118,34 @@ export class PlanView {
     this.#refs.file.click();
   }
 
+  // « Carte » : la carte se montre ou s'éteint ; le clavier reste sur le bouton (le volet vient de se redessiner).
+  #toggleGeo() {
+    this.#geoOn = !this.#geoOn;
+    if (this.#last) this.show(this.#last);
+    this.#focusToggle();
+  }
+
+  // Le clavier sur le bouton « Carte » (après l'avoir pressé, ou en sortant de la carte par Échap : un cadre qu'on focalise garde les touches, la page doit les
+  // reprendre).
+  #focusToggle() {
+    const again = this.#refs.body.querySelector?.('[data-fk="plan-geomap"]');
+    if (again && again.focus) again.focus();
+  }
+
   #picked() {
     const file = this.#refs.file.files && this.#refs.file.files[0];
     if (file && this.#send && this.#target) this.#send.image(this.#target, file);
   }
+}
+
+// Le côté du volet : les cartes des lieux, les personnes dont c'est le bureau, ce que le volet dit quand il n'a rien à montrer.
+function side(state, count) {
+  const { plan, current } = state;
+  const kids = childrenOf(plan, current);
+  const direct = count.direct.get(current) || [];
+  const grid = kids.length ? h('div', { class: 'an-pl-grid' }, ...kids.map(kid => tile(kid, state, count))) : null;
+  return h('div', { class: 'an-pl-side' }, ...[grid, direct.length ? occupants(state, direct, kids.length > 0) : null,
+    empty(state, kids.length + direct.length), current ? null : unplacedNote(state, count.unplaced)].filter(Boolean));
 }
 
 // Une étape du fil d'Ariane : un bouton, sauf la dernière (le lieu où l'on est).
@@ -95,13 +156,14 @@ function step(label, id, last) {
 }
 
 // Le titre du volet : le lieu où l'on est (son genre, son adresse, combien de personnes il accueille), ou « Tous les lieux ».
-function head(state, place, total, sibs) {
+function head(state, place, total, sibs, geo) {
   const { t } = state;
-  if (!place) return h('div', { class: 'an-pl-head' }, h('h3', null, t('an.plan.all')),
+  const toggle = geoToggle(state, geo);
+  if (!place) return h('div', { class: 'an-pl-head' }, h('h3', null, t('an.plan.all')), toggle,
     h('span', { class: 'an-count' }, t('an.count', { n: total || state.people.length })));
   const sub = [t(`an.plan.kind.${kindAt(place)}`), place.use ? t(`an.plan.use.${place.use}`) : '', place.address].filter(Boolean).join(' · ');
   return h('div', { class: 'an-pl-head' }, icon(GLYPHS[kindAt(place)], 'an-pl-ic'), h('h3', null, place.name), imageButtons(state, place),
-    geoLink(state, place), h('span', { class: 'an-count' }, t('an.count', { n: total })),
+    geoLink(state, place), toggle, h('span', { class: 'an-count' }, t('an.count', { n: total })),
     h('p', { class: 'an-pe-sub an-pl-sub' }, sub), sibs);
 }
 

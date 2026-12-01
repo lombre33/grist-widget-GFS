@@ -11,15 +11,9 @@ import { icon } from '../ui/icons.js';
 import { CHECK_KINDS, MAIL_PER, FILTER_MODES, EDIT_LEVELS, effectiveConfig } from './annuaire-config.js';
 import { checkNeeds } from './annuaire-check.js';
 import { pickColumn } from './annuaire-setup-path.js';
-import { chooser, switchButton, iconButton, formRow, block } from './annuaire-setup-shared.js';
+import { chooser, switchButton, switchRow, iconButton, formRow, block } from './annuaire-setup-shared.js';
 
 const PER_STEP = 5; // d'un cran du compteur « Par message »
-
-// Une ligne « interrupteur, libellé, aide ».
-function switchRow({ on, label, sub, fk, data, disabled = false, title = '' }) {
-  return h('div', { class: `an-ob-row${disabled ? ' is-off' : ''}` }, switchButton({ on, label, fk, data, disabled, title }),
-    h('span', { class: 'an-ob-t' }, h('b', null, label), sub ? h('small', null, sub) : null));
-}
 
 function presenceBlock(host) {
   const { t, draft } = host;

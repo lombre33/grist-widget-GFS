@@ -1777,6 +1777,118 @@
         }
       ],
       "empreintesLe": "2026-11-25"
+    },
+    "calendrier": {
+      "depot": "lombre33/grist-widget-calendar-plus",
+      "entree": "index.html",
+      "lecture": {
+        "page": true,
+        "code": true,
+        "etat": true,
+        "empreintes": false
+      },
+      "pages": {
+        "scripts": 1,
+        "feuilles": 0,
+        "carte": 0,
+        "enLigne": 0,
+        "politiques": 1
+      },
+      "regles": {
+        "S1": {
+          "etat": "tenue",
+          "motifs": []
+        },
+        "S2": {
+          "etat": "tenue",
+          "motifs": []
+        },
+        "S3": {
+          "etat": "tenue",
+          "motifs": []
+        },
+        "S4": {
+          "etat": "tenue",
+          "motifs": [],
+          "notes": [
+            "'unsafe-eval'"
+          ]
+        },
+        "S5": {
+          "etat": "tenue",
+          "motifs": []
+        },
+        "S6": {
+          "etat": "non-verifiable",
+          "motifs": [
+            {
+              "code": "declaree",
+              "gravite": "non-verifiable"
+            }
+          ]
+        },
+        "S7": {
+          "etat": "tenue",
+          "motifs": []
+        },
+        "S8": {
+          "etat": "tenue",
+          "motifs": []
+        },
+        "S9": {
+          "etat": "tenue",
+          "motifs": []
+        }
+      },
+      "permis": {
+        "ouvert": [],
+        "adresses": []
+      },
+      "declaration": {
+        "S1": {
+          "etat": "tenue",
+          "texte": "tenue · balise `<meta http-equiv=\"Content-Security-Policy\">` dans `index.html`, empreinte refaite par `outils/versionner.mjs` ; essais dans `test/securite.test.mjs`"
+        },
+        "S2": {
+          "etat": "tenue",
+          "texte": "tenue · `default-src 'none'`, `object-src`, `base-uri`, `form-action` et `frame-src` à `'none'`"
+        },
+        "S3": {
+          "etat": "tenue",
+          "texte": "tenue · aucune adresse ouverte hors `'self'` et `data:` ; Calendrier+ n'appelle pas le serveur de Grist avec un jeton"
+        },
+        "S4": {
+          "etat": "tenue",
+          "texte": "tenue · `script-src` : `'self'`, `'unsafe-eval'` (règle 11), l'adresse entière du script d'API de Grist et l'empreinte de la carte d'importation ; aucun `'unsafe-inline'`"
+        },
+        "S5": {
+          "etat": "tenue",
+          "texte": "tenue · aucune bibliothèque de l'extérieur aujourd'hui"
+        },
+        "S6": {
+          "etat": "tenue",
+          "texte": "tenue · aucune donnée envoyée ailleurs : l'app lit et écrit seulement le document Grist qui la contient (par l'API des widgets), ni mesure d'audience, ni journal d'erreurs ; aucun secret dans le dépôt"
+        },
+        "S7": {
+          "etat": "en-cours",
+          "texte": "en cours, prévue le 26/11 · `.github/dependabot.yml` suit le sous-module du kit chaque semaine ; le porteur l'active sur le dépôt live (`grist-factory`)"
+        },
+        "S8": {
+          "etat": "tenue",
+          "texte": "tenue · kit 0.27.0 (25/11/2026), import en tête de `app/main.js` ; reste à le mesurer dans GFS"
+        },
+        "S9": {
+          "etat": "en-cours",
+          "texte": "en cours, prévue le 26/11 · `SECURITY.md` est à la racine ; le porteur active « Private vulnerability reporting » sur le dépôt live"
+        }
+      },
+      "adressesTrouvees": [],
+      "enLigne": {
+        "lue": false
+      },
+      "bibliotheques": [],
+      "empreintes": [],
+      "empreintesLe": null
     }
   }
 }

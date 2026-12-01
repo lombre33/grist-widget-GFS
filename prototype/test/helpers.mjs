@@ -10,7 +10,8 @@ export const publipostage = () => readJson('manifestes/publipostage.json');
 export const automation = () => readJson('manifestes/automation.json');
 export const form = () => readJson('manifestes/form.json');
 export const bi = () => readJson('manifestes/bi.json');
-export const catalogue = () => [publipostage(), automation(), form(), bi()];
+export const calendrier = () => readJson('manifestes/calendrier.json');
+export const catalogue = () => [publipostage(), automation(), form(), bi(), calendrier()];
 export const policyOf = manifest => makePolicy(manifest, catalogue());
 
 // Le contraste de deux couleurs `#rrggbb` (WCAG 2, de 1 à 21), écrit à part du code qui le calcule (js/theme/oklch.js) : c'est l'étalon des essais de contraste.

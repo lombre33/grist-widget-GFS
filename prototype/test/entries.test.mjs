@@ -162,7 +162,7 @@ const templatesOf = (options, lang = 'fr', only) => {
 
 test('templates : une pastille par app (« bientôt » pour celles sans catalogue) et un article par modèle, avec le nom, le type et l\'app dans la langue de la personne', () => {
   const { apps, models } = templatesOf({ installed: { publipostage: { extensions: ['diapositives', 'graphique'] } }, patch: canOpenModels });
-  assert.deepEqual(apps.map(app => [app.id, app.state, app.count]), [['publipostage', 'ok', 22], ['automation', 'soon', 0], ['form', 'soon', 0], ['bi', 'soon', 0]], 'les apps sans modèle gardent leur pastille');
+  assert.deepEqual(apps.map(app => [app.id, app.state, app.count]), [['publipostage', 'ok', 22], ['automation', 'soon', 0], ['form', 'soon', 0], ['bi', 'soon', 0], ['calendrier', 'soon', 0]], 'les apps sans modèle gardent leur pastille (Calendrier+ comprise, au catalogue depuis le 01/12)');
   assert.equal(apps[0].name, 'Publipostage+');
   assert.equal(models.length, 22);
   const invoice = models.find(model => model.id === 'facture');
@@ -199,7 +199,7 @@ test('templates : Publipostage+, Form+ et Grist-BI livrent chacune leur catalogu
   const all = ['publipostage', 'form', 'bi'];
   const ready = { publipostage: { extensions: ['diapositives', 'graphique'] }, form: { extensions: [] }, bi: { extensions: [] } };
   const { apps, models } = templatesOf({ installed: ready, patch: canOpenAll }, 'fr', all);
-  assert.deepEqual(apps.map(app => [app.id, app.state, app.count]), [['publipostage', 'ok', 22], ['automation', 'soon', 0], ['form', 'ok', 5], ['bi', 'ok', 3]]);
+  assert.deepEqual(apps.map(app => [app.id, app.state, app.count]), [['publipostage', 'ok', 22], ['automation', 'soon', 0], ['form', 'ok', 5], ['bi', 'ok', 3], ['calendrier', 'soon', 0]]);
   assert.equal(models.length, 30);
   assert.equal(models.filter(model => model.greyed).length, 0, 'les trois apps savent ouvrir un modèle : rien de grisé');
   assert.deepEqual([...new Set(models.filter(model => model.app === 'form').map(model => model.type))], ['formulaire']);

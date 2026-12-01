@@ -9,7 +9,7 @@ import { makePolicy, checkBatch, tokenOptions } from '../js/broker/filter.js';
 import { iconNames } from '../js/ui/icons.js';
 import { familyOf } from '../js/explorer/explorer-model.js';
 import { commentRows, commentSpecs } from '../js/sharing/comments-reader.js';
-import { publipostage, automation, form, bi, catalogue, readJson, ROOT } from './helpers.mjs';
+import { publipostage, automation, form, bi, calendrier, catalogue, readJson, ROOT } from './helpers.mjs';
 
 const bad = (mutate, others) => { const m = publipostage(); mutate(m); const r = validateManifest(m, others); assert.equal(r.ok, false); return r.errors.join(' | '); };
 
@@ -18,6 +18,7 @@ test('les manifestes provisoires du prototype sont valides, ensemble', () => {
   assert.deepEqual(validateManifest(automation(), [publipostage()]), { ok: true, errors: [] });
   assert.deepEqual(validateManifest(form(), [publipostage(), automation()]), { ok: true, errors: [] });
   assert.deepEqual(validateManifest(bi(), [publipostage(), automation(), form()]), { ok: true, errors: [] });
+  assert.deepEqual(validateManifest(calendrier(), [publipostage(), automation(), form(), bi()]), { ok: true, errors: [] });
 });
 
 test('contrats 2.2 : champs obligatoires et formats', () => {
@@ -379,6 +380,29 @@ test('contrats 2.4, 3.2 et 3.4 : le manifeste de Grist-BI range ses rapports dan
   }
   const names = iconNames();
   for (const name of [m.icone, ...files.types.map(item => item.icone)]) assert.ok(names.includes(name), `l'icône ${name} est dans la feuille de symboles`);
+});
+
+test('Calendar+ (demande du 01/12, une app à part de Tuesday) : une app sans table ni fichier, qui lit les tables de la personne, en écrit les colonnes qu\'on lui relie et demande une personne à l\'annuaire', () => {
+  const m = calendrier();
+  assert.ok(CATALOGUE.some(entry => entry.id === 'calendrier' && entry.dossier === 'apps/calendrier/' && entry.site === 'grist-widget-calendar-plus/'));
+  assert.equal(m.tables.prefixe, 'Calendrier_', 'le préfixe est réservé ; l\'app n\'en possède aucune table aujourd\'hui');
+  assert.equal(m.fichiers, undefined, 'aucun fichier à lister dans l\'explorateur');
+  assert.deepEqual(m.actions, { ouvrir: [], choisir: [], personnes: { choisir: true } });
+  assert.equal(m.maturite, undefined, 'le niveau de la pastille est une décision du porteur (carte du 01/12)');
+  assert.equal(m.permissions.formules, undefined, 'aucune formule libre : la colonne d\'aide d\'une Référence attend la décision du porteur (avenant « Personne »)');
+  assert.deepEqual(m.permissions.gristInterne.map(entry => [entry.tables, entry.lit, entry.ecrit]), [[['_grist_Tables', '_grist_Tables_column'], true, undefined]]);
+  assert.ok(m.permissions.gristInterne[0].pourquoi.fr && m.permissions.gristInterne[0].pourquoi.en, 'la lecture dit pourquoi, en français et en anglais');
+  assert.deepEqual(m.reglages, ['cal_table', 'cal_mapping', 'cal_attributes']);
+  assert.ok(iconNames().includes(m.icone), `l'icône ${m.icone} est dans la feuille de symboles`);
+  const policy = makePolicy(m, catalogue());
+  const batch = actions => checkBatch(policy, actions);
+  assert.equal(batch([['AddTable', 'Evenements', [{ id: 'Titre', type: 'Text' }, { id: 'Debut', type: 'DateTime:Europe/Paris' }]]]).ok, true, '« Créer la table Événements » : une table de la personne, sans préfixe (contrats 2.3, 3.2 point 2), sans formule');
+  assert.equal(batch([['AddColumn', 'Evenements', 'Lieu', { type: 'Text', isFormula: false }]]).ok, true, 'une colonne d\'attribut dans la table que lit la vue');
+  assert.equal(batch([['UpdateRecord', 'Evenements', 4, { Debut: 1790000000 }]]).ok, true, 'déplacer un événement écrit sa date');
+  assert.equal(batch([['AddTable', 'GFS_Evenements', [{ id: 'Titre', type: 'Text' }]]]).ok, false, 'jamais le nom d\'une table de GFS');
+  assert.equal(batch([['AddTable', 'Publipostage_Evenements', [{ id: 'Titre', type: 'Text' }]]]).ok, false, 'jamais le préfixe d\'une autre app');
+  assert.equal(batch([['SetDisplayFormula', 'Evenements', null, 12, '$Personne.Name']]).ok, false, 'sans `formules`, la colonne d\'aide d\'une Référence est refusée (avenant « Personne », en attente du porteur)');
+  assert.equal(batch([['UpdateRecord', '_grist_Tables', 1, { tableId: 'X' }]]).ok, false, 'les tables internes ne se lisent que');
 });
 
 test('contrats 2.1 point 3 : un manifeste illisible ou invalide reste dans la liste, grisé, avec le motif', async () => {

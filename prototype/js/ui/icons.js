@@ -40,6 +40,8 @@ const ICONS = {
   // Ajouter une personne (le bouton « Ajouter » de l'annuaire) : la personne, et un « + » à sa droite.
   'user-plus': '<circle cx="9.5" cy="8" r="3.6"/><path d="M3 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 6.5v6M16 9.5h6"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  // L'app Calendar+ (la pastille de son entrée dans le catalogue) : une page de calendrier, deux anneaux et la ligne des jours.
+  calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10.2h16M8.5 3.5v4M15.5 3.5v4"/>',
   // Les fichiers ouverts (la vue « Ouverts ») : trois feuilles en pile.
   stack: '<path d="M12 3.5l8.5 4.2L12 12 3.5 7.7z"/><path d="M3.5 12L12 16.2 20.5 12"/><path d="M3.5 16.3L12 20.5l8.5-4.2"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',

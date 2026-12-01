@@ -1,0 +1,41 @@
+{
+  "contrat": 0,
+  "id": "calendrier",
+  "nom": { "fr": "Calendrier+", "en": "Calendar+" },
+  "version": "0.9.0",
+  "texte": {
+    "fr": "Les lignes datées d'une table du document, en jour, semaine, mois, année et liste.",
+    "en": "The dated rows of a table of the document, by day, week, month, year and list."
+  },
+  "vitrine": {
+    "description": {
+      "fr": "Montrez sur un calendrier les lignes de n'importe quelle table qui ont une date. Déplacez ou étirez un événement, créez-en un d'un clic : Calendrier+ écrit dans vos colonnes, et Annuler défait tout. La personne d'un événement se choisit dans l'annuaire du document.",
+      "en": "Show on a calendar the rows of any table that have a date. Move or stretch an event, create one with a click: Calendar+ writes to your columns, and Undo takes it all back. An event's person is chosen from the document's directory."
+    }
+  },
+  "icone": "calendar",
+  "entree": "index.html",
+  "tables": { "prefixe": "Calendrier_" },
+  "reglages": ["cal_table", "cal_mapping", "cal_attributes"],
+  "permissions": {
+    "acces": "full",
+    "lit": ["*"],
+    "ecrit": ["*"],
+    "gristInterne": [
+      {
+        "tables": ["_grist_Tables", "_grist_Tables_column"],
+        "lit": true,
+        "pourquoi": {
+          "fr": "Connaître les tables du document et leurs colonnes avec leurs types, leurs choix et leurs couleurs, pour proposer la table du calendrier et le rôle de chaque colonne.",
+          "en": "Know the document's tables and their columns with their types, choices and colours, to offer the calendar's table and each column's role."
+        }
+      }
+    ]
+  },
+  "portees": [
+    { "id": "grist-api", "nom": "API de Grist", "adresse": "https://docs.getgrist.com/", "quand": "demarrage",
+      "note": { "fr": "Le script de l’API des widgets de Grist : indispensable pour parler au document, demandé à cette adresse, sans copie dans l’app.",
+        "en": "The script of Grist’s widget API: needed to talk to the document, asked for at this address, with no copy in the app." } }
+  ],
+  "actions": { "ouvrir": [], "choisir": [], "personnes": { "choisir": true } }
+}

@@ -172,7 +172,7 @@ test('ce qui part au cadre : les repères avec leur libellé et leur décompte, 
   assert.deepEqual(first.points[0], { id: 2, name: 'Bâtiment A', n: 2, lat: 45.75, lng: 4.85, dim: false, here: true, label: 'Bâtiment A · 2 personnes' });
   assert.equal(first.points[1].label, 'Bâtiment B · 1 personne');
   assert.deepEqual(first.labels, { map: 'Carte OpenStreetMap des lieux', zoomIn: 'Agrandir', zoomOut: 'Réduire', attribution: '© Contributeurs d’OpenStreetMap',
-    tiles: 'Les tuiles OpenStreetMap ne se chargent pas (réseau ou pare-feu ?) : les repères restent à leur place.' });
+    tiles: 'Tuiles indisponibles (réseau ou pare-feu ?)' });
   assert.deepEqual(first.tokens, { '--text': '#1b2430' }, 'les couleurs lues sur la page, sans les vides');
   view.show({ t, points: POINTS.map(point => ({ ...point, n: 9, dim: true })), go: () => {} });
   assert.equal(set.made[0].port1.posted.at(-1).fit, false, 'un décompte qui bouge ne recadre pas');

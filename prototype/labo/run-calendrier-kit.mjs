@@ -286,7 +286,7 @@ await forget();
 // ---------- 5. l'ambiance de GFS ----------
 const { open: openWindow, close: closeWindow, tile, pickButton, resetButton } = themeGestures(() => frame);
 const showExplorer = async () => { await frame.locator('#floater-files').click(); await frame.locator('.ex').waitFor({ state: 'visible' }); };
-const hideExplorer = async () => { await frame.locator('.ex-foot .btn', { hasText: /^(Fermer|Close)$/ }).click(); await frame.locator('#floaters').waitFor({ state: 'visible' }); };
+const hideExplorer = async () => { await frame.locator('.ex-foot .btn', { hasText: /^(Fermer|Close|Retour à l’app|Back to the app)$/ }).click(); await frame.locator('#floaters').waitFor({ state: 'visible' }); };
 const tokens = (message, mode) => message[mode === 'dark' ? 'sombre' : 'clair'];
 const audit = async scope => { await settle(); return contrastAudit(app, scope, { byPoint: true }); };
 // Les cinq états où passe une personne, chacun mesuré : le mois avec son plateau, la liste d'un jour, la saisie, la semaine, le jour. Les nombres sont ceux des textes que la mesure a vus (une mesure qui ne voit rien ne prouve rien).
@@ -334,7 +334,7 @@ const follows = async (message, mode) => {
   return now.cal === rgb(tokens(message, mode)['--surface']) && now.page === rgb(tokens(message, mode)['--bg']) && now.today === rgb(tokens(message, mode)['--accent-solid']) ? true : now;
 };
 const summary = [];
-for (const id of ['papier', 'brut', 'enseigne', 'pop']) {
+for (const id of ['papier', 'brut', 'grist', 'pop']) {
   const message = await choose(id);
   for (const mode of [scheme, other]) {
     await page.emulateMedia({ colorScheme: mode });

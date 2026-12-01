@@ -10,6 +10,7 @@
 import { COLOR_TOKENS } from './ambiance.js';
 import { FORME_TOKENS } from './ambiance-forme.js';
 import { TYPE_TOKENS, typeTokens } from './ambiance-types.js';
+import { readGristTheme, watchGristTheme } from './grist-sheet.js';
 
 const TOKENS = Object.freeze([...COLOR_TOKENS, ...FORME_TOKENS, ...TYPE_TOKENS]);
 
@@ -38,14 +39,15 @@ export function watchAppearance(win, onChange) {
   return () => { observer.disconnect(); query.removeEventListener('change', check); };
 }
 
-// Pose l'ambiance sur la page de GFS et la tient à jour : quand la personne change de choix (ou un autre onglet), quand le mode change. `onMessage(message)`
-// dit aux apps ce qui vaut maintenant.
+// Pose l'ambiance sur la page de GFS et la tient à jour : quand la personne change de choix (ou un autre onglet), quand le mode change, quand Grist change son
+// thème (« Comme Grist » le reprend : js/theme/grist-sheet.js). `onMessage(message)` dit aux apps ce qui vaut maintenant.
 export class ThemeHost {
   #win;
   #setting;
   #onMessage;
   #mode;
   #modeListeners = [];
+  #gristListeners = [];
 
   constructor({ win = window, setting, onMessage = () => {} }) {
     this.#win = win;
@@ -57,11 +59,13 @@ export class ThemeHost {
   get mode() { return this.#mode; }
 
   start() {
+    this.#readGrist();
     this.#paint();
     const stops = [
       this.#setting.onChange(() => { this.#paint(); this.#onMessage(this.#setting.message()); }),
       this.#setting.watch(this.#win),
       watchAppearance(this.#win, mode => this.#setMode(mode)),
+      watchGristTheme(this.#win, () => this.#readGrist()),
     ];
     return () => stops.forEach(stop => stop());
   }
@@ -72,11 +76,24 @@ export class ThemeHost {
     return () => { this.#modeListeners = this.#modeListeners.filter(item => item !== listener); };
   }
 
+  // listener() : Grist a changé de thème (la vignette « Comme Grist » de la fenêtre « Thème » se redessine, même quand une autre ambiance est choisie).
+  onGrist(listener) {
+    this.#gristListeners.push(listener);
+    return () => { this.#gristListeners = this.#gristListeners.filter(item => item !== listener); };
+  }
+
   #setMode(mode) {
     if (mode === this.#mode) return;
     this.#mode = mode;
     this.#paint();
     for (const listener of [...this.#modeListeners]) listener(mode);
+  }
+
+  // Ce que Grist dit de son thème : le réglage le garde et prévient (page, apps) si « Comme Grist » est choisi et que cela a changé.
+  #readGrist() {
+    const before = this.#setting.grist;
+    this.#setting.useGrist(readGristTheme(this.#win.document));
+    if (this.#setting.grist !== before) for (const listener of [...this.#gristListeners]) listener();
   }
 
   #paint() { paint(this.#win.document.documentElement, this.#setting.message(), this.#mode); }

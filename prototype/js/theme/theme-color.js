@@ -116,7 +116,8 @@ export class ColorPicking {
     let finish = () => {};
     const apply = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'tc-apply' } }, t('kit.color.apply'));
     const cancel = h('button', { type: 'button', class: 'btn', dataset: { fk: 'tc-cancel' } }, t('kit.cancel'));
-    const editor = new this.#kit.ColorEditor({ t, initial: setting.color || seedOf(setting.ambiance, mode()), onValidity: valid => { apply.disabled = !valid; },
+    const editor = new this.#kit.ColorEditor({ t, initial: setting.color || seedOf(setting.ambiance, mode(), setting.grist),
+      onValidity: valid => { apply.disabled = !valid; },
       onSubmit: () => finish() });
     const section = h('section', { class: 'mod th-edit', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tc-title' },
       h('header', { class: 'mod-head' }, h('h2', { id: 'tc-title' }, t('kit.color.custom'))),

@@ -1,0 +1,82 @@
+{
+ "_note": "Les valeurs BRUTES que le script d'API de Grist pose dans la feuille `<style id=\"grist-theme\">` d'un VRAI Grist (grist-static 0.1.6, relevé du 01/12/2026 ; certaines renvoient à une autre variable : var(--grist-theme-...)), limitées aux variables que GFS lit et à leur chaîne de renvois. GristLight et GristDark : relevés par GFS (labo grist-static). HighContrastLight : le relevé de Publipostage+ (dev-tests/fixtures/grist-themes.json, même jour, mêmes conditions), qui ne porte pas toutes ces variables. Valeurs de grist-core (Apache 2.0, Copyright 2014-2022 Grist Labs Inc.).",
+ "GristLight": {
+  "appearance": "light",
+  "vars": {
+   "bg-default": "var(--grist-theme-white)",
+   "bg-secondary": "#f7f7f7",
+   "body": "#262633",
+   "control-border-radius": "4px",
+   "control-primary-fg": "var(--grist-theme-white)",
+   "control-secondary-hover-bg": "var(--grist-theme-decoration-secondary)",
+   "decoration": "#d9d9d9",
+   "decoration-secondary": "#e8e8e8",
+   "font-family": "-apple-system,BlinkMacSystemFont,Segoe UI,Liberation Sans, Helvetica,Arial,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol",
+   "info": "#3b82f6",
+   "menu-shadow": "rgba(38,38,51,0.6)",
+   "page-bg": "var(--grist-theme-bg-secondary)",
+   "primary": "#16b378",
+   "primary-dim": "#007548",
+   "primary-emphasis": "#b1ffe2",
+   "toast-info-bg": "var(--grist-theme-info)",
+   "token-selection-opaque": "#dcf4eb",
+   "warning": "#dd962c",
+   "white": "#ffffff"
+  }
+ },
+ "GristDark": {
+  "appearance": "dark",
+  "vars": {
+   "bg-default": "#32323f",
+   "bg-secondary": "#262633",
+   "black": "#000000",
+   "body": "#efefef",
+   "control-border-radius": "4px",
+   "control-primary-fg": "var(--grist-theme-white)",
+   "control-secondary-hover-bg": "#41414e",
+   "decoration": "#70707d",
+   "decoration-secondary": "#60606d",
+   "font-family": "-apple-system,BlinkMacSystemFont,Segoe UI,Liberation Sans, Helvetica,Arial,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol",
+   "info": "#3b82f6",
+   "menu-shadow": "var(--grist-theme-black)",
+   "page-bg": "var(--grist-theme-bg-secondary)",
+   "primary": "#17b378",
+   "primary-dim": "#157a54",
+   "primary-emphasis": "#13d78d",
+   "toast-info-bg": "var(--grist-theme-info)",
+   "token-selection-opaque": "#2f4748",
+   "warning": "#dd962c",
+   "white": "#ffffff"
+  }
+ },
+ "HighContrastLight": {
+  "appearance": "light",
+  "vars": {
+   "bg-default": "var(--grist-theme-white)",
+   "bg-secondary": "#f7f7f7",
+   "black": "#000000",
+   "body": "#262633",
+   "control-border-radius": "4px",
+   "control-primary-bg": "var(--grist-theme-primary)",
+   "control-secondary-hover-bg": "var(--grist-theme-decoration-tertiary)",
+   "decoration": "#8F8F8F",
+   "decoration-secondary": "#cfcfcf",
+   "decoration-tertiary": "#dfdfdf",
+   "error": "#d0021b",
+   "font-family": "-apple-system,BlinkMacSystemFont,Segoe UI,Liberation Sans,\n    Helvetica,Arial,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol",
+   "input-border": "var(--grist-theme-decoration)",
+   "menu-bg": "var(--grist-theme-bg-default)",
+   "page-bg": "var(--grist-theme-bg-secondary)",
+   "primary": "#0f7b51",
+   "primary-dim": "#196C47",
+   "primary-emphasis": "#b1ffe2",
+   "primary-muted": "#196C47",
+   "secondary": "#717178",
+   "secondary-muted": "#777777",
+   "text": "var(--grist-theme-body)",
+   "text-light": "var(--grist-theme-secondary)",
+   "token-selection-opaque": "#dcf4eb",
+   "white": "#ffffff"
+  }
+ }
+}

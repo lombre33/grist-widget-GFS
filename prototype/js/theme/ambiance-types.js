@@ -6,7 +6,8 @@
 // macro-modèle n'a pas de jetons à lui : ses trois feuilles prennent ceux du document, de la grille et de la présentation (css/explorer.css). Des DONNÉES,
 // comme ORIGIN (js/theme/ambiance.js) : GFS les pose avec l'ambiance (js/theme/theme-apply.js), sur la page et sur chaque vignette de la fenêtre « Thème » ;
 // elles ne vont pas aux apps, car les couleurs par type ne vivent que dans l'explorateur (cahier 6.5 ; contrats 5.2, point 10). La couleur libre de la personne
-// ne les change pas : elle ne change que l'accent. L'ambiance d'origine dit ce que css/gfs.css dit. Le contraste (texte 4,5:1, icône 3:1, avec toute couleur
+// ne les change pas : elle ne change que l'accent. L'ambiance d'origine dit ce que css/gfs.css dit, et « Comme Grist » aussi (`SAME_AS`).
+// Le contraste (texte 4,5:1, icône 3:1, avec toute couleur
 // libre) et l'accord avec css/gfs.css sont mesurés par test/ambiance.test.mjs ; les teintes et l'écart entre les types, par test/ambiance-types.test.mjs.
 
 export const TYPES = Object.freeze(['doc', 'grid', 'slides', 'pdf', 'email', 'annuaire', 'guide']);
@@ -101,34 +102,17 @@ const COLORS = Object.freeze({
       guide: ['#df7fbd', '#eaa5cf', '#371c2d', '#6e375b'],
     },
   },
-  // Enseigne (à la place de Néon, 04/11) : des tubes allumés ; en sombre ils brillent, en clair (l'enseigne de jour) ils s'approfondissent pour rester
-  // lisibles.
-  enseigne: {
-    clair: {
-      doc: ['#005dca', '#0048a1', '#e8f1fe', '#c4d9f9'],
-      grid: ['#007f38', '#00652b', '#e9f3eb', '#c6dfca'],
-      slides: ['#b56100', '#944e00', '#f8eee6', '#ebd2c0'],
-      pdf: ['#c60475', '#a0005d', '#ffeaf1', '#f9c8d9'],
-      email: ['#8e48b4', '#723891', '#f4edfa', '#e2cfee'],
-      annuaire: ['#047784', '#025f69', '#e5f3f3', '#bbe0e0'],
-      guide: ['#93436f', '#713054', '#ffecf5', '#fcc5df'],
-    },
-    sombre: {
-      doc: ['#6dadff', '#96c4ff', '#202f42', '#365175'],
-      grid: ['#81ef76', '#98fa8e', '#1c351a', '#2e5c2a'],
-      slides: ['#ffb169', '#ffd1a9', '#3c2919', '#694829'],
-      pdf: ['#ff74ac', '#ff9fc2', '#43222e', '#753950'],
-      email: ['#d79fff', '#e2bdff', '#352740', '#5d4370'],
-      annuaire: ['#00eef0', '#4efafb', '#003636', '#005c5d'],
-      guide: ['#c477c6', '#d29bd2', '#331d33', '#663a67'],
-    },
-  },
 });
+
+// « Comme Grist » (`grist`) n'a pas de jeux à elle : ses types sont ceux de l'origine (la charte garde le document bleu, la grille verte, la présentation
+// orange).
+const SAME_AS = Object.freeze({ grist: 'defaut' });
 
 // Les jetons de type d'une ambiance dans un mode ({ '--t-doc': '#2f6fed', … }), ou `{}` pour une ambiance ou un mode inconnu : les feuilles de style disent
 // alors l'aspect d'origine. Un objet neuf à chaque appel.
 export function typeTokens(id, mode) {
-  const set = Object.hasOwn(COLORS, id) && Object.hasOwn(COLORS[id], mode) ? COLORS[id][mode] : null;
+  const key = Object.hasOwn(SAME_AS, id) ? SAME_AS[id] : id;
+  const set = Object.hasOwn(COLORS, key) && Object.hasOwn(COLORS[key], mode) ? COLORS[key][mode] : null;
   const out = {};
   if (!set) return out;
   for (const type of TYPES) PARTS.forEach((part, i) => { out[`--t-${type}${part}`] = set[type][i]; });

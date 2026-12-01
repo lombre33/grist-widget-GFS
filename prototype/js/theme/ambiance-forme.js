@@ -8,6 +8,9 @@
 
 const SERIF = "ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif";
 const MONO = "ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace";
+// La pile de polices de l'interface de Grist (grist-core, app/common/themes/Base.ts, Apache 2.0, Copyright 2014-2022 Grist Labs Inc.) : des noms de polices
+// du système, aucun fichier.
+export const GRIST_FONT = '-apple-system,BlinkMacSystemFont,Segoe UI,Liberation Sans, Helvetica,Arial,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol';
 const mix = (color, percent, base = 'transparent') => `color-mix(in srgb, ${color} ${percent}%, ${base})`;
 
 export const FORME = Object.freeze({
@@ -48,23 +51,16 @@ export const FORME = Object.freeze({
     '--font-label': MONO, '--ls-label': '.02em',
     '--avatar-bg': 'var(--accent-solid)', '--avatar-fg': 'var(--on-accent)', '--avatar-line': 'var(--border-strong)',
   }),
-  // Enseigne (04/11, à la place de Néon) : une enseigne lumineuse. Du noir chaud, des tubes roses qui brillent autour des cadres (la lueur vient de `--hard` :
-  // l'accent en sombre, rien en clair, où l'enseigne est « de jour »), des titres en capitales très espacées, un filet rose, ambre et cyan, des pastilles et
-  // des avatars évidés, un bouton en dégradé. La lueur du titre est une règle de css/explorer.css.
-  enseigne: Object.freeze({
-    '--radius-xs': '5px', '--radius-sm': '8px', '--radius-md': '10px', '--radius-lg': '14px', '--radius-pill': '999px', '--radius-btn': '10px',
-      '--radius-input': '10px', '--radius-panel': '12px',
-    '--bw': '1.5px', '--gap': '8px', '--divider-w': '0px', '--bar-w': '3px',
-    '--ex-bg': 'var(--bg)', '--main-bg': mix('var(--surface)', 90),
-    '--wash': `radial-gradient(520px 260px at 100% -8%, ${mix('var(--hard)', 16)}, transparent 72%), radial-gradient(560px 300px at 0% 112%, ${mix('var(--hard)', 22)}, transparent 72%)`,
-    '--shadow-ctl': `0 0 0 1px ${mix('var(--accent)', 45)}, 0 0 10px -2px ${mix('var(--hard)', 55)}`,
-    '--shadow-panel': `0 0 0 1.5px ${mix('var(--accent)', 55, 'var(--border)')}, 0 0 20px -6px ${mix('var(--hard)', 55)}`,
-    '--shadow-float': `0 0 0 1.5px var(--accent), 0 0 34px -4px ${mix('var(--hard)', 60)}, 0 0 70px -10px ${mix('var(--accent-2)', 40)}, 0 18px 40px -12px rgba(0, 0, 0, .35)`,
-    '--stripe': 'linear-gradient(90deg, var(--accent), var(--accent-3), var(--accent-2))', '--stripe-h': '2px',
-    '--fw-head': '700', '--fs-head': '15px', '--tt-head': 'uppercase', '--ls-head': '.18em', '--ls-label': '.1em',
-    '--avatar-bg': 'transparent', '--avatar-fg': 'var(--accent-ink)', '--avatar-line': 'var(--accent)',
-    '--fill': 'linear-gradient(135deg, var(--accent-solid), var(--accent-end))',
-      '--fill-hover': 'linear-gradient(135deg, var(--accent-solid-hover), var(--accent-end))', '--fill-line': 'transparent',
+  // Comme Grist (01/12, à la place d'Enseigne) : la forme d'une instance de Grist, telle que Grist la dessine (mesurée dans un vrai Grist, fait 218 :
+  //   des boutons à 4 px (`control-border-radius`), des champs à 3 px, des menus et des fenêtres flottantes à 2 px, aucune ombre sur les panneaux, une ombre
+  //   large et douce sous ce qui flotte (`0 2px 20px 0`), la police de l'interface de Grist). Ce sont ici les valeurs d'une instance standard : le thème lit
+  //   les siennes en direct quand Grist les donne (js/theme/ambiance-grist.js). `--font-ui` et les arrondis de bouton viennent de Grist (`font-family`,
+  //   `control-border-radius`), l'ombre prend la couleur d'ombre de Grist par `--hard` (`menu-shadow`).
+  grist: Object.freeze({
+    '--font-ui': GRIST_FONT, '--radius-xs': '2px', '--radius-sm': '3px', '--radius-md': '4px', '--radius-lg': '4px', '--radius-pill': '3px',
+      '--radius-btn': '4px',
+      '--radius-input': '3px', '--radius-panel': '0px',
+    '--divider-w': '1px', '--divider': 'var(--border)', '--shadow-float': `0 2px 20px 0 ${mix('var(--hard)', 60)}`,
   }),
   // L'accessibilité renforcée (04/11) : la forme que prend la page quand la personne l'allume, quelle que soit l'ambiance (la couleur, elle, reste celle de
   // l'ambiance). Des traits de 2 px, une barre de 6 px pour la ligne choisie, aucun décor derrière le texte (pas de trame, de filet, de dégradé, d'ombre ni de

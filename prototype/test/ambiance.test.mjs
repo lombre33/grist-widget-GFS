@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ratio } from './helpers.mjs';
-import { AMBIANCES, COLOR_TOKENS, ORIGIN, ORIGIN_SEED, ACCENT_PAIRS, TEXT_PAIRS, RENFORCEE, ambiancePalette, seedOf, weakestContrast, weakestEdge } from '../js/theme/ambiance.js';
+import { AMBIANCES, COLOR_TOKENS, GRIST, ORIGIN, ORIGIN_SEED, ACCENT_PAIRS, TEXT_PAIRS, RENFORCEE, ambiancePalette, seedOf, weakestContrast, weakestEdge } from '../js/theme/ambiance.js';
 import { FORME, FORME_TOKENS } from '../js/theme/ambiance-forme.js';
 import { TYPES, typeTokens } from '../js/theme/ambiance-types.js';
 import { oklchToHex, hexToOklch, parseHex, isHex, contrast } from '../js/theme/oklch.js';
@@ -13,6 +13,8 @@ import { oklchToHex, hexToOklch, parseHex, isHex, contrast } from '../js/theme/o
 const read = name => readFileSync(new URL(`../css/${name}`, import.meta.url), 'utf8');
 const CSS = { gfs: read('gfs.css'), explorer: read('explorer.css'), modules: read('modules.css') };
 const MODES = ['clair', 'sombre'];
+// Les ambiances qui prennent une couleur libre : « Comme Grist » garde les couleurs de l'instance (test/ambiance-grist.test.mjs).
+const COLORED = AMBIANCES.filter(id => id !== GRIST);
 
 // Les jetons `#rrggbb` d'un bloc de gfs.css, quel que soit son sélecteur.
 const blockOf = start => {
@@ -49,7 +51,7 @@ for (let h = 0; h < 360; h += 30) for (const [L, C] of [[0.3, 0.1], [0.5, 0.2], 
 FREE.push('#ffffff', '#000000', '#ffff00', '#00ff00', '#ff0000', '#0000ff', '#808080', '#111111', '#ffe066', '#d6336c', '#0f766e');
 
 test('les cinq ambiances : la première est celle d\'origine, qui ne s\'écrit pas ; les autres rendent leurs deux modes', () => {
-  assert.deepEqual(AMBIANCES, ['defaut', 'pop', 'papier', 'brut', 'enseigne']);
+  assert.deepEqual(AMBIANCES, ['defaut', 'pop', 'papier', 'brut', 'grist']);
   assert.equal(ambiancePalette('defaut'), null);
   for (const odd of ['', 'inconnue', null, undefined, 'POP', '__proto__']) assert.equal(ambiancePalette(odd), null, String(odd));
   for (const id of AMBIANCES.slice(1)) {
@@ -85,7 +87,7 @@ test('contraste de 4,5:1 au moins, en clair et en sombre, pour chaque ambiance t
 
 test('contraste de 4,5:1 au moins pour toute couleur libre, sur chaque ambiance', () => {
   const failures = [];
-  for (const id of AMBIANCES) for (const hex of FREE) {
+  for (const id of COLORED) for (const hex of FREE) {
     const low = weakest(ambiancePalette(id, hex));
     if (low.value < 4.5) failures.push(`${id} ${hex} : ${low.where} ${low.value.toFixed(2)}:1`);
   }
@@ -136,7 +138,7 @@ test('couleurs de type : l\'ambiance d\'origine dit ce que css/gfs.css dit (le P
 
 test('le bouton plein : la couleur libre telle quelle, son texte noir ou blanc, toujours lisible et toujours visible sur la carte', () => {
   const adjusted = [];
-  for (const id of AMBIANCES) for (const hex of FREE) {
+  for (const id of COLORED) for (const hex of FREE) {
     const palette = ambiancePalette(id, hex);
     for (const mode of MODES) {
       const fill = palette[mode]['--accent-solid'];
@@ -148,7 +150,7 @@ test('le bouton plein : la couleur libre telle quelle, son texte noir ou blanc, 
   }
   // Une couleur de teinte moyenne n'est pas touchée : le bouton prend celle de la personne.
   for (const hex of ['#d6336c', '#0f766e', '#808080', '#ff0000']) assert.equal(ambiancePalette('defaut', hex).clair['--accent-solid'], hex, hex);
-  assert.ok(adjusted.length < FREE.length * AMBIANCES.length * 0.6, 'la plupart des couleurs passent telles quelles');
+  assert.ok(adjusted.length < FREE.length * COLORED.length * 0.6, 'la plupart des couleurs passent telles quelles');
 });
 
 test('`ajustee` dit qu\'une couleur a bougé : le blanc et le noir, pas un rose', () => {
@@ -166,8 +168,8 @@ test('le calcul est le même à chaque appel, et rend des objets neufs', () => {
   assert.notEqual(ambiancePalette('pop', '#0f766e').clair['--bg'], '#000000');
 });
 
-test('Brut et Enseigne ont leur propre couleur de bouton, que l\'accent de lecture ne suit pas ; une couleur libre la remplace', () => {
-  for (const id of ['brut', 'enseigne']) {
+test('Brut a sa propre couleur de bouton, que l\'accent de lecture ne suit pas ; une couleur libre la remplace', () => {
+  for (const id of ['brut']) {
     const stock = ambiancePalette(id);
     assert.notEqual(stock.clair['--accent-solid'], stock.clair['--accent'], `${id} : le bouton n'a pas la couleur de l'accent de lecture`);
     assert.equal(ambiancePalette(id, '#d6336c').clair['--accent-solid'], '#d6336c', `${id} : une couleur libre devient le bouton`);
@@ -184,7 +186,7 @@ test('la couleur libre change la couleur de l\'ambiance et laisse sa forme', () 
   assert.equal(stock.graine, seedOf('papier'));
   assert.equal(seedOf('defaut'), ORIGIN_SEED);
   assert.equal(seedOf('papier', 'clair'), stock.graine);
-  assert.notEqual(seedOf('enseigne', 'sombre'), seedOf('enseigne', 'clair'), 'la pastille suit le mode : Enseigne est un rose profond en clair, un rose vif en sombre');
+  assert.notEqual(seedOf('brut', 'sombre'), seedOf('brut', 'clair'), 'la pastille suit le mode : Brut est un bleu en clair, un jaune en sombre');
   assert.equal(seedOf('defaut', 'sombre'), ORIGIN_SEED);
 });
 
@@ -246,10 +248,12 @@ test('Néon est retiré (04/11) : plus d\'ambiance, plus de forme, rien ne s\'é
   assert.equal(seedOf('neon'), ORIGIN_SEED, 'une ambiance inconnue : la pastille de l\'origine');
 });
 
-test('Enseigne : le halo (`--hard`) est l\'accent en sombre et la couleur du fond en clair, où il ne se voit pas ; les autres ambiances gardent leur trait fort', () => {
-  const sign = ambiancePalette('enseigne');
-  assert.equal(sign.sombre['--hard'], sign.sombre['--accent']);
-  assert.equal(sign.clair['--hard'], sign.clair['--bg'], 'en clair rien ne brille : l\'enseigne de jour');
+test('Enseigne est retirée (01/12, remplacée par « Comme Grist ») : plus d\'ambiance, plus de forme, plus de couleurs de type propres ; les autres gardent leur trait fort (`--hard`)', () => {
+  assert.ok(!AMBIANCES.includes('enseigne'));
+  assert.equal(ambiancePalette('enseigne'), null);
+  assert.equal(FORME.enseigne, undefined);
+  assert.deepEqual(typeTokens('enseigne', 'sombre'), {});
+  assert.equal(seedOf('enseigne'), ORIGIN_SEED, 'une ambiance inconnue : la pastille de l\'origine');
   for (const id of ['pop', 'papier', 'brut']) assert.equal(ambiancePalette(id).clair['--hard'], ambiancePalette(id).clair['--border-strong'], id);
 });
 
@@ -276,7 +280,7 @@ test('l\'accessibilité renforcée garde la couleur de l\'ambiance et prend la f
   }
   assert.equal(RENFORCEE, 'renforcee');
   // La couleur reste celle de l'ambiance : la teinte de l'accent ne bouge pas, seule sa clarté s'ajuste.
-  for (const id of ['pop', 'papier', 'brut', 'enseigne']) for (const mode of MODES) {
+  for (const id of ['pop', 'papier', 'brut', GRIST]) for (const mode of MODES) {
     const plain = hexToOklch(ambiancePalette(id)[mode]['--accent']);
     const strict = hexToOklch(ambiancePalette(id, null, { renforcee: true })[mode]['--accent']);
     const turn = Math.abs(((plain.h - strict.h + 540) % 360) - 180);

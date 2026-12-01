@@ -8,22 +8,12 @@
 
 import { FORME } from './ambiance-forme.js';
 import { oklchToHex, hexToOklch, contrast, parseHex, settle } from './oklch.js';
+import { MODES, NORMAL, STRICT, WHITE, BLACK, clamp, raiseEdges } from './ambiance-limits.js';
+import { gristPalette, gristSeed } from './ambiance-grist.js';
 
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
-const WHITE = '#ffffff';
-const BLACK = '#0b0d12';
-const MIN_TEXT = 4.6; // un peu au-dessus de 4,5 : l'arrondi du `#rrggbb` ne doit jamais la faire passer dessous
-const MIN_FILL = 4.55; // le texte d'un bouton plein
-// Le texte tenu à 7:1 (WCAG 1.4.6, niveau AAA), avec la même marge d'arrondi, quand la personne a allumé l'accessibilité renforcée ; et un trait (champ,
-// bouton, séparateur) à 3:1 sur le fond, la carte, le creux et le fond doux (WCAG 1.4.11). Les ambiances d'origine tiennent 4,5:1 pour le texte et ne tiennent
-// pas toutes 3:1 pour les traits : le mode renforcé le fait pour qui le choisit.
-const NORMAL = Object.freeze({ text: MIN_TEXT, fill: MIN_FILL });
-const STRICT = Object.freeze({ text: 7.05, fill: 7.05 });
-const MIN_EDGE = 3.05;
 // le bouton plein se distingue de la carte où il se pose, en clair comme en sombre (un blanc en clair, un noir en sombre le feraient disparaître)
 const MIN_VISIBLE = 1.25;
 const REFERENCE_CHROMA = 0.202; // la vivacité du bleu d'origine (#2f6fed), à laquelle se mesurent la teinte des gris et le fond doux d'une couleur libre
-const MODES = Object.freeze(['clair', 'sombre']);
 
 // Les jetons de couleur que porte une ambiance : les quinze de la charte (css/gfs.css), puis quatre de décor (le filet, le bout du dégradé du bouton et de
 // l'avatar, l'ombre dure).
@@ -93,30 +83,23 @@ const SPECS = Object.freeze({
     soft: { clair: [0.935, 0.05, 0.78, 0.12], sombre: [0.31, 0.06, 0.5, 0.1] },
     second: { dh2: 140, dh3: -150, dhEnd: -60 },
   },
-  // Enseigne (décision du porteur, 04/11, à la place de Néon) : une enseigne lumineuse. Du noir chaud, un rose qui brille ; en clair, l'enseigne de jour
-  // (ivoire, encre, rose profond). `hardLight: 'bg'` : la lueur (`--hard`) n'est que du fond en clair, où rien ne brille ; le bouton plein a sa propre couleur
-  // (`fill`), vive, sous un texte noir.
-  enseigne: {
-    seeds: { clair: { L: 0.5, C: 0.23, h: 354 }, sombre: { L: 0.69, C: 0.27, h: 354 } }, fill: { L: 0.68, C: 0.26, h: 356 }, hue: 12, tint: 1, darkTint: 1,
-      hardLight: 'bg',
-    grays: {
-      clair: gray([0.975, 0.007], [0.995, 0.003], [0.955, 0.011], [0.89, 0.02], [0.58, 0.045], [0.2, 0.02], [0.44, 0.035]),
-      sombre: gray([0.145, 0.014], [0.19, 0.02], [0.225, 0.024], [0.32, 0.045], [0.5, 0.08], [0.965, 0.012], [0.78, 0.035]),
-    },
-    soft: { clair: [0.955, 0.03, 0.86, 0.07], sombre: [0.27, 0.075, 0.46, 0.14] },
-    second: { dh2: 208, dh3: 78, dhEnd: 62 },
-  },
 });
 
-// L'ordre des vignettes de la fenêtre « Thème » ; `defaut` est l'ambiance d'origine (Grist Factory).
-export const AMBIANCES = Object.freeze(['defaut', 'pop', 'papier', 'brut', 'enseigne']);
+// L'ordre des vignettes de la fenêtre « Thème » ; `defaut` est l'ambiance d'origine (Grist Factory) ; `grist` (« Comme Grist », décision du porteur, 01/12, à
+// la place d'Enseigne) prend les couleurs, les arrondis, la police et les ombres de l'instance de Grist qui héberge GFS (js/theme/ambiance-grist.js).
+export const GRIST = 'grist';
+export const AMBIANCES = Object.freeze(['defaut', 'pop', 'papier', 'brut', GRIST]);
 export const DEFAULT_AMBIANCE = 'defaut';
 // L'id du message (et de `data-ambiance`) quand la personne a allumé l'accessibilité renforcée : ce n'est pas une ambiance de la rangée, c'est un réglage qui
 // se pose sur celle qu'elle a choisie.
 export const RENFORCEE = 'renforcee';
 
-// La couleur de l'ambiance elle-même, dans le mode demandé (la pastille « Celle de l'ambiance »).
-export const seedOf = (id, mode = 'clair') => (SPECS[id] && SPECS[id].seeds ? oklchToHex(SPECS[id].seeds[mode]) : ORIGIN_SEED);
+// La couleur de l'ambiance elle-même, dans le mode demandé (la pastille « Celle de l'ambiance ») ; `grist` : ce que Grist lit à cet instant
+// (js/theme/grist-sheet.js).
+export function seedOf(id, mode = 'clair', grist = null) {
+  if (id === GRIST) return gristSeed(grist, mode);
+  return SPECS[id] && SPECS[id].seeds ? oklchToHex(SPECS[id].seeds[mode]) : ORIGIN_SEED;
+}
 
 // Les gris d'un mode. Une ambiance qui suit la couleur (`hue: 'accent'`) prend sa teinte, d'autant moins qu'elle est peu vive : une couleur libre grise ne
 // teinte presque pas les gris.
@@ -186,17 +169,6 @@ function modeColors(spec, mode, seed, fill, custom, scale, limits) {
   return { colors, moved: found.moved };
 }
 
-// Les traits d'un mode montés à `MIN_EDGE`:1 : la ligne des champs, des boutons et des pastilles (`--border-strong`) et celle des séparateurs (`--border`), sur
-// le fond, la carte, le creux et le fond doux.
-function raiseEdges(colors, mode) {
-  const backs = [colors['--bg'], colors['--surface'], colors['--surface-sunken'], colors['--accent-soft']];
-  const out = { ...colors };
-  for (const token of ['--border-strong', '--border']) {
-    out[token] = settle(hexToOklch(colors[token]), mode === 'clair' ? -0.004 : 0.004, hex => backs.every(back => contrast(hex, back) >= MIN_EDGE)).hex;
-  }
-  return out;
-}
-
 // La couleur propre de la palette (`#rrggbb`) : celle de la personne, ou, pour l'accessibilité renforcée sur l'ambiance d'origine (qui n'a pas de graine), son
 // bleu ; `null` quand l'ambiance garde la sienne.
 function customColor(spec, customHex, renforcee) {
@@ -214,8 +186,10 @@ function seedsOf(spec, custom) {
 // Rend { clair, sombre, forme, ajustee, graine } ; `customHex` : la couleur libre de la personne (`#rrggbb`), qui remplace la couleur de l'ambiance sans
 // toucher à sa forme. `ajustee` dit qu'une couleur a dû être éclaircie ou assombrie pour que le texte reste lisible. Rend `null` quand rien ne s'écrit :
 // l'ambiance d'origine, sans couleur choisie. `renforcee` : l'accessibilité renforcée, qui garde la couleur de l'ambiance (l'ambiance d'origine y part de son
-// bleu), tient le texte à 7:1 et chaque trait à 3:1, et prend la forme du mode renforcé (pas celle de l'ambiance).
-export function ambiancePalette(id, customHex = null, { renforcee = false } = {}) {
+// bleu), tient le texte à 7:1 et chaque trait à 3:1, et prend la forme du mode renforcé (pas celle de l'ambiance). `grist` : ce que Grist dit de son thème
+// (js/theme/grist-sheet.js), pour « Comme Grist », qui ne prend jamais de couleur libre : ses couleurs sont celles de l'instance.
+export function ambiancePalette(id, customHex = null, { renforcee = false, grist = null } = {}) {
+  if (id === GRIST) return gristPalette(grist, renforcee);
   const spec = SPECS[id];
   const custom = customColor(spec, customHex, renforcee);
   if (!spec || (!custom && !spec.seeds)) return null;
@@ -228,7 +202,7 @@ export function ambiancePalette(id, customHex = null, { renforcee = false } = {}
   for (const mode of MODES) {
     const { colors, moved } = modeColors(spec, mode, seeds[mode], fill, custom, scale, limits);
     result[mode] = renforcee ? raiseEdges(colors, mode) : colors;
-    // Une ambiance qui a sa propre couleur de bouton (Brut, Enseigne) ou une couleur libre dit seulement si le bouton a bougé : l'accent de lecture peut
+    // Une ambiance qui a sa propre couleur de bouton (Brut) ou une couleur libre dit seulement si le bouton a bougé : l'accent de lecture peut
     // s'ajuster sans que la personne ait à le savoir.
     if (!spec.fill && !custom && moved) result.ajustee = true;
   }

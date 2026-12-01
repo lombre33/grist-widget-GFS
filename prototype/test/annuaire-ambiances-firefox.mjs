@@ -12,8 +12,8 @@ import { FILTER_PROBES as BAR_PROBES } from './annuaire-filtres-firefox.mjs';
 import { MIN_TARGET, MIN_TEXT, sweep } from '../labo/mesures-acces.mjs';
 import { AMBIANCES } from '../js/theme/ambiance.js';
 
-// Les réglages mesurés : chaque ambiance, puis l'accessibilité renforcée posée sur la première et sur une ambiance qui change les formes (« Enseigne »).
-const SETTINGS = [...AMBIANCES.map(id => ({ id, access: false })), { id: 'defaut', access: true }, { id: 'enseigne', access: true }];
+// Les réglages mesurés : chaque ambiance, puis l'accessibilité renforcée posée sur la première et sur une ambiance qui change les formes (« Comme Grist »).
+const SETTINGS = [...AMBIANCES.map(id => ({ id, access: false })), { id: 'defaut', access: true }, { id: 'grist', access: true }];
 const FILTER_PROBES = Object.fromEntries(['fvRow', 'fvOn', 'fvCount', 'fsecHead', 'badge'].map(key => [key, PROBES[key]]));
 
 function layout() {

@@ -7,7 +7,7 @@
 //   4. chaque texte de l'app garde 4,5:1 au moins dans les quatre ambiances, en clair et en sombre : l'app n'a rien à recalculer ;
 //   5. la couleur libre (une pastille de la palette du kit) : l'accent de l'app suit, la forme de l'ambiance reste ;
 //   6. « Revenir à Grist Factory » : l'app retire tout ce que le kit avait posé, jamais sa propre propriété, et retrouve les couleurs de la charte ;
-//   7. une app ouverte après le choix (GFS rechargé, Enseigne retenue) : le contexte porte l'ambiance, posée avant que `ready` se règle ; aucun événement ;
+//   7. une app ouverte après le choix (GFS rechargé, Comme Grist retenue) : le contexte porte l'ambiance, posée avant que `ready` se règle ; aucun événement ;
 //   8. aucun refus de la politique de sécurité du contenu, aucune erreur de page, aucun avertissement de GFS.
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark, KIT_DIR=<dossier du kit> (par défaut le sous-module prototype/kit : ce que GFS référence).
 import { existsSync } from 'node:fs';
@@ -53,7 +53,7 @@ const until = async (probe, timeout = 8000) => {
 };
 const rgb = hex => { const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`; };
 const showExplorer = async () => { await frame.locator('#floater-files').click(); await frame.locator('.ex').waitFor({ state: 'visible' }); };
-const hideExplorer = async () => { await frame.locator('.ex-foot .btn', { hasText: /^(Fermer|Close)$/ }).click(); await frame.locator('#floaters').waitFor({ state: 'visible' }); };
+const hideExplorer = async () => { await frame.locator('.ex-foot .btn', { hasText: /^(Fermer|Close|Retour à l’app|Back to the app)$/ }).click(); await frame.locator('#floaters').waitFor({ state: 'visible' }); };
 
 // Ce que l'app a vu (labo/sondes/n-ambiance-kit/app.js) et ce que sa page porte : les jetons posés en ligne, et quelques valeurs calculées que lisent ses feuilles.
 let app = await lab.openApp('sonde-n', /n-ambiance-kit\//, frame);
@@ -108,7 +108,7 @@ check('et revient', (await painted()).accent === tokens(pop, scheme)['--accent']
 
 // ---------- 4. chaque texte de l'app se lit, dans chaque ambiance et chaque mode ----------
 const audits = [];
-for (const id of ['papier', 'brut', 'enseigne', 'pop']) {
+for (const id of ['papier', 'brut', 'grist', 'pop']) {
   const before = (await state()).abonne.length;
   await tile(id).click();
   await until(async () => (await state()).abonne.length === before + 1);
@@ -151,7 +151,7 @@ check('le kit retire tout ce qu\'il avait posé et rien d\'autre : la propriét�
 check('GFS n\'a pas touché au cadre de l\'app : le même cadre, un seul', !app.isDetached() && page.frames().filter(f => /n-ambiance-kit\//.test(f.url())).length === 1);
 
 // ---------- 7. une app ouverte après le choix ----------
-await tile('enseigne').click();
+await tile('grist').click();
 await page.waitForTimeout(300);
 await closeWindow();
 await hideExplorer();
@@ -164,15 +164,15 @@ app = await lab.openApp('sonde-n', /n-ambiance-kit\//, frame);
 await until(async () => (await state()).pret === true, 15000);
 seen = await state();
 now = await painted();
-const enseigne = seen.abonne[0];
-say('Enseigne, app ouverte après le choix :', { enseigne, auDepart: seen.auDepart, now });
-check('l\'app ouverte après le choix reçoit Enseigne dans son contexte : un seul rappel de l\'abonné (à l\'arrivée), les dix-neuf jetons par mode et la forme', seen.abonne.length === 1 && enseigne.id === 'enseigne' && enseigne.n.clair === 19 && enseigne.n.sombre === 19 && enseigne.n.forme > 10, seen.abonne);
-check('l\'ambiance est posée avant que `ready` se règle : l\'app s\'affiche sans repeindre', seen.auDepart.inline === 1 + 19 + enseigne.n.forme && seen.auDepart.accent === tokens(enseigne, scheme)['--accent'] && seen.auDepart.propre === 'garde', seen.auDepart);
-check('la page porte l\'accent d\'Enseigne, au mode de l\'app', now.accent === tokens(enseigne, scheme)['--accent'] && now.inline === 1 + 19 + enseigne.n.forme, now);
-await shot('7-enseigne-app');
+const gristLook = seen.abonne[0];
+say('Comme Grist, app ouverte après le choix :', { gristLook, auDepart: seen.auDepart, now });
+check('l\'app ouverte après le choix reçoit Comme Grist dans son contexte : un seul rappel de l\'abonné (à l\'arrivée), les dix-neuf jetons par mode et la forme', seen.abonne.length === 1 && gristLook.id === 'grist' && gristLook.n.clair === 19 && gristLook.n.sombre === 19 && gristLook.n.forme > 10, seen.abonne);
+check('l\'ambiance est posée avant que `ready` se règle : l\'app s\'affiche sans repeindre', seen.auDepart.inline === 1 + 19 + gristLook.n.forme && seen.auDepart.accent === tokens(gristLook, scheme)['--accent'] && seen.auDepart.propre === 'garde', seen.auDepart);
+check('la page porte l\'accent de Comme Grist, au mode de l\'app', now.accent === tokens(gristLook, scheme)['--accent'] && now.inline === 1 + 19 + gristLook.n.forme, now);
+await shot('7-grist-app');
 await page.emulateMedia({ colorScheme: other });
-await until(async () => (await painted()).accent === tokens(enseigne, other)['--accent']);
-await shot('7-enseigne-app-mode-autre');
+await until(async () => (await painted()).accent === tokens(gristLook, other)['--accent']);
+await shot('7-grist-app-mode-autre');
 await page.emulateMedia({ colorScheme: scheme });
 
 // ---------- 8. la politique de sécurité du contenu ----------

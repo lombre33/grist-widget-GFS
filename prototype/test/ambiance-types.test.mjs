@@ -65,15 +65,17 @@ test('les sept types se distinguent l\'un de l\'autre dans chaque ambiance et ch
   assert.deepEqual(close, []);
 });
 
-test('chaque ambiance a ses propres couleurs de type (l\'origine, Pop, Papier, Brut, Enseigne ne se ressemblent pas)', () => {
+test('chaque ambiance a ses propres couleurs de type (l\'origine, Pop, Papier, Brut ne se ressemblent pas) ; « Comme Grist » garde celles de l\'origine', () => {
   for (const mode of MODES) {
     const seen = new Map();
-    for (const id of AMBIANCES) {
+    for (const id of AMBIANCES.filter(item => item !== 'grist')) {
       const key = JSON.stringify(typeTokens(id, mode));
       assert.ok(!seen.has(key), `${id} ${mode} a les couleurs de ${seen.get(key)}`);
       seen.set(key, id);
     }
+    assert.deepEqual(typeTokens('grist', mode), typeTokens('defaut', mode), `grist ${mode} : les types de la charte (document bleu, grille verte, présentation orange)`);
   }
+  assert.deepEqual(typeTokens('enseigne', 'sombre'), {}, 'Enseigne est retirée : aucune couleur de type');
 });
 
 test('explorer.css lit une famille par type : la règle `[data-fam]` qui pose les quatre jetons du type', () => {

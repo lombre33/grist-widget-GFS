@@ -6,7 +6,7 @@
 //      une fois les transitions de l'app finies) ;
 //   3. la couleur libre (une pastille de la palette du kit) : l'accent de l'app suit, la forme de l'ambiance reste ;
 //   4. « Revenir à Grist Factory » : l'app retire tout ce que le kit avait posé, retrouve ses couleurs, dans le même cadre ;
-//   5. une app ouverte après le choix (Enseigne, GFS rechargé) : à son premier affichage, l'ambiance est déjà posée (pas de repeinture) ;
+//   5. une app ouverte après le choix (Comme Grist, GFS rechargé) : à son premier affichage, l'ambiance est déjà posée (pas de repeinture) ;
 //   6. aucune erreur de page, aucun refus de la politique de sécurité du contenu, aucun avertissement de GFS ;
 //   7. Automation+ seulement (consigne 007, point 3) : dans son écran « graphe », l'en-tête d'un déclencheur et celui d'une action restent distincts dans chaque ambiance, en clair et en sombre.
 // Un CONSTAT dit ce que l'app fait de travers sans que GFS y puisse rien (à dire à l'app par une consigne) ; il ne fait pas échouer la passe.
@@ -47,7 +47,7 @@ const until = async (probe, timeout = 8000) => {
 };
 const rgb = hex => { const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`; };
 const showExplorer = async () => { await frame.locator('#floater-files').click(); await frame.locator('.ex').waitFor({ state: 'visible' }); };
-const hideExplorer = async () => { await frame.locator('.ex-foot .btn', { hasText: /^(Fermer|Close)$/ }).click(); await frame.locator('#floaters').waitFor({ state: 'visible' }); };
+const hideExplorer = async () => { await frame.locator('.ex-foot .btn', { hasText: /^(Fermer|Close|Retour à l’app|Back to the app)$/ }).click(); await frame.locator('#floaters').waitFor({ state: 'visible' }); };
 // Les jetons que GFS donne (les couleurs et la forme de chaque ambiance) : les autres jetons de <html> sont à l'app (par exemple la zone que la barre de GFS lui fait écarter).
 const AMBIANT = new Set([...COLOR_TOKENS, ...Object.values(FORME).flatMap(forme => Object.keys(forme))]);
 const ambient = map => Object.fromEntries(Object.entries(map).filter(([name]) => AMBIANT.has(name)));
@@ -112,7 +112,7 @@ for (const [name, prepare] of screens) {
   await showExplorer();
   await openWindow();
   if (nodes) {
-    // L'app seule, pour comparer : « Revenir à Grist Factory » (l'écran d'avant a laissé Enseigne), puis les en-têtes avec les couleurs d'origine de l'app.
+    // L'app seule, pour comparer : « Revenir à Grist Factory » (l'écran d'avant a laissé Comme Grist), puis les en-têtes avec les couleurs d'origine de l'app.
     await resetButton().click();
     await until(async () => Object.keys(ambient(await inline())).length === 0);
     await closeWindow();
@@ -122,7 +122,7 @@ for (const [name, prepare] of screens) {
     await showExplorer();
     await openWindow();
   }
-  for (const id of ['pop', 'papier', 'brut', 'enseigne']) {
+  for (const id of ['pop', 'papier', 'brut', 'grist']) {
     await tile(id).click();
     for (const mode of [scheme, other]) {
       await page.emulateMedia({ colorScheme: mode });
@@ -141,8 +141,8 @@ for (const [name, prepare] of screens) {
   await page.emulateMedia({ colorScheme: scheme });
   await closeWindow();
   await hideExplorer();
-  await adopted('enseigne', scheme);
-  await shot(`${name}-enseigne`);
+  await adopted('grist', scheme);
+  await shot(`${name}-grist`);
   if (nodes) {
     // Les autres ambiances, dans le mode de la passe, pour les voir (la fenêtre « Thème » cache l'app pendant les mesures).
     for (const id of ['pop', 'papier', 'brut']) {
@@ -195,7 +195,7 @@ check('« Revenir à Grist Factory » : l\'app retire tout ce que le kit avait p
   && !app.isDetached() && page.frames().filter(f => APP_URL.test(f.url())).length === 1, { back, origin });
 
 // ---------- 5. une app ouverte après le choix ----------
-await tile('enseigne').click();
+await tile('grist').click();
 await page.waitForTimeout(300);
 await closeWindow();
 await hideExplorer();
@@ -229,13 +229,13 @@ await page.waitForTimeout(4000);
 const painting = await app.evaluate(() => window.__peinture || []);
 const first = painting.find(sample => sample.visible);
 const arrived = painting.find(sample => sample.inline >= 19);
-const enseigne = expected('enseigne', scheme);
+const gristLook = expected('grist', scheme);
 const held = await app.evaluate(() => window.__attente || {});
 say('premier affichage :', { first, ambianceArrivee: arrived ? arrived.t : null, attente: held, samples: painting.length });
-constat('à son premier affichage, l\'app porte déjà l\'ambiance choisie (Enseigne) : pas de repeinture', Boolean(first) && first.inline >= 19 && first.bg === rgb(enseigne.colors['--bg']), { first, attente: held });
-await shot('reouverte-enseigne');
+constat('à son premier affichage, l\'app porte déjà l\'ambiance choisie (Comme Grist) : pas de repeinture', Boolean(first) && first.inline >= 19 && first.bg === rgb(gristLook.colors['--bg']), { first, attente: held });
+await shot('reouverte-grist');
 const reopened = await inline();
-check('l\'app ouverte après le choix porte Enseigne, au mode de l\'app', COLOR_TOKENS.every(token => (reopened[token] || '').toLowerCase() === enseigne.colors[token].toLowerCase()), reopened);
+check('l\'app ouverte après le choix porte Comme Grist, au mode de l\'app', COLOR_TOKENS.every(token => (reopened[token] || '').toLowerCase() === gristLook.colors[token].toLowerCase()), reopened);
 
 // ---------- 6. la politique de sécurité du contenu, les erreurs ----------
 // Le Grist du labo est en http (127.0.0.1:8910) : le `connect-src 'self' https:` de Form+ refuse ses appels à l'adresse publique d'un formulaire, ce que le Grist de la personne (https) ne fait pas.

@@ -1,6 +1,7 @@
 // La fenêtre « Thème » (décision du porteur, 03/11) : les cinq ambiances en vignettes (chacune est le vrai décor de GFS à l'échelle d'une vignette, dans la
-// couleur et le mode qui valent), la couleur
-// d'accent (celle de l'ambiance, ou la sienne), l'interrupteur « Accessibilité renforcée » (décision du 04/11, à part des ambiances), le contraste mesuré, le
+// couleur et le mode qui valent ; « Comme Grist » dans celles de l'instance), la couleur
+// d'accent (celle de l'ambiance, ou la sienne ; « Comme Grist » garde celle de l'instance : le choix est grisé, avec sa raison dite sous lui), l'interrupteur
+// « Accessibilité renforcée » (décision du 04/11, à part des ambiances), le contraste mesuré, le
 // retour à l'origine. Un choix s'applique tout
 // de suite : la fenêtre le rend au réglage (js/theme/theme.js), qui le retient ; la page et les apps le reçoivent par js/theme/theme-apply.js. Une fenêtre sur
 // la base
@@ -13,7 +14,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
-import { AMBIANCES, seedOf, weakestContrast, weakestEdge } from './ambiance.js';
+import { AMBIANCES, GRIST, seedOf, weakestContrast, weakestEdge } from './ambiance.js';
 import { previewMessage } from './theme.js';
 import { paint } from './theme-apply.js';
 import { ColorPicking } from './theme-color.js';
@@ -155,7 +156,7 @@ export class ThemeWindow {
       if (target.name === 'amb') this.#kept = setting.choose(target.value);
       this.refresh();
     });
-    refs.color.pick.addEventListener('click', () => { void this.#picking.toggle(); });
+    refs.color.pick.addEventListener('click', () => { if (setting.ambiance !== GRIST) void this.#picking.toggle(); });
     refs.reset.addEventListener('click', () => { this.#kept = setting.reset(); this.refresh(); });
     refs.close.addEventListener('click', () => this.close());
   }
@@ -176,11 +177,8 @@ export class ThemeWindow {
       item.sub.textContent = t(`theme.amb.${item.id}.sub`);
       item.mini.querySelector('.mn-t').textContent = t('theme.mini');
     }
-    color.legend.textContent = t('theme.color');
     color.ambText.textContent = t('theme.color.amb');
     color.ownText.textContent = t('theme.color.own');
-    color.pick.title = t('theme.color.pick');
-    refs.later.text.textContent = t('theme.color.missing');
     refs.reset.textContent = t('theme.reset');
     refs.close.textContent = t('theme.close');
   }
@@ -194,13 +192,13 @@ export class ThemeWindow {
     const mode = this.#opts.mode();
     for (const item of refs.tiles) {
       item.input.checked = item.id === setting.ambiance;
-      paint(item.mini, previewMessage(item.id, setting.color, setting.access), mode);
+      paint(item.mini, previewMessage(item.id, setting.color, setting.access, setting.grist), mode);
     }
     this.#refreshColor(refs.color, setting);
     refs.access.input.checked = setting.access;
     const message = setting.message() || previewMessage('defaut', null);
     refs.check.text.textContent = this.#checkText(setting, message);
-    refs.adjusted.node.hidden = !(setting.color && message.ajustee);
+    refs.adjusted.node.hidden = !(message.couleur && message.ajustee);
     if (!refs.adjusted.node.hidden) refs.adjusted.text.textContent = i18n.t('theme.adjusted', { hex: message.clair['--accent-solid'].toUpperCase() });
     refs.note.textContent = i18n.t(this.#kept ? 'theme.saved' : 'theme.notKept');
     refs.reset.setAttribute('aria-disabled', String(!setting.hasOwnLook));
@@ -221,17 +219,24 @@ export class ThemeWindow {
   }
 
   // La couleur d'accent. Sans le sélecteur de couleur du kit (il ne s'est pas chargé), « la mienne » est grisée (le bouton aussi) et sa raison est dite sous
-  // elle ; une couleur déjà retenue reste visible.
+  // elle ; une couleur déjà retenue reste visible. Avec « Comme Grist », elle l'est aussi (les couleurs sont celles de l'instance) : la raison est dite par le
+  // titre du groupe, sans ligne de plus (la fenêtre tient dans 700 × 400 avec l'accessibilité renforcée), et par l'info-bulle ; la couleur retenue reste
+  // gardée pour les autres ambiances.
   #refreshColor(box, setting) {
     const { t } = this.#opts.i18n;
-    const { color } = setting;
+    const locked = setting.ambiance === GRIST;
+    const color = locked ? null : setting.color;
     const missing = this.#picking.state === 'missing';
     box.amb.checked = color === null;
     box.own.checked = color !== null;
-    box.own.disabled = missing;
-    box.pick.setAttribute('aria-disabled', String(missing));
-    this.#refs.later.node.hidden = !missing;
-    box.dot.style.setProperty('background-color', seedOf(setting.ambiance, this.#opts.mode()));
+    box.own.disabled = missing || locked;
+    box.pick.setAttribute('aria-disabled', String(missing || locked));
+    this.#refs.later.node.hidden = !missing || locked;
+    this.#refs.later.text.textContent = t('theme.color.missing');
+    box.legend.textContent = t(locked ? 'theme.color.grist' : 'theme.color');
+    box.pick.title = t(locked ? 'theme.color.grist.tip' : 'theme.color.pick');
+    box.own.closest('label').title = locked ? t('theme.color.grist.tip') : '';
+    box.dot.style.setProperty('background-color', seedOf(setting.ambiance, this.#opts.mode(), setting.grist));
     box.swatch.style.setProperty('background-color', color || 'transparent');
     box.pickText.textContent = color ? color.toUpperCase() : t('theme.color.pick');
   }

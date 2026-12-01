@@ -1,11 +1,13 @@
-// Le choix de thème de GFS (décision du porteur, 03/11) : une ambiance (Grist Factory d'origine, Pop, Papier, Brut, Enseigne) et, au choix, la couleur de la
-// personne, qui remplace celle de l'ambiance ; puis, à part (décision du 04/11), l'accessibilité renforcée, qui se pose sur l'ambiance et la couleur choisies.
-// Un seul choix pour GFS et pour toutes ses apps, retenu sur le navigateur de la personne comme la langue (clés `gfs.theme`, `gfs.couleur` et `gfs.acces` du
-// `localStorage` de GFS), jamais dans le document ni dans une table ; sans stockage, il vaut pour la page, et GFS le dit. Le clair et le sombre restent ceux de
-// Grist. Les apps le reçoivent par le contexte et par l'événement `ambiance` (contrats 5.2, point 10).
+// Le choix de thème de GFS (décision du porteur, 03/11) : une ambiance (Grist Factory d'origine, Pop, Papier, Brut, Comme Grist) et, au choix, la couleur de la
+// personne, qui remplace celle de l'ambiance (sauf pour « Comme Grist », qui garde celles de l'instance) ; puis, à part (décision du 04/11), l'accessibilité
+// renforcée, qui se pose sur l'ambiance et la couleur choisies. Un seul choix pour GFS et pour toutes ses apps, retenu sur le navigateur de la personne comme
+// la langue (clés `gfs.theme`, `gfs.couleur` et `gfs.acces` du `localStorage` de GFS), jamais dans le document ni dans une table ; sans stockage, il vaut pour
+// la page, et GFS le dit. Le clair et le sombre restent ceux de Grist. Les apps le reçoivent par le contexte et par l'événement `ambiance` (contrats 5.2, point
+// 10).
 
 import { StoredChoice, keyStore, watchKey } from '../shell/stored-choice.js';
-import { AMBIANCES, DEFAULT_AMBIANCE, ORIGIN, RENFORCEE, ambiancePalette } from './ambiance.js';
+import { AMBIANCES, DEFAULT_AMBIANCE, GRIST, ORIGIN, RENFORCEE, ambiancePalette } from './ambiance.js';
+import { gristKey } from './ambiance-grist.js';
 import { isHex, parseHex } from './oklch.js';
 
 export const AMBIANCE_KEY = 'gfs.theme';
@@ -20,27 +22,25 @@ const ACCESS_CHOICES = Object.freeze([STANDARD, RENFORCEE]);
 export const browserStores = (win = window) => ({ ambianceStore: keyStore(win, AMBIANCE_KEY), colorStore: keyStore(win, COLOR_KEY),
   accessStore: keyStore(win, ACCESS_KEY) });
 
-// Néon, retiré le 04/11 au profit d'Enseigne, a pu être choisi la veille : sa clé se lit comme celle d'Enseigne (la clé elle-même n'est réécrite qu'au prochain
-// choix de la personne).
-const readingNeonAsEnseigne = store => ({ read: () => { const found = store.read(); return found === 'neon' ? 'enseigne' : found; },
-  write: value => store.write(value) });
-
 // Ce que les apps reçoivent (contrats 5.2, point 10) : l'ambiance (`id`), la couleur libre (`couleur`, ou null), les dix-neuf jetons de couleur de chaque mode
 // et les jetons de forme ; `null` quand rien n'est choisi : l'app garde alors ses propres couleurs, celles de la charte. `ajustee` dit qu'une couleur a dû être
 // éclaircie ou assombrie pour que le texte reste lisible. Avec l'accessibilité renforcée (`strict`), l'`id` est `renforcee` et non celui de l'ambiance : ni GFS
 // ni une app n'accroche alors le décor d'une ambiance (lueurs, capitales) à une page qui n'en veut plus ; les jetons, eux, gardent la couleur de l'ambiance.
-export function ambianceMessage(id, color, strict = false) {
-  const palette = ambiancePalette(id, color, { renforcee: strict });
+// `grist` : ce que Grist dit de son thème (js/theme/grist-sheet.js), que « Comme Grist » reprend ; cette ambiance n'a pas de couleur libre (`couleur` est
+//   null).
+export function ambianceMessage(id, color, strict = false, grist = null) {
+  const palette = ambiancePalette(id, color, { renforcee: strict, grist });
   if (!palette) return null;
-  return { id: strict ? RENFORCEE : id, couleur: color ? parseHex(color) : null, ajustee: palette.ajustee, clair: palette.clair, sombre: palette.sombre,
-    forme: palette.forme };
+  return { id: strict ? RENFORCEE : id, couleur: color && id !== GRIST ? parseHex(color) : null, ajustee: palette.ajustee, clair: palette.clair,
+    sombre: palette.sombre, forme: palette.forme };
 }
 
 // Ce que la vignette d'une ambiance montre (fenêtre « Thème ») : le message de cette ambiance pour la couleur choisie, et pour l'accessibilité renforcée si
 // elle est allumée (la vignette montre ce que le choix donnerait). L'ambiance d'origine, sans couleur ni accessibilité renforcée, n'écrit rien sur la page ; sa
 // vignette pose pourtant les couleurs d'origine, pour les montrer même quand la page porte une autre ambiance.
-export function previewMessage(id, color, strict = false) {
-  return ambianceMessage(id, color, strict) || { id: DEFAULT_AMBIANCE, couleur: null, ajustee: false, clair: ORIGIN.clair, sombre: ORIGIN.sombre, forme: {} };
+export function previewMessage(id, color, strict = false, grist = null) {
+  return ambianceMessage(id, color, strict, grist) || { id: DEFAULT_AMBIANCE, couleur: null, ajustee: false, clair: ORIGIN.clair, sombre: ORIGIN.sombre,
+    forme: {} };
 }
 
 export class ThemeSetting {
@@ -50,11 +50,14 @@ export class ThemeSetting {
   #listeners = [];
   #held = false; // un geste change les deux choix (« Revenir à l'origine ») : on ne le dit qu'une fois
   #told;
+  #grist = null; // ce que Grist dit de son thème (js/theme/grist-sheet.js), pour « Comme Grist »
 
   // ambianceStore, colorStore, accessStore : { read(), write(valeur | null) → retenu ? } ; l'ambiance d'origine, l'absence de couleur et l'accessibilité
   // éteinte sont les clés absentes
   constructor({ ambianceStore, colorStore, accessStore }) {
-    this.#ambiance = new StoredChoice({ choices: AMBIANCES, fallback: DEFAULT_AMBIANCE, store: readingNeonAsEnseigne(ambianceStore),
+    // Enseigne (retirée le 01/12 au profit de « Comme Grist ») et Néon (retiré le 04/11) ont pu être choisies : leur clé n'est plus dans la liste, la lecture
+    // retombe sur Grist Factory, et la clé n'est réécrite qu'au prochain choix de la personne.
+    this.#ambiance = new StoredChoice({ choices: AMBIANCES, fallback: DEFAULT_AMBIANCE, store: ambianceStore,
       keep: id => (id === DEFAULT_AMBIANCE ? null : id) });
     this.#color = new StoredChoice({ choices: value => value === null || isHex(value), fallback: null, store: colorStore });
     this.#access = new StoredChoice({ choices: ACCESS_CHOICES, fallback: STANDARD, store: accessStore, keep: value => (value === RENFORCEE ? value : null) });
@@ -72,8 +75,17 @@ export class ThemeSetting {
   // Rien n'est choisi : GFS et ses apps ont l'aspect d'origine (le message est `null`).
   get isOrigin() { return !this.hasOwnLook && !this.access; }
   // Les jetons calculés pour ce choix, ou null quand rien ne s'écrit.
-  get palette() { return ambiancePalette(this.ambiance, this.color, { renforcee: this.access }); }
-  message() { return ambianceMessage(this.ambiance, this.color, this.access); }
+  get palette() { return ambiancePalette(this.ambiance, this.color, { renforcee: this.access, grist: this.#grist }); }
+  message() { return ambianceMessage(this.ambiance, this.color, this.access, this.#grist); }
+  // Ce que Grist dit de son thème en ce moment (ou null : la page n'est pas dans Grist), pour les vignettes et pour « Comme Grist ».
+  get grist() { return this.#grist; }
+  // La page a lu le thème de Grist (js/theme/theme-apply.js) : GFS le garde, et le dit (page, apps) quand « Comme Grist » est l'ambiance choisie et que ce que
+  // Grist dit a changé ; pour toute autre ambiance, rien ne change.
+  useGrist(source) {
+    if (JSON.stringify(source) === JSON.stringify(this.#grist)) return;
+    this.#grist = source;
+    this.#tell();
+  }
 
   // Le choix de la personne. Rend `true` si le navigateur l'a retenu ; sinon il vaut jusqu'au rechargement de la page. Une valeur hors liste est ignorée.
   choose(id) { return this.#ambiance.choose(id); }
@@ -116,7 +128,7 @@ export class ThemeSetting {
     return () => { this.#listeners = this.#listeners.filter(item => item !== listener); };
   }
 
-  #key() { return `${this.ambiance}|${this.color}|${this.access}`; }
+  #key() { return `${this.ambiance}|${this.color}|${this.access}${this.ambiance === GRIST ? `|${gristKey(this.#grist)}` : ''}`; }
 
   #tell() {
     if (this.#held) return;

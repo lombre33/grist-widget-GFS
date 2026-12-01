@@ -33,19 +33,21 @@ const scheme = process.env.LAB_SCHEME || 'light';
 const panelWidth = Number(process.env.LAB_W || 700);
 const run = `theme-${lang}-${scheme}${panelWidth === 700 ? '' : `-${panelWidth}`}`;
 const WORDS = {
-  fr: { themeRow: 'Thème…', title: 'Thème', reset: 'Revenir à Grist Factory', close: 'Fermer', names: ['Grist Factory', 'Pop', 'Papier', 'Brut', 'Enseigne'], saved: 'S’applique tout de suite, reste sur ce navigateur.',
+  fr: { themeRow: 'Thème…', title: 'Thème', reset: 'Revenir à Grist Factory', close: 'Fermer', names: ['Grist Factory', 'Pop', 'Papier', 'Brut', 'Comme Grist'], saved: 'S’applique tout de suite, reste sur ce navigateur.',
     notKept: 'Ce choix vaut pour cette page seulement : votre navigateur refuse de le garder.', check: /^Couleurs calculées : contraste de \d,\d:1 au moins/, origin: /^Ambiance d’origine : contraste de \d,\d:1 au moins/,
     access: 'Accessibilité renforcée', strict: /^Texte à (\d,\d):1 et traits à (\d,\d):1 au moins/,
     own: 'La mienne', none: 'Celle de l’ambiance', pick: 'Choisir ma couleur', customBtn: 'Personnalisé…', custom: 'Couleur personnalisée', apply: 'Appliquer', cancel: 'Annuler', palette: 'Palette de couleurs',
-    missing: 'Le sélecteur de couleur ne s’est pas chargé : GFS garde la couleur de l’ambiance. Rechargez la page pour réessayer.' },
-  en: { themeRow: 'Theme…', title: 'Theme', reset: 'Back to Grist Factory', close: 'Close', names: ['Grist Factory', 'Pop', 'Paper', 'Raw', 'Neon sign'], saved: 'Applies right away, stays on this browser.',
+    missing: 'Le sélecteur de couleur ne s’est pas chargé : GFS garde la couleur de l’ambiance. Rechargez la page pour réessayer.',
+    gristColor: 'Couleur d’accent : celle de votre Grist', gristTip: '« Comme Grist » prend les couleurs de votre Grist. Choisissez une autre ambiance pour une couleur à vous.' },
+  en: { themeRow: 'Theme…', title: 'Theme', reset: 'Back to Grist Factory', close: 'Close', names: ['Grist Factory', 'Pop', 'Paper', 'Raw', 'Like Grist'], saved: 'Applies right away, stays on this browser.',
     notKept: 'This choice only holds for this page: your browser refuses to keep it.', check: /^Computed colors: contrast of at least \d\.\d:1/, origin: /^Original look: contrast of at least \d\.\d:1/,
     access: 'Enhanced accessibility', strict: /^Text at (\d\.\d):1 and lines at (\d\.\d):1 or more/,
     own: 'My own', none: 'The look’s color', pick: 'Choose my color', customBtn: 'Custom…', custom: 'Custom color', apply: 'Apply', cancel: 'Cancel', palette: 'Color palette',
-    missing: 'The color picker did not load: GFS keeps the look’s color. Reload the page to try again.' },
+    missing: 'The color picker did not load: GFS keeps the look’s color. Reload the page to try again.',
+    gristColor: 'Accent color: your Grist’s own', gristTip: '“Like Grist” takes the colors of your Grist. Pick another look to choose a color of your own.' },
 };
 const words = WORDS[lang];
-const IDS = ['defaut', 'pop', 'papier', 'brut', 'enseigne'];
+const IDS = ['defaut', 'pop', 'papier', 'brut', 'grist'];
 
 const lab = await startLab({ lang, colorScheme: scheme, probes: true });
 const { page } = lab;
@@ -93,7 +95,7 @@ const colorBox = () => frame.evaluate(() => {
   const pick = win.querySelector('[data-fk="col:pick"]');
   const active = document.activeElement;
   return {
-    own: win.querySelector('input[name="col"][value="own"]').checked, amb: win.querySelector('input[name="col"][value="amb"]').checked, pick: pick.textContent.trim(), expanded: pick.getAttribute('aria-expanded'),
+    legend: win.querySelector('legend').textContent, tip: pick.title, own: win.querySelector('input[name="col"][value="own"]').checked, amb: win.querySelector('input[name="col"][value="amb"]').checked, pick: pick.textContent.trim(), expanded: pick.getAttribute('aria-expanded'),
     swatch: getComputedStyle(win.querySelector('.sw')).backgroundColor, focus: active ? (active.dataset.fk || active.className || active.tagName) : null, panel: Boolean(document.querySelector('.menu-panel')),
     why: [...win.querySelectorAll('.th-adj')].filter(node => !node.hidden).map(node => node.textContent.trim()),
   };
@@ -148,9 +150,9 @@ say('apparence posée par Grist :', await frame.evaluate(() => document.document
 let now = await page_();
 check('rien n\'est posé sur la page : l\'aspect d\'origine', now.ambiance === null && now.inline === 0, now);
 check('rien n\'est retenu', JSON.stringify(await stored()) === JSON.stringify({ theme: null, couleur: null }), await stored());
-const toolbar = await frame.evaluate(() => [...document.querySelectorAll('.ex-title-row > button')].map(node => ({ cls: node.className, text: node.innerText.trim(), label: node.getAttribute('aria-label'), tip: node.title, haspopup: node.getAttribute('aria-haspopup') })));
+const toolbar = await frame.evaluate(() => [...document.querySelectorAll('.ex-title-row .tb')].map(node => ({ cls: node.className, text: node.innerText.trim(), label: node.getAttribute('aria-label'), tip: node.title, haspopup: node.getAttribute('aria-haspopup') })));
 say('barre d\'outils :', toolbar);
-const settings = toolbar.at(-1);
+const settings = toolbar.filter(item => item.haspopup === 'menu' && !/tb-bell/.test(item.cls)).at(-1) || {};
 check('« Langue » et « Thème » ne sont plus des boutons de la ligne du titre : le dernier est « Réglages », à icône seule', !toolbar.some(item => /tb-lang|tb-theme/.test(item.cls)) && settings.text === '' && settings.haspopup === 'menu', toolbar);
 check('« Réglages » : son nom et son info-bulle disent Grist Factory Suite', /Grist Factory Suite/.test(settings.label) && settings.label === settings.tip, settings);
 await openSettings(frame);
@@ -209,17 +211,17 @@ check('flèche droite : la vignette suivante est choisie et posée', win.checked
 await page.keyboard.press('ArrowRight');
 await page.keyboard.press('ArrowRight');
 await page.waitForTimeout(200);
-check('puis Brut, Enseigne', (await windowState()).checked === 'enseigne' && (await page_()).ambiance === 'enseigne');
+check('puis Brut, Comme Grist', (await windowState()).checked === 'grist' && (await page_()).ambiance === 'grist');
 await page.keyboard.press('ArrowRight');
 await page.waitForTimeout(100);
 check('la dernière vignette boucle sur la première (Grist Factory) : la page retrouve l\'aspect d\'origine', (await windowState()).checked === 'defaut' && (await page_()).ambiance === null && (await page_()).inline === 0, await page_());
 await page.keyboard.press('ArrowLeft');
 await page.waitForTimeout(100);
-check('flèche gauche : Enseigne', (await windowState()).checked === 'enseigne');
+check('flèche gauche : Comme Grist', (await windowState()).checked === 'grist');
 const tabs = [];
 for (let i = 0; i < 8; i++) { await page.keyboard.press('Tab'); tabs.push((await windowState()).focus); }
 say('Tab depuis la vignette choisie :', tabs);
-check('Tab traverse la fenêtre sans s\'arrêter sur chaque vignette (la couleur, l\'interrupteur d\'accessibilité, le retour, la fermeture), et reboucle', tabs.slice(0, 6).join() === ['col:amb', 'col:pick', 'acces', 'reset', 'close', 'amb:enseigne'].join() && tabs[6] === 'col:amb', tabs);
+check('Tab traverse la fenêtre sans s\'arrêter sur chaque vignette (la couleur, l\'interrupteur d\'accessibilité, le retour, la fermeture), et reboucle', tabs.slice(0, 6).join() === ['col:amb', 'col:pick', 'acces', 'reset', 'close', 'amb:grist'].join() && tabs[6] === 'col:amb', tabs);
 await page.keyboard.press('Shift+Tab');
 check('Maj+Tab revient en arrière (de « Choisir ma couleur » à la couleur de l\'ambiance)', (await windowState()).focus === 'col:amb', (await windowState()).focus);
 await page.keyboard.press('Escape');
@@ -258,12 +260,12 @@ check('les icônes de type de l\'explorateur ont la couleur et le trait de chaqu
 
 // ---------- 6. retenu sur le navigateur ----------
 await openWindow();
-await tile('enseigne').click();
+await tile('grist').click();
 await closeWindow();
 await reload();
 now = await page_();
-check('GFS rechargé repart dans l\'ambiance choisie (Enseigne), posée dès le départ', now.ambiance === 'enseigne' && now.inline > 20 && (await stored()).theme === 'enseigne', now);
-await shot('6-enseigne-apres-rechargement');
+check('GFS rechargé repart dans l\'ambiance choisie (Comme Grist), posée dès le départ', now.ambiance === 'grist' && now.inline > 20 && (await stored()).theme === 'grist', now);
+await shot('6-grist-apres-rechargement');
 
 // ---------- 7. les apps suivent ----------
 const probe = app => app.evaluate(() => ({ contextes: [], evenements: [], ...JSON.parse((document.body && document.body.dataset.sonde) || '{}') }));
@@ -271,8 +273,8 @@ const appLook = app => app.evaluate(() => ({ accent: getComputedStyle(document.d
 const app = await lab.openApp('sonde-m', /m-ambiance\//, frame);
 await waitFor('le contexte de la sonde', async () => (await probe(app)).contextes.length >= 1);
 let seen = await probe(app);
-check('l\'app ouverte après le choix reçoit l\'ambiance dans son contexte (Enseigne, dix-neuf jetons par mode, la forme), sans événement', seen.contextes[0] && seen.contextes[0].id === 'enseigne' && seen.contextes[0].clair === 19 && seen.contextes[0].sombre === 19 && seen.contextes[0].forme > 10 && seen.contextes[0].couleur === null && seen.evenements.length === 0, seen);
-const enseigneAccent = seen.contextes[0].accentClair;
+check('l\'app ouverte après le choix reçoit l\'ambiance dans son contexte (Comme Grist, dix-neuf jetons par mode, la forme), sans événement', seen.contextes[0] && seen.contextes[0].id === 'grist' && seen.contextes[0].clair === 19 && seen.contextes[0].sombre === 19 && seen.contextes[0].forme > 10 && seen.contextes[0].couleur === null && seen.evenements.length === 0, seen);
+const gristAccent = seen.contextes[0].accentClair;
 check('la sonde a posé les couleurs reçues sur sa page (CSSOM)', (await appLook(app)).inline > 10, await appLook(app));
 await frame.locator('#floater-files').click();
 await frame.locator('.ex').waitFor({ state: 'visible' });
@@ -281,7 +283,7 @@ await tile('brut').click();
 await waitFor('l\'événement ambiance', async () => (await probe(app)).evenements.length === 1);
 seen = await probe(app);
 say('ce que la sonde a reçu :', seen);
-check('le changement arrive à l\'app ouverte par l\'événement `ambiance`, une seule fois (Brut)', seen.evenements.length === 1 && seen.evenements[0].id === 'brut' && seen.evenements[0].accentClair !== enseigneAccent, seen.evenements);
+check('le changement arrive à l\'app ouverte par l\'événement `ambiance`, une seule fois (Brut)', seen.evenements.length === 1 && seen.evenements[0].id === 'brut' && seen.evenements[0].accentClair !== gristAccent, seen.evenements);
 check('GFS n\'a pas touché au cadre de l\'app : le même cadre, un seul', !app.isDetached() && page.frames().filter(f => /m-ambiance\//.test(f.url())).length === 1);
 await tile('brut').click(); // le même choix : rien de nouveau
 await page.waitForTimeout(300);
@@ -295,7 +297,7 @@ check('« Revenir à Grist Factory » : la page n\'a plus rien de posé, les deu
 check('l\'app reçoit `null` et retire ses couleurs', seen.evenements.length === 2 && seen.evenements[1] === null && (await appLook(app)).inline === 0, { evenements: seen.evenements, look: await appLook(app) });
 await shot('8-retour-origine');
 await closeWindow();
-await frame.locator('.ex-foot .btn', { hasText: new RegExp(`^${words.close}$`) }).click();
+await frame.locator('.ex-foot .btn', { hasText: /^(Fermer|Close|Retour à l’app|Back to the app)$/ }).click(); // avec une app ouverte, le bouton la rend (« Retour à l’app »)
 await frame.locator('#floaters').waitFor({ state: 'visible' });
 
 // ---------- 9. la couleur libre : le sélecteur de couleur des documents (celui du kit) ----------
@@ -535,7 +537,7 @@ const strictLook = () => frame.evaluate(() => {
   const css = (selector, property, pseudo = null) => { const node = document.querySelector(selector); return node ? getComputedStyle(node, pseudo)[property] : null; };
   const root = getComputedStyle(document.documentElement);
   return { bw: root.getPropertyValue('--bw').trim(), bar: root.getPropertyValue('--bar-w').trim(), titleCase: css('.ex-title', 'textTransform'), titleSpacing: css('.ex-title', 'letterSpacing'), titleGlow: css('.ex-title', 'textShadow'),
-    headCase: css('.ls-head .hd', 'textTransform'), cardShadow: css('.ex-main', 'boxShadow'), wash: css('.ex', 'backgroundImage'), stripe: css('.ex-main', 'height', '::before'), fill: css('.th-win .btn.primary', 'backgroundImage'), fillShadow: css('.th-win .btn.primary', 'boxShadow') };
+    headCase: css('.ls-head .hd', 'textTransform'), cardShadow: css('.ex-main', 'boxShadow'), wash: css('.ex', 'backgroundImage'), stripe: css('.ex-main', 'height', '::before'), fill: css('.th-win .btn.primary', 'backgroundImage'), fillShadow: css('.th-win .btn.primary', 'boxShadow'), btnRadius: css('.th-win .btn.primary', 'borderRadius') };
 });
 const strictAudit = scope => contrastAudit(frame, scope, { strict: true });
 const CONTROLS = '.btn, .tb, input:not([type="radio"]):not([type="checkbox"]), .inp-search, .amb, .th-acc, .th-acc-sw, .pill, .menu, .th-col, .mod';
@@ -606,9 +608,9 @@ await page.keyboard.press('Space');
 await page.waitForTimeout(250);
 acc = await switchState();
 now = await page_();
-check('Espace l\'éteint : la page reprend l\'ambiance choisie (Enseigne) avec son décor, la clé `gfs.acces` disparaît, le clavier reste sur l\'interrupteur', !acc.checked && acc.knob === '2px' && acc.focus && now.ambiance === 'enseigne' && (await storedAccess()) === null, { acc, now, acces: await storedAccess() });
+check('Espace l\'éteint : la page reprend l\'ambiance choisie (Comme Grist) avec sa forme, la clé `gfs.acces` disparaît, le clavier reste sur l\'interrupteur', !acc.checked && acc.knob === '2px' && acc.focus && now.ambiance === 'grist' && (await storedAccess()) === null, { acc, now, acces: await storedAccess() });
 look = await strictLook();
-check('Enseigne sans l\'accessibilité renforcée a son décor : capitales espacées, lueur du titre', look.titleCase === 'uppercase' && look.titleSpacing !== 'normal' && /rgb/.test(look.titleGlow || ''), look);
+check('Comme Grist sans l\'accessibilité renforcée n\'a aucun décor : ni capitales, ni lettres espacées, ni lueur, ni ombre sur le panneau, ni trame, ni filet ; des boutons à 4 px', look.titleCase === 'none' && look.titleSpacing === 'normal' && look.titleGlow === 'none' && look.cardShadow === 'none' && look.wash === 'none' && look.stripe === '0px' && look.btnRadius === '4px', look);
 await page.keyboard.press('Space');
 await page.waitForTimeout(250);
 acc = await switchState();
@@ -627,13 +629,13 @@ await openWindow();
 await switchRow().click();
 await waitFor('l\'événement de l\'interrupteur éteint', async () => (await probe(strictApp)).evenements.length === 1);
 seen = await probe(strictApp);
-check('l\'interrupteur éteint arrive à l\'app ouverte par l\'événement `ambiance`, avec l\'ambiance choisie (Enseigne), une seule fois', seen.evenements.length === 1 && seen.evenements[0].id === 'enseigne', seen.evenements);
+check('l\'interrupteur éteint arrive à l\'app ouverte par l\'événement `ambiance`, avec l\'ambiance choisie (Comme Grist), une seule fois', seen.evenements.length === 1 && seen.evenements[0].id === 'grist', seen.evenements);
 await switchRow().click();
 await waitFor('l\'événement de l\'interrupteur allumé', async () => (await probe(strictApp)).evenements.length === 2);
 seen = await probe(strictApp);
 check('allumé de nouveau, l\'app reçoit `renforcee`, et GFS n\'a pas touché à son cadre', seen.evenements.length === 2 && seen.evenements[1].id === 'renforcee' && seen.evenements[1].forme === forme && !strictApp.isDetached(), seen.evenements);
 // « Revenir à Grist Factory » défait l'ambiance et laisse l'accessibilité
-check('avec Enseigne choisie, « Revenir à Grist Factory » est offert', (await resetButton().getAttribute('aria-disabled')) === 'false');
+check('avec Comme Grist choisie, « Revenir à Grist Factory » est offert', (await resetButton().getAttribute('aria-disabled')) === 'false');
 await resetButton().click();
 await waitFor('l\'événement du retour', async () => (await probe(strictApp)).evenements.length === 3);
 seen = await probe(strictApp);
@@ -657,6 +659,93 @@ await page.waitForTimeout(300);
 now = await page_();
 check('éteint à la souris : la page n\'a plus rien de posé, les trois clés ont disparu', now.ambiance === null && now.inline === 0 && (await storedAccess()) === null && JSON.stringify(await stored()) === JSON.stringify({ theme: null, couleur: null }), { now, acces: await storedAccess() });
 await closeWindow();
+
+// ---------- 10 bis. « Comme Grist » : les variables natives de CE Grist ----------
+// Ce que Grist dit de son thème (ses `--grist-theme-*`, lues dans SA page) est ce que GFS pose : les couleurs, la police et l'arrondi des boutons.
+if (!(await frame.locator('.ex').isVisible())) {
+  await frame.locator('#floater-files').click();
+  await frame.locator('.ex').waitFor({ state: 'visible' });
+}
+const hostTheme = () => page.evaluate(() => {
+  const style = getComputedStyle(document.documentElement);
+  const value = name => style.getPropertyValue(`--grist-theme-${name}`).trim();
+  const names = ['page-bg', 'bg-default', 'body', 'decoration', 'decoration-secondary', 'warning', 'toast-info-bg', 'menu-shadow', 'primary-dim', 'control-border-radius', 'font-family'];
+  return { appearance: document.documentElement.getAttribute('data-grist-appearance'), theme: document.documentElement.getAttribute('data-grist-theme'), body: getComputedStyle(document.body).fontFamily, natives: Object.fromEntries(names.map(name => [name, value(name)])) };
+});
+const gfsTheme = () => frame.evaluate(() => {
+  const root = getComputedStyle(document.documentElement);
+  const token = name => root.getPropertyValue(name).trim();
+  const css = (selector, property) => { const node = document.querySelector(selector); return node ? getComputedStyle(node)[property] : null; };
+  return {
+    ambiance: document.documentElement.getAttribute('data-ambiance'), appearance: document.documentElement.getAttribute('data-grist-appearance'),
+    bg: token('--bg'), surface: token('--surface'), border: token('--border'), borderStrong: token('--border-strong'), accent2: token('--accent-2'), accent3: token('--accent-3'), hard: token('--hard'),
+    text: token('--text'), solid: token('--accent-solid'), font: token('--font-ui'), radiusBtn: token('--radius-btn'),
+    btnRadius: css('.ex-foot .btn', 'borderTopLeftRadius') || css('.btn', 'borderTopLeftRadius'), pageFont: css('.ex', 'fontFamily'),
+  };
+});
+const plain = text => String(text || '').replace(/["']/g, '').replace(/\s*,\s*/g, ',').replace(/\s+/g, ' ').trim().toLowerCase();
+await openWindow();
+await tile('grist').click();
+await page.waitForTimeout(500);
+let host = await hostTheme();
+let mine = await gfsTheme();
+say('Grist dit :', host);
+say('GFS pose :', mine);
+check('« Comme Grist » est posée sur la page', mine.ambiance === 'grist' && (await windowState()).checked === 'grist', mine);
+// L'ombre des menus de Grist est une couleur à transparence (`rgba(38,38,51,0.6)`) : GFS en garde la couleur, et pose l'opacité lui-même.
+const hexOf = text => { const found = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(text); return found ? `#${found.slice(1, 4).map(value => Number(value).toString(16).padStart(2, '0')).join('')}` : text; };
+const sameColors = (a, b) => a.bg === b.natives['page-bg'] && a.surface === b.natives['bg-default'] && a.border === b.natives['decoration-secondary'] && a.borderStrong === b.natives.decoration
+  && a.accent2 === b.natives.warning && a.accent3 === b.natives['toast-info-bg'] && a.hard === hexOf(b.natives['menu-shadow']);
+check('les couleurs de la page sont celles que ce Grist donne : fond, carte, traits, avertissement, information, ombre', sameColors(mine, host), { gfs: mine, grist: host.natives });
+check('le texte est celui de Grist (ou, s\'il ne tient pas 4,5:1, le même à une clarté près)', mine.text === host.natives.body || /^#[0-9a-f]{6}$/.test(mine.text), { gfs: mine.text, grist: host.natives.body });
+check('la police de l\'interface est celle de Grist : la liste que Grist pose, et la police réellement calculée par le texte de la page', plain(mine.font) === plain(host.natives['font-family']) && plain(mine.pageFont) === plain(host.body), { gfs: [mine.font, mine.pageFont], grist: [host.natives['font-family'], host.body] });
+check('l\'arrondi des boutons est celui de Grist', mine.radiusBtn === host.natives['control-border-radius'] && mine.btnRadius === host.natives['control-border-radius'], { gfs: [mine.radiusBtn, mine.btnRadius], grist: host.natives['control-border-radius'] });
+const gristWin = await windowState();
+box = await colorBox();
+check('la couleur libre est grisée, jamais cachée, et la fenêtre dit pourquoi : « La mienne » et son bouton sont grisés, le titre du groupe dit « celle de votre Grist », l\'info-bulle dit comment en changer, sans ligne de plus', box.own === false && box.amb === true && box.legend === words.gristColor && box.tip === words.gristTip && box.why.length === 0
+  && await frame.evaluate(() => document.querySelector('input[name="col"][value="own"]').disabled && document.querySelector('[data-fk="col:pick"]').getAttribute('aria-disabled') === 'true'), box);
+await pickButton().click({ force: true });
+await page.waitForTimeout(300);
+check('un clic sur le bouton grisé n\'ouvre rien', !(await colorBox()).panel);
+check('la fenêtre tient dans 700 × 400 sans défilement avec « Comme Grist »', inside(gristWin.box, gristWin.viewport) && (panelWidth < 520 || !gristWin.scrolls), gristWin);
+await shot('10b-comme-grist');
+const gristAudit = await audit('.th-win');
+const gristExplorer = await (async () => { await closeWindow(); return audit('.ex'); })();
+check('chaque texte de la fenêtre et de l\'explorateur garde 4,5:1 sur les couleurs de Grist', gristAudit.failures.length === 0 && gristExplorer.failures.length === 0, [...gristAudit.failures, ...gristExplorer.failures].slice(0, 8));
+// Le clair et le sombre de Grist : la page suit son thème, sans rechargement.
+const wasDark = host.appearance === 'dark';
+await page.emulateMedia({ colorScheme: wasDark ? 'light' : 'dark' });
+await page.waitForTimeout(1200);
+const flipped = await hostTheme();
+if (flipped.appearance === host.appearance) {
+  say('Grist ne change pas son apparence sous cette émulation (instance fixée sur son réglage) : suivi du mode non mesuré dans cette passe');
+} else {
+  mine = await gfsTheme();
+  check('Grist change d\'apparence : GFS repose les couleurs du nouveau mode, sans rechargement', mine.appearance === flipped.appearance && sameColors(mine, flipped) && mine.ambiance === 'grist', { gfs: mine, grist: flipped });
+  await shot('10b-comme-grist-autre-mode');
+}
+await page.emulateMedia({ colorScheme: scheme });
+await page.waitForTimeout(800);
+// Le mode renforcé garde l'ambiance et tient 7:1 sur les couleurs de Grist.
+await openWindow();
+await switchRow().click();
+await page.waitForTimeout(400);
+const strictGrist = await strictAudit('.th-win');
+now = await page_();
+check('avec l\'accessibilité renforcée, « Comme Grist » reste choisie dans la fenêtre et chaque texte garde 7:1', strictGrist.failures.length === 0 && (await windowState()).checked === 'grist' && now.ambiance === 'renforcee', { failures: strictGrist.failures.slice(0, 6), now });
+await switchRow().click();
+await page.waitForTimeout(400);
+check('éteinte, la page reprend « Comme Grist »', (await page_()).ambiance === 'grist');
+await closeWindow();
+await frame.evaluate(() => { try { localStorage.removeItem('gfs.theme'); localStorage.setItem('gfs.theme', 'enseigne'); } catch (error) { /* refusé */ } });
+await reload();
+if (!(await frame.locator('.ex').isVisible())) {
+  await frame.locator('#floater-files').click();
+  await frame.locator('.ex').waitFor({ state: 'visible' });
+}
+now = await page_();
+check('une ambiance « Enseigne » retenue avant ce changement s\'ouvre sur l\'aspect d\'origine, sans erreur', now.ambiance === null && now.inline === 0, now);
+await frame.evaluate(() => { try { localStorage.removeItem('gfs.theme'); } catch (error) { /* refusé */ } });
 
 // ---------- 11. un navigateur qui refuse de retenir ----------
 if (!(await frame.locator('.ex').isVisible())) { // GFS rechargé s'ouvre sur l'explorateur

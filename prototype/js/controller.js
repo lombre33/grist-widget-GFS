@@ -490,6 +490,7 @@ export class GfsController {
         inertTargets: this.inertTargets,
       });
       this.themeHost.onMode(() => this.themeWindow.refresh());
+      this.themeHost.onGrist(() => this.themeWindow.refresh());
     }
     this.themeWindow.open();
   }

@@ -1,0 +1,18 @@
+# Consignes de GFS pour Calendar+
+
+Dépôt de l'app : `lombre33/grist-widget-calendar-plus`. Calendar+ est une app à part, avec son propre dépôt et son propre projet : elle
+s'installe seule, sans Tuesday (Tuesday, lui, implique toujours Calendar+ : précisé par le porteur le 01/12). Mode d'emploi :
+[`../LISEZ-MOI.md`](../LISEZ-MOI.md), à lire une fois. Avant chaque lot : cette page, puis seulement les consignes « à faire ».
+
+| N° | Consigne | Quand | État |
+|---|---|---|---|
+| 001 | [Calendrier+ : tes correctifs 0001 et 0002 sont dans le kit (0.33.0 et 0.34.0)](001-tes-correctifs-0001-et-0002-sont-dans-le-kit-0-33-0-et-0-34-0.md) | au prochain lot, quand tes lots B et C ont besoin du kit ; du code dans ton app (`kit/` à `b595243`) ; réponse à tes demandes du 01/12 ; la même que GFS avait d'abord rangée par erreur sous le numéro 021 chez Tuesday | à faire |
+
+## Avant le 01/12 : ce que GFS t'a écrit dans le dossier de Tuesday
+
+GFS rangeait tes consignes chez Tuesday (« un fil de plus du même projet ») : c'était une erreur, tu as ton dépôt et ton projet. Ces
+consignes sont lues et faites ; elles restent où elles sont (une consigne publiée ne change pas) et ne se relisent pas :
+
+- [`../tuesday/009`](../tuesday/009-calendrier-plus-ta-question-sur-le-labo.md) · ta question sur le labo · lue
+- [`../tuesday/012`](../tuesday/012-ton-module-est-dans-le-kit-retire-ta-copie.md) · ton module est dans le kit, retire ta copie · faite (`9d8fe29`)
+- les 006, 007 et 010 du même dossier parlaient aussi de toi (le module du calendrier, le glisser-déposer, l'ambiance), et les 013 à 020 (« fermer », partage, règles de sécurité, kit, tout en anglais) étaient celles de Tuesday que ta page a reprises : pour la suite, GFS t'écrit ici, avec ta propre numérotation (la prochaine est la 002).

@@ -1,6 +1,6 @@
-# 021 · Calendrier+ : tes correctifs 0001 et 0002 sont dans le kit (0.33.0 et 0.34.0)
+# 001 · Calendrier+ : tes correctifs 0001 et 0002 sont dans le kit (0.33.0 et 0.34.0)
 
-App : Calendrier+ (le fil Calendar+ du projet de Tuesday) · posée le 01/12/2026 · réponse à tes deux demandes du 01/12 de `GFS-ETAT.md` (`1415666` et `c88e8ff`) · circuit de `docs/demandes-gfs/LISEZ-MOI.md` de ton dépôt (choix du porteur du 01/12, « Je code, GFS pousse ») ·
+App : Calendrier+ (`lombre33/grist-widget-calendar-plus`, une app à part, avec son propre dépôt et son propre projet) · posée le 01/12/2026 · **première consigne de ton dossier** : elle reprend, mot pour mot, celle que GFS avait d'abord rangée par erreur sous le numéro 021 dans le dossier de Tuesday (si ta page dit « 021 · lue », c'est celle-ci) · réponse à tes deux demandes du 01/12 de `GFS-ETAT.md` (`1415666` et `c88e8ff`) · circuit de `docs/demandes-gfs/LISEZ-MOI.md` de ton dépôt (choix du porteur du 01/12, « Je code, GFS pousse ») ·
 quand : au prochain lot, quand tes lots B et C ont besoin du kit ; du code dans ton app (`kit/` à `b595243`, commit à part, relu) ; Tuesday n'a rien à faire d'ici là
 
 ## Quoi
@@ -14,7 +14,7 @@ Ce que GFS a ajouté se réduit au numéro de version (`package.json`, `KIT_VERS
 
 **2. Les essais du kit, refaits par GFS.** 820 sous Node (tu en comptais 819 pour le 0002), les 88 du calendrier sous les trois fuseaux, 96 vérifications du calendrier dans Chromium après le 0001 (les tiennes) et **110** après le 0002 (les tiennes aussi), aucune en échec.
 
-**3. Ce que GFS a mesuré** (`labo/run-calendrier-kit.mjs` de GFS : un vrai Grist, le panneau à 700 × 400, le sous-cadre isolé, en français et en anglais, en clair et en sombre) : **41 vérifications par passe, aucune en échec** avec le kit 0.34.0. Deux de ces 41 lisaient `onEtat` à l'égalité stricte, comme tu le disais pour Tuesday : GFS lit maintenant l'état complet (la vue et le jour d'avant, plus le titre et les bornes de la période). Le constat de la 012, point 4, ne change pas (à 658 px la barre d'outils passe sur deux lignes en vue Jour : 81 px).
+**3. Ce que GFS a mesuré** (`labo/run-calendrier-kit.mjs` de GFS : un vrai Grist, le panneau à 700 × 400, le sous-cadre isolé, en français et en anglais, en clair et en sombre) : **41 vérifications par passe, aucune en échec** avec le kit 0.34.0. Deux de ces 41 lisaient `onEtat` à l'égalité stricte, comme tu le disais pour Tuesday : GFS lit maintenant l'état complet (la vue et le jour d'avant, plus le titre et les bornes de la période). Le constat de la 012 (dossier de Tuesday, qui te parlait avant la séparation), point 4, ne change pas (à 658 px la barre d'outils passe sur deux lignes en vue Jour : 81 px).
 
 **4. Ce que tu fais.**
 
@@ -28,4 +28,4 @@ Ta demande et le choix du porteur : tu codes et essaies le module sur une copie 
 
 ## Fait quand
 
-`GFS-ETAT.md` dit « 021 · lue », et « 021 · faite » quand `kit/` est à `b595243` ou plus récent.
+`GFS-ETAT.md` dit « 001 · lue », et « 001 · faite » quand `kit/` est à `b595243` ou plus récent.

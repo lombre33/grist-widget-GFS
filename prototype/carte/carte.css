@@ -1,0 +1,43 @@
+/* Le cadre de carte de GFS (carte/index.html, carte/carte.js) : la carte Leaflet et ses repères, aux couleurs de GFS. Les jetons ci-dessous portent le nom de ceux de la
+   charte (css/gfs.css) ; leurs valeurs sont celles du thème clair, de secours : GFS envoie les siennes, claires ou sombres, à chaque affichage. Police du système. */
+:root {
+  --surface: #ffffff; --surface-sunken: #eef1f6;
+  --text: #1b2430; --text-muted: #5f6b7e;
+  --border: #dde2ea; --border-strong: #c3cad6;
+  --accent: #2f6fed; --accent-solid: #2f6fed; --on-accent: #ffffff;
+}
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--surface-sunken); color: var(--text); font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+#carte-map { position: absolute; inset: 0; }
+.leaflet-container { background: var(--surface-sunken); font: inherit; }
+.leaflet-container:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Les boutons de zoom de Leaflet, repeints. */
+.leaflet-container .leaflet-bar { border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: none; overflow: hidden; }
+.leaflet-container .leaflet-bar a, .leaflet-container .leaflet-bar a:hover { width: 32px; height: 32px; line-height: 32px; background-color: var(--surface); color: var(--text);
+  border-bottom: 1px solid var(--border); font-size: 18px; }
+.leaflet-container .leaflet-bar a:hover { background-color: var(--surface-sunken); }
+.leaflet-container .leaflet-bar a:last-child { border-bottom: 0; }
+.leaflet-container .leaflet-bar a.leaflet-disabled { background-color: var(--surface-sunken); color: var(--text-muted); cursor: default; }
+.leaflet-container .leaflet-bar a:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+
+/* Un repère : le décompte des personnes, puis le nom du lieu. Centré sur sa position. */
+.pin-box { background: none; border: 0; overflow: visible; }
+.pin { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 6px; max-width: 190px; padding: 3px 10px 3px 3px;
+  border: 2px solid var(--surface); border-radius: 999px; background: var(--accent-solid); color: var(--on-accent); font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  white-space: nowrap; cursor: pointer; box-shadow: 0 0 0 1px var(--border-strong); }
+.pin-n { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; border-radius: 11px;
+  background: var(--surface); color: var(--text); }
+.pin-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pin.is-dim { background: var(--surface); color: var(--text-muted); box-shadow: 0 0 0 1px var(--border-strong); }
+.pin.is-dim .pin-n { background: var(--surface-sunken); color: var(--text-muted); }
+.pin.is-here { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pin:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+/* La mention exigée par OpenStreetMap, et ce que la carte dit quand les tuiles ne viennent pas. */
+#carte-attribution { position: absolute; right: 0; bottom: 0; z-index: 1000; margin: 0; padding: 3px 8px; border: 0; border-top-left-radius: 6px; background: var(--surface); color: var(--text);
+  font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; }
+#carte-attribution:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* La note ne recouvre jamais un repère à cliquer : en bas à gauche (la mention est en bas à droite), petite, et sans prise pour la souris. */
+#carte-note { position: absolute; left: 8px; bottom: 8px; z-index: 1000; max-width: calc(100% - 200px); margin: 0; padding: 3px 8px; border: 1px dashed var(--border-strong);
+  border-radius: 6px; background: var(--surface); color: var(--text); font-size: 11px; line-height: 1.3; pointer-events: none; }
+#carte-note[hidden] { display: none; }

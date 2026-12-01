@@ -6,11 +6,12 @@
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-annuaire-plan.mjs        LAB_LANG=fr|en, LAB_SCHEME=light|dark
 import { createServer } from 'node:http';
 import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { serve } from './lab-server.mjs';
 import { chromium, say, check, SHOTS } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
-import { PAGE_PORT, openGfs, contrastProblems, windowFits, pressGreyed } from './lab-pdf.mjs';
+import { PAGE_PORT, openGfs, contrastProblems, windowFits, pressGreyed, waitFor } from './lab-pdf.mjs';
 import { seedAnnuaire } from './jeu-annuaire.mjs';
 import { gfsFrame } from './lab-droits.mjs';
 import { rowsOf, apply } from './lab-rest.mjs';
@@ -312,6 +313,7 @@ async function play(run) {
   await planShapes(run, page);
   await planNav(run, page);
   await planTrace(run, page);
+  await planGeo(run, page);
   check('aucune erreur de GFS dans la console (ni violation de la politique de contenu)', unexpected(run).length === 0, unexpected(run));
 }
 
@@ -811,6 +813,258 @@ async function planTrace(run, page) {
   await page.waitForTimeout(300);
   check('un clic dit qu\'il manque la colonne « Shape », et n\'ouvre aucune fenêtre', (await noteOf(frame)) === t('an.plan.noShapeCol') && (await frame.locator('.mod.an-trace').count()) === 0, await noteOf(frame));
   await shot(frame, '29-sans-colonne');
+}
+
+// ---------- 11. le fond de carte OpenStreetMap (lot 5) ----------
+
+const CDN = { js: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', css: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css' };
+const TILE_HOST = /^https:\/\/tile\.openstreetmap\.org\//;
+const CARTE_PAGE = /\/prototype\/carte\/index\.html/;
+const carteOf = page => page.frames().find(each => CARTE_PAGE.test(each.url())) || null;
+const pinsOf = async carte => (await carte.locator('.pin').evaluateAll(list => list.map(node => ({ name: node.querySelector('.pin-name').textContent.trim(), n: node.querySelector('.pin-n').textContent.trim(),
+  dim: node.classList.contains('is-dim'), label: node.getAttribute('aria-label') }))));
+// Le cadre de la carte s'ouvre (la page est servie, Leaflet chargé, les repères posés) : `count` repères attendus.
+async function carteReady(page, count, label) {
+  await waitFor(page, `${label} : le cadre de la carte`, async () => Boolean(carteOf(page)), 20000);
+  const carte = carteOf(page);
+  if (!carte) return null;
+  await waitFor(page, `${label} : ${count} repère(s)`, async () => (await carte.locator('.pin').count()) === count, 20000);
+  return carte;
+}
+// Une tuile de couleur unie, comme en dessinerait OpenStreetMap (le cloud n'a pas de réseau) : les octets d'un PNG.
+const tilePng = page => page.evaluate(() => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#e8eadf';
+  context.fillRect(0, 0, 256, 256);
+  context.strokeStyle = '#b7c4a5';
+  context.strokeRect(0, 0, 256, 256);
+  return canvas.toDataURL('image/png').split(',')[1];
+}).then(base64 => Buffer.from(base64, 'base64'));
+const fitsPanel = (frame, selector) => frame.evaluate(rootSelector => {
+  const box = document.querySelector(rootSelector).getBoundingClientRect();
+  return { inPanel: box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight, box: [Math.round(box.width), Math.round(box.height)] };
+}, selector);
+
+// Le plan, au premier cran, avec le bouton « Carte » (la page rechargée, le plan ouvert).
+async function reopenPlan(page, names = []) {
+  await page.reload();
+  const frame = await gfsFrame(page);
+  await openAnnuaire(frame, page);
+  await frame.locator('[data-fk="v:plan"]').click();
+  await frame.locator('.an-plan').waitFor({ state: 'visible' });
+  await goTo(frame, page, names);
+  return frame;
+}
+
+async function planGeo(run, page) {
+  say('--- 11. le fond de carte OpenStreetMap : une case dans le réglage, un bouton « Carte », un cadre isolé, Leaflet par le CDN ou la copie de GFS ---');
+  const context = page.context();
+  const mode = { cdn: 'ok', tiles: 'ok' };
+  const net = { cdn: [], tiles: [], copies: [], referers: new Set(), askedBy: new Set(), frameImages: [] };
+  const vendored = { js: readFileSync(join(process.env.REPO_DIR, 'prototype/vendor/leaflet/1.9.4/dist/leaflet.js')), css: readFileSync(join(process.env.REPO_DIR, 'prototype/vendor/leaflet-css/1.9.4/dist/leaflet.css')) };
+  const png = await tilePng(page);
+  const headers = type => ({ 'content-type': type, 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
+  for (const kind of ['js', 'css']) {
+    await context.route(CDN[kind], route => {
+      net.cdn.push(`${kind}:${mode.cdn}`);
+      if (mode.cdn === 'down') return route.abort('failed');
+      const body = mode.cdn === 'tampered' && kind === 'js' ? Buffer.concat([vendored.js, Buffer.from('\nwindow.__tampered = 1;\n')]) : vendored[kind];
+      return route.fulfill({ status: 200, headers: headers(kind === 'js' ? 'text/javascript' : 'text/css'), body });
+    });
+  }
+  await context.route(TILE_HOST, route => {
+    const sent = route.request().headers();
+    net.tiles.push(route.request().url());
+    net.askedBy.add(route.request().frame().url().replace(/[?#].*$/, ''));
+    net.referers.add(sent.referer || sent.Referer || '(aucun)');
+    return mode.tiles === 'down' ? route.abort('failed') : route.fulfill({ status: 200, headers: headers('image/png'), body: png });
+  });
+  await context.route('https://www.openstreetmap.org/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>OpenStreetMap</title>' }));
+  page.on('request', request => {
+    if (/\/prototype\/vendor\/leaflet(-css)?\//.test(request.url())) net.copies.push(request.url().replace(/^.*\/vendor\//, 'vendor/'));
+    if (request.resourceType() === 'image' && CARTE_PAGE.test(request.frame().url())) net.frameImages.push(request.url());
+  });
+  const mark = run.problems.length; // ce que les pannes voulues écrivent dans la console n'est pas une erreur de GFS : mis de côté, relu à la fin
+
+  const placed = await apply(run, [['BulkUpdateRecord', 'Directory_Places', [2, 3], { Lat: [45.7602, 45.75], Lng: [4.8357, 4.85] }]]);
+  check('« Bâtiment A » et « Bâtiment B » reçoivent leurs coordonnées (le site, lui, n\'en a pas)', placed.status === 200, placed.text);
+  let frame = await reopenPlan(page);
+  const button = () => frame.locator('[data-fk="plan-geomap"]');
+  check('sans la case du réglage, « Carte » est là, grisé, avec sa raison ; rien n\'est enfoncé', (await button().count()) === 1 && (await button().getAttribute('aria-disabled')) === 'true'
+    && (await button().getAttribute('aria-pressed')) === 'false' && (await button().getAttribute('title')) === t('an.geo.off'), await button().getAttribute('title'));
+  await pressGreyed(page, button());
+  await page.waitForTimeout(300);
+  check('un clic dit comment l\'allumer (le réglage), et ne montre aucune carte', (await noteOf(frame)) === t('an.geo.off') && !carteOf(page), await noteOf(frame));
+  await shot(frame, '34-carte-grisee-reglage');
+
+  say('  la case, dans le réglage de l\'annuaire (onglet « Lieux »)');
+  await frame.locator('[data-fk="configure"]').click();
+  await frame.locator('.mod.an-set').waitFor({ state: 'visible' });
+  await frame.locator('[data-fk="tab:plan"]').click();
+  const switchRow = frame.locator('[data-fk="pl:map"]');
+  check('la case est là, décochée, nommée, utilisable (la table des lieux est choisie)', (await switchRow.getAttribute('role')) === 'switch' && (await switchRow.getAttribute('aria-checked')) === 'false'
+    && (await switchRow.getAttribute('aria-disabled')) !== 'true' && (await switchRow.getAttribute('aria-label')) === t('an.geo.on'), await switchRow.getAttribute('aria-checked'));
+  const words = await text(frame.locator('.mod.an-set'));
+  check('le texte dit ce qui sort du navigateur et quand : les deux adresses, l\'adresse IP, et que rien ne part de l\'annuaire', words.includes('cdn.jsdelivr.net') && words.includes('tile.openstreetmap.org')
+    && words.includes(t('an.geo.consent').slice(0, 30)), words.slice(0, 200));
+  await shot(frame, '35-reglage-case');
+  const setBox = await fitsPanel(frame, '.mod.an-set');
+  check('le réglage tient dans le panneau 700 × 400 avec la case de plus', setBox.inPanel, setBox);
+  check('contraste 4,5:1 dans le réglage, la case comprise', (await contrastProblems(frame, '.mod.an-set')).length === 0, await contrastProblems(frame, '.mod.an-set'));
+  await switchRow.click();
+  check('un clic à la vraie souris coche la case (et rien ne se charge encore)', (await switchRow.getAttribute('aria-checked')) === 'true' && net.cdn.length === 0 && net.tiles.length === 0);
+  await frame.locator('[data-fk="set-save"]').click();
+  await frame.locator('.mod.an-set').waitFor({ state: 'detached', timeout: 30000 });
+  await page.waitForTimeout(500);
+  check('enregistré : « Carte » s\'ouvre (plus grisé), pas encore enfoncé ; ni Leaflet ni tuiles ne sont demandés avant le geste',
+    (await button().getAttribute('aria-disabled')) !== 'true' && (await button().getAttribute('aria-pressed')) === 'false' && net.cdn.length === 0 && net.tiles.length === 0 && !carteOf(page),
+    [await button().getAttribute('aria-disabled'), net]);
+
+  say('  « Carte » : la carte prend la place du plan, dans un cadre isolé');
+  await button().click();
+  let carte = await carteReady(page, 2, 'première ouverture');
+  check('le cadre de la carte s\'ouvre avec deux repères (les deux bâtiments, l\'un sous le site sans coordonnées)', Boolean(carte) && JSON.stringify((await pinsOf(carte)).map(pin => pin.name).sort()) === JSON.stringify(['Bâtiment A', 'Bâtiment B']),
+    carte && await pinsOf(carte));
+  if (!carte) return;
+  const pins = await pinsOf(carte);
+  check('chaque repère dit son décompte de personnes (5 et 1) et son nom complet à qui lit la page', pins.find(pin => pin.name === 'Bâtiment A').n === '5' && pins.find(pin => pin.name === 'Bâtiment B').n === '1'
+    && pins.find(pin => pin.name === 'Bâtiment A').label === `Bâtiment A · ${t('an.count', { n: 5 })}`, pins);
+  check('« Carte » est enfoncé ; le volet prend la place de l\'image', (await button().getAttribute('aria-pressed')) === 'true' && (await frame.locator('.an-pl-geomap').count()) === 1 && (await frame.locator('.an-pl-img').count()) === 0);
+  const geoframe = frame.locator('iframe.an-pl-geoframe');
+  check('le cadre est isolé : `sandbox="allow-scripts"` et rien d\'autre, nommé pour les lecteurs d\'écran', (await geoframe.getAttribute('sandbox')) === 'allow-scripts' && (await geoframe.getAttribute('title')) === t('an.geo.frame'), await geoframe.getAttribute('sandbox'));
+  const isolation = await carte.evaluate(() => {
+    const tried = fn => { try { fn(); return 'accessible'; } catch (error) { return 'refusé'; } };
+    return { origin: window.origin, parent: tried(() => window.parent.document.title), storage: tried(() => localStorage.getItem('x')), leaflet: window.L && window.L.version };
+  });
+  check('vu du cadre : origine opaque, la page de GFS et le stockage refusés, Leaflet 1.9.4 chargé', isolation.origin === 'null' && isolation.parent === 'refusé' && isolation.storage === 'refusé' && isolation.leaflet === '1.9.4', isolation);
+  check('Leaflet est venu du CDN (script et feuille), la copie de GFS n\'a pas servi', net.cdn.filter(each => each.endsWith(':ok')).length >= 2 && net.copies.length === 0, [net.cdn, net.copies]);
+  await waitFor(page, 'les tuiles', async () => net.tiles.length > 0, 15000);
+  check('les tuiles sont demandées à tile.openstreetmap.org seul, PAR LA PAGE DE GFS (le cadre isolé n\'enverrait aucun Referer), avec l\'adresse du site pour Referer (la politique d\'usage d\'OpenStreetMap)',
+    net.tiles.length > 0 && net.tiles.every(url => /^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/.test(url)) && [...net.askedBy].every(url => url.startsWith(`http://127.0.0.1:${PAGE_PORT}/prototype/index.html`))
+    && [...net.referers].every(each => each === `http://127.0.0.1:${PAGE_PORT}/`), [net.tiles.slice(0, 2), [...net.askedBy], [...net.referers]]);
+  await waitFor(page, 'des tuiles dessinées', async () => (await carte.locator('.leaflet-tile-loaded').count()) > 0, 15000);
+  check('les tuiles arrivent dessinées dans le cadre : l\'image décodée a traversé le canal privé (Leaflet marque les tuiles « chargées »), le cadre n\'a demandé aucune image lui-même',
+    (await carte.locator('.leaflet-tile-loaded').count()) > 0 && net.frameImages.length === 0 && (await carte.locator('#carte-note').isHidden()), [await carte.locator('.leaflet-tile-loaded').count(), net.frameImages]);
+  await shot(frame, '36-carte-deux-reperes');
+  const attribution = await text(carte.locator('#carte-attribution'));
+  check('la mention « © OpenStreetMap » est dans le cadre, visible', attribution === t('an.geo.attribution') && await carte.locator('#carte-attribution').isVisible(), attribution);
+  const mapBox = await frame.locator('.an-pl-geovp').boundingBox();
+  const inside = await carte.locator('.pin').evaluateAll(list => { const area = document.getElementById('carte-map').getBoundingClientRect(); return list.every(node => { const at = node.getBoundingClientRect(); return at.left >= area.left && at.right <= area.right && at.top >= area.top && at.bottom <= area.bottom; }); });
+  check('à 700 × 400 : la carte garde une hauteur utile (150 px au moins), les deux repères y tiennent, la fenêtre ne déborde pas', mapBox.height >= 150 && mapBox.width >= 300 && inside && (await windowFits(frame)).inPanel, [mapBox, inside]);
+  check('contraste 4,5:1 sur le plan, repères, boutons de zoom et mention compris (dans le cadre)', (await contrastProblems(carte, 'body')).length === 0 && (await contrastProblems(frame, '.an-plan')).length === 0,
+    [await contrastProblems(carte, 'body'), await contrastProblems(frame, '.an-plan')]);
+  const zoomIn = carte.locator('.leaflet-control-zoom-in');
+  check('les boutons de zoom portent les mêmes noms que ceux du plan', (await zoomIn.getAttribute('aria-label')) === t('an.plan.zoomIn') && (await carte.locator('.leaflet-control-zoom-out').getAttribute('title')) === t('an.plan.zoomOut'));
+  await zoomIn.click();
+  await page.waitForTimeout(500);
+  check('un clic sur « + » à la vraie souris : la carte reste là, les repères aussi', (await carte.locator('.pin').count()) >= 1);
+
+  say('  un repère mène au lieu : à la souris, au clavier ; la page du cadre n\'est jamais rechargée');
+  await carte.evaluate(() => { window.__same = 'oui'; });
+  await carte.locator('.pin', { hasText: 'Bâtiment A' }).click();
+  await page.waitForTimeout(500);
+  check('un clic sur « Bâtiment A » va au bâtiment : le fil d\'Ariane le dit, la carte recadre sur son seul repère', (await crumbOf(frame)).join('|') === [t('an.plan.all'), 'Siège', 'Bâtiment A'].join('|')
+    && (await carte.locator('.pin').count()) === 1, [await crumbOf(frame), await carte.locator('.pin').count()]);
+  check('le cadre n\'a pas été rechargé (même page, même fenêtre)', carteOf(page) === carte && (await carte.evaluate(() => window.__same)) === 'oui');
+  await frame.locator('[data-fk="plan-at:0"]').click();
+  await page.waitForTimeout(500);
+  check('« Tous les lieux » : les deux repères reviennent, dans le même cadre', (await carte.locator('.pin').count()) === 2 && carteOf(page) === carte && (await carte.evaluate(() => window.__same)) === 'oui');
+  await carte.locator('.pin', { hasText: 'Bâtiment B' }).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  check('au clavier : Tab jusqu\'au repère, Entrée va à « Bâtiment B »', (await crumbOf(frame)).at(-1) === 'Bâtiment B', await crumbOf(frame));
+  await carte.locator('.pin').first().focus();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  check('Échap dans le cadre rend le clavier à la page : le bouton « Carte » est pris, on reste au même lieu', (await frame.evaluate(() => document.activeElement && document.activeElement.dataset.fk === 'plan-geomap'))
+    && (await crumbOf(frame)).at(-1) === 'Bâtiment B', await frame.evaluate(() => document.activeElement && document.activeElement.outerHTML.slice(0, 120)));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  check('un second Échap remonte d\'un cran, comme sur le plan (pas de piège au clavier)', (await crumbOf(frame)).at(-1) === 'Siège' && (await frame.locator('.mod.an').count()) === 1, await crumbOf(frame));
+
+  say('  la mention d\'OpenStreetMap, la recherche, l\'étage');
+  const popup = context.waitForEvent('page', { timeout: 15000 }).catch(() => null);
+  await carte.locator('#carte-attribution').click();
+  const opened = await popup;
+  check('un clic sur « © OpenStreetMap » ouvre la page du droit d\'auteur dans un nouvel onglet (c\'est GFS qui l\'ouvre : le cadre n\'a aucun droit de fenêtre)', Boolean(opened) && opened.url() === 'https://www.openstreetmap.org/copyright', opened ? opened.url() : 'aucun onglet');
+  if (opened) await opened.close().catch(() => {});
+  await frame.locator('[data-fk="plan-at:0"]').click();
+  await frame.locator(`input[aria-label="${t('an.searchLabel')}"]`).fill('camille');
+  await page.waitForTimeout(600);
+  const dimmed = await pinsOf(carte);
+  check('avec « camille » : le bâtiment A compte 1 personne, le B aucune et s\'estompe ; le cadre garde sa page', dimmed.find(pin => pin.name === 'Bâtiment A').n === '1' && !dimmed.find(pin => pin.name === 'Bâtiment A').dim
+    && dimmed.find(pin => pin.name === 'Bâtiment B').dim && (await carte.evaluate(() => window.__same)) === 'oui' && carteOf(page) === carte, dimmed);
+  await shot(frame, '37-carte-recherche');
+  check('contraste 4,5:1 avec un repère estompé', (await contrastProblems(carte, 'body')).length === 0, await contrastProblems(carte, 'body'));
+  await frame.locator(`input[aria-label="${t('an.searchLabel')}"]`).fill('');
+  await page.waitForTimeout(400);
+  await goTo(frame, page, ['Siège', 'Bâtiment A', 'Étage 1']);
+  await page.waitForTimeout(400);
+  check('à un étage, la carte n\'a rien à dire : « Carte » est grisé avec sa raison, le cadre est retiré (plus de page, plus de tuiles)', (await button().getAttribute('aria-disabled')) === 'true'
+    && (await button().getAttribute('title')) === t('an.geo.deep') && (await button().getAttribute('aria-pressed')) === 'false' && !carteOf(page), await button().getAttribute('title'));
+  await pressGreyed(page, button());
+  await page.waitForTimeout(300);
+  check('un clic dit que l\'étage se voit sur son plan', (await noteOf(frame)) === t('an.geo.deep'), await noteOf(frame));
+  await frame.locator('[data-fk="plan-at:0"]').click();
+  carte = await carteReady(page, 2, 'retour au premier cran');
+  check('de retour au premier cran, la carte revient (la personne ne l\'avait pas éteinte)', Boolean(carte));
+
+  say('  quand le CDN ne répond pas : la copie de GFS ; quand il sert un fichier modifié : l\'empreinte le refuse, la copie aussi');
+  await button().click();
+  await page.waitForTimeout(300);
+  check('« Carte » se presse de nouveau : le plan revient, le cadre est retiré', (await button().getAttribute('aria-pressed')) === 'false' && !carteOf(page) && (await frame.locator('.an-pl-geomap').count()) === 0);
+  mode.cdn = 'down';
+  net.copies.length = 0;
+  await button().click();
+  carte = await carteReady(page, 2, 'CDN en panne');
+  check('CDN en panne : la copie de GFS (le script et la feuille) prend le relais, la carte s\'affiche', Boolean(carte) && net.copies.some(each => /leaflet\.js$/.test(each)) && net.copies.some(each => /leaflet\.css$/.test(each)), [net.copies, net.cdn.slice(-2)]);
+  check('… et c\'est bien Leaflet 1.9.4', carte && (await carte.evaluate(() => window.L && window.L.version)) === '1.9.4');
+  await shot(frame, '38-copie-de-secours');
+  mode.cdn = 'tampered';
+  net.copies.length = 0;
+  await button().click();
+  await page.waitForTimeout(400);
+  await button().click();
+  carte = await carteReady(page, 2, 'CDN modifié');
+  check('un fichier modifié au CDN est refusé par son empreinte : son code ne s\'exécute pas, la copie sert', Boolean(carte) && (await carte.evaluate(() => window.__tampered)) === undefined && net.copies.some(each => /leaflet\.js$/.test(each)) && !net.copies.some(each => /leaflet\.css$/.test(each)),
+    [carte && await carte.evaluate(() => window.__tampered), net.copies]);
+  mode.cdn = 'ok';
+  mode.tiles = 'down';
+  frame = await reopenPlan(page); // une page neuve : le navigateur garde en mémoire les tuiles déjà vues (comme en vrai), il n'en aurait aucune à refuser
+  await button().click();
+  carte = await carteReady(page, 2, 'tuiles en panne');
+  await waitFor(page, 'la note des tuiles', async () => carte.locator('#carte-note').isVisible(), 15000);
+  check('sans tuiles : la carte le dit (une note visible en bas), les repères restent là et cliquables', Boolean(carte) && (await carte.locator('#carte-note').isVisible()) && (await text(carte.locator('#carte-note'))) === t('an.geo.tilesFail')
+    && (await carte.locator('.pin').count()) === 2 && (await carte.locator('.leaflet-tile-loaded').count()) === 0, carte && [await text(carte.locator('#carte-note')), await carte.locator('.pin').count()]);
+  await shot(frame, '39-sans-tuiles');
+  check('contraste 4,5:1 de la note', (await contrastProblems(carte, 'body')).length === 0, await contrastProblems(carte, 'body'));
+  await carte.locator('.pin', { hasText: 'Bâtiment A' }).click();
+  await page.waitForTimeout(400);
+  check('un repère mène au lieu même sans tuiles', (await crumbOf(frame)).at(-1) === 'Bâtiment A', await crumbOf(frame));
+  mode.tiles = 'ok';
+  frame = await reopenPlan(page);
+  await button().click();
+  carte = await carteReady(page, 2, 'tuiles revenues');
+  await waitFor(page, 'des tuiles dessinées', async () => (await carte.locator('.leaflet-tile-loaded').count()) > 0, 15000);
+  check('les tuiles revenues : elles se dessinent et la note reste masquée', (await carte.locator('.leaflet-tile-loaded').count()) > 0 && !(await carte.locator('#carte-note').isVisible()));
+
+  say('  sans coordonnées : « Carte » est grisé, sa raison le dit');
+  const wiped = await apply(run, [['BulkUpdateRecord', 'Directory_Places', [2, 3], { Lat: [0, 0], Lng: [0, 0] }]]);
+  check('les coordonnées sont effacées (0, 0 : une cellule numérique vide)', wiped.status === 200, wiped.text);
+  frame = await reopenPlan(page);
+  check('aucun lieu positionné : « Carte » est grisé (jamais masqué), un clic dit de remplir « Lat » et « Lng »', (await button().getAttribute('aria-disabled')) === 'true' && (await button().getAttribute('title')) === t('an.geo.none')
+    && !carteOf(page), await button().getAttribute('title'));
+  await pressGreyed(page, button());
+  await page.waitForTimeout(300);
+  check('… le clic le dit dans le pied de la fenêtre', (await noteOf(frame)) === t('an.geo.none'), await noteOf(frame));
+  await shot(frame, '40-carte-sans-coordonnees');
+  const deliberate = run.problems.splice(mark);
+  const strange = deliberate.filter(each => !/digest|integrity|ERR_FAILED|Failed to load resource|tile\.openstreetmap|jsdelivr/i.test(each));
+  run.problems.push(...strange);
+  say(`  (${deliberate.length - strange.length} message(s) de la console attendus : les pannes voulues du CDN, de l'empreinte et des tuiles)`);
 }
 
 const pluginApi = await requireServer();

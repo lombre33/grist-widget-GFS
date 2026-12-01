@@ -3,13 +3,14 @@
 // déjà ses colonnes) et la colonne de la table des personnes qui dit où chacun travaille (une référence à cette table : elle se choisit, ou se crée, liée à la
 // table des lieux). Rien ne s'écrit avant « Créer la table » et « Créer la colonne », qui disent ce qui s'écrit (js/annuaire/annuaire-setup-table.js,
 // js/annuaire/annuaire-setup-path.js) ; la table et la colonne ne servent qu'une fois le réglage enregistré. Grisé, jamais masqué : la colonne du bureau reste
-// là tant que la table n'est pas choisie, avec ce qui lui manque. `host` : voir js/annuaire/annuaire-setup.js.
+// là tant que la table n'est pas choisie, avec ce qui lui manque. Et la case « Fond de carte OpenStreetMap » (lot 5). `host` : voir
+// js/annuaire/annuaire-setup.js.
 
 import { h } from '../ui/dom.js';
 import { PLAN_TABLE } from './annuaire-config.js';
 import { pickColumn } from './annuaire-setup-path.js';
 import { PLAN_SPEC, createTableWindow } from './annuaire-setup-table.js';
-import { chooser, formRow, block } from './annuaire-setup-shared.js';
+import { chooser, formRow, block, switchRow } from './annuaire-setup-shared.js';
 
 // Les tables qui ont déjà les colonnes d'une table de lieux (le nom, le genre, le parent) : celles qu'on peut désigner sans en créer une.
 const needed = Object.freeze([PLAN_TABLE.name, 'Kind', PLAN_TABLE.parent]);
@@ -24,7 +25,20 @@ export function planTab(host) {
       formRow(t('an.plan.table'), chooser(t, 'pl:table', plan.table, { act: 'plan-table' }), t('an.plan.tableHint')),
       formRow(t('an.plan.office'), chooser(t, 'pl:office', plan.office, { act: 'plan-office' }, { disabled: !plan.table, title: why }),
         why || t('an.plan.officeHint')),
-      h('p', { class: 'an-set-hint an-ob-note' }, t('an.plan.note'))));
+      h('p', { class: 'an-set-hint an-ob-note' }, t('an.plan.note'))), mapBlock(host));
+}
+
+// Le fond de carte OpenStreetMap (choix du porteur, 01/12 : « une case dans le réglage de l'annuaire ») : une case, décochée par défaut, qui ouvre le bouton
+// « Carte » du plan. Le texte dit ce qui sort du navigateur, et à quel moment : rien ne se charge avant que quelqu'un appuie sur « Carte ». Grisée, la case
+// garde sa place tant que la table des lieux n'est pas choisie.
+function mapBlock(host) {
+  const { t, draft } = host;
+  const { plan } = draft.config;
+  const off = !plan.table;
+  return block(t('an.geo.block'), t('an.geo.blockSub'),
+    switchRow({ on: plan.map, label: t('an.geo.on'), sub: t('an.geo.onSub'), fk: 'pl:map', data: { act: 'plan-map' }, disabled: off,
+      title: off ? t('an.plan.needTable') : '' }),
+    h('p', { class: 'an-set-hint an-ob-note' }, t('an.geo.consent')));
 }
 
 // La table des lieux : la liste avec recherche, dont la première ligne propose de la créer.
@@ -73,7 +87,16 @@ async function pickOffice(host) {
   host.focus('pl:office');
 }
 
-const ACTS = Object.freeze({ 'plan-table': host => void pickTable(host), 'plan-office': host => void pickOffice(host) });
+// La case du fond de carte : sans table des lieux elle ne bouge pas (grisée, la bulle dit pourquoi).
+function toggleMap(host) {
+  const { plan } = host.draft.config;
+  if (!plan.table) return;
+  plan.map = !plan.map;
+  host.repaint();
+  host.focus('pl:map');
+}
+
+const ACTS = Object.freeze({ 'plan-table': host => void pickTable(host), 'plan-office': host => void pickOffice(host), 'plan-map': toggleMap });
 
 // Rend true quand le geste est de cet onglet.
 export function planAct(host, act, data) {

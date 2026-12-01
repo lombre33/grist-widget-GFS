@@ -49,6 +49,12 @@ export function switchButton({ on, label, fk, data, disabled = false, title = ''
     'aria-disabled': disabled ? 'true' : null, title: title || null, dataset: { ...data, fk } }, h('span', { class: 'an-sw-k' }));
 }
 
+// Une ligne « interrupteur, libellé, aide » (les « Options », les « Lieux »).
+export function switchRow({ on, label, sub, fk, data, disabled = false, title = '' }) {
+  return h('div', { class: `an-ob-row${disabled ? ' is-off' : ''}` }, switchButton({ on, label, fk, data, disabled, title }),
+    h('span', { class: 'an-ob-t' }, h('b', null, label), sub ? h('small', null, sub) : null));
+}
+
 // Un petit bouton à icône : monter, descendre, retirer.
 export function iconButton(t, { glyph, label, fk, data, disabled = false }) {
   return h('button', { type: 'button', class: 'an-ib', title: label, 'aria-label': label, 'aria-disabled': disabled ? 'true' : null, dataset: { ...data, fk } },

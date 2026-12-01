@@ -80,7 +80,7 @@ export class AnnuaireStore {
   #readSub(annuaire) {
     const base = effectiveConfig(annuaire.config);
     // « Ma présence » se règle et se lit dans l'annuaire d'origine, le plan aussi (la copie ne porte pas les lieux)
-    const config = { ...base, presence: { ...base.presence, on: false }, plan: { table: '', office: '' } };
+    const config = { ...base, presence: { ...base.presence, on: false }, plan: { table: '', office: '', map: false } };
     const { people, schema, at } = unpackFiches(annuaire.fiches, config.levels.length);
     return { annuaire, config, schema, people, tree: buildTree(people, config.levels, annuaire.name), data: {}, copy: { at }, plan: null };
   }

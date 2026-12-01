@@ -160,7 +160,15 @@
 .an-pl-sibn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-pl-sibc { flex: none; min-width: 1.4em; padding: 0 5px; border-radius: 999px; background: var(--surface-sunken); color: var(--text); font-size: max(11px, var(--fs-min)); text-align: center; }
 .an-pl-sibb[aria-pressed="true"] .an-pl-sibc { background: var(--surface); }
-.an-pl-sibb:focus-visible, .an-pl-geo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.an-pl-sibb:focus-visible, .an-pl-geo:focus-visible, .an-pl-mapbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .an-pl-tile.is-dim:not(.is-here) { background: var(--surface-sunken); border-style: dashed; }
 .an-pl-geo { flex: none; text-decoration: none; }
-.an-pl-geo[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
+.an-pl-geo[aria-disabled="true"], .an-pl-mapbtn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
+
+/* Lot 5 (js/annuaire/annuaire-geo-map.js, annuaire-plan-nav.js) : le bouton « Carte » et le fond de carte. Le bouton est enfoncé tant que la carte est montrée ; grisé, il garde sa
+   place et dit pourquoi au clic. La carte est un cadre isolé qui remplit le volet du plan (le même cadre que l'image : taille, liseré, coins) ; sa note (chargement, échec) se voit
+   par-dessus tant qu'elle n'est pas masquée. */
+.an-pl-mapbtn { flex: none; }
+.an-pl-mapbtn[aria-pressed="true"] { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.an-pl-geovp { touch-action: auto; }
+.an-pl-geoframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: var(--surface-sunken); }

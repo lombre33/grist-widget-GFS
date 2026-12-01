@@ -240,6 +240,32 @@
         "chemin": "vendor/qrcode-generator/1.4.4/qrcode.js",
         "integrite": "sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"
       }
+    },
+    {
+      "id": "leaflet",
+      "version": "1.9.4",
+      "poids": 147552,
+      "cdn": {
+        "src": "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js",
+        "integrite": "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
+      },
+      "vendorise": {
+        "chemin": "vendor/leaflet/1.9.4/dist/leaflet.js",
+        "integrite": "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
+      }
+    },
+    {
+      "id": "leaflet-css",
+      "version": "1.9.4",
+      "poids": 14806,
+      "cdn": {
+        "src": "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css",
+        "integrite": "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
+      },
+      "vendorise": {
+        "chemin": "vendor/leaflet-css/1.9.4/dist/leaflet.css",
+        "integrite": "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
+      }
     }
   ]
 }

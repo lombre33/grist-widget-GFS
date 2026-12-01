@@ -12,6 +12,7 @@
     "echarts": "6.1.0",
     "exceljs": "4.4.0",
     "jszip": "3.10.1",
+    "leaflet": "1.9.4",
     "lib0": "0.2.119",
     "marked": "15.0.12",
     "pdf-lib": "1.17.1",
@@ -137,6 +138,14 @@
         "paquet": "qrcode-generator",
         "fichier": "qrcode.js",
         "licenceDansLeFichier": true
+      },
+      "leaflet": {
+        "paquet": "leaflet",
+        "fichier": "dist/leaflet.js"
+      },
+      "leaflet-css": {
+        "paquet": "leaflet",
+        "fichier": "dist/leaflet.css"
       }
     },
     "publication": {

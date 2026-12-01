@@ -4,7 +4,7 @@
 
 import { PlanView } from './annuaire-plan-view.js';
 import { placeOfPerson } from './annuaire-plan.js';
-import { planReady } from './annuaire-config.js';
+import { planReady, mapOn } from './annuaire-config.js';
 import { canUpload } from './annuaire-images.js';
 
 // Pourquoi le plan ne s'allume pas dans cette lecture (la clé du texte : la vue reste grisée et un clic le dit), ou '' quand il s'allume : il se lit dans un
@@ -48,16 +48,17 @@ export class PlanPane {
   reset() {
     this.#place = 0;
     this.#here = 0;
+    this.#view.reset();
   }
 
   // Dessine le lieu où l'on est (un lieu qui n'existe plus ramène à tous les lieux). `state` : { t, data (la lecture : `plan`, `masked`, `admin`), people
   // (celles que l'annuaire montre), selected (la ligne de la personne dont la fiche est ouverte), send ({ image((lieu, fichier | null) : écrire l'image d'un
   // plan),
-  // trace(lieu) : ouvrir la fenêtre de tracé de ses locaux }) }.
+  // trace(lieu) : ouvrir la fenêtre de tracé de ses locaux, go(lieu) : aller à un lieu choisi sur la carte }) }.
   paint({ t, data, people, selected, send }) {
     if (!data.plan.byId.has(this.#place)) this.#place = 0;
     this.#view.show({ t, plan: data.plan, people, current: this.#place, here: this.#here, selected, masked: data.masked, send, imageWhy: imageWhy(data),
-      filtered: people.length < data.people.length,
+      filtered: people.length < data.people.length, geoOption: mapOn(data.config),
       traceWhy: traceWhy(data) });
   }
 

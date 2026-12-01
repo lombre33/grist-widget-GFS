@@ -295,7 +295,7 @@ export class AnnuaireWindow {
     const model = this.#filterModel(data.people);
     this.#plan.tools.replaceChildren(this.#menu.button(model, this.#filters), addButton(this.#addBlock(), t), mailButton(this.#mailState(people), t));
     place(this.#plan.filters, this.#menu.bar(model, this.#filters));
-    this.#plan.paint({ t, data, people, selected: this.#person, send: this.#o.onPlan });
+    this.#plan.paint({ t, data, people, selected: this.#person, send: { ...this.#o.onPlan, go: id => this.goPlace(id) } });
   }
 
   // Les filtres de ce que `base` contient (les mêmes dans la liste, les cartes et l'organigramme : retour du porteur, 25/11) : ce qu'on peut cocher, et combien

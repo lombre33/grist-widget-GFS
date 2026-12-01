@@ -53,9 +53,10 @@ test('safeLink : une adresse https sans identifiants ; jamais http, javascript:,
   for (const bad of ['http://exemple.fr/x', 'javascript:alert(1)', 'data:text/html,x', 'https://u:p@exemple.fr/', 'exemple.fr', '', null, undefined, 42]) assert.equal(safeLink(bad), null, String(bad));
 });
 
-test('les lignes : une par paquet que GFS sert (17 d\'après le catalogue du 18/11, d3-cloud compris), les six paquets de l\'écriture en direct portent le même fichier, docx et pdfmake en portent deux', () => {
+test('les lignes : une par paquet que GFS sert (18 d\'après le catalogue du 01/12 : les 17 du 18/11, d3-cloud compris, et Leaflet), les six paquets de l\'écriture en direct portent le même fichier, docx et pdfmake en portent deux', () => {
   const rows = byName(rowsOf());
-  assert.equal(Object.keys(rows).length, 17);
+  assert.equal(Object.keys(rows).length, 18);
+  assert.deepEqual(rows.leaflet.files.map(file => file.id), ['leaflet', 'leaflet-css'], 'Leaflet : le script et sa feuille de style, une seule ligne');
   for (const name of ['yjs', 'y-protocols', 'lib0', '@tiptap/y-tiptap', '@tiptap/extension-collaboration', '@tiptap/extension-collaboration-caret']) {
     assert.deepEqual(rows[name].files.map(file => file.id), ['edition-live'], name);
   }
@@ -70,7 +71,7 @@ test('les lignes : une par paquet que GFS sert (17 d\'après le catalogue du 18/
 test('sans app qui la demande, une bibliothèque est « au catalogue, demandée par aucune app » ; le relevé donne la dernière stable, l\'écart, la licence et les liens', () => {
   const rows = byName(rowsOf());
   assert.ok(Object.values(rows).every(row => row.state === 'unused' && row.uses.length === 0));
-  assert.deepEqual([rows.marked.latest, rows.marked.ecart, rows.marked.licence, rows.marked.licenceFit], ['18.3.0', 'majeure', 'MIT', 'compatible']);
+  assert.deepEqual([rows.marked.latest, rows.marked.ecart, rows.marked.licence, rows.marked.licenceFit], [releve.paquets.marked.derniere, 'majeure', 'MIT', 'compatible']);
   assert.equal(rows.echarts.ecart, 'a-jour');
   assert.equal(rows.marked.site, 'https://marked.js.org/');
   assert.equal(rows.marked.depot, 'https://github.com/markedjs/marked');
@@ -112,7 +113,7 @@ test('les lignes actives passent devant, puis l\'ordre alphabétique ; le nom d\
 
 test('sans relevé (fichier absent ou illisible), la fenêtre montre ce que GFS sert : ni dernière stable, ni avis, ni licence, une licence « inconnue »', () => {
   const rows = rowsOf({ releve: null });
-  assert.equal(rows.length, 19, 'sans le relevé, un script classique est un paquet qui porte l\'id de sa bibliothèque (docx-charts et pdfmake-polices ont chacun leur ligne) ; un fichier assemblé garde ses paquets');
+  assert.equal(rows.length, 21, 'sans le relevé, un script classique est un paquet qui porte l\'id de sa bibliothèque (docx-charts, pdfmake-polices et leaflet-css ont chacun leur ligne) ; un fichier assemblé garde ses paquets');
   const plotly = byName(rows).plotly;
   assert.deepEqual([plotly.latest, plotly.ecart, plotly.advisories.length, plotly.licence, plotly.licenceFit], [null, 'inconnu', 0, null, 'inconnue']);
 });
@@ -129,7 +130,7 @@ test('les filtres et le pied : le nombre de lignes par filtre et le poids des co
   const rows = rowsOf({ modules: modules() });
   const { counts, bytes } = summary(rows);
   assert.deepEqual(Object.keys(counts), [...FILTERS]);
-  assert.equal(counts.all, 17);
+  assert.equal(counts.all, 18);
   assert.equal(counts.active, 3, 'Plotly, ECharts et pdfmake (deux fichiers, une seule ligne)');
   assert.equal(counts.advisories, 1);
   assert.equal(counts.updates, rows.filter(row => ['correctif', 'mineure', 'majeure'].includes(row.ecart)).length);

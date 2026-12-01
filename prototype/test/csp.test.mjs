@@ -31,3 +31,7 @@ test('le reste est fermé : tout est refusé par défaut, sans joker ni script e
     if (name !== 'img-src') assert.ok(!sources.includes('data:'), `${name} : data:`);
   }
 });
+
+test('img-src : le site de GFS, data: et les tuiles d\'OpenStreetMap, rien d\'autre (plan des bâtiments, lot 5 : un cadre isolé n\'envoie aucun Referer, GFS charge les tuiles lui-même)', () => {
+  assert.deepEqual(directives()['img-src'], ["'self'", 'data:', 'https://tile.openstreetmap.org']);
+});

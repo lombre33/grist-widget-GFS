@@ -221,6 +221,18 @@
       "icone": "pdf",
       "poids": 29,
       "dossier": "extensions/polices/"
+    },
+    {
+      "id": "champs-a-remplir",
+      "nom": { "fr": "Champs à remplir", "en": "Fill-in fields" },
+      "texte": {
+        "fr": "Une variable d'un modèle devient un champ que la personne remplit dans la Lecture : la valeur s'écrit dans une cellule de la ligne affichée.",
+        "en": "A template variable becomes a field the person fills in Reading mode: the value is written to a cell of the displayed row."
+      },
+      "icone": "form",
+      "poids": 34,
+      "dossier": "extensions/champs-a-remplir/",
+      "pointsEntree": [{ "genre": "bouton", "id": "champs-a-remplir" }]
     }
   ],
   "natives": [

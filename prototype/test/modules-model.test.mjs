@@ -22,7 +22,7 @@ const loaded = (bad = false) => [
 
 test('une app, ses extensions juste après, le compte des actifs et du total', () => {
   const model = modulesModel(loaded(), { apps: { publipostage: { extensions: ['graphique'], modes: {} } } }, catalogue, ['publipostage']);
-  assert.deepEqual(model.items.map(item => `${item.kind}:${item.id || item.extension.id}`), ['app:publipostage', 'ext:graphique', 'ext:edition', 'ext:diapositives', 'ext:lecture-pdf', 'ext:polices', 'app:automation']);
+  assert.deepEqual(model.items.map(item => `${item.kind}:${item.id || item.extension.id}`), ['app:publipostage', 'ext:graphique', 'ext:edition', 'ext:diapositives', 'ext:lecture-pdf', 'ext:polices', 'ext:champs-a-remplir', 'app:automation']);
   assert.equal(model.items[0].always, true);
   assert.equal(model.items[2].greyed, true, 'l\'édition collaborative exige edition-live, que ce catalogue d\'essai n\'a pas');
   assert.equal(model.items[3].greyed, false, 'les diapositives n\'exigent aucune bibliothèque : le catalogue ne peut pas les griser');
@@ -30,8 +30,10 @@ test('une app, ses extensions juste après, le compte des actifs et du total', (
   assert.equal(model.items[4].greyed, true, 'la lecture de PDF exige pdfjs, que ce catalogue d\'essai n\'a pas');
   assert.equal(model.items[5].greyed, false, 'les polices n\'exigent aucune bibliothèque : le catalogue ne peut pas les griser');
   assert.deepEqual(model.items[5].libraries, [], 'et il n\'y a rien à charger non plus');
-  assert.equal(model.items[6].installed, false);
-  assert.equal(model.total, 7);
+  assert.equal(model.items[6].greyed, false, 'les champs à remplir n\'exigent aucune bibliothèque : le catalogue ne peut pas les griser');
+  assert.deepEqual(model.items[6].libraries, [], 'et il n\'y a rien à charger non plus');
+  assert.equal(model.items[7].installed, false);
+  assert.equal(model.total, 8);
   assert.equal(model.active, 2, 'Publipostage+ et son graphique');
 });
 
@@ -58,5 +60,5 @@ test('une app au manifeste invalide reste dans la liste, grisée avec son motif,
   const broken = model.items.find(item => item.id === 'automation');
   assert.equal(broken.ok, false);
   assert.deepEqual(broken.errors, ['manifeste illisible : 404']);
-  assert.equal(model.total, 6, 'l\'app et ses cinq extensions ; l\'invalide ne compte pas');
+  assert.equal(model.total, 7, 'l\'app et ses six extensions ; l\'invalide ne compte pas');
 });

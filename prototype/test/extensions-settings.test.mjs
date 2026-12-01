@@ -177,7 +177,7 @@ test('une extension dont la bibliothèque n\'a pas de CDN : la copie de GFS est 
 
 test('le manifeste et le catalogue réels s\'accordent : chaque extension a ses bibliothèques, l\'édition collaborative a ses deux modes (le CDN une fois choisi)', () => {
   const real = readCatalogue(readJson('bibliotheques/catalogue.json'));
-  assert.deepEqual(pub.extensions.map(extension => extension.id), ['graphique', 'edition', 'diapositives', 'lecture-pdf', 'polices']);
+  assert.deepEqual(pub.extensions.map(extension => extension.id), ['graphique', 'edition', 'diapositives', 'lecture-pdf', 'polices', 'champs-a-remplir']);
   assert.deepEqual(pub.extensions.flatMap(extension => missingLibraries(extension, real)), [], 'aucune extension déclarée n\'est grisée par le catalogue');
   const rows = extensionRows(pub, { extensions: ['graphique', 'edition'], modes: { graphique: 'cdn', edition: 'cdn' } }, real);
   const edition = rows.find(row => row.extension.id === 'edition');
@@ -347,3 +347,25 @@ test('Publipostage+ : choisir le CDN pour l\'édition collaborative se retient ;
   assert.deepEqual(withMode(graphic, pub, 'graphique', 'cdn').publipostage.modes, {});
 });
 
+// « Champs à remplir » de Publipostage+ (sa demande du 01/12, `GFS-ETAT.md`, `a90e501` et `64847e9` ; le porteur a choisi « Déclarer maintenant » le 01/12) : trois fichiers, aucune bibliothèque
+// (ni CDN, ni politique de contenu, ni catalogue de GFS à toucher), un bouton dans la barre d'une bulle de variable ; l'écriture d'une cellule de la table de la page est déjà couverte par `ecrit: ["*"]`.
+test('Publipostage+ : « Champs à remplir » est déclarée sans bibliothèque, avec un bouton, décochée au départ, et l\'app ne reçoit que son identifiant', () => {
+  const real = readCatalogue(readJson('bibliotheques/catalogue.json'));
+  const fill = pub.extensions.find(extension => extension.id === 'champs-a-remplir');
+  assert.deepEqual(fill.nom, { fr: 'Champs à remplir', en: 'Fill-in fields' }, 'le nom est celui de l\'app (`extension.fill.name`)');
+  assert.equal(fill.dossier, 'extensions/champs-a-remplir/');
+  assert.equal(fill.poids, 34, 'fill-field.js, fill-window.js et fill.css à 56742b3 : 33 929 octets');
+  assert.equal(fill.bibliotheques, undefined, 'GFS n\'a rien à porter : pas de CDN, pas d\'adresse de plus dans la politique de contenu de l\'app');
+  assert.deepEqual(fill.pointsEntree, [{ genre: 'bouton', id: 'champs-a-remplir' }], 'un seul bouton, dans la barre flottante d\'une bulle de variable');
+  assert.match(fill.texte.fr, /variable.*champ.*Lecture.*cellule de la ligne affichée/);
+  assert.match(fill.texte.en, /variable.*field.*Reading mode.*cell of the displayed row/);
+  assert.deepEqual(missingLibraries(fill, real), []);
+  assert.ok(pub.permissions.ecrit.includes('*'), 'l\'écriture d\'une cellule de la table de la page (`UpdateRecord`) passe par `ecrit` (contrats 3, point 3) : rien à déclarer de plus');
+  const off = extensionRows(pub, { extensions: [], modes: {} }, real).find(item => item.extension.id === 'champs-a-remplir');
+  assert.equal(off.checked, false, 'décochée tant que la personne n\'a pas choisi : l\'app n\'offre aucun champ');
+  assert.equal(off.greyed, false);
+  assert.deepEqual(off.libraries, []);
+  const on = extensionsState(pub, { extensions: ['champs-a-remplir'], modes: {} }, real, 'https://exemple.test/gfs/');
+  assert.deepEqual(on.extensions, ['champs-a-remplir']);
+  assert.deepEqual(Object.keys(on.bibliotheques), []);
+});

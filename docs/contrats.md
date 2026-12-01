@@ -677,6 +677,11 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
    (`type`, un type de `actions.ouvrir`) et l'app quand il y en a plusieurs. `valeur` nomme le format auprès de l'app (une chaîne
    qui ne se répète pas dans la liste) ; `extensions` sont les terminaisons que le sélecteur de fichier propose et que GFS contrôle
    avant d'ouvrir l'app. Sans `importer`, l'app n'a pas d'article. Le déroulement est en 5.4, point 1.
+   [D] `enCoulisse` (facultatif, un booléen ; décision du porteur du 01/12, « Un modèle déjà fait ») : l'app sait fabriquer, de ce format, un
+   modèle **enregistré** sans rien afficher ni demander. C'est ce que GFS lui demande quand la personne glisse un fichier de ce format de son ordinateur
+   dans l'explorateur (la liste d'import) : rien ne s'ouvre au dépôt, le modèle apparaît dans la liste et s'ouvre au clic. Sans `enCoulisse` (ou à
+   `false`), un fichier de ce format déposé est refusé avec une phrase qui renvoie à « Nouveau > Importer » (GFS n'ouvre jamais une app au dépôt) ;
+   « Nouveau > Importer » ne change pas. Le déroulement est en 5.4, point 1 (« en coulisse »).
 5. [D] `lire` (facultatif ; demande du porteur du 03/11, « lire un PDF dans le mode Lecture de Publipostage+ ») : les types de fichiers
    **que GFS garde** (6.6 ; aujourd'hui `pdf`) que l'app sait lire. Une entrée `{ type, extension? }` : `type` est le type du fichier
    (un mot en minuscules, comme `pdf`) ; `extension` est l'identifiant d'une extension de l'app (déclarée dans `extensions`) qui apporte
@@ -728,7 +733,7 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
      un `paquet` qui n'est pas un nom npm, une `note` sans français ou sans anglais ;
    - dans `actions.importer` (2.7, point 4) : une entrée sans `valeur` ou sans `nom` en français et en anglais, une `valeur` déjà
      prise, un `type` qui n'est pas dans `actions.ouvrir`, des `extensions` qui ne sont pas une liste non vide de terminaisons (un
-     point, puis un à huit caractères ou chiffres : `.xlsx`) ;
+     point, puis un à huit caractères ou chiffres : `.xlsx`), un `enCoulisse` qui n'est pas un booléen ;
    - dans `actions.lire` (2.7, point 5) : une entrée qui n'est pas un objet ou dont le `type` n'est pas un mot en minuscules (une
      lettre, puis des lettres, des chiffres ou des tirets, 24 signes au plus), un `type` déclaré deux fois, une `extension` qui n'est
      pas déclarée dans `extensions` ;
@@ -1427,7 +1432,7 @@ l'appel `contexte` dès son démarrage ; GFS rend :
    le cas du bouton « Ouvrir » de la fenêtre « Apps et extensions » et de l'arrivée sur une vue qui porte ses réglages, 7.4, point 7) ;
    sinon `{ fichier, type, dossier, raison }` où `fichier` est `{ id, type }` (ou `null` pour « Nouveau »), `type` le type
    demandé quand `fichier` est `null`, `dossier` le dossier courant de l'explorateur (une indication), `raison` l'un de
-   `explorateur`, `nouveau`, `lien`, `importer`, `lire`, `modele`, `personne`. Avec `personne`, l'ouverture porte de plus `personne: { nom, email, titre, telephone, annuaire }` : la personne que l'annuaire pose dans l'app (5.4, point 16 ; `fichier` et `type` valent `null`, `dossier` est vide) ; elle part une seule fois, une réouverture de l'app ne la reprend pas. Avec `modele`, l'ouverture porte de plus `modele: { id }` : l'identifiant d'une entrée du catalogue de l'app (5.4, point 13 ; le `fichier` de l'ouverture reste `null`, `type` est celui du modèle). Avec `importer`, l'ouverture porte de plus `importation: { valeur, fichier }` :
+   `explorateur`, `nouveau`, `lien`, `importer`, `importer-en-coulisse`, `lire`, `modele`, `personne`. Avec `importer-en-coulisse`, l'ouverture porte la même `importation` que `importer` (5.4, point 1, « en coulisse »). Avec `personne`, l'ouverture porte de plus `personne: { nom, email, titre, telephone, annuaire }` : la personne que l'annuaire pose dans l'app (5.4, point 16 ; `fichier` et `type` valent `null`, `dossier` est vide) ; elle part une seule fois, une réouverture de l'app ne la reprend pas. Avec `modele`, l'ouverture porte de plus `modele: { id }` : l'identifiant d'une entrée du catalogue de l'app (5.4, point 13 ; le `fichier` de l'ouverture reste `null`, `type` est celui du modèle). Avec `importer`, l'ouverture porte de plus `importation: { valeur, fichier }` :
    `valeur` est celle d'un format de `actions.importer` (2.7, point 4) et `fichier` l'objet `File` que la personne a choisi dans le
    sélecteur de GFS (le `fichier` de l'ouverture reste `null`, `type` est celui du format) ; le sous-cadre le lit comme tout fichier
    choisi (`name`, `size`, `type`, `text()`, `arrayBuffer()`), GFS ne le lit ni ne le garde (5.4, point 1). Avec `lire`, l'ouverture porte
@@ -1943,6 +1948,21 @@ raccourcis, zoom…) et les lui rend. **Le porteur a demandé le 21/10 de le fai
    non rechargé : un vrai `File` (`instanceof File`, nom, taille, type, texte accents compris) dans un cadre sans
    `allow-same-origin`** ; un fichier d'une autre terminaison est dit (nom, format, terminaisons) sans rien envoyer ; GFS n'écrit
    aucun avertissement.
+   [D] **« Importer » en coulisse** (01/12, demande du porteur : « quand je glisse un fichier dans l'explorateur, ça doit lancer son import », « ça ne
+   doit pas les ouvrir sauf si on clique dessus, juste les importer dans l'explorateur, y compris pour les apps » ; choix « Un modèle déjà fait » du 01/12) :
+   un fichier de l'ordinateur déposé dans l'explorateur entre dans la **liste d'import** de GFS (un fichier à la fois, façon Drive). Un PDF est gardé par
+   GFS lui-même (6.6). Un fichier d'un format que l'app déclare avec `enCoulisse: true` (2.7, point 4) part vers l'app par `ouvrir` avec
+   `raison: importer-en-coulisse`, `fichier: null`, le `type` du format, `dossier` (le dossier du dépôt : une indication, GFS range lui-même) et
+   `importation: { valeur, fichier }` (le même `File` que « Importer », que le kit garde tel quel). **L'app est cachée derrière l'explorateur : la personne
+   ne la voit pas.** L'app lit le fichier par le chemin de son menu d'import (mêmes lectures), en fait un modèle, **l'enregistre dans le document** sous le
+   nom du fichier sans sa terminaison (son propre nom unique si le nom est pris) et ne montre rien : ni fenêtre, ni message, ni focus pris ; elle ne touche
+   pas au modèle qu'elle a ouvert (même modifié : aucune question « Enregistrer / Abandonner / Annuler », il reste ouvert et intact). Elle répond
+   `{ ouvert: true }` **une fois le modèle enregistré** (sa ligne écrite dans une table de ses `fichiers[]`), `{ ouvert: false }` quand le fichier est refusé
+   (vide, illisible, trop lourd) : **rien n'est alors enregistré**, GFS dit à la personne que l'app n'a pas pu lire le fichier. GFS reconnaît l'écriture comme
+   pour « Nouveau » (le premier ajout à une table de fichiers de l'app, ci-dessus) et range le modèle neuf dans le dossier du dépôt ; il envoie un fichier après
+   l'autre et attend la réponse. Les règles de « quitter l'app active » (point 3) valent : une autre app active est d'abord invitée à se fermer. GFS n'envoie
+   `importer-en-coulisse` qu'à une app qui a déclaré `enCoulisse` pour ce format ; une app qui ne le sait pas le lirait comme un « Nouveau » du type et perdrait
+   le fichier (la précaution d'« Importer », ci-dessus). Le kit n'a rien à changer : `normalizeOpening` garde `raison` et `importation` tels quels.
    [M] **Mesuré le 23/10 avec la vraie Publipostage+** (`0c37c4b`, `run-importer-pp.mjs`, 33 vérifications dans chacune des quatre
    combinaisons langue × thème, à 700 × 400, à la vraie souris et au vrai clavier) : Excel et Markdown ne sont plus grisés (le type de
    chacun en mention, sa couleur), PowerPoint attend l'extension « Diapositives » puis se dégrise ; **au démarrage**, l'app ouvre le ★ puis

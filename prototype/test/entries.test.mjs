@@ -102,6 +102,11 @@ test('importTypes : un article par format, grisé tant que l\'app ne reçoit pas
   assert.deepEqual(formats.map(entry => entry.valeur), ['excel', 'markdown', 'powerpoint', 'word', 'html', 'opendocument']);
   assert.ok(formats.every(entry => !entry.greyed && Array.isArray(entry.extensions)), 'Publipostage+ reçoit les fichiers : rien de grisé');
   assert.deepEqual(ready.slice(-2), [kept, other], 'les formats que GFS garde, puis l\'arrivée d\'un partage, restent en fin de liste');
+  assert.ok(formats.every(entry => entry.quiet === false), 'aucun format ne se dit « en coulisse » tant que l\'app ne l\'a pas déclaré');
+  const quiet = host({ installed: { publipostage: { extensions: ['diapositives'] } }, kept: [], other,
+    patch: { publipostage: manifest => ({ ...manifest, actions: { ...manifest.actions, importer: manifest.actions.importer.map(item => (item.valeur === 'excel' ? { ...item, enCoulisse: true } : item)) } }) },
+  }).entries.importTypes().filter(entry => entry.app === 'publipostage');
+  assert.deepEqual(quiet.map(entry => [entry.valeur, entry.quiet]).filter(([, flag]) => flag), [['excel', true]], '`enCoulisse: true` du manifeste devient `quiet` de l\'article, pour ce format seul');
   const notYet = host({
     installed: { publipostage: { extensions: ['diapositives'] } },
     patch: { publipostage: manifest => ({ ...manifest, ouverture: { ...manifest.ouverture, importer: false } }) },

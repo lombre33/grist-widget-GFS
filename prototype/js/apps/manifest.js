@@ -336,6 +336,7 @@ function checkImport(item, opens, seen, errors) {
   if (!opens.has(item.type)) errors.push(`${where} : le type ${item.type} n'est pas dans actions.ouvrir`);
   if (!Array.isArray(item.extensions) || !item.extensions.length || !item.extensions.every(extension => EXTENSION_RE.test(extension))) errors.push(
     `${where} : extensions : une liste de « .ext » attendue`);
+  if (item.enCoulisse !== undefined && typeof item.enCoulisse !== 'boolean') errors.push(`${where} : enCoulisse : un booléen attendu`);
 }
 
 function checkImports(m, errors) {

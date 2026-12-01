@@ -55,6 +55,8 @@ const until = async (probe, timeout = 8000) => {
 };
 const canon = value => JSON.stringify(value, (key, item) => (item && typeof item === 'object' && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item));
 const same = (a, b) => canon(a) === canon(b);
+// L'état que l'hôte reçoit (`onEtat`, kit 0.33.0) est complet : la vue et le jour d'avant, plus le titre, les bornes de la période, les lignes sans date et le plateau. Ce que l'essai lisait seul : ces deux champs.
+const viewAndDay = state => ({ vue: state.vue, jourCourant: state.jourCourant });
 const rgb = hex => { const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`; };
 // Les erreurs de page, les avertissements de GFS et ceux qui viennent de la sonde ou du kit : ce que le calendrier pourrait causer.
 const ours = () => noted.filter(item => item.url === 'pageerror' || /^GFS/.test(item.text) || /z-calendrier|\/kit\//.test(item.url));
@@ -181,7 +183,8 @@ check(`« +2 » ouvre la liste du jour (${MOTS.jourListe}), trois tâches triée
 await click(at('.cal-fleche').nth(1));
 const next = await title();
 await click('.cal-aujourdhui');
-check(`naviguer : le mois suivant (${MOTS.suivant}), puis « ${MOTS.aujourdhui} » ramène sur ${MOTS.titre}, et l'hôte reçoit l'état à chaque pas`, next === MOTS.suivant && (await title()) === MOTS.titre && same((await calls('etat')).at(-1), { vue: 'mois', jourCourant: '2026-11-03' }), { next, etats: await calls('etat') });
+check(`naviguer : le mois suivant (${MOTS.suivant}), puis « ${MOTS.aujourdhui} » ramène sur ${MOTS.titre}, et l'hôte reçoit l'état complet à chaque pas (vue, jour, titre, bornes de la période)`, next === MOTS.suivant && (await title()) === MOTS.titre && same(viewAndDay((await calls('etat')).at(-1)), { vue: 'mois', jourCourant: '2026-11-03' }) && (await calls('etat')).at(-1).titre === MOTS.titre
+    && (await calls('etat')).at(-1).debut === '2026-11-01' && (await calls('etat')).at(-1).fin === '2026-11-30', { next, etats: await calls('etat') });
 await show(TOUT, { vue: 'mois' });
 await view(1);
 await at('.cal-vue-semaine').waitFor();
@@ -193,8 +196,8 @@ await at('.cal-vue-jour').waitFor();
 heights.jour = await toolbar();
 await shot('2-jour');
 const day = { colonnes: await at('.cal-colonne').count(), titre: (await title()).replace(/,/g, '') };
-check('les trois vues : la semaine (sept colonnes, du lundi 2 au dimanche 8, la bande des jours entiers), le jour (une colonne, le jour en toutes lettres) ; l\'hôte reçoit { vue, jourCourant }',
-  week.colonnes === 7 && week.premier === '2026-11-02' && week.dernier === '2026-11-08' && week.bande === 1 && day.colonnes === 1 && day.titre === MOTS.titreJour.replace(/,/g, '') && same((await calls('etat')).at(-1), { vue: 'jour', jourCourant: '2026-11-03' }), { week, day });
+check('les trois vues : la semaine (sept colonnes, du lundi 2 au dimanche 8, la bande des jours entiers), le jour (une colonne, le jour en toutes lettres) ; l\'hôte reçoit l\'état complet (vue, jour, titre, bornes)',
+  week.colonnes === 7 && week.premier === '2026-11-02' && week.dernier === '2026-11-08' && week.bande === 1 && day.colonnes === 1 && day.titre === MOTS.titreJour.replace(/,/g, '') && same(viewAndDay((await calls('etat')).at(-1)), { vue: 'jour', jourCourant: '2026-11-03' }) && (await calls('etat')).at(-1).debut === '2026-11-03' && (await calls('etat')).at(-1).fin === '2026-11-03', { week, day });
 constat('la barre d\'outils du calendrier tient sur une ligne (44 px) dans les trois vues, à 658 px de large (700 moins la barre de GFS que l\'hôte réserve)', Object.values(heights).every(height => height < 60), heights);
 await view(0);
 await show(LIGNES);

@@ -9,9 +9,13 @@
 //   (accès
 //   complet et pas en lecture seule), owner() (promesse : propriétaire du document ? mise en cache ici), storage() (promesse du stockage du navigateur pour ce
 //   document : { read(), write(texte) }, ou null), onChange(état) (la cloche : { items, unread }) }
+// Ce que la lecture des fichiers apporte (`update`) : { files, spaces, sources, watched (les fichiers que la personne suit, js/files/watching.js), filingTable
+// (le nom de la table du rangement, où se garde ce qu'elle en sait), comments (les commentaires des fichiers, js/sharing/comments-reader.js, ou null) }.
 
 import { SHARES_TABLE } from './sharing-model.js';
 import { NOTICES_TABLE, givenToMe, noticeRows, planNotices } from './notice-model.js';
+import { observe } from './watch-model.js';
+import { markActions } from '../files/watching.js';
 import { rowsOf } from '../rights/rights.js';
 
 const sameName = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -32,6 +36,11 @@ export async function loadNoticeSources(doc, tables) {
 // null quand l'un des deux manque : « lu » ne se retient alors que pour la page ouverte.
 export const noticeStorage = (docId, identity, open) => (docId && identity ? open(`gfs.notif.${docId}.${String(identity).trim().toLowerCase()}`) : null);
 
+// Ce que la cloche tire d'une lecture des fichiers (js/explorer/files-reading.js) : les fichiers vivants, les espaces, les tables lues du partage, les fichiers
+// suivis et le nom de la table de rangement où s'écrit ce qu'on en sait, et les commentaires des apps.
+export const noticeInput = result => ({ files: result.files, spaces: result.spaces, sources: result.notices, watched: result.watched,
+  filingTable: result.gfsTable, comments: result.comments || null });
+
 export class NoticeStore {
   #o;
   #queue = Promise.resolve();
@@ -43,6 +52,16 @@ export class NoticeStore {
   constructor(o) { this.#o = o; }
 
   get state() { return this.#state; }
+
+  // Les notifications s'écrivent-elles ? (la table existe et Grist ne l'a pas refusée) : sans elle, suivre un fichier n'annoncerait rien.
+  get ready() { return Boolean(this.#input && this.#input.sources.table && !this.#writeOff); }
+
+  // Les commentaires que GFS vient de lire sur ce fichier (js/sharing/comments-reader.js), ou null tant qu'il n'en a lu aucune table : l'état d'un fichier
+  // qu'on se met à suivre s'en sert pour ne rien annoncer du passé.
+  commentsOf(file) {
+    const map = this.#input && this.#input.comments;
+    return map ? map.get(file.key) || [] : null;
+  }
 
   // Une lecture des fichiers vient d'arriver : la cloche se met à jour ; les lignes qui manquent s'écrivent. Les passages s'enchaînent l'un après l'autre.
   update(input) {
@@ -92,28 +111,54 @@ export class NoticeStore {
     return givenToMe({ files, spaces, shares: sources.shares, identity: this.#o.identity(), owner: await this.#owned() });
   }
 
+  // Les nouveautés des fichiers que la personne suit, et de ce qui la cite (js/sharing/watch-model.js) : rien tant que la table ne s'écrit pas (une nouveauté
+  // ne se retient que dans la table : elle ne s'annonce qu'une fois écrite).
+  #news() {
+    const input = this.#input;
+    if (!this.#writable() || !input.watched) return { lines: [], marks: [] };
+    return observe({ files: input.files, watched: input.watched, comments: input.comments || null, identity: this.#o.identity() });
+  }
+
   async #sync(mayWrite) {
     if (!this.#input || !this.#o.identity()) { this.#emit({ items: [], unread: 0 }); return 0; }
     const given = await this.#given();
     const read = await this.#browserRead();
     const identity = this.#o.identity();
-    let plan = planNotices({ given, rows: noticeRows(this.#input.sources.data, identity), read, identity, write: this.#writable() });
-    if (mayWrite && plan.add.length) {
-      if (await this.#append(given, identity)) plan = planNotices({ given, rows: noticeRows(this.#input.sources.data, identity), read, identity,
-        write: false });
+    const news = this.#news();
+    const plan = () => planNotices({ given, rows: noticeRows(this.#input.sources.data, identity), read, identity, write: this.#writable(),
+      files: this.#input.files,
+      extra: news.lines });
+    let planned = plan();
+    if (mayWrite && planned.add.length) {
+      if (await this.#append(given, identity, news)) planned = planNotices({ given, rows: noticeRows(this.#input.sources.data, identity), read, identity,
+        write: false, files: this.#input.files });
     }
-    this.#emit(plan);
-    return plan.unread;
+    if (mayWrite && news.marks.length && !this.#writeOff) await this.#advance(news.marks);
+    this.#emit(planned);
+    return planned.unread;
+  }
+
+  // Ce que la personne sait désormais des fichiers qu'elle suit s'écrit après les lignes qui l'annoncent : si l'écriture échoue, la prochaine lecture refait le
+  // même constat, et les lignes déjà écrites (même clé) ne se doublent pas.
+  async #advance(marks) {
+    const { filingTable, watched } = this.#input;
+    if (!filingTable || !marks.length) return;
+    try {
+      await this.#o.doc.applyUserActions(markActions({ tableId: filingTable }, marks));
+      for (const mark of marks) for (const entry of watched.values()) if (entry.row === mark.row) entry.state = mark.state;
+    } catch (error) {
+      console.warn('GFS : ce que vous savez des fichiers suivis ne s\'écrit pas dans le document', error);
+    }
   }
 
   // Écrit les lignes qui manquent, après avoir relu la table (un autre onglet de la même personne a pu les écrire) ; rend vrai quand la table a changé.
-  async #append(given, identity) {
+  async #append(given, identity, news) {
     const { doc } = this.#o;
     const table = this.#input.sources.table;
     try {
       const fresh = await doc.fetchTable(table);
       const read = await this.#browserRead();
-      const add = planNotices({ given, rows: noticeRows(fresh, identity), read, identity, write: true }).add;
+      const add = planNotices({ given, rows: noticeRows(fresh, identity), read, identity, write: true, files: this.#input.files, extra: news.lines }).add;
       this.#input = { ...this.#input, sources: { ...this.#input.sources, data: fresh } };
       if (!add.length) return true;
       const column = name => add.map(row => row[name]);

@@ -6,6 +6,7 @@
 import { acceptsFile, importOpening, templateOpening, personOpening, openingKind, acceptsOpening, carriesFile, pickFile } from '../files/import-file.js';
 import { readOpening } from './reading.js';
 import { CreatedFiles } from './created-files.js';
+import { QuietImport } from './quiet-import.js';
 import { leaveApp, leaveQuestion } from './leave.js';
 import { FILES_APP } from '../files/gfs-files.js';
 import { ANNUAIRES_APP } from '../files/annuaire-files.js';
@@ -23,6 +24,8 @@ export class Openings {
     // Le fichier que l'app crée après « Nouveau », « Importer » ou « Depuis un modèle » va dans le dossier où la personne était (js/broker/created-files.js).
     this.created = new CreatedFiles({ manifestOf: id => c.manifestOf(id), place: entries => c.filing.rangeNew(entries),
       done: () => { if (c.explorer && c.explorer.isOpen) void c.refreshFiles({ quiet: true }); } });
+    // Un fichier d'app déposé dans l'explorateur devient un modèle enregistré, sans rien ouvrir (js/broker/quiet-import.js).
+    this.quiet = new QuietImport({ c, created: this.created, leave: (reason, target) => this.leave(reason, target) });
   }
 
   // Le dossier où naît un fichier neuf : le dossier ouvert, la racine quand la vue n'en est pas un (« Récents », « Favoris », la corbeille), comme « Nouveau

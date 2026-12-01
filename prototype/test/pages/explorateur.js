@@ -28,6 +28,8 @@ import { applyFiling, folderMoves, inside, normalizePath, readFiles, readFiling 
 import { Copying } from '/js/files/copying.js';
 import { readShortcuts, shortcutFiles } from '/js/files/shortcuts.js';
 import { ShortcutGestures } from '/js/explorer/shortcut-gestures.js';
+import { readWatched } from '/js/files/watching.js';
+import { WatchGestures } from '/js/explorer/watch-gestures.js';
 import { readFolderLooks } from '/js/files/folder-looks.js';
 import { LookGestures } from '/js/explorer/look-gestures.js';
 import { askLook } from '/js/explorer/look-window.js';
@@ -144,8 +146,15 @@ async function mount() {
   // `GFS_Spaces` de la doublure (js/sharing/space-looks.js) : la colonne `Style` n'y est pas tant que la personne n'a pas accepté de l'ajouter.
   const spaceTable = { id: [1], Key: ['achats'], Name: ['Achats'] };
   const spaceInfo = () => readSpaces(spaceTable, { id: [] });
-  const show = () => explorer.setFiles([...live, ...shortcutFiles(readShortcuts(shortcutData(), 'essai@example.com'), live, arrivals)], trashed, kept, arrivals,
-    new Map([...readFolderLooks(lookData(), 'essai@example.com'), ...(window.__spacesOn ? spaceInfo().looks : [])]), pinned);
+  // Suivre un fichier (test/suivre-firefox.mjs) : les lignes `gfs-watch` d'un rangement de doublure, lues par le vrai modèle (`readWatched`) ; `window.__watchingOn` allume l'article « Suivre ».
+  let watchRows = [];
+  const watchData = () => ({ id: watchRows.map(row => row.id), ...Object.fromEntries(['User', 'App', 'File', 'Folder', 'Value'].map(column => [column, watchRows.map(row => row[column])])) });
+  const show = () => {
+    const followed = readWatched(watchData(), 'essai@example.com');
+    for (const file of live) file.watched = followed.has(file.key);
+    explorer.setFiles([...live, ...shortcutFiles(readShortcuts(shortcutData(), 'essai@example.com'), live, arrivals)], trashed, kept, arrivals,
+      new Map([...readFolderLooks(lookData(), 'essai@example.com'), ...(window.__spacesOn ? spaceInfo().looks : [])]), pinned);
+  };
   const folders = new Map(files.map(file => [file.key, file.folder])); // où chaque fichier est au départ : couper puis coller en déplace, `__reset` les remet
   const pick = (list, wanted) => list.findIndex(file => file.key === wanted.key);
   const move = (from, to, wanted) => { const at = pick(from, wanted); if (at < 0) return null; const [file] = from.splice(at, 1); to.push(file); return file; };
@@ -251,6 +260,20 @@ async function mount() {
     here: () => (explorer.state.view === 'folder' ? explorer.state.path : ''), windows: { name: opts => askName(layer(opts)), folder: opts => chooseFolder(layer(opts)) },
     queue: task => task(), undoStack: filing.undoStack, refresh: async () => show(),
   });
+  let watchSeq = 0;
+  const watching = new WatchGestures({
+    rangement: { identity: 'essai@example.com', writeWatch: async make => {
+      const actions = make({ data: watchData(), tableId: 'GFS_Filing', identity: 'essai@example.com' });
+      for (const [kind, , id, values] of actions) {
+        if (kind === 'AddRecord') watchRows.push({ id: ++watchSeq, ...values });
+        else if (kind === 'UpdateRecord') Object.assign(watchRows.find(row => row.id === id), values);
+        else if (kind === 'RemoveRecord') watchRows = watchRows.filter(row => row.id !== id);
+      }
+      return actions.length > 0;
+    } },
+    t: i18n.t, notice: text => window.__notices.push(text), writeBlock: () => null, ready: () => window.__watchReady !== false, comments: () => null,
+    queue: task => task(), undoStack: filing.undoStack, refresh: async () => show(),
+  });
   let lookSeq = 0;
   // Une instance neuve à chaque essai : la sonde « propriétaire ? » ne part qu'une fois par instance.
   const buildLookGestures = () => new LookGestures({
@@ -285,7 +308,10 @@ async function mount() {
   window.__spaceStyle = () => spaceTable.Style || null;
   window.__lookLines = () => lookRows.map(row => ({ folder: row.Folder, value: row.Value }));
   window.__shortcutsOn = false;
+  window.__watchingOn = false;
   window.__shortcutGestures = shortcuts;
+  window.__watchLines = () => watchRows.map(row => ({ file: row.File, app: row.App, ...JSON.parse(row.Value) }));
+  window.__fileKey = name => live.find(file => file.name === name).key;
   window.__shortcutLines = () => shortcutRows.map(row => ({ folder: row.Folder, ...JSON.parse(row.Value) }));
   // Un espace « Achats » (les espaces partagés, lot 4b) : le premier modèle est rangé dans son dossier Contrats, qui a un sous-dossier vide ; « Espaces » est une racine à côté de « Moi ».
   window.__spaces = () => {
@@ -490,7 +516,7 @@ async function mount() {
       reopen: () => ({ on: window.__reopen, toggle: () => { window.__reopen = !window.__reopen; } }), place, onAbout: () => window.__about(), onDependencies: () => { window.__dependenciesAsked = (window.__dependenciesAsked || 0) + 1; void window.__dependencies(); },
       manage: () => ({ why: null, open: () => { window.__manageFromSettings = (window.__manageFromSettings || 0) + 1; }, notice: text => window.__notices.push(text) }),
       index: () => ({ why: null, open: () => { window.__indexFromSettings = (window.__indexFromSettings || 0) + 1; window.__indexAsk(); }, notice: text => window.__notices.push(text) }) }),
-    onOpen: file => { window.__opened = file.name; }, onNew: () => {}, get links() { return window.__linkProxy; }, get shortcuts() { return window.__shortcutsOn ? shortcuts : null; }, get lookGestures() { return window.__looksOn ? lookGestures : null; }, get notices() { return window.__noticeStore; },
+    onOpen: file => { window.__opened = file.name; }, onNew: () => {}, get links() { return window.__linkProxy; }, get shortcuts() { return window.__shortcutsOn ? shortcuts : null; }, get watching() { return window.__watchingOn ? watching : null; }, get lookGestures() { return window.__looksOn ? lookGestures : null; }, get notices() { return window.__noticeStore; },
     opened: { keys: () => openedFiles.keys(), shown: () => openedFiles.shown(SESSION), remove: key => openedFiles.remove(key) },
     onImport: entry => { window.__imported = entry.valeur; }, onTemplates: () => { window.__templatesAsked = (window.__templatesAsked || 0) + 1; }, onClose: () => {}, onApps: () => {}, sharing: { whyNot: () => null, whyNotFolder: path => (path.startsWith('Espaces') && path.split('/').length < 3 ? i18n.t('share.folder.space') : null), folderFile: path => ({ key: window.__linkProxy && path.startsWith('Espaces/') ? `dossier:${path.split('/').slice(1).join('/').replace(/^[^/]+/, word => word.toLowerCase())}` : `dossier:${path}`, name: path.split('/').pop(), path, mine: !path.startsWith('Espaces/') }), open: file => window.__share(window.__shareKind || 'actif', file),
       // « Partager… » sur la ligne d'un espace entier (demande du 25/11) : il ouvre le partage de l'espace ; « Espaces » seul et un espace inconnu restent grisés.
@@ -522,6 +548,9 @@ async function mount() {
     window.__linkProxy = undefined; // plus de liens entre espaces : les menus redeviennent ceux d'avant
     window.__shortcutsOn = false; // ni bouton ni raccourci : les menus redeviennent ceux d'avant
     shortcutRows = [];
+    watchRows = []; // ni suivi : plus aucun fichier suivi
+    window.__watchingOn = false;
+    window.__watchReady = true;
     lookRows = [];
     window.__looksOn = false;
     lookGestures = buildLookGestures();

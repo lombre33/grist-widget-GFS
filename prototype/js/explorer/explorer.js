@@ -7,7 +7,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { listItems, treeRows, typeChoices, rowKey, existingPinned } from './explorer-model.js';
+import { listItems, treeRows, typeChoices, rowKey, existingPinned, formatDate } from './explorer-model.js';
 import { shownReceived, pendingOf, NO_RECEIVED } from '../sharing/received-files.js';
 import { receivedFolders } from '../sharing/received-folders.js';
 import { directFiles } from '../sharing/direct-shares.js';
@@ -30,7 +30,7 @@ import { Dragging } from './explorer-drag.js';
 import { mountImports } from './explorer-drop.js';
 import { RowWindow, WINDOW_FROM } from './explorer-window.js';
 import { rowItems } from './explorer-menus.js';
-import { notificationItems } from '../sharing/notifications.js';
+import { notificationItems, noticeOpening } from '../sharing/notifications.js';
 import { openMenu, closeMenu } from '../ui/menu.js';
 
 // Sans fichiers que GFS garde lui-même (les essais de l'explorateur seul) : aucun fichier n'est de ceux-là.
@@ -724,14 +724,18 @@ export class Explorer {
     const marks = this.#opts.notices;
     const x = { t, pending: pendingOf(this.#arrivals), notice: this.#opts.notice, ask: file => this.#shared.activate(file),
       askFolder: folder => this.#shared.askFolder(folder), openShared: () => this.#goView('shared'),
+      when: item => (item.quand ? formatDate(item.quand, this.#opts.now(), this.#opts.locale, t) : ''),
       ...(marks ? { notices: this.#notices, openNotice: item => this.#openNotice(item), markAll: () => void marks.markRead() } : {}) };
     openMenu(this.#refs.bellBtn, notificationItems(x), { host: this.root, align: 'right', label: t('nt.menu') });
   }
 
-  // Un clic sur ce qui est donné : il se marque lu et s'ouvre (l'espace, ou « Partagés avec moi » pour un fichier ou un dossier donnés).
+  // Un clic sur ce qui est donné : il se marque lu et s'ouvre (l'espace, ou « Partagés avec moi » pour un fichier ou un dossier donnés). Une nouveauté d'un
+  // fichier (sa ligne mère se déplie, js/sharing/notifications.js) ouvre le fichier et marque lues toutes celles de ce fichier.
   #openNotice(item) {
-    void this.#opts.notices.markRead([item.cle]);
-    if (item.path) this.#goFolder(item.path); else this.#goView('shared');
+    const opening = noticeOpening(this.#notices.items, item);
+    void this.#opts.notices.markRead(opening.keys);
+    const file = opening.file ? this.#files.find(each => each.key === item.cible) : null;
+    if (file) this.#opts.onOpen(file); else if (item.path) this.#goFolder(item.path); else this.#goView('shared');
   }
 
   // Le menu « Réglages » : ses articles sont ceux du contrôleur (js/shell/settings-menu.js : la langue, le thème, la position de la barre, « À propos »). Le

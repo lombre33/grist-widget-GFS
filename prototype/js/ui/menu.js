@@ -2,8 +2,10 @@
 // dans le menu et reste cliquable : son `run` dit pourquoi il ne fait rien (« grisé, jamais masqué »). Une liste de fichiers (la barre,
 // js/explorer/opened-bar.js) y
 // ajoute : un titre (`{ heading }`), l'article que l'app montre (`current` : le mot que lit un lecteur d'écran), et pour chaque article une action de retrait
-// au bout de la ligne (`drop : { label, run, greyed }` : la croix, Suppr au clavier ; → y va, ← revient à l'article). Un article qui porte `submenu` (une liste
-// d'articles, et `'-'` pour un séparateur) ouvre un sous-menu à côté de lui : par un clic, Entrée ou la flèche droite ; Échap ou la flèche gauche le referme.
+//   au bout de la ligne (`drop : { label, run, greyed }` : la croix, Suppr au clavier ; → y va, ← revient à l'article). Un article qui porte `submenu` (une
+//   liste d'articles, et `'-'` pour un séparateur) ouvre un sous-menu à côté de lui : par un clic, Entrée ou la flèche droite ; Échap ou la flèche gauche le
+//   referme. Un article qui porte `fold` (une liste d'articles) se déplie sur place, en dessous de lui et en retrait, sans fermer le menu : un clic ou Entrée
+//   le déplie et le replie, → le déplie, ← le replie (la cloche range ainsi les nouveautés d'un même fichier sous une ligne mère, js/sharing/notifications.js).
 
 import { h } from './dom.js';
 import { icon } from './icons.js';
@@ -18,8 +20,29 @@ export const menuIsOpen = () => current !== null;
 // `toggle` il est un interrupteur à lui seul (case à cocher).
 const itemRole = item => (item.check === undefined ? 'menuitem' : (item.toggle ? 'menuitemcheckbox' : 'menuitemradio'));
 
+// Un article qui se déplie sur place (`fold`) : la ligne mère, et ses articles en retrait, repliés jusqu'au clic. La ligne mère n'a pas d'action à elle : elle
+// ouvre et ferme son détail ; chaque article du détail ferme le menu comme les autres.
+function foldNode(item, close) {
+  const children = h('div', { class: 'menu-children', role: 'group', hidden: '' });
+  const node = h('button', { type: 'button', class: 'menu-item menu-fold', role: 'menuitem', 'aria-expanded': 'false', title: item.title || null },
+    item.icon ? icon(item.icon) : h('span', { class: 'ic-sp' }), h('span', { class: 'menu-label' }, item.label),
+    item.hint ? h('span', { class: 'menu-hint' }, item.hint) : null, icon('chev-right', 'sub-chev'));
+  for (const child of item.fold) {
+    const entry = itemNode(child, close);
+    entry.classList.add('menu-child');
+    children.append(entry);
+  }
+  node.addEventListener('click', () => {
+    const opening = children.hidden;
+    children.hidden = !opening;
+    node.setAttribute('aria-expanded', String(opening));
+  });
+  return h('div', { class: 'menu-group' }, node, children);
+}
+
 // `open(node, articles)` : ce que fait le clic d'un article à sous-menu.
 function itemNode(item, close, open) {
+  if (Array.isArray(item.fold)) return foldNode(item, close);
   const sub = Array.isArray(item.submenu);
   const node = h('button', {
     type: 'button', class: 'menu-item', role: itemRole(item),
@@ -100,7 +123,7 @@ function place(menu, anchor, host, align, side, flip = false) {
 // Les flèches, Début et Fin d'un menu ou d'un sous-menu : le focus passe d'article en article, en boucle (la croix de retrait d'une ligne n'est pas un arrêt de
 // plus : on y va par →).
 function navigate(menu, event) {
-  const buttons = [...menu.querySelectorAll('.menu-item:not(.menu-drop)')];
+  const buttons = [...menu.querySelectorAll('.menu-item:not(.menu-drop)')].filter(button => !button.closest('[hidden]'));
   const active = document.activeElement;
   const at = buttons.indexOf(active && active.classList.contains('menu-drop') ? active.previousElementSibling : active);
   const move = index => { event.preventDefault(); buttons[(index + buttons.length) % buttons.length].focus(); };
@@ -108,6 +131,22 @@ function navigate(menu, event) {
   else if (event.key === 'ArrowUp') move(at < 0 ? -1 : at - 1);
   else if (event.key === 'Home') move(0);
   else if (event.key === 'End') move(-1);
+}
+
+// Les touches d'une ligne mère qui se déplie et de son détail : → déplie, ← replie (depuis le détail, le focus revient à la ligne mère). Rend vrai quand la
+// touche est prise.
+function foldKeys(event) {
+  const active = document.activeElement;
+  const group = active && active.closest('.menu-group');
+  const fold = group && group.querySelector('.menu-fold');
+  if (!fold) return false;
+  const opened = fold.getAttribute('aria-expanded') === 'true';
+  if (event.key === 'ArrowRight' && active === fold && !opened) { event.preventDefault(); fold.click(); return true; }
+  if (event.key !== 'ArrowLeft' || (active === fold && !opened)) return false;
+  event.preventDefault();
+  if (opened) fold.click();
+  fold.focus({ preventScroll: true });
+  return true;
 }
 
 // Les touches d'une ligne qui a une croix de retrait : Suppr retire, → va à la croix, ← revient à l'article. Rend vrai quand la touche est prise.
@@ -174,7 +213,7 @@ export function openMenu(anchor, items, { host, align = 'left', label = '', side
   menu.addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); done(); }
     else if (event.key === 'Tab') close();
-    else if (rowKeys(event)) return;
+    else if (rowKeys(event) || foldKeys(event)) return;
     else if (event.key === 'ArrowRight' && document.activeElement.getAttribute('aria-haspopup')) { event.preventDefault(); document.activeElement.click(); }
     else navigate(menu, event);
   });

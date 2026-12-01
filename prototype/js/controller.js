@@ -62,7 +62,7 @@ import { OpenedFiles } from './explorer/opened-files.js';
 import { FilesReading } from './explorer/files-reading.js';
 import { createHeavyHint } from './explorer/heavy-hint.js';
 import { LiveList } from './explorer/live-list.js';
-import { NoticeStore, noticeStorage } from './sharing/notice-store.js';
+import { NoticeStore, noticeStorage, noticeInput } from './sharing/notice-store.js';
 import { createReadGuard } from './explorer/read-guard.js';
 import { docKey } from './explorer/doc-key.js';
 import { keyStore } from './shell/stored-choice.js';
@@ -177,7 +177,7 @@ export class GfsController {
       prepare: () => this.names.refresh(this.apps.filter(item => item.ok)),
       explorer: () => this.explorer, openedBar: () => this.openedBar, appName: this.appName, t: this.t, onSpaces: spaces => this.#onSpaces(spaces),
       onFiles: files => void this.followFolders(files),
-      onNotices: result => void this.notices.update({ files: result.files, spaces: result.spaces, sources: result.notices }),
+      onNotices: result => void this.notices.update(noticeInput(result)),
       onStats: stats => { this.doc.body.dataset.explorerStats = JSON.stringify(stats); this.liveList.note(stats); },
     });
     this.#buildLive(docId);
@@ -694,6 +694,13 @@ export class GfsController {
     return true;
   }
 
+  // Active l'app derrière l'explorateur, qui reste là : son cadre reste caché (contrats 5.4, point 1, « Importer en coulisse »).
+  activateBehind(id) {
+    if (!this.activate(id, null)) return false;
+    if (this.session) { this.session.show(false); this.session.markBehind(); }
+    return true;
+  }
+
   // L'app est déjà ouverte et vivante : une app qui a renoncé (« ne répond pas ») ne l'est plus, la rouvrir la relance au lieu de rendre le cadre muet.
   isOpen(id) { return Boolean(this.session) && this.session.id === id && !this.session.gaveUp; }
 
@@ -705,6 +712,7 @@ export class GfsController {
         base: this.doc.baseURI, live: this.live, lang: this.lang, onStatus: (kind, current) => this.#onStatus(kind, current),
       envelopeHandlers: session => this.#envelopeHandlers(session), authorize: (manifest, opens) => this.#askPublication(manifest, opens),
         viewOptions: this.viewOptions, onApplied: (session, actions, result) => this.openings.created.written(session, actions, result),
+      agreeTables: (session, names) => this.openings.quiet.agreeTables(session, names),
     };
   }
 

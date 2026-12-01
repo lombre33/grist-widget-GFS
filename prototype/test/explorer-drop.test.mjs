@@ -214,3 +214,29 @@ test('le glisser-déposer des lignes et celui des fichiers écoutent la même ra
   assert.deepEqual(moves, [['a:1', 'Autre']], 'un fichier déposé ne déplace rien');
   assert.deepEqual(imports, [[['a.pdf'], 'Autre']]);
 });
+
+// Une app qui déclare `enCoulisse` (contrats 2.7) : son format déposé part vers elle, qui en fait un modèle sans rien ouvrir (js/broker/quiet-import.js).
+function dropOnto(entries, names) {
+  const handlers = {};
+  const log = [];
+  void new FileDrop({ root: { addEventListener: (type, fn) => { handlers[type] = fn; }, contains: () => false }, zone: element('zone'), may: () => true, here: () => '',
+    entries: () => entries, t, onDrop: planned => log.push(planned.map(item => [item.file.name, item.entry ? `${item.entry.app}:${item.entry.label}` : null, item.reason || null])) });
+  handlers.drop({ target: plain(), dataTransfer: { types: ['Files'], files: names.map(name => ({ name })), items: [] }, preventDefault() {} });
+  return log[0];
+}
+
+test('un format d\'app qui déclare l\'import en coulisse entre dans la liste, vers cette app ; celui qui ne le déclare pas reste refusé avec sa phrase', () => {
+  const quietExcel = { ...EXCEL, quiet: true };
+  assert.deepEqual(dropOnto([quietExcel, MARKDOWN, PDF], ['Budget.xlsx', 'notes.md', 'a.pdf']), [
+    ['Budget.xlsx', 'publipostage:Excel', null],
+    ['notes.md', null, t('ex.drop.later', { name: 'notes.md' })],
+    ['a.pdf', `${FILES_APP}:PDF`, null]]);
+});
+
+test('deux apps lisent le même format : celle que GFS garde (PDF) passe d\'abord, puis la première qui s\'en charge sans être grisée ; si toutes sont grisées, la raison de la première', () => {
+  const [one, two] = [{ app: 'un', label: 'Un', extensions: ['.md'], quiet: true, greyed: true, reason: 'document en lecture seule' }, { app: 'deux', label: 'Deux', extensions: ['.md'], quiet: true }];
+  assert.deepEqual(dropOnto([one, two], ['a.md']), [['a.md', 'deux:Deux', null]], 'la grisée est laissée à l\'autre');
+  assert.deepEqual(dropOnto([one], ['a.md']), [['a.md', null, 'document en lecture seule']], 'sans autre choix, la raison du grisé est dite');
+  assert.deepEqual(dropOnto([{ app: FILES_APP, label: 'PDF', extensions: ['.pdf'], quiet: true }, { app: 'deux', label: 'Deux', extensions: ['.pdf'], quiet: true }], ['a.pdf']),
+    [['a.pdf', `${FILES_APP}:PDF`, null]]);
+});

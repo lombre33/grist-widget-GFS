@@ -193,6 +193,8 @@ function nameCell(ctx, file, flat) {
   const name = file.name || t('ex.untitled');
   return h('div', { class: 'nm', role: 'gridcell' }, icon(lock ? 'lock' : file.icon),
     h('span', { class: 't', title: lock ? `${name} · ${lock.text}` : name }, name),
+    // Le fichier que la personne suit (js/files/watching.js) : l'œil, et son mot au survol et pour un lecteur d'écran.
+    file.watched ? h('span', { class: 'wmark', title: t('wa.on'), role: 'img', 'aria-label': t('wa.on') }, icon('watch')) : null,
     // Le dossier d'origine, à côté du nom (vues à plat) ; son chemin entier au survol. À la corbeille c'est lui qui cède la place quand la ligne est étroite :
     // le nom d'abord (audit du 10/11 : « Convocatio… »).
     flat && file.folder ? h('span', { class: ctx.state.view === 'trash' ? 'hint yield' : 'hint', title: file.folder }, file.folder.split('/').pop()) : null,

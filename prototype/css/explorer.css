@@ -225,6 +225,9 @@ button { cursor: pointer; }
 .th-pv .ic { stroke-width: calc(1.4px * var(--ic-k, 1)); stroke-linejoin: var(--ic-join, round); stroke-linecap: var(--ic-cap, round); }
 .ls-row:not(.lk):not(.folder) .nm .ic, .th:not(.lk):not(.folder) .th-pv .ic { fill: var(--ic-fill, none); }
 .ls-row:not(.lk) .nm .ic, .th:not(.lk) .th-pv .ic { filter: var(--ic-glow, none); }
+/* Le fichier que la personne suit : un petit œil après le nom, au gris du texte discret (jamais la couleur de son type). */
+.ls-row .nm .wmark { flex: none; display: inline-flex; align-items: center; color: var(--text-muted); }
+.ls-row .nm .wmark .ic { width: 13px; height: 13px; color: var(--text-muted); }
 [data-ambiance="pop"] { --ic-k: 1.1; --ic-fill: color-mix(in srgb, currentColor 17%, transparent); }
 [data-ambiance="papier"] { --ic-k: .88; --ic-join: miter; --ic-cap: butt; }
 [data-ambiance="brut"] { --ic-k: 1.18; --ic-join: miter; --ic-cap: square; }
@@ -267,6 +270,11 @@ button { cursor: pointer; }
 .menu-item .ck { margin-left: auto; color: var(--accent); }
 .menu-item .sub-chev { margin-left: auto; width: 12px; height: 12px; color: var(--text-muted); }
 .menu-item[aria-expanded="true"] { background: var(--surface-sunken); }
+/* Une ligne qui se déplie sur place (la cloche : « 3 modifications sur « Contrat » ») : le chevron se tourne, le détail est en retrait et en plus petit. */
+.menu-item.menu-fold[aria-expanded="true"] .sub-chev { transform: rotate(90deg); }
+.menu-children { margin: 0 0 2px 14px; padding-left: 6px; border-left: 2px solid var(--border); }
+.menu-children[hidden] { display: none; }
+.menu-child { height: 26px; font-size: max(12px, var(--fs-min)); }
 .menu-item .menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-item .menu-hint { margin-left: auto; padding-left: 10px; font-size: max(11px, var(--fs-min)); font-weight: 600; color: var(--text-muted); white-space: nowrap; }
 /* Un sous-menu trop large pour le panneau se rétrécit (menu.js, sideFor) : son nom reste entier, sa mention se coupe par « … » (la raison complète est dans l'infobulle et au clic). */

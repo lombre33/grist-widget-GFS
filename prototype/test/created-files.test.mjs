@@ -108,3 +108,28 @@ test('un rangement qui échoue ne fait pas échouer l\'app : un avertissement, l
     console.warn = original;
   }
 });
+
+test('`waiting`, `cancel` et `settled` : l\'import en coulisse voit si l\'app a écrit, oublie l\'attente, et attend la fin du rangement', async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const { created, placed, session, creation } = setup({ place: async entries => { await gate; placed.push(entries); } });
+  assert.equal(created.waiting, false, 'rien n\'attend au départ');
+  const opening = { ...creation('Archives', 'importer-en-coulisse'), importation: { valeur: 'markdown', fichier: {} } };
+  created.opened('publipostage', opening, session);
+  assert.equal(created.waiting, true, 'une raison d\'import en coulisse attend l\'écriture comme « Importer »');
+  created.written(session, [add('Publipostage_Templates')], { retValues: [4] });
+  assert.equal(created.waiting, false, 'l\'écriture vue : plus d\'attente');
+  let shelved = false;
+  const settled = created.settled().then(() => { shelved = true; });
+  await settle();
+  assert.equal(shelved, false, 'le rangement n\'est pas fini : `settled` attend');
+  release();
+  await settled;
+  assert.deepEqual(placed, [[{ app: 'publipostage', file: '4', pinned: false, folder: 'Archives' }]]);
+  created.opened('publipostage', creation('Autre'), session);
+  created.cancel();
+  assert.equal(created.waiting, false, '`cancel` oublie l\'attente');
+  created.written(session, [add('Publipostage_Templates')], { retValues: [5] });
+  await created.settled();
+  assert.equal(placed.length, 1, 'ce que l\'app écrit après l\'oubli n\'est pas rangé');
+});

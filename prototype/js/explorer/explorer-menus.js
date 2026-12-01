@@ -53,6 +53,17 @@ function shortcutCreateItem(x, file) {
   return [{ label: t('sc.menu'), icon: 'shortcut', greyed: why !== null, run: () => (why ? opts.notice(why) : void opts.shortcuts.create(file)) }];
 }
 
+// « Suivre » / « Ne plus suivre » (js/explorer/watch-gestures.js) : sur tout fichier, dans toutes les vues ; grisé pendant un choix, pour un raccourci, une
+// arrivée d'un autre document, un document qui ne s'écrit pas et quand les notifications du document n'existent pas encore : le clic dit pourquoi. Rien (liste
+// vide) sans le contrôle du suivi (les essais de l'explorateur seul).
+function watchItem(x, file) {
+  const { t, opts } = x;
+  if (!opts.watching) return [];
+  const why = x.choice ? t('ex.choose.newOff') : opts.watching.whyNot(file);
+  return [{ label: file.watched ? t('wa.menuOff') : t('wa.menu'), icon: 'watch', greyed: why !== null,
+    run: () => (why ? opts.notice(why) : void opts.watching.toggle(file)) }];
+}
+
 // Le menu d'un raccourci : l'ouvrir (c'est la cible qui s'ouvre), aller au fichier d'origine, le renommer, le déplacer, le retirer. Renommer et retirer ne
 // touchent que le raccourci, jamais le fichier visé ; déplacer le range dans un autre dossier de « Moi ».
 function shortcutItems(x, file) {
@@ -190,7 +201,7 @@ function fileItems(x, file) {
   const drop = x.view === 'opened' ? [item(t('ex.openedDrop'), 'x', () => void act.dropOpened(file.key))] : [];
   const linkTo = opts.links ? [linkFileItem(x, file, whyShare)] : [];
   return [{ ...item(open.label, open.icon, () => act.activate(file.key), t('key.enter')), greyed: open.greyed }, ...drop, ...extras, share, ...linkTo,
-    ...shortcutCreateItem(x, file),
+    ...watchItem(x, file), ...shortcutCreateItem(x, file),
     item(file.pinned ? t('ex.unpin') : t('ex.pin'), 'pin', () => void filing.togglePin(file)),
     item(t('ex.rename'), 'edit', () => void filing.rename(file), 'F2'), duplicate,
       item(t('ex.move'), 'move', () => void filing.moveFile(file), choice ? undefined : 'Ctrl+X, V'),

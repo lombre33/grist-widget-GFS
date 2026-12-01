@@ -679,3 +679,11 @@ test('`commentaires` de Grist-BI (consigne 031) : la table de commentaires, avec
   assert.deepEqual(found.get('bi:4').map(row => row.text), ['un', 'deux']);
 });
 
+test('`actions.personnes.choisir` (contrats 2.7, point 8) : Publipostage+ et Grist-BI peuvent demander une personne de l\'annuaire pour taguer (kit 0.32.0) ; aucune n\'est dans « Insérer dans… » tant qu\'elle ne déclare pas `inserer`', () => {
+  for (const manifest of [publipostage(), bi()]) {
+    assert.equal(manifest.actions.personnes.choisir, true, manifest.id);
+    assert.equal('inserer' in manifest.actions.personnes, false, manifest.id);
+    assert.ok(validateManifest(manifest, [automation()]).ok, manifest.id);
+  }
+});
+

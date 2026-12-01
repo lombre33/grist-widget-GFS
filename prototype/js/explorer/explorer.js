@@ -27,6 +27,7 @@ import { UndoStack } from '../files/undo-stack.js';
 import { undoable } from './explorer-undo.js';
 import { Clipboard } from './explorer-clipboard.js';
 import { Dragging } from './explorer-drag.js';
+import { mountImports } from './explorer-drop.js';
 import { RowWindow, WINDOW_FROM } from './explorer-window.js';
 import { rowItems } from './explorer-menus.js';
 import { notificationItems } from '../sharing/notifications.js';
@@ -47,6 +48,7 @@ export class Explorer {
   #clipboard;
   #undo;
   #drag;
+  #fileDrop; // l'import des fichiers de l'ordinateur déposés, avec la liste d'import (js/explorer/explorer-drop.js)
   #win; // la liste fenêtrée quand elle est longue (js/explorer/explorer-window.js)
   #refs;
   #files = [];
@@ -99,7 +101,8 @@ export class Explorer {
   });
 
   // opts : { container, i18n, locale, now(), appName(id), typeLabel(file), lockOf(file), newTypes(), importTypes(), onOpen(file), onNew(entry),
-  //   onImport(entry), onTemplates(), onClose(), onApps(), onAnnuaire(), onGuide(), canClose(), notice(text),
+  //   onImport(entry), onDrop(planned, folder) (des fichiers de l'ordinateur déposés : js/explorer/explorer-drop.js), imports (la liste d'import :
+  //   js/files/import-queue.js), onTemplates(), onClose(), onApps(), onAnnuaire(), onGuide(), canClose(), notice(text),
   //          settings() → les articles du menu « Réglages » (js/shell/settings-menu.js : langue, thème, position de la barre, « À propos »),
   //          alerts({ detail }) → [élément] (le bandeau d'erreur du poids du document, rien sous la limite ; `detail()` ouvre le poids exact),
   //          onWeight({ list, pj }) (le total du pied ouvre la fenêtre « Poids du document » : la liste en octets et, case cochée et lue, les pièces jointes),
@@ -145,9 +148,12 @@ export class Explorer {
     opts.container.append(root);
     // Le glisser-déposer (js/explorer/explorer-drag.js) : une ligne se dépose sur un dossier du volet, du fil d'Ariane ou de la liste ; hors corbeille et hors
     // choix.
-    this.#drag = new Dragging({ root, may: () => !this.#choice && !['trash', 'shared'].includes(this.state.view),
+    this.#drag = new Dragging({ root, may: () => this.#listMoves,
       file: key => this.#files.find(item => item.key === key), moveTo: (key, path) => this.#clipboard.moveTo(key, path),
       expand: path => { this.state.open.add(path); this.#renderTree(); } });
+    // Un fichier de l'ordinateur déposé entre dans la liste d'import (js/explorer/explorer-drop.js), au même endroit : mêmes vues, mêmes cibles.
+    this.#fileDrop = mountImports({ root, refs, opts, may: () => this.#listMoves, here: () => (this.state.view === 'folder' ? this.state.path : ''),
+      list: refs.list });
     this.#win = new RowWindow({ scroll: refs.scroll, list: refs.list, held: () => this.#drag.holding,
       onPaint: () => { this.#roving(); this.#drag.mark(refs.list); } });
     this.#bind();
@@ -155,6 +161,9 @@ export class Explorer {
   }
 
   get isOpen() { return !this.root.hidden; }
+
+  // La liste reçoit un glissement (une ligne qu'on déplace, un fichier qu'on importe) : pas à la corbeille, ni dans « Partagés avec moi », ni pendant un choix.
+  get #listMoves() { return !this.#choice && !['trash', 'shared'].includes(this.state.view); }
 
   // Va à l'endroit que la reprise après un rechargement a retenu (js/explorer/explorer-place.js, js/broker/resume.js).
   goTo(place) {
@@ -264,6 +273,7 @@ export class Explorer {
     closeMenu();
     this.#clipboard.clear();
     this.#drag.reset();
+    this.#fileDrop.reset();
     this.root.hidden = true;
   }
 

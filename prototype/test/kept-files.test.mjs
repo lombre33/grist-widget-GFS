@@ -46,6 +46,77 @@ test('un PDF choisi : le magasin le reçoit sous son nom, la phrase le dit, la l
   assert.equal(log.refreshes, 1);
 });
 
+test('receive : un PDF déjà choisi (déposé dans l\'explorateur) part sans sélecteur, sans une phrase, et se range dans le dossier où il est tombé (sinon nulle part)', async () => {
+  const dropped = setup({ folder: 'Ouvert' });
+  const done = await dropped.kept.receive(entryOf(dropped.kept), pdf('Facture.pdf'), 'Archives/2025');
+  assert.deepEqual([done.state, done.how, done.name, done.warning], ['done', 'added', 'Facture.pdf', '']);
+  assert.equal(dropped.log.doc.appended.length, 0, 'aucun sélecteur');
+  assert.deepEqual(dropped.log.notices, [], 'receive ne dit rien : la liste d\'import montre l\'état du fichier');
+  assert.deepEqual(dropped.log.filings.map(entries => entries.map(entry => entry.folder)), [['Archives/2025']], 'le dossier du dépôt, pas le dossier ouvert');
+  assert.equal(dropped.log.refreshes, 0, 'la liste est relue par celui qui appelle');
+
+  const root = setup({ folder: 'Ouvert' });
+  await root.kept.receive(entryOf(root.kept), pdf('Facture.pdf'), '');
+  assert.deepEqual(root.log.filings, [], 'déposé à la racine : rien à ranger');
+});
+
+test('receive : un nom pris est décidé par la fenêtre ; « Faire pareil pour les suivants » n\'est offert que s\'il en reste, et la réponse vaut pour tout le lot', async () => {
+  const asked = [];
+  const conflict = async options => { asked.push(options.repeat); return { choice: 'both', again: true }; };
+  const taken = options => options.decide({ name: 'Facture.pdf', by: null, ts: null }, 'Facture (1).pdf')
+    .then(choice => ({ status: choice === 'replace' ? 'replaced' : 'added', id: 'aa', name: choice === 'both' ? 'Facture (1).pdf' : 'Facture.pdf', row: 1 }));
+  const { kept } = setup({ add: taken, conflict });
+  const batch = { more: true };
+  const first = await kept.receive(entryOf(kept), pdf('Facture.pdf'), '', batch);
+  assert.deepEqual([first.state, first.how, first.name], ['done', 'copied', 'Facture (1).pdf']);
+  assert.deepEqual(asked, [true], 'il reste des fichiers : la case est offerte');
+  assert.equal(batch.choice, 'both');
+  batch.more = false;
+  const second = await kept.receive(entryOf(kept), pdf('Facture.pdf'), '', batch);
+  assert.equal(second.how, 'copied');
+  assert.deepEqual(asked, [true], 'la réponse retenue vaut : la fenêtre ne revient pas');
+
+  const lone = setup({ add: taken, conflict });
+  await lone.kept.receive(entryOf(lone.kept), pdf('Facture.pdf'), '', { more: false });
+  assert.deepEqual(asked.at(-1), false, 'le dernier fichier : pas de case « les suivants »');
+});
+
+test('receive : renoncer au nom pris est « ignoré » ; un fichier qui n\'est pas un PDF, vide ou refusé par le serveur est « échec » avec sa phrase ; rien ne part quand le lot a refusé la table', async () => {
+  const skipped = setup({ add: options => options.decide({ name: 'Facture.pdf' }, 'Facture (1).pdf').then(() => null), conflict: async () => ({ choice: 'skip', again: false }) });
+  assert.equal((await skipped.kept.receive(entryOf(skipped.kept), pdf(), '')).state, 'skipped');
+
+  const wrong = setup();
+  const notPdf = await wrong.kept.receive(entryOf(wrong.kept), new File(['x'], 'notes.md'), '');
+  assert.deepEqual([notPdf.state, wrong.log.adds.length], ['failed', 0]);
+  assert.match(notPdf.text, /notes\.md/);
+  assert.equal((await wrong.kept.receive(entryOf(wrong.kept), pdf('vide.pdf', ''), '')).state, 'failed');
+
+  const refused = setup({ add: async () => { throw new TransferError('http', 'Forbidden', 403); } });
+  const forbidden = await refused.kept.receive(entryOf(refused.kept), pdf(), '');
+  assert.deepEqual([forbidden.state, forbidden.text, forbidden.sent], ['failed', FR.t('files.failed', { name: 'Facture.pdf', reason: FR.t('files.err.denied') }), true]);
+
+  const declined = setup({ add: async () => { throw new TableDeclined(); } });
+  const batch = {};
+  assert.equal((await declined.kept.receive(entryOf(declined.kept), pdf(), '', batch)).state, 'failed');
+  assert.equal(batch.declined, true);
+  const next = await declined.kept.receive(entryOf(declined.kept), pdf('b.pdf'), '', batch);
+  assert.deepEqual([next.state, declined.log.adds.length], ['failed', 1], 'la personne qui refuse de créer la table n\'est pas interrogée une seconde fois');
+});
+
+test('receive : le rangement qui échoue ne perd pas le fichier (« done » avec un avertissement) ; refusé une fois, il n\'est pas redemandé au lot', async () => {
+  const failing = setup({ setFiling: async () => { throw new Error('rangement'); } });
+  const done = await failing.kept.receive(entryOf(failing.kept), pdf(), 'Archives');
+  assert.deepEqual([done.state, done.name], ['done', 'Facture.pdf']);
+  assert.match(done.warning, /Archives|rangement|dossier/i);
+
+  const declined = setup({ setFiling: async () => { throw new TableDeclined(); } });
+  const batch = {};
+  const first = await declined.kept.receive(entryOf(declined.kept), pdf('a.pdf'), 'Archives', batch);
+  await declined.kept.receive(entryOf(declined.kept), pdf('b.pdf'), 'Archives', batch);
+  assert.equal(first.warning, FR.t('ex.filingDeclined'));
+  assert.equal(declined.log.filings.length, 1, 'le rangement refusé n\'est pas redemandé pour le deuxième fichier du lot');
+});
+
 test('annuler le sélecteur : rien ne se passe', async () => {
   const { importing, log } = setup();
   await importing(null);

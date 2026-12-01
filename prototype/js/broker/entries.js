@@ -149,7 +149,8 @@ export class Entries {
     const { c } = this;
     const lock = this.lockOf({ app: manifest.id, known: true, typeInfo: type }) || this.#importLock(manifest.id);
     const shown = [label(type.nom, c.lang), several ? label(manifest.nom, c.lang) : ''].filter(Boolean).join(' · ');
-    return { ...this.#entry(manifest, type, lock), valeur: item.valeur, extensions: item.extensions, label: label(item.nom, c.lang),
+    return { ...this.#entry(manifest, type, lock), valeur: item.valeur, extensions: item.extensions, quiet: item.enCoulisse === true,
+      label: label(item.nom, c.lang),
       hint: lock ? (lock.hint || lock.text) : shown };
   }
 

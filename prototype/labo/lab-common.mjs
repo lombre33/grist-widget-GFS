@@ -112,6 +112,34 @@ export function fileChooser(page) {
   };
 }
 
+// Un glissement de fichiers venus du système (la personne prend des fichiers dans son gestionnaire de fichiers et les dépose sur la page, Chromium) : le navigateur reçoit les événements de
+// glisser à son entrée (`Input.dispatchDragEvent`, `files` : des chemins du disque), comme d'un vrai glissement, sans fabriquer un `File` dans la page. `paths` : les fichiers du disque ;
+// `at` : { x, y } en pixels de la page. `hover` entre et survole (la main est rendue avant de relâcher), puis `drop` relâche, ou `cancel` abandonne.
+export function fileDrop(page) {
+  let session = null;
+  const send = async (type, at, paths) => {
+    session ||= await page.context().newCDPSession(page);
+    await session.send('Input.dispatchDragEvent', { type, x: Math.round(at.x), y: Math.round(at.y), data: { items: [], files: paths, dragOperationsMask: 1 } });
+  };
+  return {
+    async hover(paths, at, { from = at, steps = 5 } = {}) {
+      await send('dragEnter', from, paths);
+      for (let step = 1; step <= steps; step++) {
+        await send('dragOver', { x: from.x + ((at.x - from.x) * step) / steps, y: from.y + ((at.y - from.y) * step) / steps }, paths);
+        await page.waitForTimeout(60);
+      }
+    },
+    drop: (paths, at) => send('drop', at, paths),
+    cancel: (paths, at) => send('dragCancel', at, paths),
+  };
+}
+
+// Le centre d'un élément, en pixels de la page (la boîte que Playwright rend est déjà celle de la page, même pour un élément d'un sous-cadre).
+export async function centerOf(locator) {
+  const box = await locator.boundingBox();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
 // Le menu « Nouveau » de l'explorateur de GFS et son sous-menu « Importer » (run-importer, run-importer-pp) : `frameOf()` rend le cadre de GFS du moment (il change quand GFS repart),
 // `word` le nom du sous-menu dans la langue du labo.
 export function importMenu(page, frameOf, word) {

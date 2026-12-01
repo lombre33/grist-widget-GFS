@@ -29,6 +29,7 @@
 :root[data-ambiance="renforcee"] .ls-head .hd[data-sort="poids"] { margin-right: -8px; }
 :root[data-ambiance="renforcee"] .ls-row { height: calc(var(--target) + 1px); scroll-margin-top: calc(var(--target) + 2px); }
 :root[data-ambiance="renforcee"] .menu-item { height: var(--target); }
+:root[data-ambiance="renforcee"] .imp .rb { width: var(--target); height: var(--target); }
 :root[data-ambiance="renforcee"] .menu-item.menu-drop { width: var(--target); }
 :root[data-ambiance="renforcee"] .wk-alt { width: var(--target); }
 :root[data-ambiance="renforcee"] .ex-total { min-height: var(--target); }
@@ -132,7 +133,8 @@
   :is(:root, :root[data-ambiance="renforcee"]) .th[aria-selected="true"] { border-width: 3px; border-color: Highlight; padding: 4px; }
   :is(:root, :root[data-ambiance="renforcee"]) .amb:has(input:checked) { border-width: 3px; border-color: Highlight; padding: 3px 3px 4px; }
   :is(:root, :root[data-ambiance="renforcee"]) :is(.tb.on, .floater[aria-pressed="true"]) { border: 2px solid Highlight; }
-  :is(:root, :root[data-ambiance="renforcee"]) :is(.ls-row.is-drop, .th.is-drop, .tr-row.is-drop, .crumbs button.is-drop) { outline: 2px solid Highlight; outline-offset: -2px; }
+  :is(:root, :root[data-ambiance="renforcee"]) :is(.ls-row.is-drop, .th.is-drop, .tr-row.is-drop, .crumbs button.is-drop, .ex-main.is-drop) { outline: 2px solid Highlight; outline-offset: -2px; }
+  :is(:root, :root[data-ambiance="renforcee"]) .ex-main[data-drop]::after { outline: 2px solid Highlight; outline-offset: -2px; }
   :is(:root, :root[data-ambiance="renforcee"]) .mg-tab[aria-selected="true"] { border-bottom-color: Highlight; }
   :is(:root, :root[data-ambiance="renforcee"]) .tb-badge { border: 1px solid CanvasText; }
   :is(:root, :root[data-ambiance="renforcee"]) .th-acc-sw { forced-color-adjust: none; background: Canvas; border-color: CanvasText; }

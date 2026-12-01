@@ -182,6 +182,12 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     gardera dans sa prochaine version), ne lit le `File` qu'une fois (GFS ne le rend qu'une fois) et vérifie son contenu comme celui
     de son sélecteur : la terminaison est déjà contrôlée par GFS, rien d'autre. Tant que GFS n'a pas lu dans le `GFS-ETAT.md` de l'app
     que la consigne est faite, ses formats sont grisés (« Pas encore »).
+    **En coulisse** (01/12, « Un modèle déjà fait » : un fichier glissé de l'ordinateur dans l'explorateur ne doit rien ouvrir) : une app qui sait en faire
+    un modèle **sans rien afficher ni demander** le dit par `enCoulisse: true` sur ce format de `actions.importer`. GFS lui envoie alors `ouvrir` avec
+    `raison: importer-en-coulisse` (même `importation: { valeur, fichier }`) ; elle enregistre le modèle sous le nom du fichier sans sa terminaison, sans
+    fenêtre ni message ni focus, sans toucher au modèle qu'elle a ouvert, et répond `{ ouvert: true }` une fois le modèle écrit, `{ ouvert: false }` (rien
+    écrit) si le fichier est refusé. N'est déclaré que ce que l'app sait faire sans une question ; sans `enCoulisse`, GFS refuse le format au dépôt avec une
+    phrase (contrats 2.7, point 4, et 5.4, point 1).
 13. Lier un fichier d'une autre app, et offrir les tiens à lier (décision du porteur du 03/11 ; contrats 5.4, point 7). **Pour lier** :
     `GfsLink.choose({ types, apps?, titre? })` (kit 0.3.0) fait ouvrir à GFS son explorateur en mode choix et rend `{ app, id, nom, type }`,
     ou `null` si la personne annule ; garde la clé `{ app, id, type }` (le `nom` n'est qu'une étiquette : un fichier renommé garde son

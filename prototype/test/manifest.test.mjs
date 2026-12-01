@@ -479,6 +479,16 @@ test('le poids annoncé de chaque extension est la taille de son dossier dans l\
 });
 
 // « Nouveau > Importer » (contrats 2.7, point 4) : les formats qu'une app reçoit d'un autre logiciel, chacun avec le type qu'il crée.
+test('contrats 2.7, point 4 : `enCoulisse` est facultatif, et doit être un booléen (« Importer » en coulisse, décision du 01/12)', () => {
+  const base = publipostage();
+  const withFlag = value => ({ ...base, actions: { ...base.actions, importer: base.actions.importer.map((item, at) => (at === 0 ? { ...item, enCoulisse: value } : item)) } });
+  assert.deepEqual(validateManifest(withFlag(true)).errors, [], 'vrai : valide');
+  assert.deepEqual(validateManifest(withFlag(false)).errors, [], 'faux : valide');
+  assert.deepEqual(validateManifest(base).errors, [], 'absent : valide (le cas de toute app d\'aujourd\'hui)');
+  const wrong = validateManifest(withFlag('oui')).errors;
+  assert.ok(wrong.some(error => /actions\.importer excel : enCoulisse : un booléen attendu/.test(error)), JSON.stringify(wrong));
+});
+
 test('contrats 2.7, point 4 : Publipostage+ déclare Excel, Markdown, PowerPoint, Word, HTML et OpenDocument, chacun vers un type qu\'il ouvre', () => {
   const { importer, ouvrir } = publipostage().actions;
   assert.deepEqual(importer.map(item => [item.valeur, item.type]), [['excel', 'grille'], ['markdown', 'document'], ['powerpoint', 'presentation'], ['word', 'document'], ['html', 'document'],

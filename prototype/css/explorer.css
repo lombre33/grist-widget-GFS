@@ -100,7 +100,7 @@ button { cursor: pointer; }
 .tr-row[aria-disabled="true"] { color: var(--text-muted); cursor: not-allowed; }
 
 /* ---------- liste ---------- */
-.ex-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--main-bg); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); overflow: var(--main-overflow); }
+.ex-main { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--main-bg); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); overflow: var(--main-overflow); }
 /* Le filet de couleur en tête de la liste et des fenêtres (une ambiance le pose ; sans elle sa hauteur est nulle). */
 .ex-main::before, .mod::before { content: ''; flex: none; height: var(--stripe-h); background: var(--stripe); }
 .ex-scroll { flex: 1; min-height: 0; overflow-y: auto; }
@@ -321,3 +321,29 @@ button { cursor: pointer; }
 /* Glisser-déposer (js/explorer/explorer-drag.js) : la ligne tenue s'efface un peu ; le dossier qui l'accueillerait prend le bleu de la sélection, cerné d'un trait plein. */
 .is-dragging { opacity: .5; }
 .ls-row.is-drop, .th.is-drop, .tr-row.is-drop, .crumbs button.is-drop { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 2px var(--accent); }
+/* Un fichier de l'ordinateur glissé sur l'explorateur (js/explorer/explorer-drop.js) : le dossier visé s'éclaire comme pour une ligne tenue (`.is-drop`) ; sans dossier visé, toute la liste
+   est cernée. Dans les deux cas une phrase, au bas de la liste, dit où le fichier ira ; elle laisse passer les événements (elle n'est jamais la cible d'un dépôt). */
+.ex-main.is-drop { box-shadow: inset 0 0 0 2px var(--accent); }
+.ex-main[data-drop]::after { content: attr(data-drop); position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 6px 12px;
+  border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 2px var(--accent); font-weight: 600; text-align: center; pointer-events: none; }
+
+/* La liste d'import (js/explorer/import-list.js) : un panneau en bas à droite de la liste, par-dessus ses dernières lignes. La phrase du dépôt (`data-drop`, ci-dessus) passe
+   par-dessus lui : elle vient après dans la page et laisse passer les événements. */
+.imp { position: absolute; right: 12px; bottom: 12px; z-index: 5; width: min(320px, calc(100% - 24px)); max-height: 60%; display: flex; flex-direction: column; background: var(--surface);
+  border: var(--bw) solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-float); font-size: max(12.5px, var(--fs-min)); }
+.imp[hidden] { display: none; }
+.imp-head { flex: none; display: flex; align-items: center; gap: 4px; padding: 5px 5px 5px 10px; }
+.imp-title { flex: 1; min-width: 0; margin: 0; font-size: inherit; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp .rb:hover { background: var(--surface-sunken); }
+.imp-list { list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; border-top: 1px solid var(--border); }
+.imp-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--border); }
+.imp-row:first-child { border-top: 0; }
+.imp-kind, .imp-mark { flex: none; width: 15px; height: 15px; color: var(--text-muted); }
+.imp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.imp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-state { font-size: max(11px, var(--fs-min)); color: var(--text-muted); overflow-wrap: anywhere; }
+.imp-row[data-state="done"] .imp-mark { color: var(--accent-ink); }
+.imp-row[data-state="failed"] :is(.imp-state, .imp-mark) { color: var(--danger-ink); }
+.imp-warn { color: var(--warn-ink); }
+.imp-mark.is-sending { color: var(--accent-ink); animation: imp-spin 1s linear infinite; }
+@keyframes imp-spin { to { transform: rotate(360deg); } }

@@ -278,12 +278,12 @@
     "ouvrir": ["document", "grille", "presentation", "email", "macro"],
     "choisir": ["document", "grille", "presentation"],
     "importer": [
-      { "valeur": "excel", "type": "grille", "nom": { "fr": "Excel", "en": "Excel" }, "extensions": [".xlsx", ".xlsm"] },
-      { "valeur": "markdown", "type": "document", "nom": { "fr": "Markdown", "en": "Markdown" }, "extensions": [".md", ".markdown", ".mdown", ".mkd", ".txt"] },
-      { "valeur": "powerpoint", "type": "presentation", "nom": { "fr": "PowerPoint", "en": "PowerPoint" }, "extensions": [".pptx", ".ppsx", ".potx"] },
-      { "valeur": "word", "type": "document", "nom": { "fr": "Word", "en": "Word" }, "extensions": [".docx", ".docm", ".dotx", ".dotm"] },
-      { "valeur": "html", "type": "document", "nom": { "fr": "HTML", "en": "HTML" }, "extensions": [".html", ".htm", ".xhtml", ".zip"] },
-      { "valeur": "opendocument", "type": "document", "nom": { "fr": "OpenDocument", "en": "OpenDocument" },
+      { "valeur": "excel", "enCoulisse": true, "type": "grille", "nom": { "fr": "Excel", "en": "Excel" }, "extensions": [".xlsx", ".xlsm"] },
+      { "valeur": "markdown", "enCoulisse": true, "type": "document", "nom": { "fr": "Markdown", "en": "Markdown" }, "extensions": [".md", ".markdown", ".mdown", ".mkd", ".txt"] },
+      { "valeur": "powerpoint", "enCoulisse": true, "type": "presentation", "nom": { "fr": "PowerPoint", "en": "PowerPoint" }, "extensions": [".pptx", ".ppsx", ".potx"] },
+      { "valeur": "word", "enCoulisse": true, "type": "document", "nom": { "fr": "Word", "en": "Word" }, "extensions": [".docx", ".docm", ".dotx", ".dotm"] },
+      { "valeur": "html", "enCoulisse": true, "type": "document", "nom": { "fr": "HTML", "en": "HTML" }, "extensions": [".html", ".htm", ".xhtml", ".zip"] },
+      { "valeur": "opendocument", "enCoulisse": true, "type": "document", "nom": { "fr": "OpenDocument", "en": "OpenDocument" },
         "extensions": [".odt", ".ott", ".fodt", ".ods", ".ots", ".fods", ".odp", ".otp", ".fodp"] }
     ],
     "lire": [{ "type": "pdf", "extension": "lecture-pdf" }],

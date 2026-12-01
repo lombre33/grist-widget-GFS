@@ -682,7 +682,9 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
    modèle **enregistré** sans rien afficher ni demander. C'est ce que GFS lui demande quand la personne glisse un fichier de ce format de son ordinateur
    dans l'explorateur (la liste d'import) : rien ne s'ouvre au dépôt, le modèle apparaît dans la liste et s'ouvre au clic. Sans `enCoulisse` (ou à
    `false`), un fichier de ce format déposé est refusé avec une phrase qui renvoie à « Nouveau > Importer » (GFS n'ouvre jamais une app au dépôt) ;
-   « Nouveau > Importer » ne change pas. Le déroulement est en 5.4, point 1 (« en coulisse »).
+   « Nouveau > Importer » ne change pas. Le déroulement est en 5.4, point 1 (« en coulisse »). **Un format dont le type demande une extension (PowerPoint, « Diapositives »)
+   reste grisé tant que l'extension est éteinte** : le dépôt est refusé avec la phrase de l'extension, rien n'est envoyé à l'app ; `enCoulisse` y est donc conditionnel de
+   lui-même (mesuré en test d'entrées, le 01/12, avec le manifeste de Publipostage+ à ses six formats déclarés).
 5. [D] `lire` (facultatif ; demande du porteur du 03/11, « lire un PDF dans le mode Lecture de Publipostage+ ») : les types de fichiers
    **que GFS garde** (6.6 ; aujourd'hui `pdf`) que l'app sait lire. Une entrée `{ type, extension? }` : `type` est le type du fichier
    (un mot en minuscules, comme `pdf`) ; `extension` est l'identifiant d'une extension de l'app (déclarée dans `extensions`) qui apporte
@@ -1977,14 +1979,23 @@ raccourcis, zoom…) et les lui rend. **Le porteur a demandé le 21/10 de le fai
    tables ») : tant qu'un import en coulisse dure, depuis le démarrage de l'app jusqu'à sa réponse, le premier lot qui contient un `AddTable` ouvre une fenêtre de
    GFS (« Créer des tables pour importer ce fichier ? » : le nom de l'app, celui du fichier, les tables ; le clavier commence sur « Refuser » ; un clic hors de la
    fenêtre ne la ferme pas). Une seule question par fichier déposé : accordée, les lots suivants du même import passent ; refusée (« Refuser », Échap), ce lot et
-   les suivants sont refusés par `GFS_ANNULE`, GFS ne repose pas la question et dit à la personne que le fichier n'est pas importé, **quelle que soit la réponse de
-   l'app**. Le délai de l'app (démarrage, réponse) ne court pas pendant que la fenêtre est ouverte. L'app n'a rien à faire de plus : une ouverture normale (app
+   les suivants sont refusés par `GFS_ANNULE`, GFS ne repose pas la question. **Si le modèle n'a pas pu s'écrire, la ligne dit que le fichier n'est pas importé, quelle que soit la réponse de
+   l'app ; si l'app n'avait pas besoin de la table refusée (la table de liens qu'elle pose en démarrant, par exemple), le modèle s'écrit dans les tables déjà là, la
+   ligne dit « Importé » et rien n'est créé** (mesuré le 01/12 avec la vraie Publipostage+). Le délai de l'app (démarrage, réponse) ne court pas pendant que la fenêtre est ouverte. L'app n'a rien à faire de plus : une ouverture normale (app
    visible) crée ses tables comme avant, sans cette fenêtre. L'app démarrée en coulisse reste gardée après sa réponse, jusqu'à ce que la personne la montre (elle finit son démarrage : sa table de
    reconnaissance de la personne, par exemple), et le refus tient pour tout ce qu'elle crée jusque-là (js/broker/quiet-import.js, `agreeTables` ; `AppSession.behind` ; js/broker/broker.js).
    [M] **Mesuré le 01/12, côté GFS** (vrai Grist, Chromium 700 × 400, `labo/run-depot-coulisse.mjs`, 29 vérifications, faits vérifiés 210) avec la Publipostage+ d'avant la consigne 111,
    à qui l'essai fait déclarer `enCoulisse` pour Markdown : le cadre de l'app reste caché tout l'import, l'explorateur reste, ni fenêtre ni phrase de GFS ; une app qui
-   répond `ouvert` sans rien écrire est dite en échec (« n'a enregistré aucun modèle ») ; le dépôt suivant repart avec l'app déjà là. **Le chemin qui réussit attend
-   l'app qui fait la consigne 111.** La fenêtre des tables est mesurée : elle sort avant toute création, « Créer » crée, « Refuser » (Échap) ne crée rien, même après la réponse de l'app.
+   répond `ouvert` sans rien écrire est dite en échec (« n'a enregistré aucun modèle ») ; le dépôt suivant repart avec l'app déjà là. **Le chemin qui réussit est mesuré avec la vraie app
+   (voir le [M] suivant).** La fenêtre des tables est mesurée : elle sort avant toute création, « Créer » crée, « Refuser » (Échap) ne crée rien, même après la réponse de l'app.
+   [M] **Mesuré le 01/12 avec la vraie Publipostage+** (`bb595ad`, consigne 111 faite, `enCoulisse` déclaré pour ses six formats ; vrai serveur Grist, Chromium 700 × 400, à la vraie souris,
+   `labo/run-depot-coulisse.mjs`, faits vérifiés 219) : un Markdown déposé dans un document aux noms anglais fait démarrer l'app derrière l'explorateur ; la fenêtre de GFS
+   demande de créer `Publipostage_TableLinks` ; accordé, la ligne dit « Importé » en quelques secondes ; le modèle est dans `Publipostage_Templates` (nom sans la terminaison, type
+   `document`, le texte du fichier) ; l'app n'est jamais visible, l'explorateur ne part jamais, aucune fenêtre ni phrase de GFS en dehors de la question ; le dépôt suivant repart avec
+   l'app déjà là, sans nouvelle question ; un nom pris devient « Premier (2) ». **Refusé (Échap) : aucune table n'est créée, et l'import, qui n'en a pas besoin, réussit.** **Un document
+   aux noms d'avant : l'app ouvre sa fenêtre « Mise à jour des noms de vos tables » dans son cadre caché** (contraire à « ne montre rien ») et GFS dit « n'a pas répondu » au bout de
+   121 s : consigne 117. Un PowerPoint déposé sans l'extension « Diapositives » est refusé avec la phrase de l'extension. Pas rejoué avec la vraie app : un PowerPoint avec l'extension
+   active.
    [M] **Mesuré le 23/10 avec la vraie Publipostage+** (`0c37c4b`, `run-importer-pp.mjs`, 33 vérifications dans chacune des quatre
    combinaisons langue × thème, à 700 × 400, à la vraie souris et au vrai clavier) : Excel et Markdown ne sont plus grisés (le type de
    chacun en mention, sa couleur), PowerPoint attend l'extension « Diapositives » puis se dégrise ; **au démarrage**, l'app ouvre le ★ puis

@@ -102,9 +102,18 @@ test('importTypes : un article par format, grisé tant que l\'app ne reçoit pas
   assert.deepEqual(formats.map(entry => entry.valeur), ['excel', 'markdown', 'powerpoint', 'word', 'html', 'opendocument']);
   assert.ok(formats.every(entry => !entry.greyed && Array.isArray(entry.extensions)), 'Publipostage+ reçoit les fichiers : rien de grisé');
   assert.deepEqual(ready.slice(-2), [kept, other], 'les formats que GFS garde, puis l\'arrivée d\'un partage, restent en fin de liste');
-  assert.ok(formats.every(entry => entry.quiet === false), 'aucun format ne se dit « en coulisse » tant que l\'app ne l\'a pas déclaré');
+  assert.ok(formats.every(entry => entry.quiet === true), 'Publipostage+ déclare `enCoulisse` pour ses six formats (consigne 111, mesuré avec la vraie app le 01/12) : un fichier déposé devient un modèle sans rien ouvrir');
+  // PowerPoint demande l'extension « Diapositives » : sans elle l'article est grisé, avec la phrase de l'extension, et un dépôt est refusé avec elle (js/explorer/explorer-drop.js) ;
+  // avec elle, il part en coulisse comme les autres. La déclaration est donc conditionnelle d'elle-même : rien de plus à écrire dans le manifeste.
+  const withoutSlides = host({ installed: { publipostage: { extensions: [] } }, kept: [], other }).entries.importTypes().find(entry => entry.valeur === 'powerpoint');
+  assert.ok(withoutSlides.greyed && withoutSlides.quiet && withoutSlides.reason.startsWith('ex.lockedExtension'), JSON.stringify(withoutSlides));
+  assert.ok(formats.find(entry => entry.valeur === 'powerpoint').quiet && !formats.find(entry => entry.valeur === 'powerpoint').greyed, 'l\'extension active : PowerPoint part en coulisse');
+  const undeclared = host({ installed: { publipostage: { extensions: ['diapositives'] } }, kept: [], other,
+    patch: { publipostage: manifest => ({ ...manifest, actions: { ...manifest.actions, importer: manifest.actions.importer.map(({ enCoulisse, ...item }) => item) } }) },
+  }).entries.importTypes().filter(entry => entry.app === 'publipostage');
+  assert.ok(undeclared.every(entry => entry.quiet === false), 'aucun format ne se dit « en coulisse » tant que l\'app ne l\'a pas déclaré');
   const quiet = host({ installed: { publipostage: { extensions: ['diapositives'] } }, kept: [], other,
-    patch: { publipostage: manifest => ({ ...manifest, actions: { ...manifest.actions, importer: manifest.actions.importer.map(item => (item.valeur === 'excel' ? { ...item, enCoulisse: true } : item)) } }) },
+    patch: { publipostage: manifest => ({ ...manifest, actions: { ...manifest.actions, importer: manifest.actions.importer.map(({ enCoulisse, ...item }) => (item.valeur === 'excel' ? { ...item, enCoulisse: true } : item)) } }) },
   }).entries.importTypes().filter(entry => entry.app === 'publipostage');
   assert.deepEqual(quiet.map(entry => [entry.valeur, entry.quiet]).filter(([, flag]) => flag), [['excel', true]], '`enCoulisse: true` du manifeste devient `quiet` de l\'article, pour ce format seul');
   const notYet = host({

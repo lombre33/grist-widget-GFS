@@ -11,6 +11,13 @@ const PREFS_COLUMNS = [
   { id: 'Utilisateur', type: 'Text' }, { id: 'ModeleId', type: 'Int' }, { id: 'Epingle', type: 'Bool' }, { id: 'Dossier', type: 'Text' }, { id: 'Replie', type: 'Bool' },
 ];
 
+// Les noms anglais des tables et des colonnes (manifeste de l'app, `noms`) : un document passé aux noms anglais (`english`), le cas normal depuis la 104.
+const ENGLISH = {
+  tables: { Publipostage_Modeles: 'Publipostage_Templates', Publipostage_PreferencesModeles: 'Publipostage_TemplatePreferences' },
+  columns: { Nom: 'Name', Contenu: 'Content', NomFichierPDF: 'PdfFileName', DateModif: 'ModifiedAt', TypeModele: 'TemplateType', ModifiePar: 'ModifiedBy', EstParDefaut: 'IsDefault',
+    Utilisateur: 'User', ModeleId: 'TemplateId', Epingle: 'Pinned', Dossier: 'Folder', Replie: 'Collapsed' },
+};
+
 const RH = 'Service RH <rh@exemple.org>';
 const BUREAU = 'Pôle Bureautique <bureautique@exemple.org>';
 const ACHATS = 'Service Achats <achats@exemple.org>';
@@ -38,35 +45,39 @@ const FILES = (now) => [
 ].map(([name, type, ago, by, folder, pinned]) => ({ name, type, ts: Math.floor(now / 1000) - ago, by, folder, pinned }));
 
 // Crée les tables si elles manquent, puis les remplit. `heavy` : { rows, bytes } ajoute des modèles lourds (mesure du coût de la lecture, contrats 2.4).
-export async function seedFiles(frame, { heavy = null } = {}) {
-  return frame.evaluate(async ({ MODELS_COLUMNS, PREFS_COLUMNS, files, heavy }) => {
+export async function seedFiles(frame, { heavy = null, english = false } = {}) {
+  return frame.evaluate(async ({ MODELS_COLUMNS, PREFS_COLUMNS, files, heavy, english, ENGLISH }) => {
+    const T = name => (english ? ENGLISH.tables[name] : name);
+    const C = name => (english ? ENGLISH.columns[name] : name);
+    const named = (object) => Object.fromEntries(Object.entries(object).map(([key, value]) => [C(key), value]));
+    const columns = list => list.map(column => ({ ...column, id: C(column.id) }));
     const have = (await grist.docApi.listTables()).map(String);
     const actions = [];
-    if (!have.includes('Publipostage_Modeles')) actions.push(['AddTable', 'Publipostage_Modeles', MODELS_COLUMNS]);
-    if (!have.includes('Publipostage_PreferencesModeles')) actions.push(['AddTable', 'Publipostage_PreferencesModeles', PREFS_COLUMNS]);
+    if (!have.includes(T('Publipostage_Modeles'))) actions.push(['AddTable', T('Publipostage_Modeles'), columns(MODELS_COLUMNS)]);
+    if (!have.includes(T('Publipostage_PreferencesModeles'))) actions.push(['AddTable', T('Publipostage_PreferencesModeles'), columns(PREFS_COLUMNS)]);
     if (actions.length) await grist.docApi.applyUserActions(actions);
     const rows = files.map(f => ({ ...f }));
     const filler = heavy ? 'x'.repeat(heavy.bytes) : '';
     for (let i = 0; heavy && i < heavy.rows; i++) rows.push({ name: `Modèle lourd ${i + 1}`, type: 'document', ts: Math.floor(Date.now() / 1000) - i * 60, by: '', folder: '', pinned: false });
     const col = key => rows.map(r => r[key]);
     await grist.docApi.applyUserActions([
-      ['BulkAddRecord', 'Publipostage_Modeles', rows.map(() => null), {
+      ['BulkAddRecord', T('Publipostage_Modeles'), rows.map(() => null), named({
         Nom: col('name'), TypeModele: col('type'), DateModif: col('ts'), ModifiePar: col('by'), EstParDefaut: rows.map(() => false),
         Contenu: rows.map((r, i) => (i < files.length ? `<p>${r.name}</p>` : filler)), NomFichierPDF: rows.map(() => ''),
-      }],
-      ['AddRecord', 'Publipostage_Modeles', null, { Nom: 'Réglages du document', TypeModele: 'reglages', Contenu: '{}' }],
+      })],
+      ['AddRecord', T('Publipostage_Modeles'), null, named({ Nom: 'Réglages du document', TypeModele: 'reglages', Contenu: '{}' })],
     ]);
     const prefs = rows.map((r, i) => ({ id: i + 1, folder: r.folder, pinned: r.pinned })).filter(p => p.folder || p.pinned);
     await grist.docApi.applyUserActions([
-      ['BulkAddRecord', 'Publipostage_PreferencesModeles', prefs.map(() => null), {
+      ['BulkAddRecord', T('Publipostage_PreferencesModeles'), prefs.map(() => null), named({
         Utilisateur: prefs.map(() => ''), ModeleId: prefs.map(p => p.id), Epingle: prefs.map(p => p.pinned), Dossier: prefs.map(p => p.folder), Replie: prefs.map(() => false),
-      }],
+      })],
       // Une ligne d'état de dossier (ModeleId = 0) et une ligne d'une autre personne : l'explorateur ne doit en tenir aucun compte.
-      ['AddRecord', 'Publipostage_PreferencesModeles', null, { Utilisateur: '', ModeleId: 0, Dossier: 'Formation', Replie: true }],
-      ['AddRecord', 'Publipostage_PreferencesModeles', null, { Utilisateur: 'autre@exemple.org', ModeleId: 1, Epingle: true, Dossier: 'Prive' }],
+      ['AddRecord', T('Publipostage_PreferencesModeles'), null, named({ Utilisateur: '', ModeleId: 0, Dossier: 'Formation', Replie: true })],
+      ['AddRecord', T('Publipostage_PreferencesModeles'), null, named({ Utilisateur: 'autre@exemple.org', ModeleId: 1, Epingle: true, Dossier: 'Prive' })],
     ]);
     return { models: rows.length, prefs: prefs.length };
-  }, { MODELS_COLUMNS, PREFS_COLUMNS, files: FILES(Date.now()), heavy });
+  }, { MODELS_COLUMNS, PREFS_COLUMNS, files: FILES(Date.now()), heavy, english, ENGLISH });
 }
 
 // Les formulaires de Form+ tels que la consigne 007 les demande : une ligne par formulaire dans `FormPlus_Formulaires` (colonnes que le manifeste de Form+ nomme), et la

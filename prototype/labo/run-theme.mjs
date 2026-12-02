@@ -726,6 +726,22 @@ if (flipped.appearance === host.appearance) {
 }
 await page.emulateMedia({ colorScheme: scheme });
 await page.waitForTimeout(800);
+// Une instance au thème bleu (celle de la DINUM, retour de Publipostage+ du 02/12) : la feuille que le script d'API de Grist a posée dans la page de GFS est réécrite, comme Grist le fait quand
+// son thème change, avec un bouton principal bleu (`control-primary-bg`) et un `primary-dim` bleu marine. Le bouton plein de GFS prend le bleu du bouton principal, pas le bleu marine.
+const solidBefore = (await gfsTheme()).solid;
+const sheetBefore = await frame.evaluate(() => { const sheet = document.getElementById('grist-theme'); return sheet ? sheet.textContent : null; });
+if (sheetBefore && /--grist-theme-control-primary-bg:/.test(sheetBefore)) {
+  const setSheet = text => frame.evaluate(value => { document.getElementById('grist-theme').textContent = value; }, text);
+  const blue = sheetBefore.replace(/(--grist-theme-control-primary-bg:\s*)[^;]+;/g, '$1#3e5de7;').replace(/(--grist-theme-primary-dim:\s*)[^;]+;/g, '$1#223e9e;');
+  await setSheet(blue);
+  await page.waitForTimeout(1500);
+  const blueTheme = await gfsTheme();
+  check('un Grist au bouton principal bleu : le bouton plein de GFS est ce bleu (`#3e5de7`), pas le bleu marine de `primary-dim`', blueTheme.solid === '#3e5de7', { solid: blueTheme.solid, avant: solidBefore });
+  await shot('10b-comme-grist-bleu');
+  await setSheet(sheetBefore);
+  await page.waitForTimeout(1500);
+  check('la feuille d\'origine rétablie, GFS reprend sa couleur d\'avant', (await gfsTheme()).solid === solidBefore, { solid: (await gfsTheme()).solid, avant: solidBefore });
+} else say('la feuille de Grist ne dit pas `control-primary-bg` : l\'instance au bouton bleu n\'est pas mesurée dans cette passe');
 // Le mode renforcé garde l'ambiance et tient 7:1 sur les couleurs de Grist.
 await openWindow();
 await switchRow().click();

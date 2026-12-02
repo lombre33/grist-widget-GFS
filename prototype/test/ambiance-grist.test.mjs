@@ -114,7 +114,7 @@ test('le thème à contraste élevé de Grist (HighContrastLight) est lu : ses t
   const hc = gristPalette(sourceOf('HighContrastLight'));
   assert.equal(hc.clair['--border-strong'], '#8f8f8f');
   assert.equal(hc.clair['--border'], '#cfcfcf');
-  assert.equal(hc.clair['--accent-solid'], '#196c47');
+  assert.equal(hc.clair['--accent-solid'], '#0f7b51', '`control-primary-bg` : le vert que ce thème peint à son bouton principal (5,4:1 sous le blanc), plus sa variante `primary-dim`');
   assert.notDeepEqual(hc.clair, gristPalette(null).clair);
   assert.deepEqual(hc.sombre, gristPalette(null).sombre, 'Grist ne dit que son thème du moment');
   assert.ok(ratio(hc.clair['--border-strong'], hc.clair['--surface']) >= 3, 'les traits du thème à contraste élevé tiennent 3:1 sans que GFS y touche');
@@ -209,6 +209,32 @@ test('contraste : la couleur de Grist reste telle quelle quand elle tient, et ne
   assert.ok(ratio(pale['--on-accent'], pale['--accent-solid']) >= 4.55);
   const turn = Math.abs(((hue(pale['--accent-solid']) - hue('#16b378') + 540) % 360) - 180);
   assert.ok(turn < 6, `la teinte ne tourne pas (${turn.toFixed(1)}°)`);
+});
+
+// Une instance au thème bleu (celle de la DINUM, capture du porteur, 02/12) : son bouton « Ajouter » est `#3e5de7` (5,35:1 sous le blanc) alors que son `primary-dim` est un bleu
+// marine `#223e9e`. Les boutons pleins prenaient le marine ; ils prennent la couleur que Grist peint à son bouton principal (`control-primary-bg`) quand elle tient le contraste.
+const BLUE = { primary: '#3e5de7', 'primary-dim': '#223e9e', 'control-primary-bg': '#3e5de7' };
+
+test('le bouton plein est la couleur du bouton principal de l\'instance quand elle tient le contraste, `primary-dim` seulement sinon (retour de Publipostage+ du 02/12)', () => {
+  const clair = gristPalette(withVars('GristLight', BLUE)).clair;
+  assert.equal(clair['--accent-solid'], '#3e5de7', 'le bleu de « Ajouter », pas le bleu marine de `primary-dim`');
+  assert.equal(clair['--accent'], '#3e5de7', 'en clair l\'accent part de la même couleur');
+  assert.ok(ratio(clair['--on-accent'], clair['--accent-solid']) >= 4.5);
+  const sombre = gristPalette(withVars('GristDark', BLUE)).sombre;
+  assert.equal(sombre['--accent-solid'], '#3e5de7');
+  assert.equal(sombre['--accent'], gristPalette(null).sombre['--accent'], 'en sombre l\'accent reste `primary-emphasis`');
+  // Un bouton principal que le texte blanc ne lit pas : la variante plus sombre que Grist donne, comme pour son vert.
+  const pale = gristPalette(withVars('GristLight', { 'control-primary-bg': '#a8e6cf', 'primary-dim': '#0a6e4a' })).clair;
+  assert.equal(pale['--accent-solid'], '#0a6e4a');
+  assert.equal(gristPalette(sourceOf('GristLight')).clair['--accent-solid'], '#007548', 'le vert standard de Grist (2,7:1) : toujours `primary-dim`, rien ne change');
+  assert.equal(gristPalette(sourceOf('GristDark')).sombre['--accent-solid'], '#157a54');
+});
+
+test('la pastille « Celle de l\'ambiance » suit le bouton plein, et `control-primary-bg` change ce que GFS écrit aux apps', () => {
+  assert.equal(seedOf(GRIST, 'clair', withVars('GristLight', BLUE)), '#3e5de7');
+  assert.equal(seedOf(GRIST, 'clair', withVars('GristLight', { 'control-primary-bg': '#a8e6cf', 'primary-dim': '#0a6e4a' })), '#0a6e4a');
+  assert.notEqual(gristKey(withVars('GristLight', { 'control-primary-bg': '#3e5de7' })), gristKey(null));
+  assert.ok(NATIVE_NAMES.includes('control-primary-bg'));
 });
 
 function hue(hex) {

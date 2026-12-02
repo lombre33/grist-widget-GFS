@@ -24,12 +24,14 @@ import { contrast, hexToOklch, parseHex, settle } from './oklch.js';
 const COLORS = Object.freeze({
   clair: Object.freeze({
     'page-bg': '#f7f7f7', 'bg-default': '#ffffff', body: '#262633', decoration: '#d9d9d9', 'decoration-secondary': '#e8e8e8',
-    'control-secondary-hover-bg': '#e8e8e8', primary: '#16b378', 'primary-dim': '#007548', 'primary-emphasis': '#b1ffe2', 'control-primary-fg': '#ffffff',
+    'control-secondary-hover-bg': '#e8e8e8', primary: '#16b378', 'primary-dim': '#007548', 'primary-emphasis': '#b1ffe2', 'control-primary-bg': '#16b378',
+      'control-primary-fg': '#ffffff',
     'token-selection-opaque': '#dcf4eb', warning: '#dd962c', 'toast-info-bg': '#3b82f6', 'menu-shadow': '#262633',
   }),
   sombre: Object.freeze({
     'page-bg': '#262633', 'bg-default': '#32323f', body: '#efefef', decoration: '#70707d', 'decoration-secondary': '#60606d',
-    'control-secondary-hover-bg': '#41414e', primary: '#17b378', 'primary-dim': '#157a54', 'primary-emphasis': '#13d78d', 'control-primary-fg': '#ffffff',
+    'control-secondary-hover-bg': '#41414e', primary: '#17b378', 'primary-dim': '#157a54', 'primary-emphasis': '#13d78d', 'control-primary-bg': '#157a54',
+      'control-primary-fg': '#ffffff',
     'token-selection-opaque': '#2f4748', warning: '#dd962c', 'toast-info-bg': '#3b82f6', 'menu-shadow': '#000000',
   }),
 });
@@ -82,8 +84,16 @@ export function nativesOf(source, mode) {
 // dont le thème est un thème standard donne la même clé que « pas de Grist » : les apps ne reçoivent pas deux fois le même message.
 export const gristKey = source => JSON.stringify(MODES.map(mode => nativesOf(source, mode)));
 
-// La couleur de l'ambiance (la pastille « Celle de l'ambiance ») : le vert plein de Grist dans ce mode.
-export const gristSeed = (source, mode = 'clair') => nativesOf(source, mode)['primary-dim'];
+// La couleur du bouton plein : celle que Grist peint à son bouton principal (`control-primary-bg`) quand `ok` la tient (le contraste sous le texte du bouton),
+// sinon sa variante plus sombre (`primary-dim`), que `hold` ne bouge que si elle ne tient pas non plus. Une instance au thème bleu garde son bleu (son
+// `primary-dim` y est un bleu marine, pas celui du bouton) ; le vert de Grist, que le texte blanc ne lit pas (2,7:1), prend le vert foncé que Grist lui donne.
+const paintedOrDim = (n, ok) => (ok(n['control-primary-bg']) ? n['control-primary-bg'] : n['primary-dim']);
+
+// La couleur de l'ambiance (la pastille « Celle de l'ambiance ») : celle du bouton plein de Grist dans ce mode.
+export function gristSeed(source, mode = 'clair') {
+  const n = nativesOf(source, mode);
+  return paintedOrDim(n, hex => contrast(hex, n['control-primary-fg']) >= NORMAL.fill);
+}
 
 function mixHex(first, second, share) {
   const [a, b] = [first, second].map(hex => [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16)));
@@ -121,18 +131,20 @@ function surfaces(n, mode, limits, moves) {
     '--border-strong': n.decoration, '--text': text, '--text-muted': hold(moves, mixHex(text, surface, 0.75), step, readable) } };
 }
 
-// Le vert : en clair `primary-dim` sert au bouton plein (texte blanc) et à l'accent ; en sombre le bouton plein reste `primary-dim` et l'accent (le texte, les
-// icônes) est `primary-emphasis`, que Grist garde pour cela. Le survol est un cran plus sombre (bouton) ou plus clair (accent en sombre).
+// L'accent : le bouton plein (texte du bouton dessus) est la couleur du bouton principal de Grist, `paintedOrDim` ; en clair l'accent (le texte, les icônes)
+//   part de la même couleur, en sombre il est `primary-emphasis`, que Grist garde pour cela. Le survol est un cran plus sombre (bouton) ou plus clair (accent
+//   en sombre).
 function greens(n, mode, limits, base, moves) {
   const ink = n['control-primary-fg'];
   const inkStep = hexToOklch(ink).L > 0.5 ? -0.004 : 0.004;
   const filled = hex => contrast(hex, ink) >= limits.fill;
-  const solid = hold(moves, n['primary-dim'], inkStep, filled);
+  const solid = hold(moves, paintedOrDim(n, filled), inkStep, filled);
   const solidHover = hold(moves, mixHex(solid, inkStep < 0 ? '#000000' : '#ffffff', 0.8), inkStep, filled);
   const light = mode === 'clair';
   const [surface, sunken, bg, soft] = base.backs;
   const onCards = light ? [surface, bg] : [surface, sunken, bg];
-  const accent = hold(moves, light ? n['primary-dim'] : n['primary-emphasis'], base.step, hex => onCards.every(back => contrast(hex, back) >= limits.text));
+  const readsOnCards = hex => onCards.every(back => contrast(hex, back) >= limits.text);
+  const accent = hold(moves, light ? paintedOrDim(n, readsOnCards) : n['primary-emphasis'], base.step, readsOnCards);
   const readableOn = backs => hex => backs.every(back => contrast(hex, back) >= limits.text);
   return { '--accent': accent, '--accent-solid': solid, '--accent-solid-hover': solidHover, '--on-accent': ink, '--accent-end': solid,
     '--accent-hover': hold(moves, mixHex(accent, light ? '#000000' : '#ffffff', light ? 0.8 : 0.85), base.step, readableOn(onCards)),

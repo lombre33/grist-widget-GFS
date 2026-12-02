@@ -1,5 +1,5 @@
 {
- "_note": "Les valeurs BRUTES que le script d'API de Grist pose dans la feuille `<style id=\"grist-theme\">` d'un VRAI Grist (grist-static 0.1.6, relevé du 01/12/2026 ; certaines renvoient à une autre variable : var(--grist-theme-...)), limitées aux variables que GFS lit et à leur chaîne de renvois. GristLight et GristDark : relevés par GFS (labo grist-static). HighContrastLight : le relevé de Publipostage+ (dev-tests/fixtures/grist-themes.json, même jour, mêmes conditions), qui ne porte pas toutes ces variables. Valeurs de grist-core (Apache 2.0, Copyright 2014-2022 Grist Labs Inc.).",
+ "_note": "Les valeurs BRUTES que le script d'API de Grist pose dans la feuille `<style id=\"grist-theme\">` d'un VRAI Grist (grist-static 0.1.6, relevé du 01/12/2026, `control-primary-bg` relevé le 02/12/2026 (GristLight : primary ; GristDark : primary-dim) ; certaines renvoient à une autre variable : var(--grist-theme-...)), limitées aux variables que GFS lit et à leur chaîne de renvois. GristLight et GristDark : relevés par GFS (labo grist-static). HighContrastLight : le relevé de Publipostage+ (dev-tests/fixtures/grist-themes.json, même jour, mêmes conditions), qui ne porte pas toutes ces variables. Valeurs de grist-core (Apache 2.0, Copyright 2014-2022 Grist Labs Inc.).",
  "GristLight": {
   "appearance": "light",
   "vars": {
@@ -7,6 +7,7 @@
    "bg-secondary": "#f7f7f7",
    "body": "#262633",
    "control-border-radius": "4px",
+   "control-primary-bg": "var(--grist-theme-primary)",
    "control-primary-fg": "var(--grist-theme-white)",
    "control-secondary-hover-bg": "var(--grist-theme-decoration-secondary)",
    "decoration": "#d9d9d9",
@@ -32,6 +33,7 @@
    "black": "#000000",
    "body": "#efefef",
    "control-border-radius": "4px",
+   "control-primary-bg": "var(--grist-theme-primary-dim)",
    "control-primary-fg": "var(--grist-theme-white)",
    "control-secondary-hover-bg": "#41414e",
    "decoration": "#70707d",

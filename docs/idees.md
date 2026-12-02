@@ -10,6 +10,7 @@ que GFS a déjà, les limites connues, l'avis donné et la suite possible.
 | 1 | Un chat dans GFS | 01/12/2026 | avis donné, rien d'étudié en détail, rien codé |
 | 2 | Une app d'archivage, type Archifiltre et ReSIP | 01/12/2026 | notée, rien lancé |
 | 3 | Un tableau blanc, façon Miro | 01/12/2026 | notée, rien lancé |
+| 4 | Le menu « Nouveau » au clic droit dans une zone vide de l'explorateur | 02/12/2026 | notée, rien codé |
 
 ## 1. Un chat dans GFS
 
@@ -64,6 +65,27 @@ sa licence et ne se reprend qu'après vérification, « repris, jamais copié »
 
 **Idée notée le 01/12/2026**, rien d'autre : ni étude, ni carte, ni code. À préciser avec Antoine quand elle devient utile (ce qu'on y
 poserait, qui le voit, où il vit dans le document).
+
+## 4. Le menu « Nouveau » au clic droit dans une zone vide de l'explorateur
+
+**Idée donnée par Antoine le 02/12/2026 :** faire apparaître le menu « Nouveau » par un clic droit dans une zone vide de l'explorateur
+(ailleurs que sur un fichier ou un dossier), pour gagner du temps. Rien n'est étudié ni codé.
+
+Ce que le code fait aujourd'hui (lu le 02/12/2026, rien mesuré) :
+
+- **Le clic droit dans le vide n'a pas de menu de GFS.** Le clic droit sur une ligne ouvre le menu de la ligne ; sur le vide, `#onContext`
+  (`prototype/js/explorer/explorer.js`) s'arrête sans rien faire, et c'est le menu du navigateur qui s'affiche.
+- **Le menu « Nouveau » existe déjà** (`#newMenu`, même fichier) : dossier, un fichier par type d'app, « Depuis un modèle… », « Importer ».
+  Il s'ouvre sous le bouton « Nouveau » de la barre, auquel `openMenu` (`js/ui/menu.js`) l'accroche.
+- **Pendant le choix d'un fichier pour une app, « Nouveau » est grisé** (message `ex.choose.newOff`) : le clic droit dans le vide devrait
+  faire de même, grisé jamais masqué, avec la même phrase.
+
+À regarder à l'étude, pas avant : où ouvrir le menu (sous le pointeur, alors que `openMenu` s'accroche aujourd'hui à un élément) ; ce que fait
+« Nouveau » dans la corbeille et dans « Partagés avec moi » ; la zone qui compte comme vide (le dessous des lignes, les vignettes) ; le clic
+droit au clavier (touche Menu, Maj+F10) ; la mesure à la vraie souris, en clair et en sombre, et sous Firefox.
+
+**Suite possible**, seulement quand Antoine veut avancer, sur une carte de décision : un petit lot de code dans l'explorateur, avec ses
+mesures.
 
 ## Ajouter une idée
 

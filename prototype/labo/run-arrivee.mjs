@@ -5,8 +5,8 @@
 //      un modèle disparu (le ★). Rien n'est écrit : ni modèle, ni table, ni réglage ; la barre de GFS est là, « Fichiers » ouvre l'explorateur et Échap ramène à la même app, intacte.
 //   3. La fenêtre « Apps et extensions » du premier lancement ne passe pas par-dessus une app qui s'ouvre toute seule ; sans app, elle s'ouvre comme avant.
 //   4. Automation+ pour son graphe (`workflow`) : installée, elle s'ouvre ; non installée, l'explorateur ; Publipostage+ et Automation+ servies toutes deux, GFS ne devine pas : l'explorateur.
-//   5. Automation+ pour sa table (contrats 2.5, point 4) : 0.15.0 garde son graphe dans la table `Automation` et n'écrit plus la clé `workflow`. Une vue sans aucun réglage, dont la table a une ligne
-//      `Workflow` dans `Automation`, s'ouvre sur Automation+ (la ligne est écrite par la vraie app, à la souris) ; la ligne d'une autre table, ou d'un autre type, ne désigne pas la vue ; un réglage de la
+//   5. Automation+ pour sa table (contrats 2.5, point 4) : 0.15.0 garde son graphe dans la table `Automation_Store` (`Automation` avant la 0.15.6) et n'écrit plus la clé `workflow`. Une vue sans aucun réglage, dont la table a une ligne
+//      `Workflow` dans `Automation_Store`, s'ouvre sur Automation+ (la ligne est écrite par la vraie app, à la souris) ; la ligne d'une autre table, ou d'un autre type, ne désigne pas la vue ; un réglage de la
 //      vue (le modèle de Publipostage+) parle avant la table. Rien n'est écrit par l'arrivée.
 //   Publipostage+ ne s'ouvre seule que sur un modèle choisi (contrats 2.5, point 5 : `reglagesArrivee`, décidé le 12/11) : la date du dernier export, les droits d'accès ou les pièces jointes seuls laissent
 //   l'explorateur (la page blanche de l'app n'est plus ce qu'on voit à l'arrivée), un modèle selon la ligne décoché aussi ; coché, ou avec un modèle de la vue, l'app s'ouvre.
@@ -231,12 +231,12 @@ if (!readonly) {
   check('le graphe d\'Automation+ avec seulement la date d\'export et les droits de Publipostage+ : une seule app est servie, Automation+ s\'ouvre', !(await explorerShown()) && appIds().join() === 'automation' && (await barShown()), { explorateur: await explorerShown(), apps: appIds() });
 }
 
-// ===== 6. Automation+ pour sa table : le graphe est dans `Automation`, la vue n'a aucun réglage.
+// ===== 6. Automation+ pour sa table : le graphe est dans `Automation_Store`, la vue n'a aucun réglage.
 if (!readonly) {
   say('--- 6. Automation+ pour sa table');
   const automationRows = () => frame.evaluate(async () => {
-    if (!(await grist.docApi.listTables()).includes('Automation')) return null;
-    const data = await grist.docApi.fetchTable('Automation');
+    if (!(await grist.docApi.listTables()).includes('Automation_Store')) return null;
+    const data = await grist.docApi.fetchTable('Automation_Store');
     return data.id.map((id, i) => ({ id, Type: data.Type[i], Table: data.Table[i] }));
   });
   const readyAt = () => frame.evaluate(() => window.__gfsReadyAt ?? null);
@@ -249,7 +249,7 @@ if (!readonly) {
   await setOptions({});
   await restart();
   await showsExplorer('Automation+ installée, sa table pas encore créée, aucun réglage : l\'explorateur (GFS ne crée rien pour la chercher)');
-  check('la table `Automation` n\'existe toujours pas', (await automationRows()) === null, await automationRows());
+  check('la table `Automation_Store` n\'existe toujours pas', (await automationRows()) === null, await automationRows());
   const waited = { sansTable: await readyAt() };
 
   // La vraie app, à la souris : elle demande l'accord, crée sa table, et range le graphe dans une ligne `Workflow`.
@@ -263,7 +263,7 @@ if (!readonly) {
   let rows = null;
   for (let i = 0; i < 40 && !(rows && rows.some(row => row.Type === 'Workflow')); i++) { await page.waitForTimeout(500); rows = await automationRows(); }
   const workflow = rows && rows.find(row => row.Type === 'Workflow');
-  check('l\'app a rangé son graphe dans une ligne `Workflow` de la table `Automation`', Boolean(workflow), rows);
+  check('l\'app a rangé son graphe dans une ligne `Workflow` de la table `Automation_Store`', Boolean(workflow), rows);
   check('et n\'a rien écrit dans les réglages de la vue (pas de clé `workflow`)', ((await options()) || {}).workflow === undefined, await options());
   const viewTable = workflow ? workflow.Table : null;
 
@@ -295,7 +295,7 @@ if (!readonly) {
 
   // La ligne ne désigne pas la vue : une autre table, ou un autre type de ligne.
   const rowId = workflow ? workflow.id : 0;
-  const setRow = values => frame.evaluate(({ rowId, values }) => grist.docApi.applyUserActions([['UpdateRecord', 'Automation', rowId, values]]), { rowId, values });
+  const setRow = values => frame.evaluate(({ rowId, values }) => grist.docApi.applyUserActions([['UpdateRecord', 'Automation_Store', rowId, values]]), { rowId, values });
   await setOptions({});
   await setRow({ Table: 'Une_autre_table' });
   await restart();

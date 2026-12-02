@@ -99,7 +99,7 @@ const spec = automation().arrivee;
 const graph = (rows) => ({ id: rows.map((_, i) => i + 1), Type: rows.map(r => r[0]), Table: rows.map(r => r[1]), Date: rows.map(() => 0) });
 
 test('contrats 2.5 point 4 : Automation+ déclare sa table, la colonne qui dit la table de la vue et le type de ligne', () => {
-  assert.deepEqual(spec, { table: 'Automation', colonne: 'Table', lignes: { Type: 'Workflow' } });
+  assert.deepEqual(spec, { table: 'Automation_Store', aussi: ['Automation'], colonne: 'Table', lignes: { Type: 'Workflow' } });
   assert.equal(publipostage().arrivee, undefined, 'Publipostage+ se repère par un réglage de la vue : elle ne déclare rien');
   assert.equal(form().arrivee, undefined);
 });

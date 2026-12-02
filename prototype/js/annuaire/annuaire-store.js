@@ -50,6 +50,12 @@ export class AnnuaireStore {
   // Les tables et les colonnes du document, lues dans les tables internes de Grist (il faut l'accès complet : sans lui, Grist refuse cette lecture).
   schema() { return this.#tools.schema(); }
 
+  // La personne lit-elle cette table ? Grist refuse la lecture d'une table que ses droits lui ferment (contrats 5.4, point 17 : les annuaires donnés à une
+  // app).
+  async canRead(table) {
+    try { await this.#port.doc.fetchTable(table); return true; } catch (error) { return false; }
+  }
+
   // Les annuaires du document : [] quand `GFS_Directories` n'existe pas (lire ne la crée jamais).
   async list() {
     const state = await this.#own.load();

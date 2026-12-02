@@ -30,6 +30,7 @@ import { LockControl } from './annuaire-lock-control.js';
 import { isSub, parentOf, orderAnnuaires } from './annuaire-sub.js';
 import { MergedView, canMerge } from './annuaire-merge-view.js';
 import { MERGED_ROW, mergeReads } from './annuaire-merge.js';
+import { directoriesOf, sourceOf } from './annuaire-directories.js';
 import { PickWindow, personPayload } from './annuaire-pick.js';
 import { useImages } from './annuaire-images.js';
 import { writePlanImage } from './annuaire-plan-image.js';
@@ -150,11 +151,12 @@ export class AnnuaireControl {
     const sources = settled.filter(Boolean);
     const labels = { origin: t('an.merge.origin'), path: t('an.merge.path') };
     const path = person => person.levels.filter(Boolean).join(' · ');
-    const groups = sources.map(({ annuaire, read }) => ({ label: annuaire.name, people: read.people, path, origin: () => annuaire.name }));
+    const groups = sources.map(({ annuaire, read }) => ({ label: annuaire.name, people: read.people, path, origin: () => annuaire.name,
+      source: person => sourceOf(annuaire, person) }));
     if (sources.length < 2) return groups;
     const merged = mergeReads(sources, labels);
     return [{ label: t('an.merge.title'), people: merged.people, path: person => (person.fields[labels.path] || []).join(' ; '),
-      origin: person => (person.fields[labels.origin] || [])[0] || '' }, ...groups];
+      origin: person => (person.fields[labels.origin] || [])[0] || '', source: person => person.source || null }, ...groups];
   }
 
   // `choisirPersonne` d'une app : la fenêtre s'ouvre par-dessus l'app ; rend la personne choisie, ou null (annulé). Une seule à la fois.
@@ -173,6 +175,12 @@ export class AnnuaireControl {
     }
     this.#picker = new PickWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, title, app, groups, problem });
     try { return await this.#picker.run(); } finally { this.#picker = null; }
+  }
+
+  // Les annuaires du document que la personne lit, tels que l'app qui pose une Référence vers l'annuaire les reçoit (contrats 5.4, point 17) : { nom, table,
+  // colonneNom } ; rien sans l'accès complet (Grist refuserait la lecture de la liste).
+  async directories() {
+    return this.#o.fullAccess() ? directoriesOf(this.#store, await this.#store.list()) : [];
   }
 
   // L'app qui demandait n'est plus là : la fenêtre se ferme sans rien rendre.

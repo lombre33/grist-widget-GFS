@@ -6,7 +6,7 @@
 // les valeurs).
 
 import { ERR, Refus, levelOf, checkBatch, readRefusal, visibleTables, cleanApplyOptions, batchTouchesTables, batchCreatesSection,
-  realNameRefusal, tokenOptions } from './filter.js';
+  batchSetsDisplay, realNameRefusal, tokenOptions } from './filter.js';
 import { sliceOf, optionOf, checkKey, planSetOptions, planClear } from './options-slice.js';
 import { touchesPublication, publicationOpens, protectedRefusal } from './publication.js';
 import { touchesSharing, judgeSharing } from './sharing.js';
@@ -48,6 +48,16 @@ async function tableMap(port) {
   return map;
 }
 const realIds = async port => [...(await tableMap(port)).values()].filter(Boolean);
+
+// Les colonnes du document, numéro de colonne -> { id, table, type }, lues dans _grist_Tables_column (aucune ligne retirée) : le juge de la colonne d'aide
+// d'une Référence vers l'annuaire (3.4, point 9) a besoin de savoir de quelle table et de quel type est la colonne que la formule nomme.
+async function columnMap(port) {
+  const tables = await tableMap(port);
+  const meta = await port.doc.fetchTable('_grist_Tables_column');
+  const map = new Map();
+  (meta.id || []).forEach((rowId, i) => map.set(rowId, { id: meta.colId[i], table: tables.get(meta.parentId[i]), type: meta.type[i] }));
+  return map;
+}
 
 // Après un lot qui crée ou renomme une table : l'identifiant que Grist a vraiment donné est contrôlé (contrats 3.3, point 4). Une table
 // créée qui n'est pas permise est retirée ; une table renommée vers un nom interdit retrouve son nom.
@@ -122,7 +132,9 @@ async function agreeTables(env, actions) {
 
 async function applyActions(env, [actions, options]) {
   guardWrite(env);
-  const ctx = Array.isArray(actions) && batchCreatesSection(actions) ? { tableRefs: await tableMap(env.port) } : {};
+  const ctx = {};
+  if (Array.isArray(actions) && batchCreatesSection(actions)) ctx.tableRefs = await tableMap(env.port);
+  if (Array.isArray(actions) && env.policy.personneReference && !env.policy.formules && batchSetsDisplay(actions)) ctx.columnRefs = await columnMap(env.port);
   const verdict = checkBatch(env.policy, actions, ctx);
   if (!verdict.ok) fail(ERR.REFUSE, `Action ${verdict.rank + 1} refusée : ${verdict.reason}`);
   await agreeTables(env, actions);

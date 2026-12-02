@@ -1,0 +1,48 @@
+{
+  "contrat": 0,
+  "id": "sonde-zn",
+  "nom": {
+    "fr": "Sonde ZN",
+    "en": "Probe ZN"
+  },
+  "version": "0.0.1",
+  "texte": {
+    "fr": "La même app sans la déclaration actions.personnes.reference : GFS ne lui donne ni les annuaires, ni la ligne, ni la colonne d'aide",
+    "en": "The same app without actions.personnes.reference: GFS gives it neither the directories, the row, nor the helper column"
+  },
+  "icone": "doc",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "SondeZn_"
+  },
+  "reglages": [],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*"
+    ],
+    "ecrit": [
+      "*"
+    ],
+    "gristInterne": [
+      {
+        "tables": [
+          "_grist_Tables",
+          "_grist_Tables_column"
+        ],
+        "lit": true,
+        "pourquoi": {
+          "fr": "Connaître les tables du document et leurs colonnes, pour poser une Référence vers l'annuaire.",
+          "en": "Know the document's tables and columns, to add a Reference to the directory."
+        }
+      }
+    ]
+  },
+  "actions": {
+    "ouvrir": [],
+    "choisir": [],
+    "personnes": {
+      "choisir": true
+    }
+  }
+}

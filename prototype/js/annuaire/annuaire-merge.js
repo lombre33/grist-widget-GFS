@@ -8,6 +8,7 @@
 // n'envoie pas d'annuaire.
 
 import { readConfig } from './annuaire-config.js';
+import { sourceOf } from './annuaire-directories.js';
 
 // Le « numéro de ligne » de la vue : jamais celui d'une ligne de `GFS_Directories` (qui sont des entiers positifs).
 export const MERGED_ROW = -1;
@@ -21,8 +22,9 @@ export const mergedConfig = labels => readConfig({ hierarchy: false, email: 'Ema
 
 // Réunit les lectures de `sources` ([{ annuaire, read }], dans l'ordre où l'on veut les voir : la première qui cite une adresse donne la fiche). `labels` : {
 // origin, path } (les clés des deux champs). Rend { people, joined, counts } : les personnes (par nom), le nombre de personnes réunies dans une fiche déjà vue,
-// et le nombre de personnes de chaque annuaire (par numéro de ligne), avant la réunion. Deux personnes de même adresse dans le MÊME annuaire restent deux :
-// c'est un doublon que « À vérifier » dit, pas une personne en double d'un autre annuaire.
+// et le nombre de personnes de chaque annuaire (par numéro de ligne), avant la réunion. `source` d'une personne : { table, ligne } de la première fiche d'un
+// annuaire principal qui la cite (contrats 5.4, point 17), ou null (que des copies de sous-annuaires). Deux personnes de même adresse dans le MÊME annuaire
+// restent deux : c'est un doublon que « À vérifier » dit, pas une personne en double d'un autre annuaire.
 export function mergeReads(sources, labels) {
   const out = [];
   const byMail = new Map(); // adresse -> [{ person, from: ensemble des annuaires qui la citent }]
@@ -41,11 +43,13 @@ export function mergeReads(sources, labels) {
         add(twin.person.fields[labels.origin], annuaire.name);
         add(twin.person.fields[labels.path], path);
         for (const key of ['title', 'phone']) if (!twin.person[key] && person[key]) twin.person[key] = person[key];
+        twin.person.source ??= sourceOf(annuaire, person);
         continue;
       }
       const made = { row: out.length + 1, name: person.name, sort: person.sort, initials: person.initials, title: person.title, email: person.email,
         phone: person.phone, avatar: person.avatar || 0, logo: person.logo || 0,
-        levels: [], fields: { [labels.origin]: [annuaire.name], [labels.path]: path ? [path] : [] }, rel: {}, lead: false, manager: null };
+        levels: [], fields: { [labels.origin]: [annuaire.name], [labels.path]: path ? [path] : [] }, rel: {}, lead: false, manager: null,
+        source: sourceOf(annuaire, person) };
       out.push(made);
       if (address) byMail.set(address, [...(byMail.get(address) || []), { person: made, from: new Set([annuaire.row]) }]);
     }

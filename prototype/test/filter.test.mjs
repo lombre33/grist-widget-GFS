@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkBatch, readRefusal, writeRefusal, visibleTables, cleanApplyOptions, realNameRefusal, tokenOptions, classify,
   lowestAccess, batchTouchesTables, publiclyReadable, makePolicy } from '../js/broker/filter.js';
-import { policyOf, publipostage, automation, form, bi } from './helpers.mjs';
+import { policyOf, publipostage, automation, form, bi, calendrier } from './helpers.mjs';
 
 const pp = policyOf(publipostage());
 const au = policyOf(automation());
@@ -314,4 +314,51 @@ test('contrats 11.9 point 4c : `publiclyReadable` ne vaut que pour les petites t
   const star = policyOf({ ...form(), permissions: { ...form().permissions, lienPublic: { lit: ['*'], pourquoi: { fr: 'a', en: 'a' } } } });
   assert.equal(publiclyReadable(star, 'FormPlus_Formulaires'), false);
   assert.deepEqual(makePolicy({ ...form(), permissions: { ...form().permissions, lienPublic: { pourquoi: {} } } }).lienPublic, [], 'une déclaration sans liste ne couvre rien');
+});
+
+// ---------- contrats 3.4 point 9 : la colonne d'aide d'une Référence vers l'annuaire, sans « formules » ----------
+
+const withReference = on => { const m = calendrier(); m.actions.personnes = { choisir: true, ...(on ? { reference: true } : {}) }; return policyOf(m); };
+const refColumns = new Map([
+  [40, { id: 'Personne', table: 'Evenements', type: 'Ref:Personnes' }],
+  [41, { id: 'Equipe', table: 'Evenements', type: 'RefList:Personnes' }],
+  [42, { id: 'Titre', table: 'Evenements', type: 'Text' }],
+  [43, { id: 'Personne', table: 'Autre', type: 'Ref:Personnes' }],
+  [44, { id: 'Cachee', table: 'Evenements', type: 'Ref:GFS_Filing' }],
+  [45, { id: 'Chef', table: 'Evenements', type: 'Ref:Publipostage_Modeles' }],
+]);
+const display = (colRef, formula, table = 'Evenements') => [['SetDisplayFormula', table, null, colRef, formula]];
+
+test('contrats 3.4 point 9 : avec actions.personnes.reference, la colonne d\'aide `$colonne.colonne` d\'une Référence passe sans « formules »', () => {
+  const policy = withReference(true);
+  assert.equal(policy.formules, false, 'l\'app n\'a pas la capacité « formules »');
+  allowed(policy, display(40, '$Personne.Nom'), { columnRefs: refColumns });
+  allowed(policy, display(41, '$Equipe.Nom'), { columnRefs: refColumns });
+  const lot = [['AddColumn', 'Evenements', 'Personne', { type: 'Ref:Personnes', isFormula: false }], ...display(99, '$Personne.Nom')];
+  assert.match(refused(policy, lot, { columnRefs: refColumns }).reason, /introuvable/, 'la colonne se crée d\'abord (Grist rend son numéro), la colonne d\'aide vient dans un second lot');
+});
+
+test('contrats 3.4 point 9 : sans la déclaration, le même lot reste refusé (la capacité « formules » le demande)', () => {
+  assert.match(refused(withReference(false), display(40, '$Personne.Nom'), { columnRefs: refColumns }).reason, /formules/);
+  assert.match(refused(withReference(false), display(40, '$Personne.Nom')).reason, /formules/);
+});
+
+test('contrats 3.4 point 9 : toute autre formule d\'aide, une colonne qui n\'est pas une Référence ou une table que l\'app ne lit pas est refusée', () => {
+  const policy = withReference(true);
+  const no = (colRef, formula, table) => refused(policy, display(colRef, formula, table), { columnRefs: refColumns }).reason;
+  for (const formula of ['$Personne.Nom + "x"', 'UPPER($Personne.Nom)', '$Personne.Nom.upper()', '$Personne.Poste.Nom', '$Personne', '$Personne.', '$$Personne.Nom', '$Personne.Nom ',
+    '$Personne.Nom\nos.system()', '', 7, null]) assert.match(no(40, formula), /formules/, `refusée : ${JSON.stringify(formula)}`);
+  assert.match(no(40, '$Equipe.Nom'), /colonne d'aide/, 'la formule doit viser la colonne même qu\'elle aide');
+  assert.match(no(42, '$Titre.Nom'), /Référence/, 'une colonne de texte n\'a pas de colonne d\'aide');
+  assert.match(no(43, '$Personne.Nom'), /colonne d'aide/, 'la colonne est d\'une autre table que celle du lot');
+  assert.match(no(99, '$Personne.Nom'), /introuvable/, 'un numéro de colonne que le document ne connaît pas');
+  assert.match(no(44, '$Cachee.Nom'), /ne lit pas/, 'une Référence vers une table de GFS : jamais');
+  assert.match(no(45, '$Chef.Nom'), /ne lit pas/, 'une Référence vers la table d\'une autre app : l\'app ne la lit pas');
+  assert.match(refused(policy, display(40, '$Personne.Nom')).reason, /introuvable/, 'sans la table des colonnes du document, rien ne passe');
+});
+
+test('contrats 3.4 point 9 : la déclaration ne donne pas les formules des colonnes ni des tables', () => {
+  const policy = withReference(true);
+  assert.match(refused(policy, [['AddColumn', 'Evenements', 'F', { formula: '$A + 1', isFormula: true }]], { columnRefs: refColumns }).reason, /formules/);
+  assert.match(refused(policy, [['AddTable', 'T', [{ id: 'A' }, { id: 'B', formula: '1' }]]], { columnRefs: refColumns }).reason, /formules/);
 });

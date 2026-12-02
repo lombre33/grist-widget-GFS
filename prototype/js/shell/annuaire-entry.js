@@ -50,6 +50,22 @@ export async function pickPerson(c, opts) {
   }
 }
 
+// Les annuaires du document que l'app peut viser par une colonne Référence (contrats 5.4, point 17) : [{ nom, table, colonneNom }]. Même porte que le choix :
+// le module se charge à l'appel ; un module qui ne se charge pas se dit à la personne et ne donne aucun annuaire.
+export async function directories(c) {
+  try {
+    if (!c.annuaire) {
+      const { createAnnuaire } = await import('../annuaire/annuaire-control.js');
+      c.annuaire ??= createAnnuaire(c);
+    }
+    return await c.annuaire.directories();
+  } catch (error) {
+    console.error('GFS : la liste des annuaires n\'aboutit pas', error);
+    await reportLoadFailure(c, error, 'an.loadFailed');
+    return [];
+  }
+}
+
 // Ferme la fenêtre de choix quand l'app qui la demandait n'est plus là.
 export function cancelPick(c) {
   if (c.annuaire) c.annuaire.cancelPick();

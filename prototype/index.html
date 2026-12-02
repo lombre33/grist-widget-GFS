@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-LfBpcK8GvRDbYLreLYIkysx86kSKYZ+QHI3/wff9evk='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-wIN5vNGWXMWjoLekbzTFVo2CQ8X0PcDLC0yQqWpcQnA='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=6ad7dc03e9">
 <link rel="stylesheet" href="css/explorer.css?v=ee473eba89">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -44,8 +44,9 @@
     "./js/annuaire/annuaire-check-window.js": "./js/annuaire/annuaire-check-window.js?v=db6771440e",
     "./js/annuaire/annuaire-check.js": "./js/annuaire/annuaire-check.js?v=2f4c9669cc",
     "./js/annuaire/annuaire-config.js": "./js/annuaire/annuaire-config.js?v=c7c0269df7",
-    "./js/annuaire/annuaire-control.js": "./js/annuaire/annuaire-control.js?v=fcb242ff5d",
+    "./js/annuaire/annuaire-control.js": "./js/annuaire/annuaire-control.js?v=c71fb30c53",
     "./js/annuaire/annuaire-copy.js": "./js/annuaire/annuaire-copy.js?v=c7b90011f9",
+    "./js/annuaire/annuaire-directories.js": "./js/annuaire/annuaire-directories.js?v=342cd2d43c",
     "./js/annuaire/annuaire-edit-controls.js": "./js/annuaire/annuaire-edit-controls.js?v=ef8c707b7c",
     "./js/annuaire/annuaire-edit-rights.js": "./js/annuaire/annuaire-edit-rights.js?v=5c2dcbad79",
     "./js/annuaire/annuaire-edit-window.js": "./js/annuaire/annuaire-edit-window.js?v=ad9805e524",
@@ -71,13 +72,13 @@
     "./js/annuaire/annuaire-mail.js": "./js/annuaire/annuaire-mail.js?v=bb71779a03",
     "./js/annuaire/annuaire-merge-panel.js": "./js/annuaire/annuaire-merge-panel.js?v=7b24d9b097",
     "./js/annuaire/annuaire-merge-view.js": "./js/annuaire/annuaire-merge-view.js?v=277ddd5f3e",
-    "./js/annuaire/annuaire-merge.js": "./js/annuaire/annuaire-merge.js?v=87c235e154",
+    "./js/annuaire/annuaire-merge.js": "./js/annuaire/annuaire-merge.js?v=2eb0fb4e21",
     "./js/annuaire/annuaire-model.js": "./js/annuaire/annuaire-model.js?v=4766acb6da",
     "./js/annuaire/annuaire-org-data.js": "./js/annuaire/annuaire-org-data.js?v=b34d096fe6",
     "./js/annuaire/annuaire-org-view.js": "./js/annuaire/annuaire-org-view.js?v=8541db7e18",
     "./js/annuaire/annuaire-org.js": "./js/annuaire/annuaire-org.js?v=996cdabd56",
     "./js/annuaire/annuaire-panes.js": "./js/annuaire/annuaire-panes.js?v=e21963edfb",
-    "./js/annuaire/annuaire-pick.js": "./js/annuaire/annuaire-pick.js?v=2d2581df89",
+    "./js/annuaire/annuaire-pick.js": "./js/annuaire/annuaire-pick.js?v=b2a24dca0a",
     "./js/annuaire/annuaire-plan-fiche.js": "./js/annuaire/annuaire-plan-fiche.js?v=bab2073d5c",
     "./js/annuaire/annuaire-plan-image.js": "./js/annuaire/annuaire-plan-image.js?v=dbc2176a8a",
     "./js/annuaire/annuaire-plan-map.js": "./js/annuaire/annuaire-plan-map.js?v=f001109258",
@@ -103,7 +104,7 @@
     "./js/annuaire/annuaire-setup-table.js": "./js/annuaire/annuaire-setup-table.js?v=5f5eac48b0",
     "./js/annuaire/annuaire-setup.js": "./js/annuaire/annuaire-setup.js?v=16cd850086",
     "./js/annuaire/annuaire-sort.js": "./js/annuaire/annuaire-sort.js?v=aa8418e9be",
-    "./js/annuaire/annuaire-store.js": "./js/annuaire/annuaire-store.js?v=db03411a16",
+    "./js/annuaire/annuaire-store.js": "./js/annuaire/annuaire-store.js?v=0a5c0744cd",
     "./js/annuaire/annuaire-sub-control.js": "./js/annuaire/annuaire-sub-control.js?v=99117efd21",
     "./js/annuaire/annuaire-sub-menu.js": "./js/annuaire/annuaire-sub-menu.js?v=f4e9cb5838",
     "./js/annuaire/annuaire-sub-window.js": "./js/annuaire/annuaire-sub-window.js?v=df1750d487",
@@ -140,7 +141,7 @@
     "./js/apps/licences.js": "./js/apps/licences.js?v=74fe9ec9ae",
     "./js/apps/manifest-carried.js": "./js/apps/manifest-carried.js?v=a1c60ab0bd",
     "./js/apps/manifest-names.js": "./js/apps/manifest-names.js?v=c4e17ea272",
-    "./js/apps/manifest.js": "./js/apps/manifest.js?v=3deebe03a9",
+    "./js/apps/manifest.js": "./js/apps/manifest.js?v=9fecf5d04c",
     "./js/apps/modules-model.js": "./js/apps/modules-model.js?v=c3fd60515a",
     "./js/apps/modules-window.js": "./js/apps/modules-window.js?v=6f0bda466f",
     "./js/apps/natives.js": "./js/apps/natives.js?v=1595303d5d",
@@ -164,16 +165,16 @@
     "./js/broker/arrival-table.js": "./js/broker/arrival-table.js?v=58ba2ca762",
     "./js/broker/arrival.js": "./js/broker/arrival.js?v=7694fcdfd6",
     "./js/broker/attach.js": "./js/broker/attach.js?v=1c1097b59b",
-    "./js/broker/broker.js": "./js/broker/broker.js?v=3fe044bd2a",
+    "./js/broker/broker.js": "./js/broker/broker.js?v=d3a80c6751",
     "./js/broker/context.js": "./js/broker/context.js?v=319559f3bd",
     "./js/broker/created-files.js": "./js/broker/created-files.js?v=0a0573cafc",
     "./js/broker/deposit.js": "./js/broker/deposit.js?v=357a730c38",
     "./js/broker/entries.js": "./js/broker/entries.js?v=885bc15e6a",
     "./js/broker/envelope.js": "./js/broker/envelope.js?v=761782e0d4",
-    "./js/broker/filter.js": "./js/broker/filter.js?v=bc7c4073e1",
+    "./js/broker/filter.js": "./js/broker/filter.js?v=2c7806aeaa",
     "./js/broker/frames.js": "./js/broker/frames.js?v=f45d5dcf64",
     "./js/broker/leave.js": "./js/broker/leave.js?v=5437d0c5dc",
-    "./js/broker/links.js": "./js/broker/links.js?v=ce850aa50e",
+    "./js/broker/links.js": "./js/broker/links.js?v=96070857f9",
     "./js/broker/openings.js": "./js/broker/openings.js?v=b035ae6925",
     "./js/broker/options-slice.js": "./js/broker/options-slice.js?v=63ada0fcde",
     "./js/broker/own-section.js": "./js/broker/own-section.js?v=b4451c0cb2",
@@ -198,7 +199,7 @@
     "./js/broker/transfer.js": "./js/broker/transfer.js?v=063ac32914",
     "./js/broker/view-link.js": "./js/broker/view-link.js?v=1853f29883",
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=79ce30f54e",
-    "./js/controller.js": "./js/controller.js?v=51bf078c95",
+    "./js/controller.js": "./js/controller.js?v=5adf852c58",
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
     "./js/explorer/explorer-assembly.js": "./js/explorer/explorer-assembly.js?v=4fba8e8bce",
     "./js/explorer/explorer-clipboard.js": "./js/explorer/explorer-clipboard.js?v=687fc21cc8",
@@ -380,7 +381,7 @@
     "./js/sharing/tags.js": "./js/sharing/tags.js?v=f640e9aca2",
     "./js/sharing/watch-model.js": "./js/sharing/watch-model.js?v=b269450fe4",
     "./js/shell/about.js": "./js/shell/about.js?v=d2b02ee6a7",
-    "./js/shell/annuaire-entry.js": "./js/shell/annuaire-entry.js?v=d81e2bd005",
+    "./js/shell/annuaire-entry.js": "./js/shell/annuaire-entry.js?v=13393b2868",
     "./js/shell/boot-skeleton.js": "./js/shell/boot-skeleton.js?v=8e270f4d37",
     "./js/shell/correcteurs.js": "./js/shell/correcteurs.js?v=55348b7ebd",
     "./js/shell/dock-assembly.js": "./js/shell/dock-assembly.js?v=700303a1e8",
@@ -432,13 +433,14 @@
     "./kit/js/correcteurs.js": "./kit/js/correcteurs.js?v=4d2246e0c2",
     "./kit/js/dialogs.js": "./kit/js/dialogs.js?v=e2e71809c1",
     "./kit/js/dom.js": "./kit/js/dom.js?v=bb61d5ebe7",
-    "./kit/js/gfs-link.js": "./kit/js/gfs-link.js?v=f15dec0070",
+    "./kit/js/gfs-link.js": "./kit/js/gfs-link.js?v=c9ac2ea2d4",
     "./kit/js/host.js": "./kit/js/host.js?v=daec6a3a1d",
     "./kit/js/i18n.js": "./kit/js/i18n.js?v=34aa7f2b67",
     "./kit/js/layers.js": "./kit/js/layers.js?v=0a7ababe40",
+    "./kit/js/libraries-message.js": "./kit/js/libraries-message.js?v=f54bd20d8e",
     "./kit/js/modal-base.js": "./kit/js/modal-base.js?v=7c27d4093a",
     "./kit/js/once.js": "./kit/js/once.js?v=11c957f00b",
-    "./kit/js/person-message.js": "./kit/js/person-message.js?v=ba0aaddedb",
+    "./kit/js/person-message.js": "./kit/js/person-message.js?v=82606c3059",
     "./kit/js/script-loader.js": "./kit/js/script-loader.js?v=77ec87a5d8",
     "./kit/js/synchro/acl.js": "./kit/js/synchro/acl.js?v=038edf2103",
     "./kit/js/synchro/diagnostic.js": "./kit/js/synchro/diagnostic.js?v=f46821c7b7",
@@ -514,7 +516,7 @@
     "./kit/js/synchro/textes.js": "./kit/js/synchro/textes.js?v=9c4f1753a5",
     "./kit/js/synchro/version.js": "./kit/js/synchro/version.js?v=58b4f0311b",
     "./kit/js/theme.js": "./kit/js/theme.js?v=55b9ccfb58",
-    "./kit/js/violations-message.js": "./kit/js/violations-message.js?v=bd41ef61d6",
+    "./kit/js/violations-message.js": "./kit/js/violations-message.js?v=0dbb892394",
     "./kit/js/violations-pose.js": "./kit/js/violations-pose.js?v=42826f2d54",
     "./kit/js/violations-start.js": "./kit/js/violations-start.js?v=ebb25b673e",
     "./kit/js/violations.js": "./kit/js/violations.js?v=5dca5d589e"
@@ -525,12 +527,12 @@
      Le navigateur les demande tous d'un coup au lieu d'un niveau d'imports à la fois (9 niveaux, donc 9 allers-retours de réseau). Après la carte d'importation, jamais avant : une page qui commence à
      charger un module avant elle l'ignore et demande les modules sans leur ?v=. -->
 <!-- préchargement -->
-<link rel="modulepreload" href="./js/controller.js?v=51bf078c95">
+<link rel="modulepreload" href="./js/controller.js?v=5adf852c58">
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=56102611c3">
-<link rel="modulepreload" href="./js/apps/manifest.js?v=3deebe03a9">
+<link rel="modulepreload" href="./js/apps/manifest.js?v=9fecf5d04c">
 <link rel="modulepreload" href="./js/broker/state.js?v=69aa288268">
-<link rel="modulepreload" href="./js/broker/broker.js?v=3fe044bd2a">
+<link rel="modulepreload" href="./js/broker/broker.js?v=d3a80c6751">
 <link rel="modulepreload" href="./js/broker/startup-reads.js?v=cd3775dddd">
 <link rel="modulepreload" href="./js/broker/view-options.js?v=79ce30f54e">
 <link rel="modulepreload" href="./js/broker/own-section.js?v=b4451c0cb2">
@@ -551,7 +553,7 @@
 <link rel="modulepreload" href="./js/ui/icons.js?v=f1ee805108">
 <link rel="modulepreload" href="./js/explorer/explorer-data.js?v=a1554f394c">
 <link rel="modulepreload" href="./js/explorer/explorer-sql.js?v=f854ad11bc">
-<link rel="modulepreload" href="./js/broker/links.js?v=ce850aa50e">
+<link rel="modulepreload" href="./js/broker/links.js?v=96070857f9">
 <link rel="modulepreload" href="./js/apps/libraries.js?v=c7b6ef11fd">
 <link rel="modulepreload" href="./js/apps/extensions.js?v=753ee79a2f">
 <link rel="modulepreload" href="./js/apps/apps-state.js?v=a9238d6e1b">
@@ -565,7 +567,7 @@
 <link rel="modulepreload" href="./js/files/names-update.js?v=9eef56ddc1">
 <link rel="modulepreload" href="./js/files/app-filing.js?v=6a1875e0f5">
 <link rel="modulepreload" href="./js/rights/rights-control.js?v=d5224fdb6e">
-<link rel="modulepreload" href="./js/shell/annuaire-entry.js?v=d81e2bd005">
+<link rel="modulepreload" href="./js/shell/annuaire-entry.js?v=13393b2868">
 <link rel="modulepreload" href="./js/sharing/share-other.js?v=21012c2a69">
 <link rel="modulepreload" href="./js/sharing/share-follow.js?v=e57af62f86">
 <link rel="modulepreload" href="./js/sharing/sync-resume.js?v=f785f6f289">
@@ -600,7 +602,7 @@
 <link rel="modulepreload" href="./js/apps/templates-control.js?v=2d04c161a5">
 <link rel="modulepreload" href="./js/apps/dependencies-control.js?v=8b4cdf633a">
 <link rel="modulepreload" href="./js/broker/app-context.js?v=3c9ccc13eb">
-<link rel="modulepreload" href="./js/broker/filter.js?v=bc7c4073e1">
+<link rel="modulepreload" href="./js/broker/filter.js?v=2c7806aeaa">
 <link rel="modulepreload" href="./js/broker/player-sites.js?v=79d15fdf51">
 <link rel="modulepreload" href="./js/apps/manifest-names.js?v=c4e17ea272">
 <link rel="modulepreload" href="./js/apps/manifest-carried.js?v=a1c60ab0bd">

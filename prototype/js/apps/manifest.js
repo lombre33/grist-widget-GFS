@@ -399,14 +399,17 @@ function checkFiled(m, errors) {
   }
 }
 
-// Les personnes de l'annuaire (`actions.personnes`, 2.7 point 8) : `choisir` (l'app peut demander à GFS de lui faire choisir une personne) en booléen, et
-// `inserer` (l'app en reçoit une, et dit où elle la pose) en texte français et anglais.
+// Les personnes de l'annuaire (`actions.personnes`, 2.7 point 8) : `choisir` (l'app peut demander à GFS de lui faire choisir une personne) en booléen,
+// `inserer` (l'app en reçoit une, et dit où elle la pose) en texte français et anglais, et `reference` (l'app pose une colonne Référence vers l'annuaire : elle
+// apprend quelles tables sont des annuaires, reçoit la ligne de la personne choisie et peut poser la colonne d'aide qui montre le nom, 5.4 point 17) en
+// booléen.
 function checkPeople(m, errors) {
   const actions = isObject(m.actions) ? m.actions : {};
   const people = actions.personnes;
   if (people === undefined) return;
   if (!isObject(people)) { errors.push('actions.personnes : objet attendu'); return; }
   if (people.choisir !== undefined && typeof people.choisir !== 'boolean') errors.push('actions.personnes.choisir : true ou false attendu');
+  if (people.reference !== undefined && typeof people.reference !== 'boolean') errors.push('actions.personnes.reference : true ou false attendu');
   if (people.inserer !== undefined && !isBilingual(people.inserer)) errors.push(
     'actions.personnes.inserer : un texte en français et en anglais attendu (où l\'app pose la personne)');
 }

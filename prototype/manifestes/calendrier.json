@@ -38,5 +38,5 @@
       "note": { "fr": "Le script de l’API des widgets de Grist : indispensable pour parler au document, demandé à cette adresse, sans copie dans l’app.",
         "en": "The script of Grist’s widget API: needed to talk to the document, asked for at this address, with no copy in the app." } }
   ],
-  "actions": { "ouvrir": [], "choisir": [], "personnes": { "choisir": true } }
+  "actions": { "ouvrir": [], "choisir": [], "personnes": { "choisir": true, "reference": true } }
 }

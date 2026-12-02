@@ -379,6 +379,15 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     garde pas l'identifiant d'une session à l'autre (il se redemande ; une page recopiée ou une vue défaite en change le numéro). **Fait quand** : dans deux GFS à deux grilles, ton export en lot propose les lignes de la
     vue liée au GFS où tu es, sans dire que tu ne sais pas laquelle est la tienne.
 
+26. Poser une colonne Référence vers l'annuaire du document, plutôt qu'une colonne de noms (décision du porteur du 02/12 : « l'interopérabilité c'est le cœur de GFS » ; contrats 5.4, point 17, 3.4, point 9, et 2.7,
+    point 8 ; kit 0.38.0). **Facultatif.** Si ton app a un champ « personne » qui a du sens comme lien (le responsable d'une tâche, la personne d'un événement), déclare `actions.personnes.reference: true`
+    (avec `choisir: true`). Alors : (a) `GfsLink.directories()` te dit quelles tables sont des annuaires que la personne lit et que tu lis, `[{ nom, table, colonneNom }]` (jamais un sous-annuaire ; `colonneNom` vaut
+    `null` quand le nom est un prénom plus un nom ou un chemin : choisis alors toi-même la colonne montrée) ; (b) `GfsLink.choosePerson()` rend aussi `table` et `ligne`, où la personne s'écrit dans le document
+    (`null` et `null` pour la copie d'un sous-annuaire) : écris cette `ligne` dans ta Référence, jamais le nom retrouvé par l'adresse ; (c) pose la colonne en deux temps : `AddColumn` d'un `Ref:<table>` (ou
+    `RefList:<table>`) avec `visibleCol` (la colonne du nom), lis le numéro que Grist rend, puis `SetDisplayFormula` avec la formule `$<ta colonne>.<colonneNom>`, **la seule forme que le courtier laisse passer sans
+    la capacité `formules`**. Sans cette colonne d'aide Grist montre des numéros, pas des noms. **Seule, sans GFS** : `directories()` rejette (`GFS_INCONNU` chez un GFS d'avant, « GFS absent » seule) ; garde alors
+    ta colonne de noms. **Fait quand** : dans GFS, la colonne se pose sur un annuaire du document, Grist y montre le nom de la personne choisie, et rien ne change pour une app qui ne le déclare pas.
+
 ### 1.3 Licence : GPL 3.0 dans tous les dépôts (décision du porteur, 21/10)
 
 1. **Le texte officiel de la GNU General Public License version 3** est le fichier `LICENSE`, à la racine du dépôt : 674

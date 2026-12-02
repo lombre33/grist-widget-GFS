@@ -387,9 +387,9 @@ test('Calendar+ (demande du 01/12, une app à part de Tuesday) : une app sans ta
   assert.ok(CATALOGUE.some(entry => entry.id === 'calendrier' && entry.dossier === 'apps/calendrier/' && entry.site === 'grist-widget-calendar-plus/'));
   assert.equal(m.tables.prefixe, 'Calendrier_', 'le préfixe est réservé ; l\'app n\'en possède aucune table aujourd\'hui');
   assert.equal(m.fichiers, undefined, 'aucun fichier à lister dans l\'explorateur');
-  assert.deepEqual(m.actions, { ouvrir: [], choisir: [], personnes: { choisir: true } });
+  assert.deepEqual(m.actions, { ouvrir: [], choisir: [], personnes: { choisir: true, reference: true } }, 'avenant « Personne » (réponse du porteur du 02/12) : `reference` vaut les annuaires, la ligne de la personne et la colonne d\'aide');
   assert.equal(m.maturite, 'alpha', 'le niveau de la pastille est une décision du porteur : « Alpha » (carte du 01/12, réponse du 02/12)');
-  assert.equal(m.permissions.formules, undefined, 'aucune formule libre : la colonne d\'aide d\'une Référence attend la décision du porteur (avenant « Personne »)');
+  assert.equal(m.permissions.formules, undefined, 'aucune formule libre : la colonne d\'aide d\'une Référence passe par `actions.personnes.reference`, pas par `formules`');
   assert.deepEqual(m.permissions.gristInterne.map(entry => [entry.tables, entry.lit, entry.ecrit]), [[['_grist_Tables', '_grist_Tables_column'], true, undefined]]);
   assert.ok(m.permissions.gristInterne[0].pourquoi.fr && m.permissions.gristInterne[0].pourquoi.en, 'la lecture dit pourquoi, en français et en anglais');
   assert.deepEqual(m.reglages, ['cal_table', 'cal_mapping', 'cal_attributes']);
@@ -401,7 +401,10 @@ test('Calendar+ (demande du 01/12, une app à part de Tuesday) : une app sans ta
   assert.equal(batch([['UpdateRecord', 'Evenements', 4, { Debut: 1790000000 }]]).ok, true, 'déplacer un événement écrit sa date');
   assert.equal(batch([['AddTable', 'GFS_Evenements', [{ id: 'Titre', type: 'Text' }]]]).ok, false, 'jamais le nom d\'une table de GFS');
   assert.equal(batch([['AddTable', 'Publipostage_Evenements', [{ id: 'Titre', type: 'Text' }]]]).ok, false, 'jamais le préfixe d\'une autre app');
-  assert.equal(batch([['SetDisplayFormula', 'Evenements', null, 12, '$Personne.Name']]).ok, false, 'sans `formules`, la colonne d\'aide d\'une Référence est refusée (avenant « Personne », en attente du porteur)');
+  assert.equal(batch([['SetDisplayFormula', 'Evenements', null, 12, '$Personne.Name']]).ok, false, 'sans la table des colonnes du document, rien ne dit que 12 est une Référence : refusée');
+  const columns = new Map([[12, { id: 'Personne', table: 'Evenements', type: 'RefList:Personnes' }]]);
+  assert.equal(checkBatch(policy, [['SetDisplayFormula', 'Evenements', null, 12, '$Personne.Name']], { columnRefs: columns }).ok, true, 'avenant « Personne » : la colonne d\'aide d\'une Référence passe sans `formules`');
+  assert.equal(checkBatch(policy, [['SetDisplayFormula', 'Evenements', null, 12, '$Personne.Name + "x"']], { columnRefs: columns }).ok, false, 'mais seule la forme `$colonne.colonne`');
   assert.equal(batch([['UpdateRecord', '_grist_Tables', 1, { tableId: 'X' }]]).ok, false, 'les tables internes ne se lisent que');
 });
 
@@ -658,6 +661,8 @@ test('contrats 2.7 point 8 et 2.2 : `actions.personnes` (choisir en booléen, in
   assert.equal(ok({ actions: actions({}) }).ok, true, 'un objet vide : rien n\'est déclaré');
   assert.equal(ok({ actions: actions('oui') }).errors.join(), 'actions.personnes : objet attendu');
   assert.equal(ok({ actions: actions({ choisir: 'oui' }) }).errors.join(), 'actions.personnes.choisir : true ou false attendu');
+  assert.equal(ok({ actions: actions({ reference: 'oui' }) }).errors.join(), 'actions.personnes.reference : true ou false attendu');
+  assert.equal(ok({ actions: actions({ choisir: true, reference: true }) }).errors.length, 0, 'contrats 2.7 point 8, 5.4 point 17 : `reference` est un booléen facultatif');
   assert.match(ok({ actions: actions({ inserer: 'destinataire' }) }).errors.join(), /actions\.personnes\.inserer : un texte en français et en anglais attendu/);
   assert.match(ok({ actions: actions({ inserer: { fr: 'x' } }) }).errors.join(), /actions\.personnes\.inserer/);
   assert.equal(ok({ ouverture: { personne: 'oui' } }).errors.join(), 'ouverture.personne : true ou false attendu');

@@ -70,6 +70,8 @@ export function makePolicy(manifest, catalogue = []) {
     // l'app pose le partage de la page de son formulaire : une ligne de `_grist_Shares` et `shareRef` (contrats 3.3 point 6 : l'exception ; 3.4, point 8)
     partage: Boolean(perm.partage),
     identite: Boolean(perm.identite), // l'app reçoit l'adresse e-mail de la personne dans son contexte (contrats 3.4, point 6 ; 5.2, point 9)
+    // l'app pose une colonne Référence vers l'annuaire : la colonne d'aide `$colonne.colonne` passe sans `formules` (contrats 3.4, point 9 ; 5.4, point 17)
+    personneReference: Boolean(manifest.actions && manifest.actions.personnes && manifest.actions.personnes.reference === true),
     lienPublic: perm.lienPublic && Array.isArray(perm.lienPublic.lit) ? perm.lienPublic.lit : [],
     // les sites de vidéos dont l'app demande à GFS de poser le lecteur (contrats 3.4, point 7 ; 5.2, point 11)
     lecteurs: knownProviders(perm.lecteurs && perm.lecteurs.fournisseurs),
@@ -178,12 +180,32 @@ function rowsRefusal(policy, verb, args) {
   return isInternal(tableId) ? internalWriteRefusal(policy, verb, tableId, args) : writeRefusal(policy, tableId);
 }
 
-function columnsRefusal(policy, verb, args) {
+// La colonne d'aide d'une Référence vers l'annuaire (contrats 3.4, point 9) : sans `formules`, l'app qui déclare `actions.personnes.reference` pose seulement
+// `$colonne.colonne` sur une colonne Référence de la table visée, qui vise une table qu'elle lit déjà. `ctx.columnRefs` : numéro de colonne -> { id, table,
+// type }.
+const DISPLAY_FORMULA = /^\$([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)$/;
+const REFERENCE_TYPE = /^Ref(?:List)?:(.+)$/;
+function displayFormulaRefusal(policy, args, ctx) {
+  const need = 'Une formule demande la capacité « formules ».';
+  if (policy.formules) return null;
+  if (!policy.personneReference) return need;
+  const [tableId, , colRef, formula] = args;
+  const shape = typeof formula === 'string' ? DISPLAY_FORMULA.exec(formula) : null;
+  if (!shape) return `${need} Avec actions.personnes.reference, seule la forme $colonne.colonne passe.`;
+  const column = (ctx.columnRefs || new Map()).get(colRef);
+  if (!column || norm(column.table) !== norm(tableId) ||
+    column.id !== shape[1]) return 'La colonne d\'aide doit viser une colonne de la table nommée (numéro de colonne introuvable ou autre).';
+  const target = REFERENCE_TYPE.exec(String(column.type));
+  if (!target) return `La colonne ${column.id} n'est pas une Référence : la colonne d'aide n'y a pas lieu.`;
+  return readRefusal(policy, target[1]) ? `La Référence ${column.id} vise ${target[1]}, que l'app ne lit pas.` : null;
+}
+
+function columnsRefusal(policy, verb, args, ctx) {
   const tableId = args[0];
   if (isInternal(tableId)) return `${verb} ne vise jamais une table interne.`;
   const refusal = writeRefusal(policy, tableId);
   if (refusal) return refusal;
-  if (verb === 'SetDisplayFormula') return policy.formules ? null : 'Une formule demande la capacité « formules ».';
+  if (verb === 'SetDisplayFormula') return displayFormulaRefusal(policy, args, ctx);
   const info = args[2];
   return !policy.formules && hasFormula(info) ? 'Une colonne à formule demande la capacité « formules ».' : null;
 }
@@ -235,7 +257,7 @@ function actionRefusal(policy, action, ctx) {
   if (!namesTable(args[0]) || (verb === 'RenameTable' && !namesTable(args[1]))) return `${verb} : le nom de la table manque.`;
   if (ROW_VERBS.has(verb)) return rowsRefusal(policy, verb, args);
   if (RENAME_COLUMN_VERBS.has(verb)) return isInternal(args[0]) ? `${verb} ne vise jamais une table interne.` : renamingRefusal(policy, verb, args);
-  return COLUMN_VERBS.has(verb) ? columnsRefusal(policy, verb, args) : tablesRefusal(policy, verb, args);
+  return COLUMN_VERBS.has(verb) ? columnsRefusal(policy, verb, args, ctx) : tablesRefusal(policy, verb, args);
 }
 
 // Un lot est permis en entier ou refusé en entier, avec le rang de l'action fautive (3.3, point 1).
@@ -250,6 +272,7 @@ export function checkBatch(policy, actions, ctx = {}) {
 
 export const batchTouchesTables = actions => actions.some(a => Array.isArray(a) && TABLE_VERBS.has(a[0]) && a[0] !== 'RemoveTable');
 export const batchCreatesSection = actions => actions.some(a => Array.isArray(a) && STRUCTURE_VERBS.has(a[0]));
+export const batchSetsDisplay = actions => actions.some(a => Array.isArray(a) && a[0] === 'SetDisplayFormula');
 
 // Du deuxième argument de applyUserActions, seuls desc et parseStrings passent (3.3, point 7).
 export function cleanApplyOptions(options) {

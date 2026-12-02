@@ -211,3 +211,13 @@ test('le nom proposé pour la table des personnes : « Directory_People », puis
   assert.equal(suggestedName({ Personnes: {}, directory_people: {} }), 'Directory_People_2');
   assert.equal(suggestedName({ Directory_People: {}, DIRECTORY_PEOPLE_2: {} }), 'Directory_People_3');
 });
+
+test('canRead : vrai pour une table que Grist rend, faux pour une table absente ou que les droits ferment (contrats 5.4, point 17)', async () => {
+  const grist = world();
+  const reader = store(grist);
+  assert.equal(await reader.canRead('Personnes'), true);
+  assert.equal(await reader.canRead('Inconnue'), false, 'la lecture échoue : la table n\'est pas lisible');
+  const closed = store({ ...grist, port: { doc: { ...grist.port.doc, fetchTable: async () => { throw Object.assign(new Error('Access denied'), { code: 'ACL_DENY' }); } } } });
+  assert.equal(await closed.canRead('Personnes'), false);
+  assert.equal(grist.actions.length, 0, 'lire ne change rien');
+});

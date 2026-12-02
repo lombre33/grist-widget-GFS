@@ -11,10 +11,12 @@ import { pickFrom } from '../ui/pick-window.js';
 import { filterPeople } from './annuaire-model.js';
 import { avatarNode } from './annuaire-images.js';
 
-// La personne que l'app reçoit (5.4, point 16) : des textes, jamais autre chose de la fiche. `origin` : le nom de l'annuaire d'où elle vient.
-export function personPayload(person, origin) {
+// La personne que l'app reçoit (5.4, point 16) : des textes, jamais autre chose de la fiche. `origin` : le nom de l'annuaire d'où elle vient ; `source` : où
+// elle s'écrit dans le document, `{ table, ligne }` (5.4, point 17), ou `null` (la copie d'un sous-annuaire). Le courtier ne rend `table` et `ligne` qu'aux
+// apps qui déclarent `actions.personnes.reference`.
+export function personPayload(person, origin, source = null) {
   return { nom: String(person.name || ''), email: String(person.email || ''), titre: String(person.title || ''), telephone: String(person.phone || ''),
-    annuaire: String(origin || '') };
+    annuaire: String(origin || ''), source: source ? { table: String(source.table), ligne: Number(source.ligne) } : null };
 }
 
 export class PickWindow {
@@ -27,7 +29,8 @@ export class PickWindow {
 
   // opts : { container, inertTargets(), t, title (le texte de l'app, déjà traduit, ou ''), app (son nom, ou ''), groups: [{ label, people, path(personne) ->
   //   son
-  //   rattachement, montré sur sa ligne, origin(personne) -> le nom de l'annuaire d'où elle vient, que l'app reçoit }] (le premier est celui qui s'ouvre),
+  //   rattachement, montré sur sa ligne, origin(personne) -> le nom de l'annuaire d'où elle vient, que l'app reçoit,
+  //   source(personne) -> { table, ligne } ou null }] (le premier est celui qui s'ouvre),
   //   problem (un texte à dire à la place de la liste, ou '') }
   constructor(opts) { this.#o = opts; }
 
@@ -146,6 +149,7 @@ export class PickWindow {
   #choose() {
     const person = this.#row === null ? null : this.#current.people.find(each => each.row === this.#row);
     if (!person) { this.#refs.note.textContent = this.#o.t('an.pick.needOne'); return; }
-    this.#done(personPayload(person, this.#current.origin(person)));
+    const group = this.#current;
+    this.#done(personPayload(person, group.origin(person), group.source ? group.source(person) : null));
   }
 }

@@ -2,9 +2,9 @@
 // contrôleur joué par l'essai. Ce que Grist envoie (les tables, les fenêtres, le cadre) se mesure dans un vrai Grist : labo/run-liens.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AppLinks, chooser, readChoice, readOpen, readPersonChoice, personAnswer, mayAskPerson } from '../js/broker/links.js';
+import { AppLinks, chooser, readChoice, readOpen, readPersonChoice, personAnswer, mayAskPerson, mayReference, directoriesAnswer } from '../js/broker/links.js';
 import { ERR } from '../js/broker/filter.js';
-import { automation, form, publipostage } from './helpers.mjs';
+import { automation, form, publipostage, calendrier, policyOf } from './helpers.mjs';
 
 const refused = (run, code) => assert.throws(run, error => error.code === code, `attendu : ${code}`);
 const refusedLater = (promise, code) => assert.rejects(promise, error => error.code === code, `attendu : ${code}`);
@@ -180,9 +180,9 @@ test('ouvrir : l\'app qui a demandé a été remplacée pendant l\'attente, rien
   assert.equal(log.filter(entry => entry[0] === 'openIn').length, 0);
 });
 
-test('les poignées de l\'enveloppe : `choisir`, `ouvrir` et `choisirPersonne`, rien d\'autre', () => {
+test('les poignées de l\'enveloppe : `choisir`, `ouvrir`, `choisirPersonne` et `annuaires`, rien d\'autre', () => {
   const { links } = setup();
-  assert.deepEqual(Object.keys(links.handlers('S1')).sort(), ['choisir', 'choisirPersonne', 'ouvrir']);
+  assert.deepEqual(Object.keys(links.handlers('S1')).sort(), ['annuaires', 'choisir', 'choisirPersonne', 'ouvrir']);
 });
 
 // ---------- choisirPersonne (contrats 5.4, point 16) ----------
@@ -261,4 +261,82 @@ test('choisirPersonne : annuler rend null ; l\'app remplacée pendant le choix f
   const idle = personSetup();
   idle.links.drop();
   assert.deepEqual(idle.log, [], 'sans choix de personne en cours, drop() ne ferme rien');
+});
+
+// ---------- les annuaires et la ligne de la personne (contrats 5.4, point 17) ----------
+
+test('mayReference : seule une app qui déclare actions.personnes.reference pose une Référence vers l\'annuaire', () => {
+  assert.equal(mayReference({ actions: { personnes: { reference: true } } }), true);
+  for (const manifest of [null, {}, { actions: {} }, { actions: { personnes: {} } }, { actions: { personnes: { choisir: true } } }, { actions: { personnes: { reference: false } } },
+    { actions: { personnes: { reference: 'oui' } } }]) assert.equal(mayReference(manifest), false);
+});
+
+test('personAnswer : une app qui déclare `reference` reçoit aussi `table` et `ligne` ; les autres gardent leurs cinq textes', () => {
+  const source = { table: 'Personnes', ligne: 12 };
+  const person = { nom: 'Léa', email: 'l@e.fr', titre: 'T', telephone: '', annuaire: 'A', source };
+  const reads = table => table === 'Personnes';
+  assert.deepEqual(personAnswer(person), { nom: 'Léa', email: 'l@e.fr', titre: 'T', telephone: '', annuaire: 'A' }, 'sans la déclaration : la réponse du point 16, sans table ni ligne');
+  assert.deepEqual(personAnswer(person, reads), { nom: 'Léa', email: 'l@e.fr', titre: 'T', telephone: '', annuaire: 'A', table: 'Personnes', ligne: 12 });
+  assert.deepEqual(personAnswer({ ...person, source: null }, reads), { nom: 'Léa', email: 'l@e.fr', titre: 'T', telephone: '', annuaire: 'A', table: null, ligne: null },
+    'la copie d\'un sous-annuaire n\'a pas de ligne dans le document');
+  assert.equal(personAnswer({ ...person, source: { table: 'Autre', ligne: 3 } }, reads).table, null, 'une table que l\'app ne lit pas ne lui est pas dite');
+  assert.equal(personAnswer({ ...person, source: { table: 'Autre', ligne: 3 } }, reads).ligne, null);
+  for (const bad of [{ table: 'Personnes', ligne: 0 }, { table: 'Personnes', ligne: 1.5 }, { table: 'Personnes', ligne: '4' }, { table: '', ligne: 4 }, { table: 7, ligne: 4 }, 'Personnes', []]) {
+    assert.equal(personAnswer({ ...person, source: bad }, reads).ligne, null, `une source mal formée ne passe pas : ${JSON.stringify(bad)}`);
+  }
+  assert.equal(personAnswer(null, reads), null, 'annuler rend toujours null');
+});
+
+test('directoriesAnswer : { nom, table, colonneNom } des tables que l\'app lit, rien d\'autre', () => {
+  const reads = table => table !== 'Cachee';
+  const list = [{ nom: 'Annuaire', table: 'Personnes', colonneNom: 'Nom', row: 4, config: { secret: 1 } }, { nom: 'Prénom et nom', table: 'Equipe', colonneNom: null },
+    { nom: 'Fermé', table: 'Cachee', colonneNom: 'Nom' }, { nom: 'Sans table' }, null, 'x', { nom: 'Colonne mal formée', table: 'Lieux', colonneNom: 5 }];
+  assert.deepEqual(directoriesAnswer(list, reads), [{ nom: 'Annuaire', table: 'Personnes', colonneNom: 'Nom' }, { nom: 'Prénom et nom', table: 'Equipe', colonneNom: null },
+    { nom: 'Colonne mal formée', table: 'Lieux', colonneNom: null }]);
+  assert.deepEqual(directoriesAnswer(undefined, reads), []);
+});
+
+// Le contrôleur joué pour `choisirPersonne` et `annuaires` avec la politique d'une vraie app (Calendrier+ avec ou sans `reference`).
+function referenceSetup({ reference = true, full = true, lit = ['*'], list = [{ nom: 'Annuaire', table: 'Personnes', colonneNom: 'Nom' }] } = {}) {
+  const manifest = calendrier();
+  manifest.id = 'S1';
+  manifest.permissions.lit = lit;
+  manifest.actions.personnes = reference ? { choisir: true, reference: true } : { choisir: true };
+  const state = { session: null };
+  const asker = { id: 'S1', policy: policyOf(manifest) };
+  state.session = asker;
+  const host = { session: () => state.session, fullAccess: () => full, t: key => key, appName: id => `App ${id}`, manifestOf: id => (id === 'S1' ? manifest : null),
+    pickPerson: () => Promise.resolve({ nom: 'Léa', email: 'l@e.fr', titre: 'T', telephone: '', annuaire: 'A', source: { table: 'Personnes', ligne: 12 } }),
+    directories: () => Promise.resolve(list), cancelPick: () => {} };
+  return { links: new AppLinks(host), asker, state };
+}
+
+test('choisirPersonne : l\'app qui déclare `reference` reçoit la table et la ligne de la personne ; sans la déclaration, jamais', async () => {
+  const withRef = referenceSetup();
+  assert.deepEqual(await withRef.links.choosePerson(withRef.asker, {}), { nom: 'Léa', email: 'l@e.fr', titre: 'T', telephone: '', annuaire: 'A', table: 'Personnes', ligne: 12 });
+  const without = referenceSetup({ reference: false });
+  assert.deepEqual(await without.links.choosePerson(without.asker, {}), { nom: 'Léa', email: 'l@e.fr', titre: 'T', telephone: '', annuaire: 'A' });
+});
+
+test('choisirPersonne : une table que le manifeste de l\'app ne lit pas ne lui est pas dite', async () => {
+  const { links, asker } = referenceSetup({ lit: ['Evenements'] });
+  const answer = await links.choosePerson(asker, {});
+  assert.equal(answer.nom, 'Léa');
+  assert.equal(answer.table, null);
+  assert.equal(answer.ligne, null);
+});
+
+test('annuaires : les annuaires que l\'app lit ; refusée sans la déclaration `reference` ; sans l\'accès complet : refus d\'accès ; l\'app remplacée n\'a plus de destinataire', async () => {
+  const ok = referenceSetup();
+  assert.deepEqual(await ok.links.handlers(ok.asker).annuaires({}), [{ nom: 'Annuaire', table: 'Personnes', colonneNom: 'Nom' }]);
+  const unread = referenceSetup({ lit: ['Evenements'] });
+  assert.deepEqual(await unread.links.directories(unread.asker), [], 'une table que l\'app ne lit pas n\'est pas dans la liste');
+  const none = referenceSetup({ reference: false });
+  await refusedLater(none.links.directories(none.asker), ERR.REFUSE);
+  const closed = referenceSetup({ full: false });
+  await refusedLater(closed.links.directories(closed.asker), ERR.ACCES);
+  const replaced = referenceSetup();
+  const pending = replaced.links.directories(replaced.asker);
+  replaced.state.session = { id: 'S2' };
+  await refusedLater(pending, ERR.INACTIF);
 });

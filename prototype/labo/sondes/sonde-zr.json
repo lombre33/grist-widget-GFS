@@ -1,0 +1,49 @@
+{
+  "contrat": 0,
+  "id": "sonde-zr",
+  "nom": {
+    "fr": "Sonde ZR",
+    "en": "Probe ZR"
+  },
+  "version": "0.0.1",
+  "texte": {
+    "fr": "Une app écrite avec le kit commun (GfsLink.directories, choosePerson) qui pose une colonne Référence vers l'annuaire, comme Calendrier+",
+    "en": "An app written with the common kit (GfsLink.directories, choosePerson) that adds a Reference column to the directory, like Calendar+"
+  },
+  "icone": "doc",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "SondeZr_"
+  },
+  "reglages": [],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*"
+    ],
+    "ecrit": [
+      "*"
+    ],
+    "gristInterne": [
+      {
+        "tables": [
+          "_grist_Tables",
+          "_grist_Tables_column"
+        ],
+        "lit": true,
+        "pourquoi": {
+          "fr": "Connaître les tables du document et leurs colonnes, pour poser une Référence vers l'annuaire.",
+          "en": "Know the document's tables and columns, to add a Reference to the directory."
+        }
+      }
+    ]
+  },
+  "actions": {
+    "ouvrir": [],
+    "choisir": [],
+    "personnes": {
+      "choisir": true,
+      "reference": true
+    }
+  }
+}

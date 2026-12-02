@@ -703,11 +703,14 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
    `joindre` est refusé (`GFS_REFUSE`, 5.4, point 12). **L'app ne reçoit aucun jeton d'écriture pour cela** (`permissions.jeton` reste en
    lecture seule, 3.4, point 1) : elle donne les octets, GFS seul les envoie à Grist et écrit la cellule. Le déroulement est en 5.4, point 12.
 8. [D] `personnes` (facultatif ; demande du porteur du 25/11, « liens avec les autres apps, dans les deux sens », scène 15 de la maquette du module Annuaire) :
-   `{ "choisir": true, "inserer": { "fr": "…", "en": "…" } }`. `choisir` : l'app peut demander à GFS de faire choisir une personne dans les annuaires du
+   `{ "choisir": true, "inserer": { "fr": "…", "en": "…" }, "reference": true }`. `choisir` : l'app peut demander à GFS de faire choisir une personne dans les annuaires du
    document (`choisirPersonne`, 5.4, point 16) ; sans lui l'appel est refusé (`GFS_REFUSE`). `inserer` : l'app accepte qu'on lui pose une personne de l'annuaire
    (l'ouverture `personne`, 5.2, point 3, qu'elle déclare aussi par `ouverture.personne`) et dit en quelques mots, en français et en anglais, **où** elle la pose
    (« destinataire d'un envoi », « liste de choix », « responsable d'une tâche ») : GFS le montre sous son nom dans le menu « Insérer dans… » de la fiche. Sans
-   `inserer`, l'app n'est pas dans ce menu. **L'app ne reçoit jamais l'annuaire** : seulement la personne choisie ou posée (5.4, point 16).
+   `inserer`, l'app n'est pas dans ce menu. `reference` (booléen, 02/12, avenant « Personne » de Calendrier+) : l'app pose une colonne Référence vers la table d'un annuaire ; GFS lui
+   dit alors quelles tables sont des annuaires (`annuaires`), la table et la ligne de la personne choisie, et laisse passer la colonne d'aide `$colonne.colonne` de cette
+   Référence sans la capacité `formules` (5.4, point 17 ; 3.4, point 9) ; sans lui, rien de cela. **L'app ne reçoit jamais l'annuaire** : seulement la personne choisie ou posée
+   (5.4, point 16), et, avec `reference`, le nom des tables d'annuaire qu'elle lit déjà et la ligne de la personne choisie (point 17), jamais leur définition.
 
 ### 2.8 Validation
 
@@ -1026,7 +1029,8 @@ l'anglais.
    tout ce que la personne peut lire dans le document, donc au-delà de `lit` (3.7).
 2. [D] **`formules`** : `{ "pourquoi": { … } }`. Sans elle, le courtier refuse toute colonne qui porte une formule
    (`formula` non vide, qu'`isFormula` soit vrai ou non : une formule déclenchée s'exécute aussi), dans `AddColumn`,
-   `AddVisibleColumn`, `AddHiddenColumn` et les colonnes d'`AddTable`, ainsi que `SetDisplayFormula`. [M] **Mesuré le 22/10 avec Form+ à `c249c4a`**
+   `AddVisibleColumn`, `AddHiddenColumn` et les colonnes d'`AddTable`, ainsi que `SetDisplayFormula` (**sauf** la colonne d'aide d'une Référence vers l'annuaire, pour une app qui
+   déclare `actions.personnes.reference` : point 9). [M] **Mesuré le 22/10 avec Form+ à `c249c4a`**
    (`run-form.mjs`) : son mode interne pose `FormPlus_Repondants` et sa colonne `Email`, une formule déclenchée `user.Email` ; sans la
    capacité, le courtier la refusait (« Une colonne à formule demande la capacité « formules » ») ; avec elle, déclarée dans le manifeste
    de l'app, la table et la colonne naissent, sans refus. [M] **Automation+ la déclare depuis le 09/11** (décision du porteur, carte « Remplir la colonne Auteur du journal ? ») : sa colonne `Auteur` du journal est une formule déclenchée `user.Email` posée à la création de sa table ; mesuré avec la vraie app dans un vrai Grist (`labo/run-auteur-automation.mjs`, faits vérifiés 63) : la table naît avec la formule et Grist y met l'adresse de la personne du moment, sans que l'app écrive d'auteur ni que GFS lui donne l'adresse (`identite` reste non déclarée). Une table créée avant la déclaration garde sa colonne sans formule.
@@ -1092,6 +1096,20 @@ l'anglais.
    Le `pourquoi` est montré à la personne comme celui des capacités. `node outils/capacites.mjs` la liste. Codé le 11/11 (`js/broker/sharing-rules.js`, `js/broker/sharing.js`, `js/broker/filter.js` : `makePolicy`,
    `internalWriteRefusal` ; `js/broker/broker.js` : `agreeSharedLink` ; `js/broker/publication-window.js` : `sharedLinkQuestion` ; `js/apps/manifest.js` : `checkCapabilities`). Mesuré dans un vrai Grist 1.7.19 avec la vraie
    Form+ (`labo/run-publier-form.mjs`, faits vérifiés 95).
+
+9. [D] **`actions.personnes.reference` : la colonne d'aide d'une Référence vers l'annuaire passe sans `formules`** (avenant « Personne » de Calendrier+ du 01/12 ; **décision du porteur,
+   02/12** : « l'interopérabilité c'est le cœur de GFS », option « Oui, formule limitée » de la carte ; `js/broker/filter.js` : `displayFormulaRefusal`, `batchSetsDisplay` ;
+   `js/broker/broker.js` : `columnMap`, `applyActions` ; `js/apps/manifest.js` : `checkPeople`). Ce n'est pas une capacité de la fenêtre d'installation : elle ne donne rien que l'app ne
+   lise déjà (la table d'un annuaire est une table de la personne, que `lit` couvre, 3.2 point 2) ; c'est une déclaration d'`actions` (2.7, point 8). Sans elle, le point 2 vaut tel quel.
+   Avec elle, `SetDisplayFormula` ne passe que si :
+   a. [T] **la formule est exactement `$colonne.colonne`** : deux identifiants, un point, rien d'autre (ni opération, ni appel de fonction, ni espace, ni saut de ligne) ;
+   b. [T] **le numéro de colonne est celui d'une colonne de la table nommée, qui s'appelle comme la formule le dit** (GFS lit `_grist_Tables` et `_grist_Tables_column` lui-même, jamais
+      l'app ; un numéro inconnu est refusé : la colonne se pose d'abord, `AddColumn` d'un `Ref:<table>` avec `visibleCol`, Grist rend son numéro, et la colonne d'aide vient dans un second lot) ;
+   c. [T] **la colonne est une Référence ou une Liste de références** (`Ref:` ou `RefList:`) ;
+   d. [T] **la table visée est une table que l'app lit** (`lit`, 3.2) : une Référence vers une table de GFS, d'une autre app ou une table interne non déclarée est refusée.
+   Tout le reste du point 2 est inchangé : une colonne qui porte une formule, un `AddColumn` ou un `AddTable` à formule, une autre formule d'aide restent refusés sans `formules`.
+   [M] Mesuré le 02/12 dans un vrai Grist avec une app écrite avec le kit 0.38.0 (`labo/run-reference.mjs`, faits vérifiés 223) : la colonne d'aide `$Intervenant.Nom` passe, Grist pose la colonne
+   `gristHelper_Display` et montre le nom de la personne ; `$Intervenant.Nom + "x"`, `UPPER(...)`, une colonne de texte, un numéro inconnu et une Référence vers `GFS_Filing` sont refusés.
 
 ### 3.5 Les clés de réglages
 
@@ -2360,6 +2378,28 @@ raccourcis, zoom…) et les lui rend. **Le porteur a demandé le 21/10 de le fai
     - **De l'annuaire vers l'app** (« Insérer dans… », GFS → app) : la fiche d'une personne a un bouton « Insérer dans… » dont le menu liste les apps qui déclarent `actions.personnes.inserer` (2.7, point 8), chacune avec les mots où elle pose la personne ; une app non installée y est grisée avec « Installer » (grisé, jamais masqué), une app qui ne déclare pas `ouverture.personne` (2.2) y est grisée « pas encore ». Le clic ouvre l'app comme tout lien (point 1 : la première se ferme avant, point 3) avec l'ouverture `{ fichier: null, type: null, dossier: '', raison: 'personne', personne }` (5.2, point 3) ; l'app active la reçoit par l'appel `ouvrir` (même forme), sans l'avoir demandée. **L'app pose la personne là où elle l'attend et le dit** ; ce qu'elle ne sait pas poser (une app sans l'endroit qu'elle a déclaré, un document qui ne s'écrit pas) elle le dit à la personne dans sa propre interface : GFS n'écrit rien pour elle.
     - **Ce que GFS n'écrit jamais** : l'annuaire ne reçoit rien de l'app (les deux sens ne portent que des personnes lues) ; aucune table n'est créée, aucun réglage de la vue n'est écrit. Le kit écarte aujourd'hui tout ce que `ouverture` ne nomme pas : **le kit apprend `personne`** (`GfsLink.opening()` et `onOpen`, comme `modele`, 5.2 point 3 ; **kit 0.32.0**, 01/12) : une app peut maintenant recevoir et demander une personne.
     - **Consignes** : seule Publipostage+ (109 : le destinataire d'un envoi) en reçoit une, parce qu'elle est dans l'alpha et qu'un destinataire est une personne (décision du porteur du 25/11 : « uniquement les apps de l'alpha, les autres plus tard ») ; Grist-BI, dans l'alpha, n'a pas de champ de personne à remplir. Les autres apps (Form+, Tuesday, Automation+) recevront la leur quand elles entreront dans le périmètre : le contrat est le même pour toutes. Tant qu'une app ne déclare pas `actions.personnes`, rien ne change pour elle.
+
+17. [D] **Une personne de l'annuaire en Référence : `annuaires`, `table` et `ligne` de la personne choisie** (avenant « Personne » de Calendrier+, `docs/demandes-gfs/annuaire-reference.md`
+    de son dépôt à `2300b6c`, 01/12 ; **décision du porteur, 02/12**, carte « La colonne « Personne » de Calendar+ doit-elle pointer vers l'annuaire de GFS ? », option « Oui, formule limitée » :
+    « l'interopérabilité c'est le cœur de GFS » ; `js/broker/links.js`, `js/annuaire/annuaire-directories.js`, `js/annuaire/annuaire-pick.js`, `js/annuaire/annuaire-merge.js`). **Pourquoi** : « Nouvel
+    attribut › Personne » de Calendrier+ crée une colonne Référence vers la table des personnes d'un annuaire, pas une colonne de noms : une personne se saisit une fois, dans l'annuaire, et les
+    autres tables y pointent (l'interopérabilité par la donnée, cahier 2). Le point 16 ne donnait à l'app ni la table, ni la ligne ; trois choses de plus, pour une app qui déclare
+    `actions.personnes.reference` (2.7, point 8). **Sans cette déclaration, rien ne change** : `annuaires` est refusé (`GFS_REFUSE`), `choisirPersonne` rend ses cinq textes, la colonne d'aide reste refusée.
+    - **A : les annuaires** (`annuaires`, app → GFS, sans argument) rend `[{ nom, table, colonneNom }]` : `nom`, celui de l'annuaire ; `table`, le nom de sa table dans le document ; `colonneNom`, la colonne
+      qui porte le nom de la personne **quand c'est une colonne simple** de cette table (ni un prénom à part, ni un chemin vers une autre table), `null` sinon (l'app choisit alors sa colonne d'aide).
+      **Seuls les annuaires principaux que la personne lit** (Grist refuse la lecture d'une table que ses droits lui ferment) **et que l'app lit aussi** (`lit`, 3.2 : une table que son manifeste ne couvre pas
+      n'est pas dite). **Un sous-annuaire n'y est jamais** : c'est une copie figée, aucune table du document ne la porte, une Référence ne peut pas la viser (la question de l'app : il n'y figure pas, pas
+      même sous sa table principale). Rien d'autre de leur définition (`Config`, `GFS_Directories` : 3.2, point 3). L'accès complet est requis (`GFS_ACCES` sinon). **Un appel, pas un champ du contexte**
+      (5.2) : la liste change en cours de session (un annuaire créé, une table que la personne ne lit plus) et le contexte ne se renvoie pas. Le kit : `GfsLink.directories()` (0.38.0) ; un GFS d'avant rejette
+      `GFS_INCONNU`, l'app garde alors son nom en texte.
+    - **B : la ligne de la personne choisie** : la réponse de `choisirPersonne` (point 16) porte aussi `table` (la table de l'annuaire d'origine) et `ligne` (le numéro de ligne dans cette table, un entier
+      positif). **`null` et `null`** quand la personne vient de la copie d'un sous-annuaire (ses numéros sont ceux de la copie), ou d'une table que l'app ne lit pas. Dans « Tous mes annuaires », une personne citée
+      par plusieurs annuaires prend la source du premier annuaire principal de la liste qui la cite. Le kit (`GfsLink.choosePerson`, 0.38.0) rend toujours les deux clés, `null` et `null` quand GFS ne les dit pas.
+    - **C : la colonne d'aide** : `SetDisplayFormula` `$colonne.colonne`, sans `formules` (3.4, point 9).
+    - **Ce que GFS n'écrit jamais** : aucun de ces appels n'écrit dans le document ; la colonne Référence, sa colonne d'aide et la ligne de la personne sont écrites par l'app, par le courtier (3.3).
+    - **Mesuré** (02/12, labo grist-static, `labo/run-reference.mjs`, la vraie fenêtre de l'annuaire à la souris, le vrai client du kit 0.38.0 et le vrai script d'API de Grist ; faits vérifiés 223) : l'app qui ne
+      déclare pas `reference` reçoit un refus d'`annuaires` et une réponse sans `table` ni `ligne` ; celle qui la déclare reçoit trois annuaires principaux (la copie d'un sous-annuaire n'y est pas), `colonneNom` à
+      `null` pour un prénom à part, la vraie ligne du document pour une personne choisie (relue), `null` et `null` pour la copie d'un sous-annuaire, et Grist montre le nom de la personne dans la colonne Référence.
 
 ### 5.5 La table d'un direct : être prévenu quand une autre table change
 

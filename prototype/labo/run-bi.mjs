@@ -1,8 +1,8 @@
-// Grist-BI (référencée à 8bf7cd8, kit 0.32.0 ; cet essai a d'abord été écrit à 8eb479b, kit 0.9.0) dans GFS, dans un vrai Grist (consignes 006 et 007 de GFS à Grist-BI) : à la vraie souris et au vrai clavier, à 700 × 400, l'app telle qu'elle est.
+// Grist-BI (référencée à 17c9947, kit 0.32.0 ; cet essai a d'abord été écrit à 8eb479b, kit 0.9.0) dans GFS, dans un vrai Grist (consignes 006 et 007 de GFS à Grist-BI) : à la vraie souris et au vrai clavier, à 700 × 400, l'app telle qu'elle est.
 //   1. Le menu « Nouveau » propose « Rapport BI » (type du manifeste `bi.json`), grisé tant que Grist-BI n'est pas installée, dégrisé ensuite.
 //   2. « Nouveau > Rapport BI » : l'app s'ouvre dans le sous-cadre isolé (origine « null », sans stockage), démarre (ses lectures de `localStorage` sont gardées par un `try`) sur un rapport vierge
 //      de la première table, sans phrase provisoire de GFS ; elle n'écrit rien dans le document (consigne 009, corrigée à 3144955).
-//   3. Le choix de la table de travail n'écrit toujours aucune ligne de configuration ; au premier geste (« + Page »), ses trois tables (`BI_Dashboard_Config`, `_Comments`, `_UserProbe`) et une
+//   3. Le choix de la table de travail n'écrit toujours aucune ligne de configuration ; au premier geste (« + Page »), sa table de configuration (consigne 033, `32af0a3` : elle ne naît plus à l'ouverture ; `_Comments` et `_UserProbe` naissent encore avant tout geste) et une
 //      seule ligne de configuration, nommée « Rapport BI 1 » (« BI report 1 »), avec les colonnes `Name`, `ReportType`, `ModifiedAt` et `ModifiedBy` (une table neuve naît en anglais depuis la consigne 030 ; GFS lit les deux jeux par `noms`) ; le courtier ne refuse rien, aucune erreur de script.
 //   4. L'explorateur lit `BI_Dashboard_Config` (une ligne de l'app et une ligne semée sans nom, comme une version d'avant) : un fichier « Rapport BI » par ligne, icône en barres, type par
 //      défaut, sans couleur de famille ; F2 écrit le nom dans la colonne du nom (`Name`, ou `Nom` d'une version d'avant), elle seule.

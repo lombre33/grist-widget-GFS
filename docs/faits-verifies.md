@@ -3637,3 +3637,14 @@ L'app lit et écrit sous les noms que le document porte : table `Automation_Stor
 - **Mesuré dans un vrai serveur Grist 1.7.19 avec la vraie Publipostage+ à `3488084`** (`labo/run-depot-coulisse-neuf.mjs`) : sur l'ancien code, la ligne du premier fichier **et** celle du second disent « n'a enregistré aucun modèle » (les deux modèles sont écrits) ; avec la correction, les deux disent « Importé ». `run-depot-coulisse.mjs` (37 vérifications) passe toujours.
 - Le cas d'un document aux **noms d'avant** a changé avec la consigne 117 de l'app (`b17a3372`) : elle ne l'ouvre plus en coulisse, sa fenêtre « Mise à jour des noms de vos tables » que personne ne verrait ; elle répond `{ ouvert: false }` en 2 s et la ligne dit « n'a pas pu lire ce fichier » (avant : « n'a pas répondu » au bout du délai).
 - Essais Node (`created-files.test.mjs`, deux essais de plus qui échouent sur l'ancien code).
+
+
+## 227. La liste des tables que Grist rend à la page de GFS est complète dès le premier appel (02/12 ; question de Grist-BI, consigne 033 : un faux négatif de `listTables()` juste après l'ouverture ?)
+
+**La question** : Grist-BI garde, avant de créer sa table de configuration, une attente de 9,3 s au plus contre un `listTables()` qui rendrait une liste incomplète juste après `grist.ready()` (« le pire bug du projet : la duplication de données »), et demande à GFS de lui dire qu'il vient de créer le document ou que la liste est fiable.
+
+**Ce que GFS sait** : rien de tel. GFS ne crée aucun document Grist : il vit dans un document que la personne a créé, et « Nouveau » écrit une ligne dans ce document. L'appel `listTables` d'une app est relayé à Grist par le courtier, qui filtre les tables que l'app ne lit pas (`broker/broker.js`) ; GFS n'a pas de seconde source de la liste (au démarrage, `broker/startup-reads.js` partage UNE lecture de Grist pendant 3 s, sans rien ajouter). Un champ « liste fiable » serait une promesse que GFS ne peut pas tenir mieux que Grist ; GFS n'en ajoute pas au contexte.
+
+- **Mesuré dans un vrai serveur Grist 1.7.19** (`labo/run-liste-des-tables.mjs`, Docker, Chromium 700 × 400) : un script posé avant la page de GFS appelle `grist.docApi.listTables()` toutes les 25 ms dès que l'API existe, pendant 8 s : au premier chargement 147 appels (le premier à 194 ms), après un rechargement du cadre 311 appels (le premier à 230 ms) ; **toutes les listes portent les deux tables du document, aucune n'est vide ni partielle**. Dans grist-static (sonde jetable, 102 appels, une table) : de même.
+- **Ce que cela ne dit pas** : un serveur plus lent, un document plus gros, une autre version de Grist, ni la page d'une app (elle passe par le courtier). GFS n'a pas vu la course ; il ne dit pas qu'elle n'existe pas. Dit à l'app par la consigne 034 : la garde reste à elle.
+

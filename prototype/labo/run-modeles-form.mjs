@@ -32,11 +32,15 @@ const restart = async () => {
   await lab.gfsReady(frame);
   await page.waitForTimeout(800);
 };
-const rowsOf = () => frame.evaluate(async () => {
-  if (!(await grist.docApi.listTables()).map(String).includes('FormPlus_Formulaires')) return 'absente';
-  const data = await grist.docApi.fetchTable('FormPlus_Formulaires');
-  return JSON.stringify([data.id, data.Nom, data.Definition]);
-});
+// Form+ écrit sous ses noms anglais (`FormPlus_Forms`, `Name`) depuis `4710ae7` (consigne 040 de GFS) ; un document d'avant a `FormPlus_Formulaires` (`Nom`) : l'essai lit celui qui existe.
+const FORMS_TABLES = ['FormPlus_Forms', 'FormPlus_Formulaires'];
+const rowsOf = () => frame.evaluate(async names => {
+  const listed = (await grist.docApi.listTables()).map(String);
+  const table = names.find(name => listed.includes(name));
+  if (!table) return 'absente';
+  const data = await grist.docApi.fetchTable(table);
+  return JSON.stringify([data.id, data.Name || data.Nom, data.Definition]);
+}, FORMS_TABLES);
 const shown = app => app.evaluate(() => {
   const on = id => { const el = document.getElementById(id); return Boolean(el) && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none'; };
   const title = document.getElementById('opt-title');
@@ -115,13 +119,13 @@ await button.click();
 const consent = app.getByRole('button', { name: lang === 'fr' ? 'Créer la table' : /Create the table/ });
 await consent.waitFor({ state: 'visible', timeout: 8000 });
 const written = await frame.evaluate(async () => (await grist.docApi.listTables()).map(String));
-check('avant l\'accord de la personne, aucune table n\'est créée', !written.includes('FormPlus_Formulaires'), written);
+check('avant l\'accord de la personne, aucune table n\'est créée', !written.some(name => FORMS_TABLES.includes(name)), written);
 await consent.click();
 await page.waitForTimeout(8000);
 seen = await shown(app).catch(() => null);
 const tables = await frame.evaluate(async () => (await grist.docApi.listTables()).map(String));
 say('après « Créer ce formulaire » :', seen, 'tables :', tables, 'fenêtres :', await app.locator('.qf-dialog, .kit-dialog, dialog, [role=dialog]').allInnerTexts().catch(() => []), 'GFS :', await toast());
-check('« Créer ce formulaire » : le formulaire est créé (aucun message d\'échec), la table des formulaires et celle des réponses existent', seen && !/n’a pas pu être créé|could not be created/.test(seen.modelText + seen.texte) && tables.includes('FormPlus_Formulaires') && tables.length >= 4, { seen, tables });
+check('« Créer ce formulaire » : le formulaire est créé (aucun message d\'échec), la table des formulaires et celle des réponses existent', seen && !/n’a pas pu être créé|could not be created/.test(seen.modelText + seen.texte) && tables.some(name => FORMS_TABLES.includes(name)) && tables.length >= 4, { seen, tables });
 await lab.shotPanel(`modeles-form-${lang}`, '3-cree', frame);
 check('aucun avertissement de GFS, aucune erreur de script dans l\'app', warnings.length === 0 && errors.length === 0, { warnings, errors });
 await lab.browser.close();

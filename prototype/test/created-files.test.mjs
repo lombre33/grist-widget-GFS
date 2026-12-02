@@ -29,6 +29,34 @@ test('createdRows : les numéros des lignes ajoutées aux tables de fichiers de 
   assert.deepEqual(createdRows(MANIFEST, 'pas une liste', { retValues: [1] }), []);
 });
 
+// Un document qui n'a encore aucune table de l'app : le manifeste que GFS rend est adapté au schéma lu AVANT la création, donc au nom du manifeste, alors que l'app crée (et
+// remplit) la table sous son nom anglais. Retour de Publipostage+ du 02/12 : la première ligne disait « n'a enregistré aucun modèle » alors que le modèle était écrit.
+const BEFORE_CREATION = {
+  id: 'publipostage',
+  noms: { Publipostage_Modeles: { aussi: ['Publipostage_Templates'] } },
+  fichiers: [{ table: 'Publipostage_Modeles', canonique: 'Publipostage_Modeles' }],
+};
+
+test('createdRows : le premier ajout de l\'app, sous son nom anglais, est reconnu quand le schéma a été lu avant la création de ses tables', () => {
+  assert.deepEqual(createdRows(BEFORE_CREATION, [add('Publipostage_Templates')], { retValues: [1] }), [1]);
+  assert.deepEqual(createdRows(BEFORE_CREATION, [add('Publipostage_Modeles')], { retValues: [2] }), [2], 'le nom du manifeste compte toujours');
+  assert.deepEqual(createdRows(BEFORE_CREATION, [add('Publipostage_Autre')], { retValues: [3] }), [], 'un nom que `noms` ne donne pas à cette table ne compte pas');
+  const created = [['AddTable', 'Publipostage_Templates', []], add('Publipostage_Templates'), ['AddTable', 'Publipostage_UserProbe', []]];
+  assert.deepEqual(createdRows(BEFORE_CREATION, created, { retValues: [{ table: 'Publipostage_Templates' }, 1, {}] }), [1], 'la création de la table ne compte pas, la ligne oui');
+});
+
+test('« Importer » dans un document sans table de l\'app : la première ligne que l\'app écrit sous son nom anglais est reconnue, la création n\'attend plus', async () => {
+  const placed = [];
+  const created = new CreatedFiles({ manifestOf: () => BEFORE_CREATION, place: async entries => { placed.push(entries); }, done: () => {} });
+  const session = { id: 'publipostage' };
+  created.opened('publipostage', { fichier: null, type: 'document', dossier: 'Contrats', raison: 'importer', importation: { valeur: 'markdown', fichier: {} } }, session);
+  assert.equal(created.waiting, true);
+  created.written(session, [add('Publipostage_Templates')], { retValues: [1] });
+  assert.equal(created.waiting, false, 'l\'écriture est reconnue : « n\'a enregistré aucun modèle » ne se dit plus');
+  await settle();
+  assert.deepEqual(placed, [[{ app: 'publipostage', file: '1', pinned: false, folder: 'Contrats' }]]);
+});
+
 test('« Nouveau », un modèle de départ et « Importer » : le premier fichier que l\'app crée est rangé dans le dossier retenu, une seule fois, et la liste est prévenue', async () => {
   for (const raison of ['nouveau', 'modele', 'importer']) {
     const { created, placed, log, session, creation } = setup();

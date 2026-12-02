@@ -177,6 +177,13 @@ export const canonicalColumn = (spec, name) => {
 // Cette entrée est-elle la table `name` ? Sous le nom que le document porte ou sous celui du manifeste : un fichier lu avant un renommage reste le sien.
 export const isTable = (spec, name) => Boolean(spec) && (spec.table === name || spec.canonique === name);
 
+// Toutes les façons de nommer la table d'une entrée de `fichiers[]` : celle du document, celle du manifeste, et les autres noms que `noms` lui donne. Un schéma
+// lu AVANT que l'app crée ses tables laisse l'entrée au nom du manifeste : le premier ajout de l'app, sous son nom anglais, se reconnaît par ces autres noms.
+export function tableNames(manifest, spec) {
+  const entry = manifest && manifest.noms && spec ? manifest.noms[canonicalTable(spec)] : null;
+  return [...new Set([spec && spec.table, spec && spec.canonique, ...((entry && Array.isArray(entry.aussi)) ? entry.aussi : [])].filter(Boolean))];
+}
+
 // Les tables que les `noms` des manifestes regardent (leur nom dans le manifeste et leurs autres noms) : seul leur changement change ce que `adapt` rend.
 const watched = items => new Set((items || []).flatMap(item => Object.entries((item && item.manifest && item.manifest.noms) || {})
   .flatMap(([table, entry]) => [table, ...((entry && entry.aussi) || [])])).map(lower));

@@ -8,8 +8,9 @@
 //      « Importé », le modèle est écrit dans la table de l'app (nom sans la terminaison, texte du fichier), rien ne s'est montré (ni l'app, ni fenêtre, ni phrase), l'explorateur n'est jamais parti ;
 //   2. le dépôt suivant repart avec l'app déjà là, sans reposer la question ; un CSV est refusé d'avance, un PowerPoint aussi tant que l'extension « Diapositives » n'est pas active (sa phrase) ; un nom déjà pris devient « nom (2) » ;
 //   3. la personne refuse (Échap) la table que l'app veut poser en démarrant : aucune table n'est créée ; l'import, qui n'en a pas besoin, réussit (« Importé ») ;
-//   4. un document aux noms d'AVANT (la table `Publipostage_Modeles`) : l'app ouvre sa fenêtre « Mise à jour des noms de vos tables », que la personne ne voit pas, puisque l'app est cachée : l'import ne finit pas
-//      (constat, pas une vérification : consigne 117) ; GFS le dit au bout du délai (« n'a pas répondu ») et ne range ni n'écrit rien.
+//   4. un document aux noms d'AVANT (la table `Publipostage_Modeles`) : depuis la consigne 117 (`b17a3372`) l'app ne l'ouvre plus en coulisse, sa fenêtre « Mise à jour des noms de vos tables » que personne ne verrait :
+//      elle répond `{ ouvert: false }` au bout de quelques secondes, la ligne dit « n'a pas pu lire ce fichier » et GFS ne range ni n'écrit rien (avant la 117 : l'import ne finissait pas, « n'a pas répondu »).
+//      Le cas du document NEUF (aucune table de l'app) est dans `run-depot-coulisse-neuf.mjs`.
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

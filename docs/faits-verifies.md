@@ -3626,3 +3626,14 @@ L'app lit et écrit sous les noms que le document porte : table `Automation_Stor
 
 - **Mesuré dans un vrai Grist** (`run-theme`, 125 vérifications en clair et en sombre, aucune en échec) : la feuille que le script d'API de Grist pose dans la page de GFS est réécrite avec un bouton principal `#3e5de7` et un `primary-dim` `#223e9e` ; GFS pose `--accent-solid` `#3e5de7` dans les deux modes, puis reprend sa couleur d'avant quand la feuille d'origine revient. Pas mesuré : les vraies variables de la DINUM (GFS ne voit que ce que le script d'API pose ; si leur `control-primary-bg` n'est pas le bleu de « Ajouter », ce n'est pas une variable que Grist nous donne).
 - Essais Node (`ambiance-grist.test.mjs`, deux essais de plus qui échouent sur l'ancien code) : l'instance bleue claire et sombre, le bouton principal pâle qui retombe sur `primary-dim`, la pastille, la clé du message.
+
+
+## 226. Le premier fichier déposé dans un document sans table de l'app : la ligne disait « n'a enregistré aucun modèle » alors que le modèle était écrit (02/12 ; retour de Publipostage+, consigne 117 point 5)
+
+**Le défaut** (Publipostage+ l'avait reproduit dans son laboratoire, GFS le rejoue) : dans un document neuf (`Table1`, `Clients`, aucune table de l'app), le manifeste que GFS rend est adapté au schéma lu **avant** que l'app crée ses tables : l'entrée de `fichiers[]` garde le nom du manifeste (`Publipostage_Modeles`), alors que l'app écrit, et remplit, la table sous son nom anglais (`Publipostage_Templates`). `createdRows` (js/broker/created-files.js) ne reconnaissait que le nom du document et le nom du manifeste : la ligne ajoutée n'était pas reconnue, la création restait « en attente », la ligne d'import disait « n'a enregistré aucun modèle ».
+
+**La correction** : la table se reconnaît sous tous ses noms (`tableNames` de js/apps/doc-names.js : celui du document, celui du manifeste, et les autres noms que `noms[…].aussi` lui donne). Aucune relecture du schéma n'est ajoutée : le rangement (`Filing.rangeNew`) ne vise que l'application et le numéro de la ligne.
+
+- **Mesuré dans un vrai serveur Grist 1.7.19 avec la vraie Publipostage+ à `3488084`** (`labo/run-depot-coulisse-neuf.mjs`) : sur l'ancien code, la ligne du premier fichier **et** celle du second disent « n'a enregistré aucun modèle » (les deux modèles sont écrits) ; avec la correction, les deux disent « Importé ». `run-depot-coulisse.mjs` (37 vérifications) passe toujours.
+- Le cas d'un document aux **noms d'avant** a changé avec la consigne 117 de l'app (`b17a3372`) : elle ne l'ouvre plus en coulisse, sa fenêtre « Mise à jour des noms de vos tables » que personne ne verrait ; elle répond `{ ouvert: false }` en 2 s et la ligne dit « n'a pas pu lire ce fichier » (avant : « n'a pas répondu » au bout du délai).
+- Essais Node (`created-files.test.mjs`, deux essais de plus qui échouent sur l'ancien code).

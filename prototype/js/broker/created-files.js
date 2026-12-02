@@ -5,20 +5,22 @@
 // fichiers de l'app (le numéro que Grist rend à l'ajout) et la range une seule fois (`Filing.rangeNew`). Rien n'est lu ni écrit tant que l'app n'a pas créé son
 // fichier : un modèle vierge qu'on n'enregistre pas ne laisse rien.
 
-import { isTable } from '../apps/doc-names.js';
+import { tableNames } from '../apps/doc-names.js';
 import { openingKind } from '../files/import-file.js';
 
 const KINDS = new Set(['nouveau', 'modele', 'importer']);
 const ADDS = new Set(['AddRecord', 'BulkAddRecord']);
 
 // Les numéros des lignes que ce lot ajoute aux tables de fichiers de l'app : `retValues` suit les actions, un numéro pour `AddRecord`, une liste pour
-// `BulkAddRecord`. Rien quand Grist ne les rend pas.
+// `BulkAddRecord`. Rien quand Grist ne les rend pas. La table se reconnaît sous tous ses noms (`tableNames`) : dans un document qui n'a encore aucune table de
+// l'app, le manifeste que GFS rend est adapté au schéma d'avant la création, et le premier ajout de l'app vise déjà le nom anglais (retour de Publipostage+,
+// 02/12).
 export function createdRows(manifest, actions, result) {
   const specs = manifest && Array.isArray(manifest.fichiers) ? manifest.fichiers : [];
   const values = result && Array.isArray(result.retValues) ? result.retValues : [];
   const ids = [];
   (Array.isArray(actions) ? actions : []).forEach((action, at) => {
-    if (!Array.isArray(action) || !ADDS.has(action[0]) || !specs.some(spec => isTable(spec, action[1]))) return;
+    if (!Array.isArray(action) || !ADDS.has(action[0]) || !specs.some(spec => tableNames(manifest, spec).includes(action[1]))) return;
     ids.push(...[].concat(values[at]).filter(id => Number.isInteger(id) && id > 0));
   });
   return ids;

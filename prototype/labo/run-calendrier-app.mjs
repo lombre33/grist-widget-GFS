@@ -43,6 +43,13 @@ const rowsOf = table => lab.frame.evaluate(async name => {
 const pagesCount = () => lab.frame.evaluate(async () => (await grist.docApi.fetchTable('_grist_Pages')).id.length);
 
 // ----- 1. Installer, ouvrir.
+// La pastille de niveau (contrats 2.2) : « Alpha » (choix du porteur, 02/12), dans la fenêtre « Apps et extensions », sur la ligne de l'app, un mot et jamais la couleur seule.
+await lab.frame.waitForFunction(() => Boolean(document.body) && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 30000 }).catch(() => {});
+await lab.openModules(lab.frame);
+const levelText = (await lab.frame.locator('[data-fk="name:calendrier"]').locator('xpath=..').locator('.lvl').first().innerText().catch(() => '')).trim();
+check('la ligne de Calendrier+ porte la pastille « Alpha » (le niveau choisi par le porteur)', /(^|\s)alpha$/i.test(levelText.replace(/\s+/g, ' ')), levelText);
+await page.keyboard.press('Escape');
+await lab.frame.locator('.mod').waitFor({ state: 'hidden' }).catch(() => {});
 const app = await lab.openApp('calendrier', APP_URL);
 check('l\'app a un cadre', Boolean(app));
 await page.waitForTimeout(5000);

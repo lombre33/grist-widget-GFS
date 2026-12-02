@@ -3,6 +3,7 @@
   "id": "calendrier",
   "nom": { "fr": "Calendrier+", "en": "Calendar+" },
   "version": "0.9.0",
+  "maturite": "alpha",
   "texte": {
     "fr": "Les lignes datées d'une table du document, en jour, semaine, mois, année et liste.",
     "en": "The dated rows of a table of the document, by day, week, month, year and list."

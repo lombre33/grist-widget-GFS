@@ -388,7 +388,7 @@ test('Calendar+ (demande du 01/12, une app à part de Tuesday) : une app sans ta
   assert.equal(m.tables.prefixe, 'Calendrier_', 'le préfixe est réservé ; l\'app n\'en possède aucune table aujourd\'hui');
   assert.equal(m.fichiers, undefined, 'aucun fichier à lister dans l\'explorateur');
   assert.deepEqual(m.actions, { ouvrir: [], choisir: [], personnes: { choisir: true } });
-  assert.equal(m.maturite, undefined, 'le niveau de la pastille est une décision du porteur (carte du 01/12)');
+  assert.equal(m.maturite, 'alpha', 'le niveau de la pastille est une décision du porteur : « Alpha » (carte du 01/12, réponse du 02/12)');
   assert.equal(m.permissions.formules, undefined, 'aucune formule libre : la colonne d\'aide d\'une Référence attend la décision du porteur (avenant « Personne »)');
   assert.deepEqual(m.permissions.gristInterne.map(entry => [entry.tables, entry.lit, entry.ecrit]), [[['_grist_Tables', '_grist_Tables_column'], true, undefined]]);
   assert.ok(m.permissions.gristInterne[0].pourquoi.fr && m.permissions.gristInterne[0].pourquoi.en, 'la lecture dit pourquoi, en français et en anglais');

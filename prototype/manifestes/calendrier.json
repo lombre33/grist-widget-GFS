@@ -2,7 +2,7 @@
   "contrat": 0,
   "id": "calendrier",
   "nom": { "fr": "Calendrier+", "en": "Calendar+" },
-  "version": "0.19.0",
+  "version": "0.28.0",
   "maturite": "alpha",
   "texte": {
     "fr": "Les lignes datées d'une table du document, en jour, semaine, mois, année et liste.",
@@ -17,7 +17,7 @@
   "icone": "calendar",
   "entree": "index.html",
   "tables": { "prefixe": "Calendrier_" },
-  "reglages": ["cal_table", "cal_mapping", "cal_attributes", "cal_overlays", "cal_feeds", "cal_colors"],
+  "reglages": ["cal_table", "cal_mapping", "cal_attributes", "cal_overlays", "cal_feeds", "cal_colors", "cal_ui"],
   "securite": {
     "exceptions": [{
       "directive": "connect-src",
@@ -31,6 +31,12 @@
   },
   "permissions": {
     "acces": "full",
+    "identite": {
+      "pourquoi": {
+        "fr": "Savoir qui répond aux événements (« Action » : Présent·e, Peut-être…) : sa ligne de la table Calendrier_Responses porte son adresse, et sa réponse s'y retrouve à la visite suivante.",
+        "en": "Know who answers events (\"Action\": Going, Maybe…): their row of the Calendrier_Responses table carries their address, and their answer is found there on the next visit."
+      }
+    },
     "lit": ["*"],
     "ecrit": ["*"],
     "gristInterne": [
@@ -49,5 +55,15 @@
       "note": { "fr": "Le script de l’API des widgets de Grist : indispensable pour parler au document, demandé à cette adresse, sans copie dans l’app.",
         "en": "The script of Grist’s widget API: needed to talk to the document, asked for at this address, with no copy in the app." } }
   ],
-  "actions": { "ouvrir": [], "choisir": [], "personnes": { "choisir": true, "reference": true } }
+  "fichiers": [{
+    "table": "Calendrier_Agendas",
+    "colonnes": { "id": "id", "nom": "Name", "type": "Kind", "date": "ModifiedAt", "par": "ModifiedBy" },
+    "typeParDefaut": "agenda",
+    "types": [{ "valeur": "agenda", "nom": { "fr": "Agenda", "en": "Calendar" }, "icone": "calendar" }],
+    "suppression": { "ligne": true },
+    "copie": { "ligne": true },
+    "partage": { "liees": [{ "table": "Calendrier_Events", "colonne": "Agenda" }] }
+  }],
+  "ouverture": { "fichier": true, "nouveau": true },
+  "actions": { "ouvrir": ["agenda"], "choisir": [], "personnes": { "choisir": true, "reference": true } }
 }

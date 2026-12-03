@@ -1780,7 +1780,7 @@
     },
     "calendrier": {
       "depot": "lombre33/grist-widget-calendar-plus",
-      "reference": "1d9e7e1ec9a5ccbbed7fa479daadbd94593f0bf6",
+      "reference": "e80b3d97f83387b9de0939eccd1d5d24fc6b60b3",
       "entree": "index.html",
       "lecture": {
         "page": true,

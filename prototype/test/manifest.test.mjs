@@ -382,17 +382,23 @@ test('contrats 2.4, 3.2 et 3.4 : le manifeste de Grist-BI range ses rapports dan
   for (const name of [m.icone, ...files.types.map(item => item.icone)]) assert.ok(names.includes(name), `l'icône ${name} est dans la feuille de symboles`);
 });
 
-test('Calendar+ (demande du 01/12, une app à part de Tuesday) : une app sans table ni fichier, qui lit les tables de la personne, en écrit les colonnes qu\'on lui relie et demande une personne à l\'annuaire', () => {
+test('Calendar+ (demande du 01/12, une app à part de Tuesday ; agendas du 03/12) : lit les tables de la personne, en écrit les colonnes qu\'on lui relie, demande une personne à l\'annuaire, et ses agendas sont des fichiers de l\'explorateur', () => {
   const m = calendrier();
   assert.ok(CATALOGUE.some(entry => entry.id === 'calendrier' && entry.dossier === 'apps/calendrier/' && entry.site === 'grist-widget-calendar-plus/'));
-  assert.equal(m.tables.prefixe, 'Calendrier_', 'le préfixe est réservé ; l\'app n\'en possède aucune table aujourd\'hui');
-  assert.equal(m.fichiers, undefined, 'aucun fichier à lister dans l\'explorateur');
-  assert.deepEqual(m.actions, { ouvrir: [], choisir: [], personnes: { choisir: true, reference: true } }, 'avenant « Personne » (réponse du porteur du 02/12) : `reference` vaut les annuaires, la ligne de la personne et la colonne d\'aide');
+  assert.equal(m.tables.prefixe, 'Calendrier_', 'le préfixe est réservé : les tables des agendas, des événements et des réponses le portent');
+  // les agendas (consigne 007, contrats 2.4 et 11.19) : un agenda est une ligne de `Calendrier_Agendas`, ses événements suivent son partage par la Référence `Agenda`
+  assert.equal(m.fichiers.length, 1);
+  assert.deepEqual(m.fichiers[0].colonnes, { id: 'id', nom: 'Name', type: 'Kind', date: 'ModifiedAt', par: 'ModifiedBy' });
+  assert.deepEqual(m.fichiers[0].partage, { liees: [{ table: 'Calendrier_Events', colonne: 'Agenda' }] });
+  assert.deepEqual(m.ouverture, { fichier: true, nouveau: true }, 'la personne double-clique un agenda, ou fait « Nouveau › Agenda » : l\'app répond aux deux');
+  assert.deepEqual([m.fichiers[0].typeParDefaut, m.fichiers[0].types.map(item => item.valeur)], ['agenda', ['agenda']], 'une seule valeur de type : GFS la lit telle quelle');
+  assert.ok(m.permissions.identite.pourquoi.fr && m.permissions.identite.pourquoi.en, '« Action » écrit l\'adresse de qui répond : l\'identité se déclare et dit pourquoi (0.23.0)');
+  assert.deepEqual(m.actions, { ouvrir: ['agenda'], choisir: [], personnes: { choisir: true, reference: true } }, 'avenant « Personne » (réponse du porteur du 02/12) : `reference` vaut les annuaires, la ligne de la personne et la colonne d\'aide ; `ouvrir` dit que l\'app ouvre un agenda : c\'est ce qui met « Agenda » dans « Nouveau » (contrats 5.4, point 1)');
   assert.equal(m.maturite, 'alpha', 'le niveau de la pastille est une décision du porteur : « Alpha » (carte du 01/12, réponse du 02/12)');
   assert.equal(m.permissions.formules, undefined, 'aucune formule libre : la colonne d\'aide d\'une Référence passe par `actions.personnes.reference`, pas par `formules`');
   assert.deepEqual(m.permissions.gristInterne.map(entry => [entry.tables, entry.lit, entry.ecrit]), [[['_grist_Tables', '_grist_Tables_column'], true, undefined]]);
   assert.ok(m.permissions.gristInterne[0].pourquoi.fr && m.permissions.gristInterne[0].pourquoi.en, 'la lecture dit pourquoi, en français et en anglais');
-  assert.deepEqual(m.reglages, ['cal_table', 'cal_mapping', 'cal_attributes', 'cal_overlays', 'cal_feeds', 'cal_colors'], 'les réglages de la vue que l\'app écrit au geste (0.13.0 : tables superposées ; 0.14.0 : agendas en lien ; 0.16.0 : couleur de chaque agenda) : une clé non déclarée est refusée par le courtier');
+  assert.deepEqual(m.reglages, ['cal_table', 'cal_mapping', 'cal_attributes', 'cal_overlays', 'cal_feeds', 'cal_colors', 'cal_ui'], 'les réglages de la vue que l\'app écrit au geste (0.13.0 : tables superposées ; 0.14.0 : agendas en lien ; 0.16.0 : couleur de chaque agenda ; 0.24.0 : le profil d\'interface) : une clé non déclarée est refusée par le courtier');
   assert.ok(iconNames().includes(m.icone), `l'icône ${m.icone} est dans la feuille de symboles`);
   const policy = makePolicy(m, catalogue());
   const batch = actions => checkBatch(policy, actions);
@@ -400,6 +406,11 @@ test('Calendar+ (demande du 01/12, une app à part de Tuesday) : une app sans ta
   assert.equal(batch([['AddColumn', 'Evenements', 'Lieu', { type: 'Text', isFormula: false }]]).ok, true, 'une colonne d\'attribut dans la table que lit la vue');
   assert.equal(batch([['UpdateRecord', 'Evenements', 4, { Debut: 1790000000 }]]).ok, true, 'déplacer un événement écrit sa date');
   assert.equal(batch([['AddTable', 'GFS_Evenements', [{ id: 'Titre', type: 'Text' }]]]).ok, false, 'jamais le nom d\'une table de GFS');
+  assert.equal(batch([['AddTable', 'Calendrier_Agendas', [{ id: 'Name', type: 'Text' }, { id: 'Kind', type: 'Text' }, { id: 'ModifiedAt', type: 'DateTime:Europe/Paris' }, { id: 'ModifiedBy', type: 'Text' }]],
+    ['AddTable', 'Calendrier_Events', [{ id: 'Agenda', type: 'Ref:Calendrier_Agendas' }, { id: 'Title', type: 'Text' }, { id: 'Start', type: 'DateTime:Europe/Paris' }]],
+    ['AddRecord', 'Calendrier_Agendas', null, { Name: 'Équipe', Kind: 'agenda', ModifiedAt: 1790000000, ModifiedBy: 'a@b.fr' }]]).ok, true,
+    '« Créer l\'agenda » : les deux tables du préfixe de l\'app et la ligne de l\'agenda, en un seul lot');
+  assert.equal(batch([['AddRecord', 'Calendrier_Events', null, { Agenda: 1, Title: 'Réunion' }]]).ok, true, 'un événement porte la Référence de son agenda');
   assert.equal(batch([['AddTable', 'Publipostage_Evenements', [{ id: 'Titre', type: 'Text' }]]]).ok, false, 'jamais le préfixe d\'une autre app');
   assert.equal(batch([['SetDisplayFormula', 'Evenements', null, 12, '$Personne.Name']]).ok, false, 'sans la table des colonnes du document, rien ne dit que 12 est une Référence : refusée');
   const columns = new Map([[12, { id: 'Personne', table: 'Evenements', type: 'RefList:Personnes' }]]);

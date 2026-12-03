@@ -20,7 +20,7 @@ const WORDS = lang === 'fr'
 const APP_URL = /(apps\/calendrier|grist-widget-calendar-plus)\//;
 const KNOWN = /(^|grist-plugin-api\.js):\d+ (Applying inline style violates|Refused to apply inline style because it violates)|Applying inline style violates|no access tokens|getAccessToken|CommStub method failed: fetchTable/;
 
-const lab = await startLab({ lang, colorScheme: scheme });
+const lab = await startLab({ lang, colorScheme: scheme, user: { Email: 'ana@exemple.org', Name: 'Ana', IsLoggedIn: true, UserID: 101 } });
 const { page } = lab;
 const warnings = [];
 const errors = [];

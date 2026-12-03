@@ -3768,6 +3768,10 @@ choix du modèle ne s'ajoutent pas à la colonne.
 **Constats** : (1) l'app lit `_grist_Views_section` et `_grist_Pages` pour ranger la page de chaque table qu'elle crée (règle du porteur du 03/12) ; le courtier refuse ces lectures (non déclarées), la page serait restée en bas,
 sans retrait : le porteur a répondu « GFS les range » (même jour), voir le fait 238 ; (2) le refus des options d'une colonne déjà là n'est pas dit à la personne (l'app l'avale) : défaut connu, décidé avec le porteur s'il compte.
 
+**Rejoué avec la 0.47.0** (`90c3ab6`, 03/12, 20 vérifications) : le modèle « Agenda d'événements innovation » porte maintenant une Action (« Participation ») ; **quand GFS ne connaît pas l'adresse de la personne** (le labo sans
+utilisateur), l'app pose quand même la colonne d'aide à formule `user.Email` et le courtier refuse tout le lot (« Action 13 refusée : Une colonne à formule demande la capacité « formules » ») : l'agenda n'est pas créé, la personne
+lit « Grist a refusé le changement ». Avec une adresse connue (le labo joue maintenant `ana@exemple.org`), le lot passe. Constat chez l'app (consigne 012) : dans GFS, ne jamais poser cette colonne, même quand l'adresse n'est pas encore connue.
+
 **Ce que cela ne dit pas** : un document dont la vue a déjà une table choisie ; le même geste avec deux comptes dans un vrai serveur ; le site en ligne de l'app (le labo joue sa copie de référence).
 
 ## 238. GFS range la page de chaque table qu'une app crée, en retrait sous la sienne, à la naissance de la table (03/12)

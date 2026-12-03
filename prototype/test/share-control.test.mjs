@@ -144,7 +144,7 @@ test('load : les personnes connues sont celles des lignes de partage (PersonL av
 
 test('load : les groupes viennent de la table des groupes (nom, nombre, source, personnes ici) ; une table illisible n\'en donne aucun', async () => {
   const state = await control({ fetch: stamped() }).load(file);
-  assert.deepEqual(state.groups, [{ id: 1, name: 'Achats', count: 3, source: '@x', here: 'a;b' }]);
+  assert.deepEqual(state.groups, [{ id: 1, name: 'Achats', count: 3, source: '@x', here: 'a;b', members: [], org: null }], 'ni membres ni niveau : un groupe lu d\'une colonne');
   const broken = async name => { if (name === 'GFS_Groups') throw new Error('absente'); return stamped()(name); };
   assert.deepEqual((await control({ fetch: broken }).load(file)).groups, []);
 });

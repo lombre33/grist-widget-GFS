@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-WNNWqr8Jqs2BItvIps17z8/jB0gdqoUS+LIbk5bn6z8='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-id+RYswqxa/YvepJdBw/YwEsORR5cqYetGBHM0qCL8A='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=07eb5eeb3f">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -175,7 +175,7 @@
     "./js/broker/attach.js": "./js/broker/attach.js?v=1c1097b59b",
     "./js/broker/broker.js": "./js/broker/broker.js?v=d3a80c6751",
     "./js/broker/context.js": "./js/broker/context.js?v=319559f3bd",
-    "./js/broker/created-files.js": "./js/broker/created-files.js?v=1d343acb93",
+    "./js/broker/created-files.js": "./js/broker/created-files.js?v=473d3bc292",
     "./js/broker/deposit.js": "./js/broker/deposit.js?v=357a730c38",
     "./js/broker/entries.js": "./js/broker/entries.js?v=885bc15e6a",
     "./js/broker/envelope.js": "./js/broker/envelope.js?v=761782e0d4",
@@ -184,7 +184,7 @@
     "./js/broker/frames.js": "./js/broker/frames.js?v=f45d5dcf64",
     "./js/broker/leave.js": "./js/broker/leave.js?v=5437d0c5dc",
     "./js/broker/links.js": "./js/broker/links.js?v=af57910fab",
-    "./js/broker/openings.js": "./js/broker/openings.js?v=b035ae6925",
+    "./js/broker/openings.js": "./js/broker/openings.js?v=fe56a4f94d",
     "./js/broker/options-slice.js": "./js/broker/options-slice.js?v=63ada0fcde",
     "./js/broker/own-section.js": "./js/broker/own-section.js?v=b4451c0cb2",
     "./js/broker/player-sites.js": "./js/broker/player-sites.js?v=79d15fdf51",
@@ -196,7 +196,7 @@
     "./js/broker/reading.js": "./js/broker/reading.js?v=750a14c1da",
     "./js/broker/resume-early.js": "./js/broker/resume-early.js?v=e5f3222eab",
     "./js/broker/resume-place.js": "./js/broker/resume-place.js?v=33f4feb77b",
-    "./js/broker/resume.js": "./js/broker/resume.js?v=d6383b7d3d",
+    "./js/broker/resume.js": "./js/broker/resume.js?v=adc07b7f2c",
     "./js/broker/rpc.js": "./js/broker/rpc.js?v=d54b5c5f33",
     "./js/broker/security-relay.js": "./js/broker/security-relay.js?v=2e0d2107de",
     "./js/broker/session.js": "./js/broker/session.js?v=70ff25150b",
@@ -438,6 +438,7 @@
     "./kit/js/ambiance-message.js": "./kit/js/ambiance-message.js?v=7578c9862c",
     "./kit/js/ambiance-pose.js": "./kit/js/ambiance-pose.js?v=3435e6e360",
     "./kit/js/ambiance.js": "./kit/js/ambiance.js?v=43f96c6eb9",
+    "./kit/js/autosave.js": "./kit/js/autosave.js?v=741af8da24",
     "./kit/js/color-dialog.js": "./kit/js/color-dialog.js?v=f02386594d",
     "./kit/js/color-math.js": "./kit/js/color-math.js?v=e9650179cf",
     "./kit/js/color-palette.js": "./kit/js/color-palette.js?v=963db900e8",
@@ -469,7 +470,7 @@
     "./kit/js/synchro/logic/column-formulas.js": "./kit/js/synchro/logic/column-formulas.js?v=37b78d5020",
     "./kit/js/synchro/logic/common.js": "./kit/js/synchro/logic/common.js?v=6e8041af84",
     "./kit/js/synchro/logic/consolidation.js": "./kit/js/synchro/logic/consolidation.js?v=5b65a596d9",
-    "./kit/js/synchro/logic/descriptions.js": "./kit/js/synchro/logic/descriptions.js?v=340f6174a8",
+    "./kit/js/synchro/logic/descriptions.js": "./kit/js/synchro/logic/descriptions.js?v=f0f3e71a7f",
     "./kit/js/synchro/logic/diagnostic.js": "./kit/js/synchro/logic/diagnostic.js?v=92b1191eb8",
     "./kit/js/synchro/logic/docformat.js": "./kit/js/synchro/logic/docformat.js?v=854d5c0edb",
     "./kit/js/synchro/logic/estimate.js": "./kit/js/synchro/logic/estimate.js?v=4f061c1bfc",
@@ -530,7 +531,7 @@
     "./kit/js/synchro/textes.js": "./kit/js/synchro/textes.js?v=9c4f1753a5",
     "./kit/js/synchro/version.js": "./kit/js/synchro/version.js?v=58b4f0311b",
     "./kit/js/theme.js": "./kit/js/theme.js?v=55b9ccfb58",
-    "./kit/js/violations-message.js": "./kit/js/violations-message.js?v=40e300f85f",
+    "./kit/js/violations-message.js": "./kit/js/violations-message.js?v=5f4cae8553",
     "./kit/js/violations-pose.js": "./kit/js/violations-pose.js?v=42826f2d54",
     "./kit/js/violations-start.js": "./kit/js/violations-start.js?v=ebb25b673e",
     "./kit/js/violations.js": "./kit/js/violations.js?v=5dca5d589e"
@@ -599,8 +600,8 @@
 <link rel="modulepreload" href="./js/broker/security-relay.js?v=2e0d2107de">
 <link rel="modulepreload" href="./js/ui/ask-window.js?v=bc29f4db59">
 <link rel="modulepreload" href="./js/broker/entries.js?v=885bc15e6a">
-<link rel="modulepreload" href="./js/broker/openings.js?v=b035ae6925">
-<link rel="modulepreload" href="./js/broker/resume.js?v=d6383b7d3d">
+<link rel="modulepreload" href="./js/broker/openings.js?v=fe56a4f94d">
+<link rel="modulepreload" href="./js/broker/resume.js?v=adc07b7f2c">
 <link rel="modulepreload" href="./js/explorer/opened-files.js?v=975feeb422">
 <link rel="modulepreload" href="./js/explorer/files-reading.js?v=8350af4251">
 <link rel="modulepreload" href="./js/explorer/heavy-hint.js?v=b10999c56c">
@@ -706,7 +707,7 @@
 <link rel="modulepreload" href="./js/files/import-file.js?v=916d102222">
 <link rel="modulepreload" href="./js/broker/reading.js?v=750a14c1da">
 <link rel="modulepreload" href="./js/apps/templates-catalogue.js?v=29be066234">
-<link rel="modulepreload" href="./js/broker/created-files.js?v=1d343acb93">
+<link rel="modulepreload" href="./js/broker/created-files.js?v=473d3bc292">
 <link rel="modulepreload" href="./js/broker/quiet-import.js?v=71122320d1">
 <link rel="modulepreload" href="./js/broker/leave.js?v=5437d0c5dc">
 <link rel="modulepreload" href="./js/shell/guide-entry.js?v=44f33a1667">

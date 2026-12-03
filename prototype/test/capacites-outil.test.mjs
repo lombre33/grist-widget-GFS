@@ -9,13 +9,15 @@ import { publipostage, automation, form, bi, calendrier } from './helpers.mjs';
 
 const WHY = { fr: 'Pour « Mes tâches » : montrer les tâches de la personne', en: 'For “My tasks”: show the person\'s own tasks' };
 
-// Un dossier de manifestes comme celui du prototype, où Publipostage+ déclare l'identité.
+// Un dossier de manifestes comme celui du prototype, où Publipostage+ seule déclare l'identité (Calendrier+ la déclare dans le vrai catalogue, 03/12 : on la retire ici).
 function withIdentity() {
   const root = mkdtempSync(join(tmpdir(), 'gfs-capacites-'));
   mkdirSync(join(root, 'manifestes'));
   const declared = publipostage();
   declared.permissions.identite = { pourquoi: WHY };
-  for (const m of [declared, automation(), form(), bi(), calendrier()]) writeFileSync(join(root, 'manifestes', `${m.id}.json`), JSON.stringify(m));
+  const calendar = calendrier();
+  delete calendar.permissions.identite;
+  for (const m of [declared, automation(), form(), bi(), calendar]) writeFileSync(join(root, 'manifestes', `${m.id}.json`), JSON.stringify(m));
   return root;
 }
 const collect = () => { const lines = []; return { lines, write: text => lines.push(text) }; };
@@ -32,11 +34,12 @@ function withoutIdentity() {
   return root;
 }
 
-test('--identite : dans le catalogue du prototype, seule Publipostage+ la reçoit (demande du 24/11, consigne 095)', () => {
+test('--identite : dans le catalogue du prototype, Publipostage+ (demande du 24/11, consigne 095) et Calendrier+ (« Action », 03/12) la reçoivent', () => {
   const out = collect();
   const rows = main(['--identite'], ROOT, out.write);
-  assert.deepEqual(rows.map(row => row.app), ['publipostage']);
-  assert.match(out.lines.join('\n'), /^publipostage \(Publipostage\+\) · identite : Savoir qui est la personne/);
+  assert.deepEqual(rows.map(row => row.app).sort(), ['calendrier', 'publipostage']);
+  assert.match(out.lines.join('\n'), /^publipostage \(Publipostage\+\) · identite : Savoir qui est la personne/m);
+  assert.match(out.lines.join('\n'), /^calendrier \(.+\) · identite : Savoir qui répond aux événements/m);
 });
 
 test('--identite : aucune app du catalogue ne la reçoit tant qu\'aucune ne l\'a déclarée', () => {

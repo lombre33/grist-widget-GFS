@@ -3852,7 +3852,21 @@ ses groupes et « qui modifie les fiches » par un groupe (non codés) ; Firefox
 
 **Ce que cela ne dit pas** : plus de mille personnes dans un groupe (le coût grandit : voir plus haut) ; l'instance de la DINUM et docs.getgrist.com (non mesurées) ; Firefox (aucun bug signalé) ; un non-propriétaire dans le vrai GFS (le « Modifier » grisé est mesuré par les essais de code pur et par le vrai Grist pour les droits, pas à l'écran d'une éditrice).
 
-## 242. Le coût d'un groupe qui désigne les éditeurs vient de la liste écrite dans chaque fiche ; une fiche de présence par personne l'enlève (03/12)
+## 242. Un texte tapé dans un « Nouveau » jamais enregistré n'est écrit nulle part ; le fichier que l'app écrit ensuite est retenu comme fichier ouvert, et la page reconstruite le rouvre (03/12)
+
+**Question** (le porteur, 03/12, texte perdu : « je ne me rappelle pas ce que j'ai fait ») : où se perd le texte tapé dans un document neuf, et que doit faire GFS pour que cela n'arrive plus ?
+
+**Ce que le vrai Grist a dit** (Grist 1.7.19 Docker, Publipostage+ `3488084`, Chromium, `labo/run-nouveau-reprise.mjs`, français et anglais, 700 × 400, à la vraie souris et au vrai clavier ; le rechargement est celui de la page de Grist) :
+- **le défaut, rejoué** : « Nouveau > Document », du texte tapé dans l'éditeur, quatre secondes d'attente : **aucune ligne n'est écrite** dans `Publipostage_Templates` (l'app ne crée jamais son fichier avant un « Enregistrer » nommé : `js/main-autosave.js`, `if (!id) return`), le souvenir de l'onglet dit `{ lieu: app }`, et la page rechargée ramène à l'**explorateur**, le texte perdu. Les « Récents » et la corbeille n'ont rien : rien n'a jamais été écrit. Cause : l'app, pas GFS ; GFS ne voit pas ce qui se tape dans le cadre isolé ;
+- **ce que GFS ajoute** (`js/broker/created-files.js`, `adopt`, `js/broker/openings.js`) : le premier ajout de l'app à sa table de fichiers, après un « Nouveau », un modèle de départ ou un « Importer », est retenu comme **le fichier ouvert** (la liste « Ouverts », le souvenir de l'onglet `{ lieu: fichier, key: publipostage:20, name }`), après le rangement dans le dossier et la relecture de la liste (la reprise nomme le fichier d'après elle) ; la page rechargée **rouvre ce même fichier dans l'app avec son texte** (1,6 s), l'explorateur fermé, sans phrase, console de GFS muette ; depuis un dossier, le fichier est rangé dans ce dossier ET retenu, rouvert au rechargement ;
+- **ce que GFS ne retient pas** : un fichier créé par un import en coulisse (rien n'est ouvert), plusieurs fichiers d'un même lot, une personne partie ailleurs entre-temps (`test/created-files.test.mjs`, 4 essais de plus qui échouent sur l'ancien code).
+
+**Le reste n'est pas à GFS** : tant que l'app n'écrit son fichier qu'à un « Enregistrer » nommé, un texte tapé avant ce geste est perdu quand la page est reconstruite. Consigne Publipostage+ 120 (le fichier naît au premier geste, nom provisoire) ; règle 16 du guide des apps et consignes de vérification aux cinq autres apps ; moteur dans le kit 0.42.0 (`js/autosave.js`, 15 essais sous Node). **Le même essai passe de CONSTAT à vérification** (`PP_ECRIT_AU_PREMIER_GESTE=1`) quand la page de Publipostage+ dit « 120 · faite ».
+
+**Piège du labo** : Publipostage+ (`fixBaseUrl`, `js/grist-api.js`) remplace l'adresse locale que Grist donne à l'API REST par l'origine du `document.referrer`, celle de GFS : l'essai rend ces appels, tels quels, au vrai Grist (`backToGrist`, aucune réponse écrite par nous). La fenêtre « Mise à jour des noms de vos tables » de l'app s'ouvre sur le document de labo aux noms d'avant et n'a pas de sortie : l'essai la valide (GFS lit les deux jeux de noms).
+
+**Ce que cela ne dit pas** : Firefox (aucun bug signalé, non joué) ; l'instance de la DINUM et docs.getgrist.com (non mesurées) ; Form+, Automation+, Grist-BI, Calendar+ et Tuesday (leurs consignes de vérification sont posées) ; l'écriture au premier geste de Publipostage+ (consigne 120 posée, pas encore faite).
+## 243. Le coût d'un groupe qui désigne les éditeurs vient de la liste écrite dans chaque fiche ; une fiche de présence par personne l'enlève (03/12)
 
 **Question** (le porteur, 03/12 : « plus un groupe compte de membres, plus l'ajout de personnes est lent, environ 2 secondes à 600 membres : on peut optimiser ça ? ») : d'où vient le temps, et que peut-on en gagner ?
 

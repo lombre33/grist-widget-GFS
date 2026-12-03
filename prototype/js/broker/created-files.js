@@ -4,11 +4,15 @@
 // GFS range donc lui-même, comme il range un PDF importé : le courtier voit l'app écrire (c'est lui qui parle à Grist), reconnaît la ligne neuve de la table de
 // fichiers de l'app (le numéro que Grist rend à l'ajout) et la range une seule fois (`Filing.rangeNew`). Rien n'est lu ni écrit tant que l'app n'a pas créé son
 // fichier : un modèle vierge qu'on n'enregistre pas ne laisse rien.
+// Ce fichier neuf est aussi celui que la personne a sous les yeux (décision du porteur du 03/12, après un texte perdu dans un « Nouveau » jamais enregistré :
+// « il faut absolument commencer à sauvegarder au premier caractère tapé ») : GFS le retient comme le fichier ouvert (`adopt`), pour que la reprise après un
+// rechargement de la page, ou un retour sur la page de Grist, rouvre ce même fichier dans l'app, avec ce que l'app en avait écrit, et non l'explorateur.
 
 import { tableNames } from '../apps/doc-names.js';
 import { openingKind } from '../files/import-file.js';
 
 const KINDS = new Set(['nouveau', 'modele', 'importer']);
+const QUIET = 'importer-en-coulisse'; // la raison d'une ouverture qui n'ouvre rien (js/broker/quiet-import.js)
 const ADDS = new Set(['AddRecord', 'BulkAddRecord']);
 
 // Les numéros des lignes que ce lot ajoute aux tables de fichiers de l'app : `retValues` suit les actions, un numéro pour `AddRecord`, une liste pour
@@ -28,12 +32,13 @@ export function createdRows(manifest, actions, result) {
 
 export class CreatedFiles {
   #opts;
-  #waiting = null; // { app, folder, session } : la création que la personne vient de demander, qui attend l'écriture de l'app
+  #waiting = null; // { app, folder, session, shown } : la création que la personne vient de demander, qui attend l'écriture de l'app
   #shelving = Promise.resolve(); // le dernier rangement parti (`settled`)
 
   // opts : { manifestOf(id) -> le manifeste de l'app, place(entries) -> Promise (le rangement de fichiers neufs : `Filing.rangeNew`), done() (la liste montre
   //   le
-  //   dossier : elle se relit si l'explorateur est ouvert) }
+  //   dossier : elle se relit si l'explorateur est ouvert), adopt(app, id, session) -> Promise (optionnel : le fichier neuf est le fichier ouvert ; appelé une
+  //   fois le rangement fini, pour un seul fichier) }
   constructor(opts) { this.#opts = opts; }
 
   // L'app vient d'ouvrir ce que la personne demandait (`opening` : js/files/import-file.js ; `session` : l'app qui l'a ouvert). Une création (« Nouveau », un
@@ -41,7 +46,8 @@ export class CreatedFiles {
   // (`null`), fait oublier l'attente : ce que l'app créerait ensuite n'est plus ce « Nouveau ».
   opened(appId, opening, session) {
     const creating = Boolean(opening) && KINDS.has(openingKind(opening));
-    this.#waiting = creating ? { app: appId, folder: opening.dossier || '', session } : null;
+    // Un import en coulisse n'ouvre rien : le fichier qu'il écrit n'est pas celui que la personne a sous les yeux (`shown` faux).
+    this.#waiting = creating ? { app: appId, folder: opening.dossier || '', session, shown: opening.raison !== QUIET } : null;
   }
 
   // Le courtier a appliqué ce lot pour l'app `session`. Le premier ajout à une table de fichiers, tant que cette app est celle que la personne a ouverte, est
@@ -53,7 +59,7 @@ export class CreatedFiles {
     const ids = createdRows(this.#opts.manifestOf(session.id), actions, result);
     if (!ids.length) return;
     this.#waiting = null;
-    if (waiting.folder) this.#shelving = this.#shelve(waiting.app, ids, waiting.folder);
+    this.#shelving = this.#follow(waiting, ids);
   }
 
   // Une création attend encore l'écriture de l'app (rien n'a été écrit depuis `opened`).
@@ -64,6 +70,22 @@ export class CreatedFiles {
 
   // Le rangement parti est fini (réussi ou non : il ne rejette jamais).
   settled() { return this.#shelving; }
+
+  // Le rangement d'abord (la liste que GFS relit ensuite montre le fichier à sa place), puis le fichier neuf devient le fichier ouvert.
+  async #follow({ app, folder, session, shown }, ids) {
+    if (folder) await this.#shelve(app, ids, folder);
+    if (shown) await this.#adopt(app, ids, session);
+  }
+
+  // Une création qui n'a fait qu'un fichier : c'est celui que la personne a sous les yeux. Plusieurs (une importation) : aucun n'est « le » fichier ouvert.
+  async #adopt(app, ids, session) {
+    if (ids.length !== 1 || !this.#opts.adopt) return;
+    try {
+      await this.#opts.adopt(app, ids[0], session);
+    } catch (error) {
+      console.warn('GFS : le fichier que l\'app vient de créer n\'a pas pu être retenu comme fichier ouvert', error);
+    }
+  }
 
   async #shelve(app, ids, folder) {
     try {

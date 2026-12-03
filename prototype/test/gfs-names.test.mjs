@@ -7,7 +7,7 @@ import { GFS_RENAMES, LOOP_VARIABLES, planGfsNames, legacyTables, isLegacyForm, 
 import { OwnTable, LegacyNames, TableDeclined } from '../js/files/own-table.js';
 import { updateNames, readSchema, mendDocument } from '../js/files/names-update.js';
 import { COLUMNS as FILING_COLUMNS } from '../js/files/rangement.js';
-import { groupColumns, spaceColumns, placeColumns, shareColumns, helperColumns, targetsOf, HELPERS } from '../js/sharing/sharing-model.js';
+import { groupColumns, GROUP_ORG_COLUMNS, spaceColumns, placeColumns, shareColumns, helperColumns, targetsOf, HELPERS } from '../js/sharing/sharing-model.js';
 import { readFileSync } from 'node:fs';
 import { BIN_COLUMNS } from '../js/files/gfs-trash.js';
 import { ANNUAIRES_COLUMNS } from '../js/annuaire/annuaire-config.js';
@@ -28,8 +28,9 @@ const BEFORE = {
   GFS_Notifications: ['Pour', 'Type', 'Cible', 'Par', 'Cle', 'Quand', 'Lu'],
   GFS_Fichiers: ['Identifiant', 'Nom', 'Type', 'Date', 'Auteur', 'Contenu', 'Taille', 'Origine', 'SupprimeLe', 'SupprimePar', 'Dossier_partage'],
 };
+// `Node` et `Scope` des groupes s'ajoutent à la demande (le premier groupe de l'organigramme, js/sharing/sharing-model.js) : un document d'avant ne les porte pas.
 const NOW = {
-  GFS_Filing: FILING_COLUMNS, GFS_Groups: groupColumns(), GFS_Spaces: spaceColumns(), GFS_Placement: placeColumns(), GFS_Shares: shareColumns(), GFS_Trash: BIN_COLUMNS,
+  GFS_Filing: FILING_COLUMNS, GFS_Groups: groupColumns().filter(column => !GROUP_ORG_COLUMNS.includes(column.id)), GFS_Spaces: spaceColumns(), GFS_Placement: placeColumns(), GFS_Shares: shareColumns(), GFS_Trash: BIN_COLUMNS,
   GFS_Directories: ANNUAIRES_COLUMNS, GFS_Notifications: noticeColumns(), GFS_Files: [...filesColumns(), { id: filesNames().folder }],
 };
 const idsOf = list => list.map(column => column.id);

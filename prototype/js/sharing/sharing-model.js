@@ -138,17 +138,46 @@ export function sourcesOf(rows) {
   return [...seen.values()];
 }
 
-const membersFormula = sources => [
+// Un groupe de l'organigramme d'un annuaire (03/12, « Groupes de l'organigramme ») : `Source` vaut `org:<table des personnes>`, `SourceEmail` dit la colonne
+// des adresses, `Node` le nœud (le chemin des niveaux : la colonne d'aide `GFS_Node` de l'annuaire, js/annuaire/annuaire-lock.js, ce que `nodeId` donne,
+// js/annuaire/annuaire-model.js) et `Scope` `only` pour « ce niveau seulement » (sinon : le nœud et tout ce qui est dessous). Un éditeur lit `Source` : il sait
+// qu'un groupe vient de l'organigramme, sans lire ni le nœud ni les adresses.
+export const NODE_COLUMN = 'GFS_Node';
+export const ORG_PREFIX = 'org:';
+export const isOrgSource = source => String(source ?? '').startsWith(ORG_PREFIX);
+
+// Les annuaires que des groupes de l'organigramme lisent : { table, email } distincts, les identifiants vérifiés.
+export function orgSourcesOf(rows) {
+  const seen = new Map();
+  for (const row of rows || []) {
+    const table = isOrgSource(row.Source) ? String(row.Source).slice(ORG_PREFIX.length) : '';
+    if (!row.Node || !isIdent(table) || !isIdent(row.SourceEmail)) continue;
+    seen.set(`${table}/${row.SourceEmail}`, { table, email: row.SourceEmail });
+  }
+  return [...seen.values()];
+}
+
+// Les groupes de l'organigramme qui lisent la table `table` : de quoi savoir si ses colonnes de niveau doivent rester aux propriétaires.
+export const orgGroupsOn = (rows, table) => (rows || []).filter(row => row.Node && row.Source === `${ORG_PREFIX}${table}`);
+
+const orgBlock = ({ table, email }) => [`if $Source == "${ORG_PREFIX}${table}" and $Node:`, `  for r in ${table}.all:`, `    n = str(r.${NODE_COLUMN} or "")`,
+  '    if n == $Node or ($Scope != "only" and n.startswith($Node + "\\x1f")):', `      out.add(str(r.${email} or "").strip().lower())`].join('\n');
+
+const membersFormula = (sources, orgs = []) => [
   'out = set(m.strip().lower() for m in str($People or "").replace(",", "\\n").split("\\n") if m.strip())',
   ...sources.filter(source => isIdent(source.table) && isIdent(source.email) && isIdent(source.group)).map(source =>
     `if $Source == "${source.table}":\n  for r in ${source.table}.lookupRecords(${source.group}=$Name):\n    out.add(str(r.${source.email} or "").strip().lower())`),
+  ...orgs.filter(org => isIdent(org.table) && isIdent(org.email)).map(orgBlock),
   'out.discard("")', 'return tuple(sorted(out))'].join('\n');
 
-export const groupColumns = (sources = []) => [
+export const groupColumns = (sources = [], orgs = []) => [
   column('Name', 'Text'), formula('NameL', 'Text', 'str($Name or "").strip().lower()'), column('People', 'Text'),
-  column('Source', 'Text'), column('SourceEmail', 'Text'), column('SourceGroup', 'Text'),
-  formula('Members', 'Any', membersFormula(sources)), formula('Count', 'Int', 'len($Members or ())'),
+  column('Source', 'Text'), column('SourceEmail', 'Text'), column('SourceGroup', 'Text'), column('Node', 'Text'), column('Scope', 'Text'),
+  formula('Members', 'Any', membersFormula(sources, orgs)), formula('Count', 'Int', 'len($Members or ())'),
 ];
+
+// Les colonnes que la table des groupes porte depuis les groupes de l'organigramme : une table d'avant les reçoit (additif, rien ne se recharge).
+export const GROUP_ORG_COLUMNS = Object.freeze(['Node', 'Scope']);
 
 // Les règles de la table des groupes : les propriétaires font tout ; les éditeurs lisent le nom, la source et le nombre (pour proposer un groupe), jamais les
 // adresses ; le reste est refusé.
@@ -157,8 +186,9 @@ export const groupRules = () => [rule('user.Access in [OWNER]', '+CRUD', 'les pr
   rule('', '-CRUD', 'les adresses d’un groupe ne se lisent que des propriétaires')];
 export const groupPublicRules = () => [rule('user.Access in [EDITOR]', '+R', 'un éditeur voit le nom d’un groupe et combien de personnes il compte')];
 
-// Le plan d'un changement de sources : la formule de `Members` relue avec `sources`.
-export const planGroupSources = sources => ({ ok: true, actions: [['ModifyColumn', GROUPS_TABLE, 'Members', { formula: membersFormula(sources) }]] });
+// Le plan d'un changement de sources : la formule de `Members` relue avec `sources` (les tables lues par colonne) et `orgs` (les annuaires lus par nœud).
+export const planGroupSources = (sources, orgs = []) => ({ ok: true,
+  actions: [['ModifyColumn', GROUPS_TABLE, 'Members', { formula: membersFormula(sources, orgs) }]] });
 
 // Les espaces (contrats 11.7, point 13, lot 4 ; décision du porteur du 09/11, comme Google Drive) : `GFS_Spaces` (une ligne par espace partagé ; l'accès à
 // l'espace passe par des groupes, des lignes de partage dont la cible est `espace:<clé>`) et `GFS_Placement` (quel fichier est dans quel espace, et dans quel
@@ -667,14 +697,27 @@ export function groupName(text) {
 // Les groupes pour la fenêtre : { id, name, count, source (la table lue, ou ''), here (les adresses tapées dans GFS) }, triés par nom. Un éditeur ne lit que le
 // nom, le nombre et la source.
 export const groupsOf = rows => (rows || []).map(row => ({ id: row.id, name: String(row.Name || ''), count: Number(row.Count) || 0,
-  source: String(row.Source || ''), here: String(row.People || '') }))
+  source: isOrgSource(row.Source) ? '' : String(row.Source || ''), here: String(row.People || ''), org: orgOf(row) }))
   .filter(group => group.name).sort((a, b) => a.name.localeCompare(b.name));
+
+// Le nœud qu'un groupe de l'organigramme lit : { table, email, node, scope ('below' | 'only') }, ou null (un groupe tapé ou lu d'une table). Un éditeur ne lit
+// pas `Node` : le groupe est dit de l'organigramme sans son nœud.
+function orgOf(row) {
+  if (!isOrgSource(row.Source)) return null;
+  return { table: String(row.Source).slice(ORG_PREFIX.length), email: String(row.SourceEmail || ''), node: String(row.Node || ''),
+    scope: row.Scope === 'only' ? 'only' : 'below' };
+}
 
 // La ligne d'un groupe : tapé dans GFS (`people` : les adresses) ou lu d'une table (`source` : { table, email, group }, identifiants Grist vérifiés). Null si
 // le nom ou un identifiant ne vaut rien.
-export function groupRecord({ name, people = '', source = null }) {
+export function groupRecord({ name, people = '', source = null, org = null }) {
   const clean = groupName(name);
   if (!clean) return null;
+  if (org) {
+    if (![org.table, org.email].every(isIdent) || !org.node) return null;
+    return { Name: clean, People: '', Source: `${ORG_PREFIX}${org.table}`, SourceEmail: org.email, SourceGroup: '', Node: org.node,
+      Scope: org.scope === 'only' ? 'only' : '' };
+  }
   if (!source) return { Name: clean, People: String(people || '').trim(), Source: '', SourceEmail: '', SourceGroup: '' };
   if (![source.table, source.email, source.group].every(isIdent)) return null;
   return { Name: clean, People: '', Source: source.table, SourceEmail: source.email, SourceGroup: source.group };
@@ -685,9 +728,20 @@ export function planGroupAdd(rows, record) {
   if (!record) return { ok: false, reason: 'invalid' };
   if ((rows || []).some(row => String(row.Name || '').trim().toLowerCase() === record.Name.toLowerCase())) return { ok: false, reason: 'exists' };
   const actions = [];
-  if (record.Source) actions.push(...planGroupSources(sourcesOf([...(rows || []), record])).actions);
+  const all = [...(rows || []), record];
+  if (record.Source) actions.push(...planGroupSources(sourcesOf(all), orgSourcesOf(all)).actions);
   actions.push(['AddRecord', GROUPS_TABLE, null, record]);
   return { ok: true, actions };
+}
+
+// L'ajout d'un groupe de l'organigramme : les colonnes `Node` et `Scope` d'abord quand la table des groupes les ignore (`have` : les colonnes qu'elle porte ;
+// ne jamais écrire une colonne absente), la formule des membres relue avec cet annuaire, puis la ligne. { ok, actions, adds } ou { ok: false, reason }.
+export function planGroupOrg(rows, record, have = new Set()) {
+  if (!record || !record.Node) return { ok: false, reason: 'invalid' };
+  const adds = GROUP_ORG_COLUMNS.filter(colId => !have.has(colId));
+  const plan = planGroupAdd(rows, record);
+  if (!plan.ok) return plan;
+  return { ok: true, adds, actions: [...adds.map(colId => ['AddColumn', GROUPS_TABLE, colId, { type: 'Text' }]), ...plan.actions] };
 }
 
 // Lire les groupes d'une table du document : un groupe par valeur distincte de la colonne des groupes (`names`), les noms pris ou douteux laissés. Rend { ok,
@@ -703,7 +757,7 @@ export function planGroupsRead(rows, source, names) {
   }
   const skipped = new Set((names || []).map(item => String(item ?? '').trim()).filter(Boolean)).size - fresh.length;
   if (!fresh.length) return { ok: false, reason: 'none', skipped };
-  return { ok: true, added: fresh.length, skipped, actions: [...planGroupSources(sourcesOf([...(rows || []), ...fresh])).actions,
+  return { ok: true, added: fresh.length, skipped, actions: [...planGroupSources(sourcesOf([...(rows || []), ...fresh]), orgSourcesOf(rows)).actions,
     ['BulkAddRecord', GROUPS_TABLE, fresh.map(() => null), Object.fromEntries(Object.keys(fresh[0]).map(key => [key, fresh.map(record => record[key])]))]] };
 }
 

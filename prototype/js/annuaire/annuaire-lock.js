@@ -18,8 +18,9 @@
 import { columnOf } from './annuaire-schema.js';
 import { effectiveConfig, keyPath } from './annuaire-config.js';
 import { withStructureClosed } from '../rights/rights-plan.js';
+import { NODE_COLUMN } from '../sharing/sharing-model.js';
 
-export const NODE_COLUMN = 'GFS_Node';
+export { NODE_COLUMN };
 export const EDITORS_COLUMN = 'GFS_Editors';
 const HELPERS = Object.freeze([NODE_COLUMN, EDITORS_COLUMN]);
 const NOTE_ANY = /^\s*GFS\s*:\s*Annuaire\b/i;
@@ -58,21 +59,39 @@ function pathExpr(schema, table, path, row) {
 // d'aide voulues : { id, type, formula }) }, ou { ok: false, reason } : 'no-table' (la table n'existe pas), 'no-email' (pas de colonne d'adresse, ou lue dans
 // une table liée : une règle de Grist la lit dans la ligne), 'level' (un niveau qu'une formule ne sait pas lire), 'no-column' (la colonne du rôle ou de la
 // présence n'existe plus).
-export function lockSpec({ table, config, schema }) {
+//   `groups` (03/12, groupes de l'organigramme) : des groupes du partage lisent les niveaux de l'annuaire (`GFS_Node`) ; qui change sa place change de groupe,
+//     donc les colonnes de l'adresse et des niveaux ne se changent plus que par un propriétaire, quel que soit « qui modifie les fiches », et `GFS_Node` est
+//     posée ;
+//   `partial` (avec `groups`) : seule cette protection est voulue, sans « qui modifie les fiches » (la table ne se ferme pas aux autres champs : aucun verrou
+//     réel n'a été demandé).
+export function lockSpec({ table, config, schema, groups = false, partial = false }) {
   if (!table || !schema || !schema[table]) return { ok: false, reason: 'no-table' };
   const named = namedColumns({ table, config, schema });
   if (named.reason) return { ok: false, reason: named.reason };
   const levels = effectiveConfig(config).levels;
-  const edit = config.edit || {};
-  const level = edit.level && levels.length ? edit.level : '';
-  const exprs = level ? levels.map(each => pathExpr(schema, table, each.path, '$')) : [];
-  if (exprs.some(each => !each)) return { ok: false, reason: 'level' };
-  const { emailCol, role, presence } = named;
+  const { edit, role, presence } = editPart(named, config, partial && groups);
+  const read = nodePart({ schema, table, levels, edit, groups });
+  if (!read) return { ok: false, reason: 'level' };
+  const { level, nodes, exprs } = read;
   const self = edit.self === true;
   const editors = self || Boolean(level) || Boolean(role);
-  const spec = { ok: true, table, self, level, role, email: emailCol.id, presence, levels: exprs, editors,
-    protect: editors ? protectedColumns([emailCol.id, role, ...(level ? levels.map(each => each.path[0]) : [])]) : [] };
+  const email = named.emailCol.id;
+  const protect = editors || (groups && nodes) ? protectedColumns([email, role, ...(nodes ? levels.map(each => each.path[0]) : [])]) : [];
+  const spec = { ok: true, table, self, level, role, email, presence, levels: exprs, editors, nodes, groups, partial: partial && groups, protect };
   return { ...spec, helpers: helperColumns(spec) };
+}
+
+// Les niveaux que le verrou lit : { level, nodes, exprs } (l'expression de chaque niveau), ou null quand l'un d'eux n'en a pas.
+function nodePart({ schema, table, levels, edit, groups }) {
+  const level = edit.level && levels.length ? edit.level : '';
+  const nodes = Boolean(level) || (groups && levels.length > 0);
+  const exprs = nodes ? levels.map(each => pathExpr(schema, table, each.path, '$')) : [];
+  return exprs.some(each => !each) ? null : { level, nodes, exprs };
+}
+
+// Ce que le verrou garde du réglage « qui modifie les fiches » : tout, ou rien en mode partiel (seule la protection des groupes est voulue).
+function editPart(named, config, onlyGroups) {
+  return onlyGroups ? { edit: {}, role: '', presence: '' } : { edit: config.edit || {}, role: named.role, presence: named.presence };
 }
 
 // Les colonnes que seul un propriétaire change : l'adresse, le rôle désigné et la première colonne de chaque niveau (une fois chacune).
@@ -113,9 +132,8 @@ function editorsFormula(spec) {
 }
 
 function helperColumns(spec) {
-  if (!spec.self && !spec.level && !spec.role) return [];
-  return [...(spec.level ? [{ id: NODE_COLUMN, type: 'Text', formula: nodeFormula(spec) }] : []),
-    { id: EDITORS_COLUMN, type: 'Any', formula: editorsFormula(spec) }];
+  return [...(spec.nodes ? [{ id: NODE_COLUMN, type: 'Text', formula: nodeFormula(spec) }] : []),
+    ...(spec.editors ? [{ id: EDITORS_COLUMN, type: 'Any', formula: editorsFormula(spec) }] : [])];
 }
 
 // ---------- les règles voulues ----------
@@ -131,8 +149,10 @@ export function lockResources(spec, say) {
     resources.push({ colIds: spec.presence, rules: [rule('presence.owners', OWNERS, '+U'), rule('presence.self', own, '+U'),
       rule('presence.others', '', '-U')] });
   }
-  resources.push({ colIds: '*', rules: [rule('owners', OWNERS, '+CRUD'),
-    ...(spec.editors ? [rule('editors', `user.Email and user.Email.lower() in rec.${EDITORS_COLUMN}`, '+U')] : []), rule('others', '', '-U')] });
+  if (!spec.partial) {
+    resources.push({ colIds: '*', rules: [rule('owners', OWNERS, '+CRUD'),
+      ...(spec.editors ? [rule('editors', `user.Email and user.Email.lower() in rec.${EDITORS_COLUMN}`, '+U')] : []), rule('others', '', '-U')] });
+  }
   return resources;
 }
 
@@ -189,6 +209,10 @@ function removeActions(existing, mine) {
   return [['BulkRemoveRecord', '_grist_ACLRules', [...gone]], ...(emptied.length ? [['BulkRemoveRecord', '_grist_ACLResources', emptied]] : [])];
 }
 
+// Le verrou réel est-il posé sur cette table (une règle de GFS sur la table entière) ? Sans lui, des groupes de l'organigramme ne demandent que la protection
+// des colonnes de niveau (`lockSpec` avec `partial`).
+export const fullLockPosed = (existing, tableId) => onTable(existing, tableId).some(({ rule, colIds }) => isLockNote(rule.memo) && colIds === '*');
+
 // La règle par défaut que Grist crée avec tout document (« tout le monde peut tout », sans condition) : ce n'est pas une règle de la personne.
 const isDefault = (rule, byId) => {
   const resource = byId.get(rule.resource);
@@ -230,12 +254,22 @@ export function planLock(existing, spec, say, { structure = false } = {}) {
 
 // Retirer le verrou : les règles de GFS de cette table, et les colonnes d'aide que GFS a posées. { ok: true, actions } ou { ok: false, reason: 'none' } (rien à
 // retirer) ou 'foreign' (une règle d'un autre auteur : GFS ne la touche pas, il retire seulement les siennes quand il y en a).
-export function planUnlock(existing, tableId) {
+// `keep` (03/12) : la protection que des groupes de l'organigramme demandent (`lockSpec` avec `groups` et `partial`, et `say`) : « qui modifie les fiches » se
+// retire, la protection des colonnes de niveau et leur colonne d'aide `GFS_Node` restent. Même réponse que `planLock` quand une colonne d'aide manque
+// (`no-helper`, `columns` : l'appelant les pose et refait le plan).
+export function planUnlock(existing, tableId, { keep = null, say = null } = {}) {
   const mine = onTable(existing, tableId).filter(({ rule }) => isLockNote(rule.memo));
   if (!mine.length) return { ok: false, reason: 'none' };
   const table = existing.tables.find(row => row.tableId === tableId);
   const here = table ? existing.columns.filter(column => column.parentId === table.id) : [];
-  const columns = [EDITORS_COLUMN, NODE_COLUMN].filter(id => here.some(column => column.colId === id)).map(id => ['RemoveColumn', tableId, id]);
+  const has = id => here.some(column => column.colId === id);
+  if (keep && keep.ok) {
+    const plan = planLock(existing, keep, say);
+    if (!plan.ok) return plan.reason === 'already' ? { ok: false, reason: 'none' } : plan;
+    const editors = has(EDITORS_COLUMN) ? [['RemoveColumn', tableId, EDITORS_COLUMN]] : [];
+    return { ok: true, actions: [...plan.actions, ...editors], rules: mine.length, columns: editors.length, kept: true };
+  }
+  const columns = [EDITORS_COLUMN, NODE_COLUMN].filter(has).map(id => ['RemoveColumn', tableId, id]);
   return { ok: true, actions: [...removeActions(existing, mine), ...columns], rules: mine.length, columns: columns.length };
 }
 

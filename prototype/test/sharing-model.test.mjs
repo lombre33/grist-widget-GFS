@@ -257,7 +257,7 @@ import * as model from '../js/sharing/sharing-model.js';
 
 test('les colonnes d\'un groupe : nom, nom minuscule, adresses tapées, source, membres et nombre calculés par Grist', () => {
   const ids = model.groupColumns().map(item => item.id);
-  assert.deepEqual(ids, ['Name', 'NameL', 'People', 'Source', 'SourceEmail', 'SourceGroup', 'Members', 'Count']);
+  assert.deepEqual(ids, ['Name', 'NameL', 'People', 'Source', 'SourceEmail', 'SourceGroup', 'Node', 'Scope', 'Members', 'Count']);
   const members = model.groupColumns().find(item => item.id === 'Members');
   assert.equal(members.isFormula, true);
   assert.match(members.formula, /^out = set\(/);

@@ -2,7 +2,7 @@
   "contrat": 0,
   "id": "calendrier",
   "nom": { "fr": "Calendrier+", "en": "Calendar+" },
-  "version": "0.15.0",
+  "version": "0.19.0",
   "maturite": "alpha",
   "texte": {
     "fr": "Les lignes datées d'une table du document, en jour, semaine, mois, année et liste.",
@@ -17,7 +17,7 @@
   "icone": "calendar",
   "entree": "index.html",
   "tables": { "prefixe": "Calendrier_" },
-  "reglages": ["cal_table", "cal_mapping", "cal_attributes", "cal_overlays", "cal_feeds"],
+  "reglages": ["cal_table", "cal_mapping", "cal_attributes", "cal_overlays", "cal_feeds", "cal_colors"],
   "securite": {
     "exceptions": [{
       "directive": "connect-src",

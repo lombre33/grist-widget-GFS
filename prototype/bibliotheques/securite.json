@@ -1780,7 +1780,7 @@
     },
     "calendrier": {
       "depot": "lombre33/grist-widget-calendar-plus",
-      "reference": "08ea21cc412abb984790b9929205c8a61fa1eacd",
+      "reference": "1d9e7e1ec9a5ccbbed7fa479daadbd94593f0bf6",
       "entree": "index.html",
       "lecture": {
         "page": true,
@@ -1814,17 +1814,6 @@
                 "https://*.icloud.com"
               ],
               "decision": "2026-12-03",
-              "gravite": "a-noter"
-            },
-            {
-              "code": "adresses-non-dites",
-              "hotes": [
-                "calendar.google.com",
-                "calendar.proton.me",
-                "outlook.live.com",
-                "outlook.office.com",
-                "outlook.office365.com"
-              ],
               "gravite": "a-noter"
             }
           ]
@@ -1912,8 +1901,8 @@
           "texte": "tenue · `default-src 'none'`, `object-src`, `base-uri`, `form-action` et `frame-src` à `'none'`"
         },
         "S3": {
-          "etat": "tenue",
-          "texte": "tenue · aucune adresse ouverte hors `'self'` et `data:` ; Calendrier+ n'appelle pas le serveur de Grist avec un jeton"
+          "etat": "non-tenue",
+          "texte": "non tenue, pourquoi : six hôtes de `connect-src` pour les agendas en lien (0.14.0), cinq exacts et `https://*.icloud.com` ; le joker est une exception voulue par le porteur le 03/12, notée chez GFS ; "
         },
         "S4": {
           "etat": "tenue",

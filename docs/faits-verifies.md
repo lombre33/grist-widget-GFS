@@ -3665,3 +3665,11 @@ L'app lit et écrit sous les noms que le document porte : table `Automation_Stor
 
 - **Ce que cela prouve** : le circuit de l'avenant « Personne » (contrats 3.4 point 9, 5.4 point 17) marche de bout en bout avec la vraie app, pas seulement avec les sondes du kit : `directories()` → carte dégrisée → deux lots acceptés.
 - **Ce que cela ne dit pas** : un annuaire dont la table est fermée par une règle d'accès de Grist (seul l'essai Node de `canRead` le couvre) ; un sous-annuaire (jamais proposé, par décision) ; le même geste sous Firefox (non rejoué : aucun bug signalé) ; le vrai serveur Grist (ici grist-static).
+
+
+## 230. Les réglages de la vue de Calendar+ 0.19.0 tiennent dans GFS sans le bouton « Enregistrer » de Grist, à condition que le manifeste déclare chaque clé : `cal_colors` était refusée (03/12)
+
+**Ce qui a été joué** (`labo/run-calendrier-reglages.mjs`, grist-static, la vraie app à `1d9e7e1`, vraie souris, clair et sombre) : dans GFS, l'app (0.18.0, option `hosted`) n'écrit pas `_grist_Views_section` : elle appelle `setOptions` et c'est le courtier qui écrit, dans la ligne de la vue, **les seules clés que le manifeste déclare** (`reglages`, contrats 7.3 point 4). Après « Enregistrer » dans l'app, `cal_table` et `cal_mapping` sont dans la ligne de la vue ; un agenda superposé et sa couleur écrivent `cal_overlays` et `cal_colors` ; ni bouton « Enregistrer » de Grist, ni avis de l'app, ni refus. **Avec le manifeste d'avant (cinq clés), la même passe échoue** : « GFS : setOptions ignore les clés non déclarées : cal_colors », et la couleur se perd. Le manifeste de GFS déclare désormais six clés (0.19.0).
+
+- **Rejeu complet** de `labo/run-calendrier-app.mjs` sur `1d9e7e1` : 34 vérifications dans chacune des quatre combinaisons (français, anglais, clair, sombre), aucun constat, aucun refus.
+- **Ce que cela ne dit pas** : un document où deux vues de Calendrier+ partagent la même table (l'app les distingue par une sonde `cal_probe` ; GFS n'a joué que le cas d'une vue) ; le même geste sous Firefox (aucun bug signalé) ; le vrai serveur Grist (ici grist-static).

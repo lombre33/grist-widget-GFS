@@ -392,7 +392,7 @@ test('Calendar+ (demande du 01/12, une app à part de Tuesday) : une app sans ta
   assert.equal(m.permissions.formules, undefined, 'aucune formule libre : la colonne d\'aide d\'une Référence passe par `actions.personnes.reference`, pas par `formules`');
   assert.deepEqual(m.permissions.gristInterne.map(entry => [entry.tables, entry.lit, entry.ecrit]), [[['_grist_Tables', '_grist_Tables_column'], true, undefined]]);
   assert.ok(m.permissions.gristInterne[0].pourquoi.fr && m.permissions.gristInterne[0].pourquoi.en, 'la lecture dit pourquoi, en français et en anglais');
-  assert.deepEqual(m.reglages, ['cal_table', 'cal_mapping', 'cal_attributes', 'cal_overlays', 'cal_feeds'], 'les réglages de la vue que l\'app écrit au geste (0.13.0 : tables superposées ; 0.14.0 : agendas en lien) : une clé non déclarée est refusée par le courtier');
+  assert.deepEqual(m.reglages, ['cal_table', 'cal_mapping', 'cal_attributes', 'cal_overlays', 'cal_feeds', 'cal_colors'], 'les réglages de la vue que l\'app écrit au geste (0.13.0 : tables superposées ; 0.14.0 : agendas en lien ; 0.16.0 : couleur de chaque agenda) : une clé non déclarée est refusée par le courtier');
   assert.ok(iconNames().includes(m.icone), `l'icône ${m.icone} est dans la feuille de symboles`);
   const policy = makePolicy(m, catalogue());
   const batch = actions => checkBatch(policy, actions);

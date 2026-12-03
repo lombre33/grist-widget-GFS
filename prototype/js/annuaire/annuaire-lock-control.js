@@ -17,7 +17,8 @@ export class LockControl {
 
   // opts : { t, locale(), container, inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), port ({ doc: { applyUserActions } }), rights ({ reader,
   //   writer }),
-  //   schema() -> les tables du document, ou null, writeBlock() -> texte ou null }
+  //   schema() -> les tables du document, ou null, writeBlock() -> texte ou null, orgGroups(table) -> Promise<combien de groupes de l'organigramme lisent cette
+  //   table> (leur protection et leur colonne d'aide ne se retirent pas avec le verrou) }
   constructor(opts) { this.#o = opts; }
 
   // Ce que le réglage de l'annuaire reçoit : de quoi dire pourquoi le bouton est grisé (`why(brouillon)` : le texte, ou '') et de quoi ouvrir la fenêtre. Le
@@ -40,7 +41,8 @@ export class LockControl {
     const schema = raw ? await this.#o.schema() : null;
     if (!schema) { if (!raw) this.#o.notice(t('an.opt.lockWhy.unreadable')); return false; }
     const config = readConfig(annuaire.config);
-    const model = lockModel({ raw, table: annuaire.table, config, schema, t, locale: this.#o.locale() });
+    const org = this.#o.orgGroups ? (await this.#o.orgGroups(annuaire.table)) > 0 : false;
+    const model = lockModel({ raw, table: annuaire.table, config, schema, t, locale: this.#o.locale(), org });
     const choice = await openLockWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, model, name: annuaire.name,
       table: annuaire.table });
     if (!choice.action) return false;
@@ -52,9 +54,12 @@ export class LockControl {
     const table = annuaire.table;
     if (action === 'close') return this.#report(await rights.writer.apply('close', 'annuaire:close'));
     if (action === 'remove') {
-      const yes = await this.#o.ask({ title: t('an.lock.removeTitle'), message: t('an.lock.removeMessage', { table }), items: [t('an.lock.c.reload')],
-        confirmLabel: t('an.lock.removeConfirm'), cancelLabel: t('an.lock.cancel'), safeFirst: true });
-      return yes ? this.#report(await rights.writer.applyWith(existing => planUnlock(existing, table), 'annuaire:unlock', READING)) : false;
+      const { keep, say } = model;
+      const yes = await this.#o.ask({ title: t('an.lock.removeTitle'), message: t('an.lock.removeMessage', { table }),
+        items: [t('an.lock.c.reload'), ...(keep ? [t('an.lock.removeKeeps')] : [])], confirmLabel: t('an.lock.removeConfirm'), cancelLabel: t('an.lock.cancel'),
+        safeFirst: true });
+      return yes ? this.#report(await rights.writer.applyWith(existing => planUnlock(existing, table, keep ? { keep, say } : {}), 'annuaire:unlock', READING)) :
+        false;
     }
     // Poser ou mettre à jour : les colonnes d'aide d'abord (des formules : elles ne rechargent personne), puis les règles, relues au moment même.
     const { spec, say } = model;

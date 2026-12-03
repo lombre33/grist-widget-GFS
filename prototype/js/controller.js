@@ -42,7 +42,7 @@ import { isNewer } from './files/structure.js';
 import { updateNames } from './files/names-update.js';
 import { appFilingOf } from './files/app-filing.js';
 import { RightsControl } from './rights/rights-control.js';
-import { openAnnuaire, pickPerson, cancelPick, directories, createDirectory } from './shell/annuaire-entry.js';
+import { openAnnuaire, pickPerson, cancelPick, directories, createDirectory, createOrgGroup, openGroupLevel } from './shell/annuaire-entry.js';
 import { createOtherDocuments } from './sharing/share-other.js';
 import { createFollower } from './sharing/share-follow.js';
 import { resumeSharing } from './sharing/sync-resume.js';
@@ -246,6 +246,7 @@ export class GfsController {
       other: (file, state) => this.otherDocuments.tab(file, state), otherLinks: () => this.otherDocuments.links(),
         otherStop: link => this.otherDocuments.stop(link), otherNew: () => this.otherDocuments.link(), refresh: () => this.refreshFiles(),
       notice: text => this.notice(text), files: () => this.explorer.files, tidy: () => this.pageTree.tidy(),
+      orgGroup: () => createOrgGroup(this), openDirectory: group => openGroupLevel(this, group),
     });
     this.weight = new WeightControl({ transfer: this.transfer, container: this.$('stage'), inertTargets: this.inertTargets, t: this.t,
       locale: () => this.locale, canRead: () => this.fullAccess, repaint: () => this.#reading.show(), notice: text => this.notice(text),
@@ -482,6 +483,7 @@ export class GfsController {
       'annuaire:lock': () => void openAnnuaire(this).then(() => this.notice(this.t('an.lock.done'))),
       'annuaire:unlock': () => void openAnnuaire(this).then(() => this.notice(this.t('an.lock.removed'))),
       'annuaire:close': () => void openAnnuaire(this).then(() => this.notice(this.t('an.lock.closed'))),
+      'annuaire:group': () => void openAnnuaire(this).then(() => this.notice(this.t('an.grp.doneReload'))),
       index: () => this.rights.index.done() });
   }
 

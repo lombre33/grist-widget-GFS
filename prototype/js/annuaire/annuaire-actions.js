@@ -29,6 +29,7 @@ export const ACTIONS = Object.freeze({
   sub: window_ => window_.subTool(),
   add: window_ => window_.callout('onAdd'),
   mail: window_ => window_.mailTool(),
+  group: window_ => window_.callout('onGroup', window_.nodeId),
   presence: (window_, data) => window_.togglePresence(Number(data.row)),
   insert: (window_, data, button) => window_.insertTool(Number(data.row), button),
   'plan-go': (window_, data) => window_.goPlace(Number(data.id)),

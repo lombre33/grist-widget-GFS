@@ -694,11 +694,15 @@ export function groupName(text) {
   return name && name.length <= 60 && !/^[@#]/.test(name) ? name : null;
 }
 
-// Les groupes pour la fenêtre : { id, name, count, source (la table lue, ou ''), here (les adresses tapées dans GFS) }, triés par nom. Un éditeur ne lit que le
-// nom, le nombre et la source.
+// Les groupes pour la fenêtre : { id, name, count, source (la table lue, ou ''), here (les adresses tapées dans GFS), org (le niveau de l'organigramme, ou
+// null), members (les adresses : un propriétaire seul les lit) }, triés par nom. Un éditeur ne lit que le nom, le nombre et la source.
 export const groupsOf = rows => (rows || []).map(row => ({ id: row.id, name: String(row.Name || ''), count: Number(row.Count) || 0,
-  source: isOrgSource(row.Source) ? '' : String(row.Source || ''), here: String(row.People || ''), org: orgOf(row) }))
+  source: isOrgSource(row.Source) ? '' : String(row.Source || ''), here: String(row.People || ''), org: orgOf(row),
+  members: membersOf(row.Members) }))
   .filter(group => group.name).sort((a, b) => a.name.localeCompare(b.name));
+
+// Les adresses d'un groupe : Grist rend une liste avec sa lettre « L » en tête (`['L', 'a@x', 'b@y']`) ; seul un propriétaire les lit, un éditeur n'a rien.
+const membersOf = cell => (Array.isArray(cell) ? cell.slice(cell[0] === 'L' ? 1 : 0).filter(item => typeof item === 'string') : []);
 
 // Le nœud qu'un groupe de l'organigramme lit : { table, email, node, scope ('below' | 'only') }, ou null (un groupe tapé ou lu d'une table). Un éditeur ne lit
 // pas `Node` : le groupe est dit de l'organigramme sans son nœud.

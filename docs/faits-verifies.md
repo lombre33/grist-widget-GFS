@@ -3793,3 +3793,25 @@ ne cite aucune table de l'app. Sur l'ancien code, les deux contrôles de pages �
 
 **Ce que cela ne dit pas** : une table créée par une app dans un document dont la page de GFS n'est pas reconnue (section inconnue, lecture seule, accès partiel) : GFS ne range rien, la page reste en bas ; le repli de
 la page de GFS (déjà dit au fait 175 : Grist ne le lit qu'à la création de la ligne de page).
+
+
+## 240. Un groupe qui suit un niveau de l'annuaire se pose sans recharger personne, sauf la protection de l'annuaire (une seule fois) ; la personne qui change de service change de groupe en direct (03/12)
+
+**Question** (le porteur, 03/12, « harmoniser la gestion des permissions avec l'annuaire », « s'appuyer sur les niveaux hiérarchiques pour les groupes » ; maquette interactive, « c'est parfait go ! ») : peut-on créer un groupe depuis un niveau de l'organigramme sans que
+l'annuaire devienne un attribut de personne (rechargement à chaque modification d'une fiche) ?
+
+**Ce que Grist rend** (vrai Grist 1.7.19, plusieurs comptes, pages ouvertes à la `lab-observe.mjs`, `labo/run-groupes-organigramme.mjs`) :
+- la colonne d'aide `GFS_Node`, les colonnes `Node` et `Scope` de la table des groupes, la formule `Members` et la ligne du groupe : **aucune page ne recharge** ; les règles de protection (une ressource pour l'adresse et les colonnes de niveau) : **tout le monde recharge, une fois** (seul geste qui recharge, comme au 10.6) ;
+- les membres d'un groupe sont ceux du niveau et de tout ce qui est dessous (ou de lui seul), **comme l'arbre de l'annuaire** : la direction « Finances » d'un autre pôle n'y est pas ;
+- une éditrice ne change ni son adresse, ni sa structure, ni son service (403) ; elle change son téléphone et ajoute une personne (l'ajout reste à Grist) : elle ne se range donc pas dans un autre groupe ;
+- un deuxième groupe (« ce niveau seulement » ou un service) : **aucune règle de plus, rien ne recharge** ; une personne qui change de service : ses fichiers changent en direct, sans recharger sa page ;
+- le verrou réel posé par-dessus remplace la protection seule (colonne d'aide des éditeurs, table fermée) et la protection tient ; retiré, il laisse la protection et la colonne du nœud, et un second retrait ne trouve rien à retirer ;
+- **les membres lus par l'API arrivent avec l'étiquette `L` en tête** (`["L", "a@x.fr", …]`) : `membersOf` (`js/sharing/sharing-model.js`, ligne 705) l'ôte, sans quoi la fenêtre comptait une adresse de trop (constaté à l'écran : 5 pastilles pour 4 personnes).
+
+**Ce qui a été joué à l'écran** (vrai Grist du labo, propriétaire, 700 × 400, français et anglais, clair et sombre, `labo/run-groupes-organigramme-ui.mjs`, 32 vérifications) : le partage pas activé (une question qui mène à « Gérer les partages »),
+l'activation, un premier groupe depuis « Gérer les partages » (la fenêtre du niveau, « Avant la première pose », un seul rechargement, la fenêtre rouverte sur l'onglet « Groupes »), « Voir » (autant d'adresses que de personnes), « Annuaire »
+(s'ouvre sur le niveau), un deuxième groupe depuis l'annuaire (pas de fenêtre de pose, aucun rechargement), un nom déjà pris refusé, la fenêtre du verrou (« seule la protection des groupes est posée », « Retirer » grisé), aucune erreur de GFS dans la console ;
+chaque fenêtre tient dans 700 × 400 et ses contrastes passent. Deux défauts trouvés à l'écran, corrigés : en français la barre de l'annuaire débordait de 27 px (« Groupe » perd son mot, comme « Écrire », un peu plus tôt : sous 520 px) ; l'anglais de « Replier » était « Fold » (« Hide »).
+
+**Ce que cela ne dit pas** : l'instance de la DINUM et docs.getgrist.com (non mesurées) ; plus de 3000 personnes avec beaucoup de groupes (le coût d'un changement de service, 0,3 s pour 3000 personnes et 38 groupes, est celui du fait de l'étude du 03/12 : `labo/run-permissions-niveaux.mjs`) ; la fiche qui montre
+ses groupes et « qui modifie les fiches » par un groupe (non codés) ; Firefox (aucun bug signalé).

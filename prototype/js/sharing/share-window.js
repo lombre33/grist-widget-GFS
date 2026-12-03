@@ -36,7 +36,7 @@ export function suggestions(t, state, text) {
     ({ who: cat.who, label: t(`share.cat.${cat.key}`), hint: t(`share.cat.${cat.key}.hint`), glyph: cat.glyph }));
   const groups = (state.groups || []).filter(group => !have.has(`${GROUP_PREFIX}${group.name}`.toLowerCase()) &&
     matchesWords(needles, normalize(group.name))).map(group => ({ who: `${GROUP_PREFIX}${group.name}`, label: group.name,
-    hint: t('share.group.hint', { n: group.count }), glyph: 'users' }));
+    hint: t(group.org ? 'share.group.hint.org' : 'share.group.hint', { n: group.count }), glyph: group.org ? 'org' : 'users' }));
   const typed = String(text || '').trim().toLowerCase();
   const invite = EMAIL.test(typed) && !skip.has(typed) && !state.people.includes(typed) ?
     { who: typed, label: t('share.suggest.invite', { email: typed }), hint: t('share.suggest.inviteHint'), glyph: 'mail' } : null;

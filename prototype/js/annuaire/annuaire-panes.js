@@ -42,7 +42,8 @@ export function columnTexts(columns, genres, ctx) {
   return person => columns.map(col => [col.label, text(person, col)]);
 }
 
-// La hiérarchie : une ligne par nœud visible, un bouton pour le déplier et un pour le choisir. `ctx` : { t, selected (l'identifiant du nœud), open (Set) }.
+// La hiérarchie : une ligne par nœud visible, un bouton pour le déplier et un pour le choisir. `ctx` : { t, selected (l'identifiant du nœud), open (Set),
+// levels, skipRoot (la racine ne se choisit pas : seuls ses niveaux se montrent, comme dans le choix d'un niveau pour un groupe) }.
 export function treeList(root, ctx) {
   const items = [];
   const walk = (node, depth) => {
@@ -60,7 +61,7 @@ export function treeList(root, ctx) {
             h('span', { class: 'an-pill' }, String(node.count))))));
     if (opened) node.ch.forEach(child => walk(child, depth + 1));
   };
-  walk(root, 0);
+  if (ctx.skipRoot) root.ch.forEach(child => walk(child, 0)); else walk(root, 0);
   return h('ul', { class: 'an-tree-list', role: 'tree', 'aria-label': ctx.t('an.tree.label') }, ...items);
 }
 

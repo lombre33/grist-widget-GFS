@@ -28,7 +28,9 @@ export class ManageControl {
   //   (js/sharing/share-other.js),
   //   otherStop(lien) → { ok, message? }, otherNew() (relier un document sans fichier), ask?(options) (la question ; par défaut la fenêtre du widget,
   //   js/ui/ask-window.js), askName?(options) (la saisie du nom d'un espace ; par défaut la fenêtre du widget), pick?(options) (la liste avec recherche des
-  //   adresses proposées ; par défaut js/ui/pick-window.js), identity?() (l'adresse de la personne : elle
+  //   adresses proposées ; par défaut js/ui/pick-window.js), orgGroup?() → vrai quand un groupe de l'organigramme s'est écrit, openDirectory?(groupe)
+  //   (l'annuaire sur
+  //   son niveau : js/annuaire/annuaire-groups-control.js), identity?() (l'adresse de la personne : elle
   //   entre dans l'espace qu'elle crée), refresh?() (relire les fichiers de l'explorateur), openWindow?(options) (la fenêtre ; par défaut
   //   js/sharing/manage-window.js) }
   constructor(opts) { this.#o = opts; }
@@ -261,7 +263,8 @@ export class ManageControl {
         onSpaceGroup: (state, space, group, right) => this.setSpaceGroup(state, space, group, right),
         onPickGroup: (state, space) => this.pickGroup(state, space), onNewSpaceGroup: (state, space, name) => this.addSpaceGroup(state, space, name),
           onRoot: (state, who, right) => this.setRoot(state, who, right),
-        onStructure: () => this.structure(),
+        onStructure: () => this.structure(), onOrgGroup: () => this.#o.orgGroup ? this.#o.orgGroup() : false,
+        onOpenDirectory: group => (this.#o.openDirectory ? this.#o.openDirectory(group) : undefined),
       onConfirmRemove: name => ask({ container, inertTargets, title: t('manage.groups.remove.title', { name }), message: t('manage.groups.remove.message'),
         confirmLabel: t('manage.groups.remove.confirm'), cancelLabel: t('rights.ask.cancel'), safeFirst: true }),
     });

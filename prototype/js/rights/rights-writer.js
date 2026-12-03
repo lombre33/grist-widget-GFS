@@ -42,7 +42,7 @@ export class RightsWriter {
   // Écrit le plan de `kind`, relu au moment même (rien n'est envoyé d'un plan périmé). Rend { ok: true } ou { ok: false, reason | message }.
   // `resume` : ce que GFS rouvre au retour du rechargement (`rights` : le panneau ; `share:<clé>` : la fenêtre « Partager » du fichier ; `annuaire` : le
   //   module après le sous-annuaire ; `annuaire:lock`, `annuaire:unlock`, `annuaire:close` : le module après le verrou, son retrait, la fermeture de la
-  //   structure : js/controller.js).
+  //   structure ; `annuaire:group` : le module après un groupe de l'organigramme : js/controller.js).
   async apply(kind, resume = 'rights') {
     return this.#write(PLANS[kind] ? existing => PLANS[kind](existing) : null, resume, kind);
   }

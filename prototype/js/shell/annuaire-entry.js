@@ -80,3 +80,27 @@ export async function createDirectory(c) {
 export function cancelPick(c) {
   if (c.annuaire) c.annuaire.cancelPick();
 }
+
+// « Depuis l'organigramme… » de « Gérer les partages » : l'annuaire se choisit, puis le niveau, et le groupe s'écrit (js/annuaire/annuaire-groups-control.js).
+// Rend vrai quand un groupe s'est écrit ; un module qui ne se charge pas se dit à la personne.
+export async function createOrgGroup(c) {
+  try {
+    await control(c);
+    return await c.annuaire.createGroup();
+  } catch (error) {
+    console.error('GFS : le groupe de l\'organigramme ne se crée pas', error);
+    await reportLoadFailure(c, error, 'an.loadFailed');
+    return false;
+  }
+}
+
+// « Annuaire » d'un groupe de l'organigramme (« Gérer les partages ») : l'annuaire s'ouvre sur le niveau du groupe.
+export async function openGroupLevel(c, group) {
+  try {
+    await control(c);
+    await c.annuaire.openAt(group.org);
+  } catch (error) {
+    console.error('GFS : l\'annuaire ne s\'ouvre pas sur ce niveau', error);
+    await reportLoadFailure(c, error, 'an.loadFailed');
+  }
+}

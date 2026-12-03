@@ -27,6 +27,7 @@ import { copyText } from './annuaire-copy.js';
 import { saveText } from '../apps/dependencies-export.js';
 import { SubControl } from './annuaire-sub-control.js';
 import { LockControl } from './annuaire-lock-control.js';
+import { GroupsControl } from './annuaire-groups-control.js';
 import { isSub, parentOf, orderAnnuaires } from './annuaire-sub.js';
 import { MergedView, canMerge } from './annuaire-merge-view.js';
 import { MERGED_ROW, mergeReads } from './annuaire-merge.js';
@@ -52,6 +53,7 @@ export class AnnuaireControl {
   #data = null; // la dernière lecture de l'annuaire montré (le formulaire « Modifier » en prend les valeurs et les choix), vue de la personne qui lit
   #sub; // les gestes d'un sous-annuaire (js/annuaire/annuaire-sub-control.js)
   #lock; // le verrou réel dans Grist, sur demande (js/annuaire/annuaire-lock-control.js)
+  #groups; // les groupes de l'organigramme (js/annuaire/annuaire-groups-control.js)
   #merge = new MergedView(); // la vue « Tous mes annuaires » (js/annuaire/annuaire-merge-view.js)
   #picker = null; // la fenêtre « Choisir une personne » qu'une app a demandée (js/annuaire/annuaire-pick.js)
   #loaded = false; // la liste des annuaires a été lue (sans erreur) à la dernière lecture
@@ -72,11 +74,17 @@ export class AnnuaireControl {
       notice: text => opts.notice(text), say: text => this.#window.say(text), writeBlock: () => opts.writeBlock(), admin: () => this.#admin,
         identity: opts.identity,
       rights: opts.rights, origin: parent => this.#origin(parent), reload: row => this.#reload(row) });
+    this.#groups = new GroupsControl({ t: opts.t, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
+      notice: text => opts.notice(text),
+      port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(), annuaires: () => this.#plainList(),
+      read: annuaire => this.#readFor(annuaire) });
     this.#lock = new LockControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
-      notice: text => opts.notice(text), port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock() });
+      notice: text => opts.notice(text), port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(),
+      orgGroups: table => this.#groups.onTable(table) });
     this.#window = new AnnuaireWindow({ container: opts.container, t: opts.t, locale: opts.locale, inertTargets: opts.inertTargets, writeBlock: opts.writeBlock,
       onSwitch: () => void this.#switch(), onConfigure: () => void this.#configure(), onNew: () => void this.#create(), onEdit: row => this.#edit(row),
-        onAdd: () => this.#addPeople(), onPlan: { image: (id, file) => void this.#planImage(id, file), trace: id => void this.#planTrace(id) },
+        onAdd: () => this.#addPeople(), onGroup: node => void this.#group(node),
+          onPlan: { image: (id, file) => void this.#planImage(id, file), trace: id => void this.#planTrace(id) },
       onCheck: () => this.#check(), onMail: people => this.#mail(people), onPresence: (row, on) => this.#setPresence(row, on),
         onSub: key => this.#subGesture(key), onMergePick: row => this.#mergePick(row), targets: () => (opts.targets ? opts.targets() : []),
       onInsert: (id, person) => this.#insert(id, person), onUnlock: target => (opts.unlock ? opts.unlock(target) : undefined),
@@ -96,6 +104,49 @@ export class AnnuaireControl {
     this.#window.show({ state: 'loading', error: '' });
     this.#window.open();
     await this.#load();
+  }
+
+  // « Créer un groupe depuis ce niveau » (js/annuaire/annuaire-groups-control.js) : le bouton de la barre de la liste, sur le niveau qu'on voit.
+  async #group(node) {
+    const current = this.#current;
+    if (!current || !this.#data) return;
+    const blocked = this.#groups.block(this.#data);
+    if (blocked) this.#window.say(blocked); // le bouton grisé redit sa raison dans le pied
+    else await this.#groups.create({ annuaire: current, data: this.#data, node });
+  }
+
+  // « Depuis l'organigramme… » de « Gérer les partages » : l'annuaire se choisit, puis le niveau (la fenêtre de l'annuaire n'a pas besoin d'être ouverte).
+  createGroup() { return this.#groups.fromManage(); }
+
+  // « Annuaire » d'un groupe de l'organigramme (« Gérer les partages ») : la fenêtre s'ouvre sur l'annuaire de la table du groupe, au niveau du groupe.
+  async openAt({ table, node }) {
+    await this.open(null);
+    const found = this.#list.find(each => each.table === table && !isSub(each));
+    if (found && this.#row !== found.row) { this.#row = found.row; await this.#read(); }
+    if (node && this.#window.isOpen) this.#window.pickNode(node);
+  }
+
+  // Les annuaires que la personne lit, sans les copies (le groupe se crée dans l'annuaire d'origine) ; null quand la liste ne se lit pas (la phrase est dite).
+  async #plainList() {
+    const { t } = this.#o;
+    if (!this.#o.fullAccess()) { this.#o.notice(t('an.needsAccess')); return null; }
+    try { return orderAnnuaires(await this.#store.list()).filter(each => !isSub(each)); } catch (error) {
+      console.error('GFS : lecture des annuaires impossible', error);
+      this.#o.notice(t('an.readFailed', { reason: String(error && error.message) }));
+      return null;
+    }
+  }
+
+  // Ce que la fenêtre de l'annuaire montrerait de cet annuaire, ou null quand il ne se lit pas (la phrase est dite).
+  async #readFor(annuaire) {
+    const { t } = this.#o;
+    await this.#proof();
+    try { return await this.#viewOf(await this.#store.read(annuaire)); } catch (error) {
+      if (!(error instanceof MissingTable)) console.error('GFS : lecture de l\'annuaire impossible', error);
+      this.#o.notice(error instanceof MissingTable ? t('an.tableGone', { table: error.table }) :
+        t('an.readFailed', { reason: String(error && error.message) }));
+      return null;
+    }
   }
 
   // La preuve que GFS a que la personne administre le document, demandée une fois.

@@ -14,7 +14,7 @@ const section = (title, ...body) => h('section', { class: 'an-lk-sec' }, h('h3',
 const NOTHING = Object.freeze({ action: null, structure: false });
 
 // Les règles exactes : une entrée par ressource, chacune avec ses lignes « condition → droits », puis les colonnes d'aide.
-function codeBlock(codes) {
+export function codeBlock(codes) {
   const lines = codes.groups.map(group => h('div', { class: 'an-lk-grp' }, h('b', null, group.where),
     ...group.lines.map(line => h('code', { class: 'an-lk-line' }, `${line.formula} → ${line.rights}`))));
   const helpers = codes.helpers.map(each => h('div', { class: 'an-lk-grp' }, h('b', null, each.id),

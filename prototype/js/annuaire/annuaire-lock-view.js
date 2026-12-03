@@ -2,7 +2,7 @@
 // règles exactes telles que Grist les range (l'aperçu du choix du porteur, 26/11 : « Oui, sur demande, avec aperçu »), et les gestes possibles. Du code pur :
 // il reçoit les lignes des tables internes de Grist (lues par un propriétaire prouvé) et ne parle pas à Grist ; les plans sont à js/annuaire/annuaire-lock.js.
 
-import { lockSpec, lockResources, planLock, planUnlock, lockState, lockKey } from './annuaire-lock.js';
+import { lockSpec, lockResources, planLock, planUnlock, lockState, lockKey, fullLockPosed } from './annuaire-lock.js';
 import { planCloseStructure } from '../rights/rights-plan.js';
 import { whoList } from './annuaire-edit-rights.js';
 
@@ -32,27 +32,39 @@ function costs(plan, spec, { t }) {
 
 // Les règles exactes : une entrée par ressource (la table, ou ses colonnes), chacune avec ses lignes « condition → droits », puis les formules des colonnes
 // d'aide.
-function codes(spec, groups, { t }) {
+export function codes(spec, groups, { t }) {
   const where = group => (group.colIds === '*' ? t('an.lock.code.all') : t('an.lock.code.cols', { cols: group.colIds.split(',').join(', ') }));
   return { groups: groups.map(group => ({ where: where(group), lines: group.rules.map(rule =>
     ({ formula: rule.formula || t('an.lock.code.rest'), rights: rule.rights })) })),
     helpers: spec.helpers.map(each => ({ id: each.id, formula: each.formula })) };
 }
 
+// L'état du verrou, avec les groupes de l'organigramme : tant que seule leur protection est posée, le verrou complet n'est pas posé, et ce n'est pas un réglage
+// qui a changé (`groups`).
+function stateOf(raw, spec, say, org) {
+  const found = lockState(raw, spec, say);
+  return found === 'stale' && org && !fullLockPosed(raw, spec.table) ? 'groups' : found;
+}
+
 // Ce que la fenêtre dessine, d'après les lignes des tables internes de Grist (`raw` : { resources, rules, tables, columns }), le schéma et l'annuaire (`{
 // table, config }`, celui qui est enregistré). Rend { state, text, ready (le verrou se pose ou se met à jour), put ('put' | 'update' : le mot du bouton, ou
-// ''), remove, closed (la structure est fermée), offer (fermer aussi la structure : proposé), close (fermer la structure seule : le verrou est posé, la
+// ''), remove, keep (la protection que le retrait laisse, ou null), closed (la structure est fermée), offer (fermer aussi la structure : proposé), close
+// (fermer la structure seule : le verrou est posé, la
 // structure ouverte), rules, costs, codes, spec, say }.
-export function lockModel({ raw, table, config, schema, t, locale }) {
+// `org` (03/12) : des groupes de l'organigramme lisent cette table : le verrou garde leur protection (`GFS_Node`, l'adresse et les niveaux aux propriétaires),
+// et `keep` dit ce que le retrait du verrou laisse en place ; tant que seule cette protection est posée, l'état est `groups` (pas de verrou complet).
+export function lockModel({ raw, table, config, schema, t, locale, org = false }) {
   const say = key => t(`an.lock.note.${key}`);
-  const spec = lockSpec({ table, config, schema });
-  const state = lockState(raw, spec, say);
+  const spec = lockSpec({ table, config, schema, groups: org });
+  const keep = org ? lockSpec({ table, config, schema, groups: true, partial: true }) : null;
+  const state = stateOf(raw, spec, say, org);
   const plan = planLock(raw, spec, say, { structure: true });
   const closed = !planCloseStructure(raw).ok;
   const ready = spec.ok && state !== 'foreign' && (plan.ok || plan.reason === 'no-helper');
   const base = { state, text: t(`an.lock.state.${state}`, { table }), ready, put: ready ? (state === 'stale' ? 'update' : 'put') : '', closed, spec, say,
     key: lockKey(config, table),
-    remove: planUnlock(raw, table).ok, offer: ready && !closed, close: spec.ok && state === 'current' && !closed, rules: [], costs: [], codes: null };
+    remove: planUnlock(raw, table, keep ? { keep, say } : {}).ok, keep, offer: ready && !closed, close: spec.ok && state === 'current' && !closed, rules: [],
+      costs: [], codes: null };
   if (!spec.ok || FAILED.has(state) || state === 'foreign') return base;
   const groups = lockResources(spec, say);
   return { ...base, rules: sentences(spec, groups, { t, locale, config }), costs: state === 'current' ? [] : costs(plan, spec, { t }),

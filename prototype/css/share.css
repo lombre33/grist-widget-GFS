@@ -58,6 +58,9 @@
 .mg .field.mg-area { height: auto; align-items: stretch; padding: 4px 6px; margin-top: 8px; }
 .mg .field textarea { flex: 1; min-width: 0; border: 0; background: transparent; outline: 0; resize: vertical; font: inherit; font-size: max(13px, var(--fs-min)); color: var(--text); }
 .mg .sg-new .field { margin-top: 8px; }
+.mg .sg-actions { flex-wrap: wrap; }   /* trois gestes (« Nouveau groupe », « Depuis l'organigramme… », « Lire… ») : ils passent sur deux lignes à 560 px, jamais hors de la fenêtre */
+.mg .sg-members { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.mg .sg-members small { color: var(--text-muted); }
 /* Les adresses à proposer en tapant un groupe : deux boutons à gauche, sur la ligne de « Annuler » et « Créer le groupe » (qui passent dessous si la fenêtre est étroite). */
 .mg .sg-actions.mg-form { flex-wrap: wrap; align-items: center; }
 /* Les boutons du formulaire de groupe restent en bas de la zone qui défile : « Créer le groupe » se voit, même avec beaucoup de pastilles (700 × 400). Le -12px

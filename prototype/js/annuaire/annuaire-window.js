@@ -18,7 +18,7 @@ import { FilterMenu, place } from './annuaire-filters.js';
 import { sortPeople, nextSort, sortKeys, sortButton } from './annuaire-sort.js';
 import { subButton, openSubMenu } from './annuaire-sub-menu.js';
 import { MergePanel } from './annuaire-merge-panel.js';
-import { checkButton, mailButton, addButton, footNodes } from './annuaire-tools.js';
+import { checkButton, mailButton, addButton, groupButton, footNodes } from './annuaire-tools.js';
 import { addBlock } from './annuaire-add.js';
 import { openInsertMenu } from './annuaire-insert-menu.js';
 import { listKeys, treeKeys, isCovered } from './annuaire-keys.js';
@@ -57,7 +57,8 @@ export class AnnuaireWindow {
   #orgPeople = false; // l'organigramme des structures dessine aussi les personnes (le bouton « Personnes »)
 
   // opts : { container, t, locale() (la langue des dates), inertTargets(), writeBlock() (ce qui empêche d'écrire : le texte, ou rien), onSwitch(),
-  //   onConfigure(), onMergePick(ligne) -> Promise<faux si c'était le dernier annuaire coché> (la vue fusionnée),
+  //   onGroup(niveau) (« Groupe » : un groupe du partage depuis ce niveau), onConfigure(), onMergePick(ligne) -> Promise<faux si c'était le dernier annuaire
+  //   coché> (la vue fusionnée),
   //   onNew(), onEdit(ligne) (la fenêtre « Modifier »), onAdd() (la fenêtre « Ajouter »), onPlan({ image(lieu, fichier | null), trace(lieu) }) (l'image d'un
   //   plan, le tracé de ses locaux), onCheck() (« À
   //   vérifier »), onMail(personnes) (« Écrire au groupe »),
@@ -72,6 +73,7 @@ export class AnnuaireWindow {
   }
 
   get isOpen() { return this.#root !== null; }
+  get nodeId() { return this.#node; } // le niveau qu'on voit (le groupe « depuis ce niveau » part de lui)
   get element() { return this.#root; }
 
   // La fenêtre s'ouvre sur l'état de `show` (la lecture en cours, d'abord).
@@ -317,7 +319,8 @@ export class AnnuaireWindow {
     const model = this.#filterModel(base);
     this.#refs.crumb.replaceChildren(...[h('h3', null, searching ? t('an.results') : node.name), level ? h('span', { class: 'an-pill' }, level) : null,
       h('span', { class: 'an-count' }, t('an.count', { n: found.length })), sortButton(this.#sort, sortKeys(data.config, t), t),
-      this.#menu.button(model, this.#filters), addButton(this.#addBlock(), t), mailButton(this.#mailState(found), t)].filter(Boolean));
+      this.#menu.button(model, this.#filters), addButton(this.#addBlock(), t), mailButton(this.#mailState(found), t),
+      groupButton(this.#show.data, this.#o.writeBlock ? this.#o.writeBlock() : null, t)].filter(Boolean));
     place(this.#refs.fbar, this.#menu.bar(model, this.#filters));
     const ctx = { t, locale: this.#o.locale() };
     const rows = sortPeople(found, this.#sort, this.#o.locale()).slice(0, LIST_SHOWN);

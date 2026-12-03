@@ -7,6 +7,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { switchButton } from './annuaire-setup-shared.js';
 import { copyDate } from './annuaire-sub-menu.js';
+import { groupBlock } from './annuaire-groups-view.js';
 
 // La pastille de la barre : le triangle d'alerte et le nombre de points (ambre). `state` : { admin, on (au moins un contrôle allumé), total }. Un lecteur qui
 // n'est pas administrateur la voit grisée ; sans contrôle allumé, un clic dit où les allumer.
@@ -27,6 +28,16 @@ export function addButton(blocked, t) {
   const label = blocked || t('an.add.tip');
   return h('button', { type: 'button', class: 'btn sm an-tbtn an-addbtn', title: label, 'aria-label': label, 'aria-disabled': blocked ? 'true' : null,
     dataset: { act: 'add', fk: 'add' } }, icon('user-plus'), h('span', { class: 'an-tb-t' }, t('an.add')));
+}
+
+// Le bouton « Groupe » de la barre de la liste (03/12, « Groupes de l'organigramme ») : créer un groupe du partage depuis le niveau qu'on voit (ses personnes,
+// avec ce qui est dessous). Grisé, avec sa raison au survol, quand la personne qui lit ne peut pas (propriétaires seuls, copie, liste fusionnée, annuaire sans
+// niveau, document en lecture) : un clic la redit dans le pied.
+export function groupButton(data, writeBlock, t) {
+  const blocked = groupBlock(data, writeBlock, t);
+  const label = blocked || t('an.grp.tip');
+  return h('button', { type: 'button', class: 'btn sm an-tbtn an-grpbtn', title: label, 'aria-label': label, 'aria-disabled': blocked ? 'true' : null,
+    dataset: { act: 'group', fk: 'group' } }, icon('users'), h('span', { class: 'an-tb-t' }, t('an.grp.button')));
 }
 
 // Le bouton « Écrire » de la barre de la liste et de l'organigramme : écrire aux personnes affichées. Grisé quand aucune n'a d'adresse (le survol dit

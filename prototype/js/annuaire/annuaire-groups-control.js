@@ -1,0 +1,122 @@
+// Les gestes d'un groupe de l'organigramme (module Annuaire ; 03/12, « Groupes de l'organigramme », maquette du porteur) : lire les groupes et les règles
+// d'accès (un propriétaire prouvé seulement), montrer la fenêtre du niveau (js/annuaire/annuaire-groups-window.js), dire d'abord ce que la première pose
+// ajoute, et n'écrire qu'à l'accord de la personne. Dans l'ordre : les colonnes d'aide de l'annuaire et la ligne du groupe (des formules et une ligne : rien ne
+// recharge), puis, s'il y en a à poser, les règles de protection en une seule écriture (contrats 11.10) : Grist recharge alors la page de tout le monde, une
+// seule fois ; GFS rouvre l'annuaire au retour (`annuaire:group`, le mot que js/controller.js reconnaît ; js/rights/rights-writer.js). Les plans sont à
+// js/annuaire/annuaire-group-plan.js.
+
+import { GROUPS_TABLE, GROUP_ORG_COLUMNS, orgGroupsOn } from '../sharing/sharing-model.js';
+import { rowsOf } from '../rights/rights.js';
+import { planLock, lockResources } from './annuaire-lock.js';
+import { planOrgGroup } from './annuaire-group-plan.js';
+import { codes } from './annuaire-lock-view.js';
+import { takenNames, groupBlock } from './annuaire-groups-view.js';
+import { openGroupWindow, openPoseWindow } from './annuaire-groups-window.js';
+import { pickFrom } from '../ui/pick-window.js';
+
+// Le groupe ne lit pas la table des fichiers (la plus lourde du document) : il n'a besoin que des règles, des tables et de leurs colonnes.
+const READING = Object.freeze({ files: false });
+export const RESUME = 'annuaire:group';
+
+export class GroupsControl {
+  #o;
+
+  // opts : { t, container, inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), port ({ doc: { fetchTable, applyUserActions } }), rights ({ reader,
+  //   writer, manage }), schema() -> les tables du document, ou null, writeBlock() -> texte ou null, annuaires() -> Promise<les annuaires que la personne
+  //   peut lire, sans les copies, ou null (la lecture a échoué : l'appelant l'a dit)>, read(annuaire) -> Promise<{ tree, config, admin, merged, sub } ou null>
+  //   }
+  constructor(opts) { this.#o = opts; }
+
+  // Les lignes de la table des groupes, ou null quand le partage n'est pas activé (la table n'existe pas).
+  async rows() {
+    try { return rowsOf(await this.#o.port.doc.fetchTable(GROUPS_TABLE)); } catch (error) { return null; }
+  }
+
+  // Combien de groupes de l'organigramme lisent cette table (le verrou en tient compte : leur protection ne se retire pas avec lui).
+  async onTable(table) { return orgGroupsOn(await this.rows(), table).length; }
+
+  // Ce qui empêche de créer un groupe depuis ce niveau : le texte, ou '' (voir `groupBlock`). `data` : ce que la fenêtre de l'annuaire montre.
+  block(data) { return groupBlock(data, this.#o.writeBlock(), this.#o.t); }
+
+  // La fenêtre du niveau, puis l'écriture. `annuaire` : { table, name } ; `data` : { tree, config } de cet annuaire ; `node` : le niveau choisi d'avance, ou
+  // '' ;
+  // `resume` : ce que GFS rouvre au retour du rechargement. Rend vrai quand quelque chose s'est écrit.
+  async create({ annuaire, data, node = '', resume = RESUME }) {
+    const { t } = this.#o;
+    const blocked = this.block(data);
+    if (blocked) { this.#o.notice(blocked); return false; }
+    const rows = await this.rows();
+    if (rows === null) return this.#inactive();
+    const raw = await this.#o.rights.reader.raw(READING);
+    const schema = raw ? await this.#o.schema() : null;
+    if (!schema) { if (!raw) this.#o.notice(t('an.opt.lockWhy.unreadable')); return false; }
+    const choice = await openGroupWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, tree: data.tree, levels: data.config.levels,
+      annuaire: annuaire.name, node, taken: takenNames(rows) });
+    if (!choice) return false;
+    const say = key => t(`an.lock.note.${key}`);
+    const have = new Set(((schema[GROUPS_TABLE] || {}).columns || []).map(column => column.id));
+    const plan = planOrgGroup({ raw, groupRows: rows, groupColumns: have, table: annuaire.table, config: data.config, schema, ...choice, say });
+    if (!plan.ok) return this.#refused(plan.reason);
+    if (plan.rules && !(await this.#first(plan, { annuaire, say, have }))) return false;
+    return this.#write(plan, { name: choice.name, say, resume });
+  }
+
+  // Depuis « Gérer les partages » : l'annuaire se choisit d'abord (une liste avec recherche ; un seul annuaire, aucun choix), puis la fenêtre du niveau, sans
+  // niveau choisi d'avance. Rend vrai quand quelque chose s'est écrit.
+  async fromManage() {
+    const { t } = this.#o;
+    const found = await this.#o.annuaires();
+    if (found === null) return false;
+    if (!found.length) { this.#o.notice(t('an.grp.noAnnuaire')); return false; }
+    const row = found.length === 1 ? found[0].row : await pickFrom({ container: this.#o.container, inertTargets: this.#o.inertTargets, t,
+      title: t('an.grp.which'),
+      items: found.map(each => ({ value: String(each.row), label: each.name, glyph: 'annuaire' })), none: t('an.noneFound') });
+    if (row === null) return false;
+    const annuaire = found.find(each => String(each.row) === String(row));
+    const data = annuaire ? await this.#o.read(annuaire) : null;
+    return data ? this.create({ annuaire, data, resume: 'manage:groups' }) : false; // la fenêtre se rouvre sur l'onglet « Groupes » après le rechargement
+  }
+
+  // La première pose : ce que GFS ajoute avant d'écrire quoi que ce soit. Rend vrai quand la personne accepte.
+  #first(plan, { annuaire, say, have }) {
+    const { t } = this.#o;
+    return openPoseWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, plan, annuaire: annuaire.name,
+      codes: codes(plan.spec, lockResources(plan.spec, say), { t }), groupAdds: GROUP_ORG_COLUMNS.filter(id => !have.has(id)) });
+  }
+
+  // L'écriture : les colonnes d'aide et la ligne du groupe, puis les règles (relues au moment même : rien n'est envoyé d'un plan périmé).
+  async #write(plan, { name, say, resume }) {
+    const { t, rights } = this.#o;
+    try { await this.#o.port.doc.applyUserActions([...plan.helpers, ...plan.group]); } catch (error) {
+      return this.#failed(String((error && error.message) || error).slice(0, 300));
+    }
+    if (!plan.rules) { this.#o.notice(t('an.grp.done', { name })); return true; }
+    const result = await rights.writer.applyWith(existing => planLock(existing, plan.spec, say), resume, READING);
+    if (result.ok) { if (result.written === false) this.#o.notice(t('an.grp.done', { name })); return true; }
+    return this.#failed(result.message || '', true);
+  }
+
+  // Un échec se dit dans une fenêtre. Après la ligne du groupe, le dire : sans sa protection, le groupe n'est pas encore sûr.
+  async #failed(message, grouped = false) {
+    const { t } = this.#o;
+    const text = message ? t('an.lock.failed', { message }) : t('an.lock.stale');
+    await this.#o.ask({ title: t('an.grp.failedTitle'), message: grouped ? `${text} ${t('an.grp.failedGrouped')}` : text, confirmLabel: t('rights.ask.ok') });
+    return false;
+  }
+
+  // Un plan refusé : la phrase de la raison.
+  async #refused(reason) {
+    const { t } = this.#o;
+    await this.#o.ask({ title: t('an.grp.failedTitle'), message: t(`an.grp.fail.${reason}`), confirmLabel: t('rights.ask.ok') });
+    return false;
+  }
+
+  // Le partage n'est pas activé : les groupes en sont une partie. Jamais une impasse : « Gérer les partages » propose de l'activer.
+  async #inactive() {
+    const { t, rights } = this.#o;
+    const yes = await this.#o.ask({ title: t('an.grp.off.title'), message: t('an.grp.off.message'), confirmLabel: t('an.grp.off.confirm'),
+      cancelLabel: t('rights.ask.cancel'), safeFirst: true });
+    if (yes) void rights.manage.open('groups');
+    return false;
+  }
+}

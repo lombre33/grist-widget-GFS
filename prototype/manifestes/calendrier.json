@@ -2,7 +2,7 @@
   "contrat": 0,
   "id": "calendrier",
   "nom": { "fr": "Calendrier+", "en": "Calendar+" },
-  "version": "0.9.0",
+  "version": "0.15.0",
   "maturite": "alpha",
   "texte": {
     "fr": "Les lignes datées d'une table du document, en jour, semaine, mois, année et liste.",
@@ -10,14 +10,25 @@
   },
   "vitrine": {
     "description": {
-      "fr": "Montrez sur un calendrier les lignes de n'importe quelle table qui ont une date. Déplacez ou étirez un événement, créez-en un d'un clic : Calendrier+ écrit dans vos colonnes, et Annuler défait tout. La personne d'un événement se choisit dans l'annuaire du document.",
-      "en": "Show on a calendar the rows of any table that have a date. Move or stretch an event, create one with a click: Calendar+ writes to your columns, and Undo takes it all back. An event's person is chosen from the document's directory."
+      "fr": "Montrez sur un calendrier les lignes de n'importe quelle table qui ont une date. Déplacez ou étirez un événement, créez-en un d'un clic : Calendrier+ écrit dans vos colonnes, et Annuler défait tout. Les personnes d'un événement se choisissent dans l'annuaire du document.",
+      "en": "Show on a calendar the rows of any table that have a date. Move or stretch an event, create one with a click: Calendar+ writes to your columns, and Undo takes it all back. An event's people are chosen from the document's directory."
     }
   },
   "icone": "calendar",
   "entree": "index.html",
   "tables": { "prefixe": "Calendrier_" },
   "reglages": ["cal_table", "cal_mapping", "cal_attributes", "cal_overlays", "cal_feeds"],
+  "securite": {
+    "exceptions": [{
+      "directive": "connect-src",
+      "source": "https://*.icloud.com",
+      "decision": "2026-12-03",
+      "pourquoi": {
+        "fr": "Les « agendas en lien » lisent par `fetch` le lien .ics d'un agenda iCloud (webcal) ; l'app ouvre `*.icloud.com` au lieu de nommer l'hôte. Choix du porteur du 03/12/2026 : « tout garder, joker iCloud accepté ».",
+        "en": "The “linked calendars” read an iCloud calendar's .ics link (webcal) with `fetch`; the app opens `*.icloud.com` rather than naming the host. Owner's choice of 03/12/2026: “keep everything, iCloud wildcard accepted”."
+      }
+    }]
+  },
   "permissions": {
     "acces": "full",
     "lit": ["*"],

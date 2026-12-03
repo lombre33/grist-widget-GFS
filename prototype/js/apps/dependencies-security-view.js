@@ -28,7 +28,7 @@ function reasonText(t, motif) {
   if (key === 'empreinte-changee' && motif.immuable) key = 'empreinte-changee-fige';
   if (key === 'non-retrouvee' && !motif.codeLu) key = 'non-retrouvee-page';
   return t(`sec.m.${key}`, { directives: joined(motif.directives), directive: motif.directive, sources: joined(motif.sources), hotes: joined(motif.hotes) ||
-    none, nombre: motif.nombre ?? (motif.avis || []).length,
+    none, decision: motif.decision, nombre: motif.nombre ?? (motif.avis || []).length,
     exemples: joined((motif.exemples || []).map(short)), adresses: joined((motif.adresses || []).map(short)), liste: joined(advisories) });
 }
 

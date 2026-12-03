@@ -82,7 +82,7 @@ export function gradeApp(input) {
   const policies = page ? page.politiques : [];
   const rules = {
     S1: unread || gradeS1(policies), S2: unread || gradeS2(policies), S3: unread ||
-      gradeS3(policies, state && state.adresses !== null ? { hosts: state.adresses, serveurGrist: state.serveurGrist } : null),
+      gradeS3(policies, state && state.adresses !== null ? { hosts: state.adresses, serveurGrist: state.serveurGrist } : null, input.exceptions || []),
     S4: unread || gradeS4(policies), S5: unread || gradeS5(input), S6: unverifiable('declaree'), S7: gradeS7(input), S8: gradeS8(input),
       S9: gradeS9(input.securityMd),
   };

@@ -716,3 +716,19 @@ test('`actions.personnes.choisir` (contrats 2.7, point 8) : Publipostage+ et Gri
   }
 });
 
+
+test('`securite.exceptions` (contrats 2.6, point 19) : une adresse large voulue par le porteur, une par directive et par adresse ; Calendrier+ porte celle d\'iCloud (décision du 03/12)', () => {
+  const entry = { directive: 'connect-src', source: 'https://*.icloud.com', decision: '2026-12-03', pourquoi: { fr: 'Un agenda en lien.', en: 'A linked calendar.' } };
+  const manifest = calendrier();
+  assert.deepEqual(manifest.securite.exceptions.map(({ pourquoi, ...rest }) => rest), [{ directive: 'connect-src', source: 'https://*.icloud.com', decision: '2026-12-03' }]);
+  assert.ok(manifest.securite.exceptions[0].pourquoi.fr && manifest.securite.exceptions[0].pourquoi.en, 'la raison se dit en français et en anglais');
+  assert.ok(validateManifest(manifest, [publipostage()]).ok);
+  const refused = mutate => { const m = calendrier(); m.securite = mutate(); const r = validateManifest(m, [publipostage()]); assert.equal(r.ok, false); return r.errors.join(' | '); };
+  assert.match(refused(() => ({ exceptions: [{ ...entry, directive: 'script-src' }] })), /directive/);
+  assert.match(refused(() => ({ exceptions: [{ ...entry, decision: '3 décembre' }] })), /decision/);
+  assert.match(refused(() => ({ exceptions: [{ ...entry, pourquoi: { fr: 'seulement' } }] })), /pourquoi/);
+  assert.match(refused(() => ({ exceptions: [{ ...entry, source: 'https://*.icloud.com/x' }] })), /source/);
+  assert.match(refused(() => ({ exceptions: [entry, entry] })), /déjà déclarée/);
+  assert.match(refused(() => ({ exceptions: [{ ...entry, note: 'x' }] })), /champ inconnu/);
+  assert.match(refused(() => ({ autre: [] })), /champ inconnu/);
+});

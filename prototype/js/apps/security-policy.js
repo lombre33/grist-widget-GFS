@@ -104,26 +104,33 @@ const SCHEMES_BY_DIRECTIVE = { 'img-src': ['data:'], 'font-src': ['data:'], 'med
 // Ce qu'une directive d'appel ouvre de trop : un joker ou un schéma entier (sauf `data:` pour une image ou une police), ou `blob:` pour un worker (à noter).
 // Une app qui appelle le serveur Grist de la personne (jeton d'accès) ne peut pas nommer cet hôte : son `https:` seul, dit dans ses « Adresses que l'app
 // appelle » (`serveurGrist`), est « à noter » au lieu de « non tenue ».
-function wideReasons(policies, name, serveurGrist) {
+function wideReasons(policies, name, serveurGrist, exceptions = []) {
   const sources = sourcesOf(policies, name) || [];
   const allowed = SCHEMES_BY_DIRECTIVE[name] || [];
   const wide = hasKind(sources, 'wildcard', 'host-wildcard', 'scheme').filter(source => !allowed.includes(source.toLowerCase()) &&
     !(name === 'worker-src' && source.toLowerCase() === 'blob:'));
   const grist = serveurGrist && ['connect-src', 'img-src', 'media-src'].includes(name) ? wide.filter(source => source.toLowerCase() === 'https:') : [];
-  const rest = wide.filter(source => !grist.includes(source));
+  const wanted = wide.map(source => ({ source, exception: exceptions.find(item => item.directive === name &&
+    String(item.source).toLowerCase() === source.toLowerCase()) }))
+    .filter(item => item.exception && !grist.includes(item.source));
+  const rest = wide.filter(source => !grist.includes(source) && !wanted.some(item => item.source === source));
   const reasons = rest.length ? [{ etat: 'non-tenue', code: 'source-large', directive: name, sources: rest.slice(0, 6) }] : [];
+  for (const { source, exception } of wanted) reasons.push({ etat: 'a-noter', code: 'exception-voulue', directive: name, sources: [source],
+    decision: exception.decision });
   if (grist.length) reasons.push({ etat: 'a-noter', code: 'https-serveur-grist', directive: name });
   if (name === 'worker-src' && sources.some(source => source.toLowerCase() === 'blob:')) reasons.push({ etat: 'a-noter', code: 'worker-blob' });
   return reasons;
 }
 
 // S3 : appels sortants fermés : rien d'ouvert, aucun joker ni schéma entier ; chaque adresse est dite par l'app (`declared` : { hosts, serveurGrist } d'après
-//   sa section « Adresses que l'app appelle », ou null si elle n'a pas la section).
-export function gradeS3(policies, declared = null) {
+//   sa section « Adresses que l'app appelle », ou null si elle n'a pas la section). `exceptions` : les adresses larges que le porteur a voulues
+//   (`securite.exceptions`
+//   du manifeste, contrats 2.6 point 19) : exactement cette directive et cette source passent de « non tenue » à « à noter ».
+export function gradeS3(policies, declared = null, exceptions = []) {
   if (!policies.length) return { etat: 'non-tenue', motifs: [{ code: 'aucune-politique', gravite: 'non-tenue' }] };
   const { ouvert, adresses } = permitted(policies);
   const reasons = ouvert.length ? [{ etat: 'non-tenue', code: 'appels-ouverts', directives: ouvert }] : [];
-  for (const name of CALL_DIRECTIVES) reasons.push(...wideReasons(policies, name, Boolean(declared && declared.serveurGrist)));
+  for (const name of CALL_DIRECTIVES) reasons.push(...wideReasons(policies, name, Boolean(declared && declared.serveurGrist), exceptions));
   const named = adresses.map(address => address.hote);
   const unsaid = declared === null ? named : named.filter(host => !declared.hosts.includes(host));
   if (unsaid.length) reasons.push({ etat: 'a-noter', code: declared === null ? 'section-absente' : 'adresses-non-dites', hotes: unsaid.slice(0, 12) });

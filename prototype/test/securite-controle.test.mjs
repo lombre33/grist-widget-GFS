@@ -73,6 +73,33 @@ test('Form+ (page que GFS ouvre) : connect-src https: et img-src https: sont non
   assert.deepEqual(s2.motifs.map(motif => motif.code), ['directive-absente', 'style-en-ligne']);
 });
 
+const CALENDRIER_POLITIQUE = "default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js; style-src 'self'; img-src 'self' data:; "
+  + "connect-src 'self' https://calendar.google.com https://outlook.office365.com https://outlook.office.com https://outlook.live.com https://*.icloud.com https://calendar.proton.me; "
+  + "object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'";
+const ICLOUD = { directive: 'connect-src', source: 'https://*.icloud.com', decision: '2026-12-03' };
+
+test('l\'exception voulue par le porteur (Calendar+ 0.15.0, `*.icloud.com`) : « non tenue » sans elle, « à noter » avec elle, pour cette directive et cette adresse seulement', () => {
+  const p = policies(CALENDRIER_POLITIQUE);
+  const declared = { hosts: ['calendar.google.com', 'outlook.office365.com', 'outlook.office.com', 'outlook.live.com', 'calendar.proton.me'], serveurGrist: false };
+  const without = gradeS3(p, declared);
+  assert.equal(without.etat, 'non-tenue', 'le joker iCloud est la seule adresse large');
+  assert.deepEqual(without.motifs, [{ code: 'source-large', directive: 'connect-src', sources: ['https://*.icloud.com'], gravite: 'non-tenue' }]);
+  const wanted = gradeS3(p, declared, [ICLOUD]);
+  assert.equal(wanted.etat, 'a-noter');
+  assert.deepEqual(wanted.motifs, [{ code: 'exception-voulue', directive: 'connect-src', sources: ['https://*.icloud.com'], decision: '2026-12-03', gravite: 'a-noter' }]);
+  assert.equal(gradeS3(p, declared, [{ ...ICLOUD, directive: 'img-src' }]).etat, 'non-tenue', 'une autre directive ne couvre pas');
+  assert.equal(gradeS3(p, declared, [{ ...ICLOUD, source: 'https://*.example.com' }]).etat, 'non-tenue', 'une autre adresse ne couvre pas');
+  const other = policies(CALENDRIER_POLITIQUE.replace('https://calendar.proton.me', 'https://*.proton.me https://*.autre.org'));
+  const two = gradeS3(other, declared, [ICLOUD]);
+  assert.equal(two.etat, 'non-tenue', 'une exception ne cache pas un autre joker');
+  assert.deepEqual(two.motifs.map(motif => [motif.code, motif.sources]), [['source-large', ['https://*.proton.me', 'https://*.autre.org']], ['exception-voulue', ['https://*.icloud.com']]]);
+  const page = readPage(html(CALENDRIER_POLITIQUE, `<script src="${GRIST_API}"></script>`));
+  const state = { adresses: declared.hosts, serveurGrist: false, securite: null };
+  const base = { page, portees: [], state, dependabot: true, securityMd: true, advisories: [] };
+  assert.equal(gradeApp(base).regles.S3.etat, 'non-tenue');
+  assert.equal(gradeApp({ ...base, exceptions: [ICLOUD] }).regles.S3.etat, 'a-noter', 'gradeApp passe les exceptions du manifeste à la règle S3');
+});
+
 test('l\'exception dite : https: seul est « à noter » quand l\'app déclare le serveur Grist de la personne, jamais pour un joker ni pour une autre directive', () => {
   const p = policies("default-src 'none'; connect-src 'self' https:; img-src 'self' https:; font-src https:");
   const withGrist = gradeS3(p, { hosts: [], serveurGrist: true });

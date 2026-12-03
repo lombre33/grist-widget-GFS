@@ -1780,6 +1780,7 @@
     },
     "calendrier": {
       "depot": "lombre33/grist-widget-calendar-plus",
+      "reference": "08ea21cc412abb984790b9929205c8a61fa1eacd",
       "entree": "index.html",
       "lecture": {
         "page": true,
@@ -1804,8 +1805,29 @@
           "motifs": []
         },
         "S3": {
-          "etat": "tenue",
-          "motifs": []
+          "etat": "a-noter",
+          "motifs": [
+            {
+              "code": "exception-voulue",
+              "directive": "connect-src",
+              "sources": [
+                "https://*.icloud.com"
+              ],
+              "decision": "2026-12-03",
+              "gravite": "a-noter"
+            },
+            {
+              "code": "adresses-non-dites",
+              "hotes": [
+                "calendar.google.com",
+                "calendar.proton.me",
+                "outlook.live.com",
+                "outlook.office.com",
+                "outlook.office365.com"
+              ],
+              "gravite": "a-noter"
+            }
+          ]
         },
         "S4": {
           "etat": "tenue",
@@ -1828,8 +1850,13 @@
           ]
         },
         "S7": {
-          "etat": "tenue",
-          "motifs": []
+          "etat": "non-verifiable",
+          "motifs": [
+            {
+              "code": "avis-non-releves",
+              "gravite": "non-verifiable"
+            }
+          ]
         },
         "S8": {
           "etat": "tenue",
@@ -1842,7 +1869,38 @@
       },
       "permis": {
         "ouvert": [],
-        "adresses": []
+        "adresses": [
+          {
+            "hote": "calendar.google.com",
+            "directives": [
+              "connect-src"
+            ]
+          },
+          {
+            "hote": "calendar.proton.me",
+            "directives": [
+              "connect-src"
+            ]
+          },
+          {
+            "hote": "outlook.live.com",
+            "directives": [
+              "connect-src"
+            ]
+          },
+          {
+            "hote": "outlook.office.com",
+            "directives": [
+              "connect-src"
+            ]
+          },
+          {
+            "hote": "outlook.office365.com",
+            "directives": [
+              "connect-src"
+            ]
+          }
+        ]
       },
       "declaration": {
         "S1": {

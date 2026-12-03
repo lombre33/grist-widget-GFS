@@ -107,7 +107,7 @@ export async function controlApp(app, env, previous = null) {
   const libraries = await declaredLibraries(app.portees, env);
   const urls = [...new Set([...(page ? page.ressources.map(resource => resource.url) : []), ...scanned])].sort();
   const prints = await fingerprints(urls, previous && previous.empreintes, env);
-  const graded = gradeApp({ page, scanned, portees: app.portees, state, dependabot, securityMd, advisories: libraries.advisories, changed: prints.changed, codeRead: code.lu, relayInCode: scanRelay(code.files), served: env.served || [] });
+  const graded = gradeApp({ page, scanned, portees: app.portees, exceptions: app.exceptions, state, dependabot, securityMd, advisories: libraries.advisories, changed: prints.changed, codeRead: code.lu, relayInCode: scanRelay(code.files), served: env.served || [] });
   const count = genre => (page ? page.ressources.filter(resource => resource.genre === genre).length : 0);
   return {
     depot: app.repo, reference: app.commit, entree: app.entree,
@@ -160,7 +160,8 @@ function listApps(root) {
     const path = `prototype/${entry.dossier.replace(/\/$/, '')}`;
     const block = modules.split('[submodule').find(part => part.includes(`"${path}"`));
     const commit = execFileSync('git', ['ls-tree', 'HEAD', path], { cwd: join(root, '..'), encoding: 'utf8' }).split(/\s+/)[2];
-    return { id: entry.id, dossier: join(root, entry.dossier), repo: repoOf(/url = (.+)/.exec(block)[1].trim()), commit, entree: manifest.entree, portees: manifest.portees };
+    return { id: entry.id, dossier: join(root, entry.dossier), repo: repoOf(/url = (.+)/.exec(block)[1].trim()), commit, entree: manifest.entree, portees: manifest.portees,
+      exceptions: manifest.securite && manifest.securite.exceptions };
   });
 }
 

@@ -2,7 +2,7 @@
   "contrat": 0,
   "id": "calendrier",
   "nom": { "fr": "Calendrier+", "en": "Calendar+" },
-  "version": "0.34.0",
+  "version": "0.47.0",
   "maturite": "alpha",
   "texte": {
     "fr": "Les lignes datées d'une table du document, en jour, semaine, mois, année et liste.",
@@ -33,8 +33,8 @@
     "acces": "full",
     "identite": {
       "pourquoi": {
-        "fr": "Savoir qui répond aux événements (« Action » : Présent·e, Peut-être…) : sa ligne de la table Calendrier_Responses porte son adresse, et sa réponse s'y retrouve à la visite suivante.",
-        "en": "Know who answers events (\"Action\": Going, Maybe…): their row of the Calendrier_Responses table carries their address, and their answer is found there on the next visit."
+        "fr": "Savoir qui répond aux événements (« Action » : Présent·e, Peut-être…) : son adresse s'écrit dans la colonne du choix, sur la ligne de l'événement, et sa réponse s'y retrouve à la visite suivante.",
+        "en": "Know who answers events (\"Action\": Going, Maybe…): their address is written in the choice's column, on the event's row, and their answer is found there on the next visit."
       }
     },
     "lit": ["*"],

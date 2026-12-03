@@ -24,12 +24,16 @@ const APP_URL = /(apps\/calendrier|grist-widget-calendar-plus)\//;
 const lab = await startLab({ lang, colorScheme: scheme, live: process.env.LAB_LIVE === '1' });
 const { page } = lab;
 const warnings = [];
+const pagesTried = [];
+const PAGES_TRY = /Lecture de _grist_(Views_section|Pages) non déclarée/;
 const errors = [];
 const KNOWN = /(^|grist-plugin-api\.js):\d+ (Applying inline style violates|Refused to apply inline style because it violates)|Applying inline style violates|no access tokens|getAccessToken|CommStub method failed: fetchTable/;
 // `fetchTable` : grist-static journalise le refus d'une table que le document n'a pas (GFS le lit sous essai et le gère : `GFS_Shares` d'un document sans partage, par exemple).
 page.on('console', message => {
   if (process.env.LAB_TRACE && message.type() === 'error') say('console.error :', message.text().slice(0, 900));
-  if (message.type() === 'warning' && message.text().startsWith('GFS')) warnings.push(message.text());
+  // Les lectures de `_grist_Views_section` et `_grist_Pages` : l'app tente son propre rangement des pages, que GFS fait lui-même (consigne 011, contrats 6.2 point 5) ; dites à part (CONSTAT).
+  if (message.type() === 'warning' && message.text().startsWith('GFS') && PAGES_TRY.test(message.text())) pagesTried.push(message.text());
+  else if (message.type() === 'warning' && message.text().startsWith('GFS')) warnings.push(message.text());
   if (message.type() === 'error' && !KNOWN.test(message.text())) errors.push(`${message.text().slice(0, 200)} (${message.location().url || ''})`);
 });
 page.on('pageerror', error => errors.push(error.message));
@@ -215,4 +219,5 @@ check('« Partager… » s\'ouvre sur l\'agenda comme sur tout fichier (son nom 
 say('la fenêtre « Partager » dans grist-static :', (await frame.locator('.mod.sh').innerText()).replace(/\s+/g, ' ').slice(0, 260));
 await lab.shotPanel(run, '6-partager', frame);
 check('aucune erreur de l\'app ni de GFS pendant tout le rejeu', warnings.length === 0 && errors.length === 0, { avertissements: warnings, erreurs: errors });
+constat('l\'app ne tente plus de ranger elle-même ses pages quand GFS le fait (consigne 011 : lectures de `_grist_Views_section` et `_grist_Pages` refusées)', pagesTried.length === 0, pagesTried.length + ' refus');
 await lab.browser.close();

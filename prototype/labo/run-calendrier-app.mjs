@@ -26,11 +26,15 @@ const APP_URL = /(apps\/calendrier|grist-widget-calendar-plus)\//;
 const lab = await startLab({ lang, colorScheme: scheme, live: process.env.LAB_LIVE === '1' });
 const { page } = lab;
 const refusals = [];
+const pagesTried = [];
+const PAGES_TRY = /Lecture de _grist_(Views_section|Pages) non déclarée/;
 const errors = [];
 // Le script d'API de Grist pose sa feuille de thème en ligne et la politique de l'app (`style-src 'self'`) la refuse : attendu et connu (lab-pdf.mjs, KNOWN_MESSAGES), comme pour les autres apps.
 const KNOWN = /(^|grist-plugin-api\.js):\d+ (Applying inline style violates|Refused to apply inline style because it violates)|Applying inline style violates|no access tokens|getAccessToken/;
 page.on('console', message => {
-  if (message.type() === 'warning' && message.text().startsWith('GFS')) refusals.push(message.text());
+  // Les lectures de `_grist_Views_section` et `_grist_Pages` : l'app tente son propre rangement des pages, que GFS fait lui-même (consigne 011, contrats 6.2 point 5) ; dites à part (CONSTAT).
+  if (message.type() === 'warning' && message.text().startsWith('GFS') && PAGES_TRY.test(message.text())) pagesTried.push(message.text());
+  else if (message.type() === 'warning' && message.text().startsWith('GFS')) refusals.push(message.text());
   if (message.type() === 'error' && !KNOWN.test(message.text())) errors.push(`${message.text().slice(0, 200)} (${message.location().url || ''})`);
 });
 page.on('pageerror', error => errors.push(error.message));
@@ -241,4 +245,5 @@ check('GFS accepte les deux lots de l\'app (la colonne, puis sa colonne d\'aide 
 await lab.shotPanel(run, '5-attribut-creee', lab.frame);
 
 check('aucune erreur de l\'app ni de GFS', errors.length === 0 && refusals.length === 0, { errors: errors.slice(0, 3), refusals: refusals.slice(0, 3) });
+constat('l\'app ne tente plus de ranger elle-même ses pages quand GFS le fait (consigne 011 : lectures de `_grist_Views_section` et `_grist_Pages` refusées)', pagesTried.length === 0, pagesTried.length + ' refus');
 await lab.browser.close();

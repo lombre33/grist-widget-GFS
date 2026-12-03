@@ -121,6 +121,12 @@ function adaptWeight(weight, own, at) {
   return out;
 }
 
+// Les tables liées au partage du fichier (contrats 11.19) : leur table et leur colonne de Référence, sous les noms du document.
+function adaptSharing(sharing, at) {
+  if (!sharing || typeof sharing !== 'object' || !Array.isArray(sharing.liees)) return sharing;
+  return { ...sharing, liees: sharing.liees.map(link => ({ ...link, table: at.table(link.table), colonne: at.column(link.table, link.colonne) })) };
+}
+
 // Les commentaires du fichier (contrats 11.18, point 5) : leur table et les quatre colonnes que GFS y lit, sous les noms du document.
 function adaptComments(comments, at) {
   if (!comments || typeof comments !== 'object') return comments;
@@ -152,6 +158,7 @@ function adaptSpec(spec, at, noms) {
   if (spec.copie) out.copie = adaptRecipe(spec.copie, own);
   if (spec.poids) out.poids = adaptWeight(spec.poids, own, at);
   if (spec.commentaires) out.commentaires = adaptComments(spec.commentaires, at);
+  if (spec.partage) out.partage = adaptSharing(spec.partage, at);
   return out;
 }
 

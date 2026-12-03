@@ -698,6 +698,19 @@ test('`commentaires` d\'une table de fichiers (contrats 11.18, point 5) : Publip
   assert.ok(validateManifest(none, [automation()]).ok, 'les commentaires sont facultatifs');
 });
 
+test('`partage.liees` d\'une table de fichiers (contrats 2.4, 11.19) : les tables de l\'app qui suivent le partage du fichier ; mal formée, ou hors du préfixe, la déclaration est refusée', () => {
+  const withShare = partage => { const m = publipostage(); m.fichiers[0].partage = partage; return validateManifest(m, [automation()]); };
+  assert.ok(withShare({ liees: [{ table: 'Publipostage_Versions', colonne: 'ModeleId' }] }).ok);
+  assert.ok(withShare({}).ok, '`liees` est facultatif');
+  const errorsOf = partage => withShare(partage).errors.join(' | ');
+  assert.match(errorsOf('oui'), /partage : \{ liees: \[\{ table, colonne \}\] \} attendu/);
+  assert.match(errorsOf({ liees: 'Publipostage_Versions' }), /partage : \{ liees/);
+  assert.match(errorsOf({ liees: [{ table: 'Publipostage_Versions' }] }), /partage\.liees : \{ table, colonne \} attendu/);
+  assert.match(errorsOf({ liees: [{ table: 'Clients', colonne: 'Agenda' }] }), /partage\.liees\[\]\.table hors du préfixe/);
+  const none = publipostage();
+  assert.equal(none.fichiers[0].partage, undefined, 'aucune app n\'en a besoin tant que sa table liée n\'est pas déclarée');
+});
+
 test('`commentaires` de Grist-BI (consigne 031) : la table de commentaires, avec `ReportId` pour le rapport ; les anciens commentaires (rapport 0) ne disent rien d\'un fichier', () => {
   const manifest = bi();
   assert.deepEqual(manifest.fichiers[0].commentaires, { table: 'BI_Dashboard_Comments', fichier: 'ReportId', auteur: 'Author', date: 'CreatedAt', texte: 'Text' });

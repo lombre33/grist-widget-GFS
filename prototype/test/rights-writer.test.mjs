@@ -145,6 +145,14 @@ test('la question du partage cite les tables des apps touchées ; sur un partage
   assert.ok(!askOptions(t, 'sharing', { ok: true, appTables: [], extends: false }).items.some(item => item.startsWith('rights.ask.sharing.apps')));
 });
 
+test('la question du partage nomme les tables liées aux fichiers (les événements d\'un agenda) quand le plan en touche, et se tait sinon', () => {
+  const linked = askOptions(t, 'sharing', { ok: true, firstRule: false, appTables: ['Calendrier_Agendas'], linkedTables: ['Calendrier_Events'], extends: false });
+  const item = linked.items.find(one => one.startsWith('rights.ask.sharing.linked'));
+  assert.ok(item && item.includes('Calendrier_Events'));
+  assert.ok(linked.items.indexOf(item) > linked.items.findIndex(one => one.startsWith('rights.ask.sharing.apps')), 'après la ligne des tables de fichiers');
+  assert.ok(!askOptions(t, 'sharing', { ok: true, appTables: ['Calendrier_Agendas'], extends: false }).items.some(one => one.startsWith('rights.ask.sharing.linked')));
+});
+
 test('plansFrom : les plans de lignes déjà lues, sans les relire (un appelant qui a lu raw() ne le relit pas) ; rien lu, rien à planifier', async () => {
   let reads = 0;
   const writer = new RightsWriter({ port: { doc: {} }, reader: { raw: async () => { reads += 1; return null; } }, store: { read: () => null, write: () => {} } });

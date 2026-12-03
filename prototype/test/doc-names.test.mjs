@@ -53,6 +53,14 @@ test('un document aux noms d\'avant : les noms du manifeste ne changent pas', ()
   assert.deepEqual(spec.renommees, {});
 });
 
+test('`partage.liees` : la table liée et sa colonne de Référence prennent les noms que le document porte', () => {
+  const shared = JSON.parse(JSON.stringify(manifest));
+  shared.fichiers[0].partage = { liees: [{ table: 'Publipostage_Versions', colonne: 'Jeton' }] };
+  assert.deepEqual(adaptManifest(shared, schemaFrom(LEGACY), quiet().warn).fichiers[0].partage.liees, [{ table: 'Publipostage_Versions', colonne: 'Jeton' }]);
+  assert.deepEqual(adaptManifest(shared, schemaFrom(ENGLISH), quiet().warn).fichiers[0].partage.liees, [{ table: 'Publipostage_Versions', colonne: 'Token' }]);
+  assert.equal(adaptManifest(manifest, schemaFrom(ENGLISH), quiet().warn).fichiers[0].partage, undefined, 'sans déclaration, rien n\'est ajouté');
+});
+
 test('un document aux noms anglais : la table, les colonnes, le rangement, les recettes et les tables liées prennent les noms du document', () => {
   const adapted = adaptManifest(manifest, schemaFrom(ENGLISH), quiet().warn);
   const [spec] = adapted.fichiers;

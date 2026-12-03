@@ -10,6 +10,7 @@
 import { FILES_APP, filesNames } from '../files/gfs-files.js';
 import { ANNUAIRES_APP, ANNUAIRES_TABLE } from '../files/annuaire-files.js';
 import { helperSetOf, inSet } from './helper-names.js';
+import { linkedColumns, linkedRules, linkedOf, linkedCovered } from './sharing-linked.js';
 import { TABLE as FILING_TABLE, COLUMNS as FILING_COLUMNS } from '../files/rangement.js';
 import { NOTICES_TABLE, noticeColumns, noticeRules, noticeFixedRules, noticeReadRules, NOTICE_FIXED, NOTICE_READ } from './notice-model.js';
 
@@ -53,8 +54,12 @@ export function appTargets(manifests) {
       const idColumn = spec.colonnes && spec.colonnes.id;
       const open = Object.entries(spec.exclure || {}).filter(([, values]) => Array.isArray(values) &&
         values.length).map(([col, values]) => `rec.${col} in (${values.map(value => JSON.stringify(String(value))).join(', ')},)`).join(' or ');
+      // `partage.liees` : les tables de l'app qui renvoient à la ligne du fichier par une Référence (contrats 2.4, 11.19) et suivent son partage.
+      const linked = ((spec.partage && spec.partage.liees) || []).filter(link => link && link.table &&
+        link.colonne).map(link => Object.freeze({ table: link.table,
+        colonne: link.colonne }));
       out.push(Object.freeze({ table: spec.table, prefix: `${manifest.id}:`, id: !idColumn || idColumn === 'id' ? null : idColumn, author: STAMP, stamped: true,
-        open }));
+        open, linked }));
     }
   }
   return out;
@@ -335,28 +340,39 @@ export const noticeColumnGroups = () => [{ colIds: NOTICE_FIXED, rules: noted(no
 const ownShare = 'user.Email and rec.Author and rec.Author.lower() == user.Email.lower()';
 const rule = (formulaText, rights, memo, extra = {}) => ({ formula: formulaText, rights, memo: `${NOTE}${memo}`, ...extra });
 
-// Les règles d'une table de fichiers : les propriétaires, les administrateurs, qui écrit, qui lit (par adresse ou par catégorie), la création à son nom, le
-// reste refusé.
-export function fileRules(target = filesTarget()) {
+// Les règles d'une table de fichiers, une par une (`fileRuleParts`) : les propriétaires, les administrateurs, qui écrit, qui lit (par adresse ou par
+// catégorie), la création à son nom, le reste refusé. Leur texte est déjà dans le jeu de noms de la table (`inSet`) ; les tables liées en reprennent les
+// parties (js/sharing/sharing-linked.js).
+export function fileRuleParts(target = filesTarget()) {
   const set = target.set;
-  const open = target.open ? [
-    rule(target.open, '+R', 'les lignes de réglages de l’app restent lisibles'),
-    rule(`user.Access in [EDITOR] and (${target.open})`, '+UD', 'et modifiables par les éditeurs, comme avant'),
-  ] : [];
-  return [
-    rule('user.Access in [OWNER]', '+CRUD', 'les propriétaires gardent la main'),
-    ...open,
-    rule(inList('GFS_Denied'), '-CRUD', 'un accès retiré à cette personne pour ce fichier'),
-    rule(inList('GFS_Admins'), '+CRUD', 'l’auteur et les administrateurs du fichier gèrent son partage'),
-    rule(`${inList('GFS_Writers')} or (user.Access in [EDITOR] and rec.GFS_CatsWrite and "editeurs" in rec.GFS_CatsWrite)`, '+RU',
+  const part = (formulaText, rights, memo) => { const one = rule(formulaText, rights, memo); return { ...one, formula: inSet(one.formula, set) }; };
+  return {
+    owner: part('user.Access in [OWNER]', '+CRUD', 'les propriétaires gardent la main'),
+    open: target.open ? [
+      part(target.open, '+R', 'les lignes de réglages de l’app restent lisibles'),
+      part(`user.Access in [EDITOR] and (${target.open})`, '+UD', 'et modifiables par les éditeurs, comme avant'),
+    ] : [],
+    denied: part(inList('GFS_Denied'), '-CRUD', 'un accès retiré à cette personne pour ce fichier'),
+    admins: part(inList('GFS_Admins'), '+CRUD', 'l’auteur et les administrateurs du fichier gèrent son partage'),
+    writers: part(`${inList('GFS_Writers')} or (user.Access in [EDITOR] and rec.GFS_CatsWrite and "editeurs" in rec.GFS_CatsWrite)`, '+RU',
       'ceux qui ont l’écriture modifient le fichier'),
-    rule(`${inList('GFS_Readers')} or (rec.GFS_Cats and (("editeurs" in rec.GFS_Cats and user.Access in [EDITOR]) or ("tous" in rec.GFS_Cats and user.Access in [EDITOR, VIEWER])))`,
+    readers: part(
+      `${inList('GFS_Readers')} or (rec.GFS_Cats and (("editeurs" in rec.GFS_Cats and user.Access in [EDITOR]) or ("tous" in rec.GFS_Cats and user.Access in [EDITOR, VIEWER])))`,
       '+R', 'ceux à qui le fichier est partagé le lisent'),
-    rule(`user.Access in [EDITOR] and user.Email and newRec.${target.author} and newRec.${target.author}.lower() == user.Email.lower()`, '+C',
+    create: part(`user.Access in [EDITOR] and user.Email and newRec.${target.author} and newRec.${target.author}.lower() == user.Email.lower()`, '+C',
       'chacun ajoute des fichiers à son nom'),
-    rule('', '-CRUD', 'le fichier d’une autre personne n’est pas à vous'),
-  ].map(item => ({ ...item, formula: inSet(item.formula, set) }));
+    rest: part('', '-CRUD', 'le fichier d’une autre personne n’est pas à vous'),
+  };
 }
+
+// Les règles d'une table de fichiers, de la première à la dernière.
+export function fileRules(target = filesTarget()) {
+  const parts = fileRuleParts(target);
+  return [parts.owner, ...parts.open, parts.denied, parts.admins, parts.writers, parts.readers, parts.create, parts.rest];
+}
+
+// Les règles d'une table liée à un fichier de cette cible (`fichiers[].partage.liees`) : celles du fichier, adaptées (js/sharing/sharing-linked.js).
+export const linkedTableRules = target => linkedRules(fileRuleParts(target), rule);
 
 // Les règles de la table de partages (sur la table entière), et celles qui gardent l'auteur écrit par Grist (sur ses deux colonnes seules : passent avant).
 export function shareRules() {
@@ -440,10 +456,10 @@ export function planSharing(existing, filesColumns, targets = existing.targets |
   const filing = view.filing();
   if (filing.foreign) return { ok: false, reason: 'foreign' };
   const picked = pickTargets(view, targets, shared);
-  const { skipped, hadRules, todo } = picked;
+  const { skipped, hadRules, todo, linked } = picked;
   const core = coreTables(view);
   const sharesRules = shared && view.mine(SHARES_TABLE).length > 0;
-  if (upToDate({ shared, todo, sharesRules, core, filing })) return { ok: false, reason: 'already' };
+  if (upToDate({ shared, todo, linked, sharesRules, core, filing })) return { ok: false, reason: 'already' };
   const { actions, creates, adds } = structureActions(existing, view, filesColumns, { shared, core, filing, ...picked });
   // Les fichiers déjà rangés restent lisibles de tous ceux qui ont accès au document, comme avant l'activation (contrats 11.7, point 12) : un partage « tout le
   // document » par fichier ; les nouveaux fichiers ne sont lus que de leur auteur.
@@ -451,9 +467,10 @@ export function planSharing(existing, filesColumns, targets = existing.targets |
   if (legacy.length) actions.push(legacyAction(legacy));
   const map = byResource(existing);
   const appTables = todo.filter(target => !isFilesTarget(target)).map(target => target.table);
-  return { ok: true, actions: [...actions, ...rulesActions(existing, ruleGroups({ sharesRules, core, todo, filing }))],
-    firstRule: existing.rules.every(item => isBuiltIn(item, map)), creates, adds, legacy: legacy.length, appTables, skipped, extends: shared,
-    filing: !filing.covered };
+  return { ok: true, actions: [...actions, ...rulesActions(existing, ruleGroups({ sharesRules, core, todo, linked, filing }))],
+    firstRule: existing.rules.every(item => isBuiltIn(item, map)), creates, adds, legacy: legacy.length, appTables,
+      ...(linked.length ? { linkedTables: linked.map(({ link }) => link.table) } : {}),
+    skipped, extends: shared, filing: !filing.covered };
 }
 
 const isFilesTarget = target => target.prefix === `${FILES_APP}:`;
@@ -472,7 +489,10 @@ function sharingView(existing) {
     return { covered: rules.some(item => isGfsNote(item.memo)), foreign: rules.length > 0 && !rules.some(item => isGfsNote(item.memo)),
       missing: hasTable(FILING_TABLE) ? RANGEMENT_NEEDED.filter(colId => !have.has(colId)) : [] };
   };
-  return { hasTable, columnsOf, mine, foreign, filing };
+  // Une colonne est-elle une Référence vers `to` ? (les tables liées d'un fichier : leur colonne d'agenda)
+  const refersTo = (table, colId, to) => existing.columns.some(col => col.parentId === (existing.tables.find(row => row.tableId === table) || {}).id &&
+    col.colId === colId && String(col.type || '').toLowerCase() === `ref:${String(to).toLowerCase()}`);
+  return { hasTable, columnsOf, mine, foreign, filing, refersTo };
 }
 
 // Les tables de fichiers à traiter : celles de GFS et des apps qui sont dans le document, sans celles qui portent une règle d'un autre auteur (`skipped`,
@@ -488,7 +508,8 @@ function pickTargets(view, plain, shared) {
   const hadRules = target => hasTable(target.table) && mine(target.table).length > 0;
   const covered = target => hadRules(target) && helperColumns(target).every(helper => columnsOf(target.table).has(helper.id)) &&
     mine(target.table).some(item => String(item.aclFormula || '').includes(inSet('GFS_Denied', target.set)));
-  return { skipped, here, hadRules, todo: here.filter(target => !covered(target)) };
+  const linked = linkedOf(view, here, skipped);
+  return { skipped, here, hadRules, todo: here.filter(target => !covered(target)), linked: linked.filter(item => !linkedCovered(view, item)) };
 }
 
 // Les tables communes : les groupes (un partage cible `#nom`), les espaces et leur placement, les notifications. `missing` : celles à créer ; `unruled` :
@@ -504,13 +525,14 @@ function coreTables(view) {
 }
 
 // Rien à faire : le partage est là, avec ses règles, toutes les tables de fichiers sont à jour et les tables communes sont posées.
-const upToDate = ({ shared, todo, sharesRules, core, filing }) => shared && !todo.length && sharesRules && !core.missing.length && !core.unruled.length &&
+const upToDate = ({ shared, todo, linked, sharesRules, core, filing }) => shared && !todo.length && !linked.length && sharesRules && !core.missing.length &&
+  !core.unruled.length &&
   !core.placeMissing.length && filing.covered;
 
 // Les tables et les colonnes à poser, dans l'ordre où Grist les veut : les tables communes en tête (les groupes d'abord : les colonnes d'aide qui les lisent
 // viennent après), les tables de fichiers à créer (la dernière en tête), la table de rangement, puis la table de partages (ou la formule de ses
 // administrateurs) et les colonnes d'aide ajoutées. `creates` : les tables créées ; `adds` : les colonnes ajoutées.
-function structureActions(existing, view, filesColumns, { shared, here, hadRules, todo, core, filing }) {
+function structureActions(existing, view, filesColumns, { shared, here, hadRules, todo, linked, core, filing }) {
   const actions = []; const creates = []; const adds = [];
   // Les colonnes que les règles du rangement nomment, ajoutées d'abord si elles manquent.
   for (const colId of filing.missing) {
@@ -532,6 +554,14 @@ function structureActions(existing, view, filesColumns, { shared, here, hadRules
     const step = helperActions(existing, view, target, hadRules(target));
     actions.push(...step.actions);
     adds.push(...step.adds);
+  }
+  // Les tables liées : les listes du fichier recopiées (après les colonnes d'aide du fichier, que leurs formules lisent), sous les mêmes noms.
+  for (const { target, link } of linked) {
+    const have = view.columnsOf(link.table);
+    for (const column of linkedColumns(link, text => inSet(text, target.set)).filter(item => !have.has(item.id))) {
+      actions.push(['AddColumn', link.table, column.id, { type: column.type, isFormula: true, formula: column.formula }]);
+      adds.push(`${link.table}.${column.id}`);
+    }
   }
   for (const [name, columns] of [...core.missing].reverse()) actions.unshift(['AddTable', name, columns()]);
   creates.push(...core.missing.map(([name]) => name));
@@ -575,7 +605,7 @@ const legacyAction = keys => ['BulkAddRecord', SHARES_TABLE, keys.map(() => null
 
 // Les règles à poser, par ressource : celles de la table de partages (si elles manquent), des tables communes qui n'en ont pas, puis de chaque table de
 // fichiers à faire.
-function ruleGroups({ sharesRules, core, todo, filing }) {
+function ruleGroups({ sharesRules, core, todo, linked, filing }) {
   return [
     ...(sharesRules ? [] : [{ tableId: SHARES_TABLE, colIds: 'Author,AuthorAccess', rules: stampRules() },
       { tableId: SHARES_TABLE, colIds: '*', rules: shareRules() }]),
@@ -586,6 +616,7 @@ function ruleGroups({ sharesRules, core, todo, filing }) {
     ...todo.flatMap(target => [...(target.stamped ? [{ tableId: target.table, colIds: inSet(STAMP, target.set),
       rules: stampRules('l’auteur d’un fichier est écrit par Grist, personne ne le change') }] : []),
       { tableId: target.table, colIds: '*', rules: fileRules(target) }]),
+    ...linked.map(({ target, link }) => ({ tableId: link.table, colIds: '*', rules: linkedTableRules(target) })),
     ...(filing.covered ? [] : [{ tableId: FILING_TABLE, colIds: '*', rules: sharedRules() }]),
   ];
 }

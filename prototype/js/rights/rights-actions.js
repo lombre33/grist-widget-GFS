@@ -9,16 +9,20 @@ const indexItems = (t, plan) => [t('rights.ask.index.item1', { tables: plan.tabl
   ...(plan.rules ? [t('rights.ask.index.item3')] : []), t('rights.ask.index.item4'),
   ...(plan.skipped && plan.skipped.length ? [t('rights.ask.index.skipped', { tables: plan.skipped.join(', ') })] : [])];
 
+// Ce que dit la question du partage, dans l'ordre. Le partage qui ferme la structure dit son prix en tête de liste, à la place de « rien ne change pour les
+// tables de données » : la règle vaut pour tout le document, et dans la fenêtre de 700 × 400 la liste défile (le titre et les boutons restent) : ce qui coûte
+// quelque chose se lit sans défiler. Les tables de fichiers des apps, puis celles qui leur sont liées (les événements d'un agenda), sont nommées.
+const listed = (t, key, tables) => (tables && tables.length ? [t(key, { tables: tables.join(', ') })] : []);
+const sharingItems = (t, plan) => [...(plan.closes ? [t('rights.ask.sharing.structure'), t('rights.ask.close.item2')] : []), t('rights.ask.sharing.item1'),
+  ...listed(t, 'rights.ask.sharing.apps', plan.appTables), ...listed(t, 'rights.ask.sharing.linked', plan.linkedTables),
+  ...(plan.closes ? [] : [t('rights.ask.sharing.item2')]), ...(plan.filing ? [t('rights.ask.sharing.filing')] : [])];
+
 // Les textes de la question pour `kind`, d'après son plan (le plan dit si c'est la première règle du document).
 export function askOptions(t, kind, plan) {
   const key = KIND[kind];
   const items = [];
   if (kind === 'close') items.push(t('rights.ask.close.item1'), t('rights.ask.close.item2'));
-  // Le partage qui ferme la structure dit son prix en tête de liste, à la place de « rien ne change pour les tables de données » : la règle vaut pour tout le
-  // document, et dans la fenêtre de 700 × 400 la liste défile (le titre et les boutons restent) : ce qui coûte quelque chose se lit sans défiler.
-  if (kind === 'sharing') items.push(...(plan.closes ? [t('rights.ask.sharing.structure'), t('rights.ask.close.item2')] : []), t('rights.ask.sharing.item1'),
-    ...(plan.appTables && plan.appTables.length ? [t('rights.ask.sharing.apps', { tables: plan.appTables.join(', ') })] : []),
-    ...(plan.closes ? [] : [t('rights.ask.sharing.item2')]), ...(plan.filing ? [t('rights.ask.sharing.filing')] : []));
+  if (kind === 'sharing') items.push(...sharingItems(t, plan));
   if (kind === 'index') items.push(...indexItems(t, plan));
   if (plan.firstRule) items.push(t('rights.ask.firstRule'));
   const word = kind === 'sharing' && plan.extends ? `${key}.extend` : key;

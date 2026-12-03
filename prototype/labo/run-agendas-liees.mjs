@@ -10,8 +10,9 @@
 // eve (aucun accès retiré dans l'espace), zoe (lectrice du document).
 import { say, check, constat } from './lab-common.mjs';
 import { login, newDocument, share, applyAs, rowsOf } from './lab-multi.mjs';
-import { planSharing, fileRules, CATEGORIES, SHARES_TABLE, GROUPS_TABLE, SPACES_TABLE, PLACE_TABLE, shareRecord, rulesActions, planSpaceAdd, spaceTarget, STAMP } from '../js/sharing/sharing-model.js';
+import { planSharing, targetsOf, CATEGORIES, SHARES_TABLE, GROUPS_TABLE, SPACES_TABLE, PLACE_TABLE, shareRecord, planSpaceAdd, spaceTarget, STAMP } from '../js/sharing/sharing-model.js';
 import { filesColumns } from '../js/files/gfs-files.js';
+import { planCloseStructure } from '../js/rights/rights-plan.js';
 
 const AG = 'Calendar_Agendas', EV = 'Calendar_Events';
 const people = ['owner', 'ana', 'bob', 'cat', 'dan', 'eve', 'zoe'];
@@ -30,8 +31,10 @@ const existing = async () => {
   const [resources, rules, tables, columns] = await Promise.all(['_grist_ACLResources', '_grist_ACLRules', '_grist_Tables', '_grist_Tables_column'].map(name => rowsOf(P.owner, docId, name)));
   return { resources, rules, tables, columns };
 };
-// La cible que `appTargets` tirerait du manifeste de l'app : `fichiers: [{ table: 'Calendar_Agendas', colonnes: { id: 'id' } }]`, app `calendrier`.
-const target = Object.freeze({ table: AG, prefix: 'calendrier:', id: null, author: STAMP, stamped: true, open: '' });
+// La cible que `appTargets` tire du manifeste de l'app : `fichiers: [{ table: 'Calendar_Agendas', colonnes: { id: 'id' }, partage: { liees: [...] } }]`, app `calendrier`.
+// D'abord SANS la table liée (le partage du fichier seul, comme avant le lot 2), puis AVEC (« Compléter le partage… »).
+const manifestWith = liees => ({ id: 'calendrier', fichiers: [{ table: AG, colonnes: { id: 'id', nom: 'Name' }, partage: { liees } }] });
+const [, , target] = targetsOf([manifestWith([])]);
 const plan = planSharing(await existing(), filesColumns(), [target]);
 check('le plan de GFS active le partage pour la table des agendas (une liasse)', plan.ok && ok(await into('owner', plan.actions)), plan.reason);
 say('tables créées par l\'activation :', plan.creates, '; colonnes ajoutées :', plan.adds);
@@ -53,25 +56,15 @@ await into('owner', [share_(equipe, 'ana', 'lecture'), share_(equipe, 'bob', 'ec
 const shown = async (who, table = AG) => { const rows = await rowsOf(P[who], docId, table); return Array.isArray(rows) ? rows.map(row => row.Name || row.Title).sort().join(' | ') : `refus (${rows})`; };
 check('le partage de GFS couvre bien le FICHIER : ana lit seulement « Équipe », dan rien', (await shown('ana')) === 'Équipe' && (await shown('dan')) === '', `${await shown('ana')} / ${await shown('dan')}`);
 
-// ---- LES RÈGLES DE LA TABLE LIÉE : des colonnes d'aide qui recopient celles de l'agenda (mêmes noms), puis les règles du fichier, adaptées à des événements.
-const LISTS = ['GFS_Readers', 'GFS_Writers', 'GFS_Admins', 'GFS_Denied', 'GFS_Cats', 'GFS_CatsWrite'];
-const copies = LISTS.map(id => ['AddColumn', EV, id, { type: 'Any', isFormula: true, formula: `return tuple($Agenda.${id} or ())` }]);
-check('six colonnes d\'aide posées sur la table des événements (formules qui suivent la référence)', ok(await into('owner', copies)));
-// Les règles de la table liée : celles du fichier (`fileRules`), avec deux changements — celui qui écrit ou administre ne sort pas un événement de son agenda (la
-// condition porte aussi sur `newRec`), et l'on n'ajoute un événement qu'à un agenda où l'on écrit ou administre (`newRec` aussi) ; plus de ligne « à son nom ».
-const asNew = text => text.replaceAll('rec.GFS_', 'newRec.GFS_');
-const base = fileRules(target);
-const byRights = rights => base.find(item => item.rights === rights);
-const linked = base.filter(item => item.rights !== '+C').map(item => {
-  if (item.rights === '+RU') return { ...item, rights: '+RUD', formula: `(${item.formula}) and (${asNew(item.formula)})` };
-  if (item.rights === '+CRUD' && /GFS_Admins/.test(item.formula)) return { ...item, rights: '+RUD', formula: `(${item.formula}) and (${asNew(item.formula)})` };
-  return item;
-});
-linked.splice(linked.length - 1, 0, { ...byRights('+C'), formula: `(${asNew(byRights('+RU').formula)}) or (${asNew(base.find(item => /GFS_Admins/.test(item.formula) && item.rights === '+CRUD').formula)})` });
-const derived = linked;
+// ---- LA TABLE LIÉE, par le plan de GFS : « Compléter le partage… » pose, dans une seule liasse, les six colonnes d'aide recopiées sur la table des événements (mêmes
+// noms que sur le fichier) et les règles du fichier adaptées (`linkedTableRules` : ne pas sortir un événement de son agenda, n'en ajouter qu'où l'on écrit).
 let state = await existing();
-const posed = ok(await into('owner', rulesActions(state, [{ tableId: EV, colIds: '*', rules: derived }])));
-check('les règles de la table liée sont posées (une liasse)', posed);
+const [, , linkedTarget] = targetsOf([manifestWith([{ table: EV, colonne: 'Agenda' }])]);
+const linkedPlan = planSharing(state, filesColumns(), [linkedTarget]);
+check('le plan de GFS complète le partage : la table des événements, rien d\'autre ne change pour le fichier', linkedPlan.ok && linkedPlan.extends && linkedPlan.linkedTables.join() === EV, linkedPlan.reason);
+say('colonnes ajoutées par le plan :', linkedPlan.adds);
+check('les règles de la table liée sont posées (une liasse)', ok(await into('owner', linkedPlan.actions)));
+check('une fois posé, le plan n\'a plus rien à faire', planSharing(await existing(), filesColumns(), [linkedTarget]).reason === 'already');
 const matrix = async who => titles(await events(who));
 say('ce que chacun lit des événements :');
 for (const who of people) say(' ', who, ':', await matrix(who));
@@ -137,6 +130,15 @@ check('dan ne lit toujours pas l\'équipe ni le perso (l\'espace ne donne que se
 check('eve (même groupe, mais « aucun accès » sur l\'équipe seulement) lit « Compta » : le refus ne vaut que pour l\'agenda visé', (await matrix('eve')).includes('compta 1'), await matrix('eve'));
 await into('owner', [['AddRecord', SHARES_TABLE, null, shareRecord({ target: `calendrier:${compta}`, who: mail('eve'), right: 'aucun' })]]);
 check('« le plus précis gagne » : un refus sur l\'agenda lui-même retire à eve ce que l\'espace lui donnait, événements compris', (await matrix('eve')) === '' && (await shown('eve')) === '', `${await matrix('eve')} / ${await shown('eve')}`);
+
+// ---- la structure fermée (l'activation du partage la ferme dans la même écriture, choix du 18/11) : sans elle, un éditeur réécrit la formule d'une colonne d'aide de la
+// table liée (`ModifyColumn` répondu 200) et se donne la lecture de tout ; avec elle, Grist le refuse.
+const forge = who => into(who, [['ModifyColumn', EV, 'GFS_Readers', { formula: 'return ("bob@example.com",)' }]]);
+check('SANS structure fermée, un éditeur (bob) réécrit la formule d\'une colonne d\'aide de la table liée : c\'est le trou que la fermeture comble', ok(await forge('bob')));
+const closing = planCloseStructure(await existing());
+check('GFS ferme la structure (une écriture) ; la formule d\'aide est remise comme elle était', closing.ok && ok(await into('owner', [...closing.actions])) && ok(await into('owner', [['ModifyColumn', EV, 'GFS_Readers', { formula: 'return tuple($Agenda.GFS_Readers or ())' }]])));
+check('AVEC la structure fermée, bob ne réécrit plus la formule d\'une colonne d\'aide de la table liée', !ok(await forge('bob')));
+check('et il ne lit toujours que ce que son partage lui donne (ce que lit ana : l\'équipe)', (await matrix('bob')) === (await matrix('ana')) && (await matrix('bob')).includes('équipe 2') && !(await matrix('bob')).includes('compta'), await matrix('bob'));
 
 // ---- ce que coûte la liasse, et ce qui reste à dire.
 const cols = (await rowsOf(P.owner, docId, '_grist_Tables_column')).filter(col => col.colId.startsWith('GFS_'));

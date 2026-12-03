@@ -1,0 +1,123 @@
+// Les tables liées à un fichier (contrats 2.4 `fichiers[].partage.liees`, 11.19 ; js/sharing/sharing-linked.js) : les événements d'un agenda suivent le partage de leur
+// agenda. Les règles se mesurent dans un vrai Grist (labo/run-agendas-liees.mjs, faits vérifiés 231) ; ici, le plan et les règles qu'il écrit.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { planSharing, planUnsharing, fileRules, linkedTableRules, targetsOf, isSharingNote, HELPERS } from '../js/sharing/sharing-model.js';
+import { linkedColumns, LINKED_LISTS } from '../js/sharing/sharing-linked.js';
+import { filesColumns } from '../js/files/gfs-files.js';
+import { base, applied } from './sharing-fixtures.mjs';
+
+const CAL = { id: 'calendrier', fichiers: [{ table: 'Calendrier_Agendas', colonnes: { id: 'id', nom: 'Name' },
+  partage: { liees: [{ table: 'Calendrier_Events', colonne: 'Agenda' }] } }] };
+const AG = { id: 7, tableId: 'Calendrier_Agendas' };
+const EV = { id: 8, tableId: 'Calendrier_Events' };
+const REF = { parentId: 8, colId: 'Agenda', type: 'Ref:Calendrier_Agendas' };
+// Un document qui porte les deux tables ; `events: false` : l'app n'a pas encore créé celle des événements.
+const doc = ({ events = true, ref = REF, extra = {} } = {}) => ({ ...base(), tables: [AG, ...(events ? [EV] : [])],
+  columns: [{ parentId: 7, colId: 'Name', type: 'Text' }, ...(events ? [{ parentId: 8, colId: 'Title', type: 'Text' }, ...(ref ? [ref] : [])] : [])],
+  targets: targetsOf([CAL]), files: { Calendrier_Agendas: [1, 2] }, ...extra });
+const rulesOf = (state, tableId) => state.rules.filter(item => (state.resources.find(res => res.id === item.resource) || {}).tableId === tableId);
+// Les règles de la table entière (celle de l'auteur écrit par Grist, sur sa seule colonne, vient en plus pour le fichier).
+const wholeTable = (state, tableId) => rulesOf(state, tableId).filter(item => (state.resources.find(res => res.id === item.resource) || {}).colIds === '*');
+
+test('les cibles portent les tables liées du manifeste (`partage.liees`) ; sans déclaration, aucune', () => {
+  const [, , agendas] = targetsOf([CAL]);
+  assert.deepEqual(agendas.linked, [{ table: 'Calendrier_Events', colonne: 'Agenda' }]);
+  const [, , plain] = targetsOf([{ id: 'x', fichiers: [{ table: 'X_Fichiers', colonnes: { id: 'id' } }] }]);
+  assert.deepEqual(plain.linked, []);
+});
+
+test('les colonnes d\'une table liée : les six listes du fichier recopiées par la Référence, sous les mêmes noms que sur le fichier', () => {
+  const columns = linkedColumns({ colonne: 'Agenda' });
+  assert.deepEqual(columns.map(column => column.id), ['GFS_Readers', 'GFS_Writers', 'GFS_Admins', 'GFS_Denied', 'GFS_Cats', 'GFS_CatsWrite']);
+  assert.deepEqual(columns.map(column => column.id), LINKED_LISTS);
+  assert.ok(columns.every(column => HELPERS.includes(column.id)), 'chaque nom est celui d\'une colonne d\'aide de la table du fichier');
+  assert.equal(columns[0].formula, 'return tuple($Agenda.GFS_Readers or ())');
+  assert.ok(columns.every(column => column.isFormula && column.type === 'Any'));
+});
+
+test('les règles d\'une table liée : celles du fichier, sans la création « à son nom » ; écrire ou administrer ne sort pas la ligne de son fichier (`newRec`)', () => {
+  const [, , agendas] = targetsOf([CAL]);
+  const rules = linkedTableRules(agendas);
+  assert.deepEqual(rules.map(rule => rule.rights), ['+CRUD', '-CRUD', '+RUD', '+RUD', '+R', '+C', '-CRUD']);
+  assert.ok(rules.every(rule => isSharingNote(rule.memo)), 'chaque règle porte la note de GFS : « retirer le partage » les retire avec les autres');
+  assert.ok(!rules.some(rule => /GFS_Author|GFS_Folder/.test(rule.formula)), 'la table liée n\'a ni auteur ni dossier');
+  const [, , admins, writers, readers, create] = rules;
+  for (const rule of [admins, writers]) assert.match(rule.formula, /newRec\.GFS_(Admins|Writers)/, 'la ligne reste dans un fichier où l\'on a le droit');
+  assert.doesNotMatch(readers.formula, /newRec/, 'une règle de lecture ne cite que rec');
+  assert.doesNotMatch(create.formula, /\brec\.GFS_/, 'à la création, seule la ligne qui naît compte');
+  assert.match(create.formula, /newRec\.GFS_Writers/);
+  assert.match(create.formula, /newRec\.GFS_Admins/);
+  assert.ok(fileRules(agendas).length >= rules.length, 'pas plus de règles que le fichier');
+});
+
+test('les règles d\'une table liée suivent le jeu de noms du fichier : celui d\'avant (français) quand le fichier l\'a gardé', () => {
+  const [, , agendas] = targetsOf([CAL]);
+  const before = { ...agendas, set: 'fr' };
+  const rules = linkedTableRules(before);
+  assert.ok(rules.some(rule => /GFS_Ecrivains/.test(rule.formula)));
+  assert.ok(!rules.some(rule => /GFS_Writers|GFS_Readers/.test(rule.formula)));
+  assert.match(rules[2].formula, /newRec\.GFS_Admins/, 'les noms qui n\'ont pas changé restent');
+  assert.equal(linkedColumns({ colonne: 'Agenda' }, text => text.replace('GFS_Readers', 'GFS_Lecteurs'))[0].id, 'GFS_Lecteurs');
+});
+
+test('activer le partage avec une table liée : ses six colonnes d\'aide et ses règles sont dans la MÊME liasse que celles du fichier, et le plan le dit', () => {
+  const plan = planSharing(doc(), filesColumns());
+  assert.equal(plan.ok, true);
+  assert.deepEqual(plan.linkedTables, ['Calendrier_Events']);
+  const copies = plan.actions.filter(([kind, table]) => kind === 'AddColumn' && table === 'Calendrier_Events');
+  assert.deepEqual(copies.map(action => action[2]), LINKED_LISTS);
+  assert.deepEqual(plan.adds.filter(name => name.startsWith('Calendrier_Events.')), LINKED_LISTS.map(name => `Calendrier_Events.${name}`));
+  const next = applied(doc(), plan.actions);
+  assert.equal(rulesOf(next, 'Calendrier_Events').length, 7);
+  assert.equal(wholeTable(next, 'Calendrier_Agendas').length, 7, 'le fichier garde les siennes');
+  const fileHelpers = plan.actions.findIndex(([kind, table, id]) => kind === 'AddColumn' && table === 'Calendrier_Agendas' && id === 'GFS_Readers');
+  const linkedHelpers = plan.actions.findIndex(([kind, table, id]) => kind === 'AddColumn' && table === 'Calendrier_Events' && id === 'GFS_Readers');
+  assert.ok(fileHelpers >= 0 && fileHelpers < linkedHelpers, 'les colonnes du fichier d\'abord : les formules de la table liée les lisent');
+});
+
+test('sans table liée dans le document, ou sans Référence vers le fichier : le plan ne touche à rien d\'autre et ne se plaint pas', () => {
+  const none = planSharing(doc({ events: false }), filesColumns());
+  assert.equal(none.ok, true);
+  assert.equal(none.linkedTables, undefined);
+  assert.ok(!none.actions.some(([, table]) => table === 'Calendrier_Events'));
+  const text = planSharing(doc({ ref: { parentId: 8, colId: 'Agenda', type: 'Text' } }), filesColumns());
+  assert.equal(text.linkedTables, undefined, 'une colonne qui n\'est pas une Référence vers le fichier ne se recopie pas');
+  assert.ok(!text.actions.some(([, table]) => table === 'Calendrier_Events'));
+});
+
+test('la table liée arrive APRÈS le partage : « Compléter le partage… » ne pose que ses colonnes et ses règles ; ensuite, plus rien à faire', () => {
+  const first = planSharing(doc({ events: false }), filesColumns());
+  const shared = applied(doc({ events: false }), first.actions);
+  const later = { ...shared, tables: [...shared.tables, EV], columns: [...shared.columns, { parentId: 8, colId: 'Title', type: 'Text' }, REF] };
+  const plan = planSharing(later, filesColumns());
+  assert.equal(plan.ok, true);
+  assert.equal(plan.extends, true);
+  assert.deepEqual(plan.linkedTables, ['Calendrier_Events']);
+  assert.ok(plan.actions.every(([kind, table]) => table === 'Calendrier_Events' || table === '_grist_ACLResources' || table === '_grist_ACLRules' || kind === 'AddColumn' && table === 'Calendrier_Events'),
+    'rien de plus que la table liée');
+  const done = applied(later, plan.actions);
+  assert.equal(planSharing(done, filesColumns()).reason, 'already');
+});
+
+test('une table liée qui porte déjà des règles d\'un autre auteur est laissée, dite, et le partage du fichier se pose quand même', () => {
+  const state = doc();
+  state.resources.push({ id: 5, tableId: 'Calendrier_Events', colIds: '*' });
+  state.rules.push({ id: 9, resource: 5, aclFormula: 'user.Access in [OWNER]', permissionsText: '+CRUD', rulePos: 1, memo: 'règle faite à la main' });
+  const plan = planSharing(state, filesColumns());
+  assert.equal(plan.ok, true);
+  assert.ok(plan.skipped.includes('Calendrier_Events'));
+  assert.equal(plan.linkedTables, undefined);
+  assert.ok(!plan.actions.some(([kind, table]) => kind === 'AddColumn' && table === 'Calendrier_Events'));
+});
+
+test('retirer le partage retire aussi les règles de la table liée (leur note) ; les colonnes d\'aide restent', () => {
+  const plan = planSharing(doc(), filesColumns());
+  const shared = applied(doc(), plan.actions);
+  const off = planUnsharing(shared);
+  assert.equal(off.ok, true);
+  const gone = applied(shared, off.actions);
+  assert.equal(rulesOf(gone, 'Calendrier_Events').length, 0);
+  assert.equal(rulesOf(gone, 'Calendrier_Agendas').length, 0);
+  assert.ok(gone.columns.some(col => col.parentId === 8 && col.colId === 'GFS_Readers'), 'rien d\'une donnée ne s\'efface');
+});

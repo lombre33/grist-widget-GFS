@@ -70,6 +70,19 @@ function checkFiles(m, errors) {
     checkRecipe(file.copie, 'copie', 'valeurs', errors);
     checkWeight(file.poids, prefix, errors);
     checkComments(file.commentaires, prefix, errors);
+    checkSharing(file.partage, prefix, errors);
+  }
+}
+
+// Le partage d'un fichier (2.4 ; contrats 11.19) : `liees` [{ table, colonne }], les tables de l'app (du préfixe) dont chaque ligne renvoie à la ligne du
+// fichier par une Référence (`colonne`) et suit son partage. Facultatif ; une déclaration mal formée est refusée avec son manifeste.
+function checkSharing(sharing, prefix, errors) {
+  if (sharing === undefined) return;
+  if (!isObject(sharing) || (sharing.liees !== undefined && !Array.isArray(sharing.liees))) {
+    errors.push('fichiers[].partage : { liees: [{ table, colonne }] } attendu'); return; }
+  for (const link of sharing.liees || []) {
+    if (!isObject(link) || !isText(link.table) || !isText(link.colonne)) errors.push('fichiers[].partage.liees : { table, colonne } attendu');
+    else if (!link.table.toLowerCase().startsWith(prefix.toLowerCase())) errors.push('fichiers[].partage.liees[].table hors du préfixe');
   }
 }
 

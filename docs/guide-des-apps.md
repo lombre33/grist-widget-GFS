@@ -106,6 +106,17 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     protocole de Sync+) ne change qu'avec un numéro de version majeur ; **Sync+ ne migre aucun lien existant** (décision du porteur, 25/11) :
     seuls les nouveaux partages prennent les noms anglais. **GFS lit toujours les deux jeux de noms, sans date de fin** (un document jamais rouvert
     dans la nouvelle version, ou restauré d'une sauvegarde, reste lisible) ; il ne retire cette lecture que sur l'accord du porteur.
+16. **Toujours enregistré** (décision du porteur du 03/12, après un texte perdu dans un « Nouveau » jamais enregistré : « il faut absolument commencer à sauvegarder au premier caractère
+    tapé », puis « on est cloud : dès que la personne fait une action, on enregistre, toujours, quitte à avoir des fichiers temporaires ; ça doit être dans le kit pour toutes les apps » ;
+    contrats 5.4, point 1 ; kit 0.42.0, `js/autosave.js`). **Rien de ce que la personne fait ne reste dans la seule mémoire de la page** : Grist recharge la page, ou la personne la
+    quitte et y revient, et le cadre de l'app est détruit avec ce qu'il contenait, sans prévenir (mesuré, faits vérifiés 188). Donc : (a) **un fichier neuf existe dès le premier geste**
+    (« Nouveau », « Depuis un modèle », « Importer » : une ligne dans le document, sous un nom provisoire que la personne change quand elle veut, « Sans titre » et ce que le fichier ou le
+    modèle de départ donne) ; une personne qui n'a rien fait ne laisse rien ; (b) **chaque geste est écrit** sans geste de la personne, un instant après (2,5 s au plus de frappe continue),
+    jamais deux écritures à la fois ; (c) **une écriture refusée se réessaie et se dit** (« non enregistré » tant que c'est vrai), jamais en silence ; (d) **quitter** (appel `fermer`, point 19
+    de 1.2) écrit d'abord, et ne propose « Abandonner » que pour une écriture que Grist refuse ; (e) un réglage « enregistrement automatique » peut exister, il ne coupe jamais la création du
+    fichier neuf. Le kit a le moteur (`Autosave` : `touch()`, `flush()`, `onState`, `guardPage`, `provisionalName`) : une app qui a déjà le sien le garde, la règle porte sur ce qu'il fait.
+    **GFS, de son côté, retient le fichier que l'app vient d'écrire comme le fichier ouvert** : la page reconstruite rouvre ce même fichier, avec ce que l'app en avait écrit. GFS le
+    mesure dans un vrai Grist (`labo/run-nouveau-reprise.mjs`).
 
 ### 1.2 Quand GFS arrive (étapes 3 à 5 du plan, cahier 10)
 

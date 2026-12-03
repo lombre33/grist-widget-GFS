@@ -23,9 +23,19 @@ export class Openings {
     this.c = c;
     // Le fichier que l'app crée après « Nouveau », « Importer » ou « Depuis un modèle » va dans le dossier où la personne était (js/broker/created-files.js).
     this.created = new CreatedFiles({ manifestOf: id => c.manifestOf(id), place: entries => c.filing.rangeNew(entries),
-      done: () => { if (c.explorer && c.explorer.isOpen) void c.refreshFiles({ quiet: true }); } });
+      done: () => { if (c.explorer && c.explorer.isOpen) void c.refreshFiles({ quiet: true }); },
+      adopt: (app, id, session) => this.#adopt(app, id, session) });
     // Un fichier d'app déposé dans l'explorateur devient un modèle enregistré, sans rien ouvrir (js/broker/quiet-import.js).
     this.quiet = new QuietImport({ c, created: this.created, leave: (reason, target) => this.leave(reason, target) });
+  }
+
+  // Le fichier que l'app vient de créer est celui qu'elle montre : il entre dans « Ouverts », et la reprise après un rechargement (js/broker/resume.js) le
+  // rouvre. La liste est relue d'abord (la reprise nomme le fichier d'après elle) ; la personne qui est partie ailleurs entre-temps n'y gagne rien.
+  async #adopt(appId, id, session) {
+    const { c } = this;
+    if (c.session !== session) return;
+    await c.refreshFiles({ quiet: true });
+    if (c.session === session) c.opened.add(fileKey(appId, id), session);
   }
 
   // Le dossier où naît un fichier neuf : le dossier ouvert, la racine quand la vue n'en est pas un (« Récents », « Favoris », la corbeille), comme « Nouveau

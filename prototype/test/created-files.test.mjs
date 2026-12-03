@@ -161,3 +161,63 @@ test('`waiting`, `cancel` et `settled` : l\'import en coulisse voit si l\'app a 
   await created.settled();
   assert.equal(placed.length, 1, 'ce que l\'app écrit après l\'oubli n\'est pas rangé');
 });
+
+// Décision du porteur du 03/12 (un texte perdu dans un « Nouveau » jamais enregistré) : le fichier que l'app écrit est celui que la personne a sous les yeux. GFS le retient
+// comme fichier ouvert, pour que la reprise après un rechargement rouvre CE fichier dans l'app, avec ce qu'elle en avait écrit, et non l'explorateur.
+test('le fichier neuf devient le fichier ouvert, une fois rangé, une seule fois, avec l\'app et la session qui l\'ont créé', async () => {
+  const calls = [];
+  const order = [];
+  const { created, session, creation } = setup({
+    place: async () => { order.push('range'); },
+    adopt: async (app, id, from) => { order.push('adopte'); calls.push([app, id, from]); },
+  });
+  created.opened('publipostage', creation('Contrats'), session);
+  created.written(session, [add('Publipostage_Templates')], { retValues: [12] });
+  await created.settled();
+  assert.deepEqual(calls, [['publipostage', 12, session]], 'le numéro rendu par Grist, l\'app et la session');
+  assert.deepEqual(order, ['range', 'adopte'], 'rangé d\'abord : la liste que GFS relit montre le fichier à sa place');
+  created.written(session, [add('Publipostage_Templates')], { retValues: [13] });
+  await created.settled();
+  assert.equal(calls.length, 1, 'le fichier suivant n\'est pas celui de « Nouveau »');
+});
+
+test('à la racine aussi (rien à ranger) ; « Nouveau », un modèle de départ et « Importer » retiennent tous le fichier neuf', async () => {
+  for (const [raison, folder] of [['nouveau', ''], ['modele', ''], ['importer', 'A'], ['nouveau', 'A/B']]) {
+    const calls = [];
+    const { created, session, creation } = setup({ adopt: async (app, id) => { calls.push([app, id]); } });
+    created.opened('publipostage', { ...creation(folder, raison), ...(raison === 'modele' ? { modele: { id: 'x' } } : {}), ...(raison === 'importer' ? { importation: { valeur: 'excel', fichier: {} } } : {}) }, session);
+    created.written(session, [add('Publipostage_Templates')], { retValues: [3] });
+    await created.settled();
+    assert.deepEqual(calls, [['publipostage', 3]], `${raison} dans « ${folder} »`);
+  }
+});
+
+test('plusieurs fichiers d\'un même lot : aucun n\'est « le » fichier ouvert ; un import en coulisse n\'ouvre rien', async () => {
+  const calls = [];
+  const { created, session, creation } = setup({ adopt: async (app, id) => { calls.push([app, id]); } });
+  created.opened('publipostage', creation('A', 'importer'), session);
+  created.written(session, [['BulkAddRecord', 'Publipostage_Templates', [null, null], { Nom: ['a', 'b'] }]], { retValues: [[4, 5]] });
+  await created.settled();
+  assert.deepEqual(calls, [], 'deux fichiers : aucun n\'est retenu');
+  created.opened('publipostage', { ...creation('A', 'importer-en-coulisse'), importation: { valeur: 'markdown', fichier: {} } }, session);
+  created.written(session, [add('Publipostage_Templates')], { retValues: [6] });
+  await created.settled();
+  assert.deepEqual(calls, [], 'un fichier déposé dans l\'explorateur n\'est pas celui que la personne a sous les yeux');
+});
+
+test('un retour qui échoue ne fait pas échouer l\'app : un avertissement, le fichier reste rangé', async () => {
+  const warnings = [];
+  const original = console.warn;
+  console.warn = (...args) => warnings.push(args[0]);
+  try {
+    const { created, placed, session, creation } = setup({ adopt: async () => { throw new Error('plus de session'); } });
+    created.opened('publipostage', creation('A'), session);
+    assert.doesNotThrow(() => created.written(session, [add('Publipostage_Templates')], { retValues: [1] }));
+    await created.settled();
+    assert.equal(placed.length, 1, 'le rangement a eu lieu');
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /retenu comme fichier ouvert/);
+  } finally {
+    console.warn = original;
+  }
+});

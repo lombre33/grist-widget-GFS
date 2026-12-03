@@ -5,8 +5,9 @@
 //     toujours l'ouvrir ; sinon l'explorateur, avec une phrase qui dit pourquoi ;
 //   - l'explorateur devant : il revient au même endroit (la vue, le dossier ; un dossier qui n'existe plus ramène au dossier du dessus).
 // Ce que GFS ne sait pas, il ne le devine pas : il ne connaît que les fichiers qu'il a lui-même ouverts (un modèle changé dans le sélecteur de l'app ne le
-// prévient pas), et un « Nouveau » pas encore enregistré n'existe pas. Sans souvenir ou sans accès complet, l'arrivée est celle d'avant (js/broker/arrival.js :
-// le réglage de la vue, sinon l'explorateur à la racine) ; le souvenir de l'onglet passe avant le réglage de la vue, qui reste le départ d'un onglet neuf.
+// prévient pas), et un « Nouveau » pas encore écrit par l'app n'existe pas (dès que l'app écrit son fichier, GFS le retient : js/broker/created-files.js,
+// `adopt`). Sans souvenir ou sans accès complet, l'arrivée est celle d'avant (js/broker/arrival.js : le réglage de la vue, sinon l'explorateur à la racine) ;
+// le souvenir de l'onglet passe avant le réglage de la vue, qui reste le départ d'un onglet neuf.
 //
 // Le souvenir vit sur l'onglet (`sessionStorage` du cadre : il survit au rechargement et au retour sur la page, sous Chromium et Firefox, mesuré), sous
 // `gfs.rouvrir.<document>.<table>` ; rien n'est écrit dans Grist, et rien ne se retient avant que l'arrivée ait fini (`begin`). La ligne « Rouvrir au

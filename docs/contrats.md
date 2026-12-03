@@ -1960,7 +1960,12 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
    Avec des modifications en attente, l'app pose sa question (Enregistrer, Abandonner, Annuler) et GFS attend sans rien dire.
    Rien n'est écrit dans le document avant le premier « Enregistrer » de la personne. `ACCEPTS_OPEN` passe donc `nouveau` à
    `true` pour Publipostage+ : GFS ne dit plus sa phrase provisoire pour cette app, et la garde pour une app qui n'accepte
-   pas l'ouverture (Automation+ aujourd'hui). [M] **Mesuré le 22/10 avec Form+ à `c249c4a`** (sa consigne 010 ;
+   pas l'ouverture (Automation+ aujourd'hui). **Décision du porteur du 03/12 (un texte perdu : l'app n'écrivait son fichier qu'au premier « Enregistrer » nommé, et la page avait été reconstruite) : ce
+   n'est plus vrai pour l'app qui tient la règle 16 du guide des apps.** Un fichier neuf naît au premier geste de la personne, sous un nom provisoire (consigne Publipostage+ 120 ; kit 0.42.0, `js/autosave.js`) ;
+   une personne qui n'a rien fait ne laisse rien. **Ce que GFS en fait** (`js/broker/created-files.js`, `adopt`) : le premier ajout à la table de fichiers de l'app après un « Nouveau », un modèle de départ ou un « Importer »
+   est rangé dans le dossier ouvert (point 1 plus haut), puis **retenu comme le fichier ouvert** : il entre dans « Ouverts » et dans le souvenir de l'onglet (5.2, point 3), si la personne est restée dans l'app qui l'a
+   créé, pour un seul fichier (pas une importation de plusieurs) et jamais pour un import en coulisse. La page reconstruite rouvre alors ce même fichier dans l'app, avec ce que l'app en avait écrit, et non l'explorateur
+   (faits vérifiés 242). [M] **Mesuré le 22/10 avec Form+ à `c249c4a`** (sa consigne 010 ;
    `run-ouvrir-form.mjs`, mêmes conditions, sur la copie et sur le site en ligne) : le menu « Nouveau » gagne « Formulaire »
    (grisé tant que l'app n'est pas installée, un clic dit pourquoi) ; dans un document sans formulaire, « Nouveau » lance l'app
    sur son écran de départ, sans phrase de GFS, et la table `FormPlus_Formulaires` n'existe toujours pas ensuite ; le

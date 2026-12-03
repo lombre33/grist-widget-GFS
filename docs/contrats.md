@@ -2524,6 +2524,17 @@ paquet de frappes, une par personne pour la présence) doit savoir quand cette t
    propre page (section non reconnue, niveau sans accès complet, document en lecture seule ou « plus récent »). **Le repli se voit à l'ouverture suivante du
    document** : Grist lit `collapsed` une fois, à la création de la ligne de page (mesuré, faits vérifiés 175). `js/files/page-tree.js` ; déclenché à l'ouverture,
    après chaque `AddTable` d'une `OwnTable` (`onTableCreated`, js/files/own-table.js) et à chaque arrivée d'un partage.
+5. [T] **La page que Grist crée pour une table qu'une APP crée** (03/12, choix du porteur « GFS les range », carte « Qui range, en retrait sous une page, les tables que
+   Calendrier+ crée dans un document ? », règle : « à chaque fois que tu ajoutes une table, tu l'indentes sous une table existante, par défaut celle où est installé
+   le widget, sinon là où GFS met les siennes »). Le courtier apprend ce que Grist rend après le lot de l'app (`onApplied`, `retValues` : pour chaque `AddTable`,
+   `{ id, table_id, columns, views }`) et la page de chaque table neuve, qui vient à plat tout en bas du volet, passe sous la page de GFS, comme celles de GFS
+   (point 4) : `UpdateRecord` sur `_grist_Pages`, `indentation` + 1 et `pagePos` juste après les dernières sous-pages. **Dans GFS, le widget installé est celui de GFS** :
+   sa page est celle des tables de l'app. Une seule fois, à la naissance de la table : la marque `gfs.pages` ne les note pas (elles ne sont pas à GFS), la page de GFS
+   ne se replie pas à cause d'elles, et une page que la personne ou l'app a déjà mise sous une autre, ou qui montre autre chose que la table, n'est pas touchée. Aucune
+   lecture ni écriture n'est demandée à l'app : **elle ne lit ni n'écrit `_grist_Pages` ni `_grist_Views_section` pour cela dans GFS** (le courtier refuse ces lectures,
+   non déclarées, `permissions.gristInterne`). Même règle pour toutes les apps et pour une table sans préfixe (3.3, point 2 ; point 3 ci-dessus). Un lot sans `AddTable`
+   ne coûte aucune lecture. `js/files/page-tree.js` (`createdTables`, `PageTree.adopt`), `js/controller.js` (`onApplied`) ; mesuré dans un vrai Grist avec la vraie
+   Calendrier+ (`labo/run-modeles-calendrier.mjs`, faits vérifiés 238).
 
 ### 6.3 Les lignes réservées
 

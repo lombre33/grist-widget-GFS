@@ -3,6 +3,8 @@
 //   1. La galerie : la pastille « Calendrier+ » dit neuf modèles, libre une fois l'app installée ; ses neuf cartes sont du type « Agenda ».
 //   2. « Créer » : l'app s'ouvre sur sa fenêtre « Nouvel agenda », le modèle choisi coché, son nom dans la zone de nom ; rien n'est écrit, GFS ne dit rien.
 //   3. « Créer l'agenda » sur un modèle qui a des macros (Calendrier_Macros, Référence `Macro` avec sa colonne d'aide) : chaque geste de l'app passe le courtier de GFS, rien n'est refusé.
+//      Les pages de ces trois tables se rangent d'elles-mêmes en retrait sous la page de GFS, à la suite de ses sous-pages (choix du porteur du 03/12 : GFS les range pour
+//      toutes les apps ; contrats 6.2, point 5), sans replier la page de GFS à cause d'elles.
 //   4. Un second modèle, quand `Calendrier_Events` existe déjà : l'agenda naît ; ce que le courtier refuse est dit (ModifyColumn des options, lot à part de l'app).
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark.
 import { startLab } from './lab-setup.mjs';
@@ -58,6 +60,16 @@ const columnsOf = table => frame.evaluate(async name => {
   return columns.id.map((id, i) => ({ id: columns.colId[i], table: columns.parentId[i], type: columns.type[i], visibleCol: columns.visibleCol[i], widgetOptions: columns.widgetOptions[i] }))
     .filter(column => column.table === tableRef);
 }, table);
+// Les pages du document dans l'ordre du volet : { name (la table, ou « GFS » pour la page qui porte le widget), indentation, pagePos }.
+const pagesOf = () => frame.evaluate(async () => {
+  const [tables, sections, pages] = await Promise.all(['_grist_Tables', '_grist_Views_section', '_grist_Pages'].map(name => grist.docApi.fetchTable(name)));
+  const custom = new Set(sections.id.filter((id, i) => sections.parentKey[i] === 'custom').map(id => sections.parentId[sections.id.indexOf(id)]));
+  return pages.id.map((id, i) => {
+    const view = pages.viewRef[i];
+    const table = tables.id.findIndex((tableId, at) => tables.primaryViewId[at] === view);
+    return { name: custom.has(view) ? 'GFS' : (table >= 0 ? tables.tableId[table] : `vue ${view}`), indentation: pages.indentation[i], pagePos: pages.pagePos[i], options: pages.options[i] };
+  }).sort((a, b) => a.pagePos - b.pagePos);
+});
 const gallery = frame.locator('.mod.tp');
 const showFiles = async () => { await frame.locator('#floater-files').click(); await frame.locator('.ex').waitFor({ state: 'visible' }); };
 const openGallery = async () => {
@@ -128,9 +140,23 @@ say('exemples :', { evenements: events && events.length, macros: macros && macro
 check('les exemples du modèle sont écrits (événements dans l\'agenda, macros)', events && events.length > 0 && events.every(event => event.Agenda === agendas[0].id) && macros && macros.length > 0, { evenements: events && events.length, macros: macros && macros.length });
 const writesRefused = () => warnings.filter(text => /applyUserActions/.test(text));
 check('GFS ne refuse aucune écriture de ces gestes (AddTable, AddColumn avec visibleCol, SetDisplayFormula, AddRecord, BulkAddRecord)', writesRefused().length === 0 && (await toast()) === '', { avertissements: writesRefused(), phrase: await toast() });
-// CONSTAT (app 0.28.4, règle du porteur du 03/12 « une table ajoutée se range sous une page ») : l'app lit `_grist_Views_section` et `_grist_Pages` pour ranger la page de chaque table qu'elle crée ; le courtier refuse
-// ces lectures (non déclarées, `permissions.gristInterne`) : la page reste en bas, sans retrait. Une carte au porteur est posée (qui range : GFS pour toutes les apps, ou chaque app).
-constat('les pages des tables créées par l\'app se rangent sous une page (lectures de `_grist_Views_section` et `_grist_Pages`)', !warnings.some(text => /_grist_(Views_section|Pages)/.test(text)), warnings.filter(text => /_grist_(Views_section|Pages)/.test(text)).map(text => text.slice(0, 140)));
+// Les pages (contrats 6.2, point 5) : GFS range lui-même la page de chaque table que l'app vient de créer, en retrait sous sa propre page, à la suite de ses sous-pages.
+const layout = await pagesOf();
+say('pages :', layout.map(page => `${page.name}:${page.indentation}`).join(' '));
+const main = layout.find(page => page.name === 'GFS');
+const appPages = layout.filter(page => made.includes(page.name));
+check('GFS range la page de chaque table de l\'app en retrait sous sa page (trois pages, un niveau de plus)', appPages.length === 3 && appPages.every(page => page.indentation === main.indentation + 1), layout);
+const after = layout.slice(layout.indexOf(main) + 1);
+check('ces pages suivent la page de GFS : aucune page du premier niveau ne s\'intercale', after.length >= 4 && after.every(page => page.indentation > main.indentation), after.map(page => `${page.name}:${page.indentation}`));
+// La marque de GFS (`gfs.pages`, réglage de sa section) ne note que les tables de GFS : celles d'une app ne sont rangées qu'une fois, à leur naissance.
+const mark = await frame.evaluate(async () => {
+  const sections = await grist.docApi.fetchTable('_grist_Views_section');
+  return sections.options.filter((text, i) => sections.parentKey[i] === 'custom').join(' ');
+});
+check('la marque de GFS ne note pas les tables de l\'app', !mark.includes('Calendrier'), mark.slice(0, 200));
+// CONSTAT (app 0.28.4) : l'app tente elle-même de ranger ces pages (lectures de `_grist_Views_section` et `_grist_Pages`) ; le courtier refuse ces lectures (non déclarées), sans conséquence maintenant que GFS
+// le fait. Consigne 011 : dans GFS, elle ne tente plus.
+constat('l\'app ne tente plus de ranger elle-même ses pages quand GFS le fait (lectures de `_grist_Views_section` et `_grist_Pages` refusées)', !warnings.some(text => /_grist_(Views_section|Pages)/.test(text)), warnings.filter(text => /_grist_(Views_section|Pages)/.test(text)).length + ' refus');
 check('la fenêtre se ferme et aucune erreur de l\'app', !(await window_.isVisible()) && errors.length === 0, errors);
 await lab.shotPanel(run, '3-agenda-cree', frame);
 

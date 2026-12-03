@@ -3,7 +3,7 @@
 // se mesure dans un vrai Grist (labo/run-pages-gfs.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PageTree, PAGES_KEY, handledOf, planTidy } from '../js/files/page-tree.js';
+import { PageTree, PAGES_KEY, createdTables, handledOf, planTidy } from '../js/files/page-tree.js';
 import { OwnTable, onTableCreated } from '../js/files/own-table.js';
 import { GristState } from '../js/broker/state.js';
 
@@ -146,9 +146,10 @@ function setup({ meta = document(), options = {}, own = { id: 10 }, enabled = tr
   const state = new GristState();
   state.feed({ settings: { accessLevel: 'full' }, options });
   const live = { ...meta, pages: meta.pages.map(page => ({ ...page })) };
-  const log = { applied: [], marked: [] };
+  const log = { applied: [], marked: [], reads: 0 };
   const doc = {
     fetchTable: async name => {
+      log.reads++;
       const rows = { _grist_Tables: live.tables, _grist_Views_section: live.sections, _grist_Pages: live.pages }[name];
       assert.ok(rows, name);
       return { ...columnar(rows), ...(name === '_grist_Pages' && !meta.hasOptions ? { options: undefined } : {}) };
@@ -285,4 +286,86 @@ test('tidy : les noms de l\'index viennent de l\'environnement, à chaque passag
   const tree = new PageTree({ doc, state, section: async () => ({ id: 10 }), enabled: () => true, mark: async () => {}, names: () => ['Pub_summary_GFS_Key'] });
   await tree.tidy();
   assert.ok(writes.some(action => action[2] === 99 && action[3].indentation === 1), 'la page du résumé est passée sous GFS');
+});
+
+// ---------- les tables qu'une app crée (choix du porteur du 03/12 : GFS les range pour toutes les apps ; contrats 6.2, point 5) ----------
+
+// Un document où GFS est déjà rangé (marque à jour) et où une app vient de créer des tables : leurs pages arrivent à plat, tout en bas (Grist).
+const SETTLED = ['GFS_Filing', 'GFS_Groups', 'GFS_Files', 'GFS_Shares'];
+function withAppTables(tables = ['Calendrier_Agendas', 'Calendrier_Events']) {
+  const meta = document();
+  meta.pages.forEach(page => { if (page.id > 1) Object.assign(page, { indentation: 1 }); }); // GFS est déjà rangé sous sa page
+  tables.forEach((name, i) => {
+    const view = 300 + i;
+    meta.tables.push({ id: 60 + i, tableId: name, primaryViewId: view });
+    meta.sections.push({ id: 400 + i, parentId: view, parentKey: 'record', tableRef: 60 + i });
+    meta.pages.push({ id: 80 + i, viewRef: view, indentation: 0, pagePos: 20 + i, options: '' });
+  });
+  return meta;
+}
+const addTable = (name, at) => ({ id: at, table_id: name, columns: ['A'], views: [{ id: 300 + at, sections: [at] }] });
+
+test('createdTables : l\'identifiant réel que Grist rend pour chaque AddTable du lot, et rien d\'autre', () => {
+  const actions = [['AddTable', 'Calendrier_Macros', []], ['AddRecord', 'Calendrier_Macros', null, {}], ['AddTable', 'Calendrier_Events', []], ['AddTable', 'Sans_Retour', []]];
+  const result = { retValues: [addTable('Calendrier_Macros', 1), 5, addTable('Calendrier_Events2', 2)] };
+  assert.deepEqual(createdTables(actions, result), ['Calendrier_Macros', 'Calendrier_Events2'], 'le nom que Grist a donné, pas celui qu\'on a demandé ; une action sans retour est ignorée');
+  assert.deepEqual(createdTables([['UpdateRecord', 'T', 1, {}]], { retValues: [1] }), []);
+  assert.deepEqual([createdTables(actions, null), createdTables(null, result), createdTables(actions, { retValues: 'x' })], [[], [], []]);
+});
+
+test('planTidy : la page d\'une table qu\'une app vient de créer passe sous la page de GFS, sans replier cette page ni noter la table dans la marque', () => {
+  const meta = withAppTables();
+  const plan = planTidy(meta, 10, SETTLED, [], ['Calendrier_Agendas', 'Calendrier_Events']);
+  assert.deepEqual(plan.adopted, ['Calendrier_Agendas', 'Calendrier_Events']);
+  assert.deepEqual([plan.moved, plan.seen, plan.collapsed], [[], SETTLED, false], 'les tables d\'une app ne sont pas à GFS : ni notées, ni un repli de sa page');
+  assert.deepEqual(layout(applied(meta, plan.actions)).filter(([name]) => name.startsWith('Calendrier')), [['Calendrier_Agendas', 1], ['Calendrier_Events', 1]]);
+  assert.equal(applied(meta, plan.actions).pages.find(page => page.viewRef === 300).pagePos > 5, true, 'juste après les dernières sous-pages de GFS');
+});
+
+test('planTidy : une table d\'une app qui n\'est pas dans les tables créées (celle de la personne) reste où elle est', () => {
+  const meta = withAppTables(['Calendrier_Agendas', 'Clients_2025']);
+  const plan = planTidy(meta, 10, SETTLED, [], ['Calendrier_Agendas']);
+  assert.deepEqual(plan.adopted, ['Calendrier_Agendas']);
+  assert.deepEqual(layout(applied(meta, plan.actions)).at(-1), ['Clients_2025', 0]);
+});
+
+test('planTidy : une table créée par l\'app dont la page est déjà sous une autre, ou montre autre chose que la table, est laissée à la personne ou à l\'app', () => {
+  const meta = withAppTables(['Calendrier_Agendas', 'Calendrier_Events']);
+  Object.assign(meta.pages.find(page => page.viewRef === 300), { indentation: 1, pagePos: 1.6 }); // l'app l'a rangée elle-même (hors de GFS, ou avant)
+  meta.sections.push({ id: 999, parentId: 301, parentKey: 'custom', tableRef: 1 }); // la page des événements porte aussi un widget d'une autre table
+  const plan = planTidy(meta, 10, SETTLED, [], ['Calendrier_Agendas', 'Calendrier_Events']);
+  assert.deepEqual([plan.adopted, plan.actions], [[], []]);
+});
+
+test('planTidy : sans table créée, rien ne change pour les pages d\'apps (ni les tables d\'une app d\'avant)', () => {
+  const meta = withAppTables();
+  const plan = planTidy(meta, 10, SETTLED);
+  assert.deepEqual([plan.adopted, plan.actions], [[], []]);
+});
+
+test('adopt : le lot d\'une app qui crée des tables range leurs pages en un lot, sans toucher à la marque ; un lot sans table ne lit ni n\'écrit rien', async () => {
+  const meta = withAppTables();
+  const { tree, log, live } = setup({ meta, options: { [PAGES_KEY]: SETTLED } });
+  await tree.adopt([['AddRecord', 'Calendrier_Events', null, {}]], { retValues: [1] });
+  assert.deepEqual([log.applied, log.marked, log.reads], [[], [], 0]);
+  await tree.adopt([['AddTable', 'Calendrier_Agendas', []], ['AddTable', 'Calendrier_Events', []]], { retValues: [addTable('Calendrier_Agendas', 1), addTable('Calendrier_Events', 2)] });
+  assert.equal(log.applied.length, 1, 'un seul lot pour les deux pages');
+  assert.deepEqual(layout(live).filter(([name]) => name.startsWith('Calendrier')), [['Calendrier_Agendas', 1], ['Calendrier_Events', 1]]);
+  assert.deepEqual(log.marked, [], 'la marque ne note pas les tables d\'une app');
+  await tree.tidy(); // un passage ordinaire ensuite : les pages rangées ne bougent plus
+  assert.equal(log.applied.length, 1);
+});
+
+test('adopt : GFS pas sûr de sa page (section non reconnue), document en lecture seule ou refus de Grist : rien n\'est écrit, jamais d\'erreur pour l\'app', async t => {
+  quiet(t);
+  const actions = [['AddTable', 'Calendrier_Agendas', []]];
+  const result = { retValues: [addTable('Calendrier_Agendas', 1)] };
+  for (const options of [{ own: {} }, { enabled: false }]) {
+    const { tree, log } = setup({ meta: withAppTables(['Calendrier_Agendas']), ...options });
+    await tree.adopt(actions, result);
+    assert.deepEqual(log.applied, []);
+  }
+  const { tree, log } = setup({ meta: withAppTables(['Calendrier_Agendas']), rejects: true });
+  await tree.adopt(actions, result);
+  assert.deepEqual([log.applied, log.marked], [[], []]);
 });

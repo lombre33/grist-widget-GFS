@@ -38,7 +38,11 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
    l'enregistrement (cahier 5.4).
 4. **Données** : changements additifs seulement ; tolérer les colonnes inconnues ; ne jamais écrire une colonne absente ;
    relire l'identifiant réel après un `AddTable` ; créer une table seulement avec l'accord de la personne, et préférer une
-   ligne réservée d'une table existante (cahier 5.3).
+   ligne réservée d'une table existante (cahier 5.3). **La page de la table neuve** (règle du porteur du 03/12 : « à chaque fois que tu ajoutes une
+   table, tu l'indentes sous une table existante, par défaut celle où est installé le widget, sinon là où GFS met les siennes ») : seule, l'app la
+   range elle-même sous la page de son widget (`indentation` et `pagePos` de `_grist_Pages`) ; **dans GFS, c'est GFS qui la range**, pour toutes les
+   apps (contrats 6.2, point 5), et l'app ne lit ni n'écrit `_grist_Pages` ni `_grist_Views_section` pour cela quand `GfsLink` est là (le courtier
+   refuse ces lectures, qui ne sont pas déclarées, et en avertit).
 5. **Ne rien déduire de `document.referrer` ni de sa propre adresse** (page, instance, document). Une seule fonction de
    l'app le fait, facile à remplacer par le kit (cahier 5.6).
 6. **Stockage du navigateur** : chaque accès dans un `try/catch`, et l'app marche sans lui. Dans GFS, l'app tourne dans une

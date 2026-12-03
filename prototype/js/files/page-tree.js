@@ -10,6 +10,12 @@
 // table qui y est ne se touche plus : la personne qui déplace une page, ou la déplie, ne la voit jamais revenir. La page de GFS ne se replie qu'au premier
 // rangement. Rien n'est déplacé quand GFS n'est pas sûr de sa page (section non reconnue, accès, lecture seule), ni pour une page que la personne a déjà mise
 // sous une autre (indentation non nulle) ou qui montre autre chose que la table (une page à elle).
+//
+// Les tables qu'une APP crée par le courtier (`AddTable` d'un lot qu'elle écrit : Calendrier+ et ses agendas, une table de la galerie de Publipostage+) se
+// rangent de la même façon, une seule fois, à leur naissance (choix du porteur du 03/12, règle « à chaque fois que tu ajoutes une table, tu l'indentes sous une
+// table existante, par défaut celle où est installé le widget, sinon là où GFS met les siennes » : GFS les range pour toutes les apps). Dans GFS, le widget
+// installé est celui de GFS : la page est la sienne. Ces tables ne sont pas notées dans la marque (elles ne sont à GFS que ce temps-là) et ne replient pas la
+// page de GFS.
 
 import { placeBelow } from '../../kit/js/synchro/logic/page-order.js';
 import { toRows } from '../../kit/js/synchro/logic/common.js';
@@ -24,6 +30,18 @@ const META = ['_grist_Tables', '_grist_Views_section', PAGES];
 // Une table est à GFS quand son nom commence par `GFS_`, ou quand c'est l'une de ses tables-résumés de l'index des noms (`extra`, en minuscules : js/explorer/
 // index-model.js, `indexNamesOf`) : celles-là portent le nom de la table de l'app.
 const isOwn = (tableId, extra) => String(tableId).toLowerCase().startsWith(OWN_PREFIX.toLowerCase()) || extra.has(String(tableId).toLowerCase());
+
+// Les tables qu'un lot d'actions vient de créer : leur identifiant réel d'après ce que Grist rend (`retValues` suit les actions ; pour `AddTable`, `{ id,
+// table_id, columns, views }`). Rien quand Grist ne le rend pas.
+export function createdTables(actions, result) {
+  const values = result && Array.isArray(result.retValues) ? result.retValues : [];
+  const names = [];
+  (Array.isArray(actions) ? actions : []).forEach((action, at) => {
+    const value = values[at];
+    if (Array.isArray(action) && action[0] === 'AddTable' && value && typeof value.table_id === 'string' && value.table_id) names.push(value.table_id);
+  });
+  return names;
+}
 
 // La liste que dit la marque (des identifiants de tables, en texte), ou null quand GFS n'a encore rien noté : une marque illisible vaut « rien noté ».
 export function handledOf(allOptions) {
@@ -54,20 +72,21 @@ function ownPages({ tables, sections, pages }, extra) {
   return found.sort((a, b) => a.page.pagePos - b.page.pagePos);
 }
 
-// Le rangement à faire quand la section de GFS est `sectionId` : `{ reason }` quand GFS ne sait pas où est sa page ; sinon `{ actions, seen, moved, collapsed
-// }`
-// (`seen` : les tables de GFS qui ont une page, toutes ; `moved` : celles qui changent de place). `meta` : { tables, sections, pages, hasOptions } (lignes de
-//   `_grist_Tables`, `_grist_Views_section` et `_grist_Pages`) ; `handled` : la marque (voir handledOf), null quand rien n'est noté ; `names` : les
-//   tables-résumés de l'index des noms, qui sont à GFS aussi.
-export function planTidy(meta, sectionId, handled, names = []) {
+// Le rangement à faire quand la section de GFS est `sectionId` : `{ reason }` quand GFS ne sait pas où est sa page ; sinon `{ actions, seen, moved, adopted,
+// collapsed }` (`seen` : les tables de GFS qui ont une page, toutes ; `moved` : celles qui changent de place ; `adopted` : les tables que des apps viennent de
+// créer, dont la page change de place, sans être notées). `meta` : { tables, sections, pages, hasOptions } (lignes de `_grist_Tables`,
+// `_grist_Views_section` et `_grist_Pages`) ; `handled` : la marque (voir handledOf), null quand rien n'est noté ; `names` : les tables-résumés de l'index
+// des noms, qui sont à GFS aussi ; `created` : les identifiants des tables qu'une app vient de créer (voir createdTables).
+export function planTidy(meta, sectionId, handled, names = [], created = []) {
   const section = meta.sections.find(item => item.id === sectionId);
   const main = section && meta.pages.find(item => item.viewRef === section.parentId);
   if (!main) return { reason: section ? 'no-page' : 'no-section' };
   const known = new Set(handled || []);
   const local = meta.pages.map(page => ({ ...page }));
   const [anchor] = local.filter(page => page.id === main.id);
-  const found = ownPages(meta, new Set(names.map(name => String(name).toLowerCase()))).filter(({ page }) => page.id !== main.id);
-  const actions = []; const moved = [];
+  const extra = new Set(names.map(name => String(name).toLowerCase()));
+  const found = ownPages(meta, new Set([...extra, ...created.map(name => String(name).toLowerCase())])).filter(({ page }) => page.id !== main.id);
+  const actions = []; const moved = []; const adopted = [];
   for (const { table, page } of found.filter(({ table: { tableId } }) => !known.has(tableId))) {
     const mine = local.find(item => item.id === page.id);
     if (mine.indentation !== 0) continue; // la personne l'a rangée sous une autre page : elle la garde
@@ -76,12 +95,12 @@ export function planTidy(meta, sectionId, handled, names = []) {
     if (!spot) continue;
     Object.assign(mine, { pagePos: spot.pagePos, indentation: anchor.indentation + 1 });
     actions.push(['UpdateRecord', PAGES, page.id, { indentation: mine.indentation, pagePos: mine.pagePos }]);
-    moved.push(table.tableId);
+    (isOwn(table.tableId, extra) ? moved : adopted).push(table.tableId);
   }
   const options = parseOptions(main.options);
   const collapsed = handled === null && moved.length > 0 && meta.hasOptions && options.collapsed !== true;
   if (collapsed) actions.push(['UpdateRecord', PAGES, main.id, { options: JSON.stringify({ ...options, collapsed: true }) }]);
-  return { actions, moved, collapsed, seen: found.map(({ table }) => table.tableId) };
+  return { actions, moved, adopted, collapsed, seen: found.filter(({ table }) => isOwn(table.tableId, extra)).map(({ table }) => table.tableId) };
 }
 
 export class PageTree {
@@ -94,15 +113,23 @@ export class PageTree {
   //   s'écrit), mark(liste) -> Promise (écrit la marque dans les réglages de la vue), names?() -> les tables-résumés de l'index des noms }
   constructor(env) { this.#env = env; }
 
-  // À l'ouverture de GFS, et après chaque table que GFS vient de créer : range les pages que la marque ne connaît pas. Ne lève jamais d'erreur : au pire, les
-  // pages restent où Grist les a mises. Les passages se suivent l'un l'autre.
-  tidy() {
-    const run = this.#queue.then(() => this.#run());
+  // À l'ouverture de GFS, et après chaque table que GFS vient de créer : range les pages que la marque ne connaît pas. `created` : les tables qu'une app vient
+  // de créer (leur page se range une fois, sans marque). Ne lève jamais d'erreur : au pire, les pages restent où Grist les a mises. Les passages se suivent
+  // l'un l'autre.
+  tidy(created = []) {
+    const run = this.#queue.then(() => this.#run(created));
     this.#queue = run.catch(() => {});
     return run.catch(error => { this.#warn(error); });
   }
 
-  async #run() {
+  // Le lot qu'une app vient d'écrire par le courtier : s'il a créé des tables, leurs pages se rangent (contrats 6.2, point 5). Sans table créée, aucune
+  // lecture.
+  adopt(actions, result) {
+    const created = createdTables(actions, result);
+    return created.length ? this.tidy(created) : Promise.resolve();
+  }
+
+  async #run(created = []) {
     const { doc, state, section, enabled, mark } = this.#env;
     if (!enabled()) return;
     const stored = handledOf(state.allOptions);
@@ -111,7 +138,7 @@ export class PageTree {
     if (!own.id) return;
     const loaded = await Promise.all(META.map(name => doc.fetchTable(name)));
     const meta = { tables: toRows(loaded[0]), sections: toRows(loaded[1]), pages: toRows(loaded[2]), hasOptions: Boolean(loaded[2]) && 'options' in loaded[2] };
-    const plan = planTidy(meta, own.id, handled, this.#env.names ? this.#env.names() : []);
+    const plan = planTidy(meta, own.id, handled, this.#env.names ? this.#env.names() : [], created);
     if (plan.reason) return;
     if (plan.actions.length) await doc.applyUserActions(plan.actions);
     const next = [...new Set([...(handled || []), ...plan.seen])];

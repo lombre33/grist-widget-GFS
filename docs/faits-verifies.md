@@ -3757,7 +3757,7 @@ L'app lit et écrit sous les noms que le document porte : table `Automation_Stor
 
 **Ce qui a été fait** : le manifeste de GFS déclare `modeles` (`calendrier/modeles.json`) et `ouverture.modele` ; `node prototype/outils/modeles.mjs --app calendrier` a copié le catalogue de l'app et ses neuf vignettes (240 × 320, légères) dans `prototype/modeles/calendrier/`.
 
-**Ce qui a été joué** (labo grist-static, vrai moteur de Grist, Calendrier+ `6b4cf9f` = 0.34.0, 700 × 400, à la vraie souris, français clair et anglais sombre, `labo/run-modeles-calendrier.mjs`, **17 vérifications par combinaison**, deux constats) :
+**Ce qui a été joué** (labo grist-static, vrai moteur de Grist, Calendrier+ `6b4cf9f` = 0.34.0, 700 × 400, à la vraie souris, français clair et anglais sombre, `labo/run-modeles-calendrier.mjs`, **20 vérifications par combinaison**, deux constats) :
 la pastille de l'app dit neuf et les neuf cartes sont libres, du type « Agenda » ; « Créer » ouvre la fenêtre « Nouvel agenda » de l'app sur le modèle demandé (lui seul coché, son nom dans la zone de nom), l'explorateur et la
 galerie se ferment, GFS ne dit rien et rien n'est écrit ; « Créer l'agenda » sur « Agenda d'événements innovation » crée `Calendrier_Agendas`, `Calendrier_Events` et `Calendrier_Macros`, la Référence `Macro` avec sa colonne d'aide
 (`visibleCol`), les colonnes du modèle, 47 événements et 2 macros d'exemple, **sans qu'aucune écriture soit refusée** (`AddTable`, `AddColumn` avec `widgetOptions` et `visibleCol`, `SetDisplayFormula` de la forme `$Macro.Name`,
@@ -3765,7 +3765,31 @@ galerie se ferment, GFS ne dit rien et rien n'est écrit ; « Créer l'agenda »
 `ModifyColumn Calendrier_Events.Category { widgetOptions }`** (« Action 1 refusée : ModifyColumn demande la capacité « renommage » » ; même avec elle, seul le libellé passe, contrats 3.3 point 10) : lot à part de l'app, les
 choix du modèle ne s'ajoutent pas à la colonne.
 
-**Constats** : (1) l'app lit `_grist_Views_section` et `_grist_Pages` pour ranger la page de chaque table qu'elle crée (règle du porteur du 03/12) ; le courtier refuse ces lectures (non déclarées), la page reste en bas, sans retrait :
-carte posée au porteur, rien codé ; (2) le refus des options d'une colonne déjà là n'est pas dit à la personne (l'app l'avale) : défaut connu, décidé avec le porteur s'il compte.
+**Constats** : (1) l'app lit `_grist_Views_section` et `_grist_Pages` pour ranger la page de chaque table qu'elle crée (règle du porteur du 03/12) ; le courtier refuse ces lectures (non déclarées), la page serait restée en bas,
+sans retrait : le porteur a répondu « GFS les range » (même jour), voir le fait 238 ; (2) le refus des options d'une colonne déjà là n'est pas dit à la personne (l'app l'avale) : défaut connu, décidé avec le porteur s'il compte.
 
 **Ce que cela ne dit pas** : un document dont la vue a déjà une table choisie ; le même geste avec deux comptes dans un vrai serveur ; le site en ligne de l'app (le labo joue sa copie de référence).
+
+## 238. GFS range la page de chaque table qu'une app crée, en retrait sous la sienne, à la naissance de la table (03/12)
+
+**Question** (le porteur, 03/12, règle « à chaque fois que tu ajoutes une table, tu l'indentes sous une table existante, par défaut celle où est installé le widget, sinon là où GFS met les siennes » ;
+carte « Qui range, en retrait sous une page, les tables que Calendrier+ crée dans un document ? », réponse « GFS les range ») : dans GFS, que devient la page d'une table qu'une app crée ?
+
+**Avant** (mesuré, `labo/run-modeles-calendrier.mjs` sur l'ancien code) : Grist pose la page de chaque `AddTable` au premier niveau, en bas du volet ; Calendrier+ range les siennes seule hors de GFS, mais le courtier
+refuse ses lectures de `_grist_Views_section` et `_grist_Pages` (non déclarées) : `Calendrier_Macros`, `Calendrier_Agendas` et `Calendrier_Events` restent au niveau 0.
+
+**Ce que Grist rend** (grist-static, sonde `applyUserActions`) : pour un `AddTable`, `retValues[i]` vaut `{ id, table_id, columns, views: [{ id, sections }] }` : l'identifiant réel de la table (celui que Grist a donné) vient de
+là, sans relire `_grist_Tables`.
+
+**Ce qui a été fait** (contrats 6.2 point 5) : `onApplied` du courtier apprend le lot ; `createdTables` en tire les identifiants réels ; `PageTree.adopt` range la page de chaque table neuve sous la page de GFS (même calcul
+que pour les tables de GFS, `placeBelow` du kit), sans noter ces tables dans la marque `gfs.pages` ni replier la page de GFS ; un lot sans `AddTable` ne lit rien. Une page que la personne ou l'app a déjà mise sous une
+autre, ou qui montre autre chose que la table, n'est pas touchée.
+
+**Ce qui a été joué** (labo grist-static, vrai moteur de Grist, Calendrier+ `6b4cf9f` = 0.34.0, 700 × 400, `labo/run-modeles-calendrier.mjs`, 20 vérifications et 2 constats, français clair et anglais sombre) : après « Créer
+l'agenda » sur un modèle à macros, le volet donne `GFS:0 GFS_Filing:1 Calendrier_Macros:1 Calendrier_Agendas:1 Calendrier_Events:1` (la même suite qu'une table de GFS), aucune page du premier niveau ne s'intercale, la marque
+ne cite aucune table de l'app. Sur l'ancien code, les deux contrôles de pages échouent (les trois pages au niveau 0). Essais d'unité : `test/page-tree.test.mjs` (six de plus).
+
+**Constat restant** : Calendrier+ continue de tenter son propre rangement (quatre lectures refusées, un avertissement chacune) tant qu'elle ne s'en abstient pas dans GFS : consigne 011.
+
+**Ce que cela ne dit pas** : une table créée par une app dans un document dont la page de GFS n'est pas reconnue (section inconnue, lecture seule, accès partiel) : GFS ne range rien, la page reste en bas ; le repli de
+la page de GFS (déjà dit au fait 175 : Grist ne le lit qu'à la création de la ligne de page).

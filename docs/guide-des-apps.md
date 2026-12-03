@@ -396,6 +396,13 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     Redemande quand le volet s'ouvre et après un partage (GFS ne garde rien). Sans réponse (GFS plus ancien : `GFS_INCONNU`, ou `raison`), ou **seule, sans GFS** : tout est « Mes agendas » et modifiable, comme avant.
     **Fait quand** : dans GFS, un agenda donné en lecture est grisé avec sa phrase, un agenda d'un Espace est sous son Espace, et rien ne change sans GFS.
 
+28. Ouvrir « Nouvel annuaire » quand le document n'a aucun annuaire, plutôt que renvoyer la personne à l'explorateur (décision du porteur du 03/12, « Ouvrir la création » ; contrats 5.4, point 19 ; faits vérifiés 233).
+    **Facultatif, pour une app qui pose une colonne Référence vers l'annuaire** (`actions.personnes.reference`, la carte « Personne » de Calendrier+). Quand `annuaires` (point 17) rend une liste vide, propose « Créer un annuaire » et,
+    au clic, demande à GFS l'appel `creerAnnuaire` (sans argument ; le kit l'enveloppera en `GfsLink.createDirectory()`) : sa fenêtre « Nouvel annuaire » s'ouvre par-dessus ton app, la personne règle et accepte la table
+    `GFS_Directories`, et GFS répond `{ cree: true }` ou `{ cree: false, raison }` (`acces`, `existe`, `ecriture`, `annule`, `inconnue`). **Redemande `annuaires` après un `cree: true`** (GFS ne dit rien de l'annuaire créé) ; sur
+    `existe`, relis aussi `annuaires` ; sur `annule`, ne dis rien de plus qu'avant ; sur `ecriture` ou `acces`, dis-le comme tu le fais déjà. Tu n'écris rien à la place de GFS : ni la table `GFS_Directories` ni une ligne d'annuaire.
+    **Seule, sans GFS** (ou un GFS d'avant : `GFS_INCONNU`) : le chemin d'aujourd'hui, sans bouton. **Fait quand** : dans GFS, sans annuaire, le clic ouvre la fenêtre par-dessus l'app, « Annuler » ne change rien, « Créer la table » fait naître l'annuaire et ta carte le propose aussitôt.
+
 ### 1.3 Licence : GPL 3.0 dans tous les dépôts (décision du porteur, 21/10)
 
 1. **Le texte officiel de la GNU General Public License version 3** est le fichier `LICENSE`, à la racine du dépôt : 674
@@ -445,6 +452,12 @@ GFS ne bloque rien : il montre l'écart.
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js;
   style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 ```
+
+**Avec `style-src 'self'` seul (sans `'unsafe-inline'`)** : le script d'API de Grist pose les couleurs du thème de Grist dans une balise `<style id="grist-theme">` qu'il crée lui-même ; ta politique la refuse, et la console (puis le
+relais S8 : une phrase de GFS à chaque ouverture de l'app) le dit. **Ne l'assouplis pas, et n'attends pas que GFS taise la phrase** (décision du porteur du 03/12 : « il faut résoudre le problème à la source »). Pose dans ton
+`<head>` (le script cherche dans `document.head`), avant la balise du script de Grist, un élément inerte de ce nom : `<template id="grist-theme"></template>`. Le script cherche `#grist-theme` avant d'en créer une, y écrit sans effet (un `<template>` n'applique aucun
+style) et rien n'est refusé ; les attributs `data-grist-appearance` et `data-grist-theme` et la propriété `color-scheme` sont posés comme avant (le sombre du kit les lit), et tes couleurs viennent de ton thème ou de
+l'ambiance de GFS, jamais de ces variables. Automation+ le fait déjà (0.15.6, test `E2E-45`) ; mesuré avec Calendrier+ dans GFS : faits vérifiés 234.
 
 **Dans ton `GFS-ETAT.md`**, deux sections (GFS les lit au contrôle et les montre à côté de ce qu'il vérifie) :
 

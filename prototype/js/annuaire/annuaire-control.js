@@ -447,24 +447,42 @@ export class AnnuaireControl {
     await this.#read();
   }
 
-  // Un nouvel annuaire : le réglage, puis l'écriture (la table `GFS_Directories` naît avec l'accord de la personne).
-  async #create() {
+  // Un nouvel annuaire : le réglage, puis l'écriture (la table `GFS_Directories` naît avec l'accord de la personne). Rend `null` quand l'annuaire est né, sinon
+  // la raison (`creerAnnuaire`, contrats 5.4, point 19) : ecriture (le document ne s'écrit pas), acces (les tables ne se lisent pas), annule (la personne a
+  // renoncé, au réglage ou à la table), existe (le nom est pris), inconnue. `list` : les annuaires connus (les noms pris) ; `show` : relire et montrer la liste
+  // après.
+  async #create(list = this.#list, show = true) {
     const t = this.#o.t;
     const blocked = this.#o.writeBlock();
-    if (blocked) { this.#o.notice(blocked); return; }
+    if (blocked) { this.#o.notice(blocked); return 'ecriture'; }
     const schema = await this.#schema();
-    if (!schema) return;
-    const made = await new AnnuaireSetup({ ...this.#setupTools(schema), annuaire: null, taken: this.#list.map(each => each.name) }).run();
-    if (!made) return;
+    if (!schema) return 'acces';
+    const made = await new AnnuaireSetup({ ...this.#setupTools(schema), annuaire: null, taken: list.map(each => each.name) }).run();
+    if (!made) return 'annule';
     try {
       const annuaire = await this.#store.create(made);
       this.#row = annuaire.row;
-      await this.#load();
+      if (show) await this.#load();
+      return null;
     } catch (error) {
-      if (error instanceof TableDeclined) this.#o.notice(t('an.declined'));
-      else if (error instanceof NameTaken) this.#o.notice(t('an.set.errTaken'));
-      else { console.error('GFS : création de l\'annuaire impossible', error); this.#o.notice(t('an.saveFailed', { reason: String(error && error.message) })); }
+      if (error instanceof TableDeclined) { this.#o.notice(t('an.declined')); return 'annule'; }
+      if (error instanceof NameTaken) { this.#o.notice(t('an.set.errTaken')); return 'existe'; }
+      console.error('GFS : création de l\'annuaire impossible', error);
+      this.#o.notice(t('an.saveFailed', { reason: String(error && error.message) }));
+      return 'inconnue';
     }
+  }
+
+  // `creerAnnuaire` d'une app (contrats 5.4, point 19) : la fenêtre « Nouvel annuaire » s'ouvre par-dessus l'app, quand le document n'a aucun annuaire ;
+  // l'annuaire la fenêtre de l'annuaire n'est ni ouverte ni relue (elle se relira à son ouverture). Rend `{ cree: true }` ou `{ cree: false, raison }`.
+  async createFirst() {
+    if (!this.#o.fullAccess()) return { cree: false, raison: 'acces' };
+    let list;
+    try { list = await this.#store.list(); } catch (error) {
+      console.error('GFS : lecture des annuaires impossible', error); return { cree: false, raison: 'inconnue' }; }
+    if (list.length) return { cree: false, raison: 'existe' };
+    const reason = await this.#create(list, false);
+    return reason ? { cree: false, raison: reason } : { cree: true };
   }
 
   // Le réglage de l'annuaire montré.

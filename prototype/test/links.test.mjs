@@ -2,7 +2,7 @@
 // contrôleur joué par l'essai. Ce que Grist envoie (les tables, les fenêtres, le cadre) se mesure dans un vrai Grist : labo/run-liens.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AppLinks, chooser, readChoice, readOpen, readPersonChoice, personAnswer, mayAskPerson, mayReference, directoriesAnswer } from '../js/broker/links.js';
+import { AppLinks, chooser, readChoice, readOpen, readPersonChoice, personAnswer, mayAskPerson, mayReference, directoriesAnswer, createAnswer } from '../js/broker/links.js';
 import { ERR } from '../js/broker/filter.js';
 import { automation, form, publipostage, calendrier, policyOf } from './helpers.mjs';
 
@@ -180,9 +180,9 @@ test('ouvrir : l\'app qui a demandé a été remplacée pendant l\'attente, rien
   assert.equal(log.filter(entry => entry[0] === 'openIn').length, 0);
 });
 
-test('les poignées de l\'enveloppe : `choisir`, `ouvrir`, `choisirPersonne` et `annuaires`, rien d\'autre', () => {
+test('les poignées de l\'enveloppe : `choisir`, `ouvrir`, `choisirPersonne`, `annuaires` et `creerAnnuaire`, rien d\'autre', () => {
   const { links } = setup();
-  assert.deepEqual(Object.keys(links.handlers('S1')).sort(), ['annuaires', 'choisir', 'choisirPersonne', 'ouvrir']);
+  assert.deepEqual(Object.keys(links.handlers('S1')).sort(), ['annuaires', 'choisir', 'choisirPersonne', 'creerAnnuaire', 'ouvrir']);
 });
 
 // ---------- choisirPersonne (contrats 5.4, point 16) ----------
@@ -297,7 +297,7 @@ test('directoriesAnswer : { nom, table, colonneNom } des tables que l\'app lit, 
 });
 
 // Le contrôleur joué pour `choisirPersonne` et `annuaires` avec la politique d'une vraie app (Calendrier+ avec ou sans `reference`).
-function referenceSetup({ reference = true, full = true, lit = ['*'], list = [{ nom: 'Annuaire', table: 'Personnes', colonneNom: 'Nom' }] } = {}) {
+function referenceSetup({ reference = true, full = true, lit = ['*'], list = [{ nom: 'Annuaire', table: 'Personnes', colonneNom: 'Nom' }], create = { cree: true } } = {}) {
   const manifest = calendrier();
   manifest.id = 'S1';
   manifest.permissions.lit = lit;
@@ -307,7 +307,7 @@ function referenceSetup({ reference = true, full = true, lit = ['*'], list = [{ 
   state.session = asker;
   const host = { session: () => state.session, fullAccess: () => full, t: key => key, appName: id => `App ${id}`, manifestOf: id => (id === 'S1' ? manifest : null),
     pickPerson: () => Promise.resolve({ nom: 'Léa', email: 'l@e.fr', titre: 'T', telephone: '', annuaire: 'A', source: { table: 'Personnes', ligne: 12 } }),
-    directories: () => Promise.resolve(list), cancelPick: () => {} };
+    directories: () => Promise.resolve(list), cancelPick: () => {}, createDirectory: () => (typeof create === 'function' ? create() : Promise.resolve(create)) };
   return { links: new AppLinks(host), asker, state };
 }
 
@@ -337,6 +337,46 @@ test('annuaires : les annuaires que l\'app lit ; refusée sans la déclaration `
   await refusedLater(closed.links.directories(closed.asker), ERR.ACCES);
   const replaced = referenceSetup();
   const pending = replaced.links.directories(replaced.asker);
+  replaced.state.session = { id: 'S2' };
+  await refusedLater(pending, ERR.INACTIF);
+});
+
+// ---------- la création du premier annuaire (contrats 5.4, point 19) ----------
+
+test('createAnswer : { cree: true } ou { cree: false, raison } ; une raison hors de la liste devient `inconnue`, rien d\'autre de la fenêtre n\'est dit', () => {
+  assert.deepEqual(createAnswer({ cree: true, annuaire: 'secret', table: 'GFS_Directories' }), { cree: true });
+  for (const raison of ['acces', 'existe', 'ecriture', 'annule', 'inconnue']) assert.deepEqual(createAnswer({ cree: false, raison }), { cree: false, raison });
+  assert.deepEqual(createAnswer({ cree: false, raison: 'autre chose' }), { cree: false, raison: 'inconnue' });
+  assert.deepEqual(createAnswer({ cree: false }), { cree: false, raison: 'inconnue' });
+  assert.deepEqual(createAnswer(null), { cree: false, raison: 'inconnue' });
+  assert.deepEqual(createAnswer('oui'), { cree: false, raison: 'inconnue' });
+});
+
+test('creerAnnuaire : l\'app qui déclare `reference` reçoit la réponse de la fenêtre ; sans la déclaration, refus ; sans l\'accès complet, refus d\'accès', async () => {
+  const made = referenceSetup({ create: { cree: true } });
+  assert.deepEqual(await made.links.handlers(made.asker).creerAnnuaire({}), { cree: true });
+  const declined = referenceSetup({ create: { cree: false, raison: 'annule' } });
+  assert.deepEqual(await declined.links.createDirectory(declined.asker), { cree: false, raison: 'annule' });
+  const none = referenceSetup({ reference: false });
+  await refusedLater(none.links.createDirectory(none.asker), ERR.REFUSE);
+  const closed = referenceSetup({ full: false });
+  await refusedLater(closed.links.createDirectory(closed.asker), ERR.ACCES);
+});
+
+test('creerAnnuaire : une réponse hors forme de la fenêtre devient `inconnue` ; une seule fenêtre d\'annuaire à la fois ; l\'app remplacée n\'a plus de destinataire', async () => {
+  const odd = referenceSetup({ create: { cree: false, raison: 'le texte d\'une erreur' } });
+  assert.deepEqual(await odd.links.createDirectory(odd.asker), { cree: false, raison: 'inconnue' });
+  let release;
+  const waiting = referenceSetup({ create: () => new Promise(resolve => { release = resolve; }) });
+  const first = waiting.links.createDirectory(waiting.asker);
+  await refusedLater(waiting.links.createDirectory(waiting.asker), ERR.REFUSE);
+  await refusedLater(waiting.links.choosePerson(waiting.asker, {}), ERR.REFUSE);
+  release({ cree: true });
+  assert.deepEqual(await first, { cree: true });
+  assert.deepEqual(await waiting.links.choosePerson(waiting.asker, {}), { nom: 'Léa', email: 'l@e.fr', titre: 'T', telephone: '', annuaire: 'A', table: 'Personnes', ligne: 12 },
+    'la fenêtre finie, un autre appel passe');
+  const replaced = referenceSetup({ create: () => new Promise(resolve => setTimeout(() => resolve({ cree: true }), 20)) });
+  const pending = replaced.links.createDirectory(replaced.asker);
   replaced.state.session = { id: 'S2' };
   await refusedLater(pending, ERR.INACTIF);
 });

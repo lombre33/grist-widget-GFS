@@ -4,14 +4,20 @@
 
 import { reportLoadFailure } from './lazy-failure.js';
 
+// Le contrôle de l'annuaire, monté au premier besoin : le module ne se charge qu'au premier geste.
+async function control(c) {
+  if (!c.annuaire) {
+    const { createAnnuaire } = await import('../annuaire/annuaire-control.js');
+    c.annuaire ??= createAnnuaire(c);
+  }
+  return c.annuaire;
+}
+
 // Ouvre l'annuaire (celui de la ligne `row` quand l'explorateur le demande, sinon le dernier vu) ; un module qui ne se charge pas (le réseau, un fichier
 // absent) se dit à la personne, sans rien casser.
 export async function openAnnuaire(c, row = null) {
   try {
-    if (!c.annuaire) {
-      const { createAnnuaire } = await import('../annuaire/annuaire-control.js');
-      c.annuaire ??= createAnnuaire(c);
-    }
+    await control(c);
     await c.annuaire.open(row);
   } catch (error) {
     console.error('GFS : l\'annuaire ne s\'ouvre pas', error);
@@ -23,10 +29,7 @@ export async function openAnnuaire(c, row = null) {
 // même porte que l'ouverture (le module se charge au geste, une erreur se dit sans rien casser).
 export async function newAnnuaire(c) {
   try {
-    if (!c.annuaire) {
-      const { createAnnuaire } = await import('../annuaire/annuaire-control.js');
-      c.annuaire ??= createAnnuaire(c);
-    }
+    await control(c);
     await c.annuaire.createNew();
   } catch (error) {
     console.error('GFS : l\'annuaire ne se crée pas', error);
@@ -38,10 +41,7 @@ export async function newAnnuaire(c) {
 // nom, email, titre, telephone, annuaire }) ou `null` (annulé, ou le module ne se charge pas : la personne en est prévenue).
 export async function pickPerson(c, opts) {
   try {
-    if (!c.annuaire) {
-      const { createAnnuaire } = await import('../annuaire/annuaire-control.js');
-      c.annuaire ??= createAnnuaire(c);
-    }
+    await control(c);
     return await c.annuaire.pick(opts);
   } catch (error) {
     console.error('GFS : le choix d\'une personne n\'aboutit pas', error);
@@ -54,15 +54,25 @@ export async function pickPerson(c, opts) {
 // le module se charge à l'appel ; un module qui ne se charge pas se dit à la personne et ne donne aucun annuaire.
 export async function directories(c) {
   try {
-    if (!c.annuaire) {
-      const { createAnnuaire } = await import('../annuaire/annuaire-control.js');
-      c.annuaire ??= createAnnuaire(c);
-    }
+    await control(c);
     return await c.annuaire.directories();
   } catch (error) {
     console.error('GFS : la liste des annuaires n\'aboutit pas', error);
     await reportLoadFailure(c, error, 'an.loadFailed');
     return [];
+  }
+}
+
+// « Nouvel annuaire » pour une app (contrats 5.4, point 19) : la fenêtre de réglage s'ouvre par-dessus l'app quand le document n'a aucun annuaire. Rend `{
+// cree: true }` ou `{ cree: false, raison }` ; un module qui ne se charge pas se dit à la personne (`inconnue`).
+export async function createDirectory(c) {
+  try {
+    await control(c);
+    return await c.annuaire.createFirst();
+  } catch (error) {
+    console.error('GFS : l\'annuaire ne se crée pas pour l\'app', error);
+    await reportLoadFailure(c, error, 'an.loadFailed');
+    return { cree: false, raison: 'inconnue' };
   }
 }
 

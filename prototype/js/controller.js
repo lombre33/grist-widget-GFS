@@ -41,7 +41,7 @@ import { isNewer } from './files/structure.js';
 import { updateNames } from './files/names-update.js';
 import { appFilingOf } from './files/app-filing.js';
 import { RightsControl } from './rights/rights-control.js';
-import { openAnnuaire, pickPerson, cancelPick, directories } from './shell/annuaire-entry.js';
+import { openAnnuaire, pickPerson, cancelPick, directories, createDirectory } from './shell/annuaire-entry.js';
 import { createOtherDocuments } from './sharing/share-other.js';
 import { createFollower } from './sharing/share-follow.js';
 import { resumeSharing } from './sharing/sync-resume.js';
@@ -411,6 +411,7 @@ export class GfsController {
         },
       openIn: (appId, opening) => this.openings.openIn(appId, opening, 'ex.notice.open'), manifestOf: id => this.manifestOf(id),
       pickPerson: opts => pickPerson(this, opts), cancelPick: () => cancelPick(this), directories: () => directories(this),
+      createDirectory: () => createDirectory(this),
     });
   }
 

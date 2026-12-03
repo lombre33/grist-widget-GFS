@@ -3701,3 +3701,32 @@ L'app lit et écrit sous les noms que le document porte : table `Automation_Stor
 **Ce que cela prouve** : l'origine et le droit se **déduisent** de ce que GFS lit déjà (`GFS_Author`, `GFS_Admins`, `GFS_Writers`, `GFS_CatsWrite`, le placement dans un Espace) : aucun droit, aucune table, aucune fenêtre de plus ; l'indication est vraie, et Grist reste seul à refuser.
 
 **Ce que cela ne dit pas** : la page de GFS elle-même chez un compte qui n'est pas propriétaire (ici le code de lecture, pas la page) ; docs.getgrist.com et l'instance de la DINUM (ici 1.7.19) ; plusieurs milliers d'agendas ; une lecture « légère » d'un gros document (l'appel lit en entier pour la seule app qui le demande).
+
+## 233. Une app peut ouvrir la fenêtre « Nouvel annuaire » de GFS par-dessus elle quand le document n'a aucun annuaire, et GFS n'écrit rien tant que la personne n'a pas accepté la table (03/12)
+
+**Question** (carte du porteur « Calendrier+ peut-il ouvrir « Nouvel annuaire » quand il n'y en a pas ? », option « Ouvrir la création », 03/12) : la carte « Personne » de Calendrier+ veut une colonne Référence vers l'annuaire ; le document n'en a pas. L'app peut-elle demander à GFS de faire créer le premier, sans que GFS écrive avant l'accord de la personne, et sans ouvrir la fenêtre de l'annuaire derrière ?
+
+**Ce qui a été joué** (`labo/run-creer-annuaire.mjs`, **vrai Grist** grist-static, 700 × 400, à la vraie souris, clair/sombre, français/anglais, 16 vérifications chacun ; le kit n'a pas encore l'enveloppe, la sonde `zr-reference` fait l'appel brut `creerAnnuaire`) : un document d'une seule table de personnes, sans `GFS_Directories`.
+
+- **Sans la déclaration `actions.personnes.reference`** (sonde ZN) : `GFS_REFUSE`, le motif nomme la déclaration ; aucune fenêtre ne s'ouvre.
+- **Avec elle** (sonde ZR) : la fenêtre « Nouvel annuaire » s'ouvre **par-dessus l'app**, entièrement dans la page de 700 × 400 ; la fenêtre de l'annuaire n'est pas ouverte derrière. « Annuler » rend `{ cree: false, raison: 'annule' }` **sans aucune écriture** (la liste des actions que le moteur reçoit est vide).
+- **Le réglage rempli à la souris** (nom, table des personnes, colonnes du nom et de l'adresse), « Créer l'annuaire » : GFS pose sa question « Créer la table GFS_Directories ? ». **« Annuler » rend `annule` et la table n'existe pas** ; **« Créer la table » rend `{ cree: true }`** (et rien d'autre : ni nom ni table), `GFS_Directories` naît avec **une** ligne, et `annuaires` (point 17) rend le nouvel annuaire avec sa table et sa colonne du nom.
+- **Ce que GFS écrit** : la table, sa ligne, et le rangement de sa page sous celle de GFS (`_grist_Pages`, `_grist_Views_section`) ; **rien dans la table des personnes**.
+- **Un annuaire existe** : `{ cree: false, raison: 'existe' }`, sans fenêtre ni écriture.
+- **Côté courtier** (3 essais Node de plus et la liste des poignées mise à jour, `test/links.test.mjs`, qui échouent sur l'ancien code) : la réponse ne sort que les cinq raisons fermées (`acces`, `existe`, `ecriture`, `annule`, `inconnue` : une autre devient `inconnue`) ; app sans la déclaration refusée ; sans l'accès complet `GFS_ACCES` ; une seule fenêtre d'annuaire à la fois (avec `choisirPersonne`) ; l'app remplacée pendant la fenêtre n'a plus de destinataire.
+
+**Ce que cela prouve** : la création du premier annuaire par une app passe par la même fenêtre, le même accord de table et la même écriture que « Nouveau › Annuaire » de l'explorateur ; l'app ne reçoit que la réussite ou une raison fermée.
+
+**Ce que cela ne dit pas** : le client du kit (`GfsLink.createDirectory()`, à poser sur le patch de Calendrier+) ni la vraie Calendrier+ ; un document en lecture seule (la raison `ecriture` est lue dans le code, pas jouée) ; docs.getgrist.com et l'instance de la DINUM ; Firefox (aucun nouvel écran : la fenêtre est celle de « Nouvel annuaire »).
+
+## 234. La feuille de thème de Grist ne déclenche plus de refus si la page de l'app porte un `<template id="grist-theme">` : le script d'API y écrit sans effet, et le sombre de Grist s'applique comme avant (03/12)
+
+**Question** (le porteur, 03/12, sur la phrase de GFS « la politique de l'app refuse une feuille de style » à chaque ouverture de Calendrier+ : « il faut résoudre le problème à la source ») : d'où vient le refus, et peut-on l'éviter **sans** assouplir la politique ni taire l'alerte ?
+
+**Cause lue** (`grist-plugin-api.js`, Grist 1.7.19, lignes 26971 à 27010) : à chaque message `theme` que GFS relaie, le script appelle `getOrCreateStyleElement('grist-theme')`, qui cherche `#grist-theme` dans `document.head` et, à défaut, **crée une balise `<style>`** et y écrit les variables `--grist-theme-*` ; une politique `style-src 'self'` refuse cette feuille en ligne, le relais S8 du kit le voit et GFS le dit. Les attributs `data-grist-theme` et `data-grist-appearance` et la propriété `color-scheme` (par le CSSOM) ne sont pas refusés. Automation+ le sait et porte déjà un `<template id="grist-theme">` (test `E2E-45`) ; Calendrier+ non (0.28.0).
+
+**Ce qui a été joué** (labo grist-static, vrai script d'API, la vraie Calendrier+ 0.28.0 à `e80b3d9`, page servie par le labo avec **une** ligne de plus dans le `<head>` ; rien n'est modifié dans le dépôt de l'app) : `labo/run-calendrier-agendas.mjs` rend **23 vérifications vertes et plus aucun constat** (avant : 22 et le constat « une phrase de GFS sur la politique de sécurité à l'ouverture ») ; dans le cadre de l'app, `#grist-theme` est un `TEMPLATE`, `data-grist-appearance` vaut `dark` (clair : `light`), `data-grist-theme` `GristDark`, `color-scheme` `dark`, le fond est celui du sombre.
+
+**Ce que cela prouve** : la source du refus se corrige dans la page de l'app, en une ligne, sans toucher à sa politique ; GFS garde son relais S8 (un vrai refus reste dit), et ne ment pas sur ce qu'il filtre.
+
+**Ce que cela ne dit pas** : les autres apps à `style-src 'self'` que celles-ci (Publipostage+, Form+ et Grist-BI gardent `'unsafe-inline'`, aucun refus) ; Firefox (même script, même élément) ; la page de GFS elle-même (son propre refus est une autre question, `style-src 'self'` côté GFS, fait 17).

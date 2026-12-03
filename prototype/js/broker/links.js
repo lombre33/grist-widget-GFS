@@ -72,6 +72,17 @@ export function directoriesAnswer(list, readable) {
     table: each.table, colonneNom: shortText(each.colonneNom, ID_MAX) ? each.colonneNom : null }));
 }
 
+// Les raisons fermées de `creerAnnuaire` (5.4, point 19) : acces (pas l'accès complet), existe (le document a déjà un annuaire), ecriture (le document ne
+// s'écrit pas), annule (la personne a renoncé), inconnue (le reste).
+const CREATE_REASONS = ['acces', 'existe', 'ecriture', 'annule', 'inconnue'];
+
+// La réponse de `creerAnnuaire` : `{ cree: true }`, ou `{ cree: false, raison }` ; une raison hors de la liste devient `inconnue`, jamais autre chose de la
+// fenêtre.
+export function createAnswer(result) {
+  if (isObject(result) && result.cree === true) return { cree: true };
+  return { cree: false, raison: isObject(result) && CREATE_REASONS.includes(result.raison) ? result.raison : 'inconnue' };
+}
+
 // L'app peut-elle demander une personne ? `actions.personnes.choisir` (2.7, point 8).
 export const mayAskPerson = manifest => Boolean(manifest && manifest.actions && manifest.actions.personnes && manifest.actions.personnes.choisir === true);
 
@@ -92,20 +103,20 @@ export function readOpen(args) {
 export class AppLinks {
   #host;
   #choice = null;
-  #asking = false; // une fenêtre « Choisir une personne » est ouverte pour une app
+  #asking = false; // une fenêtre de l'annuaire est ouverte pour une app (« Choisir une personne », « Nouvel annuaire »)
 
   // host : { explorer(), session(), manifests(), appById(id), appName(id), fullAccess(), t(clé, vars), notice(texte), lockOf(fichier), unlock(grisé) ->
   //   Promise, showExplorer(), hideExplorer(),
   //          loadFiles(apps) -> Promise<{ files, problems }>, openIn(app, ouverture) -> Promise<boolean>, manifestOf(app), pickPerson({ title, app }) ->
   //          Promise<personne ou
   //          null> (la fenêtre de l'annuaire), cancelPick() (la ferme), directories() -> Promise<[{ nom, table, colonneNom }]> (les annuaires lus, 5.4 point
-  //          17) }
+  //          17), createDirectory() -> Promise<{ cree, raison? }> (la fenêtre « Nouvel annuaire », 5.4 point 19) }
   constructor(host) { this.#host = host; }
 
   // Les appels de l'app à GFS, pour la table des poignées de l'enveloppe (5.1).
   handlers(session) {
     return { choisir: args => this.choose(session, args), ouvrir: args => this.open(session, args), choisirPersonne: args => this.choosePerson(session, args),
-      annuaires: () => this.directories(session) };
+      annuaires: () => this.directories(session), creerAnnuaire: () => this.createDirectory(session) };
   }
 
   // ---------- choisirPersonne ----------
@@ -145,6 +156,25 @@ export class AppLinks {
     const list = directoriesAnswer(await host.directories(), table => this.#reads(session, table));
     this.#stillActive(session);
     return list;
+  }
+
+  // `creerAnnuaire {}` (5.4, point 19) -> { cree: true } | { cree: false, raison } : la fenêtre « Nouvel annuaire » de GFS s'ouvre par-dessus l'app quand le
+  // document n'a aucun annuaire ; GFS écrit seul, avec l'accord de la personne (la table `GFS_Directories` naît à sa demande), et l'app relit `annuaires`. Une
+  // app qui ne déclare pas `actions.personnes.reference` est refusée ; rien sans l'accès complet ; une seule fenêtre d'annuaire à la fois ; l'app remplacée
+  // pendant la fenêtre n'a plus de destinataire.
+  async createDirectory(session) {
+    const host = this.#host;
+    if (!mayReference(host.manifestOf(session.id))) throw refuse(`creerAnnuaire : l'app « ${session.id} » ne déclare pas actions.personnes.reference.`);
+    if (!host.fullAccess()) throw new Refus(ERR.ACCES, host.t('gfs.needsFullAccess'));
+    if (this.#asking) throw refuse('creerAnnuaire : une fenêtre d\'annuaire est déjà ouverte pour une app.');
+    this.#asking = true;
+    try {
+      const answer = createAnswer(await host.createDirectory());
+      this.#stillActive(session);
+      return answer;
+    } finally {
+      this.#asking = false;
+    }
   }
 
   // ---------- choisir ----------

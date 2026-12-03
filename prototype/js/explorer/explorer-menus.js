@@ -1,8 +1,7 @@
 // Les articles du menu d'une ligne de l'explorateur (js/explorer/explorer.js, « Plus d'actions » ou clic droit) : ceux d'un dossier, d'un fichier, d'un fichier
-// à la corbeille et d'une arrivée de « Partagés avec moi ». Sortis de l'explorateur pour qu'il reste sous les 600 lignes de code de l'outil d'audit. Rien ne
-// s'y
-// garde : l'explorateur donne, à chaque ouverture, ce qu'il montre (`x`) et ses gestes (`x.act`), et reçoit des articles (des objets simples, dessinés par
-// js/ui/menu.js).
+// à la corbeille et d'une arrivée de « Partagés avec moi » ; et ceux du menu « Nouveau » (`newItems`). Sortis de l'explorateur pour qu'il reste sous les 600
+// lignes de code de l'outil d'audit. Rien ne s'y garde : l'explorateur donne, à chaque ouverture, ce qu'il montre (`x`) et ses gestes (`x.act`), et reçoit
+// des articles (des objets simples, dessinés par js/ui/menu.js).
 //
 // x : { t, opts (filing, sharing, notice, appName), view ('folder', 'recent', 'trash', 'shared', 'opened'…), choice (un mode choix est ouvert), rows, shown
 //   (les fichiers de la vue), kept, bin, copying, shared, openAs(file),
@@ -12,6 +11,22 @@ import { rowKey } from './explorer-model.js';
 import { isSpacePath } from '../sharing/spaces-filing.js';
 
 const item = (label, glyph, run, hint) => ({ label, icon: glyph, run, hint });
+
+// Le menu « Nouveau » (le bouton de la barre, le clic droit dans le vide de la liste) : « Nouveau dossier » d'abord, puis un article par type de fichier à
+// créer, « Depuis un modèle… » (la galerie des modèles de départ de toutes les apps : contrats 5.4, point 13 ; toujours là, ses apps sans modèle y sont
+// grisées) et « Importer » (un sous-menu : un article par format qu'une app reçoit d'un autre logiciel, contrats 2.7, point 4).
+// x : { t, opts (newTypes(), importTypes(), onNew(entrée), onImport(entrée), onTemplates()), newFolder() }
+export function newItems(x) {
+  const { t, opts } = x;
+  const article = (entry, run) => ({ label: entry.label, icon: entry.icon, family: entry.family, greyed: entry.greyed, hint: entry.hint, run });
+  const types = opts.newTypes().map(entry => article(entry, () => opts.onNew(entry)));
+  const items = [{ label: t('ex.newFolder'), icon: 'folder-plus', run: x.newFolder }, ...(types.length ? ['-', ...types] : [])];
+  // Un format grisé garde sa mention courte, coupée si le panneau est étroit : l'infobulle dit la raison en entier (le clic aussi).
+  const imports = opts.importTypes().map(entry => ({ ...article(entry, () => opts.onImport(entry)), title: entry.greyed ? entry.reason : null }));
+  items.push('-', { label: t('ex.templates'), icon: 'template', run: () => opts.onTemplates() });
+  if (imports.length) items.push({ label: t('ex.import'), icon: 'import', submenu: imports });
+  return items;
+}
 
 // Les articles de la ligne `key` (« dir:<chemin> » pour un dossier), ou `null` quand le fichier n'est plus dans la vue.
 export function rowItems(x, key) {

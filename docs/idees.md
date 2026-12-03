@@ -10,7 +10,7 @@ que GFS a déjà, les limites connues, l'avis donné et la suite possible.
 | 1 | Un chat dans GFS | 01/12/2026 | avis donné, rien d'étudié en détail, rien codé |
 | 2 | Une app d'archivage, type Archifiltre et ReSIP | 01/12/2026 | notée, rien lancé |
 | 3 | Un tableau blanc, façon Miro | 01/12/2026 | notée, rien lancé |
-| 4 | Le menu « Nouveau » au clic droit dans une zone vide de l'explorateur | 02/12/2026 | notée, rien codé |
+| 4 | Le menu « Nouveau » au clic droit dans une zone vide de l'explorateur | 02/12/2026 | **livrée le 03/12/2026** (go du porteur) |
 
 ## 1. Un chat dans GFS
 
@@ -71,21 +71,26 @@ poserait, qui le voit, où il vit dans le document).
 **Idée donnée par Antoine le 02/12/2026 :** faire apparaître le menu « Nouveau » par un clic droit dans une zone vide de l'explorateur
 (ailleurs que sur un fichier ou un dossier), pour gagner du temps. Rien n'est étudié ni codé.
 
-Ce que le code fait aujourd'hui (lu le 02/12/2026, rien mesuré) :
+Ce que le code faisait avant (lu le 02/12/2026) :
 
-- **Le clic droit dans le vide n'a pas de menu de GFS.** Le clic droit sur une ligne ouvre le menu de la ligne ; sur le vide, `#onContext`
-  (`prototype/js/explorer/explorer.js`) s'arrête sans rien faire, et c'est le menu du navigateur qui s'affiche.
-- **Le menu « Nouveau » existe déjà** (`#newMenu`, même fichier) : dossier, un fichier par type d'app, « Depuis un modèle… », « Importer ».
-  Il s'ouvre sous le bouton « Nouveau » de la barre, auquel `openMenu` (`js/ui/menu.js`) l'accroche.
-- **Pendant le choix d'un fichier pour une app, « Nouveau » est grisé** (message `ex.choose.newOff`) : le clic droit dans le vide devrait
-  faire de même, grisé jamais masqué, avec la même phrase.
+- **Le clic droit dans le vide n'avait pas de menu de GFS.** Le clic droit sur une ligne ouvre le menu de la ligne ; sur le vide, `#onContext`
+  (`prototype/js/explorer/explorer.js`) s'arrêtait sans rien faire, et c'était le menu du navigateur qui s'affichait.
+- **Le menu « Nouveau » existait déjà** : dossier, un fichier par type d'app, « Depuis un modèle… », « Importer ». Il s'ouvrait sous le bouton
+  « Nouveau » de la barre, auquel `openMenu` (`js/ui/menu.js`) l'accroche.
 
-À regarder à l'étude, pas avant : où ouvrir le menu (sous le pointeur, alors que `openMenu` s'accroche aujourd'hui à un élément) ; ce que fait
-« Nouveau » dans la corbeille et dans « Partagés avec moi » ; la zone qui compte comme vide (le dessous des lignes, les vignettes) ; le clic
-droit au clavier (touche Menu, Maj+F10) ; la mesure à la vraie souris, en clair et en sombre, et sous Firefox.
+**Livrée le 03/12/2026** (« oui stp » du porteur ; contrats 6.4, point 11 ; faits vérifiés 239) : un clic droit dans le vide de la liste ouvre
+le même menu « Nouveau », **sous le pointeur**, au dossier ouvert. Ce qui a été pris sans carte, au plus prudent :
 
-**Suite possible**, seulement quand Antoine veut avancer, sur une carte de décision : un petit lot de code dans l'explorateur, avec ses
-mesures.
+- **Le vide** : la zone de la liste, hors d'une ligne, d'un titre de colonne, d'un bouton et de la barre de défilement (sous les dernières
+  lignes, entre les vignettes, la phrase d'une liste vide). Le volet des dossiers et les titres de colonne gardent le menu du navigateur.
+- **Corbeille et « Partagés avec moi »** : le même menu que le bouton, qui y est ouvert aussi. **Pendant le choix d'un fichier pour une app** :
+  grisé, la phrase du bouton s'affiche, aucun menu.
+- **Au clavier** : Maj+F10 ou la touche Menu dans une liste vide ouvre aussi le menu (Chromium donne un point dans la liste).
+- **Le code** : `js/explorer/explorer-context.js` (« est-ce du vide ? »), `newItems` dans `js/explorer/explorer-menus.js` (les articles, communs au
+  bouton et au clic droit), l'option `point` d'`openMenu`. Essais : `test/explorer-context.test.mjs`, `labo/run-nouveau-clic-droit.mjs`.
+
+**Pas fait, à proposer sur une carte si le porteur le veut** : d'autres articles dans ce menu du vide (« Coller », « Actualiser »…), un menu
+au clic droit sur le volet des dossiers (« Nouveau dossier ici »), le menu du vide dans les autres fenêtres de GFS.
 
 ## Ajouter une idée
 

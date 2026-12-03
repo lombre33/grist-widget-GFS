@@ -29,7 +29,8 @@ import { Clipboard } from './explorer-clipboard.js';
 import { Dragging } from './explorer-drag.js';
 import { mountImports } from './explorer-drop.js';
 import { RowWindow, WINDOW_FROM } from './explorer-window.js';
-import { rowItems } from './explorer-menus.js';
+import { rowItems, newItems } from './explorer-menus.js';
+import { blankPoint } from './explorer-context.js';
 import { notificationItems, noticeOpening } from '../sharing/notifications.js';
 import { openMenu, closeMenu } from '../ui/menu.js';
 
@@ -512,7 +513,7 @@ export class Explorer {
 
   #bind() {
     const { search, viewList, viewTiles, typeBtn, newBtn, openBtn, closeBtn, appsBtn, settingsBtn, pjInput, crumbs: crumbsNav, tree: treeNav, list,
-      notices } = this.#refs;
+      scroll, notices } = this.#refs;
     search.addEventListener('input', () => { this.state.q = search.value; this.state.sel = null; this.#renderCrumbs(); this.#renderList(); });
     appsBtn.addEventListener('click', () => this.#opts.onApps());
     this.#refs.annuaireBtn.addEventListener('click', () => this.#opts.onAnnuaire());
@@ -535,7 +536,7 @@ export class Explorer {
     list.addEventListener('dblclick', event => {
       const row = event.target.closest('[data-key]'); if (row && !event.target.closest('button')) this.#activate(row.dataset.key); });
     list.addEventListener('keydown', event => this.#keyboard.onList(event));
-    list.addEventListener('contextmenu', event => this.#onContext(event));
+    scroll.addEventListener('contextmenu', event => this.#onContext(event));
     this.root.addEventListener('dragend', () => this.#win.settle());
     notices.addEventListener('click', event => {
       if (event.target.closest('[data-empty-trash]')) void this.#removal.emptyTrash();
@@ -644,12 +645,14 @@ export class Explorer {
     else this.#goFolder(view === 'folder' ? parentPath(path) : '');
   }
 
-  // Le clic droit : le menu de la ligne, comme « ⋯ » (le clavier le demande par Maj+F10 ou la touche Menu : js/explorer/explorer-keyboard.js).
+  // Le clic droit : le menu de la ligne, comme « ⋯ » (le clavier le demande par Maj+F10 ou la touche Menu : js/explorer/explorer-keyboard.js) ; dans le vide
+  // de la liste (js/explorer/explorer-context.js), le menu « Nouveau », sous le pointeur.
   #onContext(event) {
     const row = event.target.closest('[data-key]');
-    if (!row) return;
+    const point = row ? null : blankPoint(event, this.#refs.scroll);
+    if (!row && !point) return;
     event.preventDefault();
-    this.#rowMenu(row.dataset.key, row.querySelector('[data-menu]') || row);
+    if (row) this.#rowMenu(row.dataset.key, row.querySelector('[data-menu]') || row); else this.#newMenu(point);
   }
 
   // La ligne `key` prend le clavier, quand la liste la montre (le fichier qu'on vient de copier ou de déplacer).
@@ -745,21 +748,13 @@ export class Explorer {
     openMenu(this.#refs.settingsBtn, this.#opts.settings(), { host: this.root, align: 'right', label: t('set.menu') });
   }
 
-  // Le menu « Nouveau » : « Nouveau dossier » d'abord, puis un article par type de fichier à créer, « Depuis un modèle… » (la galerie des modèles de départ) et
-  // « Importer » (un sous-menu : un article par format qu'une app reçoit d'un autre logiciel, contrats 2.7, point 4).
-  #newMenu() {
+  // Le menu « Nouveau » (ses articles : js/explorer/explorer-menus.js), sous le bouton ; au clic droit dans le vide de la liste (`point`), sous le pointeur,
+  // avec les mêmes articles, au dossier ouvert. Pendant un choix de fichier pour une app il est grisé, et le clic le dit.
+  #newMenu(point = null) {
     const { t } = this.#opts.i18n;
     if (this.#choice) { this.#opts.notice(t('ex.choose.newOff')); return; }
-    const article = (entry, run) => ({ label: entry.label, icon: entry.icon, family: entry.family, greyed: entry.greyed, hint: entry.hint, run });
-    const types = this.#opts.newTypes().map(entry => article(entry, () => this.#opts.onNew(entry)));
-    const items = [{ label: t('ex.newFolder'), icon: 'folder-plus', run: () => void this.#newFolder() }, ...(types.length ? ['-', ...types] : [])];
-    // Un format grisé garde sa mention courte, coupée si le panneau est étroit : l'infobulle dit la raison en entier (le clic aussi).
-    const imports = this.#opts.importTypes().map(entry => ({ ...article(entry, () => this.#opts.onImport(entry)), title: entry.greyed ? entry.reason : null }));
-    // « Depuis un modèle… » : la galerie commune des modèles de départ de toutes les apps (contrats 5.4, point 13) ; toujours là, ses apps sans modèle y sont
-    // grisées.
-    items.push('-', { label: t('ex.templates'), icon: 'template', run: () => this.#opts.onTemplates() });
-    if (imports.length) items.push({ label: t('ex.import'), icon: 'import', submenu: imports });
-    openMenu(this.#refs.newBtn, items, { host: this.root, align: 'right', label: t('ex.new') });
+    const items = newItems({ t, opts: this.#opts, newFolder: () => void this.#newFolder() });
+    openMenu(point ? this.#refs.list : this.#refs.newBtn, items, { host: this.root, align: 'right', label: t('ex.new'), point });
   }
 
   // Le menu d'une ligne (js/explorer/explorer-menus.js). Dupliquer copie le fichier quand un gardien sait le copier (js/files/copying.js) ; sinon il est grisé

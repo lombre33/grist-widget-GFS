@@ -3794,6 +3794,22 @@ ne cite aucune table de l'app. Sur l'ancien code, les deux contrôles de pages �
 **Ce que cela ne dit pas** : une table créée par une app dans un document dont la page de GFS n'est pas reconnue (section inconnue, lecture seule, accès partiel) : GFS ne range rien, la page reste en bas ; le repli de
 la page de GFS (déjà dit au fait 175 : Grist ne le lit qu'à la création de la ligne de page).
 
+## 239. Le clic droit dans le vide de l'explorateur ouvre le menu « Nouveau » sous le pointeur ; à 700 × 400 il est ramené dans le panneau, comme celui du bouton (03/12)
+
+**Question** (idée 4 de `docs/idees.md`, go du porteur le 03/12) : un clic droit dans une zone vide de la liste ouvre-t-il le même menu que le bouton « Nouveau », au dossier ouvert, sans toucher aux lignes, au volet ni au menu du navigateur ailleurs ?
+
+**Ce qui a été joué** (labo grist-static, vrai moteur de Grist, 700 × 400, à la vraie souris et au vrai clavier, Chromium seulement, `labo/run-nouveau-clic-droit.mjs`, **27 vérifications**, passées en français clair et en anglais sombre ; `labo/run-liens.mjs` en a une de plus pour le choix d'un fichier) :
+- Dans « Facturation » (une ligne), un clic droit sous la ligne ouvre **un seul menu « Nouveau »** dont les treize articles sont ceux du bouton, dans le même ordre, le clavier sur « Nouveau dossier » ; l'événement est pris (`defaultPrevented`). Échap le ferme et rend le clavier à la liste. « Nouveau dossier » dit « Nouveau dossier dans « Facturation » », et Échap n'écrit rien (la liste des tables du document ne change pas).
+- **Place** : les treize articles font 300 px de haut sur 428 px de large ; à 700 × 400 ils ne tiennent ni sous le pointeur ni au-dessus : le menu est ramené dans le panneau (haut du panneau + 4 px), comme le menu du bouton ; près du bord droit, il est ramené à gauche. Dans un panneau de 760 px, il s'ouvre au pointeur : bord gauche à lui, haut 4 px dessous.
+- **Ailleurs** : sur une ligne, le menu de la ligne (« Plus d'actions »), pas « Nouveau » ; sur un titre de colonne, dans le volet des dossiers et sur le haut de l'explorateur, aucun menu de GFS et l'événement n'est pas pris (le menu du navigateur reste).
+- **Liste vide** (recherche sans résultat, le menu s'ouvre sur la phrase), **entre deux vignettes**, **corbeille** : le même menu. Un second clic droit le déplace (un seul menu à la fois), un clic gauche dans la barre d'information le ferme.
+- **Choix d'un fichier pour une app** : le clic droit dans le vide dit « Indisponible pendant le choix d'un fichier. » et n'ouvre aucun menu (échoue sur l'ancien code).
+- **Clavier** : Maj+F10 sur une ligne ouvre toujours le menu de la ligne ; dans une liste vide, Chromium envoie un `contextmenu` de bouton −1 au point (436, 98) du cadre, au centre de la liste : le menu « Nouveau » s'ouvre.
+- Console de GFS muette.
+
+**Constats** : (1) `run-liens.mjs` a deux échecs qui n'ont rien à voir avec ce lot et qui sont les mêmes sur l'ancien code : son texte attendu est resté au tutoiement (« Double-clique un fichier ») et il attend « Fermer » là où l'explorateur dit « Retour à l'app » ; (2) le menu de treize articles défile dans un panneau de 400 px de haut (son `max-height`, déjà celui du bouton) : un menu plus court à ouvrir sous le pointeur serait une idée à part.
+
+**Ce que cela ne dit pas** : Firefox (règle du 27/11 : pas d'essais sous Firefox sans bug signalé) ; le clic droit sur la barre de défilement à la vraie souris (couvert par l'essai en code pur : un point hors de la zone de contenu laisse le menu du navigateur) ; un écran tactile (appui long) ; l'instance de la DINUM.
 
 ## 240. Un groupe qui suit un niveau de l'annuaire se pose sans recharger personne, sauf la protection de l'annuaire (une seule fois) ; la personne qui change de service change de groupe en direct (03/12)
 

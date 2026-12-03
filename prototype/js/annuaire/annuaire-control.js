@@ -309,7 +309,8 @@ export class AnnuaireControl {
     }
     const on = CHECK_KINDS.some(kind => view.config.checks.includes(kind) && !checkNeeds(kind, view.config));
     const found = admin && on ? runChecks(view) : { issues: [], counts: {}, total: 0 };
-    return { ...view, admin, identity, found, checks: { admin, on, total: found.total }, editors: editorRows(view) };
+    return { ...view, admin, identity, found, checks: { admin, on, total: found.total }, editors: editorRows(view),
+      groups: await this.#groups.forFiche(admin) };
   }
 
   // « Modifier » une fiche : le formulaire des colonnes directes de la personne, la relecture, puis l'écriture (une ligne de la table des personnes, sur le
@@ -548,6 +549,7 @@ export class AnnuaireControl {
     if (!schema) return;
     const admin = (await this.#proof()) === true;
     const setup = new AnnuaireSetup({ ...this.#setupTools(schema), annuaire: current, taken: [], lock: this.#lock.forSetup(current, admin),
+      groups: this.#groups.forSetup(current, admin),
       read: (draft, cache) => this.#store.read({ ...current, ...draft },
       schema, cache) });
     const done = await setup.run();

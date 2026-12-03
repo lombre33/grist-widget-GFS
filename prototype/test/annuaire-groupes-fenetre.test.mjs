@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createI18n } from '../js/i18n/i18n.js';
 import { readConfig } from '../js/annuaire/annuaire-config.js';
 import { buildTree } from '../js/annuaire/annuaire-model.js';
-import { lockSpec, lockResources, NODE_COLUMN } from '../js/annuaire/annuaire-lock.js';
+import { lockSpec, lockResources, lockKey, NODE_COLUMN, EDITORS_COLUMN } from '../js/annuaire/annuaire-lock.js';
 import { lockModel } from '../js/annuaire/annuaire-lock-view.js';
 import { SEP, pathOf, openAt, defaultName, groupDraft, filterTree, takenNames, groupBlock } from '../js/annuaire/annuaire-groups-view.js';
 import * as sharing from '../js/sharing/sharing-model.js';
@@ -125,6 +125,7 @@ function posed(wanted) {
     permissionsText: each.rights, rulePos: rank + 1, memo: each.memo })))];
   return { tables: [{ id: 7, tableId: 'People' }], columns, resources, rules };
 }
+const raw0 = () => ({ tables: [{ id: 7, tableId: 'People' }], columns: BASE_COLUMNS, resources: DEFAULT.resources, rules: DEFAULT.rules });
 const modelOf = (raw, org, edit = { self: true }) => lockModel({ raw, table: 'People', config: config(edit), schema: SCHEMA, t, locale: 'fr', org });
 const specOf = (options, edit = { self: true }) => lockSpec({ table: 'People', config: config(edit), schema: SCHEMA, ...options });
 
@@ -160,4 +161,57 @@ test('chaque phrase des groupes existe en français et en anglais', () => {
     assert.notEqual(fr(`an.grp.${key}`, { name: 'x' }), en(`an.grp.${key}`, { name: 'x' }), `la phrase ${key} est traduite`);
   }
   assert.equal(en('manage.groups.org.hide'), 'Hide', 'l\'anglais de « Replier »');
+});
+
+// ---------- le verrou, avec un groupe qui modifie les fiches (« Personnes d'un groupe ») ----------
+
+const GROUP = { name: 'Finances', node: '\u001f0:Ressources\u001f1:Finances', scope: 'below' };
+const editorsOf = spec => spec.helpers.find(each => each.id === EDITORS_COLUMN);
+
+test('un groupe qui modifie les fiches : la colonne d\'aide relit la ligne du groupe par son nom, et le verrou protège l\'adresse et les niveaux', () => {
+  const spec = specOf({ groups: true }, { group: GROUP });
+  assert.equal(spec.ok, true);
+  assert.equal(spec.group, 'Finances');
+  assert.equal(spec.editors, true, 'un groupe désigné demande la colonne des éditeurs');
+  assert.deepEqual(spec.protect, ['Email', 'Structure', 'Service'], 'qui change sa place changerait de groupe : seuls les propriétaires la changent');
+  const formula = editorsOf(spec).formula;
+  assert.match(formula, /g = GFS_Groups\.lookupOne\(NameL=str\("Finances"\)\.strip\(\)\.lower\(\)\)/, 'la ligne est relue par son nom, comme les partages de fichiers');
+  assert.match(formula, /out\.update\(g\.Members or \(\)\)/);
+  assert.match(formula, /except NameError:\n  pass/, 'sans la table des groupes, le calcul ne casse pas');
+  assert.match(formula, /return tuple\(sorted\(out\)\)$/);
+  const rules = lockResources(spec, say).find(each => each.colIds === '*').rules.map(rule => rule.key);
+  assert.deepEqual(rules, ['owners', 'editors', 'others']);
+  assert.equal(specOf({}, { group: GROUP }).group, 'Finances', 'sans groupe de l\'organigramme lu, le groupe désigné ouvre quand même la colonne des éditeurs');
+  assert.equal(specOf({ groups: true }, { self: true }).group, '', 'aucun groupe désigné : rien de plus dans la formule');
+  assert.ok(!editorsOf(specOf({ groups: true }, { self: true })).formula.includes('GFS_Groups'));
+});
+
+test('le nom du groupe entre dans la formule comme un texte : guillemets et barre oblique ne la cassent pas', () => {
+  const name = 'Pôle "A" \\ B';
+  const formula = editorsOf(specOf({ groups: true }, { group: { ...GROUP, name } })).formula;
+  assert.ok(formula.includes(`str(${JSON.stringify(name)})`), formula);
+  assert.ok(!formula.includes(`str("${name}")`), 'jamais le nom collé tel quel');
+});
+
+test('la protection seule ne garde pas le groupe qui modifie (aucun verrou réel n\'est demandé), et le verrou suit le groupe enregistré', () => {
+  const partial = specOf({ groups: true, partial: true }, { group: GROUP });
+  assert.deepEqual([partial.group, partial.editors, partial.helpers.map(each => each.id)], ['', false, [NODE_COLUMN]]);
+  const key = edit => lockKey(config(edit), 'People');
+  assert.notEqual(key({ self: true }), key({ self: true, group: GROUP }), 'désigner un groupe change ce que le verrou veut');
+  assert.notEqual(key({ group: GROUP }), key({ group: { ...GROUP, name: 'Achats' } }));
+  assert.equal(key({ group: GROUP }), key({ group: { ...GROUP, node: '\u001f0:Autre', scope: 'only' } }), 'la copie du nœud ne regarde que GFS, pas les règles de Grist');
+});
+
+test('la fenêtre du verrou dit le groupe, ce qu\'il coûte, et le verrou posé avec lui est « à jour »', () => {
+  const edit = { group: GROUP };
+  const wanted = specOf({ groups: true }, edit);
+  const posedWithGroup = posed(wanted);
+  const model = modelOf(posedWithGroup, true, edit);
+  assert.equal(model.state, 'current');
+  assert.ok(model.rules.some(line => line.includes('groupe « Finances »')), model.rules.join(' | '));
+  const fresh = modelOf(raw0(), true, edit);
+  assert.ok(fresh.costs.some(line => line.includes('« Finances »') && line.includes('relu')), 'le prix du groupe est dit avant la pose');
+  assert.ok(!modelOf(raw0(), true, { self: true }).costs.some(line => line.includes('relu')), 'sans groupe, pas cette phrase');
+  const withoutGroup = modelOf(posedWithGroup, true, { self: true });
+  assert.equal(withoutGroup.state, 'stale', 'le groupe retiré du réglage : la colonne d\'aide n\'est plus la bonne, la fenêtre propose la mise à jour');
 });

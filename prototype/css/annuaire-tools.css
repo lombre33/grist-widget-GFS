@@ -254,3 +254,14 @@
 .an-grp-si .ic { width: 14px; height: 14px; }
 .an-grp-steps .is-warn .an-grp-si { background: var(--warn-soft); color: var(--warn-ink); }
 @container anset (max-width: 560px) { .an-grp-body { grid-template-columns: minmax(0, 1fr); } }
+
+/* Les groupes d'une personne et qui peut modifier sa fiche (03/12 ; js/annuaire/annuaire-fiche-groups.js) : une ligne par groupe (l'icône, le nom, d'où il vient), ou la
+   raison quand la personne qui lit n'est pas propriétaire (la section reste là, grisée : les adresses d'un groupe ne se lisent que d'eux). Couleurs par jetons seulement. */
+.an-fg { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.an-fg-i { display: grid; grid-template-columns: 14px minmax(0, 1fr); column-gap: 8px; align-items: start; min-width: 0; font-size: max(12.5px, var(--fs-min)); }
+.an-fg-i .ic { grid-row: 1 / span 2; width: 14px; height: 14px; margin-top: 2px; color: var(--text-muted); }
+.an-fg-n { grid-column: 2; min-width: 0; overflow-wrap: anywhere; font-weight: 600; color: var(--text); }
+.an-fg-k { grid-column: 2; color: var(--text-muted); font-size: max(12px, var(--fs-min)); }
+.an-fg-off { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--text-muted); }
+.an-fg-off .ic { flex: none; width: 13px; height: 13px; margin-top: 2px; }
+.an-fg-by { margin: 0; font-size: max(12.5px, var(--fs-min)); color: var(--text); }

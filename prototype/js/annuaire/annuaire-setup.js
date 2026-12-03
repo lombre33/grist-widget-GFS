@@ -47,7 +47,8 @@ export class AnnuaireSetup {
   //   table
   //   des personnes, avec l'accord donné dans la fenêtre « Créer une table » ; facultatif), writeBlock() -> texte ou null (ce qui empêche d'écrire), lock (le
   //   verrou
-  //   réel dans Grist : js/annuaire/annuaire-lock-control.js, `forSetup` ; facultatif : absent à la création)
+  //   réel dans Grist : js/annuaire/annuaire-lock-control.js, `forSetup` ; facultatif : absent à la création), groups ({ why, list() -> les groupes de
+  //   l'organigramme de la table : js/annuaire/annuaire-groups-control.js, `forSetup` ; facultatif : absent à la création)
   //   }
   constructor(opts) {
     this.#o = opts;
@@ -60,7 +61,8 @@ export class AnnuaireSetup {
   // Ce que les onglets voient de la fenêtre.
   get #host() {
     return { t: this.#o.t, schema: this.#o.schema, draft: this.#draft, ui: this.#ui, editing: Boolean(this.#o.annuaire), container: this.#o.container,
-      inertTargets: this.#o.inertTargets, preview: this.#preview, lock: this.#o.lock || null, body: this.#refs.body, sample: this.#sample(),
+      inertTargets: this.#o.inertTargets, preview: this.#preview, lock: this.#o.lock || null, groups: this.#o.groups || null, body: this.#refs.body,
+        sample: this.#sample(),
       repaint: () => this.#paint(), changed: () => { this.#paint(); this.#schedule(); }, list: opts => this.#list(opts),
         focus: (...keys) => this.#focus(...keys), createColumn: (table, made) => this.#createColumn(table, made), createTable: name => this.#createTable(name),
         createPlanTable: name => this.#createPlanTable(name),

@@ -59,6 +59,81 @@ async function reloaded(run, frame, selector) {
   return next;
 }
 
+// « Personnes d'un groupe » (03/12, suite) : le réglage de « Modification des fiches » (la liste avec recherche), le verrou qui désigne le groupe (la fenêtre dit le prix, rien
+// n'est écrit avant l'accord, la pose recharge une fois), puis la fiche d'une personne (« Groupes », « Fiche modifiable par »). Rend le cadre de GFS (la pose le reconstruit).
+async function editorsGroup(run, first, name) {
+  const { page } = run;
+  let frame = first;
+  say('--- 9. « Personnes d\'un groupe » : le réglage, la liste avec recherche, le verrou qui désigne le groupe ---');
+  if (!(await frame.locator('.mod.an-set').isVisible().catch(() => false))) await frame.locator('[data-fk="configure"]').click();
+  await frame.locator('[data-fk="tab:options"]').click();
+  const choice = frame.locator('[data-fk="oe:group"]');
+  await choice.waitFor({ state: 'visible' });
+  check('la ligne « Personnes d\'un groupe » est dans « Modification des fiches », ouverte, et dit qu\'aucun groupe n\'est choisi',
+    (await choice.getAttribute('aria-disabled')) !== 'true' && (await choice.innerText()).includes(t('an.set.choose')), await choice.getAttribute('title'));
+  await choice.scrollIntoViewIfNeeded();
+  await frame.locator('#toast').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
+  await shot(frame, '12-reglage-groupe');
+  check('le réglage tient dans 700 × 400 et reste lisible', await fits(frame, '.mod.an-set'), [await contrastProblems(frame, '.mod.an-set')]);
+  await choice.click();
+  await frame.locator('.mod.pk').waitFor({ state: 'visible' });
+  const labels = (await frame.locator('.mod.pk .wk-item').allInnerTexts()).map(text => text.split('\n')[0].trim());
+  check('la liste propose les groupes de l\'organigramme de cet annuaire, chacun avec son chemin', labels.length >= 2 && labels.includes(name), labels);
+  await frame.locator('[data-fk="pick-search"]').fill('budget direction');
+  check('la recherche garde les mots dans n\'importe quel ordre : un seul groupe', (await frame.locator('.mod.pk .wk-item').count()) === 1, await frame.locator('.mod.pk .wk-item').allInnerTexts());
+  await frame.locator('[data-fk="pick-search"]').fill('');
+  await shot(frame, '13-liste-groupes');
+  check('la liste tient dans 700 × 400 et reste lisible', await fits(frame, '.mod.pk'), [await contrastProblems(frame, '.mod.pk')]);
+  await frame.locator('.mod.pk .wk-item').nth(labels.indexOf(name)).click();
+  await frame.locator('.mod.pk').waitFor({ state: 'detached' });
+  check('le groupe choisi est écrit dans la ligne', (await frame.locator('[data-fk="oe:group"]').innerText()).includes(name), await frame.locator('[data-fk="oe:group"]').innerText());
+  await shot(frame, '14-groupe-choisi');
+  await frame.locator('[data-fk="set-save"]').click();
+  await frame.locator('.mod.an-set').waitFor({ state: 'detached' });
+  await page.waitForTimeout(500);
+  await frame.locator('[data-fk="configure"]').click();
+  await frame.locator('[data-fk="tab:options"]').click();
+  check('le réglage est gardé : rouvert, il porte le groupe', (await frame.locator('[data-fk="oe:group"]').innerText()).includes(name), await frame.locator('[data-fk="oe:group"]').innerText());
+  await frame.locator('[data-fk="ol:open"]').click();
+  await frame.locator('.mod.an-lk').waitFor({ state: 'visible', timeout: 30000 });
+  const lock = (await frame.locator('.mod.an-lk').innerText()).replace(/\s+/g, ' ');
+  check('la fenêtre du verrou dit le prix du groupe (relu à chaque calcul, supprimé : il n\'ouvre plus rien)', lock.includes(t('an.lock.c.group', { name })), lock.slice(0, 300));
+  check('rien n\'est écrit avant l\'accord : pas de colonne des éditeurs', !(await columnsOf(run)).includes('GFS_Editors'));
+  await shot(frame, '15-verrou-groupe');
+  check('le verrou tient dans 700 × 400 et reste lisible', await fits(frame, '.mod.an-lk'), [await contrastProblems(frame, '.mod.an-lk')]);
+  const old = frame;
+  await frame.locator('[data-fk="lk-put"]').click();
+  frame = await reloaded(run, old, '.mod.an');
+  await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
+  const editorsColumn = ((await rowsOf(run, '_grist_Tables_column')) || []).find(column => column.colId === 'GFS_Editors');
+  check('Grist a la colonne des éditeurs, et sa formule relit la ligne du groupe par son nom', Boolean(editorsColumn) && /GFS_Groups\.lookupOne\(NameL=/.test(editorsColumn.formula || ''), editorsColumn && editorsColumn.formula);
+  const rows = (await rowsOf(run, 'Personnes')) || [];
+  const wanted = ((await rowsOf(run, 'GFS_Groups')) || []).find(row => row.Name === name).Members;
+  const listOf = cell => (Array.isArray(cell) ? (cell[0] === 'L' ? cell.slice(1) : cell) : []);
+  check('la colonne des éditeurs de chaque fiche contient les personnes du groupe', rows.length > 0 && rows.every(row => listOf(row.GFS_Editors).length >= listOf(wanted).length), listOf(rows[0] && rows[0].GFS_Editors));
+
+  say('--- 10. la fiche : les groupes de la personne, et qui peut la modifier ---');
+  const head = pattern => frame.locator('.an-fs-h', { hasText: new RegExp(`^${pattern}$`, 'i') });
+  await frame.locator('.an-person', { hasText: 'Adam Nicolas' }).click();
+  await head(t('an.fiche.groups')).waitFor({ state: 'visible' });
+  const alone = (await head(t('an.fiche.groups')).locator('xpath=..').innerText()).replace(/\s+/g, ' ');
+  check('une personne qui n\'est dans aucun groupe : la section le dit (elle reste là)', alone.toLowerCase().includes(t('an.fiche.groups.none').toLowerCase()), alone);
+  await frame.locator('.an-person', { hasText: 'Camille Durand' }).click();
+  await frame.locator('.an-fg-n').first().waitFor({ state: 'visible' });
+  check('la fiche a ses deux sections : « Groupes » et « Fiche modifiable par »', (await head(t('an.fiche.groups')).count()) === 1 && (await head(t('an.fiche.editable')).count()) === 1);
+  const groupNames = await frame.locator('.an-fg-n').allInnerTexts();
+  check('« Groupes » liste les deux groupes de la personne (Finances, et Budget dessous), chacun avec son origine',
+    groupNames.includes(name) && groupNames.some(each => each.endsWith(BUDGET)) && (await frame.locator('.an-fg-k').first().innerText()).includes(t('an.fiche.groups.org')), groupNames);
+  const by = (await frame.locator('.an-fg-by').innerText()).trim();
+  check('« Fiche modifiable par » nomme le groupe', by.includes(name), by);
+  await frame.locator('.an-fg').scrollIntoViewIfNeeded();
+  await shot(frame, '16-fiche-groupes');
+  // « Voir les démarches » est grisé ici (le document n'a pas de guide) : un contrôle grisé n'a pas de contraste à tenir.
+  const weak = (await contrastProblems(frame, '.mod.an')).filter(problem => problem.text !== t('an.guide.see'));
+  check('la fiche reste lisible (contraste de 4,5:1)', weak.length === 0, weak);
+  return frame;
+}
+
 async function play(run) {
   const { page } = run;
   say('--- 0. le document et l\'annuaire (sans verrou, sans groupe, partage pas activé) ---');
@@ -204,6 +279,8 @@ async function play(run) {
   check('« Retirer le verrou » est grisé (rien à retirer que la protection des groupes)', (await frame.locator('[data-fk="lk-remove"]').getAttribute('aria-disabled')) === 'true');
   await shot(frame, '11-verrou');
   await frame.locator('[data-fk="lk-cancel"]').click();
+
+  frame = await editorsGroup(run, frame, name);
 
   check('aucune erreur de GFS dans la console', unexpected(run).length === 0, unexpected(run));
 }

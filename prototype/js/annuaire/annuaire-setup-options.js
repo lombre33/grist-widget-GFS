@@ -12,6 +12,7 @@ import { CHECK_KINDS, MAIL_PER, FILTER_MODES, EDIT_LEVELS, effectiveConfig } fro
 import { checkNeeds } from './annuaire-check.js';
 import { pickColumn } from './annuaire-setup-path.js';
 import { chooser, switchButton, switchRow, iconButton, formRow, block } from './annuaire-setup-shared.js';
+import { groupRow, chooseGroup } from './annuaire-setup-group.js';
 
 const PER_STEP = 5; // d'un cran du compteur « Par message »
 
@@ -62,8 +63,8 @@ function filtersBlock(host) {
 }
 
 // Qui modifie les fiches (retour du porteur, 25/11) : les administrateurs toujours ; en plus, chacun sa fiche, les personnes de sa structure (avec ou sans
-// celles qui sont dessous) et des personnes désignées par une colonne oui/non. Sans hiérarchie, le choix de la structure reste là, grisé, avec ce qu'il lui
-// faut.
+// celles qui sont dessous), des personnes désignées par une colonne oui/non et, depuis le 03/12, les personnes d'un groupe de l'organigramme (js/annuaire/
+// annuaire-setup-group.js). Sans hiérarchie, le choix de la structure reste là, grisé, avec ce qu'il lui faut.
 function rightsBlock(host) {
   const { t, draft } = host;
   const { edit } = draft.config;
@@ -76,7 +77,7 @@ function rightsBlock(host) {
     switchRow({ on: edit.self, label: t('an.opt.reSelf'), sub: t('an.opt.reSelfSub'), fk: 'oe:self', data: { act: 'opt-edit-self' } }),
     formRow(t('an.opt.reLevel'), h('span', { class: 'an-ob-seg', role: 'group', 'aria-label': t('an.opt.reLevel') }, ...EDIT_LEVELS.map(choice)),
       noLevels ? t('an.opt.reNoLevels') : t('an.opt.reLevelNote')),
-    formRow(t('an.opt.reRole'), chooser(t, 'oe:role', edit.role, { act: 'opt-edit-role' })),
+    formRow(t('an.opt.reRole'), chooser(t, 'oe:role', edit.role, { act: 'opt-edit-role' })), groupRow(host),
     h('p', { class: 'an-set-hint an-ob-note' }, t('an.opt.reNote')));
 }
 
@@ -156,6 +157,7 @@ const ACTS = Object.freeze({
   'opt-presence-col': host => void presenceColumn(host),
   'opt-leave': host => void leaveColumn(host),
   'opt-edit-role': host => void editRole(host),
+  'opt-edit-group': host => void chooseGroup(host),
   'opt-lock': host => { if (host.lock && !host.lock.why(host.draft)) void host.lock.open(); },
   'opt-edit-self': host => { host.draft.config.edit.self = !host.draft.config.edit.self; host.repaint(); host.focus('oe:self'); },
   'opt-edit-level': (host, data) => {

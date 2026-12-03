@@ -24,7 +24,7 @@ import { openInsertMenu } from './annuaire-insert-menu.js';
 import { listKeys, treeKeys, isCovered } from './annuaire-keys.js';
 import { addressesOf } from './annuaire-mail.js';
 import { presenceState } from './annuaire-presence.js';
-import { editBlock } from './annuaire-edit-rights.js';
+import { editBlock, ficheGroups } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
 import { ACTIONS } from './annuaire-actions.js';
 import { guideBlock } from './annuaire-guide-link.js';
@@ -389,7 +389,7 @@ export class AnnuaireWindow {
     const ctx = { t, locale: this.#o.locale(), levels: data.config.levels, config: data.config, genres, relations,
       index: relationIndex(data.people, relations), plan: data.plan || null, writeBlock: this.#writeBlock(), editBlock: person => this.#editBlock(person),
         masked: data.masked, guide: Boolean(this.#o.onGuide), guideBlock: guideBlock(data, t),
-        presence: person => this.#presenceOf(person), insert: true };
+        presence: person => this.#presenceOf(person), insert: true, groups: person => ficheGroups(person, data) };
     const person = this.#person === null ? null : data.people.find(each => each.row === this.#person);
     // la fiche d'une carte de l'organigramme parle des mêmes personnes que la carte
     const tree = this.#view === 'org' ? reducedTree(data, this.#matching(), this.#orgSignature()) : data.tree;

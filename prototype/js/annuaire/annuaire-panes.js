@@ -11,6 +11,7 @@ import { maskedPill, presenceRow } from './annuaire-tools.js';
 import { insertButton } from './annuaire-insert-menu.js';
 import { placeContent } from './annuaire-plan-fiche.js';
 import { guideContent } from './annuaire-guide-link.js';
+import { groupsSections } from './annuaire-fiche-groups.js';
 
 // Combien de personnes une relation montre avant « +n » (une ligne de la fiche).
 export const CHIPS_SHOWN = 6;
@@ -201,7 +202,9 @@ function ficheActions(person, ctx) {
 // index, plan (le plan lu : js/annuaire/annuaire-plan.js ; la section « Lieu »), writeBlock (ce qui empêche d'écrire : le texte, ou rien), editBlock(personne)
 // (ce qui empêche de modifier cette fiche : le texte, ou rien), masked
 // (Set : les fiches masquées qu'on voit grisées), presence(personne) -> { on, can, blocked } ou rien : la ligne « Apparaître dans l'annuaire » quand l'option
-// « Ma présence » est allumée, insert (vrai : le bouton « Insérer dans… » est posé ; js/annuaire/annuaire-insert-menu.js) }.
+//   « Ma présence » est allumée, insert (vrai : le bouton « Insérer dans… » est posé ; js/annuaire/annuaire-insert-menu.js), groups(personne) -> { state, items
+//   } ou
+// rien : les sections « Groupes » et « Fiche modifiable par » (js/annuaire/annuaire-fiche-groups.js) }.
 export function fiche(person, ctx) {
   const { t } = ctx;
   const contact = contactRows(person, ctx);
@@ -216,7 +219,7 @@ export function fiche(person, ctx) {
         ctx.masked && ctx.masked.has(person.row) ? maskedPill(t) : null), logoNode(person.logo, 'an-logo-l')), write,
     ctx.presence && ctx.presence(person) ? presenceRow(person, ctx.presence(person), t) : null,
     contact.length ? section(t('an.fiche.contact'), h('dl', { class: 'an-fiche-rows' }, ...contact)) : null, path ? section(t('an.fiche.attach'), path) : null,
-    ...extras,
+    ...groupsSections(person, ctx), ...extras,
     fields.length ? section(t('an.fiche.fields'), h('dl', { class: 'an-fiche-rows' }, ...fields)) : null,
     contact.length || path || extras.length || fields.length ? null : h('p', { class: 'an-note' }, t('an.fiche.bare')));
 }

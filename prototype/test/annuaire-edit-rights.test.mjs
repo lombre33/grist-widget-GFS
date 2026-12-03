@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createI18n } from '../js/i18n/i18n.js';
 import { readConfig, writeConfig } from '../js/annuaire/annuaire-config.js';
-import { editRight, editorRows, activeRules, editWhy } from '../js/annuaire/annuaire-edit-rights.js';
+import { editRight, editorRows, activeRules, editWhy, editGroup, inGroup, groupsOfPerson, ficheGroups } from '../js/annuaire/annuaire-edit-rights.js';
 import { nodeId, buildTree } from '../js/annuaire/annuaire-model.js';
 
 const LEVELS = [{ label: 'Pôle', path: ['Pole'] }, { label: 'Direction', path: ['Direction'] }, { label: 'Service', path: ['Service'] }];
@@ -17,11 +17,12 @@ const PEOPLE = [
   person(7, 'g@exemple.fr'), person(8, 'h@exemple.fr', 'Ressources', '', 'Paie'),
 ];
 const config = edit => readConfig({ levels: LEVELS, edit });
+const NO_GROUP = { name: '', node: '', scope: 'below' }; // aucun groupe désigné : la valeur lue par défaut
 const can = (who, whom, edit, extra = {}) => editRight(PEOPLE.find(each => each.row === whom), { identity: PEOPLE.find(each => each.row === who).email, people: PEOPLE,
   config: config(edit), ...extra }).can;
 
 test('par défaut, seuls les administrateurs modifient une fiche, et nul autre ne se sait propriétaire', () => {
-  assert.deepEqual(readConfig({}).edit, { self: false, level: '', role: '' });
+  assert.deepEqual(readConfig({}).edit, { self: false, level: '', role: '', group: NO_GROUP });
   assert.deepEqual(editRight(PEOPLE[0], { admin: true, config: config({}), people: PEOPLE }), { can: true, rule: 'admin' });
   assert.equal(can(1, 1, {}), false, 'sa propre fiche non plus : seule la règle « chacun la sienne » l\'ouvre');
   assert.equal(can(1, 2, {}), false);
@@ -89,9 +90,9 @@ test('les règles se cumulent, et la configuration lue et réécrite les garde',
   assert.equal(can(1, 2, { self: true, level: 'own' }), true);
   assert.equal(can(1, 3, { self: true, level: 'own' }), false);
   const edit = { self: true, level: 'below', role: 'Gestionnaire' };
-  assert.deepEqual(readConfig(writeConfig(config(edit))).edit, edit);
+  assert.deepEqual(readConfig(writeConfig(config(edit))).edit, { ...edit, group: NO_GROUP });
   assert.deepEqual(activeRules(config(edit)), ['self', 'below', 'role']);
-  assert.deepEqual(readConfig({ edit: { self: 'oui', level: 'tout', role: 3 } }).edit, { self: false, level: '', role: '' }, 'une valeur inconnue : la règle par défaut');
+  assert.deepEqual(readConfig({ edit: { self: 'oui', level: 'tout', role: 3 } }).edit, { self: false, level: '', role: '', group: NO_GROUP }, 'une valeur inconnue : la règle par défaut');
 });
 
 test('la phrase du bouton grisé dit qui modifie, dans la langue de la personne', () => {
@@ -116,4 +117,58 @@ test('quand GFS ne connaît pas l\'adresse de la personne, la phrase le dit : c\
   assert.equal(editWhy(mine, fr, 'fr', 'a@exemple.fr'), editWhy(mine, fr, 'fr'), 'une adresse connue : rien de plus');
   assert.equal(editWhy(config({}), fr, 'fr', ''), fr('an.edit.whyAdmins'), 'sans règle qui reconnaît quelqu\'un : rien de plus');
   assert.equal(editWhy(config({ role: 'Gestion' }), fr, 'fr', ''), editWhy(config({ role: 'Gestion' }), fr, 'fr'), 'le rôle désigné se reconnaît aussi à l\'adresse : rien de plus ici');
+});
+
+// ---------- « Personnes d'un groupe » (03/12, suite des groupes de l'organigramme) ----------
+
+const FINANCES = { name: 'Finances', node: '\u001f0:Ressources\u001f1:Finances', scope: 'below' };
+
+test('le groupe désigné se lit et se réécrit, jamais à moitié : sans nom ou sans nœud, aucun groupe', () => {
+  const edit = { self: false, level: '', role: '', group: FINANCES };
+  assert.deepEqual(readConfig(writeConfig(config(edit))).edit.group, FINANCES);
+  assert.equal(editGroup(config(edit)), 'Finances');
+  assert.deepEqual(readConfig({ edit: { group: { name: 'Finances', node: '\u001f0:Ressources', scope: 'only' } } }).edit.group,
+    { name: 'Finances', node: '\u001f0:Ressources', scope: 'only' });
+  for (const half of [{ name: 'Finances' }, { node: FINANCES.node }, { name: 'Finances', node: 'Ressources' }, { name: 3, node: FINANCES.node }, 'Finances', null]) {
+    assert.deepEqual(readConfig({ edit: { group: half } }).edit.group, NO_GROUP, JSON.stringify(half));
+  }
+  assert.equal(readConfig({ edit: { group: { ...FINANCES, scope: 'autre' } } }).edit.group.scope, 'below', 'une portée inconnue : le niveau et dessous');
+  assert.deepEqual(activeRules(config({ self: true, group: FINANCES })), ['self', 'group'], 'la règle du groupe vient après les autres dans le réglage');
+});
+
+test('« les personnes d\'un groupe » : celles du niveau du groupe, avec ce qui est dessous ; « ce niveau seulement » : lui seul ; jamais le niveau voisin de même nom', () => {
+  const group = { group: FINANCES };
+  for (const who of [1, 2, 3, 4]) assert.equal(can(who, 5, group), true, `la personne ${who} est dans « Ressources › Finances »`);
+  assert.equal(can(5, 1, group), false, 'une autre direction du même pôle n\'en est pas');
+  assert.equal(can(6, 1, group), false, 'la « Finances » de Recherche, de même nom, n\'en est pas');
+  assert.equal(can(7, 1, group), false, 'une personne sans niveau n\'en est pas');
+  assert.equal(editRight(PEOPLE[4], { identity: 'a@exemple.fr', people: PEOPLE, config: config(group) }).rule, 'group');
+  const only = { group: { ...FINANCES, scope: 'only' } };
+  assert.equal(can(4, 5, only), true, 'rangée à la direction elle-même');
+  assert.equal(can(1, 5, only), false, 'un service de la direction n\'est plus dans le groupe');
+  assert.equal(can(1, 1, { self: true, group: only.group }), true, 'les règles se cumulent');
+  assert.equal(can(5, 5, group), false, 'sans la règle « chacun sa fiche », un membre n\'est pas hors du groupe');
+  assert.equal(inGroup(PEOPLE[0], { node: '\u001f0:Ress', scope: 'below' }, config({}).levels), false, '« Ress » n\'est pas le début d\'un niveau « Ressources »');
+  assert.equal(inGroup(PEOPLE[0], { node: '', scope: 'below' }, config({}).levels), false, 'un groupe sans nœud n\'a personne');
+});
+
+test('la phrase du bouton grisé nomme le groupe, dans les deux langues', () => {
+  const fr = createI18n('fr').t, en = createI18n('en').t;
+  assert.match(editWhy(config({ group: FINANCES }), fr, 'fr'), /groupe « Finances »/);
+  assert.match(editWhy(config({ group: FINANCES }), en, 'en'), /group “Finances”/);
+  assert.match(editWhy(config({ group: FINANCES }), fr, 'fr', ''), new RegExp(fr('an.edit.whyNoIdentity')), 'le groupe aussi reconnaît la personne à son adresse');
+});
+
+test('la fiche dit les groupes d\'une personne par son adresse, avec leur origine ; sans droit de les lire, la fiche le dit sans les lire', () => {
+  const groups = [{ name: 'Finances', org: { table: 'People', node: FINANCES.node, scope: 'below' }, source: '', members: ['a@exemple.fr', 'b@exemple.fr'] },
+    { name: 'Achats', org: null, source: '', members: ['a@exemple.fr'] }, { name: 'Contacts', org: null, source: 'Contacts', members: ['c@exemple.fr', 'a@exemple.fr'] }];
+  assert.deepEqual(groupsOfPerson({ email: ' A@Exemple.fr ' }, groups), [{ name: 'Finances', kind: 'org' }, { name: 'Achats', kind: 'typed' }, { name: 'Contacts', kind: 'table' }]);
+  assert.deepEqual(groupsOfPerson({ email: 'c@exemple.fr' }, groups), [{ name: 'Contacts', kind: 'table' }]);
+  assert.deepEqual(groupsOfPerson({ email: '' }, groups), [], 'sans adresse, aucun groupe');
+  assert.deepEqual(ficheGroups({ email: 'b@exemple.fr' }, { groups }), { state: 'list', items: [{ name: 'Finances', kind: 'org' }] });
+  assert.deepEqual(ficheGroups({ email: 'z@exemple.fr' }, { groups }), { state: 'list', items: [] }, 'aucun groupe : la section le dit');
+  assert.deepEqual(ficheGroups({ email: 'a@exemple.fr' }, { groups: false }), { state: 'locked', items: [] }, 'pas propriétaire : grisé, jamais lu');
+  assert.deepEqual(ficheGroups({ email: 'a@exemple.fr' }, { groups: null }), { state: 'off', items: [] }, 'partage pas activé');
+  assert.equal(ficheGroups({ email: 'a@exemple.fr' }, {}), null, 'une liste fusionnée ou une copie : pas de section');
+  assert.equal(ficheGroups({ email: 'a@exemple.fr' }, null), null);
 });

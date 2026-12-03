@@ -27,7 +27,8 @@ function costs(plan, spec, { t }) {
   const fix = named('ModifyColumn');
   return [...(add.length ? [t('an.lock.c.columns', { n: add.length, table: spec.table, names: add.join(', ') })] : []),
     ...(fix.length ? [t('an.lock.c.update', { n: fix.length, names: fix.join(', ') })] : []), t('an.lock.c.tools'),
-    ...(spec.self || spec.level || spec.presence ? [t('an.lock.c.who')] : []), ...(plan.firstRule ? [t('rights.ask.firstRule')] : []), t('an.lock.c.reload')];
+    ...(spec.self || spec.level || spec.presence || spec.group ? [t('an.lock.c.who')] : []),
+      ...(spec.group ? [t('an.lock.c.group', { name: spec.group })] : []), ...(plan.firstRule ? [t('rights.ask.firstRule')] : []), t('an.lock.c.reload')];
 }
 
 // Les règles exactes : une entrée par ressource (la table, ou ses colonnes), chacune avec ses lignes « condition → droits », puis les formules des colonnes

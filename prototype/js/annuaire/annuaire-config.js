@@ -53,6 +53,17 @@ export const FILTER_MODES = Object.freeze(['panel', 'bar']);
 // structure et celles qui sont dessous). Voir js/annuaire/annuaire-edit-rights.js.
 export const EDIT_LEVELS = Object.freeze(['', 'own', 'below']);
 
+// Le groupe de l'organigramme qui modifie les fiches (03/12, « Les personnes d'un groupe », suite des groupes de l'organigramme) : { name, node, scope } ;
+// `name` est celui de la ligne de la table des groupes (le verrou le relit à chaque calcul : le groupe supprimé n'ouvre plus rien), `node` et `scope` ('below'
+// | 'only') en sont une copie, prise quand le propriétaire choisit le groupe : un éditeur ne lit ni l'un ni l'autre dans la table des groupes, et « Modifier »
+// doit pourtant se griser pour lui. Sans nom ou sans nœud, aucun groupe.
+function readEditGroup(input) {
+  const object = input && typeof input === 'object' ? input : {};
+  const name = text(object.name);
+  const node = typeof object.node === 'string' && object.node.startsWith('\u001f') ? object.node : '';
+  return name && node ? { name, node, scope: object.scope === 'only' ? 'only' : 'below' } : { name: '', node: '', scope: 'below' };
+}
+
 // Les options de l'annuaire (« À vérifier », « Ma présence », « Écrire au groupe ») : toujours complètes, jamais d'exception.
 function readOptions(input) {
   const object = value => (value && typeof value === 'object' ? value : {});
@@ -60,7 +71,8 @@ function readOptions(input) {
   const mail = object(input.mail);
   const edit = object(input.edit);
   const per = Math.round(Number(mail.per));
-  return { edit: { self: edit.self === true, level: EDIT_LEVELS.includes(edit.level) ? edit.level : '', role: text(edit.role) },
+  return { edit: { self: edit.self === true, level: EDIT_LEVELS.includes(edit.level) ? edit.level : '', role: text(edit.role),
+    group: readEditGroup(edit.group) },
     filterMode: FILTER_MODES.includes(input.filterMode) ? input.filterMode : FILTER_MODES[0], leave: text(input.leave),
     checks: Array.isArray(input.checks) ? CHECK_KINDS.filter(kind => input.checks.includes(kind)) : [...DEFAULT_CHECKS],
     presence: { on: presence.on === true && Boolean(text(presence.col)), col: text(presence.col) },
@@ -91,8 +103,11 @@ function readSub(input) {
 // responsable direct, à une relation ou à un champ).
 // `checks` (demande du porteur du 25/11 : « À vérifier ») : les contrôles allumés ; `leave` : la colonne de la date de départ (pour « départ dépassé ») ;
 // `presence` (« Ma présence », une option de l'administrateur) : { on, col } : `col` est une colonne oui/non de la personne, « apparaître dans l'annuaire » ;
-// `mail` : { per, to } (« Écrire au groupe ») ; `filterMode` : « panel » ou « bar » (voir FILTER_MODES) ; `edit` : { self, level, role } (qui modifie les
-//   fiches, voir EDIT_LEVELS ; `role` est une colonne oui/non de la personne : les personnes dont la case est cochée modifient toutes les fiches).
+// `mail` : { per, to } (« Écrire au groupe ») ; `filterMode` : « panel » ou « bar » (voir FILTER_MODES) ; `edit` : { self, level, role, group } (qui modifie
+//   les
+//   fiches, voir EDIT_LEVELS ; `role` est une colonne oui/non de la personne : les personnes dont la case est cochée modifient toutes les fiches ; `group` : un
+//   groupe
+//   de l'organigramme, voir `readEditGroup`).
 // `plan` (le plan des bâtiments, décision du porteur du 27/11 : « le plan comme base ») : { table, office, map } : `table` est la table des lieux
 // (`PLAN_TABLE`, plus bas : celle que GFS crée avec l'accord de la personne), `office` la colonne « référence » de la table des personnes qui désigne le bureau
 // de chacun ; vides, il n'y a pas de plan (la vue « Plan » reste grisée, avec sa raison). `map` (choix du porteur, 01/12 : « une case dans le réglage de

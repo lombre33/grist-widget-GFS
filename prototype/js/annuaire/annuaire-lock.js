@@ -18,7 +18,8 @@
 import { columnOf } from './annuaire-schema.js';
 import { effectiveConfig, keyPath } from './annuaire-config.js';
 import { withStructureClosed } from '../rights/rights-plan.js';
-import { NODE_COLUMN } from '../sharing/sharing-model.js';
+import { NODE_COLUMN, GROUPS_TABLE } from '../sharing/sharing-model.js';
+import { editGroup } from './annuaire-edit-rights.js';
 
 export { NODE_COLUMN };
 export const EDITORS_COLUMN = 'GFS_Editors';
@@ -54,7 +55,9 @@ function pathExpr(schema, table, path, row) {
   return path.length ? `${row}${path.join('.')}${tail}` : null;
 }
 
-// Ce que la configuration d'un annuaire demande au verrou : { ok: true, table, self, level ('' | 'own' | 'below'), role (colonne ou ''), email (la colonne),
+// Ce que la configuration d'un annuaire demande au verrou : { ok: true, table, self, level ('' | 'own' | 'below'), role (colonne ou ''), group (le nom d'un
+// groupe de
+// l'organigramme, ou ''), email (la colonne),
 // levels: [expression des niveaux], protect: [colonnes que seul un propriétaire change], presence (la colonne de « Ma présence », ou ''), helpers (les colonnes
 // d'aide voulues : { id, type, formula }) }, ou { ok: false, reason } : 'no-table' (la table n'existe pas), 'no-email' (pas de colonne d'adresse, ou lue dans
 // une table liée : une règle de Grist la lit dans la ligne), 'level' (un niveau qu'une formule ne sait pas lire), 'no-column' (la colonne du rôle ou de la
@@ -74,10 +77,11 @@ export function lockSpec({ table, config, schema, groups = false, partial = fals
   if (!read) return { ok: false, reason: 'level' };
   const { level, nodes, exprs } = read;
   const self = edit.self === true;
-  const editors = self || Boolean(level) || Boolean(role);
+  const group = editGroup({ edit });
+  const editors = self || Boolean(level) || Boolean(role) || Boolean(group);
   const email = named.emailCol.id;
   const protect = editors || (groups && nodes) ? protectedColumns([email, role, ...(nodes ? levels.map(each => each.path[0]) : [])]) : [];
-  const spec = { ok: true, table, self, level, role, email, presence, levels: exprs, editors, nodes, groups, partial: partial && groups, protect };
+  const spec = { ok: true, table, self, level, role, group, email, presence, levels: exprs, editors, nodes, groups, partial: partial && groups, protect };
   return { ...spec, helpers: helperColumns(spec) };
 }
 
@@ -127,9 +131,17 @@ function editorsFormula(spec) {
       `    mail = ${mailOf(spec, 'r.')}`, '    if mail: out.add(mail)');
   }
   if (spec.role) lines.push(`for r in table.lookupRecords(${spec.role}=True):`, `  mail = ${mailOf(spec, 'r.')}`, '  if mail: out.add(mail)');
+  if (spec.group) lines.push(...groupLines(spec.group));
   lines.push('return tuple(sorted(out))');
   return lines.join('\n');
 }
+
+// Les adresses du groupe désigné (03/12, « Les personnes d'un groupe ») : la ligne du groupe est relue à chaque calcul, par son nom (comme les partages de
+// fichiers : js/sharing/sharing-model.js, `adminsOf`) ; un groupe supprimé n'ouvre plus rien. Sans la table des groupes (partage retiré), rien : le calcul ne
+// casse pas.
+const groupLines = name => ['try:', `  g = ${GROUPS_TABLE}.lookupOne(NameL=str(${JSON.stringify(name)}).strip().lower())`, '  out.update(g.Members or ())',
+  'except NameError:',
+  '  pass'];
 
 function helperColumns(spec) {
   return [...(spec.nodes ? [{ id: NODE_COLUMN, type: 'Text', formula: nodeFormula(spec) }] : []),
@@ -290,6 +302,6 @@ export function lockState(existing, spec, say) {
 export function lockKey(config, table) {
   const edit = config.edit || {};
   return JSON.stringify([table, config.email, config.hierarchy, effectiveConfig(config).levels.map(level => level.path), edit.self === true, edit.level || '',
-    edit.role || '',
+    edit.role || '', editGroup(config),
     config.presence && config.presence.on ? config.presence.col : '']);
 }

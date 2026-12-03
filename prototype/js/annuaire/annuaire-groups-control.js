@@ -5,7 +5,7 @@
 // seule fois ; GFS rouvre l'annuaire au retour (`annuaire:group`, le mot que js/controller.js reconnaît ; js/rights/rights-writer.js). Les plans sont à
 // js/annuaire/annuaire-group-plan.js.
 
-import { GROUPS_TABLE, GROUP_ORG_COLUMNS, orgGroupsOn } from '../sharing/sharing-model.js';
+import { GROUPS_TABLE, GROUP_ORG_COLUMNS, orgGroupsOn, groupsOf } from '../sharing/sharing-model.js';
 import { rowsOf } from '../rights/rights.js';
 import { planLock, lockResources } from './annuaire-lock.js';
 import { planOrgGroup } from './annuaire-group-plan.js';
@@ -34,6 +34,29 @@ export class GroupsControl {
 
   // Combien de groupes de l'organigramme lisent cette table (le verrou en tient compte : leur protection ne se retire pas avec lui).
   async onTable(table) { return orgGroupsOn(await this.rows(), table).length; }
+
+  // Les groupes de l'organigramme de cette table (« Les personnes d'un groupe », « qui modifie les fiches ») : [{ name, node, scope }] avec le nœud et la
+  // portée à garder dans le réglage (voir `readEditGroup`, js/annuaire/annuaire-config.js), ou null quand le partage n'est pas activé. Seul un groupe de CET
+  // annuaire peut modifier ses fiches : ses personnes viennent de colonnes que la protection des groupes réserve aux propriétaires ; un groupe saisi ou lu
+  // d'une autre table ne le garantirait pas.
+  async choices(table) {
+    const rows = await this.rows();
+    return rows === null ? null : groupsOf(rows).filter(group => group.org && group.org.table === table && group.org.node)
+      .map(group => ({ name: group.name, node: group.org.node, scope: group.org.scope }));
+  }
+
+  // Ce que le réglage de l'annuaire reçoit : pourquoi « Les personnes d'un groupe » est grisé (le texte, ou '') et la liste des groupes à choisir.
+  forSetup(annuaire, admin) {
+    return { why: admin ? '' : this.#o.t('an.opt.reGroupAdmin'), list: () => this.choices(annuaire.table) };
+  }
+
+  // Les groupes pour la fiche d'une personne : la liste (un propriétaire la lit), false (pas propriétaire : les adresses d'un groupe ne se lisent que de lui)
+  // ou null (le partage n'est pas activé).
+  async forFiche(admin) {
+    if (!admin) return false;
+    const rows = await this.rows();
+    return rows === null ? null : groupsOf(rows);
+  }
 
   // Ce qui empêche de créer un groupe depuis ce niveau : le texte, ou '' (voir `groupBlock`). `data` : ce que la fenêtre de l'annuaire montre.
   block(data) { return groupBlock(data, this.#o.writeBlock(), this.#o.t); }

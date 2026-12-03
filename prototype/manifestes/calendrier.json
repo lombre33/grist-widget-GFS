@@ -17,7 +17,7 @@
   "icone": "calendar",
   "entree": "index.html",
   "tables": { "prefixe": "Calendrier_" },
-  "reglages": ["cal_table", "cal_mapping", "cal_attributes"],
+  "reglages": ["cal_table", "cal_mapping", "cal_attributes", "cal_overlays", "cal_feeds"],
   "permissions": {
     "acces": "full",
     "lit": ["*"],

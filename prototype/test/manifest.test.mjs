@@ -400,7 +400,8 @@ test('Calendar+ (demande du 01/12, une app à part de Tuesday ; agendas du 03/12
   assert.equal(m.fichiers.length, 1);
   assert.deepEqual(m.fichiers[0].colonnes, { id: 'id', nom: 'Name', type: 'Kind', date: 'ModifiedAt', par: 'ModifiedBy' });
   assert.deepEqual(m.fichiers[0].partage, { liees: [{ table: 'Calendrier_Events', colonne: 'Agenda' }] });
-  assert.deepEqual(m.ouverture, { fichier: true, nouveau: true }, 'la personne double-clique un agenda, ou fait « Nouveau › Agenda » : l\'app répond aux deux');
+  assert.deepEqual(m.ouverture, { fichier: true, nouveau: true, modele: true }, 'la personne double-clique un agenda, fait « Nouveau › Agenda » ou « Nouveau › Depuis un modèle » : l\'app répond aux trois (0.34.0)');
+  assert.deepEqual(m.modeles, { catalogue: 'calendrier/modeles.json' }, 'le catalogue de ses neuf modèles est copié dans `modeles/calendrier/` par `outils/modeles.mjs`');
   assert.deepEqual([m.fichiers[0].typeParDefaut, m.fichiers[0].types.map(item => item.valeur)], ['agenda', ['agenda']], 'une seule valeur de type : GFS la lit telle quelle');
   assert.ok(m.permissions.identite.pourquoi.fr && m.permissions.identite.pourquoi.en, '« Action » écrit l\'adresse de qui répond : l\'identité se déclare et dit pourquoi (0.23.0)');
   assert.deepEqual(m.actions, { ouvrir: ['agenda'], choisir: [], personnes: { choisir: true, reference: true } }, 'avenant « Personne » (réponse du porteur du 02/12) : `reference` vaut les annuaires, la ligne de la personne et la colonne d\'aide ; `ouvrir` dit que l\'app ouvre un agenda : c\'est ce qui met « Agenda » dans « Nouveau » (contrats 5.4, point 1)');

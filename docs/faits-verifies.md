@@ -3750,3 +3750,22 @@ L'app lit et écrit sous les noms que le document porte : table `Automation_Stor
 **Ce que cela change pour les personnes** : leurs choix suivent dans tout navigateur qui ouvre le document ; **un autre document a ses propres choix** (le thème d'un document ne suit plus dans un autre) ; un document en lecture seule, ou une personne dont Grist ne dit pas l'adresse, a des choix qui valent pour la page seulement.
 
 **Ce que cela ne dit pas** : deux comptes dans un vrai serveur (les règles de « Partagé », 11.4 point 2, qui ne laissent à chacun que ses lignes, ne sont pas rejouées avec cette ligne) ; la question de l'accord pour la table posée par un choix (au labo l'installation d'une app crée déjà la table, elle n'est jamais posée par un choix) ; le propriétaire prouvé par l'API REST (grist-static n'en a pas, `isOwner()` y rend null) ; le temps d'ouverture d'une app avec une lecture de plus ; Firefox ; **les passes avec les vraies apps** (`run-stockage-publipostage`, `run-ranger-publipostage`), adaptées à la ligne du document mais pas rejouées (la première ne démarre pas l'app dans le labo du cloud, déjà avant ce changement ; la seconde veut le serveur Docker). Sans effet sur les préférences de GFS lui-même (langue, thème de GFS, `gfs.rouvrir`), qui restent dans le navigateur.
+
+## 237. Les modèles de Calendrier+ (0.34.0) s'ouvrent depuis « Nouveau › Depuis un modèle » ; le courtier n'en refuse qu'un geste, `ModifyColumn` des options d'une colonne déjà là (03/12)
+
+**Question** (le porteur a eu « Grist a refusé le changement » en créant un agenda depuis un modèle ; Calendrier+ demande quelles écritures le courtier accepte) : que voit la personne, et qu'est-ce que le courtier laisse passer, avec la vraie app ?
+
+**Ce qui a été fait** : le manifeste de GFS déclare `modeles` (`calendrier/modeles.json`) et `ouverture.modele` ; `node prototype/outils/modeles.mjs --app calendrier` a copié le catalogue de l'app et ses neuf vignettes (240 × 320, légères) dans `prototype/modeles/calendrier/`.
+
+**Ce qui a été joué** (labo grist-static, vrai moteur de Grist, Calendrier+ `6b4cf9f` = 0.34.0, 700 × 400, à la vraie souris, français clair et anglais sombre, `labo/run-modeles-calendrier.mjs`, **17 vérifications par combinaison**, deux constats) :
+la pastille de l'app dit neuf et les neuf cartes sont libres, du type « Agenda » ; « Créer » ouvre la fenêtre « Nouvel agenda » de l'app sur le modèle demandé (lui seul coché, son nom dans la zone de nom), l'explorateur et la
+galerie se ferment, GFS ne dit rien et rien n'est écrit ; « Créer l'agenda » sur « Agenda d'événements innovation » crée `Calendrier_Agendas`, `Calendrier_Events` et `Calendrier_Macros`, la Référence `Macro` avec sa colonne d'aide
+(`visibleCol`), les colonnes du modèle, 47 événements et 2 macros d'exemple, **sans qu'aucune écriture soit refusée** (`AddTable`, `AddColumn` avec `widgetOptions` et `visibleCol`, `SetDisplayFormula` de la forme `$Macro.Name`,
+`AddRecord` avec `Settings`, `BulkAddRecord`). Un second modèle (« Congés et absences »), quand `Calendrier_Events` existe : l'agenda naît, la fenêtre se ferme sans message, et **le courtier refuse seulement
+`ModifyColumn Calendrier_Events.Category { widgetOptions }`** (« Action 1 refusée : ModifyColumn demande la capacité « renommage » » ; même avec elle, seul le libellé passe, contrats 3.3 point 10) : lot à part de l'app, les
+choix du modèle ne s'ajoutent pas à la colonne.
+
+**Constats** : (1) l'app lit `_grist_Views_section` et `_grist_Pages` pour ranger la page de chaque table qu'elle crée (règle du porteur du 03/12) ; le courtier refuse ces lectures (non déclarées), la page reste en bas, sans retrait :
+carte posée au porteur, rien codé ; (2) le refus des options d'une colonne déjà là n'est pas dit à la personne (l'app l'avale) : défaut connu, décidé avec le porteur s'il compte.
+
+**Ce que cela ne dit pas** : un document dont la vue a déjà une table choisie ; le même geste avec deux comptes dans un vrai serveur ; le site en ligne de l'app (le labo joue sa copie de référence).

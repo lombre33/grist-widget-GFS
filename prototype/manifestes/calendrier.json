@@ -2,7 +2,7 @@
   "contrat": 0,
   "id": "calendrier",
   "nom": { "fr": "Calendrier+", "en": "Calendar+" },
-  "version": "0.28.0",
+  "version": "0.34.0",
   "maturite": "alpha",
   "texte": {
     "fr": "Les lignes datées d'une table du document, en jour, semaine, mois, année et liste.",
@@ -64,6 +64,7 @@
     "copie": { "ligne": true },
     "partage": { "liees": [{ "table": "Calendrier_Events", "colonne": "Agenda" }] }
   }],
-  "ouverture": { "fichier": true, "nouveau": true },
+  "modeles": { "catalogue": "calendrier/modeles.json" },
+  "ouverture": { "fichier": true, "nouveau": true, "modele": true },
   "actions": { "ouvrir": ["agenda"], "choisir": [], "personnes": { "choisir": true, "reference": true } }
 }

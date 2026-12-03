@@ -1,0 +1,278 @@
+[
+  {
+    "id": "evenements-innovation",
+    "type": "agenda",
+    "nom": {
+      "fr": "Agenda d'événements innovation",
+      "en": "Innovation events calendar"
+    },
+    "description": {
+      "fr": "Conférences, ateliers et salons d'un réseau : catégories, thématiques, publics, organisateurs, macro-événements et inscription.",
+      "en": "A network's talks, workshops and fairs: categories, themes, audiences, organisers, macro-events and registration."
+    },
+    "etiquettes": [
+      {
+        "fr": "événement",
+        "en": "event"
+      },
+      {
+        "fr": "innovation",
+        "en": "innovation"
+      },
+      {
+        "fr": "agenda partagé",
+        "en": "shared calendar"
+      },
+      {
+        "fr": "communication",
+        "en": "communication"
+      }
+    ],
+    "vignette": "evenements-innovation.webp",
+    "tables": true
+  },
+  {
+    "id": "agenda-simple",
+    "type": "agenda",
+    "nom": {
+      "fr": "Agenda simple",
+      "en": "Simple calendar"
+    },
+    "description": {
+      "fr": "Réunions, projets et jalons d'une équipe, avec une catégorie en couleur.",
+      "en": "A team's meetings, projects and milestones, with a coloured category."
+    },
+    "etiquettes": [
+      {
+        "fr": "agenda",
+        "en": "calendar"
+      },
+      {
+        "fr": "équipe",
+        "en": "team"
+      },
+      {
+        "fr": "réunion",
+        "en": "meeting"
+      }
+    ],
+    "vignette": "agenda-simple.webp",
+    "tables": true
+  },
+  {
+    "id": "conges-absences",
+    "type": "agenda",
+    "nom": {
+      "fr": "Congés et absences",
+      "en": "Leave and absences"
+    },
+    "description": {
+      "fr": "Qui est absent et quand : type d'absence, validation, demi-journée. Vue du mois et de l'année.",
+      "en": "Who is away and when: type, approval, half day. Month and year views."
+    },
+    "etiquettes": [
+      {
+        "fr": "congés",
+        "en": "leave"
+      },
+      {
+        "fr": "absence",
+        "en": "absence"
+      },
+      {
+        "fr": "RH",
+        "en": "HR"
+      },
+      {
+        "fr": "équipe",
+        "en": "team"
+      }
+    ],
+    "vignette": "conges-absences.webp",
+    "tables": true
+  },
+  {
+    "id": "reservation-salles",
+    "type": "agenda",
+    "nom": {
+      "fr": "Réservation de salles et de matériel",
+      "en": "Room and equipment booking"
+    },
+    "description": {
+      "fr": "Les créneaux de chaque salle ou matériel : ressource, nombre de participants, statut. Vue des heures.",
+      "en": "Each room's or item's slots: resource, attendees, status. Hours view."
+    },
+    "etiquettes": [
+      {
+        "fr": "réservation",
+        "en": "booking"
+      },
+      {
+        "fr": "salle",
+        "en": "room"
+      },
+      {
+        "fr": "matériel",
+        "en": "equipment"
+      },
+      {
+        "fr": "créneau",
+        "en": "slot"
+      }
+    ],
+    "vignette": "reservation-salles.webp",
+    "tables": true
+  },
+  {
+    "id": "suivi-projet",
+    "type": "agenda",
+    "nom": {
+      "fr": "Suivi de projet et jalons",
+      "en": "Project tracking and milestones"
+    },
+    "description": {
+      "fr": "Les tâches et jalons d'un ou plusieurs projets : étape, avancement, livrable. Vue Gantt.",
+      "en": "Tasks and milestones of one or more projects: stage, progress, deliverable. Gantt view."
+    },
+    "etiquettes": [
+      {
+        "fr": "projet",
+        "en": "project"
+      },
+      {
+        "fr": "jalon",
+        "en": "milestone"
+      },
+      {
+        "fr": "Gantt",
+        "en": "Gantt"
+      },
+      {
+        "fr": "planning",
+        "en": "planning"
+      }
+    ],
+    "vignette": "suivi-projet.webp",
+    "tables": true
+  },
+  {
+    "id": "formations-sessions",
+    "type": "agenda",
+    "nom": {
+      "fr": "Formations et sessions",
+      "en": "Trainings and sessions"
+    },
+    "description": {
+      "fr": "Le calendrier des sessions : thème, formateur, places, support.",
+      "en": "The session calendar: topic, trainer, seats, materials."
+    },
+    "etiquettes": [
+      {
+        "fr": "formation",
+        "en": "training"
+      },
+      {
+        "fr": "session",
+        "en": "session"
+      },
+      {
+        "fr": "inscription",
+        "en": "registration"
+      }
+    ],
+    "vignette": "formations-sessions.webp",
+    "tables": true
+  },
+  {
+    "id": "reunions-instances",
+    "type": "agenda",
+    "nom": {
+      "fr": "Réunions et instances",
+      "en": "Meetings and boards"
+    },
+    "description": {
+      "fr": "Comités, conseils et assemblées : l'instance, les participants, l'ordre du jour et le compte rendu.",
+      "en": "Committees, boards and assemblies: body, participants, agenda and minutes."
+    },
+    "etiquettes": [
+      {
+        "fr": "instance",
+        "en": "board"
+      },
+      {
+        "fr": "comité",
+        "en": "committee"
+      },
+      {
+        "fr": "réunion",
+        "en": "meeting"
+      },
+      {
+        "fr": "gouvernance",
+        "en": "governance"
+      }
+    ],
+    "vignette": "reunions-instances.webp",
+    "tables": true
+  },
+  {
+    "id": "plan-communication",
+    "type": "agenda",
+    "nom": {
+      "fr": "Plan de communication",
+      "en": "Communication plan"
+    },
+    "description": {
+      "fr": "Les publications à venir : canal, étape de rédaction, responsable, lien publié.",
+      "en": "Upcoming posts: channel, writing stage, owner, published link."
+    },
+    "etiquettes": [
+      {
+        "fr": "communication",
+        "en": "communication"
+      },
+      {
+        "fr": "éditorial",
+        "en": "editorial"
+      },
+      {
+        "fr": "réseaux sociaux",
+        "en": "social media"
+      },
+      {
+        "fr": "newsletter",
+        "en": "newsletter"
+      }
+    ],
+    "vignette": "plan-communication.webp",
+    "tables": true
+  },
+  {
+    "id": "permanences-astreintes",
+    "type": "agenda",
+    "nom": {
+      "fr": "Permanences et astreintes",
+      "en": "On-call and front desk"
+    },
+    "description": {
+      "fr": "Qui tient la permanence, l'accueil ou l'astreinte, et où.",
+      "en": "Who covers the front desk, reception or on-call duty, and where."
+    },
+    "etiquettes": [
+      {
+        "fr": "permanence",
+        "en": "front desk"
+      },
+      {
+        "fr": "astreinte",
+        "en": "on-call"
+      },
+      {
+        "fr": "planning",
+        "en": "rota"
+      }
+    ],
+    "vignette": "permanences-astreintes.webp",
+    "tables": true
+  }
+]

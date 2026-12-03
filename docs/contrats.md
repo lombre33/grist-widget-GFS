@@ -2672,7 +2672,14 @@ rangée d'un fichier, selon ce qui vient d'abord.
       demande le nom et dit où il naît ; un nom vide, ou celui d'un voisin (comparé comme la recherche, point 7), y est refusé. La table
       `GFS_Rangement` est créée avec l'accord de la personne s'il n'y en a pas encore (6.2) ; le geste n'écrit que la ligne d'état. Pendant le
       choix d'un fichier pour une app, « Nouveau dossier » est refusé comme les autres gestes d'écriture, et les dossiers sans fichier ne sont
-      pas montrés.
+      pas montrés. **Le clic droit dans le vide de la liste** (demande du porteur, 02/12, go du 03/12) ouvre ce même menu « Nouveau », sous le
+      pointeur, au dossier ouvert : mêmes articles, même ordre, mêmes raisons de grisé, aussi à la corbeille et dans « Partagés avec moi », où le
+      bouton l'ouvre déjà. Le vide, c'est la zone de la liste hors d'une ligne, d'un titre de colonne, d'un bouton et de la barre de défilement :
+      sous les dernières lignes, entre les vignettes, la phrase d'une liste vide. Ailleurs rien ne change : une ligne garde son menu, le volet des
+      dossiers et les titres de colonne gardent celui du navigateur. Pendant le choix d'un fichier pour une app, le clic droit dans le vide dit
+      la phrase du bouton grisé et n'ouvre aucun menu. Maj+F10 ou la touche Menu dans une liste vide l'ouvre aussi, quand le navigateur donne un
+      point dans la liste (Chromium : le centre de la liste) ; sinon le menu du navigateur s'affiche, comme avant. Le menu ne tient pas dans un
+      panneau de 700 × 400 sous le pointeur ni au-dessus : il est ramené dans le panneau, comme celui du bouton. [M] Faits vérifiés, 239.
     - **Rester.** Un dossier que la personne vide ne disparaît pas. Le geste qui le laisse sans fichier (déplacer, couper-coller, renommer ou
       déplacer un dossier) écrit sa ligne d'état **dans le même lot** ; **mettre à la corbeille** son dernier fichier l'écrit dans un lot à
       part, **silencieux** : sans la table `GFS_Rangement` (ou sans une de ses colonnes), GFS ne la crée pas et ne pose aucune question pour

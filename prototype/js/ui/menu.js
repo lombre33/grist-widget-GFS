@@ -101,14 +101,15 @@ function sideFor(menu, a, box, side, flip) {
 // `side` : 'below' (par défaut : au-dessous du bouton, au-dessus s'il n'y a pas la place), 'above', ou à côté de lui, 'right' ou 'left' (le menu d'une barre
 //   posée sur un bord).
 // `flip` : un menu posé à côté passe de l'autre côté quand il n'y a pas la place du premier, ou se rétrécit quand il n'y en a d'aucun côté (un sous-menu).
-function place(menu, anchor, host, align, side, flip = false) {
-  const rect = anchor.getBoundingClientRect();
+// `point` : { x, y } (coordonnées du cadre) : le menu s'ouvre sous ce point, son bord gauche à lui (le clic droit), au lieu d'être posé à côté de `anchor`.
+function place(menu, anchor, host, align, side, flip = false, point = null) {
+  const rect = point ? { left: point.x, right: point.x, top: point.y, bottom: point.y } : anchor.getBoundingClientRect();
   const box = host.getBoundingClientRect();
   const at = side === 'right' || side === 'left' ? sideFor(menu, rect, box, side, flip) : side;
   const width = menu.offsetWidth;
   const height = menu.offsetHeight;
   const fit = (value, size, room) => Math.min(Math.max(4, value), Math.max(4, room - size - 4));
-  let left = align === 'right' ? rect.right - box.left - width : rect.left - box.left;
+  let left = align === 'right' && !point ? rect.right - box.left - width : rect.left - box.left;
   let top = rect.bottom - box.top + 4;
   if (at === 'right' || at === 'left') {
     left = at === 'right' ? rect.right - box.left + 4 : rect.left - box.left - width - 4;
@@ -162,13 +163,15 @@ function rowKeys(event) {
 }
 
 // items : { label, icon, family, check, greyed, hint, title, current, drop, run, submenu }, '-' (séparateur) ou { heading } (un titre). `className` : une forme
-//   de plus pour le menu ; `start` : le rang de l'article qui prend le clavier (sinon le coché, sinon le premier). Rend { close }.
-export function openMenu(anchor, items, { host, align = 'left', label = '', side = 'below', className = '', start = null } = {}) {
+//   de plus pour le menu ; `start` : le rang de l'article qui prend le clavier (sinon le coché, sinon le premier) ; `point` : { x, y } (le clic droit) : le
+//   menu s'ouvre sous le pointeur, `anchor` (la liste) ne garde que le clavier à la fermeture : ni son `aria-expanded` ni son clic ne comptent. Rend { close }.
+export function openMenu(anchor, items, { host, align = 'left', label = '', side = 'below', className = '', start = null, point = null } = {}) {
   closeMenu();
   const container = host || document.body;
   const menu = h('div', { class: className ? `menu ${className}` : 'menu', role: 'menu', 'aria-label': label || null });
   let closed = false;
   let sub = null; // le sous-menu ouvert : { element, parent }
+  const expand = value => { if (!point) anchor.setAttribute('aria-expanded', value); };
   const closeSub = () => {
     if (!sub) return;
     sub.element.remove();
@@ -182,12 +185,12 @@ export function openMenu(anchor, items, { host, align = 'left', label = '', side
     document.removeEventListener('pointerdown', outside, true);
     window.removeEventListener('blur', close);
     menu.remove();
-    anchor.setAttribute('aria-expanded', 'false');
+    expand('false');
     if (current && current.menu === menu) current = null;
   };
   const done = () => { close(); anchor.focus({ preventScroll: true }); };
   const outside = event => {
-    const inside = menu.contains(event.target) || (sub && sub.element.contains(event.target)) || anchor.contains(event.target);
+    const inside = menu.contains(event.target) || (sub && sub.element.contains(event.target)) || (!point && anchor.contains(event.target));
     if (!inside) close();
   };
   const subKeys = (event, element, parent) => {
@@ -220,8 +223,8 @@ export function openMenu(anchor, items, { host, align = 'left', label = '', side
   menu.addEventListener('focusin', event => { if (sub && event.target !== sub.parent) closeSub(); });
   container.append(menu);
   Layers.raise(menu, '--z-menu');
-  place(menu, anchor, container, align, side);
-  anchor.setAttribute('aria-expanded', 'true');
+  place(menu, anchor, container, align, side, false, point);
+  expand('true');
   document.addEventListener('pointerdown', outside, true);
   // Un clic dans le cadre d'une app, ou ailleurs dans la page de Grist, n'envoie aucun `pointerdown` à cette page : le focus la quitte, et c'est tout (`blur`
   // de la fenêtre).

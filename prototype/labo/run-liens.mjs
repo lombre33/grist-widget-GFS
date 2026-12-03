@@ -86,6 +86,15 @@ const offRows = await rowTexts();
 say('titre :', title, '| boutons :', labels, '| Nouveau :', await newButton().getAttribute('aria-disabled'), '| lignes :', offRows);
 check('l\'explorateur s\'ouvre en mode choix, avec le titre de l\'app (déjà traduit), « Choisir » à la place d\'« Ouvrir », « Annuler » à la place de « Fermer »', title === WORD.title && labels[0] === WORD.pick && labels[1] === WORD.cancel && await choosing(), { title, labels });
 check('« Nouveau » est grisé (aria-disabled) et dit pourquoi', (await newButton().getAttribute('aria-disabled')) === 'true' && WORD.newOff.test(await newButton().getAttribute('title')), await newButton().getAttribute('title'));
+{
+  // Le clic droit dans le vide (le menu « Nouveau » au pointeur, js/explorer/explorer-context.js) est grisé comme le bouton : la même phrase, aucun menu, le menu du navigateur ne s'y ajoute pas.
+  const zone = await frame.locator('.ex-scroll').boundingBox();
+  const last = await frame.locator('.ls-row').last().boundingBox();
+  await page.mouse.click(Math.round(zone.x + 60), Math.round(last.y + last.height + 20), { button: 'right' });
+  await page.waitForTimeout(250);
+  check('pendant un choix, le clic droit dans le vide dit la même phrase que « Nouveau » grisé et n\'ouvre aucun menu', WORD.newOff.test(await toast.innerText().catch(() => '')) && (await frame.locator('.menu[role="menu"]').count()) === 0);
+  await quiet();
+}
 check('il ne montre que les documents de l\'app qui les offre à choisir : ni la macro de la sonde O, ni le projet de la sonde Q', offRows.length === 3 && WORD.rows.every(name => offRows.some(text => text.includes(name))) && !offRows.some(text => text.includes(WORD.macro) || /Projet Q/.test(text)), offRows);
 check('l\'app n\'étant pas installée, ses fichiers sont grisés, jamais cachés', (await frame.locator('.ls-row.lk').count()) === 3, await frame.locator('.ls-row.lk').count());
 check('la barre d\'information explique le geste (double-clic, ou sélectionner puis « Choisir »)', WORD.hint.test(await infoText()), await infoText());

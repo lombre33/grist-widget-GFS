@@ -266,7 +266,7 @@ await lab.shotPanel(run, '4-explorateur', explorer);
 const forms = rows.filter(row => row.icone === '#i-form');
 check('les formulaires de Form+ sont dans l\'explorateur, avec l\'icône « formulaire » : les trois qu\'elle a enregistrés et les trois semés', forms.length === 6, forms);
 check('leur type s\'écrit « Formulaire » / « Form » dans la langue de la personne', forms.every(row => row.type === (lang === 'fr' ? 'Formulaire' : 'Form')), forms.map(row => row.type));
-check('sans couleur de famille (la couleur est réservée au document, à la grille et à la présentation)', forms.every(row => !row.famille), forms.map(row => row.famille));
+check('famille de couleur « form » (le rose framboise ; 03/12, une couleur pour tous les types)', forms.every(row => row.famille === 'form'), forms.map(row => row.famille));
 await explorer.locator('.ls-row', { hasText: forms[0] && forms[0].nom }).first().click();
 say('barre d\'information :', (await explorer.locator('.inf').innerText()).replace(/\s+/g, ' '));
 await explorer.locator('.ls-row', { hasText: forms[0] && forms[0].nom }).first().dblclick();

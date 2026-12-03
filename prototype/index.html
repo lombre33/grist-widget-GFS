@@ -11,9 +11,9 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-+wahOmYuC5kainWsI+/6jsZ9D0cV8vMXo9XnLrD221M='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
-<link rel="stylesheet" href="css/gfs.css?v=6ad7dc03e9">
-<link rel="stylesheet" href="css/explorer.css?v=ee473eba89">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-zGFyEq1z2Zfq+MQTTjj/J3hdQcUc67lEjZbPi34C0tw='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
+<link rel="stylesheet" href="css/explorer.css?v=07eb5eeb3f">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
 <link rel="stylesheet" href="css/templates.css?v=48d8b4f22f">
 <link rel="stylesheet" href="css/rights.css?v=bece849c11">
@@ -211,7 +211,7 @@
     "./js/explorer/explorer-keyboard.js": "./js/explorer/explorer-keyboard.js?v=263046c444",
     "./js/explorer/explorer-keys.js": "./js/explorer/explorer-keys.js?v=15a584580c",
     "./js/explorer/explorer-menus.js": "./js/explorer/explorer-menus.js?v=07990e23af",
-    "./js/explorer/explorer-model.js": "./js/explorer/explorer-model.js?v=c9b2416314",
+    "./js/explorer/explorer-model.js": "./js/explorer/explorer-model.js?v=0549d23fe8",
     "./js/explorer/explorer-pj.js": "./js/explorer/explorer-pj.js?v=d42f8b3b9a",
     "./js/explorer/explorer-place.js": "./js/explorer/explorer-place.js?v=c6782f27c5",
     "./js/explorer/explorer-removal.js": "./js/explorer/explorer-removal.js?v=0fab77e6d7",
@@ -399,7 +399,7 @@
     "./js/theme/ambiance-forme.js": "./js/theme/ambiance-forme.js?v=835f945b5d",
     "./js/theme/ambiance-grist.js": "./js/theme/ambiance-grist.js?v=ec9b34812d",
     "./js/theme/ambiance-limits.js": "./js/theme/ambiance-limits.js?v=e1138be4a4",
-    "./js/theme/ambiance-types.js": "./js/theme/ambiance-types.js?v=189860e17b",
+    "./js/theme/ambiance-types.js": "./js/theme/ambiance-types.js?v=f1f0b3ba08",
     "./js/theme/ambiance.js": "./js/theme/ambiance.js?v=43f867c94a",
     "./js/theme/grist-sheet.js": "./js/theme/grist-sheet.js?v=f6443922db",
     "./js/theme/oklch.js": "./js/theme/oklch.js?v=7ef04e0793",
@@ -650,13 +650,13 @@
 <link rel="modulepreload" href="./js/theme/ambiance-grist.js?v=ec9b34812d">
 <link rel="modulepreload" href="./js/theme/oklch.js?v=7ef04e0793">
 <link rel="modulepreload" href="./js/theme/ambiance-forme.js?v=835f945b5d">
-<link rel="modulepreload" href="./js/theme/ambiance-types.js?v=189860e17b">
+<link rel="modulepreload" href="./js/theme/ambiance-types.js?v=f1f0b3ba08">
 <link rel="modulepreload" href="./js/theme/grist-sheet.js?v=f6443922db">
 <link rel="modulepreload" href="./js/ui/dom.js?v=7847ab7084">
 <link rel="modulepreload" href="./js/ui/modal.js?v=d97dd5e41e">
 <link rel="modulepreload" href="./js/theme/theme-color.js?v=4517a59048">
 <link rel="modulepreload" href="./js/ui/icons-looks.js?v=7ff4cd850c">
-<link rel="modulepreload" href="./js/explorer/explorer-model.js?v=c9b2416314">
+<link rel="modulepreload" href="./js/explorer/explorer-model.js?v=0549d23fe8">
 <link rel="modulepreload" href="./js/files/shortcuts.js?v=90ccc8cd3c">
 <link rel="modulepreload" href="./js/files/watching.js?v=3ab0c0ec74">
 <link rel="modulepreload" href="./js/files/folder-looks.js?v=f1694513ba">

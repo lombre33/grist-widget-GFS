@@ -5,7 +5,7 @@
 //   3. Le choix de la table de travail n'écrit toujours aucune ligne de configuration ; au premier geste (« + Page »), sa table de configuration (consigne 033, `32af0a3` : elle ne naît plus à l'ouverture ; `_Comments` et `_UserProbe` naissent encore avant tout geste) et une
 //      seule ligne de configuration, nommée « Rapport BI 1 » (« BI report 1 »), avec les colonnes `Name`, `ReportType`, `ModifiedAt` et `ModifiedBy` (une table neuve naît en anglais depuis la consigne 030 ; GFS lit les deux jeux par `noms`) ; le courtier ne refuse rien, aucune erreur de script.
 //   4. L'explorateur lit `BI_Dashboard_Config` (une ligne de l'app et une ligne semée sans nom, comme une version d'avant) : un fichier « Rapport BI » par ligne, icône en barres, type par
-//      défaut, sans couleur de famille ; F2 écrit le nom dans la colonne du nom (`Name`, ou `Nom` d'une version d'avant), elle seule.
+//      défaut, famille « or » (« une couleur pour tous les types », 03/12) ; F2 écrit le nom dans la colonne du nom (`Name`, ou `Nom` d'une version d'avant), elle seule.
 //   5. Le double-clic d'un rapport : app fermée, elle démarre sur ce rapport (`ouverture` du contexte) ; app ouverte, elle l'ouvre (appel `ouvrir`) ; dans les deux cas sur la table du rapport
 //      (Commandes, pas la première table), sans phrase provisoire, sans rien écrire dans le document.
 //   6. Chaque « Nouveau », sans rien faire dans le rapport, ne laisse aucun fichier de plus (c'était le CONSTAT de la consigne 009 de GFS, corrigé par l'app le 07/11).
@@ -173,7 +173,7 @@ await lab.shotPanel(run, '3-explorateur', frame);
 const reports = rows.filter(row => row.icone === '#i-chart');
 check('l\'explorateur montre un fichier par ligne de configuration, avec l\'icône en barres', reports.length === seeded.rows.length && reports.length === 2, reports);
 check('leur type s\'écrit « Rapport BI » / « BI report » dans la langue de la personne (le type par défaut du manifeste)', reports.every(row => row.type === WORDS.label), reports.map(row => row.type));
-check('sans couleur de famille (réservée au document, à la grille et à la présentation)', reports.every(row => !row.famille), reports.map(row => row.famille));
+check('famille de couleur « bi » (l\'or ; 03/12, une couleur pour tous les types)', reports.every(row => row.famille === 'bi'), reports.map(row => row.famille));
 check('le rapport que l\'app a créé porte son nom ; la ligne d\'avant (semée sans nom) s\'affiche « (sans nom) » jusqu\'à son prochain enregistrement par l\'app (consigne 007, point 2)', JSON.stringify(reports.map(row => row.nom).sort()) === JSON.stringify([WORDS.untitled, `${WORDS.report.source.slice(1)} 1`].sort()), reports.map(row => row.nom));
 
 // Renommer depuis l'explorateur : la colonne du nom (`Name`) existe maintenant (l'app l'a posée), GFS l'écrit, elle seule, sur la ligne choisie.

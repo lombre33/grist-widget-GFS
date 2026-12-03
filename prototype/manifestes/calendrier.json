@@ -59,7 +59,7 @@
     "table": "Calendrier_Agendas",
     "colonnes": { "id": "id", "nom": "Name", "type": "Kind", "date": "ModifiedAt", "par": "ModifiedBy" },
     "typeParDefaut": "agenda",
-    "types": [{ "valeur": "agenda", "nom": { "fr": "Agenda", "en": "Calendar" }, "icone": "calendar" }],
+    "types": [{ "valeur": "agenda", "nom": { "fr": "Agenda", "en": "Calendar" }, "icone": "calendar", "couleur": "agenda" }],
     "suppression": { "ligne": true },
     "copie": { "ligne": true },
     "partage": { "liees": [{ "table": "Calendrier_Events", "colonne": "Agenda" }] }

@@ -40,7 +40,7 @@
     "commentaires": { "table": "BI_Dashboard_Comments", "fichier": "ReportId", "auteur": "Author", "date": "CreatedAt", "texte": "Text" },
     "typeParDefaut": "rapport",
     "types": [
-      { "valeur": "rapport", "nom": { "fr": "Rapport BI", "en": "BI report" }, "icone": "chart" }
+      { "valeur": "rapport", "nom": { "fr": "Rapport BI", "en": "BI report" }, "icone": "chart", "couleur": "rapport" }
     ]
   }],
   "permissions": {

@@ -321,6 +321,16 @@ test('charte 6.5 : chaque type de Publipostage+ dit sa famille de couleur, l\'e-
   assert.deepEqual(types.filter(item => item.valeur === 'email' || item.valeur === 'macro').map(item => item.icone), ['mail', 'macro']);
 });
 
+// Demande du porteur, 03/12 (« une couleur pour tous les types de document ») : Formulaire, Rapport BI et Agenda étaient gris dans « Nouveau » et dans l'explorateur ; chacun a sa famille,
+// que le manifeste de son app déclare (un type sans mot de couleur reste neutre).
+test('charte 6.5 : le formulaire de Form+, le rapport de Grist-BI et l\'agenda de Calendar+ ont chacun leur famille de couleur', () => {
+  const colours = manifest => manifest.fichiers.flatMap(files => files.types).map(item => [item.valeur, item.couleur, familyOf(item.couleur)]);
+  assert.deepEqual(colours(form()), [['formulaire', 'formulaire', 'form']]);
+  assert.deepEqual(colours(bi()), [['rapport', 'rapport', 'bi']]);
+  assert.deepEqual(colours(calendrier()), [['agenda', 'agenda', 'agenda']]);
+  for (const manifest of [form(), bi(), calendrier()]) assert.ok(manifest.fichiers.every(files => files.types.every(item => familyOf(item.couleur))), `${manifest.id} : aucun type gris`);
+});
+
 // Form+ (consigne 007) : l'app est dans le catalogue, son type de fichier est « Formulaire », et sa déclaration ne nomme rien de ce que le
 // courtier refuse (contrats 3.3 point 6 : `options` d'une section, `_grist_Shares`).
 test('contrats 2.4, 3.3 et 8 : le manifeste de Form+ range ses formulaires dans une table du préfixe, sans options ni partage', () => {
@@ -330,7 +340,7 @@ test('contrats 2.4, 3.3 et 8 : le manifeste de Form+ range ses formulaires dans 
   assert.equal(files.table, 'FormPlus_Formulaires');
   assert.equal(files.typeParDefaut, 'formulaire');
   assert.deepEqual(files.types.map(item => item.valeur), ['formulaire']);
-  assert.ok(files.types.every(item => item.couleur === undefined), 'la couleur est réservée au document, à la grille et à la présentation (charte)');
+  assert.deepEqual(files.types.map(item => item.couleur), ['formulaire'], 'le rose framboise (03/12, une couleur pour tous les types)');
   assert.deepEqual(m.actions.ouvrir, ['formulaire'], 'la porte « ouvrir » est ouverte depuis la consigne 010 de Form+ (c249c4a) : « Nouveau » et le double-clic démarrent l\'app');
   assert.ok(m.permissions.formules.pourquoi.fr && m.permissions.formules.pourquoi.en, 'la colonne d\'essai du mode interne lit user.Email par une formule : elle se déclare, avec son pourquoi');
   assert.deepEqual(m.extensions || [], [], 'Leaflet vient avec sa consigne, pas avec l\'entrée de l\'app');
@@ -360,7 +370,7 @@ test('contrats 2.4, 3.2 et 3.4 : le manifeste de Grist-BI range ses rapports dan
   assert.deepEqual(files.colonnes, { id: 'id', nom: 'Nom', type: 'TypeRapport', date: 'DateModif', par: 'ModifiePar' });
   assert.equal(files.typeParDefaut, 'rapport', 'une ligne d\'avant les colonnes ajoutées est un rapport');
   assert.deepEqual(files.types.map(item => [item.valeur, item.nom.fr, item.nom.en, item.icone]), [['rapport', 'Rapport BI', 'BI report', 'chart']]);
-  assert.ok(files.types.every(item => item.couleur === undefined), 'la couleur est réservée au document, à la grille et à la présentation (charte)');
+  assert.deepEqual(files.types.map(item => item.couleur), ['rapport'], 'l\'or (03/12, une couleur pour tous les types)');
   assert.deepEqual(m.actions.ouvrir, ['rapport'], '« Nouveau > Rapport BI » existe dès l\'inscription ; l\'app le sait depuis la 007 (ACCEPTS_OPEN.bi, mesuré dans un vrai Grist : faits vérifiés 51)');
   assert.ok(m.permissions.formules.pourquoi.fr && m.permissions.formules.pourquoi.en, 'la table-sonde de l\'adresse e-mail lit user.Email par une formule : elle se déclare, avec son pourquoi');
   const internal = m.permissions.gristInterne;

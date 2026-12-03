@@ -783,6 +783,9 @@ Le tableau donne l'ambiance d'origine (Grist Factory) ; chaque autre ambiance ac
 | Présentation | `#c7600a` · `#9a4a05` · `#fff0e0` · `#f6cc9d` | `#f0933e` · `#ffb06b` · `#3a2412` · `#6b4420` |
 | PDF (gardé par GFS ; rouge carmin, décision du 04/11) | `#d32c4d` · `#af1a3c` · `#ffebeb` · `#f9cacb` | `#f37984` · `#ff989f` · `#422426` · `#733e42` |
 | E-mail (violet, décision du 24/11) | `#8c57c9` · `#7243a5` · `#f3edfe` · `#decef8` | `#b68cf1` · `#c8a5fb` · `#312741` · `#574473` |
+| Formulaire (Form+ ; rose framboise, décision du 03/12) | `#a3004e` · `#a3004e` · `#ffeff2` · `#ffd0da` | `#fda4d3` · `#fda4d3` · `#38202d` · `#63374f` |
+| Rapport BI (Grist-BI ; or, décision du 03/12) | `#886b00` · `#7a6000` · `#fbf3dd` · `#ecddb5` | `#bfb60d` · `#bfb60d` · `#2c2a0e` · `#4d4a11` |
+| Agenda (Calendar+ ; indigo, décision du 03/12) | `#3f38c6` · `#3f38c6` · `#f0f3ff` · `#d5dcff` | `#a4bbff` · `#a4bbff` · `#22283a` · `#3b4668` |
 | Macro-modèle (trois feuilles, décision du 24/11) | l'icône prend le bleu du document, le vert de la grille et l'orange de la présentation ; texte et pastille neutres | idem |
 | Les types des autres apps | neutres | neutres |
 
@@ -792,6 +795,7 @@ Le tableau donne l'ambiance d'origine (Grist Factory) ; chaque autre ambiance ac
 - Texte coloré à 4,5:1 au moins sur son fond, icône à 3:1, en clair et en sombre. Le vert ne désigne que la grille, jamais un
   état (« enregistré », « actif »).
 - Type dont l'app ou l'extension manque : cadenas, pastille grise, aucune couleur.
+- **Une couleur pour tous les types** (demande du porteur, 03/12 : Formulaire, Rapport BI et Agenda étaient encore gris) : un rose framboise, un or et un indigo, déclarés par le champ `couleur` du manifeste de chaque app (`formulaire`, `rapport`, `agenda`). La palette est pleine (l'écart de deux types y est d'au moins 0,1 dans OKLab, mesuré dans chaque ambiance, clair et sombre) : ces trois-là jouent donc aussi sur la clarté (framboise et indigo profonds en clair, rose et bleu pâles en sombre). **Le vert reste celui de la grille seule** : l'agenda n'est pas vert.
 - **Le PDF est rouge** (décision du porteur, 04/11) : un carmin (teinte OKLCH 16°), à l'écart du rouge d'alerte (25°) pour qu'un PDF ne se lise jamais comme une erreur. Son dessin ne change pas (une page et des lignes) ; le mot « PDF »
   reste dans la pastille et le filtre de type.
 - **Les quatre couleurs et le trait des icônes suivent l'ambiance** (décision du porteur, 04/11, après « ne faudrait-il pas adapter les icônes des types de fichier aussi au thème ? » ; elle lève la règle du 12/10, « les couleurs de type

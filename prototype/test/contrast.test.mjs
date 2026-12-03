@@ -39,6 +39,8 @@ const PAIRS = [
   ['--t-doc-ink', '--t-doc-soft'], ['--t-doc-ink', '--surface'], ['--t-grid-ink', '--t-grid-soft'], ['--t-grid-ink', '--surface'],
   ['--t-slides-ink', '--t-slides-soft'], ['--t-slides-ink', '--surface'], ['--t-pdf-ink', '--t-pdf-soft'], ['--t-pdf-ink', '--surface'],
   ['--t-email-ink', '--t-email-soft'], ['--t-email-ink', '--surface'],
+  ['--t-form-ink', '--t-form-soft'], ['--t-form-ink', '--surface'], ['--t-bi-ink', '--t-bi-soft'], ['--t-bi-ink', '--surface'],
+  ['--t-agenda-ink', '--t-agenda-soft'], ['--t-agenda-ink', '--surface'],
 ];
 
 for (const [name, set] of [['clair', light], ['sombre (réglage de Grist)', dark], ['sombre (système)', darkSystem]]) {

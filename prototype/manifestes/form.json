@@ -41,7 +41,7 @@
     "suppression": { "ligne": true, "appel": true },
     "copie": { "appel": true },
     "types": [
-      { "valeur": "formulaire", "nom": { "fr": "Formulaire", "en": "Form" }, "icone": "form" }
+      { "valeur": "formulaire", "nom": { "fr": "Formulaire", "en": "Form" }, "icone": "form", "couleur": "formulaire" }
     ]
   }],
   "permissions": {

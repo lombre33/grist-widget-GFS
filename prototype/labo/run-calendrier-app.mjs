@@ -1,11 +1,13 @@
-// Calendrier+ (la VRAIE app, dépôt `grist-widget-calendar-plus` à 2300b6c, kit 0.37.0) dans GFS, dans un vrai Grist (grist-static), à 700 × 400, à la vraie souris (consigne 003 de GFS à
+// Calendrier+ (la VRAIE app, dépôt `grist-widget-calendar-plus` à 08ea21c = 0.15.0, kit 0.38.0 dans l'app) dans GFS, dans un vrai Grist (grist-static), à 700 × 400, à la vraie souris (consigne 003 de GFS à
 // Calendrier+ : l'inscription au catalogue et les deux demandes du 01/12). Ce que GFS donne à l'app, et ce que l'app fait de ce que GFS lui donne :
 //   1. L'app s'installe par sa carte (« Installer », puis « Ouvrir »), s'ouvre dans le sous-cadre isolé (origine « null », sans stockage), démarre sans refus du courtier (ses lectures de
 //      `_grist_Tables` et `_grist_Tables_column` sont déclarées au manifeste) et sans erreur ; un document sans table qui convienne la fait proposer « Créer la table Événements ».
-//   2. « Créer la table Événements » (question de l'app, contrats 2.3) : au seul clic, la table naît telle que l'app la nomme (sans préfixe, ni `GFS_`), avec ses six colonnes, et sa page ;
+//   2. « Créer la table Événements » (question de l'app, contrats 2.3) : au seul clic, la table naît telle que l'app la nomme (sans préfixe, ni `GFS_`), avec ses sept colonnes (depuis 0.15.0), et sa page ;
 //      GFS ne la renomme pas et ne la classe pas ; « Annuler la création » la retire ; GFS n'écrit rien d'autre dans le document.
 //   3. « Choisir dans l'annuaire » (`actions.personnes.choisir`, demande du 01/12) : la fenêtre de l'annuaire de GFS s'ouvre par-dessus l'app, la personne choisie à la souris arrive à l'app,
 //      qui écrit son NOM seul dans la colonne Personne de la ligne (ni l'adresse, ni le téléphone) ; « Annuler » n'écrit rien.
+//   4. « Nouvel attribut › Personne » (avenant « Personne », consigne 004) : la carte se dégrise parce que GFS dit l'annuaire (`directories()`) ; la colonne naît en deux lots, une Liste de références
+//      vers la table de l'annuaire qui montre le NOM, sans refus du courtier.
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark ; LAB_LIVE=1 pour jouer le site en ligne de l'app au lieu de sa copie.
 import { startLab } from './lab-setup.mjs';
 import { say, check, constat } from './lab-common.mjs';
@@ -17,7 +19,8 @@ const run = `calendrier-${lang}-${scheme}`;
 const WORDS = lang === 'fr'
   ? { choose: 'Choisir', cancelPick: 'Annuler', pickTitle: 'Choisir une personne dans l’annuaire', titlePlaceholder: 'Ajouter un titre', untitled: 'Sans titre', create: 'Créer la table Événements', undo: 'Annuler la création', save: 'Enregistrer', table: 'Evenements', person: 'Personne', person_add: /Ajouter une personne de l.annuaire/, title: 'Titre', start: 'Début' }
   : { choose: 'Choose', cancelPick: 'Cancel', pickTitle: 'Choose a person from the directory', titlePlaceholder: 'Add a title', untitled: 'Untitled', create: 'Create the Events table', undo: 'Undo the creation', save: 'Save', table: 'Events', person: 'Person', person_add: /Add a person from the directory/, title: 'Title', start: 'Start' };
-const COLUMNS = lang === 'fr' ? ['Titre', 'Debut', 'Fin', 'Categorie', 'Lieu', 'Personne'] : ['Title', 'Start', 'End', 'Category', 'Place', 'Person'];
+// Depuis 0.15.0 l'app crée une septième colonne, `Description` (`Description` aussi en anglais) : les six premières sont celles de la consigne 003.
+const COLUMNS = lang === 'fr' ? ['Titre', 'Debut', 'Fin', 'Categorie', 'Lieu', 'Personne', 'Description'] : ['Title', 'Start', 'End', 'Category', 'Place', 'Person', 'Description'];
 const APP_URL = /(apps\/calendrier|grist-widget-calendar-plus)\//;
 
 const lab = await startLab({ lang, colorScheme: scheme, live: process.env.LAB_LIVE === '1' });
@@ -78,7 +81,7 @@ const made = afterCreate.filter(name => !tablesBefore.includes(name));
 say('tables nées du clic :', JSON.stringify(made), 'pages :', pagesBefore, '→', await pagesCount());
 check('une seule table naît, nommée par l\'app, sans préfixe de GFS ni de l\'app', made.length === 1 && made[0] === WORDS.table, made);
 if (made.length === 1) {
-  check('ses six colonnes sont celles de l\'app, dans la langue de l\'interface', JSON.stringify(await columnsOf(made[0])) === JSON.stringify(COLUMNS), await columnsOf(made[0]));
+  check('ses sept colonnes sont celles de l\'app, dans la langue de l\'interface', JSON.stringify(await columnsOf(made[0])) === JSON.stringify(COLUMNS), await columnsOf(made[0]));
   check('la table ne porte aucune ligne', (await rowsOf(made[0])).length === 0, await rowsOf(made[0]));
 }
 check('sa page naît avec elle (une page de plus)', (await pagesCount()) === pagesBefore + 1, await pagesCount());
@@ -189,6 +192,53 @@ await pick.waitFor({ state: 'hidden' });
 await page.waitForTimeout(500);
 check('Échap ferme la fenêtre de choix sans rien écrire', (await rowsOf(WORDS.table)).length === rowsBefore + 1, await rowsOf(WORDS.table));
 check('GFS ne refuse rien du reste', refusals.length === 0, refusals);
+
+// ----- 4. « Nouvel attribut › Personne » (consigne 004 de GFS, avenant « Personne » : GFS dit les annuaires par `GfsLink.directories()`, l'app crée la colonne en deux lots).
+// La roue, « Ajouter un attribut », la carte « Personne » (dégrisée seulement quand GFS a dit au moins un annuaire), un nom, « Créer la colonne ».
+await page.keyboard.press('Escape');
+await page.waitForTimeout(600);
+await app.locator('#app-settings').click();
+await app.locator('#app-settings-menu [data-id="attribute"]').click();
+const attrWindow = app.locator('#app-attribute-window');
+await attrWindow.locator('.pp-modal-box').waitFor({ state: 'visible' });
+await page.waitForTimeout(800);
+const personCard = attrWindow.locator('.attr-card[data-kind="person"]');
+const cardInfo = await personCard.evaluate(card => ({ disabled: card.getAttribute('aria-disabled'), text: card.innerText.replace(/\s+/g, ' ').trim() }));
+check('la carte « Personne » est dégrisée : GFS a dit un annuaire à l\'app (`directories()`)', cardInfo.disabled !== 'true', cardInfo);
+await lab.shotPanel(run, '5-attribut', lab.frame);
+const attrName = lang === 'fr' ? 'Participants' : 'Attendees';
+const attrId = attrName;
+await personCard.click();
+await app.locator('#attr-name').fill(attrName);
+const directoryRow = await attrWindow.locator('.attr-directory, #attr-directory').first().innerText().catch(() => '');
+say('annuaire proposé :', directoryRow.replace(/\s+/g, ' '));
+check('la fenêtre propose l\'annuaire de GFS (« Annuaire de l’établissement »)', /Annuaire de l.établissement/.test(directoryRow), directoryRow);
+const summary = (await attrWindow.locator('.attr-summary').innerText().catch(() => '')).replace(/\s+/g, ' ');
+say('résumé :', summary);
+const columnsBeforeAttr = await columnsOf(WORDS.table);
+check('rien n\'est écrit avant « Créer la colonne »', columnsBeforeAttr.length === COLUMNS.length, columnsBeforeAttr);
+await lab.shotPanel(run, '5-attribut-personne', lab.frame);
+await attrWindow.locator('.pp-modal-primary').click();
+await attrWindow.locator('.pp-modal-box').waitFor({ state: 'hidden' }).catch(() => {});
+await page.waitForTimeout(3500);
+// `fetchTable` rend aussi la colonne d'aide cachée de Grist (`gristHelper_Display`, née du second lot) : ce n'est pas une colonne de la personne.
+const columnsAfterAttr = (await columnsOf(WORDS.table)).filter(id => !id.startsWith('gristHelper_'));
+check('une colonne de plus naît, nommée par la personne', columnsAfterAttr.length === columnsBeforeAttr.length + 1 && columnsAfterAttr.includes(attrId), columnsAfterAttr);
+const columnInfo = await lab.frame.evaluate(async ([table, id]) => {
+  const tables = await grist.docApi.fetchTable('_grist_Tables');
+  const tableRef = tables.id[tables.tableId.indexOf(table)];
+  const cols = await grist.docApi.fetchTable('_grist_Tables_column');
+  const rows = cols.id.map((rowId, i) => ({ id: rowId, parent: cols.parentId[i], colId: cols.colId[i], type: cols.type[i], visibleCol: cols.visibleCol?.[i], displayCol: cols.displayCol?.[i] }));
+  const mine = rows.find(row => row.parent === tableRef && row.colId === id);
+  const display = mine && rows.find(row => row.id === mine.displayCol);
+  const name = mine && rows.find(row => row.id === mine.visibleCol);
+  return { type: mine?.type, visibleColId: name?.colId ?? null, displayCol: mine?.displayCol ?? 0, helper: display ? display.colId : null };
+}, [WORDS.table, attrId]);
+say('colonne née :', JSON.stringify(columnInfo));
+check('la colonne est une Liste de références vers la table de l\'annuaire (`RefList:Personnes`)', columnInfo.type === 'RefList:Personnes', columnInfo);
+check('elle montre le NOM de la personne (`visibleCol` = la colonne du nom), pas un numéro', columnInfo.visibleColId === 'Nom' && Boolean(columnInfo.helper), columnInfo);
+check('GFS accepte les deux lots de l\'app (la colonne, puis sa colonne d\'aide `SetDisplayFormula`) sans refus', refusals.length === 0, refusals);
+await lab.shotPanel(run, '5-attribut-creee', lab.frame);
 
 check('aucune erreur de l\'app ni de GFS', errors.length === 0 && refusals.length === 0, { errors: errors.slice(0, 3), refusals: refusals.slice(0, 3) });
 await lab.browser.close();

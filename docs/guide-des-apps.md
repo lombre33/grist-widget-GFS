@@ -388,6 +388,14 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     la capacité `formules`**. Sans cette colonne d'aide Grist montre des numéros, pas des noms. **Seule, sans GFS** : `directories()` rejette (`GFS_INCONNU` chez un GFS d'avant, « GFS absent » seule) ; garde alors
     ta colonne de noms. **Fait quand** : dans GFS, la colonne se pose sur un annuaire du document, Grist y montre le nom de la personne choisie, et rien ne change pour une app qui ne le déclare pas.
 
+27. Montrer d'où vient chaque fichier et ce que la personne y peut, plutôt que de tout dire « à moi » (décision du porteur du 03/12, « Groupes et droits » ; contrats 5.4, point 18, et 11.19, point 8 ; faits vérifiés 232).
+    **Facultatif, pour une app dont les fichiers se partagent** (les agendas de Calendrier+). Demande à GFS par l'appel `origines` (sans argument ; le kit l'enveloppera en `GfsLink.origins()`) : il répond
+    `{ partage, fichiers: [{ id, type, origine, espace?, droit }] }`, `origine` valant `moi`, `partage` (donné par une autre personne) ou `espace` (rangé dans un Espace, dont `espace` porte le nom), `droit` valant
+    `lecture`, `ecriture` ou `admin` (ce que « Partager… » lui donne), ou `{ partage: false, fichiers: null, raison }` (`acces`, `lecture`, `inconnue`). Range ton volet en trois groupes (« Mes agendas », « Partagés avec moi »,
+    « De l'Espace X » : cache un groupe vide), grise d'avance l'agenda en `lecture` et dis pourquoi, sans rien empêcher toi-même : **c'est une indication, Grist reste seul à refuser**, et tu n'inventes aucun droit.
+    Redemande quand le volet s'ouvre et après un partage (GFS ne garde rien). Sans réponse (GFS plus ancien : `GFS_INCONNU`, ou `raison`), ou **seule, sans GFS** : tout est « Mes agendas » et modifiable, comme avant.
+    **Fait quand** : dans GFS, un agenda donné en lecture est grisé avec sa phrase, un agenda d'un Espace est sous son Espace, et rien ne change sans GFS.
+
 ### 1.3 Licence : GPL 3.0 dans tous les dépôts (décision du porteur, 21/10)
 
 1. **Le texte officiel de la GNU General Public License version 3** est le fichier `LICENSE`, à la racine du dépôt : 674

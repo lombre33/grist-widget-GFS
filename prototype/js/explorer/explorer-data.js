@@ -12,6 +12,7 @@ import { BIN_TABLE, recipeOf, binFiles } from '../files/gfs-trash.js';
 import { linkedWeights } from '../weight/weight.js';
 import { applyPlacement, loadSpaces } from '../sharing/spaces-filing.js';
 import { addressFromShares, applyDirect } from '../sharing/direct-shares.js';
+import { applyAccess } from '../sharing/file-access.js';
 import { applyLinks } from '../sharing/space-links.js';
 import { SHARES_TABLE } from '../sharing/sharing-model.js';
 import { rowsOf } from '../rights/rights.js';
@@ -218,6 +219,7 @@ function readAppFiles({ identity, address, spaces, bin, gfsFiling }, { manifest,
   applyFiling(found, filing, gfsFiling, appFirst);
   applyPlacement(found, spaces);
   applyDirect(found, main.data, address);
+  applyAccess(found, main.data, address);
   applyLinks(found, main.data, spaces, identity || address);
   const folders = appFirst ? readAppFolders({ ...spec.rangement, marque: spec.rangement.ecriture.dossiers }, filingTable.data, identity) : [];
   return { found, folders, binned: binnedFiles(manifest, spec, bin, { filing, gfsFiling, appFirst }) };

@@ -27,6 +27,7 @@ import { installSprite } from './ui/icons.js';
 import { loadFiles } from './explorer/explorer-data.js';
 import { createLightReader } from './explorer/explorer-sql.js';
 import { AppLinks } from './broker/links.js';
+import { FileOrigins } from './broker/file-origins.js';
 import { readCatalogue } from './apps/libraries.js';
 import { extensionsOf } from './apps/extensions.js';
 import { AppsState } from './apps/apps-state.js';
@@ -101,6 +102,7 @@ export class GfsController {
   #modulesWaiters = [];
   #idleWaiters = []; // ceux qui attendent la fin des écritures des apps installées (`unlock`)
   #reading; // la lecture des fichiers et ce qu'elle dit sous la liste (js/explorer/files-reading.js)
+  #origins = null; // l'appel `origines`, monté à la première demande (contrats 5.4, point 18)
 
   // env : { grist, router, search, doc }
   constructor({ grist, router, search, doc = document }) {
@@ -386,6 +388,17 @@ export class GfsController {
     this.grist.rpc.registerFunc('print', () => (this.session && this.session.isReady ? this.session.callApp('print', [], 10000) : window.print()));
   }
 
+  // `origines` (contrats 5.4, point 18) : d'où vient chaque fichier de l'app pour la personne, et ce que « Partager… » lui y donne. La lecture est en entier,
+  // sans lecture légère (qui ne rend pas les colonnes du partage), pour la seule app qui demande.
+  #fileOrigins() {
+    this.#origins ??= new FileOrigins({ fullAccess: () => this.fullAccess, readonly: () => this.readonly, isOwner: () => this.transfer.isOwner(),
+      appById: id => this.appById(id), loadFiles: async app => {
+        await this.names.refresh(this.apps.filter(item => item.ok));
+        return loadFiles(this.port, [this.appById(app.app.id) || app], this.rangement.learning);
+      } });
+    return this.#origins;
+  }
+
   // Les liens entre apps (js/broker/links.js, contrats 5.4) : ce que le contrôleur prête à `choisir` et `ouvrir`, appelés par une app.
   #buildLinks() {
     return new AppLinks({
@@ -651,6 +664,7 @@ export class GfsController {
       ...storageHandlers(this.appStorage, session.id),
       ...this.dock.handlers(session.id),
       ...this.links.handlers(session),
+      ...this.#fileOrigins().handlers(session),
       ...this.kept.handlers(session),
       ...this.attach.handlers(session),
       ...this.player.handlers(session),

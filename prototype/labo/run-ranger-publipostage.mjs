@@ -27,7 +27,12 @@ const MODEL = 'Contrat de prestation';
 const FILE_TEMPLATE = 'Contrat de prestation 2026';
 const FILE_NAME = 'Contrat de prestation 2026.pdf';
 const CREATE_TABLES = lang === 'fr' ? /^Créer les tables$/ : /^Create the tables$/;
-const STORAGE_KEY = 'gfs.stockage.publipostage.pp_export_destination';
+const STORAGE_KEY = 'pp_export_destination';
+// Le choix de la personne pour l'app (contrats 5.3) : GFS le garde dans le document, dans la ligne de rangement `gfs-choix` de l'app (une seule personne à ce serveur) ; null sans ligne.
+const keptChoice = async rest => {
+  const row = (await rest.rows('GFS_Filing').catch(() => [])).find(line => line.App === 'gfs-choix' && line.File === 'publipostage');
+  try { return row ? (JSON.parse(row.Value)[STORAGE_KEY] ?? null) : null; } catch (error) { return null; }
+};
 // Les mots du coin d'état de l'app (js/i18n.js de Publipostage+ : shelve.one.*) et des trois lignes de « Destination du PDF ».
 const SAYS = lang === 'fr'
   ? { generated: 'PDF généré.', added: 'PDF rangé dans GFS.', replaced: 'PDF rangé dans GFS, à la place de l’ancien.', copied: name => `PDF rangé dans GFS sous le nom « ${name} ».`, ignored: 'PDF non rangé : annulé dans GFS.' }
@@ -140,7 +145,7 @@ const bytesOf = (run, id) => run.page.evaluate(async ([doc, attachment]) => {
 
 // ----- 1. Le menu « Exporter » : « Destination du PDF », ses trois lignes vivantes, le choix gardé par GFS.
 async function playMenu(run) {
-  const { page, frame, app } = run;
+  const { page, frame, rest, app } = run;
   say('--- 1. le menu « Destination du PDF » ---');
   await hoverRow(run, ROW('gfs'));
   const label = await app.evaluate(sel => { const el = document.querySelector(`${sel} .v2-hover-flyout-label[data-i18n="destination.label"]`); return el ? el.textContent.trim() : null; }, FLYOUT);
@@ -153,8 +158,9 @@ async function playMenu(run) {
   await hoverRow(run, ROW('gfs'));
   rows = await rowsState(app);
   check('un vrai clic sur « Ranger dans GFS » la coche (et décoche l\'autre)', ticked(rows) === WORDS.rows[1], rows);
-  const kept = await frame.evaluate(key => { try { return localStorage.getItem(key); } catch (error) { return null; } }, STORAGE_KEY);
-  check('GFS garde le choix de la personne pour l\'app (`stockage.ecrire`, clé `pp_export_destination`)', kept === 'gfs', kept);
+  await waitFor(page, 'le choix gardé dans le document', async () => (await keptChoice(rest)) === 'gfs');
+  const kept = await keptChoice(rest);
+  check('GFS garde le choix de la personne pour l\'app, dans le document (`stockage.ecrire`, clé `pp_export_destination`, ligne `gfs-choix`)', kept === 'gfs', kept);
   await page.mouse.move(run.away.x, run.away.y);
 }
 
@@ -247,7 +253,8 @@ async function playBoth(run) {
   const newest = rows.find(row => row.Name === thirdName);
   check('le PDF est téléchargé ET rangé : un fichier téléchargé au nom de l\'export, les mêmes octets que la pièce jointe de GFS', run.downloads.length === 1 && run.downloads[0].suggestedFilename() === run.name && Boolean(newest) && sha256(downloaded) === await hashOfRow(rest, newest), [run.downloads.map(each => each.suggestedFilename()), rows.map(row => row.Name)]);
   await clickRow(run, ROW('download'));
-  const kept = await frame.evaluate(key => localStorage.getItem(key), STORAGE_KEY);
+  await waitFor(page, 'le choix « Télécharger » gardé dans le document', async () => (await keptChoice(rest)) === 'download');
+  const kept = await keptChoice(rest);
   const rowsBefore = (await files(rest)).length;
   const plain = await exportOne(run);
   check('« Télécharger » seul : un PDF est téléchargé, GFS n\'en garde pas de plus, le coin d\'état dit seulement le téléchargement', run.downloads.length === 2 && (await files(rest)).length === rowsBefore && plain.status.text === SAYS.generated && kept === 'download', [plain.status, run.downloads.length, kept]);

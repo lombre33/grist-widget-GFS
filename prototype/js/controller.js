@@ -22,7 +22,8 @@ import { LanguageSetting, browserStore, languageOfGrist, localeFor, watchStorage
 import { ThemeSetting, browserStores } from './theme/theme.js';
 import { ThemeHost } from './theme/theme-apply.js';
 import { ThemeWindow } from './theme/theme-window.js';
-import { AppStorage, browserBackend, storageHandlers } from './broker/app-storage.js';
+import { AppStorage, browserBackend, memoryBackend, storageHandlers } from './broker/app-storage.js';
+import { StorageSync } from './broker/app-storage-sync.js';
 import { installSprite } from './ui/icons.js';
 import { loadFiles } from './explorer/explorer-data.js';
 import { createLightReader } from './explorer/explorer-sql.js';
@@ -103,6 +104,7 @@ export class GfsController {
   #idleWaiters = []; // ceux qui attendent la fin des écritures des apps installées (`unlock`)
   #reading; // la lecture des fichiers et ce qu'elle dit sous la liste (js/explorer/files-reading.js)
   #origins = null; // l'appel `origines`, monté à la première demande (contrats 5.4, point 18)
+  #storageSync = null; // les choix des apps dans le document, montés à la première demande (contrats 5.3)
 
   // env : { grist, router, search, doc }
   constructor({ grist, router, search, doc = document }) {
@@ -119,8 +121,8 @@ export class GfsController {
     this.themeHost = new ThemeHost({ win: window, setting: this.theme, onMessage: message => { if (this.session) this.session.sendAmbiance(message); } });
     this.themeHost.start();
     this.state = new GristState();
-    // Les choix de chaque app (contrats 5.3) : un espace par app dans le navigateur de GFS, jamais dans le document.
-    this.appStorage = new AppStorage({ backend: browserBackend(window) });
+    // Les choix de chaque app (contrats 5.3) : un espace par app, en mémoire ; il est rangé dans le document, dans la ligne de la personne (`storageSync`).
+    this.appStorage = new AppStorage({ backend: memoryBackend() });
     this.port = createPort(grist);
     this.readonly = this.params.get('readonly') === 'true';
     // Les réglages des apps s'écrivent dans la vue, sans « Enregistrer » (contrats 7.3) : GFS retrouve sa section par son adresse et sa table.
@@ -386,6 +388,15 @@ export class GfsController {
   #installPrint() {
     this.grist.rpc.unregisterFunc('print');
     this.grist.rpc.registerFunc('print', () => (this.session && this.session.isReady ? this.session.callApp('print', [], 10000) : window.print()));
+  }
+
+  // Les choix des apps dans le document (contrats 5.3) : lus au premier `contexte`, écrits à chaque `stockage.ecrire`. Ce que le navigateur gardait avant sert
+  // de départ.
+  get storageSync() {
+    this.#storageSync ??= new StorageSync({ storage: this.appStorage, rangement: this.rangement, legacy: browserBackend(window),
+      canWrite: () => !this.writeBlock(),
+      isOwner: () => this.transfer.isOwner() });
+    return this.#storageSync;
   }
 
   // `origines` (contrats 5.4, point 18) : d'où vient chaque fichier de l'app pour la personne, et ce que « Partager… » lui y donne. La lecture est en entier,
@@ -662,7 +673,7 @@ export class GfsController {
       contexte: () => this.#told.contextFor(session),
       installer: args => this.#install(session, args),
       ...ownSectionHandlers({ locate: () => this.viewOptions.locate() }),
-      ...storageHandlers(this.appStorage, session.id),
+      ...storageHandlers(this.appStorage, session.id, console.warn, this.storageSync),
       ...this.dock.handlers(session.id),
       ...this.links.handlers(session),
       ...this.#fileOrigins().handlers(session),

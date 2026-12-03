@@ -66,6 +66,7 @@ export class AppContext {
     const given = c.registry.extensionsFor(session.id, c.doc.baseURI);
     this.#sentExtensions = JSON.stringify([given.extensions, given.bibliotheques, given.natives, given.secours]);
     const facts = await this.readFacts();
+    await c.storageSync.load(); // les choix de la personne dans le document, avant de les rendre (contrats 5.3)
     const storage = c.appStorage.read(session.id);
     const identity = identityFor(session.policy, c.identity);
     if (session === c.session) this.#sentIdentity = JSON.stringify(identity);

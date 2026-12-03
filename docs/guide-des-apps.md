@@ -43,7 +43,8 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
    l'app le fait, facile à remplacer par le kit (cahier 5.6).
 6. **Stockage du navigateur** : chaque accès dans un `try/catch`, et l'app marche sans lui. Dans GFS, l'app tourne dans une
    origine opaque où `localStorage` lève une erreur (cahier 5.7) : GFS garde ses choix à sa place, par `contexte.stockage` à
-   la lecture et `stockage.ecrire` à l'écriture (contrats 5.3), un espace de 1 Mo par app. Même cause : une extension du
+   la lecture et `stockage.ecrire` à l'écriture (contrats 5.3), un espace de 1 Mo par app, rangé dans le document pour chaque personne
+   (un autre document a ses propres choix ; la réponse `retenu: false` dit qu'un choix ne vaut que pour la page). Même cause : une extension du
    navigateur qui travaille dans la page (LanguageTool) peut ne pas travailler dans ce cadre : elle n'y travaille pas sous
    Firefox 140 (PC du porteur au travail, avec LanguageTool 11.3.1, la dernière version publiée) et y travaille sous Firefox 158 (son PC de
    la maison), puis au travail après la mise à jour de Firefox (28/10) (faits vérifiés 11) : la cause tenait à la version du navigateur, et

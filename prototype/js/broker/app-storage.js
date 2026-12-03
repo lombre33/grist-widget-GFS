@@ -1,9 +1,10 @@
-// Le stockage des choix de chaque app (contrats 5.3) : un espace par app dans le `localStorage` de GFS, sous la clé `gfs.stockage.<id>.<clé>`. Le sous-cadre
-// d'une app n'a aucun stockage (origine opaque) : l'app reçoit la copie de son espace dans `contexte.stockage` et écrit par l'appel `stockage.ecrire`. Le
-// courtier range sous l'identifiant de la FENÊTRE qui écrit, jamais sous un champ du message : une app ne voit, ne change et ne vide que son espace. Ce n'est
-// pas une écriture du document : cela marche en lecture seule, et le choix est celui du navigateur de la personne, le même dans tous ses documents. Un
-// navigateur qui refuse de garder une clé (cadre sans stockage, quota du navigateur) n'arrête
-// rien : la valeur vaut jusqu'au rechargement de la page, et la réponse (quand l'app a donné un `id`) dit `retenu: false`.
+// Le stockage des choix de chaque app (contrats 5.3) : un espace par app, tenu en mémoire pour la page de GFS (`memoryBackend`) et rangé dans le document, dans
+// la ligne de la personne (js/broker/app-storage-sync.js, js/files/app-choices.js) : plus rien dans le `localStorage` (décision du porteur du 03/12 : « pas de
+// choix gardés dans le navigateur »). Le sous-cadre d'une app n'a aucun stockage (origine opaque) : l'app reçoit la copie de son espace dans
+// `contexte.stockage` et écrit par l'appel `stockage.ecrire`. Le courtier range sous l'identifiant de la FENÊTRE qui écrit, jamais sous un champ du message :
+// une app ne voit, ne change et ne vide que son espace. La réponse (quand l'app a donné un `id`) dit `retenu: true` quand le choix est écrit dans le document,
+// `retenu: false` quand il ne vaut que pour la page (lecture seule, personne inconnue, table refusée, Grist qui refuse). Ce que le navigateur gardait avant
+// (`gfs.stockage.<id>.<clé>`) n'est plus qu'une source de départ, lue et jamais écrite (`browserBackend`).
 
 import { ERR, Refus } from './filter.js';
 import { ID_RE } from '../apps/manifest.js';
@@ -15,8 +16,8 @@ export const KEY_PATTERN = /^[A-Za-z0-9_.:-]{1,64}$/;
 // 1 Mo par app : 1 048 576 caractères, clés comprises, ce que le navigateur compte lui-même (des unités UTF-16).
 export const QUOTA = 1048576;
 
-// Ce que le navigateur garde : lister les clés d'un préfixe, en écrire une, en retirer une. Un navigateur qui refuse n'arrête rien : la liste est vide,
-// l'écriture et le retrait rendent `false`.
+// Ce que le navigateur gardait avant que les choix passent dans le document : lister les clés d'un préfixe, en lecture seule (GFS n'y écrit plus jamais). Un
+// navigateur qui refuse de lire : la liste est vide.
 export function browserBackend(win = window) {
   return {
     list(prefix) {
@@ -31,12 +32,16 @@ export function browserBackend(win = window) {
       } catch (error) { /* le navigateur refuse de lire : l'espace paraît vide */ }
       return found;
     },
-    write(key, value) {
-      try { win.localStorage.setItem(key, value); return true; } catch (error) { return false; }
-    },
-    remove(key) {
-      try { win.localStorage.removeItem(key); return true; } catch (error) { return false; }
-    },
+  };
+}
+
+// L'espace que la page tient en mémoire : il ne refuse jamais ; le document, lui, peut refuser (`StorageSync`, qui dit alors `retenu: false`).
+export function memoryBackend() {
+  const data = new Map();
+  return {
+    list: prefix => [...data].filter(([key]) => key.startsWith(prefix)),
+    write(key, value) { data.set(key, value); return true; },
+    remove(key) { data.delete(key); return true; },
   };
 }
 
@@ -102,12 +107,14 @@ export class AppStorage {
 }
 
 // Les appels de l'app à GFS pour le stockage (contrats 5.1) : `stockage.ecrire` `{ cle, valeur }`. L'espace est celui de la session, jamais celui qu'un message
-// nommerait. Un refus se lit en console (l'auteur de l'app le voit) : sans `id`, l'app n'attend pas de réponse et n'aurait aucun autre moyen de l'apprendre.
-export function storageHandlers(storage, id, warn = console.warn) {
+// nommerait. `sync` écrit ensuite le choix dans le document (js/broker/app-storage-sync.js) et dit s'il y est (`retenu`) ; sans lui, le choix ne vaut que pour
+// la page. Un refus se lit en console (l'auteur de l'app le voit) : sans `id`, l'app n'attend pas de réponse et n'aurait aucun autre moyen de l'apprendre.
+export function storageHandlers(storage, id, warn = console.warn, sync = null) {
   return {
-    'stockage.ecrire': ({ cle, valeur }) => {
+    'stockage.ecrire': async ({ cle, valeur }) => {
       try {
-        return storage.write(id, cle, valeur);
+        storage.write(id, cle, valeur);
+        return { retenu: sync ? await sync.persist(id, cle) : false };
       } catch (error) {
         warn(`GFS : ${id} : stockage.ecrire refusé (${error.code}) : ${error.message}`);
         throw error;

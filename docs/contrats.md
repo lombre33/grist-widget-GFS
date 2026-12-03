@@ -1838,59 +1838,76 @@ sans événement : seule une règle posée recharge la page (11.5, point 3), et 
     porte les neuf natives et, au CDN, Plotly et ECharts (11 entrées) ; en copie figée, neuf (Plotly et ECharts n'y sont plus), jamais une adresse de jsDelivr. **Non mesuré** : le chargement par la vraie
     Publipostage+ avec le kit 0.31.0 (son kit est celui d'avant : elle ne lit pas encore `secours`) ; la copie sous la politique d'une app d'un autre site que GFS (les essais mettent l'app et la copie à la même origine, comme sur le site de `grist-factory`).
 
-### 5.3 Le stockage du navigateur
+### 5.3 Le stockage des choix de chaque personne
 
 Dans un sous-cadre à origine opaque, les cinq stockages (`localStorage`, `sessionStorage`, cookies, `indexedDB`, cache) sont
 refusés (mesuré à l'étape 2, décision d'isolement du 16/10). GFS garde donc à leur place les choix de chaque app (thème,
-raccourcis, zoom…) et les lui rend. **Le porteur a demandé le 21/10 de le faire tout de suite**, sans attendre l'étape 5 :
+raccourcis, zoom…) et les lui rend. **Le porteur a demandé le 21/10 de le faire tout de suite**, sans attendre l'étape 5 ;
+**le 03/12 il a décidé de les ranger dans Grist, non dans le navigateur** (carte « Où GFS garde-t-il, dans Grist, les choix de
+chaque personne dans une app ? », option « Table de GFS » : « pas de choix gardés dans le navigateur, on les range dans
+Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit où GFS les garde (points 4 à 6).
 
-1. [T] La lecture est immédiate, dans une copie en mémoire remplie au démarrage : par le navigateur quand l'app est seule, par
-   `contexte.stockage` dans GFS, un objet `{ clé: valeur }` qui est l'espace de **cette** app. GFS le relit à chaque appel
-   `contexte` : un cadre qui se recharge retrouve ce qu'il avait écrit. L'écriture suit : `stockage.ecrire` avec
+1. [T] La lecture est immédiate, dans une copie en mémoire remplie au premier `contexte` de la page : par le navigateur quand
+   l'app est seule, par `contexte.stockage` dans GFS, un objet `{ clé: valeur }` qui est l'espace de **cette** app. GFS le relit
+   à chaque appel `contexte` : un cadre qui se recharge retrouve ce qu'il avait écrit. L'écriture suit : `stockage.ecrire` avec
    `{ cle, valeur }` (`valeur: null` retire la clé).
 2. [D] Les clés sont des chaînes de 1 à 64 caractères parmi `A-Z a-z 0-9 _ . : -`, les valeurs des chaînes (la chaîne vide en
    est une), comme `localStorage`. Le courtier range tout sous l'`id` de l'app, déduit de la fenêtre qui écrit (1.2), jamais
    d'un champ du message : une app ne voit, ne change et ne vide que son espace.
-3. [D] Un appel sans `id` n'attend rien (5.1, point 2). Avec un `id`, la réponse est `{ retenu: true | false }` : `false` dit que
-   le navigateur a refusé de garder la clé (point 5). Une clé, une valeur ou un identifiant hors règle reçoit `GFS_REFUSE`, un
-   espace qui dépasserait son quota `GFS_QUOTA` (3.6) : rien ne change. Sans `id`, l'app n'apprend rien ; GFS le dit en console
-   (avertissement : l'app, le code et la raison), ce que lit l'auteur de l'app.
-4. [D] GFS garde ces espaces dans son propre `localStorage`, sous `gfs.stockage.<id>.<clé>` (un `id` n'a pas de point, 2.2 : la clé,
-   qui peut en avoir, commence après le premier), dans un `try/catch`. **Quota : 1 Mo par app**, soit 1 048 576 caractères, clés
-   et valeurs comptées (des unités UTF-16, ce que le navigateur compte lui-même). Un remplacement qui n'agrandit pas l'espace
-   passe toujours : une app au-dessus de son quota peut se vider. Les douze clés de Publipostage+ (`pp_theme` à `pp_news_seen`, puis `pp_bubble_marks`, 22/10)
-   font une dizaine de ko ; `pp_schema_…` (un instantané du schéma par document, lourd) n'y entre pas, à voir à l'étape 5.
-5. [D] Un navigateur qui refuse de garder une clé (cadre sans stockage, quota du navigateur) n'arrête rien : la valeur vaut
-   jusqu'au rechargement de la page de GFS (le contexte la rend), la réponse dit `retenu: false`, et le quota de GFS vaut encore.
-6. [D] **Portée.** Par navigateur de la personne (son profil), non par compte Grist : on ne retrouve pas ses choix sur un autre
-   navigateur ni un autre ordinateur. Les mêmes dans tous ses documents de l'instance de Grist : le navigateur sépare le
-   stockage d'un cadre selon le site qui l'héberge, donc une autre instance a les siens (mesuré au labo : une page de GFS ouverte
-   seule ne partage pas le stockage de son cadre dans Grist, `run-langue`, partie 7).
-   Les onglets déjà ouverts ne sont pas prévenus ; l'app relit au prochain `contexte`. Une écriture ne touche qu'une clé : deux
-   onglets qui écrivent des clés différentes ne s'écrasent pas, sur la même clé la dernière écriture gagne. Ce n'est pas une
-   écriture du document : cela marche en lecture seule (par construction, non mesuré : le labo n'a pas de document en lecture
-   seule), et le manifeste n'a rien à déclarer.
-7. [T] Un choix gardé par navigateur (thème, zoom, raccourcis) reste un confort : l'app marche sans lui (cahier 5.7). La
-   langue en est sortie : c'est un seul choix par personne, que GFS garde lui-même (5.2, point 6). L'espace de GFS n'est pas
-   celui de l'app seule : un réglage de navigateur fait seule ne suit pas dans GFS, et c'est sans perte de données.
-8. [M] **Mesuré le 21/10** dans un vrai Grist, à 700 × 400, en français clair et en anglais sombre
-   (`prototype/labo/run-stockage.mjs`, 25 vérifications par combinaison ; avec le courtier d'avant, six échouent) avec deux sondes,
-   S et T (`labo/sondes/s-stockage/`, deux identifiants), qui font ce que fera Publipostage+ : le sous-cadre refuse son propre
-   `localStorage` ; le contexte rend un espace vide au départ ; un appel sans `id` n'a aucune réponse, avec un `id` il reçoit
-   `{ retenu: true }` ; la clé est chez GFS sous `gfs.stockage.<id>.<clé>` et le document n'a reçu aucune écriture ; le cadre de
-   l'app rechargé, puis GFS rechargé, retrouvent les valeurs ; la sonde T ne voit rien de l'espace de S, et un message de T qui
-   nomme l'app S écrit quand même dans l'espace de T ; `null` retire la clé ; une clé ou une valeur hors règle reçoit
-   `GFS_REFUSE` sans rien écrire, et sans `id` GFS le dit en console ; pile 1 048 576 caractères passe, un de plus reçoit
-   `GFS_QUOTA` ; un navigateur qui refuse d'écrire donne `{ retenu: false }`, la valeur vaut pour la page (le contexte la rend à
-   l'app rechargée) et disparaît avec la page de GFS. **Non mesuré** : un second onglet, un second document, Firefox, Safari.
-   **Avec l'app, le 21/10 au soir** : Publipostage+ à `487d66b` (`prototype/labo/run-stockage-publipostage.mjs`, 12 vérifications
-   par combinaison, mêmes conditions) : le thème choisi dans ses Réglages, à la souris puis au clavier, et le zoom de la page
-   (Ctrl + plus) arrivent chez GFS sous `gfs.stockage.publipostage.*`, sans lot au document ni refus du courtier ; GFS rechargé,
-   l'app revient dans ce thème et à ce zoom ; Ctrl + 0 retire la clé du zoom. **La douzième clé, mesurée le 22/10** avec `865afa3`
-   (`run-stockage-publipostage`, partie 6, 19 vérifications par combinaison) : « Mise en forme » (les bulles et les puces de
-   l'éditeur), choisi à la souris dans Réglages > Thème, s'applique à l'instant, arrive chez GFS sous
-   `gfs.stockage.publipostage.pp_bubble_marks`, sans lot au document ni refus du courtier, et le choix survit au rechargement du
-   cadre (case cochée, attribut posé dès le départ).
+3. [D] Un appel sans `id` n'attend rien (5.1, point 2). Avec un `id`, la réponse est `{ retenu: true | false }` : `true` dit que
+   le choix est dans le document ; `false` dit qu'il ne vaut que pour la page (point 5). Une clé, une valeur ou un identifiant
+   hors règle reçoit `GFS_REFUSE`, un espace qui dépasserait son quota `GFS_QUOTA` (3.6) : rien ne change. Sans `id`, l'app
+   n'apprend rien ; GFS le dit en console (avertissement : l'app, le code et la raison), ce que lit l'auteur de l'app.
+4. [D] **Où.** Dans le document, sans table de plus : une ligne du rangement de la personne (`GFS_Filing`, 6.4 point 17), app
+   `gfs-choix`, `User` l'adresse de la personne, `File` l'identifiant de l'app, `Value` le JSON `{ clé: valeur }` de son
+   espace. Une ligne par personne et par app. GFS lit les lignes de la personne une fois par page, avant de rendre le premier
+   `contexte` (une lecture de plus de `GFS_Filing`, que l'explorateur lit déjà). Le premier choix d'une app qui n'a pas de ligne
+   écrit tout son espace ; les suivants ne réécrivent que la clé touchée, sur la ligne telle que le document la porte à cet
+   instant (un autre onglet a pu en écrire d'autres) ; un choix qui ne change rien n'écrit rien (`retenu: true`) ; l'espace
+   vidé emporte la ligne. Les écritures d'une même app partent l'une après l'autre, dans l'ordre. **Quota : 1 Mo par app**, soit
+   1 048 576 caractères, clés et valeurs comptées (des unités UTF-16) : celui de la cellule `Value`, mesuré plein. Un
+   remplacement qui n'agrandit pas l'espace passe toujours : une app au-dessus de son quota peut se vider. Les douze clés de
+   Publipostage+ font une dizaine de ko ; `pp_schema_…` (un instantané du schéma par document, lourd) n'y entre pas, à voir à
+   l'étape 5.
+5. [D] **Quand le choix ne vaut que pour la page** (`retenu: false`, jamais une erreur : l'app marche sans, point 7). Le contexte
+   le rend jusqu'au rechargement de la page de GFS, pas au-delà : document en lecture seule, ou sans accès complet (6.4 point 4) ;
+   personne dont Grist ne dit pas l'adresse (rien n'est écrit à la place de quelqu'un) ; table du rangement absente et refusée
+   par la personne (la question n'est posée qu'une fois par page) ou absente quand la personne n'est pas propriétaire prouvée
+   (elle ne pourrait pas la créer : GFS ne la dérange pas) ; document d'une structure plus récente que GFS ou encore sous ses
+   noms d'avant (6.8) ; Grist qui refuse l'écriture (une phrase en console, le choix refusé repart avec le suivant).
+6. [D] **Portée.** Par personne (son adresse) et par document : on retrouve ses choix dans tout navigateur qui ouvre ce
+   document, et personne d'autre ne lit les siens (la ligne porte son adresse ; les règles de « Partagé », 11.4 point 2, ne
+   laissent à chacun que ses lignes : **non mesuré avec cette ligne**, à un seul compte au labo). **Un autre document a ses
+   propres choix** : le thème choisi dans un document ne suit pas dans un autre. Les onglets déjà ouverts ne sont pas prévenus ;
+   l'app relit au prochain `contexte`. Ce que le navigateur gardait avant le 03/12 (`gfs.stockage.<id>.<clé>`) **sert de départ**
+   à une app qui n'a pas encore de ligne : GFS le lit, le première écriture le copie dans la ligne, **jamais il ne l'efface ni ne
+   le réécrit** ; une ligne du document passe devant (ses clés seules font l'espace). Un navigateur partagé par deux personnes
+   donne donc ce départ à la première qui écrit. Les préférences de GFS lui-même (langue, thème de GFS, `gfs.rouvrir`…) restent
+   dans le navigateur : ce ne sont pas des choix d'une app.
+7. [T] Un choix gardé (thème, zoom, raccourcis) reste un confort : l'app marche sans lui (cahier 5.7). La langue en est sortie :
+   c'est un seul choix par personne, que GFS garde lui-même (5.2, point 6). L'espace de GFS n'est pas celui de l'app seule :
+   un réglage fait seule ne suit pas dans GFS, et c'est sans perte de données.
+8. [M] **Mesuré le 03/12** dans un vrai Grist (grist-static), à 700 × 400, en français clair et en anglais sombre
+   (`prototype/labo/run-stockage.mjs`, 36 vérifications par combinaison) avec deux sondes, S et T (`labo/sondes/s-stockage/`),
+   Ana étant la personne du moment : le sous-cadre refuse son propre `localStorage` ; le contexte rend un espace vide au
+   départ ; un appel sans `id` n'a aucune réponse, avec un `id` il reçoit `{ retenu: true }` ; **une ligne `gfs-choix` à
+   l'adresse d'Ana naît dans `GFS_Filing`**, le navigateur n'a rien reçu et aucune autre ligne du document n'a bougé ; le cadre
+   de l'app rechargé, puis GFS rechargé, retrouvent les valeurs ; un choix changé met la même ligne à jour ; T a sa ligne et ne
+   voit rien de celle de S, même quand son message nomme l'app S ; `null` retire la clé, la dernière clé emporte la ligne ; une
+   clé ou une valeur hors règle reçoit `GFS_REFUSE` sans rien écrire ; pile 1 048 576 caractères passe (la cellule porte
+   1 Mo, relue en entier au rechargement), un de plus reçoit `GFS_QUOTA` ; **Bea ne lit pas les choix d'Ana et écrit sa ligne
+   sans toucher la leur** ; une personne sans adresse a `{ retenu: false }` et rien n'est écrit ; ce que le navigateur gardait
+   sert de départ (copié dans la ligne de Bea à sa première écriture, le navigateur intact), une ligne passe devant. Les 12
+   essais unitaires de `test/app-storage-sync.test.mjs` jouent le reste : lecture seule, table refusée (une seule question),
+   propriétaire interrogé et autre personne non, Grist qui refuse, écritures rapprochées, lecture qui échoue.
+   **Non mesuré** : la question « Créer la table GFS_Filing ? » quand une app est déjà ouverte (une app ne s'ouvre qu'une fois
+   installée, et l'installation crée la table : au labo la question n'est jamais posée par un choix) ; le propriétaire prouvé
+   par l'API REST (grist-static n'en a pas) ; **deux comptes dans un vrai serveur** (les règles de « Partagé » avec cette
+   ligne) ; le temps de l'ouverture d'une app avec une lecture de plus ; un second onglet ; Firefox, Safari.
+   **Avec l'app** : Publipostage+ avait été mesurée avec l'ancien stockage (21/10, `487d66b`, 12 clés puis `865afa3`, 22/10 :
+   thème, zoom, « Mise en forme » arrivaient sous `gfs.stockage.publipostage.*`). `run-stockage-publipostage` et
+   `run-ranger-publipostage` lisent maintenant la ligne du document ; **elles n'ont pas été rejouées le 03/12** (la première ne
+   démarre pas l'app dans le labo du cloud, déjà avant ce changement ; la seconde veut le serveur Docker, absent du cloud).
 
 ### 5.4 Les actions
 
@@ -2794,6 +2811,14 @@ rangée d'un fichier, selon ce qui vient d'abord.
       (chacune garde les siennes) ni du contrat GFS ↔ app (`contrat`, `gfs=`) ; il ne protège pas un document où GFS n'a encore rien écrit dans `GFS_Rangement`
       (les tables du partage se complètent par leurs colonnes, `extend: 'upgrade'`). [M] **Mesuré le 18/11** dans un vrai Grist (`labo/run-structure.mjs`, français
       clair et anglais sombre : 26 vérifications sur 26) et sous Firefox pour la phrase (`test/bulle-firefox.mjs`) : faits vérifiés, section 116.
+
+17. [D] **Les choix de chaque personne dans les apps** (décision du porteur, 03/12 ; 5.3). Une sorte de ligne de plus : `App` =
+    `gfs-choix` (`CHOICES_APP`, `js/files/app-choices.js`), `User` l'adresse de la personne, `File` l'identifiant de l'app,
+    `Value` le JSON `{ clé: valeur }` (des chaînes) de son espace dans cette app ; `Folder` vide, `Favorite` faux. Une ligne par
+    (personne, app), jamais sans adresse. Colonnes de la liasse existante (`User`, `App`, `File`, `Value`), aucune de plus,
+    aucune table de plus. L'explorateur et le reste de GFS ignorent cette ligne comme celles de `gfs-shortcut`, `gfs-watch` et
+    `gfs-suivi` ; une ligne illisible, un tableau ou une valeur qui n'est pas une chaîne y sont ignorés. Deux lignes pour une même
+    (personne, app) : la première fait foi.
 
 ### 6.5 Préserver l'inconnu
 

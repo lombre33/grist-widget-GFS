@@ -10,6 +10,7 @@ import { appActions, carryOver, usable } from './app-filing.js';
 import { readGfsFolderRows } from '../explorer/explorer-model.js';
 import { lookValue } from './folder-looks.js';
 import { DocumentNewer, STRUCTURE, STRUCTURE_ROW, isNewer, stamped, structureFrom } from './structure.js';
+import { CHOICE_COLUMNS } from './app-choices.js';
 
 export { TableDeclined, DocumentNewer };
 
@@ -361,6 +362,19 @@ export class Rangement {
   // L'apparence des dossiers de la personne (js/files/folder-looks.js) : la valeur de la ligne d'état du dossier. Mêmes règles que les raccourcis : l'accord
   // pour créer la table, rien sans l'adresse de la personne (l'apparence est à elle seule), true quand un lot est parti.
   writeLooks(make) { return this.#writeRows(make); }
+
+  // Les choix de la personne dans les apps (js/files/app-choices.js) : la table du rangement telle qu'elle est, et l'adresse de la personne. Ne crée rien et
+  // n'écrit aucune colonne ; sans table, sans les colonnes des choix ou sur une table encore sous ses noms d'avant : `data` est null.
+  async readChoiceRows() {
+    const { exists, columns, data, legacy } = await this.#table.load();
+    if (!exists || legacy || CHOICE_COLUMNS.some(column => !columns.includes(column))) return { data: null, identity: '' };
+    await this.identify();
+    return { data, identity: this.identity };
+  }
+
+  // Écrit les choix de la personne : une ligne de plus du rangement, sous l'app `gfs-choix`. Mêmes règles que les raccourcis (l'accord pour créer la table,
+  // rien sans l'adresse de la personne : `false`).
+  writeChoices(make) { return this.#writeRows(make); }
 
   async #writeRows(make) {
     const state = await this.#ready([...FILING, 'Value']);

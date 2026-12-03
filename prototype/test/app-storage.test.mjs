@@ -1,7 +1,8 @@
-// Le stockage des choix de chaque app (contrats 5.3) : un espace par app dans le navigateur de GFS, des clés et des valeurs réglées, un quota, un navigateur qui refuse.
+// Le stockage des choix de chaque app (contrats 5.3) : un espace par app tenu en mémoire (ce que le navigateur gardait n'est plus que lu), des clés et des valeurs réglées, un
+// quota ; le document garde ensuite les choix (test/app-storage-sync.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AppStorage, browserBackend, storageHandlers, QUOTA, PREFIX, KEY_PATTERN } from '../js/broker/app-storage.js';
+import { AppStorage, browserBackend, memoryBackend, storageHandlers, QUOTA, PREFIX, KEY_PATTERN } from '../js/broker/app-storage.js';
 import { EnvelopePeer } from '../js/broker/envelope.js';
 
 // Un navigateur de pied, au plus près de `localStorage` : des chaînes, rangées dans l'ordre d'écriture. `refuse` dit ce qu'il ne veut plus faire.
@@ -181,35 +182,37 @@ test('un autre onglet a écrit : la relecture le voit ; écrire une clé ne touc
   assert.deepEqual(storage.read('form'), { a: '3', b: '2' }, 'la clé de l\'autre onglet est intacte');
 });
 
-test('browserBackend : ne liste que le préfixe demandé ; écrit et retire ; un localStorage qui lève ne casse rien', () => {
+test('browserBackend : ne liste que le préfixe demandé, en lecture seule (GFS n\'y écrit plus) ; un localStorage qui lève ne casse rien', () => {
   const data = new Map([['gfs.langue', 'en'], ['gfs.premier-lancement.abc', '1'], ['gfs.stockage.form.k', 'v'], ['gfs.stockage.form-plus.k', 'w'], ['gfs.stockage.automation.k', 'x']]);
   const keys = () => [...data.keys()];
   const area = {
     get length() { return data.size; }, key: index => keys()[index] ?? null,
-    getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, String(value)), removeItem: key => data.delete(key),
+    getItem: key => data.get(key) ?? null, setItem: () => { throw new Error('GFS n\'écrit plus dans le navigateur'); }, removeItem: () => { throw new Error('ni ne retire'); },
   };
   const backend = browserBackend({ localStorage: area });
   assert.deepEqual(backend.list('gfs.stockage.form.'), [['gfs.stockage.form.k', 'v']]);
   assert.deepEqual(backend.list('gfs.stockage.form-plus.'), [['gfs.stockage.form-plus.k', 'w']]);
-  assert.equal(backend.write('gfs.stockage.form.z', 'ok'), true);
-  assert.equal(data.get('gfs.stockage.form.z'), 'ok');
-  assert.equal(backend.remove('gfs.stockage.form.z'), true);
-  assert.equal(data.has('gfs.stockage.form.z'), false);
-  assert.equal(data.get('gfs.langue'), 'en', 'les autres clés de GFS ne sont pas touchées');
+  assert.deepEqual(Object.keys(backend), ['list'], 'rien pour écrire ni retirer');
   // Une clé qui disparaît entre le décompte et la lecture (un autre onglet) : ignorée.
   const racing = { ...area, getItem: key => (key === 'gfs.stockage.form.k' ? null : data.get(key) ?? null) };
   assert.deepEqual(browserBackend({ localStorage: racing }).list('gfs.stockage.form.'), []);
   // Un navigateur qui refuse.
   const blocked = browserBackend({ get localStorage() { throw new Error('SecurityError'); } });
   assert.deepEqual(blocked.list('gfs.'), []);
-  assert.equal(blocked.write('gfs.stockage.form.k', 'v'), false);
-  assert.equal(blocked.remove('gfs.stockage.form.k'), false);
-  const full = browserBackend({ localStorage: { ...area, setItem() { throw new Error('QuotaExceededError'); }, removeItem() { throw new Error('x'); } } });
-  assert.equal(full.write('gfs.stockage.form.k', 'v'), false);
-  assert.equal(full.remove('gfs.stockage.form.k'), false);
 });
 
-test('stockage.ecrire par l\'enveloppe : sans id aucune réponse ; avec un id, { retenu } ; l\'espace est celui de la session', async () => {
+test('memoryBackend : l\'espace que la page tient ; il ne refuse jamais, et ne touche pas au navigateur', () => {
+  const memory = memoryBackend();
+  const storage = new AppStorage({ backend: memory });
+  assert.deepEqual(storage.write('form', 'theme', 'dark'), { retenu: true });
+  assert.deepEqual(storage.read('form'), { theme: 'dark' });
+  assert.deepEqual(memory.list('gfs.stockage.form.'), [['gfs.stockage.form.theme', 'dark']]);
+  assert.deepEqual(storage.write('form', 'theme', null), { retenu: true });
+  assert.deepEqual(storage.read('form'), {});
+  assert.deepEqual(memoryBackend().list('gfs.stockage.'), [], 'un autre espace est vide');
+});
+
+test('stockage.ecrire par l\'enveloppe : sans id aucune réponse ; avec un id, { retenu } (faux sans le document) ; l\'espace est celui de la session', async () => {
   const { storage } = make();
   const sent = [];
   const warnings = [];
@@ -220,11 +223,11 @@ test('stockage.ecrire par l\'enveloppe : sans id aucune réponse ; avec un id, {
   assert.deepEqual(storage.read('form'), { theme: 'dark' });
   peer.receive({ gfs: 0, type: 'appel', id: 4, nom: 'stockage.ecrire', args: { cle: 'zoom', valeur: '120' } });
   await settle();
-  assert.deepEqual(sent, [{ gfs: 0, type: 'reponse', id: 4, data: { retenu: true } }]);
+  assert.deepEqual(sent, [{ gfs: 0, type: 'reponse', id: 4, data: { retenu: false } }], 'sans le document pour les garder, le choix ne vaut que pour la page');
   sent.length = 0;
   peer.receive({ gfs: 0, type: 'appel', id: 5, nom: 'stockage.ecrire', args: { cle: 'theme', valeur: null } });
   await settle();
-  assert.deepEqual(sent, [{ gfs: 0, type: 'reponse', id: 5, data: { retenu: true } }]);
+  assert.deepEqual(sent, [{ gfs: 0, type: 'reponse', id: 5, data: { retenu: false } }]);
   assert.deepEqual(storage.read('form'), { zoom: '120' });
   // Ce que le message dirait de l'app, de l'espace ou de l'identifiant ne compte pas : GFS range sous la session.
   peer.receive({ gfs: 0, type: 'appel', nom: 'stockage.ecrire', args: { cle: 'intrus', valeur: 'x', app: 'automation', id: 'automation', espace: 'automation' } });
@@ -250,4 +253,21 @@ test('stockage.ecrire refusé : l\'erreur revient à l\'app qui a donné un id ;
   assert.equal(warnings.length, 6, 'chaque refus est dit en console, avec l\'app et le code');
   assert.match(warnings[0], /^GFS : form : stockage\.ecrire refusé \(GFS_[A-Z]+\)/);
   assert.deepEqual(storage.read('form'), {});
+});
+
+test('stockage.ecrire avec le document : `retenu` est ce que dit l\'écriture dans le document, et elle part avec l\'app de la session et la clé', async () => {
+  const { storage } = make();
+  const sent = [];
+  const calls = [];
+  const sync = { persist: async (app, key) => { calls.push([app, key, storage.read(app)[key]]); return key !== 'refusee'; } };
+  const peer = new EnvelopePeer({ send: msg => sent.push(msg), handlers: storageHandlers(storage, 'form', () => {}, sync) });
+  peer.receive({ gfs: 0, type: 'appel', id: 1, nom: 'stockage.ecrire', args: { cle: 'theme', valeur: 'dark' } });
+  peer.receive({ gfs: 0, type: 'appel', id: 2, nom: 'stockage.ecrire', args: { cle: 'refusee', valeur: 'x', app: 'automation' } });
+  await settle();
+  assert.deepEqual(sent.map(m => [m.id, m.data]).sort((a, b) => a[0] - b[0]), [[1, { retenu: true }], [2, { retenu: false }]]);
+  assert.deepEqual(calls, [['form', 'theme', 'dark'], ['form', 'refusee', 'x']], 'la valeur est déjà en mémoire quand le document la reçoit, sous l\'app de la session');
+  peer.receive({ gfs: 0, type: 'appel', id: 3, nom: 'stockage.ecrire', args: { cle: 'pas valable', valeur: 'v' } });
+  await settle();
+  assert.equal(sent.at(-1).code, 'GFS_REFUSE');
+  assert.equal(calls.length, 2, 'un choix refusé par le courtier ne part pas dans le document');
 });

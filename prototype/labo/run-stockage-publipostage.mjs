@@ -4,7 +4,7 @@
 //   0. la fenêtre des nouveautés (`1f336ac`, la onzième clé, `pp_news_seen`) : au premier départ chez GFS elle s'ouvre toute seule, GFS garde d'abord « 0 » ; « Suivant » à la souris puis Échap au
 //      clavier la ferment, GFS garde la version vue ; GFS rechargé, le modèle rouvert, elle ne revient pas ;
 //   1. le départ : l'app a l'espace de GFS (`PersonStore.shared()`), son cadre refuse son propre stockage, GFS n'a gardé pour elle que la version vue des nouveautés ;
-//   2. le thème, à la souris dans ses Réglages puis au clavier (les flèches du groupe) : l'app l'applique à l'instant, GFS le garde sous `gfs.stockage.publipostage.pp_theme`, l'app n'envoie
+//   2. le thème, à la souris dans ses Réglages puis au clavier (les flèches du groupe) : l'app l'applique à l'instant, GFS le garde dans le document (la ligne d'Ana, app `gfs-choix`, clé `pp_theme`), l'app n'envoie
 //      aucun lot au document et le courtier ne refuse rien ;
 //   3. le zoom de la page au clavier (Ctrl + plus) : GFS garde `pp_page_zoom`, le niveau du modèle ouvert ;
 //   4. GFS rechargé, le même modèle rouvert depuis l'explorateur : l'app revient dans le thème choisi (ses Réglages le cochent) et au même zoom ;
@@ -21,10 +21,10 @@ const run = `stockage-publipostage-${lang}-${scheme}`;
 const WANT = scheme === 'light' ? 'dark' : 'light';
 const BY_KEYBOARD = WANT === 'dark' ? 'light' : 'system'; // la case d'avant dans le groupe (Système, Clair, Sombre) : la flèche vers le haut y mène
 const OPEN = 'Contrat de prestation';
-const PREFIX = 'gfs.stockage.publipostage.';
+const ANA = { Email: 'ana@exemple.org', Name: 'Ana', IsLoggedIn: true, UserID: 101 };
 
 // `newsSeen: false` : le labo ne dit pas la fenêtre des nouveautés déjà vue, cette passe la mesure (lab-common.mjs).
-const lab = await startLab({ lang, colorScheme: scheme, newsSeen: false });
+const lab = await startLab({ lang, colorScheme: scheme, newsSeen: false, user: ANA });
 const { page } = lab;
 const warnings = [];
 const errors = [];
@@ -60,9 +60,16 @@ const openFromExplorer = async () => {
   await waitStarted();
   await app.waitForFunction(name => document.getElementById('template-name').value === name, OPEN, { timeout: 20000 }).catch(() => {});
 };
-// Ce que GFS garde pour l'app dans son navigateur : les clés `gfs.stockage.publipostage.*`, sans le préfixe.
-const kept = () => frame.evaluate(prefix => Object.fromEntries(Object.keys(localStorage).filter(key => key.startsWith(prefix)).sort()
-  .map(key => [key.slice(prefix.length), localStorage.getItem(key)])), PREFIX);
+// Ce que GFS garde pour l'app, dans le document (la ligne d'Ana, `GFS_Filing`, app `gfs-choix`, fichier `publipostage` : contrats 5.3), sans le préfixe : { clé: valeur }.
+const kept = () => frame.evaluate(async ([email]) => {
+  const tables = await grist.docApi.listTables();
+  if (!tables.includes('GFS_Filing')) return {};
+  const data = await grist.docApi.fetchTable('GFS_Filing');
+  const at = data.id.findIndex((id, i) => data.User[i] === email && data.App[i] === 'gfs-choix' && data.File[i] === 'publipostage');
+  return at < 0 ? {} : Object.fromEntries(Object.entries(JSON.parse(data.Value[at])).sort());
+}, [ANA.Email]);
+// Ce que le navigateur de GFS garde pour les apps : rien (il n'écrit plus de `gfs.stockage.*`).
+const browserKept = () => frame.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('gfs.stockage.')));
 const appState = () => app.evaluate(() => {
   let own = 'permis';
   try { void localStorage.length; } catch (error) { own = 'refusé'; }
@@ -130,7 +137,7 @@ await openThemeTab();
 await app.locator(`label:has(input[name="settings-theme"][value="${WANT}"])`).click();
 await waitFor('le thème gardé par GFS', async () => (await kept()).pp_theme === WANT);
 state = await appState();
-check(`le thème « ${WANT} » choisi à la souris : l'app l'applique à l'instant et GFS le garde (gfs.stockage.publipostage.pp_theme)`,
+check(`le thème « ${WANT} » choisi à la souris : l'app l'applique à l'instant et GFS le garde (la ligne « gfs-choix » d’Ana, clé pp_theme)`,
   state.theme === WANT && state.stored === WANT && (await kept()).pp_theme === WANT, { state, kept: await kept() });
 await lab.shotPanel(run, '1-theme-choisi');
 const focused = await focusedTheme();
@@ -208,7 +215,7 @@ const bubbleChosen = { checked: await checkedBubble(), attr: await bubbleAttr(),
 say('bulles et puces, au départ :', bubbleAtStart, '; « Mise en forme » choisi :', bubbleChosen);
 check('au départ, « Par défaut » est coché, aucun attribut sur <html> et GFS ne garde rien sous pp_bubble_marks',
   bubbleAtStart.checked === 'default' && bubbleAtStart.attr === null && bubbleAtStart.kept === undefined, bubbleAtStart);
-check('« Mise en forme » choisi à la souris : l\'app l\'applique à l\'instant (data-bubble-marks sur <html>) et GFS le garde (gfs.stockage.publipostage.pp_bubble_marks, la douzième clé)',
+check('« Mise en forme » choisi à la souris : l\'app l\'applique à l\'instant (data-bubble-marks sur <html>) et GFS le garde (la ligne « gfs-choix » d’Ana, clé pp_bubble_marks, la douzième clé)',
   bubbleChosen.checked === 'marks' && bubbleChosen.attr === 'marks' && bubbleChosen.kept === 'marks', bubbleChosen);
 await lab.shotPanel(run, '4-bulles-choisies');
 await closeSettings();
@@ -224,4 +231,5 @@ check('GFS rechargé, le modèle rouvert : l\'attribut est posé et « Mise en f
   bubbleReloaded.attr === 'marks' && bubbleReloaded.checked === 'marks' && keptAfter.pp_bubble_marks === 'marks', { bubbleReloaded, keptAfter });
 check('ce choix n\'envoie aucun lot au document, le courtier ne refuse rien et la page n\'a aucune erreur',
   bubbleLots.length === 0 && warnings.length === 0 && errors.length === 0, { bubbleLots, warnings, errors });
+check('le navigateur de GFS n\'a rien gardé de tout cela (aucune clé gfs.stockage.*) : les choix sont dans le document', (await browserKept()).length === 0, await browserKept());
 await lab.browser.close();

@@ -5,11 +5,15 @@
 
 const LISTED = 6;
 
-// opts : { t, app (le nom de l'app), name (le fichier déposé), tables (les noms de tables que le lot crée) }. Rend les réglages de `ask`.
-export function tablesQuestion({ t, app, name, tables }) {
+// La même fenêtre sert à la fabrication d'un fichier pour une autre app (js/broker/fabrication.js, contrats 5.4, point 20) : `kind` vaut alors `fab`, et le
+// titre, le texte et la note sont ceux de la fabrication (`fab.tables.*`) ; la liste, « Créer » et « Refuser » sont les mêmes.
+// opts : { t, app (le nom de l'app), name (le fichier déposé, ou fabriqué), tables (les noms de tables que le lot crée), kind? ('imp' par défaut) }, `caller`
+//   (le nom de l'app qui a demandé la fabrication). Rend les réglages de `ask`.
+export function tablesQuestion({ t, app, name, tables, kind = 'imp', caller = '' }) {
   const listed = tables.slice(0, LISTED).map(table => t('ex.imp.tables.item', { table }));
   if (tables.length > LISTED) listed.push(t('ex.imp.tables.more', { n: tables.length - LISTED }));
-  return { title: t('ex.imp.tables.title'), message: t('ex.imp.tables.text', { app, name, n: tables.length }), items: listed,
-    note: t('ex.imp.tables.note', { app }),
+  const own = kind === 'fab' ? 'fab.tables' : 'ex.imp.tables';
+  return { title: t(`${own}.title`), message: t(`${own}.text`, { app, name, n: tables.length, caller }), items: listed,
+    note: t(`${own}.note`, { app }),
     confirmLabel: t('ex.imp.tables.allow'), cancelLabel: t('ex.imp.tables.refuse'), safeFirst: true };
 }

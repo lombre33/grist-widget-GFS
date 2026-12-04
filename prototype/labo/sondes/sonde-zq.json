@@ -1,0 +1,47 @@
+{
+  "contrat": 0,
+  "id": "sonde-zq",
+  "nom": {
+    "fr": "Sonde Q",
+    "en": "Probe Q"
+  },
+  "version": "0.0.1",
+  "texte": {
+    "fr": "Une app écrite avec le kit commun qui demande un fichier à une autre app (GfsLink.fabriquer), comme Calendrier+",
+    "en": "An app written with the common kit that asks another app for a file (GfsLink.fabriquer), like Calendar+"
+  },
+  "icone": "doc",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "SondeQ_"
+  },
+  "reglages": [],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*"
+    ],
+    "ecrit": [
+      "*"
+    ]
+  },
+  "actions": {
+    "ouvrir": [],
+    "choisir": [],
+    "fabriquer": [
+      {
+        "app": "sonde-zw",
+        "formats": [
+          "png",
+          "pdf"
+        ]
+      },
+      {
+        "app": "sonde-a",
+        "formats": [
+          "png"
+        ]
+      }
+    ]
+  }
+}

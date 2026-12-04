@@ -1,0 +1,231 @@
+// Fabriquer un fichier pour une autre app (contrats 5.4, point 20 ; décision du porteur du 04/12, « Calendrier+ veut ses exports faits par Publipostage+ ») :
+// l'app active (Calendrier+) demande un `png` ou un `pdf` à une autre (Publipostage+) par l'appel `fabriquer { app, modele, format, table, lignes, periode?,
+// nom? }`, sans que la personne quitte l'app qui demande. GFS démarre l'app qui fabrique dans un SECOND sous-cadre, caché, qui ne lit de GFS que `contexte` et
+// `stockage` ; il lui envoie l'appel `fabriquer`, attend son fichier, le vérifie (taille, premiers octets) et le rend. Aucune donnée ne passe par le message :
+// l'app qui fabrique lit les lignes dans Grist avec son propre manifeste. Une fabrication à la fois, dans l'ordre d'arrivée ; l'app qui fabrique reste 30 s en
+// place après sa réponse, puis son cadre est détruit (il l'est aussitôt que l'app qui demande n'est plus l'app active).
+
+import { ERR, Refus, readRefusal } from './filter.js';
+import { within } from './within.js';
+import { tablesQuestion } from './quiet-tables-window.js';
+import { fabricationAsked, fabricationMade } from '../apps/manifest-fabrication.js';
+import { checkFile, fileName, mimeOf, readRequest } from './fabrication-file.js';
+
+const TIMING = Object.freeze({ poll: 150, start: 90000, make: 120000, idle: 30000 });
+const MESSAGE_MAX = 300;
+const CODE = /^GFS_[A-Z_]{1,40}$/;
+
+const refuse = message => new Refus(ERR.REFUSE, message);
+
+// L'état de Grist que reçoit l'app qui fabrique : ce que l'app active a reçu (réglages, thème, table), rejoué au démarrage, sans abonnement : une ligne qu'on
+// clique dans la page ne la réveille pas.
+export function quietState(live) {
+  return { get options() { return live.options; }, get theme() { return live.theme; }, get table() { return live.table; },
+    get grantedAccess() { return live.grantedAccess; },
+    tableNow: () => live.tableNow(), subscribe: () => () => {} };
+}
+
+export class Fabrication {
+  #host;
+  #timing;
+  #queue = Promise.resolve();
+  #service = null; // l'app qui fabrique, en place : { id, app, session, served (une promesse), ready(), fail(erreur), idle (le minuteur) }
+  #job = null; // la fabrication en cours : { caller, name, app, declined, verdict }
+  #asking = 0; // fenêtres ouvertes : le délai de l'app ne court pas pendant ce temps
+
+  // host : { session() (l'app active), appById(id) -> { manifest } | null, appName(id), t(clé, vars), say(texte) (la ligne d'état), ask(réglages) ->
+  //   Promise<bool>,
+  //   lockOf(fichier), unlock(grisé) (la fenêtre qui débloque une app : js/broker/entries.js), openService(app, parts) -> AppSession (le cadre caché : le
+  //   contrôleur lui donne ce qu'il donne à toute app), contextFor(session), storage(session) (les appels de stockage de l'app), router (GFSRouter) },
+  //   timing? : { poll, start, make, idle } en millisecondes (les essais)
+  constructor(host, timing = {}) {
+    this.#host = host;
+    this.#timing = { ...TIMING, ...timing };
+  }
+
+  // Les appels que reçoit l'app active (contrats 5.1) ; jamais ceux du second cadre, qui n'a que `contexte` et `stockage`.
+  handlers(session) {
+    return { fabriquer: args => this.#request(session, args) };
+  }
+
+  // L'app active se ferme ou est remplacée : ce qu'elle attendait est abandonné, l'app qui fabriquait est détruite aussitôt.
+  callerGone() {
+    this.#destroy();
+  }
+
+  // Une fabrication de plus, dans l'ordre d'arrivée. Les refus de forme et de droit partent tout de suite, avant que rien ne démarre.
+  async #request(caller, args) {
+    const want = readRequest(args);
+    const host = this.#host;
+    this.#stillActive(caller);
+    if (want.app === caller.id) throw refuse('fabriquer : une app ne se demande pas un fichier à elle-même.');
+    const target = host.appById(want.app);
+    if (!target) throw new Refus(ERR.INTROUVABLE, `GFS ne connaît pas l'app « ${want.app} ».`);
+    if (!fabricationAsked(caller.manifest, want.app).includes(want.format)) throw refuse(
+      `fabriquer : ${want.format} ne figure pas dans actions.fabriquer de l'app « ${caller.id} » pour l'app « ${want.app} ».`);
+    if (!fabricationMade(target.manifest).includes(want.format)) throw refuse(
+      `fabriquer : l'app « ${want.app} » ne déclare pas le format ${want.format} dans actions.fabrique.`);
+    const reading = readRefusal(caller.policy, want.table);
+    if (reading) throw new Refus(ERR.ACCES, `fabriquer : l'app « ${caller.id} » ne peut pas lire la table ${want.table} : ${reading}`);
+    const turn = this.#queue.then(() => this.#run(caller, want, target));
+    this.#queue = turn.catch(() => {});
+    return turn;
+  }
+
+  #stillActive(caller) {
+    if (caller !== this.#host.session()) throw new Refus(ERR.INACTIF, `L'app n'est plus active.`);
+  }
+
+  async #run(caller, want, target) {
+    const host = this.#host;
+    this.#stillActive(caller);
+    await this.#unlocked(want.app);
+    this.#stillActive(caller);
+    const app = host.appName(want.app);
+    const name = want.nom || (want.periode && want.periode.libelle) || want.modele;
+    const job = { caller, name, app, declined: false, verdict: null };
+    this.#job = job;
+    host.say(host.t('fab.status', { name, app }));
+    try {
+      const service = await this.#started(target);
+      const answer = await this.#made(service, caller, want);
+      return await this.#reply(want, answer, app, name);
+    } catch (error) {
+      throw job.declined ? new Refus(ERR.ANNULE, host.t('fab.err.declined')) : error;
+    } finally {
+      host.say('');
+      this.#job = null;
+      this.#park();
+    }
+  }
+
+  // Une app non installée, ou dont l'extension est éteinte, se traite comme pour `ouvrir` (5.4, point 7) : la fenêtre des apps s'ouvre sur sa ligne, l'appel
+  // attend ; sans choix, `GFS_ANNULE`.
+  async #unlocked(appId) {
+    const { lockOf, unlock } = this.#host;
+    const probe = { app: appId, known: true, typeInfo: { extension: null } };
+    if (!lockOf(probe)) return;
+    await unlock(lockOf(probe));
+    const still = lockOf(probe);
+    if (still) throw new Refus(ERR.ANNULE, still.text);
+  }
+
+  // ---------- le second cadre ----------
+
+  // L'app qui fabrique, démarrée et son contexte servi (ou reprise : elle est encore là, `idle`), au plus 90 s d'attente.
+  async #started(target) {
+    const kept = this.#service;
+    if (kept && kept.id === target.manifest.id && !kept.session.gaveUp) {
+      clearTimeout(kept.idle);
+      return kept;
+    }
+    this.#destroy();
+    const entry = this.#open(target);
+    this.#service = entry;
+    try {
+      await within(entry.served, this.#timing.start, { poll: this.#timing.poll, paused: () => this.#asking > 0 });
+    } catch (error) {
+      this.#destroy();
+      throw error && error.late ? new Refus(ERR.ECHEC, this.#host.t('fab.err.noStart', { app: entry.app })) : error;
+    }
+    return entry;
+  }
+
+  #open(target) {
+    const host = this.#host;
+    const id = target.manifest.id;
+    const entry = { id, app: host.appName(id), session: null, idle: null };
+    entry.served = new Promise((resolve, reject) => { entry.ready = resolve; entry.fail = reject; });
+    entry.served.catch(() => {}); // personne n'attend plus : pas de rejet sans écouteur
+    let held = null;
+    const router = {
+      setActive: (win, handler) => { held = win; host.router.setSecond(win, handler); },
+      clearActive: () => host.router.clearSecond(held),
+    };
+    entry.session = host.openService(target, {
+      router,
+      onStatus: kind => { if (kind === 'timeout') entry.fail(new Refus(ERR.ECHEC, host.t('fab.err.noStart', { app: entry.app }))); },
+      envelopeHandlers: session => ({
+        contexte: async () => { const context = await host.contextFor(session); entry.ready(); return context; },
+        ...host.storage(session),
+      }),
+      agreeTables: (session, names) => this.#agree(entry, names),
+    });
+    entry.session.open();
+    entry.session.show(false);
+    return entry;
+  }
+
+  // Le cadre est détruit. Une demande qui attendait son contexte, ou sa réponse, est rejetée par `GFS_INACTIF`.
+  #destroy() {
+    const entry = this.#service;
+    if (!entry) return;
+    this.#service = null;
+    clearTimeout(entry.idle);
+    entry.fail(new Refus(ERR.INACTIF, `L'app n'est plus active.`));
+    entry.session.close();
+  }
+
+  // La fabrication est finie : l'app qui fabrique reste 30 s en place, au cas où une autre demande suivrait.
+  #park() {
+    const entry = this.#service;
+    if (!entry) return;
+    clearTimeout(entry.idle);
+    entry.idle = setTimeout(() => { if (this.#service === entry) this.#destroy(); }, this.#timing.idle);
+  }
+
+  // Une app que la personne ne voit pas ne crée pas de table à son insu : une fois par fabrication (la réponse vaut pour la suite), la fenêtre « Créer des
+  // tables pour fabriquer ce fichier ? » ; sans fabrication en cours, refusé.
+  #agree(entry, names) {
+    const job = this.#job;
+    if (!job || entry !== this.#service) return Promise.resolve(false);
+    if (!job.verdict) {
+      const host = this.#host;
+      this.#asking += 1;
+      job.verdict = Promise.resolve(host.ask(tablesQuestion({ t: host.t, app: job.app, name: job.name, caller: host.appName(job.caller.id), tables: names,
+        kind: 'fab' })))
+        .catch(() => false)
+        .then(agreed => { this.#asking -= 1; job.declined = !agreed; return Boolean(agreed); });
+    }
+    return job.verdict;
+  }
+
+  // ---------- l'appel et sa réponse ----------
+
+  // L'appel `fabriquer` à l'app qui fabrique : au plus 120 s d'attente. Son erreur repart à l'app qui demande, avec son code.
+  async #made(service, caller, want) {
+    const { periode, nom } = want;
+    const args = { de: { app: caller.id }, modele: want.modele, format: want.format, table: want.table, lignes: want.lignes,
+      ...(periode ? { periode } : {}), ...(nom ? { nom } : {}) };
+    try {
+      return await within(service.session.fabricate(args), this.#timing.make, { poll: this.#timing.poll, paused: () => this.#asking > 0 });
+    } catch (error) {
+      if (error && error.late) {
+        this.#destroy(); // une app qui ne répond pas n'est pas gardée
+        throw new Refus(ERR.ECHEC, this.#host.t('fab.err.silent', { app: service.app }));
+      }
+      const code = error && typeof error.code === 'string' && CODE.test(error.code) ? error.code : ERR.ECHEC;
+      throw new Refus(code, String((error && error.message) || 'Erreur').slice(0, MESSAGE_MAX));
+    }
+  }
+
+  // Ce que GFS rend à l'app qui demande : le fichier vérifié, nommé et typé par GFS (jamais par l'app qui fabrique), et le fichier qu'a servi le modèle.
+  async #reply(want, answer, app, name) {
+    const given = answer && typeof answer === 'object' ? answer : {};
+    if (!(await checkFile(given.fichier, want.format))) throw new Refus(ERR.ECHEC, this.#host.t('fab.err.notFile', { app, format: want.format }));
+    const file = fileName(given.nom, want.format, name);
+    const reply = { fichier: new File([given.fichier], file, { type: mimeOf(want.format) }), nom: file, type: want.format };
+    const made = readMade(given.modele, want.app);
+    if (made) reply.modele = made;
+    return reply;
+  }
+}
+
+// `modele` de la réponse : `{ app, id, type }`, le fichier de l'app qui fabrique que le modèle a servi. Un autre `app` que celle qui répond, ou une forme hors
+// règle, n'est pas gardé : la réponse n'en est pas moins bonne.
+function readMade(raw, appId) {
+  if (!raw || typeof raw !== 'object' || raw.app !== appId) return null;
+  const id = typeof raw.id === 'string' || typeof raw.id === 'number' ? String(raw.id).trim() : '';
+  if (!id || id.length > 64 || typeof raw.type !== 'string' || raw.type === '' || raw.type.length > 80) return null;
+  return { app: appId, id, type: raw.type };
+}

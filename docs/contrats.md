@@ -2478,7 +2478,8 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
       `nom` : son nom, terminaison comprise ; `type` : `png` ou `pdf` ; `modele` (facultatif) : `{ app, id, type }`, le fichier de l'app qui fabrique que le modèle a servi, pour que l'app qui demande offre
       « Modifier le modèle » (`openFile`, point 7). **L'app qui demande en fait ce qu'elle veut** : le télécharger, ou le donner à `ranger` (point 9 : GFS ne garde que le PDF).
     - **Qui peut demander** : une app dont `actions.fabriquer` nomme l'app visée **et** le format, et dont l'app visée déclare le format dans `actions.fabrique` ; sinon `GFS_REFUSE`. Une app ne se demande pas
-      à elle-même (`GFS_REFUSE`). L'app qui demande doit être l'app active (`GFS_INACTIF` sinon ; quand la personne part ailleurs pendant l'attente, la fabrication est abandonnée et son sous-cadre fermé). Une app
+      à elle-même (`GFS_REFUSE`). **L'app qui demande doit pouvoir lire `table` elle-même** (sa `permissions.lit`, 3.2) : sinon `GFS_ACCES`. Une app ne se fait pas rendre en image, par une app qui
+      lit plus large, ce qu'elle n'a pas le droit de lire. L'app qui demande doit être l'app active (`GFS_INACTIF` sinon ; quand la personne part ailleurs pendant l'attente, la fabrication est abandonnée et son sous-cadre fermé). Une app
       visée que GFS ne connaît pas : `GFS_INTROUVABLE`. **Une app non installée, ou dont l'extension est éteinte**, se traite comme pour `ouvrir` (point 7) : la fenêtre des apps s'ouvre sur sa ligne, l'appel
       attend ; sans choix, `GFS_ANNULE`.
     - **Le second sous-cadre** : GFS démarre l'app qui fabrique **cachée** (`visibility: hidden`, à la taille d'un cadre : elle peut dessiner), **en plus** de l'app qui demande, qui reste l'app active, visible et
@@ -2497,8 +2498,17 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
       son sous-cadre est détruit ; il l'est aussitôt quand l'app qui demande n'est plus l'app active.
     - **Ce que la personne voit** : ce que l'app qui demande montre, et la phrase de GFS « Fabrication de « {nom} » par {app}… » dans la ligne d'état tant que l'app travaille ; la fenêtre des apps quand l'app
       visée manque ; la fenêtre des tables ; une erreur est dite par l'app qui demande, avec le texte rendu. Rien n'est écrit dans Grist par GFS.
+    - [M] **Mesuré le 04/12** dans un vrai serveur Grist 1.7.19 (image officielle, Chromium, fr et en, 700 × 400 ; `prototype/labo/run-fabriquer.mjs`, 40 vérifications ; sonde Q qui demande et sonde W qui fabrique, toutes
+      deux par le vrai client du kit 0.45.0, `GfsLink.fabriquer` et `GfsLink.onFabriquer`) : un PNG rendu avec ses huit octets d'en-tête, un `File` de type `image/png` nommé d'après la période ; la sonde W reçoit
+      `de`, `modele`, `format`, `table`, `lignes`, `periode` et rien d'autre, lit elle-même les lignes demandées, et son cadre est `visibility: hidden` derrière celui de la sonde Q ; `choisir`, `ranger` et `ouvrir` lui
+      répondent `GFS_INCONNU` ; un PDF, un nom à barres nettoyé, le même cadre pour trois fabrications ; refusés avant de démarrer (rien n'arrive à la sonde W) : une app qui ne déclare pas `fabrique`, une app
+      inconnue (`GFS_INTROUVABLE`), une app qui se demande à elle-même, une table de GFS (`GFS_ACCES`), une période à l'envers ; une erreur de la sonde W garde son code, un faux PNG donne `GFS_ECHEC`, l'appel suivant
+      réussit ; la fenêtre « Créer des tables pour fabriquer ce fichier ? » nomme les deux apps et la table (« Refuser » : `GFS_ANNULE`, rien de créé ; « Créer » : le fichier est rendu), et un second lot de la même
+      fabrication ne la repose pas ; deux demandes d'un coup se font l'une après l'autre (4 s pour deux fois 2 s) ; le cadre caché est détruit dans la seconde où l'app qui demande est remplacée, et après 32 s sans
+      demande ; une demande suivante le redémarre. **Pas mesuré dans le vrai Grist** : les délais de 90 s et 120 s et leur pause pendant une fenêtre (`test/fabrication.test.mjs`, horloge réduite) ; Publipostage+ et
+      Calendrier+ eux-mêmes (leurs appels n'existent pas encore) ; Firefox ; `docs.getgrist.com`.
     - **Le kit** : `GfsLink.fabriquer(demande)` (l'app qui demande : rend la réponse, ou rejette avec le code) et `GfsLink.onFabriquer(fn)` (l'app qui fabrique : `fn(demande)` rend `{ fichier, nom?, modele? }`),
-      additifs, kit 0.44.0. Un GFS d'avant rejette `GFS_INCONNU` : l'app garde ses boutons grisés avec leur raison.
+      additifs, kit 0.45.0. Un GFS d'avant rejette `GFS_INCONNU` : l'app garde ses boutons grisés avec leur raison.
 
 ### 5.5 La table d'un direct : être prévenu quand une autre table change
 

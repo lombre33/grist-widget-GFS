@@ -4064,3 +4064,26 @@ vers les personnes installées.
 - **par l'interface de GFS** (page complète sur un vrai Grist, 700 × 400, vraie souris ; français clair, anglais sombre ; 18 vérifications vertes chacun) : la question d'activation et l'onglet « Options » disent les doublons, « Renforcer le partage… » rattrape un document d'avant (la colonne, puis la règle), le bouton se grise ensuite, la console de la page ne dit rien d'inattendu.
 
 **Ce que cela ne dit pas** : les doublons déjà là (la règle ne défait rien ; `GFS_Dup` les montre) ; un propriétaire qui double un fichier ; l'instance de la DINUM (non mesurée) ; Firefox (non mesuré ici).
+
+## 255. Une app peut demander un PNG ou un PDF à une autre sans que la personne la quitte : la seconde tourne cachée, lit elle-même les lignes, et son cadre disparaît avec l'app qui demande (04/12)
+
+**Ce qui a été fait** : l'appel `fabriquer` (contrats 5.4, point 20 ; décision du porteur du 04/12, « Tout, clic compris ») est dans le courtier : `broker/fabrication.js` (la file, le second cadre, le retour),
+`fabrication-file.js` (la forme de la demande, le nom, les premiers octets), `fabrication-host.js` (ce que le contrôleur lui prête), `within.js` (les délais qui s'arrêtent pendant une fenêtre), `router.js` (un second cadre
+qui ne parle que de `contexte` et de `stockage`) ; le kit 0.45.0 apporte `GfsLink.fabriquer` et `GfsLink.onFabriquer`.
+
+**Ce que le vrai Grist a dit** (Grist 1.7.19 officiel, Chromium, fr et en, 700 × 400 ; `labo/run-fabriquer.mjs`, 40 vérifications, aucun échec ; deux sondes, `sonde-zq` qui demande et `sonde-zw` qui fabrique, par le vrai
+client du kit) :
+- un PNG sort avec l'en-tête `89504e470d0a1a0a`, un `File` de type `image/png` nommé « Décembre 2026.png » d'après la période ; un PDF commence par `%PDF-` ; un nom à barres devient « a b c.png » ;
+- **la demande que reçoit l'app qui fabrique ne porte aucune donnée** : six clés (`de`, `modele`, `format`, `table`, `lignes`, `periode`) ; elle lit ses lignes elle-même, avec son manifeste ;
+- son cadre est `visibility: hidden` et derrière celui de l'app qui demande ; ce qu'elle tente en dehors de `contexte` et `stockage` (`choisir`, `ranger`, `ouvrir`) reçoit `GFS_INCONNU` ;
+- **rien n'arrive à l'app qui fabrique** quand GFS refuse avant : app qui ne déclare pas `fabrique` (`GFS_REFUSE`), app inconnue (`GFS_INTROUVABLE`), app qui se demande à elle-même, table de GFS (`GFS_ACCES`), période à l'envers ;
+- une erreur de l'app qui fabrique garde son code (`GFS_INTROUVABLE`), un faux PNG donne `GFS_ECHEC` avec « n'a pas fabriqué un fichier png » ; l'appel suivant réussit ;
+- une table créée par l'app cachée ouvre la fenêtre de question (les deux noms d'app et la table) ; « Refuser » : `GFS_ANNULE`, rien de créé ; « Créer » : fichier rendu ; un second lot dans la même fabrication ne la repose pas ;
+- deux demandes d'un coup se suivent (4,03 s pour deux fois 2 s) ; le cadre caché est détruit dans la seconde où l'app qui demande est remplacée, et après 32 s sans demande ; la demande suivante le redémarre et réussit.
+
+**Un fait de plus, vu en cours de route** : une app sans le kit (la sonde A, un essai de politique) ne répond pas à « fermez-vous » : GFS le dit après 8 s (« Sonde A ne répond pas ») et laisse « Attendre » ou « Fermer quand même » ;
+le labo clique le second.
+
+**Ce que cela ne dit pas** : les délais de 90 s et de 120 s dans le vrai Grist (mesurés en code, horloge réduite) ; **Publipostage+ et Calendrier+ eux-mêmes**, dont les appels n'existent pas encore (consignes posées) ;
+Firefox ; `docs.getgrist.com` ; un fichier proche de 50 Mo.
+

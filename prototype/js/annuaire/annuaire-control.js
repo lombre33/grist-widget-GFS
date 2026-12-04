@@ -7,7 +7,6 @@ import { AnnuaireStore, MissingTable, NameTaken, TableDeclined } from './annuair
 import { AnnuaireWindow } from './annuaire-window.js';
 import { AnnuaireSetup } from './annuaire-setup.js';
 import { pickFrom } from '../ui/pick-window.js';
-import { guideBlock } from './annuaire-guide-link.js';
 import { openGuideForPerson } from '../shell/guide-entry.js';
 import { shown } from './annuaire-panes.js';
 import { EditWindow } from './annuaire-edit-window.js';
@@ -30,6 +29,7 @@ import { saveText } from '../apps/dependencies-export.js';
 import { SubControl } from './annuaire-sub-control.js';
 import { LockControl } from './annuaire-lock-control.js';
 import { GroupsControl } from './annuaire-groups-control.js';
+import { redirect } from '../ui/redirect.js';
 import { isSub, parentOf, orderAnnuaires } from './annuaire-sub.js';
 import { MergedView, canMerge } from './annuaire-merge-view.js';
 import { MERGED_ROW, mergeReads } from './annuaire-merge.js';
@@ -80,14 +80,14 @@ export class AnnuaireControl {
     this.#groups = new GroupsControl({ t: opts.t, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
       notice: text => opts.notice(text),
       port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(), annuaires: () => this.#plainList(),
-      read: annuaire => this.#readFor(annuaire) });
+      read: annuaire => this.#readFor(annuaire), createAnnuaire: () => this.#createFromGroups() });
     this.#lock = new LockControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
       notice: text => opts.notice(text), port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(),
       orgGroups: table => this.#groups.onTable(table) });
     this.#window = new AnnuaireWindow({ container: opts.container, t: opts.t, locale: opts.locale, inertTargets: opts.inertTargets, writeBlock: opts.writeBlock,
       onSwitch: () => void this.#switch(), onConfigure: () => void this.#configure(), onNew: () => void this.#create(), onEdit: row => this.#edit(row),
         onAdd: () => this.#addPeople(), onGroup: node => void this.#group(node),
-          onPlan: { image: (id, file) => void this.#planImage(id, file), trace: id => void this.#planTrace(id) },
+          onPlan: { image: (id, file) => void this.#planImage(id, file), trace: id => void this.#planTrace(id), places: () => void this.#planPlaces() },
       onCheck: () => this.#check(), onMail: people => this.#mail(people), onPresence: (row, on) => this.#setPresence(row, on),
         onSub: key => this.#subGesture(key), onMergePick: row => this.#mergePick(row), targets: () => (opts.targets ? opts.targets() : []),
       onInsert: (id, person) => this.#insert(id, person), onUnlock: target => (opts.unlock ? opts.unlock(target) : undefined),
@@ -172,6 +172,13 @@ export class AnnuaireControl {
     await this.#newSub();
   }
 
+  // « Créer un annuaire… » depuis les groupes (jamais d'impasse) : la fenêtre de l'annuaire s'ouvre pour le réglage ; l'annuaire créé, elle se referme et la
+  // personne retrouve le choix de son groupe.
+  async #createFromGroups() {
+    await this.createNew();
+    this.#window.close();
+  }
+
   // ---------- les liens avec les apps (contrats 5.4, point 16) ----------
 
   // « Insérer dans… » : l'app s'ouvre avec la personne ; la fenêtre de l'annuaire se referme quand l'ouverture est partie.
@@ -183,11 +190,9 @@ export class AnnuaireControl {
   }
 
   // « Démarches » d'une fiche : le guide du document s'ouvre sur les démarches de la personne ; la fenêtre de l'annuaire se referme juste avant qu'il s'ouvre
-  // (sinon la fenêtre qui se ferme rendrait la page cliquable sous celle qui s'ouvre). Grisé, le bouton dit pourquoi (le document n'a pas de guide) ; un guide
-  // qui ne s'appuie pas sur cet annuaire le dit en s'ouvrant.
+  // (sinon la fenêtre qui se ferme rendrait la page cliquable sous celle qui s'ouvre). Grisé, le bouton dit pourquoi (le document n'a pas de guide) et le clic
+  // propose « Créer un guide… » (jamais une impasse : js/guide/guide-control.js, `openForPerson`) ; un guide qui ne s'appuie pas sur cet annuaire fait de même.
   async #guide(row) {
-    const blocked = guideBlock(this.#data, this.#o.t);
-    if (blocked) { this.#o.notice(blocked); return; }
     const current = this.#current;
     if (current) await this.#o.guide(current.parent || current.row, row, () => this.#window.close());
   }
@@ -501,6 +506,22 @@ export class AnnuaireControl {
     const done = await traceRooms({ store: this.#store, read, id, t: o.t, container: o.container, inertTargets: o.inertTargets, ask: x => o.ask(x) });
     if (done.ok) await this.#read(true);
     if (done.say) this.#window.say(done.say);
+  }
+
+  // « Ajouter un lieu… » d'un plan sans lieu (jamais d'impasse) : les lieux se saisissent dans l'annuaire des lieux du document (sa table est celle des lieux),
+  // qui s'ouvre sur « Ajouter des lieux ». Sans lui, la question propose d'en créer un : le réglage demande sa table, celle des lieux.
+  async #planPlaces() {
+    const read = this.#data;
+    if (!read || !read.plan) return;
+    const { t } = this.#o;
+    const places = this.#list.find(each => !each.parent && isPlacesTable(read.schema, each.table));
+    if (places) { await this.#reload(places.row); await this.#addPeople(); return; }
+    await redirect({ ask: x => this.#o.ask(x), t, title: t('imp.place.title'), message: t('imp.place.noAnnuaire', { table: read.plan.table }),
+      label: t('imp.place.create'), blocked: this.#o.writeBlock(),
+      go: async () => {
+        const made = (await this.#create()) === null;
+        if (made && this.#data && isPlacesTable(this.#data.schema, this.#data.annuaire.table)) await this.#addPeople();
+      } });
   }
 
   // La lecture d'un annuaire principal, vue d'un administrateur (les fiches masquées y sont) : de quoi prendre la copie d'un sous-annuaire.

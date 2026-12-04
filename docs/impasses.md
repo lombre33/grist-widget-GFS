@@ -16,6 +16,14 @@ vraiment pas** prendre (document en lecture), ni ce que seul Grist peut faire.
 | Un document sans annuaire, depuis une app qui pose sa propre carte « Personne » | `GfsLink.createDirectory()` (kit 0.47.0) : la fenêtre « Nouvel annuaire » s'ouvre par-dessus l'app | `labo/run-creer-annuaire.mjs` (fait vérifié 233) ; l'enveloppe du kit a son essai |
 | Un fichier d'une app non installée (`openFile`, `fabriquer`) | la fenêtre des apps s'ouvre sur sa ligne, la personne l'active, le geste continue | faits vérifiés 255 et `run-liens.mjs` |
 | Une fonction d'extension grisée | `GfsLink.install` ouvre la fenêtre des apps sur l'extension | contrats 5.4 |
+| Fiche d'une personne, « Voir les démarches » grisé : le document n'a pas de guide (`an.guide.none`, `gd.person.noGuide`) | un clic propose « Créer un guide… » ; l'assistant s'ouvre avec l'annuaire de la fiche, le guide créé s'ouvre sur la personne ; « Annuler » laisse la fiche | `labo/run-impasses-gfs.mjs`, fait vérifié 261 |
+| Groupes de l'organigramme : le document n'a pas d'annuaire (`an.grp.noAnnuaire`) | « Créer un annuaire… » (la fenêtre « Nouvel annuaire »), puis retour à « Gérer les partages » ; « Annuler » ne fait rien | idem |
+| Dupliquer ou mettre à la corbeille un fichier que seule son app sait traiter (`ex.notice.appOnly`, `trash.appOnly`, `copy.openApp`, `trash.openApp`) | la phrase est une question avec « Ouvrir le fichier » (l'app s'ouvre, ou la fenêtre des apps si elle n'est pas installée) ; « Annuler » ne fait rien | idem |
+| Lien vers un espace : le partage n'est pas activé, ou aucun espace n'existe (`slink.why.off`, `slink.why.noSpace`) | « Activer le partage… » (même question que « Partager… », la page se recharge, « Gérer les partages » s'ouvre sur les espaces) ; « Créer un espace… », puis l'assistant « Lier dans un espace » reprend | idem |
+| Options d'un annuaire, « Les personnes d'un groupe » : le partage n'est pas activé, ou aucun groupe (`an.opt.reGroupOff`, `an.opt.reGroupNone`) | « Activer le partage… » (la question prévient qu'un réglage non enregistré serait perdu au rechargement) ; « Créer un groupe… » (la fenêtre du groupe s'ouvre sur l'annuaire) | idem |
+| Plan des bâtiments sans lieu (`an.plan.noPlaces`) | « Ajouter un lieu… » : l'annuaire des lieux s'ouvre sur « Ajouter des lieux » ; sans annuaire des lieux, la question propose de le créer | idem |
+| Tracé des locaux d'un lieu sans local (`an.tr.noRooms`) | « Nouveau local… » à côté de la phrase | idem |
+| Liste vide de l'explorateur (`ex.emptyAll`) | le bouton « Nouveau » à côté de « Aucun fichier », même menu que celui de la barre | idem |
 
 ## Exceptions voulues (seul Grist peut agir)
 
@@ -24,21 +32,14 @@ vraiment pas** prendre (document en lecture), ni ce que seul Grist peut faire.
 | « L'annuaire a besoin de l'accès complet au document » (`an.needsAccess`), « Le guide a besoin… » (`gd.needsAccess`) | le niveau d'accès du widget ne se change que dans le panneau de Grist ; la phrase dit où cliquer, avec les mots de son panneau |
 | « Cette fonction demande {nom.gfs} » hors de GFS | seule, l'app ne sait pas ouvrir GFS ; la fenêtre explique le passage (changer l'adresse du widget dans Grist, jamais par la galerie) |
 
-## À régler dans GFS (phrases seules, vues dans le code le 04/12)
+## Vu en les mesurant (04/12)
 
-| État | Texte (clé) | Où | Le bouton qui manque |
-|---|---|---|---|
-| Fiche d'une personne, bouton « Démarches » grisé : le document n'a pas de guide | « … créez-en un depuis l'explorateur (Nouveau > Guide) » (`an.guide.none`) | `annuaire/annuaire-guide-link.js` | « Créer un guide… » (l'assistant « Nouveau guide », puis retour à la fiche) |
-| « Démarches » d'une fiche : aucun guide ne s'appuie sur cet annuaire | « Créez-en un depuis l'explorateur… » (`gd.person.noGuide`) | `guide/guide-control.js` | « Créer un guide… » |
-| Groupes de l'organigramme : le document n'a pas d'annuaire | « … créez-en un d'abord » (`an.grp.noAnnuaire`) | `annuaire/annuaire-groups-control.js` | « Créer un annuaire… » (comme dans « Choisir une personne ») |
-| Dupliquer ou mettre à la corbeille un fichier dont l'app ne sait pas le faire | « Dupliquer se fait dans {app} : ouvrez le fichier » ; « Ouvrez {app} pour… » (`ex.notice.appOnly`, `trash.appOnly`, `trash.openApp`, `copy.openApp`) | `explorer/explorer-clipboard.js`, `explorer-removal.js`, `files/app-files.js` | « Ouvrir le fichier » dans la phrase (un avis qui porte un bouton) |
-| Lien vers un espace : le partage n'est pas activé, ou aucun espace n'existe | « activez-le d'abord par « Partager… » » ; « créez-en un dans « Gérer les partages… » » (`slink.why.off`, `slink.why.noSpace`) | `sharing/link-control.js` | « Activer le partage… » ; « Créer un espace… » |
-| Options d'un annuaire : aucun groupe de l'organigramme, ou le partage n'est pas activé | « créez-en un avec le bouton « Groupe » de l'annuaire » (`an.opt.reGroupNone`, `an.opt.reGroupOff`) | `annuaire/annuaire-setup-group.js` | « Créer un groupe… » ; « Activer le partage… » |
-| Plan des bâtiments sans lieu ; tracé d'un lieu sans local | « Ajoutez-y des sites… » (`an.plan.noPlaces`), « créez-en un avec « Nouveau local… » » (`an.tr.noRooms`) | `annuaire/annuaire-plan-view.js`, `annuaire-trace-window.js` | « Ajouter un lieu… » ; « Nouveau local… » à côté de la phrase |
-| Liste vide de l'explorateur | « Aucun fichier. Créez-en un avec « Nouveau » » (`ex.emptyAll`) | `explorer/explorer-view.js` | le bouton « Nouveau » dans l'état vide |
-| Raccourci d'un fichier reçu pas encore accepté | « Acceptez d'abord ce fichier dans « Partagés avec moi » » (`sc.why.pending`) | `explorer/shortcut-gestures.js` | « Aller à Partagés avec moi » |
+| État | Ce qui en est | Où |
+|---|---|---|
+| Raccourci vers un fichier reçu pas encore accepté (`sc.why.pending`) | **Pas une impasse atteignable** : le menu d'une arrivée en attente n'offre que « Répondre à l'arrivée… » (`rx.answer.menu`), jamais « Créer un raccourci… » ; la phrase est un garde-fou du geste, qu'aucun menu n'atteint. Rien n'a été ajouté. | `explorer/explorer-menus.js` (`sharedItems`), `sharing/received-control.js` |
+| Annuaire sans niveau (« réglez d'abord son organigramme (pôle, direction, service…) ») | **À régler** : la phrase renvoie au réglage sans bouton, à trois endroits : créer un groupe (`an.grp.noLevels`), la vue « Organigramme » (`an.org.noLevels`), le réglage du niveau d'un groupe (`an.opt.reNoLevels`). Le bouton manquant : « Régler l'organigramme… » (le réglage de l'annuaire, sur « Hiérarchie »). Vu en mesurant la création d'un annuaire depuis les groupes : le premier clic suivant tombe sur cette phrase. Carte au porteur avant tout code. | `annuaire/annuaire-groups-view.js`, `annuaire-window.js`, `annuaire-setup-options.js` |
 
-*Ces neuf lignes : le porteur a choisi « Toutes, d'affilée » (04/12), par lots, chacun mesuré dans un vrai Grist. Réglées au fil des lots ci-dessous.*
+*Les neuf phrases que le porteur a choisi de régler d'affilée (« Toutes, d'affilée », 04/12) : huit sont réglées ci-dessus, une n'était pas atteignable.*
 
 ## À régler dans les apps (lu dans leur code le 04/12 ; une consigne posée à chacune)
 
@@ -51,4 +52,4 @@ Chaque app tient sa propre liste « Impasses » dans son `GFS-ETAT.md` (état, b
 | **Renvoi vers Grist** : « faites-le dans Grist » (une page, une table, une colonne, une formule) | une vingtaine de phrases : ouvrir la table des réponses, déplacer le widget, ajouter une colonne Référence, renommer, supprimer une table en double, ajouter des lignes… | les cinq apps (surtout Form+) | « geste manquant au kit : aller dans Grist » (aucun code avant la réponse du porteur) |
 | **Exceptions voulues** | niveau d'accès du widget ; « n'est disponible que dans {nom.gfs} » hors de GFS | toutes | dit où cliquer, avec les mots du panneau de Grist |
 
-Les phrases « faites-le dans Grist » n'ont pas de bouton parce que le kit n'a aucun appel « ouvrir dans Grist » : c'est la prochaine question à poser au porteur, une fois les 9 phrases de GFS réglées (un bouton qui ouvre la page ou la table dans un nouvel onglet de Grist).
+Les phrases « faites-le dans Grist » n'ont pas de bouton parce que le kit n'a aucun appel « ouvrir dans Grist » : c'est la prochaine question à poser au porteur (un bouton qui ouvre la page ou la table dans un nouvel onglet de Grist).

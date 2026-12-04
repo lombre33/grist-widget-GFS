@@ -6,6 +6,8 @@
 // pas. Ce module garde ce qui est copié ou coupé (jusqu'à la fermeture de l'explorateur) et dit ce qui s'est passé ; l'explorateur (js/explorer/explorer.js)
 // sait quelle ligne la personne vise et où elle est. Le glisser-déposer (js/explorer/explorer-drag.js) déplace par `moveTo`, avec les mêmes phrases.
 
+import { offerOpen, offerWhenWaiting } from './explorer-offer.js';
+
 const lastPart = path => path.split('/').pop();
 
 export class Clipboard {
@@ -13,7 +15,8 @@ export class Clipboard {
   #held = null; // { mode: 'copy' | 'cut', key, name } : le fichier ou le dossier copié ou coupé, ou null
   #queue = Promise.resolve(); // les copies d'un geste en cours : l'une après l'autre, la suivante lit le dossier quand la précédente y est rangée
 
-  // opts : { t, notice(texte), appName(id), file(key) -> le fichier vivant de la liste, ou undefined, where() -> { view, path } (où est la personne),
+  // opts : { t, notice(texte), offerOpen(fichier, texte) (facultative : la phrase « ouvrez le fichier » avec son bouton, js/explorer/explorer-offer.js),
+  //   appName(id), file(key) -> le fichier vivant de la liste, ou undefined, where() -> { view, path } (où est la personne),
   //   reveal(key) (met la ligne au clavier quand elle y est),
   //          copying: { handles(fichier), copy(fichier, dossier) -> Promise<{ key } | null> } (js/files/copying.js),
   //          filing: { moveFileTo(fichier, dossier), moveFolderTo(chemin, dossier) } (js/explorer/filing.js : 'moved' | 'same' | 'inside' | 'gone' | rien) }
@@ -41,7 +44,8 @@ export class Clipboard {
       const found = file(key);
       if (!found) return undefined;
       if (mode !== 'cut' && found.shortcut) { notice(t('sc.noCopy')); return undefined; } // un raccourci se coupe (il change de dossier), il ne se copie pas
-      if (mode !== 'cut' && !copying.handles(found)) { notice(t('ex.notice.appOnly', { app: appName(found.app) })); return undefined; }
+      if (mode !== 'cut' && !copying.handles(found)) { offerOpen(this.#opts, found, t('ex.notice.appOnly', { app: appName(found.app) })); return undefined; }
+      if (mode === 'duplicate' && offerWhenWaiting(this.#opts, found, copying, t('copy.openApp', { app: appName(found.app) }))) return undefined;
       if (mode === 'duplicate') return this.duplicate(found);
       this.#held = { mode, key, name: found.name || t('ex.untitled') };
     }

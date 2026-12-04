@@ -25,6 +25,12 @@ import { settingsItems } from '../shell/settings-menu.js';
 import { openAbout } from '../shell/about.js';
 import { openAnnuaire } from '../shell/annuaire-entry.js';
 import { openGuide } from '../shell/guide-entry.js';
+import { redirect } from '../ui/redirect.js';
+
+// Dupliquer ou mettre à la corbeille, quand seule l'app sait le faire (jamais d'impasse) : la phrase, et le bouton « Ouvrir le fichier » qui ouvre le fichier
+// dans son app.
+const offerToOpen = (c, file, text) => redirect({ ask: opts => c.ask(opts), t: c.t, title: c.t('imp.open.title'), message: text, label: c.t('imp.open.label'),
+  go: () => c.openings.openFile(file) });
 
 // Le propriétaire du document ? (la sonde du courtier : `GET /webhooks`, js/broker/transfer.js ; ce qu'elle ne sait pas dire compte comme « non ».)
 const ownerOf = c => async () => (await c.transfer.isOwner()) === true;
@@ -135,7 +141,7 @@ export function buildExplorer(c) {
     opened: { keys: () => c.opened.keys(), shown: () => c.opened.shown(c.session), remove: key => c.opened.remove(key) },
     settings: settingsOf(c), onPlace: () => c.resume.sync(),
     sharing: c.rights.sharing, links: c.rights.links, onWeight: estimate => void c.weight.open(estimate), alerts: ctx => c.weight.alerts(ctx),
-    onOpen: file => c.openings.openFile(file), onNew: entry => c.openings.openNew(entry),
+    onOpen: file => c.openings.openFile(file), offerOpen: (file, text) => offerToOpen(c, file, text), onNew: entry => c.openings.openNew(entry),
       onNewTab: target => (target.file ? c.newTab.openFile(target.file) : c.newTab.openPlace(target.place, target.name)),
       onImport: entry => void c.openings.importFile(entry), onDrop: (planned, folder) => c.imports.add(planned, folder), imports: c.imports,
       onTemplates: () => void c.templates.open(),

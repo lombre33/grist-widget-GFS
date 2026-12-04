@@ -38,7 +38,7 @@ export const EXPLORER_STRINGS = {
     // Les comptes (avec leurs pluriels) et ce que dit une liste vide, selon la vue.
     'ex.fileCount': '{n} {n|fichier|fichiers}',
     'ex.subfolderCount': '{n} {n|sous-dossier|sous-dossiers}',
-    'ex.emptyAll': 'Aucun fichier. Créez-en un avec « Nouveau ».',
+    'ex.emptyAll': 'Aucun fichier pour l’instant.',
     'ex.emptyFolder': 'Dossier vide.',
     'ex.emptyFav': 'Aucun favori pour le moment.',
     'ex.emptyOpened': 'Aucun fichier ouvert pour le moment. Ceux que vous ouvrez s’ajoutent ici : un double-clic y revient.',
@@ -219,7 +219,7 @@ export const EXPLORER_STRINGS = {
     // Les comptes (avec leurs pluriels) et ce que dit une liste vide, selon la vue.
     'ex.fileCount': '{n} {n|file|files}',
     'ex.subfolderCount': '{n} {n|subfolder|subfolders}',
-    'ex.emptyAll': 'No files yet. Create one with “New”.',
+    'ex.emptyAll': 'No files yet.',
     'ex.emptyFolder': 'Empty folder.',
     'ex.emptyFav': 'No favorites yet.',
     'ex.emptyOpened': 'No open files yet. The files you open are added here: double-click to go back to one.',

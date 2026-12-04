@@ -5,8 +5,8 @@ export const SPACE_LINK_STRINGS = Object.freeze({
   fr: {
     'slink.menu': 'Lier dans un espace…',
     'slink.remove': 'Retirer le lien',
-    'slink.why.off': 'Le partage n’est pas activé dans ce document : activez-le d’abord par « Partager… ».',
-    'slink.why.noSpace': 'Aucun espace n’existe encore : créez-en un dans « Gérer les partages… », onglet Espaces.',
+    'slink.why.off': 'Le partage n’est pas activé dans ce document : sans lui, rien ne se lie à un espace. Voulez-vous l’activer ?',
+    'slink.why.noSpace': 'Aucun espace n’existe encore : un lien a besoin d’un espace où se montrer. Voulez-vous en créer un ?',
     'slink.why.owner': 'Seul un propriétaire du document lie un dossier ou un fichier dans un espace.',
     'slink.pick.title': 'Lier « {name} » dans quel espace ?',
     'slink.pick.text': 'Le lien montre le même dossier ou fichier dans l’autre espace, sans copie. Les groupes de cet espace recevront un droit.',
@@ -39,8 +39,8 @@ export const SPACE_LINK_STRINGS = Object.freeze({
   en: {
     'slink.menu': 'Link into a space…',
     'slink.remove': 'Remove the link',
-    'slink.why.off': 'Sharing is not on in this document: turn it on first with “Share…”.',
-    'slink.why.noSpace': 'No space exists yet: create one in “Manage sharing…”, Spaces tab.',
+    'slink.why.off': 'Sharing is not on in this document: without it, nothing can be linked to a space. Do you want to turn it on?',
+    'slink.why.noSpace': 'No space exists yet: a link needs a space to show up in. Do you want to create one?',
     'slink.why.owner': 'Only an owner of the document links a folder or a file into a space.',
     'slink.pick.title': 'Link “{name}” into which space?',
     'slink.pick.text': 'The link shows the same folder or file in the other space, without a copy. The groups of that space will receive a right.',

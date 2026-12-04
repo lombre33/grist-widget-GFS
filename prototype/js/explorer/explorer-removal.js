@@ -6,6 +6,8 @@
 //   files(), trashed() (les fichiers vivants et à la corbeille),
 //       bin() (le gardien de la corbeille, js/files/trash.js), keys() (la clé de chaque ligne, dans l'ordre), isOpen(), select(clé, focus) }
 
+import { offerOpen, offerWhenWaiting } from './explorer-offer.js';
+
 export class Removal {
   #x;
 
@@ -24,7 +26,9 @@ export class Removal {
     if (!file) return;
     // un raccourci se retire, sans corbeille : le fichier n'est pas touché
     if (file.shortcut) { await this.leaving(key, () => opts.shortcuts.remove(file)); return; }
-    if (!x.bin().handles(file)) { opts.notice(t('trash.appOnly', { app: opts.appName(file.app) })); return; }
+    const app = opts.appName(file.app);
+    if (!x.bin().handles(file)) { offerOpen(opts, file, t('trash.appOnly', { app })); return; }
+    if (offerWhenWaiting(opts, file, x.bin(), t('trash.openApp', { app }))) return;
     await this.leaving(key, () => x.bin().move(file));
   }
 

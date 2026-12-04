@@ -8,6 +8,7 @@ import { writeActions } from '../rights/rights-actions.js';
 import { askName } from '../explorer/filing-window.js';
 import { ask } from '../ui/ask-window.js';
 import { pickFrom } from '../ui/pick-window.js';
+import { redirect } from '../ui/redirect.js';
 import { PLACE_TABLE, SHARES_TABLE, SPACES_TABLE, spacesOf } from './sharing-model.js';
 import { LINK_RIGHTS, groupsOfSpace, inSpace, linkAt, planLink, planLinkRemove } from './space-links.js';
 
@@ -18,16 +19,43 @@ export class LinkControl {
 
   // opts : { port, reader, t, container, inertTargets(), fullAccess(), writeBlock(), spaces() → ce que disent les espaces (js/sharing/spaces-filing.js) ou
   //   null,
-  //   files() → les fichiers montrés, notice(texte), refresh() → relire les fichiers de l'explorateur, pick, askName, ask (pour les essais) }
+  //   files() → les fichiers montrés, notice(texte), refresh() → relire les fichiers de l'explorateur, pick, askName, ask (pour les essais),
+  //   manage (js/sharing/manage-control.js : `activate(onglet)`, `open(onglet)`, ce que « Activer le partage… » et « Créer un espace… » appellent) }
   constructor(opts) { this.#o = opts; }
+
+  // Ce qui empêche de lier depuis ici : 'access' (pas l'accès complet), 'off' (le partage n'est pas activé : pas de table d'espaces), 'space' (aucun espace),
+  // ou null.
+  #cause() {
+    if (!this.#o.fullAccess()) return 'access';
+    const info = this.#o.spaces ? this.#o.spaces() : null;
+    if (!info) return 'off';
+    return info.spaces.length ? null : 'space';
+  }
 
   // Pourquoi on ne lie rien depuis ici (une phrase), ou null : pas l'accès complet, le partage n'est pas activé (pas de table d'espaces), aucun espace.
   whyNot() {
     const { t } = this.#o;
-    if (!this.#o.fullAccess()) return t('share.noAccess');
-    const info = this.#o.spaces ? this.#o.spaces() : null;
-    if (!info) return t('slink.why.off');
-    return info.spaces.length ? null : t('slink.why.noSpace');
+    const cause = this.#cause();
+    return cause ? t({ access: 'share.noAccess', off: 'slink.why.off', space: 'slink.why.noSpace' }[cause]) : null;
+  }
+
+  // Jamais une impasse : le partage pas activé propose « Activer le partage… » (la même question que « Partager… », le widget se recharge et « Gérer les
+  // partages » se rouvre sur les espaces) ; aucun espace propose « Créer un espace… » (« Gérer les partages » sur les espaces), puis l'assistant reprend là où
+  // il était. Le niveau d'accès du widget ne se change que dans Grist : une phrase, comme avant. Rend vrai quand le lien s'est écrit.
+  async #offer(source, cause) {
+    const { t, notice, manage } = this.#o;
+    if (cause === 'access' || !manage) { notice(this.whyNot()); return false; }
+    const off = cause === 'off';
+    const owner = (await this.#o.reader.owner()) === true;
+    const made = await redirect({ ask: this.#o.ask || (opts => ask({ container: this.#o.container, inertTargets: this.#o.inertTargets, ...opts })), t,
+      title: t(off ? 'imp.share.title' : 'imp.space.title'), message: t(off ? 'slink.why.off' : 'slink.why.noSpace'),
+      label: t(off ? 'imp.share.activate' : 'imp.space.create'), blocked: owner ? '' : t('slink.why.owner'),
+      go: async () => {
+        if (off) { const why = await manage.activate('spaces'); if (why) notice(why); return; }
+        await manage.open('spaces');
+        if (this.#o.refresh) await Promise.resolve(this.#o.refresh()).catch(() => {});
+      } });
+    return made && !off && !this.#cause() ? this.open(source) : false;
   }
 
   // Le lien que montre ce dossier de l'explorateur (le dossier du lien lui-même), ou null.
@@ -56,8 +84,8 @@ export class LinkControl {
   // L'assistant : `source` { target (la clé du fichier ou `dossier:<clé>/<chemin>`), name, kind ('folder' ou 'file') }. Rend true quand le lien est écrit.
   async open(source) {
     const { t, notice } = this.#o;
-    const why = this.whyNot();
-    if (why) { notice(why); return false; }
+    const cause = this.#cause();
+    if (cause) return this.#offer(source, cause);
     if ((await this.#o.reader.owner()) !== true) { notice(t('slink.why.owner')); return false; }
     const state = await this.#read();
     const space = await this.#chooseSpace(source, state.spaces);

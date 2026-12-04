@@ -42,7 +42,10 @@ export async function chooseGroup(host) {
   if (!host.groups || host.groups.why) return;
   const choices = await host.groups.list();
   const current = draft.config.edit.group;
-  const chosen = await host.list({ title: t('an.opt.reGroupPick'), text: t('an.opt.reGroupPickText'), items: groupItems(choices, current, t),
+  const items = groupItems(choices, current, t);
+  // Aucun groupe à choisir : jamais une impasse, la phrase porte son bouton (« Créer un groupe… », « Activer le partage… ») au lieu d'une liste vide.
+  if (!items.length && host.groups.offer) { await host.groups.offer(choices === null); return; }
+  const chosen = await host.list({ title: t('an.opt.reGroupPick'), text: t('an.opt.reGroupPickText'), items,
     current: current.name ? `use:${current.name}` : null, none: choices === null ? t('an.opt.reGroupOff') : t('an.opt.reGroupNone') });
   if (chosen === null) return;
   const found = chosen === 'none' ? null : (choices || []).find(each => `use:${each.name}` === chosen);

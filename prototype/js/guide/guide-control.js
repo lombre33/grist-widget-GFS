@@ -22,6 +22,7 @@ import { columnOf } from '../annuaire/annuaire-schema.js';
 import { copyText } from '../annuaire/annuaire-copy.js';
 import { normalize } from '../ui/search.js';
 import { pickFrom } from '../ui/pick-window.js';
+import { redirect } from '../ui/redirect.js';
 
 const NEW = '__new__';
 
@@ -36,6 +37,7 @@ export class GuideControl {
   #loaded = false;
   #agreed = false; // vrai pendant que l'assistant crée : son bouton « Créer le guide » est l'accord pour les tables qu'il a nommées
   #data = null; // la dernière lecture du guide montré (celle que l'éditeur lit)
+  #wanted = {}; // ce que « Créer un guide… » demande d'avance à l'assistant (`createNew`)
   #focus = null; // la personne dont la fenêtre doit montrer les démarches dès que la lecture est finie (la ligne dans l'annuaire du guide)
 
   // opts : { port ({ doc }), container, t, locale(), inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), writeBlock() -> texte ou null, fullAccess(),
@@ -82,11 +84,20 @@ export class GuideControl {
       return false;
     }
     const found = list.find(each => each.config.directory === String(directory));
-    if (!found) { this.#o.notice(t('gd.person.noGuide')); return false; }
+    if (!found) return this.#offerCreate(directory, personRow, beforeOpen);
     this.#focus = personRow;
     if (beforeOpen) beforeOpen();
     if (this.#window.isOpen) { this.#row = found.row; await this.#load(); } else await this.open(found.row);
     return true;
+  }
+
+  // Aucun guide ne s'appuie sur cet annuaire : jamais une impasse, le bouton « Créer un guide… » (l'annuaire de la fiche est choisi d'avance) ; le guide créé
+  // s'ouvre sur les démarches de la personne, là où « Démarches » allait. Annulé, la personne reste sur la fiche.
+  #offerCreate(directory, personRow, beforeOpen) {
+    const { t } = this.#o;
+    return redirect({ ask: this.#o.ask, t, title: t('imp.guide.title'), message: t('gd.person.noGuide'), label: t('imp.guide.create'),
+      blocked: this.#o.writeBlock(),
+      go: async () => { if (beforeOpen) beforeOpen(); await this.createNew({ directory: String(directory), focus: personRow }); } });
   }
 
   close() { this.#window.close(); }
@@ -95,9 +106,12 @@ export class GuideControl {
 
   // « Nouveau > Guide » de l'explorateur : la fenêtre s'ouvre, puis le réglage d'un nouveau guide. Une lecture qui a échoué se dit dans la fenêtre : rien n'est
   // proposé.
-  async createNew() {
+  // `wanted` : { directory (l'annuaire proposé d'avance), focus (la personne dont le guide montrera les démarches) }.
+  async createNew(wanted = {}) {
+    this.#wanted = wanted;
     if (!this.#window.isOpen) await this.open(null);
     if (this.#loaded) await this.#create();
+    this.#wanted = {};
   }
 
   get #current() { return this.#list.find(each => each.row === this.#row) || null; }
@@ -269,7 +283,7 @@ export class GuideControl {
     if (!schema) return;
     const directories = await this.#directories();
     const choice = await new GuideWizard({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, taken: this.#list.map(each => each.name),
-      directories,
+      directories, directory: this.#wanted.directory,
       table: this.#newTableName(schema), guidesExist: Boolean(schema[GUIDES_TABLE]), writeBlock: () => this.#o.writeBlock() }).run();
     if (!choice) return;
     this.#agreed = !choice.advanced;
@@ -279,6 +293,7 @@ export class GuideControl {
       const guide = await this.#store.create(made);
       if (!choice.advanced) await this.#writeStarter(guide);
       this.#row = guide.row;
+      if (Number.isFinite(this.#wanted.focus)) this.#focus = this.#wanted.focus;
       await this.#load();
     } catch (error) {
       if (error instanceof TableDeclined) this.#o.notice(t('gd.declined'));

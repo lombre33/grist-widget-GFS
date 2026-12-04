@@ -13,6 +13,7 @@ import { codes } from './annuaire-lock-view.js';
 import { takenNames, groupBlock } from './annuaire-groups-view.js';
 import { openGroupWindow, openPoseWindow } from './annuaire-groups-window.js';
 import { pickFrom } from '../ui/pick-window.js';
+import { redirect } from '../ui/redirect.js';
 
 // Le groupe ne lit pas la table des fichiers (la plus lourde du document) : il n'a besoin que des règles, des tables et de leurs colonnes.
 const READING = Object.freeze({ files: false });
@@ -23,7 +24,8 @@ export class GroupsControl {
 
   // opts : { t, container, inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), port ({ doc: { fetchTable, applyUserActions } }), rights ({ reader,
   //   writer, manage }), schema() -> les tables du document, ou null, writeBlock() -> texte ou null, annuaires() -> Promise<les annuaires que la personne
-  //   peut lire, sans les copies, ou null (la lecture a échoué : l'appelant l'a dit)>, read(annuaire) -> Promise<{ tree, config, admin, merged, sub } ou null>
+  //   peut lire, sans les copies, ou null (la lecture a échoué : l'appelant l'a dit)>, createAnnuaire() -> Promise (la fenêtre « Nouvel annuaire »),
+  //   read(annuaire) -> Promise<{ tree, config, admin, merged, sub } ou null>
   //   }
   constructor(opts) { this.#o = opts; }
 
@@ -47,7 +49,21 @@ export class GroupsControl {
 
   // Ce que le réglage de l'annuaire reçoit : pourquoi « Les personnes d'un groupe » est grisé (le texte, ou '') et la liste des groupes à choisir.
   forSetup(annuaire, admin) {
-    return { why: admin ? '' : this.#o.t('an.opt.reGroupAdmin'), list: () => this.choices(annuaire.table) };
+    return { why: admin ? '' : this.#o.t('an.opt.reGroupAdmin'), list: () => this.choices(annuaire.table), offer: off => this.#offerGroup(annuaire, off) };
+  }
+
+  // Jamais une impasse : la liste est vide (aucun groupe pour cet annuaire, ou le partage n'est pas activé) : le bouton « Créer un groupe… » (la fenêtre du
+  // niveau, sur l'annuaire) ou « Activer le partage… ». Quand la première pose recharge la page, un réglage pas encore enregistré est perdu : la fenêtre le
+  // dit.
+  async #offerGroup(annuaire, off) {
+    const { t, rights, notice } = this.#o;
+    await redirect({ ask: this.#o.ask, t, title: t(off ? 'imp.share.title' : 'imp.group.title'), message: t(off ? 'an.opt.reGroupOff' : 'an.opt.reGroupNone'),
+      note: t('imp.group.reload'), label: t(off ? 'imp.share.activate' : 'imp.group.create'), blocked: this.#o.writeBlock(),
+      go: async () => {
+        if (off) { const why = await rights.manage.activate('groups'); if (why) notice(why); return; }
+        const data = await this.#o.read(annuaire);
+        if (data) await this.create({ annuaire, data });
+      } });
   }
 
   // Les groupes pour la fiche d'une personne : la liste (un propriétaire la lit), false (pas propriétaire : les adresses d'un groupe ne se lisent que de lui)
@@ -90,7 +106,7 @@ export class GroupsControl {
     const { t } = this.#o;
     const found = await this.#o.annuaires();
     if (found === null) return false;
-    if (!found.length) { this.#o.notice(t('an.grp.noAnnuaire')); return false; }
+    if (!found.length) return this.#offerDirectory();
     const row = found.length === 1 ? found[0].row : await pickFrom({ container: this.#o.container, inertTargets: this.#o.inertTargets, t,
       title: t('an.grp.which'),
       items: found.map(each => ({ value: String(each.row), label: each.name, glyph: 'annuaire' })), none: t('an.noneFound') });
@@ -98,6 +114,17 @@ export class GroupsControl {
     const annuaire = found.find(each => String(each.row) === String(row));
     const data = annuaire ? await this.#o.read(annuaire) : null;
     return data ? this.create({ annuaire, data, resume: 'manage:groups' }) : false; // la fenêtre se rouvre sur l'onglet « Groupes » après le rechargement
+  }
+
+  // Jamais une impasse : un document sans annuaire propose « Créer un annuaire… » (la fenêtre « Nouvel annuaire »), puis la personne revient ici, au choix du
+  // niveau du groupe ; si elle renonce à l'annuaire, rien de plus ne lui est demandé.
+  async #offerDirectory() {
+    const { t } = this.#o;
+    const made = await redirect({ ask: this.#o.ask, t, title: t('imp.dir.title'), message: t('an.grp.noAnnuaire'), label: t('imp.dir.create'),
+      blocked: this.#o.writeBlock(), go: () => this.#o.createAnnuaire() });
+    if (!made) return false;
+    const found = await this.#o.annuaires();
+    return found && found.length ? this.fromManage() : false;
   }
 
   // La première pose : ce que GFS ajoute avant d'écrire quoi que ce soit. Rend vrai quand la personne accepte.

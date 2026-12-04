@@ -16,7 +16,7 @@ import { originOf } from '../files/shortcuts.js';
 import { NO_OPENED } from './opened-files.js';
 import { words } from '../ui/search.js';
 import { buildShell, relabel, paintBell, crumbs, tree, listHead, fileRow, folderRow, tile, emptyMessage, infoBar, trashBar, groupBar, totalBar,
-  pjBox } from './explorer-view.js';
+  pjBox, emptyNewButton } from './explorer-view.js';
 import { sumWeights } from '../weight/weight.js';
 import { PiecesBox } from './explorer-pj.js';
 import { Removal } from './explorer-removal.js';
@@ -146,6 +146,7 @@ export class Explorer {
     this.#copying = opts.copying ? guarded.copying : NO_COPYING;
     this.#clipboard = new Clipboard({
       t: opts.i18n.t, notice: text => opts.notice(text), appName: id => opts.appName(id), file: key => this.#files.find(item => item.key === key),
+        offerOpen: opts.offerOpen ? (file, text) => opts.offerOpen(file, text) : undefined,
         where: () => ({ view: this.state.view, path: this.state.path }),
       reveal: key => this.#reveal(key), copying: this.#copying, filing: opts.filing,
     });
@@ -414,6 +415,7 @@ export class Explorer {
       (this.#restricted ? this.#opts.i18n.t('ex.emptyNoAccess') : emptyMessage(ctx)));
     empty.textContent = message;
     empty.hidden = !message;
+    if (message && !this.#choice && message === this.#opts.i18n.t('ex.emptyAll')) empty.append(' ', emptyNewButton(this.#opts.i18n.t, () => this.#newMenu()));
     scroll.scrollTop = top;
     this.#win.paint();
     this.#roving();

@@ -9,6 +9,7 @@
 //   newTab? (js/explorer/explorer-newtab.js : available, why(key), open(key)) }
 
 import { rowKey } from './explorer-model.js';
+import { offerOpen } from './explorer-offer.js';
 import { isSpacePath } from '../sharing/spaces-filing.js';
 
 const item = (label, glyph, run, hint) => ({ label, icon: glyph, run, hint });
@@ -149,9 +150,10 @@ function linkFolderItem(x, path) {
   const { t, opts } = x;
   const { links, sharing } = opts;
   if (!links) return [];
-  const why = x.choice ? t('ex.choose.newOff') : ((sharing && sharing.whyNotFolder ? sharing.whyNotFolder(path) : t('share.unsupported')) || links.whyNot());
+  const other = x.choice ? t('ex.choose.newOff') : (sharing && sharing.whyNotFolder ? sharing.whyNotFolder(path) : t('share.unsupported'));
+  const why = other || links.whyNot(); // ce que dit le contrôle des liens se propose avec son bouton au clic (`links.open`)
   return [{ label: t('slink.menu'), icon: 'link', greyed: why !== null,
-    run: () => { if (why) opts.notice(why); else void linkFolder(sharing, links, path); } }];
+    run: () => { if (other) opts.notice(other); else void linkFolder(sharing, links, path); } }];
 }
 
 // Le menu du dossier d'un lien (un autre espace y montre ses fichiers) : l'ouvrir, ou retirer le lien. Le reste est grisé : le nom, la place et le partage se
@@ -189,37 +191,44 @@ function sharedItems(x, file) {
     ...x.kept.extras(file), ...shortcutCreateItem(x, file)];
 }
 
-// Pourquoi un geste (la corbeille ou la copie) est grisé pour ce fichier, en une phrase, ou null : pendant un choix ; pour un fichier qu'aucun gardien ne
-// connaît (`unknown`) ; quand l'app doit être ouverte et ne l'est pas.
-function whyGreyed(x, file, gesture, unknown) {
-  if (x.choice) return x.t('ex.choose.newOff');
-  if (!gesture.handles(file)) return unknown;
+// Pourquoi un geste (la corbeille ou la copie) est grisé pour ce fichier : { text, offer } (la phrase, et vrai quand elle renvoie à l'app : le clic propose
+// alors « Ouvrir le fichier », js/explorer/explorer-offer.js), ou null. Pendant un choix ; pour un fichier qu'aucun gardien ne connaît (`unknown`) ; quand
+// l'app doit être ouverte et ne l'est pas (`openText` : sa phrase ; un document en lecture grise aussi le geste, mais ouvrir l'app n'y changerait rien).
+function whyGreyed(x, file, gesture, unknown, openText) {
+  if (x.choice) return { text: x.t('ex.choose.newOff'), offer: false };
+  if (!gesture.handles(file)) return { text: unknown, offer: true };
   const wait = typeof gesture.appLockOf === 'function' ? gesture.appLockOf(file) : null;
-  return wait ? wait.text : null;
+  return wait ? { text: wait.text, offer: wait.text === openText } : null;
 }
 
 // « Lier dans un espace… » d'un fichier : grisé pour ce qui ne se partage pas (même raison que « Partager… »), sans partage activé et sans espace.
 function linkFileItem(x, file, whyShare) {
   const { t, opts } = x;
   const why = whyShare || opts.links.whyNot();
-  return { label: t('slink.menu'), icon: 'link', greyed: why !== null, run: () => (why ? opts.notice(why) :
+  // Ce que dit le contrôle des liens (le partage pas activé, aucun espace) se propose avec son bouton au clic (js/sharing/link-control.js, `open`) ; le reste
+  // se dit.
+  return { label: t('slink.menu'), icon: 'link', greyed: why !== null, run: () => (whyShare ? opts.notice(whyShare) :
     void opts.links.open({ target: file.key, name: file.name, kind: 'file' })) };
 }
 
 function fileItems(x, file) {
   const { t, opts, choice, act } = x;
   const { filing, sharing } = opts;
-  const grey = (label, glyph, notice) => ({ label, icon: glyph, greyed: true, run: () => opts.notice(notice) });
-  const appOnly = t('ex.notice.appOnly', { app: opts.appName(file.app) });
+  const grey = (label, glyph, notice, offer = false) => ({ label, icon: glyph, greyed: true,
+    run: () => (offer ? offerOpen(opts, file, notice) : opts.notice(notice)) });
+  const app = opts.appName(file.app);
+  const appOnly = t('ex.notice.appOnly', { app });
   const open = choice ? { label: t('ex.choose.pick'), icon: 'open', greyed: false } : x.openAs(file);
   const extras = x.kept.has(file) && !choice ? x.kept.extras(file) : [];
   // Mettre à la corbeille et dupliquer : grisés pendant un choix, pour un fichier qu'aucun gardien ne connaît, et pour un fichier que seule l'app ouverte sait
   // fermer ou copier (contrats 2.4 `appel`) ; le clic dit pourquoi. Le presse-papiers (Ctrl+C puis Ctrl+V, Ctrl+X puis Ctrl+V) et Ctrl+D ne sont pas offerts
   // pendant un choix.
-  const whyRemove = whyGreyed(x, file, x.bin, t('trash.appOnly', { app: opts.appName(file.app) }));
-  const remove = whyRemove ? grey(t('trash.move'), 'trash', whyRemove) : item(t('trash.move'), 'trash', () => void act.trashKey(file.key), t('key.delete'));
-  const whyDuplicate = whyGreyed(x, file, x.copying, appOnly);
-  const duplicate = whyDuplicate ? grey(t('ex.duplicate'), 'copy', whyDuplicate) : item(t('ex.duplicate'), 'copy', () => void act.duplicate(file), 'Ctrl+D');
+  const whyRemove = whyGreyed(x, file, x.bin, t('trash.appOnly', { app }), t('trash.openApp', { app }));
+  const remove = whyRemove ? grey(t('trash.move'), 'trash', whyRemove.text, whyRemove.offer) :
+    item(t('trash.move'), 'trash', () => void act.trashKey(file.key), t('key.delete'));
+  const whyDuplicate = whyGreyed(x, file, x.copying, appOnly, t('copy.openApp', { app }));
+  const duplicate = whyDuplicate ? grey(t('ex.duplicate'), 'copy', whyDuplicate.text, whyDuplicate.offer) :
+    item(t('ex.duplicate'), 'copy', () => void act.duplicate(file), 'Ctrl+D');
   // « Partager… » (js/sharing/share-control.js) : grisé pendant un choix et pour un fichier qui ne se partage pas encore, le clic dit pourquoi.
   const whyShare = choice ? t('ex.choose.newOff') : (sharing ? sharing.whyNot(file) : t('share.unsupported'));
   const share = whyShare ? grey(t('share.menu'), 'user', whyShare) : item(t('share.menu'), 'user', () => void sharing.open(file));

@@ -271,8 +271,16 @@ export class TraceWindow {
     const rows = this.#draft.keys().map(key => ({ key, ...this.#info(key) })).sort(natural).filter(row => matchesWords(needles, normalize(row.name)));
     const traced = this.#draft.keys().filter(key => this.#draft.shapeOf(key)).length;
     this.#refs.count.textContent = t('an.tr.traced', { n: traced, max: this.#draft.keys().length });
-    this.#refs.list.replaceChildren(...rows.map(row => this.#row(row)),
-      ...(rows.length ? [] : [h('p', { class: 'an-note' }, t(this.#draft.keys().length ? 'an.tr.noMatch' : 'an.tr.noRooms'))]));
+    this.#refs.list.replaceChildren(...rows.map(row => this.#row(row)), ...(rows.length ? [] : this.#none()));
+  }
+
+  // Aucun local (ou aucun ne correspond à la recherche) : jamais une impasse, la phrase porte « Nouveau local… » quand il n'y en a aucun.
+  #none() {
+    const { t } = this.#o;
+    if (this.#draft.keys().length) return [h('p', { class: 'an-note' }, t('an.tr.noMatch'))];
+    const button = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'trace-new-empty' } }, icon('plus'), t('an.tr.new'));
+    button.addEventListener('click', () => void this.#create());
+    return [h('p', { class: 'an-note' }, t('an.tr.noRooms')), button];
   }
 
   #row(row) {

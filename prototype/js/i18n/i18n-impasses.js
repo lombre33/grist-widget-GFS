@@ -1,0 +1,48 @@
+// Les textes des boutons « jamais d'impasse » (décision du porteur du 04/12 ; docs/impasses.md) : une phrase qui renvoyait ailleurs porte maintenant son geste
+// (js/ui/redirect.js). Ils rejoignent js/i18n/i18n.js, en français et en anglais dans le même lot. Français : vouvoiement. Le nom de la suite n'y est jamais
+// écrit en dur.
+
+export const IMPASSE_STRINGS = Object.freeze({
+  fr: {
+    'imp.cancel': 'Annuler',
+    'imp.close': 'Fermer',
+    'imp.guide.title': 'Pas encore de guide',
+    'imp.guide.create': 'Créer un guide…',
+    'imp.dir.title': 'Pas encore d’annuaire',
+    'imp.dir.create': 'Créer un annuaire…',
+    'imp.share.title': 'Le partage n’est pas activé',
+    'imp.share.activate': 'Activer le partage…',
+    'imp.space.title': 'Pas encore d’espace',
+    'imp.space.create': 'Créer un espace…',
+    'imp.group.title': 'Pas encore de groupe',
+    'imp.group.create': 'Créer un groupe…',
+    'imp.group.reload': 'Si la page doit se recharger, les changements non enregistrés de ce réglage seront perdus : enregistrez-les d’abord.',
+    'imp.place.add': 'Ajouter un lieu…',
+    'imp.place.noAnnuaire': 'Les lieux se saisissent dans un annuaire des lieux, dont la table est « {table} » : le document n’en a pas encore. Voulez-vous en créer un ? Dans le réglage, choisissez la table « {table} ».',
+    'imp.place.create': 'Créer l’annuaire des lieux…',
+    'imp.place.title': 'Pas encore d’annuaire des lieux',
+    'imp.open.title': 'À faire dans l’app',
+    'imp.open.label': 'Ouvrir le fichier',
+  },
+  en: {
+    'imp.cancel': 'Cancel',
+    'imp.close': 'Close',
+    'imp.guide.title': 'No guide yet',
+    'imp.guide.create': 'Create a guide…',
+    'imp.dir.title': 'No directory yet',
+    'imp.dir.create': 'Create a directory…',
+    'imp.share.title': 'Sharing is not turned on',
+    'imp.share.activate': 'Turn on sharing…',
+    'imp.space.title': 'No space yet',
+    'imp.space.create': 'Create a space…',
+    'imp.group.title': 'No group yet',
+    'imp.group.create': 'Create a group…',
+    'imp.group.reload': 'If the page has to reload, unsaved changes to these settings will be lost: save them first.',
+    'imp.place.add': 'Add a place…',
+    'imp.place.noAnnuaire': 'Places are entered in a places directory, whose table is “{table}”: the document does not have one yet. Do you want to create one? In the settings, choose the “{table}” table.',
+    'imp.place.create': 'Create the places directory…',
+    'imp.place.title': 'No places directory yet',
+    'imp.open.title': 'Done in the app',
+    'imp.open.label': 'Open the file',
+  },
+});

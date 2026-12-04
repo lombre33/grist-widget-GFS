@@ -303,6 +303,13 @@ export function emptyMessage(ctx) {
   return t('ex.emptyFolder');
 }
 
+// « Aucun fichier » (jamais d'impasse) : le bouton « Nouveau » à côté de la phrase, qui ouvre le même menu que celui de la barre.
+export function emptyNewButton(t, open) {
+  const button = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'empty-new' } }, icon('plus'), t('ex.new'));
+  button.addEventListener('click', open);
+  return button;
+}
+
 const infoLine1 = (...nodes) => h('div', { class: 'l1' }, ...nodes);
 
 // La barre d'information : le fichier choisi (l'app qui l'ouvre, la date, le grisé), sinon ce que fait la vue. Le rangement à la personne seule va de soi

@@ -28,6 +28,7 @@ import { LAZY_STRINGS } from './i18n-lazy.js';
 import { NEWTAB_STRINGS } from './i18n-newtab.js';
 import { WHITE_LABEL_STRINGS } from './i18n-marque.js';
 import { FABRICATION_STRINGS } from './i18n-fabrication.js';
+import { IMPASSE_STRINGS } from './i18n-impasses.js';
 import { namesFor, fillNames } from '../../kit/js/noms.js';
 
 const STRINGS = {
@@ -50,6 +51,7 @@ const STRINGS = {
     ...MANAGE_STRINGS.fr,
     ...SPACE_LINK_STRINGS.fr,
     ...FABRICATION_STRINGS.fr,
+    ...IMPASSE_STRINGS.fr,
     ...SHORTCUT_STRINGS.fr,
     ...WATCH_STRINGS.fr,
     ...PLACES_STRINGS.fr,
@@ -256,6 +258,7 @@ const STRINGS = {
     ...MANAGE_STRINGS.en,
     ...SPACE_LINK_STRINGS.en,
     ...FABRICATION_STRINGS.en,
+    ...IMPASSE_STRINGS.en,
     ...SHORTCUT_STRINGS.en,
     ...WATCH_STRINGS.en,
     ...PLACES_STRINGS.en,

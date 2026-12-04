@@ -363,3 +363,26 @@ test('les textes : français (vouvoiement) et anglais ont les mêmes clés, et l
   assert.equal(english('an.plan.unplaced', { n: 1 }), '1 person has no office set.');
   assert.equal(english('an.plan.unplaced', { n: 3 }), '3 people have no office set.');
 });
+
+// « Jamais d'impasse » (04/12) : la table des lieux est vide, la phrase porte « Ajouter un lieu… » (l'annuaire des lieux s'ouvre sur « Ajouter des lieux ») ; dès qu'un lieu existe,
+// la phrase « rien à montrer ici » n'en a pas besoin.
+test('la vue : une table de lieux vide porte le bouton « Ajouter un lieu… », qui appelle `send.places` ; un lieu sans enfant n\'en a pas ; un bouton grisé ne fait rien', () => {
+  const asked = [];
+  const empty = new PlanView();
+  empty.show({ t, plan: planOf(planConfig(), 'Personnes', { Personnes: people(), Directory_Places: { id: [] } }), people: shown, current: 0, here: 0, selected: null, masked: new Set(),
+    send: { image() {}, trace() {}, places: () => asked.push('places') } });
+  const add = byClass(empty.element, 'an-pl-none').flatMap(node => byClass(node, 'btn'))[0];
+  assert.deepEqual([add.dataset.pl, add.dataset.fk, text(add)], ['places-add', 'plan-places-add', t('imp.place.add')]);
+  const press = (button) => { for (const listener of byClass(empty.element, 'an-pl-body')[0].listeners.click) listener({ target: { closest: () => button } }); };
+  press(add);
+  assert.deepEqual(asked, ['places']);
+  add.setAttribute('aria-disabled', 'true');
+  press(add);
+  assert.deepEqual(asked, ['places'], 'grisé : rien ne part');
+  const view = new PlanView();
+  tiles(view, 7);
+  assert.equal(byClass(view.element, 'an-pl-none').length, 0, 'un lieu existe : pas de bouton « Ajouter un lieu… » pour « Personne n\'est installé ici »');
+  const bare = new PlanView();
+  bare.show({ t, plan: planOf(planConfig(), 'Personnes', { Personnes: people(), Directory_Places: { id: [] } }), people: shown, current: 0, here: 0, selected: null, masked: new Set() });
+  assert.equal(byClass(bare.element, 'an-pl-none').length, 1, 'sans `send`, le bouton se dessine mais ne part nulle part');
+});

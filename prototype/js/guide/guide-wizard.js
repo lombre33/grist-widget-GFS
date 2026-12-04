@@ -19,11 +19,13 @@ export class GuideWizard {
 
   // opts : { container, inertTargets(), t, taken: [noms déjà pris], directories: [{ row, name, table }], table (le nom de la table que GFS créerait),
   //   guidesExist
-  //   (vrai : `GFS_Guides` est déjà là), writeBlock() -> texte ou null }
+  //   (vrai : `GFS_Guides` est déjà là), writeBlock() -> texte ou null, directory (la ligne de l'annuaire proposé d'avance, facultatif) }
   constructor(opts) {
     this.#o = opts;
     this.#name = opts.t('gd.wiz.defaultName');
-    this.#directory = opts.directories.length ? String(opts.directories[0].row) : '';
+    // L'annuaire proposé d'avance (« Créer un guide… » depuis la fiche d'une personne), sinon le premier.
+    const asked = opts.directories.find(each => String(each.row) === String(opts.directory));
+    this.#directory = asked ? String(asked.row) : (opts.directories.length ? String(opts.directories[0].row) : '');
     let n = 2;
     while (opts.taken.some(each => normalize(each) === normalize(this.#name))) this.#name = `${opts.t('gd.wiz.defaultName')} ${n++}`;
   }

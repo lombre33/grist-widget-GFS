@@ -30,7 +30,8 @@ export class PlanView {
   #geo = new GeoMap({ escape: () => this.#focusToggle() });
   #geoOn = false; // la personne a pressé « Carte » (le volet ne la montre que si le cran et les coordonnées le permettent)
   #last = null; // le dernier état montré : « Carte » redessine le volet sans attendre la fenêtre
-  #send = null; // { image(lieu, fichier | null), trace(lieu) } : ce que le volet demande quand on choisit ou retire une image, ou qu'on veut tracer les locaux
+  // { image(lieu, fichier | null), trace(lieu), places() } : ce que le volet demande quand on choisit ou retire une image, ou qu'on veut tracer les locaux
+  #send = null;
   #target = 0;
 
   constructor() {
@@ -111,6 +112,7 @@ export class PlanView {
     const button = event.target.closest('[data-pl]');
     if (button && button.dataset.pl === 'geo-toggle' && button.getAttribute('aria-disabled') !== 'true') { this.#toggleGeo(); return; }
     if (!button || button.getAttribute('aria-disabled') === 'true' || !this.#send) return;
+    if (button.dataset.pl === 'places-add') { if (this.#send.places) this.#send.places(); return; }
     if (button.dataset.pl === 'img-clear') { this.#send.image(Number(button.dataset.id), null); return; }
     if (button.dataset.pl !== 'img-pick') return;
     this.#target = Number(button.dataset.id);
@@ -207,7 +209,12 @@ function occupants(state, people, below) {
 function empty(state, shown) {
   const { t, plan } = state;
   if (shown) return null;
-  return h('p', { class: 'an-note' }, t(plan.places.length ? 'an.plan.emptyPlace' : 'an.plan.noPlaces', { table: plan.table }));
+  const note = h('p', { class: 'an-note' }, t(plan.places.length ? 'an.plan.emptyPlace' : 'an.plan.noPlaces', { table: plan.table }));
+  // Aucun lieu : jamais une impasse, le bouton « Ajouter un lieu… » ouvre l'annuaire des lieux sur « Ajouter des lieux » (js/annuaire/annuaire-control.js,
+  // `#planPlaces`).
+  return plan.places.length ? note : h('div', { class: 'an-pl-none' }, note, h('button',
+    { type: 'button', class: 'btn sm', dataset: { pl: 'places-add', fk: 'plan-places-add' } },
+    icon('plus'), t('imp.place.add')));
 }
 
 // Les personnes montrées qui n'ont pas de bureau (ou dont le bureau n'existe plus) : une ligne en bas du premier cran, pas une carte.

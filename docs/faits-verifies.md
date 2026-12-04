@@ -4146,3 +4146,28 @@ Firefox ; `docs.getgrist.com` ; un fichier proche de 50 Mo.
 - le bouton grisé (fenêtre construite avec la raison « seuls les administrateurs ») : `aria-disabled`, un clic à la vraie souris dit la raison dans le pied et n'ouvre rien ; aucune erreur ni avertissement dans la console.
 
 **Ce que cela ne dit pas** : le cas d'une personne qui n'est pas propriétaire dans un vrai document (le bouton grisé est mesuré avec la raison donnée à la main, non avec le contrôle d'une personne non propriétaire) ; Firefox ; `docs.getgrist.com` ; Calendrier+ lui-même (son appel passe par le même client du kit, rien n'est lu de son côté).
+
+## 261. Huit phrases de GFS qui renvoyaient ailleurs sans bouton portent maintenant leur geste, mesurées dans un vrai Grist ; une neuvième n'était pas atteignable (04/12)
+
+**Ce qui a été fait** : le porteur a choisi « Toutes, d'affilée » (04/12) sur la carte des neuf phrases sans bouton de GFS (`docs/impasses.md`). Un seul assistant, `js/ui/redirect.js` (`redirect`, sur `js/ui/ask-window.js`) : une fenêtre qui redit la phrase de toujours,
+avec « Annuler » et le bouton du geste ; un état que la personne ne peut vraiment pas prendre (document en lecture) n'a que « Fermer » et la raison. Les textes sont dans `js/i18n/i18n-impasses.js` (clés `imp.*`, français au vouvoiement et anglais dans le même lot) ; les phrases
+d'origine finissent par la question (« Voulez-vous… ? »). Les gestes : « Créer un guide… » (`GuideControl.createNew({ directory, focus })`, l'annuaire de la fiche est choisi d'avance dans l'assistant), « Créer un annuaire… » (`AnnuaireControl.#createFromGroups`), « Ouvrir le fichier »
+(`js/explorer/explorer-offer.js`), « Activer le partage… » et « Créer un espace… » (`LinkControl.#offer`, par `manage.activate` et `manage.open`), « Activer le partage… » et « Créer un groupe… » (`GroupsControl.#offerGroup`), « Ajouter un lieu… » (`AnnuaireControl.#planPlaces`),
+« Nouveau local… » (`TraceWindow.#none`) et le bouton « Nouveau » de la liste vide (`emptyNewButton`). Sans l'option `offerOpen`, l'explorateur monté seul garde l'avis d'avant : ses essais restent valables.
+
+**Ce que le vrai Grist a dit** (Grist 1.7.19 officiel, la personne propriétaire, Chromium, 700 × 400, souris réelle ; `labo/run-impasses-gfs.mjs`, trois documents, français clair et anglais sombre ; chaque fenêtre tient dans la page et passe le contraste 4,5:1 ; aucune erreur ni avertissement dans la console) :
+- la liste vide de l'explorateur porte « Nouveau » à côté de « Aucun fichier » : le clic ouvre le menu « Nouveau » de la barre ;
+- Dupliquer et « Mettre à la corbeille » d'un fichier de Form+ (app pas ouverte) : l'article est grisé, un clic à la vraie souris ouvre la question avec « Ouvrir le fichier » ; « Annuler » ne change rien ; le bouton ouvre la fenêtre des apps sur Form+ (pas encore installée). **Mesuré en passant** : le menu d'une ligne défile dans la page de 400 de haut ;
+  son dernier article (la corbeille) n'est atteint à la souris qu'après défilement ;
+- « Lier dans un espace… » sans partage : « Activer le partage… » ouvre la même question que « Partager… », Grist recharge la page et « Gérer les partages » se rouvre sur l'onglet des espaces (`GFS_Spaces` est née) ; sans espace : « Créer un espace… » ouvre l'onglet, l'espace créé et la fenêtre fermée,
+  l'assistant « Lier dans un espace » reprend avec « Achats » dans la liste ; Échap n'écrit aucun lien ;
+- « Depuis l'organigramme… » sans annuaire : « Créer un annuaire… » ouvre « Nouvel annuaire », la création ramène à l'onglet des groupes (une ligne dans `GFS_Directories`, aucun groupe écrit) ; « Annuler » ne fait rien ;
+- la fiche d'une personne, « Voir les démarches » sans guide : grisé avec sa raison, un clic propose « Créer un guide… » ; l'assistant s'ouvre avec l'annuaire de la fiche, le guide créé s'ouvre sur la personne (« Aucune démarche de ce guide ne cite… ») et la fenêtre de l'annuaire est fermée ;
+- « Les personnes d'un groupe » sans partage : la question prévient que la page peut se recharger et qu'un réglage non enregistré serait perdu ; « Activer le partage… » recharge la page et rouvre « Gérer les partages » sur les groupes ; sans groupe : « Créer un groupe… » ouvre la fenêtre « Nouveau groupe depuis
+  l'organigramme » par-dessus le réglage ; Échap ferme chaque fenêtre à son tour ;
+- le plan sans lieu : « Ajouter un lieu… » ; sans annuaire des lieux, la question propose de le créer (« Dans le réglage, choisissez la table « Directory_Places » ») ; la création ouvre « Ajouter des lieux » ;
+- le tracé d'un étage sans local : « Nouveau local… » à côté de la phrase ouvre la fenêtre du nouveau local.
+
+**Ce que cela ne dit pas** : « Créer un groupe… » n'a pas été mené jusqu'à l'écriture du groupe (le premier groupe recharge la page : le pas est mesuré par `run-groupes-organigramme-ui.mjs`) ; le cas d'une personne qui n'est pas propriétaire (le bouton est alors remplacé par « Fermer » et la raison : construit,
+non mesuré avec un autre compte) ; Firefox ; `docs.getgrist.com`. **La neuvième phrase** (« Acceptez d'abord ce fichier dans « Partagés avec moi » », `sc.why.pending`) **n'est pas atteignable** : le menu d'une arrivée en attente n'offre que « Répondre à l'arrivée… » (`sharedItems`), jamais « Créer un raccourci… » ;
+rien n'a été ajouté pour elle. **Vu en les mesurant, laissé à une carte** : les trois phrases « réglez d'abord son organigramme » (`an.grp.noLevels`, `an.org.noLevels`, `an.opt.reNoLevels`) renvoient au réglage sans bouton ; elles sont au relevé.

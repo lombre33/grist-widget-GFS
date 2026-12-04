@@ -36,7 +36,7 @@ export class RightsControl {
     this.sharing = new ShareControl({ ...opts, targets: this.targets, reader: this.reader, writer: this.writer, other: opts.other || (() => null),
       manage: this.manage });
     // Les liens entre espaces (js/sharing/link-control.js).
-    this.links = new LinkControl({ ...opts, reader: this.reader });
+    this.links = new LinkControl({ ...opts, reader: this.reader, manage: this.manage });
     // L'index des noms (js/rights/index-control.js) : le geste du propriétaire, « Index des noms… » du menu « Réglages ».
     this.index = new IndexControl({ ...opts, writer: this.writer });
   }

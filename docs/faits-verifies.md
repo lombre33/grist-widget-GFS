@@ -3919,3 +3919,21 @@ ses groupes et « qui modifie les fiches » par un groupe (non codés) ; Firefox
 - en anglais sombre, même résultat ; la console de GFS ne dit rien d'inattendu.
 
 **Ce que cela ne dit pas** : une suppression faite hors de GFS (dans Grist ou dans l'app) suivie aussitôt d'une création laisse une petite fenêtre (aucun ménage des lignes orphelines n'est codé) ; qui n'administre pas le fichier ne peut pas retirer ses lignes (Grist refuse, le nombre rendu est 0) ; la restauration rend le fichier sans partage (choix du porteur) ; Firefox (la phrase est un texte du bandeau, déjà mesuré).
+
+## 247. Un paramètre ajouté à l'adresse d'un widget survit à ce que Grist en fait, et GFS peut le donner au sous-cadre d'une app (04/12)
+
+Étude « marque blanche » (`docs/etude-marque-blanche.md`) : rien n'est codé dans GFS ni dans une app ; deux mesures de l'adresse.
+
+**Lu** (image Docker de Grist 1.7.19, `/grist/_build/app/client/components/WidgetFrame.js`, `_urlWithAccess`) : `new URL(adresse)`, puis `searchParams.append` de `access`, de `readonly` et des
+préférences (`culture`, `language`, `timeZone`, `currency`), puis `sanitizeHttpUrl`. Rien de ce que la personne a écrit dans l'adresse n'est retiré ni déplacé ; les paramètres de Grist viennent après.
+
+**Mesuré dans un vrai serveur Grist 1.7.19** (Docker, Chromium, `labo/run-marque-adresse.mjs`, GFS ajouté à la main comme widget personnalisé, 15 vérifications vertes) : `?marque=0`, le drapeau `?marque-blanche`
+(sans valeur) et `?marque=Mon service` sont dans l'adresse du cadre sans accès, puis dans celle du cadre en accès complet (Grist reconstruit le cadre quand le niveau change), puis après rechargement de la
+page de Grist. Un drapeau sans valeur est réécrit `marque-blanche=` (`URLSearchParams.has` le voit encore) ; un nom avec espace arrive tel quel (`Mon+service`, lu `Mon service`). Grist ajoute `culture=en-US&language=en-US`
+**après** ceux de la personne : le premier `language` gagne, c'est celui que GFS lit déjà.
+
+**Mesuré dans un Grist réel (grist-static, `labo/run-marque-apps.mjs`)** : une app posée seule (Automation+) reçoit `marque=0` dans l'adresse de son cadre, sans `gfs` ; GFS qui reçoit `?marque=0` donne à un
+sous-cadre isolé (`allow-scripts allow-forms allow-popups allow-modals allow-downloads`, sans `allow-same-origin`) `…&gfs=0&marque=0`, grâce à une sonde de l'essai (un remplacement de `js/broker/frames.js` en
+mémoire, rien dans le dépôt) ; sans le paramètre, l'adresse du sous-cadre reste `…&gfs=0`.
+
+**Ce que cela ne dit pas** : `docs.getgrist.com` (le cloud ne l'atteint pas) ; Firefox ; une app qui lit le paramètre et retire son logo (aucune ne le fait encore) ; ce que le paramètre change à l'écran.

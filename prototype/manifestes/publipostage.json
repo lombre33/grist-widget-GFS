@@ -290,6 +290,7 @@
     "ranger": ["pdf"],
     "joindre": ["pdf"],
     "inserer": { "produit": [], "recoit": [] },
-    "personnes": { "choisir": true }
+    "personnes": { "choisir": true },
+    "fabrique": { "formats": ["png", "pdf"] }
   }
 }

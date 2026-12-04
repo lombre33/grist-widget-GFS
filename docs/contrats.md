@@ -281,6 +281,35 @@ L'app (sous-cadre sans allow-same-origin)
    206. **Pas mesuré** : Firefox (le texte de l'erreur est celui de la console du porteur) ; l'instance de la DINUM ; les autres `import()` de GFS (le moteur de partage, la
    palette de couleurs) gardent leur chemin.
 
+### 1.6 Jamais d'impasse (décision du porteur du 04/12)
+
+Le porteur, devant une fenêtre « Aucun annuaire à lire dans ce document : créez-en un… » sans aucun bouton : « **Jamais d'impasse pour l'utilisateur. Toujours un bouton pour le rediriger entre les apps quand il y a
+besoin.** » puis « l'interopérabilité entre les apps, c'est le cœur de GFS ». Cela vaut **des deux côtés du contrat**, pour GFS comme pour chaque app (guide des apps, 1.1, règle 17).
+
+1. [D] **La règle.** Un état où la personne ne peut pas continuer (liste vide, fonction grisée, refus, erreur, « il faut d'abord… ») **dit pourquoi par une phrase et quoi faire par un bouton** : le bouton fait le geste, ou
+   emmène là où il se fait ; **le geste fait, ou abandonné, la personne revient là où elle était**. Un bouton qu'elle ne peut pas prendre (elle n'administre pas, le document est en lecture, l'app n'est pas installée) reste
+   là, **grisé avec sa raison** (« grisé, jamais masqué »), et un clic la redit.
+2. [D] **Les gestes qui existent**, ce que l'app appelle pour que le bouton aille quelque part (le kit les enveloppe ; **jamais le code d'une autre app**) :
+
+   | Ce qui manque à la personne | Le geste (appel de l'app → ce que GFS fait) | Contrat |
+   |---|---|---|
+   | un fichier d'une autre app | `ouvrir` (`GfsLink.openFile`) → l'app visée s'ouvre sur le fichier ; **app non installée : la fenêtre des apps s'ouvre sur sa ligne**, la personne l'active, le fichier s'ouvre | 5.4, point 7 |
+   | un fichier à lier | `choisir` (`GfsLink.choose`) → la fenêtre de choix de fichier de GFS | 5.4, point 7 |
+   | une fonction d'extension grisée | `installer` (`GfsLink.install`) → la fenêtre « Apps et extensions » sur la ligne de l'extension | 5.4 |
+   | une personne | `choisirPersonne` (`GfsLink.choosePerson`) → **GFS propose lui-même « Créer un annuaire… » (document sans annuaire) et « Ajouter des personnes… » (annuaire vide)**, fait le geste, puis rouvre le choix ; la réponse n'est `null` que si la personne annule | 5.4, point 16 |
+   | un annuaire à poser dans l'app elle-même | `creerAnnuaire` → la fenêtre « Nouvel annuaire » de GFS par-dessus l'app (**kit 0.47.0**, `GfsLink.createDirectory()`) | 5.4, point 19 |
+   | un fichier fait par une autre app | `fabriquer` (`GfsLink.fabriquer`) → l'app qui fabrique tourne cachée ; app non installée : la fenêtre des apps s'ouvre sur sa ligne | 5.4, point 20 |
+   | un fichier que GFS garde parmi les siens | `ranger` (`GfsLink.deposit`) → le PDF est rangé dans l'explorateur | 5.4, points 6 et 9 |
+
+3. [D] **Un geste qui manque ne se contourne pas.** Si une app a un état sans issue et qu'aucun appel du tableau ne l'emmène où il faut, elle le dit dans « Demandes à GFS » de son `GFS-ETAT.md` (l'état, ce que la personne
+   devrait pouvoir faire en un clic) : GFS ajoute l'appel au contrat (5.4) et au kit, et répond par une consigne. L'app n'ouvre pas l'autre app par une adresse, ne copie pas son code, ne demande pas à la personne
+   d'« aller dans l'explorateur » sans bouton.
+4. [D] **Hors de GFS**, ces boutons sont grisés avec leur raison, et un clic explique comment passer à GFS (changer l'adresse du widget dans le panneau de droite de Grist, jamais par la galerie ; guide des apps, section 5) : le
+   même geste, jamais un cul-de-sac.
+5. [D] **La seule exception** : ce que **seul Grist** peut faire. Le niveau d'accès du widget (« accès complet au document ») ne se change pas depuis GFS : la phrase dit où cliquer dans Grist, avec les mots de son panneau
+   (`an.needsAccess`, `gd.needsAccess`). Toute autre phrase qui renvoie ailleurs sans bouton est un défaut ; GFS tient le relevé des siens dans `docs/impasses.md`.
+6. [M] **Mesuré** (`labo/run-choisir-sans-impasse.mjs`, vrai Grist 1.7.19, faits vérifiés 260) : le premier cas réglé, « Choisir une personne ». Les autres sont au relevé, avec leur état.
+
 ---
 
 ## 2. Le manifeste `gfs.json`

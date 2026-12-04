@@ -8,7 +8,7 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
 ## En bref
 
 - Une app reste **complète et autonome** : GFS ne lui retire rien, il l'héberge.
-- **Dès maintenant, sans attendre GFS**, treize règles qui ne coûtent presque rien et évitent de la dette (section 1.1).
+- **Dès maintenant, sans attendre GFS**, dix-sept règles qui ne coûtent presque rien et évitent de la dette (section 1.1).
 - **Une seule licence, la GPL 3.0**, dans le dépôt de chaque app (section 1.3).
 - **Neuf règles de sécurité, S1 à S9**, écrites le 18/11 pour toutes les apps, présentes et à venir : une politique de sécurité qui ferme les appels sortants, des scripts nommés, des bibliothèques déclarées, des dépendances suivies (section 1.4). GFS les contrôle et les montre dans la fenêtre « Dépendances ».
 - **Pour Publipostage+, une seule chose est urgente** : la garde « type inconnu », avant que quiconque écrive un nouveau
@@ -117,6 +117,19 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     fichier neuf. Le kit a le moteur (`Autosave` : `touch()`, `flush()`, `onState`, `guardPage`, `provisionalName`) : une app qui a déjà le sien le garde, la règle porte sur ce qu'il fait.
     **GFS, de son côté, retient le fichier que l'app vient d'écrire comme le fichier ouvert** : la page reconstruite rouvre ce même fichier, avec ce que l'app en avait écrit. GFS le
     mesure dans un vrai Grist (`labo/run-nouveau-reprise.mjs`).
+17. **Jamais d'impasse** (décision du porteur du 04/12, après la capture d'une fenêtre « Aucun annuaire à lire dans ce document : créez-en un… » sans aucun bouton : « Jamais d'impasse pour l'utilisateur.
+    Toujours un bouton pour le rediriger entre les apps quand il y a besoin », et « l'interopérabilité entre les apps, c'est le cœur de GFS » ; contrats 1.6). **Un état où la personne ne peut pas continuer**
+    (liste vide, fonction grisée, refus, erreur, « créez d'abord… », « ouvrez … ») **dit pourquoi par une phrase et quoi faire par un bouton** : le bouton fait le geste, ou emmène là où il se fait (créer le
+    premier élément, ouvrir l'autre app, installer l'extension, ouvrir le réglage). Donc : (a) **une phrase qui renvoie ailleurs sans bouton est un défaut**, qu'on corrige à sa cause commune (une aide qui
+    sert partout), pas écran par écran ; (b) **le bouton n'est jamais masqué** : quand la personne ne peut pas le prendre (elle n'administre pas, le document est en lecture, l'app n'est pas installée), il
+    est grisé avec sa raison, et un clic la redit (« grisé, jamais masqué ») ; (c) **le geste fait, ou abandonné, la personne revient là où elle était** (la fenêtre de choix rouverte, le formulaire
+    intact), jamais à un écran vide ; (d) **entre les apps, le bouton passe par le kit** : un fichier d'une autre app `GfsLink.openFile` (l'app absente : GFS ouvre sa fenêtre des apps sur sa ligne, la
+    personne l'active, le fichier s'ouvre), le choix d'un fichier `GfsLink.choose`, une fonction grisée `GfsLink.install`, une personne `GfsLink.choosePerson` (GFS propose lui-même « Créer un annuaire… » et
+    « Ajouter des personnes… », puis rouvre le choix), un annuaire à poser dans l'app `GfsLink.createDirectory`, un fichier fabriqué par une autre app `GfsLink.fabriquer` ; **jamais le code d'une autre app** (règle 1) ; (e) **un geste que le kit n'offre pas encore ne
+    se contourne pas** : l'app le dit dans « Demandes à GFS » de son `GFS-ETAT.md`, GFS l'ajoute au contrat et au kit ; (f) **seule**, hors de GFS, le bouton ouvre l'explication « passer à GFS » (section 5), jamais
+    un cul-de-sac ; (g) **la seule exception** est ce que seul Grist peut faire (le niveau d'accès du widget : GFS ne peut pas le changer) : la phrase dit où cliquer dans Grist, avec les mots de son
+    panneau. **Fait quand** : chaque état vide, grisé ou en refus de l'app a son bouton ou sa raison, listés dans « Impasses » de son `GFS-ETAT.md` (état, bouton, appel du kit) ; mesuré dans un vrai Grist, à la
+    vraie souris, en français et en anglais. GFS tient le relevé de ses propres impasses dans `docs/impasses.md`.
 
 ### 1.2 Quand GFS arrive (étapes 3 à 5 du plan, cahier 10)
 
@@ -414,7 +427,7 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
 
 28. Ouvrir « Nouvel annuaire » quand le document n'a aucun annuaire, plutôt que renvoyer la personne à l'explorateur (décision du porteur du 03/12, « Ouvrir la création » ; contrats 5.4, point 19 ; faits vérifiés 233).
     **Facultatif, pour une app qui pose une colonne Référence vers l'annuaire** (`actions.personnes.reference`, la carte « Personne » de Calendrier+). Quand `annuaires` (point 17) rend une liste vide, propose « Créer un annuaire » et,
-    au clic, demande à GFS l'appel `creerAnnuaire` (sans argument ; le kit l'enveloppera en `GfsLink.createDirectory()`) : sa fenêtre « Nouvel annuaire » s'ouvre par-dessus ton app, la personne règle et accepte la table
+    au clic, demande à GFS l'appel `creerAnnuaire` (sans argument ; **kit 0.47.0** : `GfsLink.createDirectory()`, que GFS a posé lui-même : l'app n'écrit pas de correctif du kit pour cela) : sa fenêtre « Nouvel annuaire » s'ouvre par-dessus ton app, la personne règle et accepte la table
     `GFS_Directories`, et GFS répond `{ cree: true }` ou `{ cree: false, raison }` (`acces`, `existe`, `ecriture`, `annule`, `inconnue`). **Redemande `annuaires` après un `cree: true`** (GFS ne dit rien de l'annuaire créé) ; sur
     `existe`, relis aussi `annuaires` ; sur `annule`, ne dis rien de plus qu'avant ; sur `ecriture` ou `acces`, dis-le comme tu le fais déjà. Tu n'écris rien à la place de GFS : ni la table `GFS_Directories` ni une ligne d'annuaire.
     **Seule, sans GFS** (ou un GFS d'avant : `GFS_INCONNU`) : le chemin d'aujourd'hui, sans bouton. **Fait quand** : dans GFS, sans annuaire, le clic ouvre la fenêtre par-dessus l'app, « Annuler » ne change rien, « Créer la table » fait naître l'annuaire et ta carte le propose aussitôt.

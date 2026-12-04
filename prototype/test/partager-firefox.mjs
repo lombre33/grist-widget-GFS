@@ -190,8 +190,8 @@ async function manageFlow(page, run, t) {
   if (!open.modal.inside) run.note(kind, 'le clavier devait être dans la fenêtre');
   await reach('[data-fk="manage-structure"]');
   await seen('le bouton de la structure devait demander le geste', s => JSON.stringify(s.acts) === '[["structure"]]');
-  // « Renforcer le partage… » (audit du 25/11, js/sharing/hardening.js) : sous la structure, libre avec les trois protections à poser dites en clair ; la vraie souris demande le geste ; la fenêtre et son pied tiennent.
-  const harden = await seen('l\'onglet Options devait dire les trois protections à poser et laisser « Renforcer le partage… » libre', s => s.modal && s.modal.body.includes(t('manage.options.harden.button')) && ['valid', 'identifier', 'trash'].every(kind => s.modal.body.includes(t(`rights.ask.sharing.harden.${kind}`))) && !s.modal.greyed.includes('manage-harden'));
+  // « Renforcer le partage… » (audit du 25/11, js/sharing/hardening.js) : sous la structure, libre avec les cinq protections à poser dites en clair ; la vraie souris demande le geste ; la fenêtre et son pied tiennent.
+  const harden = await seen('l\'onglet Options devait dire les cinq protections à poser et laisser « Renforcer le partage… » libre', s => s.modal && s.modal.body.includes(t('manage.options.harden.button')) && ['valid', 'identifier', 'trash', 'received', 'lists'].every(kind => s.modal.body.includes(t(`rights.ask.sharing.harden.${kind}`))) && !s.modal.greyed.includes('manage-harden'));
   if (harden.modal && (harden.modal.outside.length || !harden.modal.inPage || !harden.modal.sticky)) run.note(kind, `la section « Renforcer le partage » devait tenir dans la fenêtre (sort : ${harden.modal.outside.join(', ')})`);
   await reach('[data-fk="manage-harden"]');
   await seen('le bouton « Renforcer le partage… » devait demander le geste', s => JSON.stringify(s.acts) === '[["structure"],["harden"]]');

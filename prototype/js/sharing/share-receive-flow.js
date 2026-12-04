@@ -36,6 +36,16 @@ const resumedState = ({ journal, note }) => {
     made: { journal, note, created: Array.isArray(waiting.created) ? waiting.created : [] }, replied: false };
 };
 
+// Le mot que la réception laisse dans son journal, puis les règles de sa table. Sans ce mot, la réception ne reprend pas après le rechargement de Grist : dit
+// en console, le parcours continue. Les règles viennent après lui : Grist recharge la page quand des règles se posent, et la réception reprend d'où elle en
+// est.
+async function keepWaiting(engine, state) {
+  try { await engine.markAwaiting(state.made.journal, { relinked: state.relinked, created: state.made.created || [] }); } catch (error) {
+    console.warn('GFS : la réception ne pourra pas reprendre si Grist recharge la page', error);
+  }
+  if (engine.protectReceived) await engine.protectReceived();
+}
+
 // deps : { engine, onReplied (rend la main quand la réponse est rendue : la boucle de réception du document démarre), resume ({ journal, note } : une réception
 //   qui attend le lien du formulaire, retrouvée après un rechargement) }.
 export function createTargetFlow({ engine, onReplied = () => {}, resume = null }) {
@@ -88,10 +98,7 @@ export function createTargetFlow({ engine, onReplied = () => {}, resume = null }
       state.made = await engine.createReception(invitation, plans, { reserve: true, options: { archive: true } });
     }
     await engine.ensureMarks(state.table);
-    // Sans ce mot, la réception ne reprend pas après le rechargement de Grist : dit en console, le parcours continue.
-    try { await engine.markAwaiting(state.made.journal, { relinked: state.relinked, created: state.made.created || [] }); } catch (error) {
-      console.warn('GFS : la réception ne pourra pas reprendre si Grist recharge la page', error);
-    }
+    await keepWaiting(engine, state);
     return { journal: state.made.journal, relinked: state.relinked, table: state.table };
   }
 

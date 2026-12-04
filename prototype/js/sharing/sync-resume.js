@@ -7,6 +7,7 @@ import { loadSharingEngine, startReceiving } from './sync-service.js';
 import { SYNC_TABLE_NAME } from './share-other-flow.js';
 import { closeSharingTables } from './sync-rules.js';
 import { ensureMarks } from './received-marks.js';
+import { protectReceived } from './received-protect.js';
 
 const JOURNAL = /^GFS_Journal_/;
 
@@ -16,11 +17,13 @@ export const sharingNeeds = tables => ({ sending: tables.includes(SYNC_TABLE_NAM
 // deps : { docApi (grist.docApi), transfer, language, busy, isOwner () → vrai/faux/null (la preuve qu'a GFS), resumeReception () → promesse (rouvre la fenêtre
 //   d'une réception qui attend le lien du formulaire : js/sharing/share-receive.js) } ; `engine` : { load, receive } (les essais le remplacent) ; `close` : la
 //   pose
-//   des règles des tables techniques (js/sharing/sync-rules.js) ; `mark` : la pose des colonnes de marque des tables reçues.
+//   des règles des tables techniques (js/sharing/sync-rules.js) ; `mark` : la pose des colonnes de marque des tables reçues ; `protect` : celle de leurs
+//   règles.
 //   Rend ce qui a été repris, sans rien lever : une page qui ne peut pas lire ses tables (accès refusé) ne reprend rien. Les tables techniques ne sont lisibles
 //   que des propriétaires (audit de sécurité du 09/11) : les boucles du moteur ne tournent que sur leur page, qui pose aussi les règles qui manquent (Grist
 //   recharge alors le document, une seule fois).
-export async function resumeSharing(deps, engine = { load: loadSharingEngine, receive: startReceiving }, close = closeSharingTables, mark = ensureMarks) {
+export async function resumeSharing(deps, engine = { load: loadSharingEngine, receive: startReceiving }, close = closeSharingTables, mark = ensureMarks,
+  protect = protectReceived) {
   let tables;
   try { tables = (await deps.docApi.listTables()).map(String); } catch (error) { return { sending: false, receiving: false }; }
   const needs = sharingNeeds(tables);
@@ -31,6 +34,9 @@ export async function resumeSharing(deps, engine = { load: loadSharingEngine, re
   // Les marques « accepté » et « refusé » des tables reçues d'avant : sans elles, un envoyeur pourrait écrire lui-même « accepté »
   // (js/sharing/received-marks.js).
   if (needs.receiving) await mark(deps.docApi, tables).catch(error => console.warn('GFS : les marques des fichiers reçus ne se posent pas', error));
+  // Les règles des fichiers reçus (js/sharing/received-protect.js) : une arrivée n'est lue que des propriétaires tant qu'elle n'est pas acceptée. Grist
+  // recharge le document quand des règles se posent : les boucles reprendront à l'ouverture suivante.
+  if (needs.receiving && (await protect(deps.docApi)).changed) return needs;
   if (needs.receiving) await engine.receive(deps);
   else if (needs.sending) await engine.load(deps);
   // Une réception qui attendait le lien du formulaire quand Grist a rechargé la page (publier le formulaire la recharge) : la fenêtre revient à cette étape.

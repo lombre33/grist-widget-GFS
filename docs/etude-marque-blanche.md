@@ -2,7 +2,7 @@
 
 **État au 04/12, après la décision du porteur (« tout disparaît, sauf la licence, rien n'est mis à la place ») : le kit (0.43.0) et GFS sont codés et mesurés (faits vérifiés 248). Même jour, 2e décision du porteur
 (« GFS sera peut-être renommé : une variable à un seul endroit ; en marque blanche, rien quand on peut, sinon les apps par leur nom, « Explorateur+ » pour l'explorateur et la gestion des apps ») : le nom est
-dans `kit/js/noms.js` (kit 0.44.0), les phrases de GFS écrivent `{nom.gfs}` (faits vérifiés 249) ; les apps font de même (consignes de remplacement).** Le reste de ce texte est l'étude d'avant les décisions : ses
+dans `kit/js/noms.js` (kit 0.44.0), les phrases de GFS écrivent `{nom.gfs}` (faits vérifiés 251) ; les apps font de même (consignes de remplacement).** Le reste de ce texte est l'étude d'avant les décisions : ses
 paragraphes sur « les phrases qui disent GFS » (section 4, dernier point) sont dépassés.
 
 Étude, **rien n'est codé** : le porteur a demandé, pour GFS (explorateur compris) et toutes les apps, une option « marque blanche » qui retire le

@@ -6,17 +6,22 @@
 //      l'envoyeur colle la réponse, envoie, et le fichier arrive dans GFS_Received ; la note « en attente » est effacée ;
 //   3. une page rechargée ensuite ne rouvre rien (la réception est faite) ;
 //   4. une seconde réception : après le rechargement, « Annuler » défait le journal et sa table, et la page rechargée ensuite ne rouvre rien non plus.
+// LAB_RECEIVER_SHARED=1 (04/12, défaut 7 de l'audit) : le document qui reçoit a DÉJÀ le partage activé ; « Accepter » pose alors les règles de GFS_Received (js/sharing/received-protect.js), Grist recharge la page de lui-même
+// avant la fin du geste, la fenêtre se rouvre sur le lien, et le fichier arrive quand même, chez le propriétaire ; le serveur doit être lancé avec « GRIST_DOCKER_ARGS="-e ALLOWED_WEBHOOK_DOMAINS=*" bash vrai-serveur.sh ».
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark. REPO_DIR="$(realpath ../..)" node run-recevoir-reprise.mjs
 import { createServer } from 'node:http';
 import { serve } from './lab-server.mjs';
 import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
+import { planSharingFor } from '../js/rights/rights-plan.js';
+import { defaultTargets } from '../js/sharing/sharing-model.js';
 import { PAGE_PORT, openGfs, importSamples, openRowMenu, contrastProblems, shot as pdfShot } from './lab-pdf.mjs';
-import { fits } from './lab-droits.mjs';
+import { fits, apply, records } from './lab-droits.mjs';
 import { startEngine, formLink, sendComparing } from './lab-partage.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
+const shared = process.env.LAB_RECEIVER_SHARED === '1';
 const scheme = process.env.LAB_SCHEME || 'light';
 const { t } = createI18n(lang);
 const shot = (frame, name) => pdfShot(frame, `recevoir-reprise-${lang}-${scheme}-${name}`);
@@ -52,7 +57,16 @@ async function acceptCode(target, code) {
   await frame.locator('[data-fk="sr-continue"]').click();
   await frame.locator('[data-fk="sr-accept"]').waitFor({ timeout: 20000 });
   await frame.locator('[data-fk="sr-accept"]').click();
-  await frame.locator('[data-fk="sr-link"]').waitFor({ timeout: 30000 });
+  await linkShown(target);
+}
+// Le champ du lien, dans le cadre de GFS du moment : un document qui a le partage activé voit Grist recharger la page à la pose des règles des fichiers reçus, avant la fin du geste.
+async function linkShown(run) {
+  for (let i = 0; i < 120; i += 1) {
+    const frame = currentFrame(run);
+    if (frame && (await frame.locator('.mod.so [data-fk="sr-link"]').count().catch(() => 0))) { run.frame = frame; return; }
+    await run.page.waitForTimeout(500);
+  }
+  throw new Error('le champ du lien du formulaire ne se montre pas');
 }
 // Le cadre de GFS tel que la page l'a en ce moment (Grist peut recharger la page deux fois : la publication du formulaire, puis la pose des règles du journal).
 const currentFrame = run => run.page.frames().find(each => /\/prototype\/index\.html/.test(each.url()) && /access=full/.test(each.url()));
@@ -81,6 +95,20 @@ async function reloadAndWait(run) {
   return run.frame;
 }
 
+// Le document qui reçoit a déjà le partage activé (le plan que « Gérer les partages… » > « Activer » écrit), sans aucun fichier reçu ; Grist recharge la page à la pose des règles.
+async function activateSharing(run) {
+  const [resources, rules, tables, columns] = await Promise.all(['_grist_ACLResources', '_grist_ACLRules', '_grist_Tables', '_grist_Tables_column'].map(table => run.rest.rows(table)));
+  const plan = planSharingFor({ resources, rules, tables, columns, targets: defaultTargets(), files: {}, fileIds: [] });
+  check('le partage s\'active dans le document qui reçoit', plan.ok && (await apply(run.page, run.docId, plan.actions)) === 200, plan.reason);
+  await reloadAndWait(run);
+}
+// Les droits que la réception a posés sur GFS_Received : { ressources, droits }.
+async function receivedRules(run) {
+  const resources = (await records(run.page, run.docId, '_grist_ACLResources')).map(row => ({ id: row.id, ...row.fields })).filter(row => row.tableId === 'GFS_Received');
+  const rules = (await records(run.page, run.docId, '_grist_ACLRules')).map(row => row.fields).filter(row => resources.some(one => one.id === row.resource));
+  return rules.map(row => row.permissionsText);
+}
+
 const pluginApi = await requireServer();
 const pages = createServer(serve(process.env.REPO_DIR, undefined, openConnectIn(/prototype[/\\]transfer[/\\]index\.html$/))).listen(PAGE_PORT, '127.0.0.1');
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -89,10 +117,12 @@ try {
   const source = await openGfs(context, { lang });
   await importSamples(source);
   const target = await openGfs(context, { lang });
+  if (shared) await activateSharing(target);
 
   say('--- 1. accepter, puis Grist recharge la page pendant que la fenêtre attend le lien ---');
   await acceptCode(target, await codeOf(source, 'Facture.pdf'));
   const journal = (await journalsOf(target))[0];
+  if (shared) check('« Accepter » a posé les règles de GFS_Received (propriétaires, acceptées, le reste refusé)', JSON.stringify(await receivedRules(target)) === JSON.stringify(['+CRUD', '+R', '-CRUD']), await receivedRules(target));
   check('le journal et GFS_Received sont créés', Boolean(journal) && (await target.rest.tables()).includes('GFS_Received'), await target.rest.tables());
   check('le journal note que la réception attend la réponse', (await awaiting(target)) >= 1, await awaiting(target));
   const found = await reloadAndFind(target, 'sr-link');
@@ -123,6 +153,7 @@ try {
   let rows = [];
   for (let i = 0; i < 120 && !rows.some(row => row.Name === 'Facture.pdf' && row.Content); i += 1) { rows = await target.rest.rows('GFS_Received').catch(() => []); if (!rows.some(row => row.Content)) await target.page.waitForTimeout(1000); }
   check('le fichier arrive dans GFS_Received, avec son contenu', rows.some(row => row.Name === 'Facture.pdf' && row.Content), rows.map(row => row.Name));
+  if (shared) check('le propriétaire lit le fichier arrivé, les marques et la colonne des refus sont là', ['Accepted', 'Refused', 'GFS_Denied'].every(column => column in rows[0]), Object.keys(rows[0] || {}));
   check('la note « en attente » est effacée du journal', (await awaiting(target)) === 0, await awaiting(target));
   await target.frame.locator('[data-fk="so-close"]').click();
   await source.frame.locator('[data-fk="so-close"]').click().catch(() => {});
@@ -130,6 +161,19 @@ try {
   say('--- 3. une page rechargée ensuite ne rouvre rien ---');
   await reloadAndWait(target);
   check('aucune fenêtre ne se rouvre, la réception est faite', (await target.frame.locator('.mod.so').count()) === 0 && (await target.frame.locator('.mod-scrim').count()) === 0);
+
+  if (shared) {
+    say('--- 3b. une réception d\'avant la protection (sans règles) : le propriétaire qui rouvre la page les fait poser ---');
+    const resources = (await records(target.page, target.docId, '_grist_ACLResources')).map(row => ({ id: row.id, ...row.fields })).filter(row => row.tableId === 'GFS_Received').map(row => row.id);
+    const rules = (await records(target.page, target.docId, '_grist_ACLRules')).filter(row => resources.includes(row.fields.resource)).map(row => row.id);
+    check('l\'état d\'avant est recomposé : plus aucune règle sur GFS_Received', (await apply(target.page, target.docId, [['BulkRemoveRecord', '_grist_ACLRules', rules], ['BulkRemoveRecord', '_grist_ACLResources', resources]])) === 200 && (await receivedRules(target)).length === 0);
+    await reloadAndWait(target);
+    let posed = [];
+    for (let i = 0; i < 60 && posed.length < 3; i += 1) { posed = await receivedRules(target).catch(() => []); if (posed.length < 3) await target.page.waitForTimeout(1000); }
+    check('la page rouverte par le propriétaire a reposé les trois règles', JSON.stringify(posed) === JSON.stringify(['+CRUD', '+R', '-CRUD']), posed);
+    await reloadAndWait(target);
+    check('et rien ne se rouvre ensuite ; le fichier reçu est toujours là', (await target.frame.locator('.mod.so').count()) === 0 && (await target.rest.rows('GFS_Received')).some(row => row.Name === 'Facture.pdf' && row.Content));
+  }
 
   say('--- 4. une seconde réception : « Annuler » après le rechargement la défait ---');
   await source.page.keyboard.press('Escape');

@@ -136,6 +136,7 @@ export function buildExplorer(c) {
     settings: settingsOf(c), onPlace: () => c.resume.sync(),
     sharing: c.rights.sharing, links: c.rights.links, onWeight: estimate => void c.weight.open(estimate), alerts: ctx => c.weight.alerts(ctx),
     onOpen: file => c.openings.openFile(file), onNew: entry => c.openings.openNew(entry),
+      onNewTab: target => (target.file ? c.newTab.openFile(target.file) : c.newTab.openPlace(target.place, target.name)),
       onImport: entry => void c.openings.importFile(entry), onDrop: (planned, folder) => c.imports.add(planned, folder), imports: c.imports,
       onTemplates: () => void c.templates.open(),
       onClose: () => c.hideExplorer(), onApps: () => void c.openModules(), onAnnuaire: () => void openAnnuaire(c), onGuide: () => void openGuide(c),

@@ -24,6 +24,7 @@ import { SECURITY_STRINGS } from './i18n-security.js';
 import { ANNUAIRE_STRINGS } from './i18n-annuaire.js';
 import { GUIDE_STRINGS } from './i18n-guide.js';
 import { LAZY_STRINGS } from './i18n-lazy.js';
+import { NEWTAB_STRINGS } from './i18n-newtab.js';
 import { WHITE_LABEL_STRINGS } from './i18n-marque.js';
 import { namesFor, fillNames } from '../../kit/js/noms.js';
 
@@ -40,6 +41,7 @@ const STRINGS = {
     ...ANNUAIRE_STRINGS.fr,
     ...GUIDE_STRINGS.fr,
     ...LAZY_STRINGS.fr,
+    ...NEWTAB_STRINGS.fr,
     ...RIGHTS_STRINGS.fr,
     ...SHARE_STRINGS.fr,
     ...SHARE_OTHER_STRINGS.fr,
@@ -243,6 +245,7 @@ const STRINGS = {
     ...ANNUAIRE_STRINGS.en,
     ...GUIDE_STRINGS.en,
     ...LAZY_STRINGS.en,
+    ...NEWTAB_STRINGS.en,
     ...RIGHTS_STRINGS.en,
     ...SHARE_STRINGS.en,
     ...SHARE_OTHER_STRINGS.en,
@@ -453,7 +456,7 @@ export function createI18n(language, { whiteLabel = false, names } = {}) {
   const t = (key, vars) => {
     let text = Object.hasOwn(dict, key) ? dict[key] : STRINGS.fr[key];
     if (text === undefined) {
-      if (!warned.has(key)) { warned.add(key); console.warn(`GFS : texte inconnu « ${key} »`); }
+      if (!warned.has(key)) { warned.add(key); console.warn(`{nom.gfs} : texte inconnu « ${key} »`); }
       return key;
     }
     text = fillNames(text, shown, lang);

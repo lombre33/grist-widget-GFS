@@ -209,3 +209,16 @@ test('openFound : le fichier déjà affiché ne se rouvre pas ; sans fichier aff
   await back.component.openFound(FILES[0], false);
   assert.deepEqual(back.opened.keys(), ['pp:4', 'pp:1'], 'pp:1 est rouvert, form:3 (le fichier affiché) en sort');
 });
+
+test('openedItems : un clic molette ou un Ctrl+clic sur un fichier l\'ouvre dans un onglet du navigateur (le fichier affiché aussi), la phrase du survol le dit ; sans ce geste, l\'article n\'en porte pas', () => {
+  const opened = [];
+  const { built, calls, t } = items({ onNewTab: item => opened.push(item.key) });
+  for (const entry of built.slice(1, 4)) entry.newTab();
+  assert.deepEqual(opened, ['pp:2', 'form:3', 'pp:1'], 'le fichier que l\'app montre s\'ouvre aussi dans un autre onglet');
+  assert.deepEqual(calls, [], 'rien ne s\'ouvre dans cet onglet');
+  assert.ok(built[1].title.endsWith(t('otab.tip')), built[1].title);
+  const without = items().built;
+  assert.deepEqual(without.slice(1, 4).map(entry => entry.newTab), [undefined, undefined, undefined]);
+  const none = items({ list: [], onNewTab: () => {} }).built[1];
+  assert.equal(none.newTab, undefined, 'l\'article « Aucun fichier ouvert » n\'a pas de fichier à ouvrir');
+});

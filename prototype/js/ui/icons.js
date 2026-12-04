@@ -46,6 +46,8 @@ const ICONS = {
   stack: '<path d="M12 3.5l8.5 4.2L12 12 3.5 7.7z"/><path d="M3.5 12L12 16.2 20.5 12"/><path d="M3.5 16.3L12 20.5l8.5-4.2"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  // Une pastille de couleur (la liste des teintes d'un champ de l'annuaire, js/annuaire/annuaire-setup-fields.js) : un rond que le choix colore (`data-look`).
+  swatch: '<circle cx="12" cy="12" r="7.5"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.1"/>',
   warning: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/>',

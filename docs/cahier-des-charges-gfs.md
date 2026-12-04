@@ -778,6 +778,8 @@ enregistrée par l'autre app.
 
 ### 6.5 Couleurs par type (explorateur seulement)
 
+> Une seule exception (décision du porteur, 04/12) : la carte « Vitrine » de l'annuaire peut, sur une option éteinte au départ (« une couleur par champ »), colorer chaque champ de la carte avec l'une des sept teintes des dossiers (bleu, violet, orange, vert, turquoise, rouge, gris), par les jetons de ce tableau et jamais en dur ; le texte d'une pastille prend l'encre de la teinte (4,5:1).
+
 Le tableau donne l'ambiance d'origine (Grist Factory) ; chaque autre ambiance accorde ces couleurs à son fond (plus bas).
 
 | Type | Clair : icône · texte · fond de pastille · trait | Sombre : icône · texte · fond de pastille · trait |

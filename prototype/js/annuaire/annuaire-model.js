@@ -241,13 +241,16 @@ export function countOption(people, key, label, genre) {
 const availableOptions = (people, data, t) => (data.places && data.places.occupation ? [countOption(people, AVAILABLE_KEY, t('an.pl.f.avail'),
   'avail')] : []);
 
+// Les genres de colonne qui donnent un filtre (une pastille de la carte « Vitrine » ne filtre que sur eux : js/annuaire/annuaire-vitrine.js).
+export const FILTER_GENRES = Object.freeze(['choice', 'choicelist', 'bool', 'ref', 'reflist']);
+
 export function filterOptions(people, config, schema, tableId) {
   const counted = (key, label, genre) => countOption(people, key, label, genre);
   const places = isPlacesTable(schema, tableId);
   const options = config.levels.map((level, at) => counted(levelKey(at), levelLabel(level), 'text'));
   for (const field of config.fields.filter(each => each.filter)) {
     const col = columnAt(schema, tableId, fieldPath(field));
-    if (col && ['choice', 'choicelist', 'bool', 'ref', 'reflist'].includes(col.genre)) options.push(
+    if (col && FILTER_GENRES.includes(col.genre)) options.push(
       counted(field.col, fieldLabel(field), placeGenre(places, field.col, col.genre)));
     else if (isThreshold(schema, tableId, field.col)) options.push(counted(thresholdKey(field.col), fieldLabel(field), 'min'));
   }

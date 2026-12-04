@@ -1,12 +1,13 @@
-// Le réglage d'un annuaire (module Annuaire, demande du porteur du 25/11) : une fenêtre à onglets, sur la maquette. « Personnes » : la table et les
-// colonnes lues (par défaut le nom et l'adresse e-mail) ; « Hiérarchie » : l'option « postes et hiérarchie » et les niveaux (un niveau = une colonne au choix,
+// Le réglage d'un annuaire (module Annuaire, demande du porteur du 25/11) : une fenêtre à onglets, sur la maquette. « Personnes » : la table et les colonnes
+// lues (par défaut le nom et l'adresse e-mail) ; « Hiérarchie » : l'option « postes et hiérarchie » et les niveaux (un niveau = une colonne au choix,
 // éventuellement après des références : « Structure › Pôle »), avec l'aperçu de l'arbre ; « Relations » : le responsable direct, l'assistant·e, le référent·e
 // et les autres (une colonne qui désigne une personne, avec ses règles) ; « Champs de la fiche » : les champs libres, dont certains donnent des filtres. Une
 // fenêtre du widget sur la base commune (js/ui/modal.js) ; chaque choix de table ou de colonne passe par la liste avec recherche (js/ui/pick-window.js,
 // charte). Elle ne parle pas à Grist : l'aperçu lui vient de `read` (le contrôle lit les tables, une fois), et elle rend { name, table, config }, ou null quand
 // la personne renonce ; l'écriture est à js/annuaire/annuaire-store.js. Les onglets sont dans js/annuaire/annuaire-setup-people.js, -levels.js, -relations.js,
-// -fields.js et -options.js (« Ma présence », « À vérifier », « Écrire au groupe ») : ils reçoivent l'hôte (cet objet vu de l'extérieur : l'état, de quoi
-// redessiner, de quoi choisir dans une liste). Grisé, jamais masqué : ce qu'une option éteinte débloque reste visible, grisé, avec sa raison.
+// -fields.js, -options.js (« Ma présence », « À vérifier », « Écrire au groupe ») et -look.js (« Apparence » : le style des cartes, depuis le 04/12) : ils
+// reçoivent l'hôte (cet objet vu de l'extérieur : l'état, de quoi redessiner, de quoi choisir dans une liste). Grisé, jamais masqué : ce qu'une option éteinte
+// débloque reste visible, grisé, avec sa raison.
 
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
@@ -21,9 +22,10 @@ import { relationsTab, relationsAct, relationInput } from './annuaire-setup-rela
 import { fieldsTab, fieldsAct } from './annuaire-setup-fields.js';
 import { optionsTab, optionsAct } from './annuaire-setup-options.js';
 import { planTab, planAct } from './annuaire-setup-plan.js';
+import { lookTab, lookAct } from './annuaire-setup-look.js';
 
 const TABS = Object.freeze([['people', 'an.tab.people', peopleTab], ['hier', 'an.tab.hier', hierarchyTab], ['relations', 'an.tab.relations', relationsTab],
-  ['fields', 'an.tab.fields', fieldsTab], ['plan', 'an.tab.plan', planTab], ['options', 'an.tab.options', optionsTab]]);
+  ['fields', 'an.tab.fields', fieldsTab], ['plan', 'an.tab.plan', planTab], ['options', 'an.tab.options', optionsTab], ['look', 'an.tab.look', lookTab]]);
 const PREVIEW_DELAY = 120; // ms : le temps qu'une suite de choix se pose avant de relire l'aperçu
 
 export class AnnuaireSetup {
@@ -305,7 +307,7 @@ export class AnnuaireSetup {
     const { act } = button.dataset;
     if (act === 'tab') { this.#select(button.dataset.tab); return; }
     const host = this.#host;
-    [peopleAct, hierarchyAct, relationsAct, fieldsAct, planAct, optionsAct].some(run => run(host, act, button.dataset));
+    [peopleAct, hierarchyAct, relationsAct, fieldsAct, planAct, optionsAct, lookAct].some(run => run(host, act, button.dataset));
   }
 
   // ---------- l'aperçu ----------

@@ -1,0 +1,90 @@
+/* L'apparence des cartes de l'annuaire (js/annuaire/annuaire-vitrine.js, annuaire-setup-look.js ; demande du porteur du 04/12, maquette validée, lot 1). La carte « Vitrine » :
+   un liseré en tête, l'avatar plein, le nom et le poste, l'adresse et le téléphone, puis une section par champ « Carte » (titre en capitales, pastilles pleines). Aucune couleur
+   en dur : le texte et le fond d'une pastille sont l'encre d'une teinte de la charte (`--t-*-ink`, 4,5:1 sur le fond de la carte, en clair et en sombre) ou l'accent. */
+
+/* Les rangées prennent la hauteur de leur carte (`max-content`) : la carte coupe ses coins (`overflow: hidden`), son minimum automatique est donc 0, et dans la grille, de
+   hauteur fixée par la fenêtre, les rangées s'écrasaient (cartes à 2 px, puis posées les unes sur les autres : mesuré dans le vrai Grist). */
+.an-grid.is-vitrine { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-rows: max-content; gap: 10px; }
+.an-vcard { --vt-text: var(--accent-ink); --vt-solid: var(--accent-solid); --vt-on: var(--on-accent); position: relative; display: flex; flex-direction: column; min-width: 0;
+  overflow: hidden; border: 1px solid var(--border); border-radius: calc(var(--radius-lg) * 1.5); background: var(--surface); color: var(--text); }
+.an-vcard:hover { border-color: var(--border-strong); }
+.an-vcard.is-selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.an-vc-rib { flex: none; height: 3px; background: var(--rib, var(--accent)); }
+.an-vc-body { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px 12px; }
+.an-vc-body > .an-logo { top: 10px; right: 12px; }
+.an-vc-body > .an-pe-pills { justify-content: flex-start; max-width: 100%; }
+.an-vc-open { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 0 56px 0 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit;
+  font: inherit; text-align: left; cursor: pointer; }
+.an-vc-id { display: flex; flex-direction: column; min-width: 0; }
+.an-vc-post { font-size: max(12px, var(--fs-min)); color: var(--accent-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-vcard .an-av:not(.has-img) { background: var(--accent-solid); color: var(--on-accent); }
+.an-vcard.is-masked .an-av:not(.has-img) { background: var(--surface-sunken); color: var(--text-muted); }
+.an-vcard.is-masked .an-vc-post, .an-vcard.is-masked .an-vc-line { color: var(--text-muted); }
+.an-vc-contact { display: flex; flex-wrap: wrap; gap: 2px 14px; max-width: 100%; }
+.an-vc-line { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-size: max(12px, var(--fs-min)); color: var(--accent-ink); text-decoration: none; }
+.an-vc-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-vc-line .ic { flex: none; width: 13px; height: 13px; }
+.an-vc-line.is-plain { color: var(--text-muted); }
+a.an-vc-line:hover span { text-decoration: underline; }
+.an-vc-sec { width: 100%; margin: 0; padding-top: 8px; border-top: 1px solid var(--border); }
+.an-vc-sec ~ .an-vc-sec { padding-top: 0; border-top: 0; }
+.an-vc-st { margin: 0 0 3px; font-size: max(11px, var(--fs-min)); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--vt-text); }
+.an-vc-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.an-vc-pill { display: inline-block; max-width: 100%; padding: 3px 9px; border: 0; border-radius: 999px; background: var(--vt-solid); color: var(--vt-on); font: inherit;
+  font-size: max(12px, var(--fs-min)); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; text-align: left; }
+button.an-vc-pill { cursor: pointer; }
+button.an-vc-pill:hover { text-decoration: underline; }
+button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--vt-solid); }
+.an-vc-open:focus-visible, .an-vc-pill:focus-visible, .an-vc-line:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Une teinte par champ (« une couleur par champ ») : le jeton de la charte, son encre pour le texte et le fond d'une pastille. */
+.an-vc-sec[data-tint="blue"] { --vt-text: var(--t-doc-ink); --vt-solid: var(--t-doc-ink); --vt-on: var(--surface); }
+.an-vc-sec[data-tint="purple"] { --vt-text: var(--t-email-ink); --vt-solid: var(--t-email-ink); --vt-on: var(--surface); }
+.an-vc-sec[data-tint="orange"] { --vt-text: var(--t-slides-ink); --vt-solid: var(--t-slides-ink); --vt-on: var(--surface); }
+.an-vc-sec[data-tint="green"] { --vt-text: var(--t-grid-ink); --vt-solid: var(--t-grid-ink); --vt-on: var(--surface); }
+.an-vc-sec[data-tint="teal"] { --vt-text: var(--t-annuaire-ink); --vt-solid: var(--t-annuaire-ink); --vt-on: var(--surface); }
+.an-vc-sec[data-tint="red"] { --vt-text: var(--t-pdf-ink); --vt-solid: var(--t-pdf-ink); --vt-on: var(--surface); }
+.an-vc-sec[data-tint="gray"] { --vt-text: var(--text-muted); --vt-solid: var(--text-muted); --vt-on: var(--surface); }
+
+/* Le réglage : l'onglet « Apparence » (deux vignettes de style, puis des cases) et la teinte d'un champ. Les vignettes se dessinent en CSS : `.an-lm` est une carte en petit. */
+.an-look-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px 0; }
+.an-look { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: calc(var(--radius-lg) * 1.25);
+  background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.an-look:hover { border-color: var(--border-strong); }
+.an-look[aria-pressed="true"] { padding: 7px; border: 2px solid var(--accent); }
+.an-look:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.an-look-pv { position: relative; height: 86px; margin-bottom: 6px; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface-sunken); }
+.an-look-n { font-size: max(13px, var(--fs-min)); font-weight: 700; }
+.an-look-d { font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
+.an-look-chk { position: absolute; top: 8px; right: 8px; z-index: 1; display: none; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent-solid); color: var(--on-accent); }
+.an-look-chk .ic { width: 11px; height: 11px; stroke-width: 2.6; }
+.an-look[aria-pressed="true"] .an-look-chk { display: inline-flex; }
+.an-lm { position: absolute; top: 10px; left: calc(var(--lx) * 1px); width: 143px; height: 66px; overflow: hidden; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.an-lm i { position: absolute; left: calc(var(--x) * 1px); top: calc(var(--y) * 1px); display: block; width: calc(var(--w) * 1px); height: 5px; border-radius: 3px; background: var(--border-strong); }
+.an-lm .m-av { height: 16px; border-radius: 50%; background: var(--accent-soft); }
+.an-lm .m-sd { background: var(--accent-solid); }
+.an-lm .m-gp { height: 8px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface-sunken); }
+.an-lm .m-rb { left: 0; width: auto; right: 0; height: 3px; border-radius: 0; background: var(--accent); }
+.an-lm .m-pl { height: 8px; border-radius: 4px; background: var(--accent-solid); }
+.an-lm .m-soft { opacity: .55; }
+.an-look-pv.is-colors .an-lm .m-rb { background: linear-gradient(90deg, var(--t-doc), var(--t-email), var(--t-slides)); }
+.an-look-pv.is-colors .an-lm .m-pl.m-b { background: var(--t-doc-ink); }
+.an-look-pv.is-colors .an-lm .m-pl.m-p { background: var(--t-email-ink); }
+.an-look-pv.is-colors .an-lm .m-pl.m-o { background: var(--t-slides-ink); }
+
+/* La teinte d'un champ dans « Champs de la fiche » : un rond de la couleur, sur son bouton ; la liste avec recherche porte le nom. */
+.an-tint-b { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 24px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-btn);
+  background: var(--surface); color: var(--text-muted); cursor: pointer; }
+.an-tint-b .ic { width: 11px; height: 11px; }
+.an-tint-b.is-idle .an-tint-dot { opacity: .45; }
+.an-tint-b[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.an-tint-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.an-tint-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--text-muted); }
+.an-tint-b[data-tint="blue"] .an-tint-dot { background: var(--t-doc); }
+.an-tint-b[data-tint="purple"] .an-tint-dot { background: var(--t-email); }
+.an-tint-b[data-tint="orange"] .an-tint-dot { background: var(--t-slides); }
+.an-tint-b[data-tint="green"] .an-tint-dot { background: var(--t-grid); }
+.an-tint-b[data-tint="teal"] .an-tint-dot { background: var(--t-annuaire); }
+.an-tint-b[data-tint="red"] .an-tint-dot { background: var(--t-pdf); }
+.an-fld-need { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 0; }
+.an-fld-need .an-set-hint { flex: 1 1 220px; }

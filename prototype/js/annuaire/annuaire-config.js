@@ -11,6 +11,7 @@
 
 import { ANNUAIRES_TABLE } from '../files/annuaire-files.js';
 import { listOf } from '../sharing/direct-shares.js';
+import { readLook, TINTS } from './annuaire-look.js';
 
 export { ANNUAIRES_TABLE };
 export const ANNUAIRES_COLUMNS = Object.freeze([
@@ -108,6 +109,9 @@ function readSub(input) {
 //   fiches, voir EDIT_LEVELS ; `role` est une colonne oui/non de la personne : les personnes dont la case est cochée modifient toutes les fiches ; `group` : un
 //   groupe
 //   de l'organigramme, voir `readEditGroup`).
+// `look` (demande du porteur du 04/12 : l'apparence des cartes, comme Grist-BI) : { style, colors, ribbon, pills } (voir js/annuaire/annuaire-look.js) ; `card`
+// et `tint`
+//   d'un champ : sa place sur la carte « Vitrine » et sa teinte. Sans rien choisir, rien ne change.
 // `plan` (le plan des bâtiments, décision du porteur du 27/11 : « le plan comme base ») : { table, office, map } : `table` est la table des lieux
 // (`PLAN_TABLE`, plus bas : celle que GFS crée avec l'accord de la personne), `office` la colonne « référence » de la table des personnes qui désigne le bureau
 // de chacun ; vides, il n'y a pas de plan (la vue « Plan » reste grisée, avec sa raison). `map` (choix du porteur, 01/12 : « une case dans le réglage de
@@ -138,15 +142,21 @@ export function readConfig(source) {
   Object.assign(config, readOptions(input));
   const sub = readSub(input.sub);
   if (sub) config.sub = sub;
+  config.look = readLook(input.look);
   const fields = Array.isArray(input.fields) ? input.fields : [];
   const seen = new Set();
-  config.fields = fields.map(field => {
-    const route = path(field && field.path);
-    const steps = route.length ? route : [text(field && field.col)].filter(Boolean);
-    return { col: steps.join(FIELD_SEPARATOR), path: steps.length > 1 ? steps : [], label: text(field && field.label), filter: Boolean(field && field.filter),
-      list: Boolean(field && field.list), column: Boolean(field && field.column) };
-  }).filter(field => field.col && !seen.has(field.col) && seen.add(field.col));
+  config.fields = fields.map(readField).filter(field => field.col && !seen.has(field.col) && seen.add(field.col));
   return config;
+}
+
+// Un champ lu : `card` (le champ s'écrit sur la carte du style « Vitrine ») et `tint` (sa teinte, une de `TINTS` ; vide : « Auto ») ne s'écrivent que s'ils ont
+// été choisis, pour qu'une ligne écrite avant eux se relise et se réécrive à l'identique.
+function readField(field) {
+  const route = path(field && field.path);
+  const steps = route.length ? route : [text(field && field.col)].filter(Boolean);
+  return { col: steps.join(FIELD_SEPARATOR), path: steps.length > 1 ? steps : [], label: text(field && field.label), filter: Boolean(field && field.filter),
+    list: Boolean(field && field.list), column: Boolean(field && field.column), ...(field && field.card === true ? { card: true } : {}),
+    ...(field && TINTS.includes(field.tint) ? { tint: field.tint } : {}) };
 }
 
 // Les colonnes que suit une clé de la personne (`name`, `title`…) : « Poste › Intitulé » donne ['Poste', 'Intitulé'], une colonne seule [colonne], rien [].

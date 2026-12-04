@@ -40,7 +40,7 @@ function rowOf(item, index, { current, alt }) {
   const mark = { index: String(index) };
   const sample = typeof item.sample === 'function' ? item.sample() : item.sample;
   const main = h('button', { type: 'button', title: [item.label, item.hint, sample].filter(Boolean).join(' · ') || null,
-    dataset: { ...mark, fk: fkOf(item) }, ...stateOf(item),
+    dataset: { ...mark, fk: fkOf(item), ...(item.look ? { look: item.look } : {}) }, ...stateOf(item),
     'aria-current': item.value === current ? 'true' : null },
   icon(item.glyph || 'table'), h('span', { class: 'wk-label' }, h('span', { class: 'wk-name' }, item.label),
     item.hint ? h('span', { class: 'wk-reason' }, item.hint) : null),
@@ -87,7 +87,8 @@ function crumbBar(crumbs, t, back) {
     ...crumbs.flatMap((text, i) => [i ? icon('chev-right') : null, crumb(text, i)]));
 }
 
-// opts : { container, inertTargets, t, title, text, items: [{ value, label, glyph, hint, sample (un texte, ou une fonction qui le rend : l'exemple peut arriver
+// opts : { container, inertTargets, t, title, text, items: [{ value, label, glyph, look (une teinte de js/files/folder-looks.js : l'icône du choix en prend la
+//   couleur), hint, sample (un texte, ou une fonction qui le rend : l'exemple peut arriver
 //   après
 //   l'ouverture), searchOnly (le choix n'est montré que quand la recherche a des mots), pinned (le choix reste montré, quelle que soit la recherche : « Créer…
 //   »), alt: false (pas de

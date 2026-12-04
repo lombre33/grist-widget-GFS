@@ -9,7 +9,7 @@ import { mountWindow, giveBackFocus, trapTab, LIST_SHOWN } from '../ui/modal.js'
 import { keyStore } from '../shell/stored-choice.js';
 import { findNode, peopleIn, filterPeople, optionsOf, fieldGenres } from './annuaire-model.js';
 import { pathIds, levelLabel, listColumns } from './annuaire-items.js';
-import { treeList, personRow, personCard, fiche, nodeFiche, columnHead, listedTexts, columnTexts } from './annuaire-panes.js';
+import { treeList, fiche, nodeFiche, columnHead, listedTexts, columnTexts } from './annuaire-panes.js';
 import { PEOPLE_MAX, orgSignature, orgData, orgModes, reducedTree } from './annuaire-org-data.js';
 import { relationsOf, relationIndex, cardLines, cardLineCount } from './annuaire-relations.js';
 import { OrgView } from './annuaire-org-view.js';
@@ -21,7 +21,8 @@ import { MergePanel } from './annuaire-merge-panel.js';
 import { checkButton, mailButton, addButton, groupButton, footNodes } from './annuaire-tools.js';
 import { addBlock } from './annuaire-add.js';
 import { openInsertMenu } from './annuaire-insert-menu.js';
-import { listKeys, treeKeys, isCovered } from './annuaire-keys.js';
+import { listKeys, treeKeys, searchKeys, isCovered } from './annuaire-keys.js';
+import { rowFactory, listClass } from './annuaire-vitrine.js';
 import { addressesOf } from './annuaire-mail.js';
 import { presenceState } from './annuaire-presence.js';
 import { editBlock } from './annuaire-edit-rights.js';
@@ -339,9 +340,10 @@ export class AnnuaireWindow {
     const cellsOf = columnTexts(columns, genres, ctx);
     const at = Math.max(0, rows.findIndex(person => person.row === this.#person));
     const { list } = this.#refs;
-    list.className = `${cards ? 'an-list an-grid' : 'an-list'}${columns.length ? ' has-cols' : ''}${data.places ? ' is-places' : ''}`;
+    const make = rowFactory(cards, { t, locale: ctx.locale, config: data.config, genres, filters: this.#filters });
+    list.className = listClass({ cards, config: data.config, columns, places: data.places });
     list.style.setProperty('--n', String(columns.length));
-    list.replaceChildren(...(columns.length ? [columnHead(columns, t, this.#sort)] : []), ...rows.map((person, i) => (cards ? personCard : personRow)(person,
+    list.replaceChildren(...(columns.length ? [columnHead(columns, t, this.#sort)] : []), ...rows.map((person, i) => make(person,
       { selected: person.row === this.#person, tabStop: i === at, extra: extraOf(person), cells: columns.length ? cellsOf(person) : null,
       masked: data.masked.has(person.row), t })),
     ...(found.length > rows.length ? [h('p', { class: 'an-note' }, t('work.more', { n: LIST_SHOWN, total: found.length }))] : []),
@@ -734,10 +736,7 @@ export class AnnuaireWindow {
     if (active.closest('.an-tn')) treeKeys(event, active, { tree: this.#refs.tree, root: this.#show.data.tree, open: this.#open,
       toggle: id => this.toggleNode(id) });
     else if (active.closest('.an-list')) listKeys(event, active, { list: this.#refs.list, view: this.#view, search: this.#refs.search });
-    else if (active === this.#refs.search && event.key === 'ArrowDown') {
-      const first = this.#refs.list.querySelector('.an-person, .an-pcard');
-      if (first && !this.#refs.list.hidden) { event.preventDefault(); first.focus(); }
-    }
+    else if (active === this.#refs.search) searchKeys(event, this.#refs.list);
   }
 
   // Échap : range d'abord le panneau des filtres quand il est ouvert (le clavier revient à son bouton), sinon ferme la fenêtre.

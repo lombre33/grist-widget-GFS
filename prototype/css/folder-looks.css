@@ -13,6 +13,8 @@
 .tr-row[data-look] .ic.fld, .tr-row[data-look][aria-current="true"] .ic.fld, .ls-row.folder[data-look] .nm .ic.fld, .inf[data-look] .l1 > .ic:first-child,
 .th.folder[data-look] .th-pv .ic, .lk-prev[data-look] .ic, .lk-gl[data-look] .ic { fill: var(--fc-fill); color: var(--fc); }
 .th.folder[data-look] .th-pv { background: var(--fc-soft); border-color: var(--fc-line); }
+/* Un choix d'une liste avec recherche qui porte une teinte (js/ui/pick-window.js, `look`) : la teinte d'un champ de la carte de l'annuaire. */
+.wk-item[data-look] .ic { fill: var(--fc-fill); color: var(--fc); }
 
 /* Un émoji : il prend la place de l'icône, à la même taille (le nom du dossier dit tout : `aria-hidden`). */
 .fe { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; font-size: 14px; font-style: normal; line-height: 1; filter: none !important;

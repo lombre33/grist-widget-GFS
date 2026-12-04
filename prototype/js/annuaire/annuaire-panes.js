@@ -69,9 +69,9 @@ export function treeList(root, ctx) {
 }
 
 // Les niveaux d'une personne, du plus haut au plus bas, sans ceux qu'elle saute.
-const pathOf = person => person.levels.filter(Boolean);
+export const pathOf = person => person.levels.filter(Boolean);
 
-const who = person => person.initials ?? initials(person.name);
+export const who = person => person.initials ?? initials(person.name);
 
 // Une ligne de la liste : l'avatar à initiales, le nom, le poste, les colonnes que le réglage met en colonne (`cells`, des [libellé, texte] : « Colonne » de la
 // fenêtre « Champs de la fiche » ; le libellé ne s'écrit que dans une liste étroite, où les colonnes passent sous le nom), et le niveau le plus bas en pastille

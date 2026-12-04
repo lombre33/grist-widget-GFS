@@ -3,15 +3,34 @@
 
 import { findNode } from './annuaire-model.js';
 
+// Ce qui se choisit dans la liste : une ligne, une carte (« Classique » : un seul bouton) ou le bouton du nom d'une carte « Vitrine » (ses pastilles sont
+// d'autres boutons).
+export const ROW_SELECTOR = '.an-person, .an-pcard, .an-vc-open';
+
+// La carte « Vitrine » où va le clavier garde seule le Tab : son nom et ses pastilles (les autres sont hors du Tab, comme les lignes de la liste).
+function restTab(list, card) {
+  for (const node of list.querySelectorAll('.an-vcard [tabindex]')) node.tabIndex = card.contains(node) ? 0 : -1;
+}
+
 // La liste : ↑ et ↓ d'une personne à l'autre (↑ sur la première rend la recherche), ← et → d'une carte à l'autre. `ctx` : { list, view, search }.
 export function listKeys(event, active, { list, view, search }) {
-  const rows = [...list.querySelectorAll('.an-person, .an-pcard')];
+  const rows = [...list.querySelectorAll(ROW_SELECTOR)];
   const move = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
   if (!move || !rows.includes(active)) return;
   if (view === 'list' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return; // ← et → ne servent pas dans une liste
   event.preventDefault();
   const next = rows[rows.indexOf(active) + move];
-  if (next) { next.focus(); next.scrollIntoView({ block: 'nearest' }); } else if (move < 0) search.focus();
+  if (next) {
+    next.focus();
+    next.scrollIntoView({ block: 'nearest' });
+    if (next.closest('.an-vcard')) restTab(list, next.closest('.an-vcard'));
+  } else if (move < 0) search.focus();
+}
+
+// La recherche : ↓ va à la première personne de la liste (quand elle se voit).
+export function searchKeys(event, list) {
+  const first = list.querySelector(ROW_SELECTOR);
+  if (event.key === 'ArrowDown' && first && !list.hidden) { event.preventDefault(); first.focus(); }
 }
 
 // La hiérarchie : ↑ et ↓ d'un nœud à l'autre, → déplie, ← replie (ou remonte au parent). `ctx` : { tree (le volet), root (l'arbre), open (Set des nœuds

@@ -108,7 +108,8 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   en « -ez » ; l'anglais ne change pas. `test/i18n.test.mjs` refuse « tu », « ton », « t' » et l'impératif en « tu » ; un texte
   qui décrit un geste à la 3e personne (« Retire les règles… ») va dans la liste de ce test, avec sa raison.
 - Couleurs par type dans l'explorateur seulement : document bleu, grille vert, présentation orange ; l'icône et le mot du
-  type toujours ensemble.
+  type toujours ensemble. Seule exception, décidée par le porteur le 04/12 : la carte « Vitrine » de l'annuaire, sur option éteinte au départ
+  (« une couleur par champ »), reprend les sept teintes des dossiers par leurs jetons (`annuaire/annuaire-look.js`).
 
 ## Tests et vérification
 

@@ -451,11 +451,12 @@
 
 /* Les champs de la fiche : une ligne par champ (nom, type, « Liste », « Filtre »), les suggestions en pointillés dessous. */
 .an-ftable { display: flex; flex-direction: column; }
-.an-frow { display: grid; grid-template-columns: minmax(0, 1fr) 100px 62px 48px 48px 100px; align-items: center; gap: 8px; min-height: 30px; padding: 0 4px; border-bottom: 1px solid var(--border);
+.an-frow { display: grid; grid-template-columns: minmax(0, 1fr) 76px 56px 40px 42px 40px 44px 96px; align-items: center; gap: 6px; min-height: 30px; padding: 0 4px; border-bottom: 1px solid var(--border);
   font-size: max(12.5px, var(--fs-min)); }
 .an-frow.is-head { min-height: 22px; font-size: max(10.5px, var(--fs-min)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 .an-f-name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-f-name .ic { flex: none; width: 14px; height: 14px; color: var(--text-muted); }
+.an-frow.is-locked .an-f-name { white-space: normal; line-height: 1.25; } /* « Nom, e-mail, téléphone, poste » passe à la ligne plutôt que d'être coupé (deux colonnes de plus, 04/12) */
 .an-f-type { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .an-f-sw { display: flex; justify-content: center; }
 .an-f-acts { display: inline-flex; justify-content: flex-end; }
@@ -463,7 +464,7 @@
 .an-f-acts .an-ib .ic { width: 13px; height: 13px; }
 .an-sugs { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 8px; }
 .an-sug-row { display: flex; flex-wrap: wrap; gap: 6px; }
-@container anset (max-width: 520px) { .an-frow { grid-template-columns: minmax(0, 1fr) 58px 44px 44px 100px; } .an-f-type { display: none; } }
+@container anset (max-width: 520px) { .an-frow { grid-template-columns: minmax(0, 1fr) 56px 40px 42px 40px 44px 96px; } .an-f-type { display: none; } }
 
 /* Modifier un champ (js/annuaire/annuaire-field-window.js) : son nom, sa colonne, puis ce que Grist garde de la colonne (type, valeurs) et ce qui s'y écrira. */
 .an-f-col { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; font-size: max(11.5px, var(--fs-min)); color: var(--text-muted); }

@@ -3865,7 +3865,7 @@ ses groupes et « qui modifie les fiches » par un groupe (non codés) ; Firefox
 
 **Piège du labo** : Publipostage+ (`fixBaseUrl`, `js/grist-api.js`) remplace l'adresse locale que Grist donne à l'API REST par l'origine du `document.referrer`, celle de GFS : l'essai rend ces appels, tels quels, au vrai Grist (`backToGrist`, aucune réponse écrite par nous). La fenêtre « Mise à jour des noms de vos tables » de l'app s'ouvre sur le document de labo aux noms d'avant et n'a pas de sortie : l'essai la valide (GFS lit les deux jeux de noms).
 
-**Ce que cela ne dit pas** : Firefox (aucun bug signalé, non joué) ; l'instance de la DINUM et docs.getgrist.com (non mesurées) ; Form+, Automation+, Grist-BI, Calendar+ et Tuesday (leurs consignes de vérification sont posées) ; l'écriture au premier geste de Publipostage+ (consigne 120 posée, pas encore faite).
+**Ce que cela ne dit pas** : Firefox (aucun bug signalé, non joué) ; l'instance de la DINUM et docs.getgrist.com (non mesurées) ; Form+, Automation+, Grist-BI, Calendar+ et Tuesday (leurs consignes de vérification sont posées) ; l'écriture au premier geste de Publipostage+ (consigne 120 : le code existe sur une branche de PP, pas encore sur sa branche principale, avec trois écarts : voir le 244).
 ## 243. Le coût d'un groupe qui désigne les éditeurs vient de la liste écrite dans chaque fiche ; une fiche de présence par personne l'enlève (03/12)
 
 **Question** (le porteur, 03/12 : « plus un groupe compte de membres, plus l'ajout de personnes est lent, environ 2 secondes à 600 membres : on peut optimiser ça ? ») : d'où vient le temps, et que peut-on en gagner ?

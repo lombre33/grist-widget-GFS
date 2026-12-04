@@ -318,7 +318,9 @@ test('contrats 11.9 point 4c : `publiclyReadable` ne vaut que pour les petites t
 
 // ---------- contrats 3.4 point 9 : la colonne d'aide d'une Référence vers l'annuaire, sans « formules » ----------
 
-const withReference = on => { const m = calendrier(); m.actions.personnes = { choisir: true, ...(on ? { reference: true } : {}) }; return policyOf(m); };
+const withReference = on => { const m = calendrier(); delete m.actions.lieux; m.actions.personnes = { choisir: true, ...(on ? { reference: true } : {}) }; return policyOf(m); };
+// L'app qui déclare `actions.lieux.reference` seule (contrats 2.7, point 10 ; 5.4, point 21) : la même colonne d'aide, pas autre chose.
+const withPlaces = on => { const m = calendrier(); m.actions.personnes = { choisir: true }; m.actions.lieux = on ? { reference: true } : {}; return policyOf(m); };
 const refColumns = new Map([
   [40, { id: 'Personne', table: 'Evenements', type: 'Ref:Personnes' }],
   [41, { id: 'Equipe', table: 'Evenements', type: 'RefList:Personnes' }],
@@ -341,6 +343,17 @@ test('contrats 3.4 point 9 : avec actions.personnes.reference, la colonne d\'aid
 test('contrats 3.4 point 9 : sans la déclaration, le même lot reste refusé (la capacité « formules » le demande)', () => {
   assert.match(refused(withReference(false), display(40, '$Personne.Nom'), { columnRefs: refColumns }).reason, /formules/);
   assert.match(refused(withReference(false), display(40, '$Personne.Nom')).reason, /formules/);
+});
+
+test('contrats 3.4 point 9 : `actions.lieux.reference` seule laisse passer la colonne d\'aide `$colonne.colonne` ; sans elle ni `personnes.reference`, elle reste refusée ; toute autre forme aussi', () => {
+  const policy = withPlaces(true);
+  assert.equal(policy.formules, false, 'l\'app n\'a pas la capacité « formules »');
+  allowed(policy, display(40, '$Personne.Nom'), { columnRefs: refColumns });
+  assert.match(refused(withPlaces(false), display(40, '$Personne.Nom'), { columnRefs: refColumns }).reason, /formules/);
+  for (const formula of ['$Personne.Nom + "x"', 'UPPER($Personne.Nom)', '$Personne.Poste.Nom']) {
+    assert.match(refused(policy, display(40, formula), { columnRefs: refColumns }).reason, /formules/, `refusée : ${formula}`);
+  }
+  assert.match(refused(policy, display(42, '$Titre.Nom'), { columnRefs: refColumns }).reason, /n'est pas une Référence/, 'une colonne qui n\'est pas une Référence');
 });
 
 test('contrats 3.4 point 9 : toute autre formule d\'aide, une colonne qui n\'est pas une Référence ou une table que l\'app ne lit pas est refusée', () => {

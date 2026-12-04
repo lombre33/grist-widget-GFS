@@ -6,6 +6,7 @@ import { PROVIDERS } from '../broker/player-sites.js';
 import { checkNames } from './manifest-names.js';
 import { checkCarried } from './manifest-carried.js';
 import { checkSecurity } from './manifest-security.js';
+import { checkPlaces } from './manifest-places.js';
 
 export const CONTRACT = 0;
 
@@ -560,6 +561,7 @@ export function validateManifest(m, others = []) {
   checkArrival(m, errors);
   checkOpening(m, errors);
   checkPeople(m, errors);
+  checkPlaces(m, errors);
   checkImports(m, errors);
   checkReads(m, errors);
   checkFiled(m, errors);

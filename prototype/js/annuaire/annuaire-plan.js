@@ -37,7 +37,7 @@ const KIND_WORDS = Object.freeze({ site: ['site'], building: ['building', 'batim
 const USE_WORDS = Object.freeze({ office: ['office', 'bureau'], meeting: ['meeting', 'reunion', 'salle de reunion'],
   circulation: ['circulation', 'couloir', 'escalier', 'hall'], service: ['service', 'wc', 'sanitaires', 'technique'] });
 
-const wordOf = (table, value) => {
+export const wordOf = (table, value) => {
   const text = normalize(value);
   return text ? Object.keys(table).find(key => table[key].includes(text)) || '' : '';
 };

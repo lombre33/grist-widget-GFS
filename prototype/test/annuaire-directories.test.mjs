@@ -2,7 +2,7 @@
 // principaux que la personne lit, avec la colonne du nom quand elle est simple ; la source d'une personne, dans une liste simple comme dans la vue fusionnée.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { directoryEntry, directoriesOf, sourceOf } from '../js/annuaire/annuaire-directories.js';
+import { directoryEntry, directoriesOf, placesEntry, placesOf, sourceOf } from '../js/annuaire/annuaire-directories.js';
 import { mergeReads } from '../js/annuaire/annuaire-merge.js';
 import { personPayload } from '../js/annuaire/annuaire-pick.js';
 
@@ -26,6 +26,36 @@ test('directoriesOf : les annuaires principaux que la personne lit, dans l\'ordr
   assert.deepEqual(await directoriesOf(store(), list), [{ nom: 'Annuaire', table: 'Personnes', colonneNom: 'Nom' }, { nom: 'Équipe', table: 'Equipe', colonneNom: 'Nom' }]);
   assert.deepEqual(await directoriesOf(store([]), list), [], 'la personne ne lit aucune table : aucun annuaire');
   assert.deepEqual(await directoriesOf(store(), []), []);
+});
+
+// Les tables de lieux (contrats 5.4, point 21) : celle d'un annuaire de lieux et celle que le plan d'un annuaire désigne, lues une seule fois chacune.
+const PLACES = { Directory_Places: { columns: [{ id: 'Name' }, { id: 'Kind' }, { id: 'Use' }, { id: 'Capacity' }, { id: 'Parent' }] }, Salles: { columns: [{ id: 'Libelle' }, { id: 'Places' }] },
+  Personnes: SCHEMA.Personnes };
+const placesStore = (reads = ['Directory_Places', 'Salles', 'Personnes']) => ({ schema: async () => PLACES, canRead: async table => reads.includes(table) });
+
+test('placesEntry : les colonnes de la table des lieux de GFS ; null pour celles que la table n\'a pas ; le nom retombe sur la colonne de l\'annuaire', () => {
+  assert.deepEqual(placesEntry('Lieux', 'Directory_Places', PLACES), { nom: 'Lieux', table: 'Directory_Places', colonneNom: 'Name', colonneUsage: 'Use', colonneCapacite: 'Capacity' });
+  assert.deepEqual(placesEntry('Salles', 'Salles', PLACES, { name: 'Libelle', first: '' }), { nom: 'Salles', table: 'Salles', colonneNom: 'Libelle', colonneUsage: null, colonneCapacite: null },
+    'une table désignée à la main : seule la colonne du nom de l\'annuaire se dit, jamais une colonne devinée');
+  assert.equal(placesEntry('S', 'Salles', PLACES, { name: 'Libelle', first: 'Prenom' }).colonneNom, null, 'un prénom à part : pas de colonne simple');
+  assert.equal(placesEntry('S', 'Salles', PLACES).colonneNom, null);
+});
+
+test('placesOf : la table du plan d\'un annuaire et celle d\'un annuaire de lieux, une fois chacune ; ni copie figée, ni table fermée ou absente', async () => {
+  const people = annuaire(1, 'Annuaire', 'Personnes', { plan: { table: 'Directory_Places', office: 'Bureau' } });
+  assert.deepEqual(await placesOf(placesStore(), [people]), [{ nom: 'Annuaire', table: 'Directory_Places', colonneNom: 'Name', colonneUsage: 'Use', colonneCapacite: 'Capacity' }],
+    'le plan désigne la table des lieux : le nom est celui de l\'annuaire qui la désigne');
+  const own = annuaire(2, 'Lieux', 'Directory_Places', { name: 'Name' });
+  const both = await placesOf(placesStore(), [people, own]);
+  assert.deepEqual(both.map(each => [each.nom, each.table]), [['Annuaire', 'Directory_Places']], 'la même table n\'est dite qu\'une fois, au premier annuaire de la liste');
+  assert.deepEqual((await placesOf(placesStore(), [own])).map(each => each.nom), ['Lieux'], 'un annuaire de lieux seul : sa table');
+  const copy = annuaire(3, 'Copie', 'Directory_Places', { plan: { table: 'Directory_Places' } }, { parent: '2' });
+  assert.deepEqual(await placesOf(placesStore(), [copy]), [], 'un sous-annuaire est une copie figée : aucune table du document ne la porte');
+  assert.deepEqual(await placesOf(placesStore([]), [people, own]), [], 'une table que la personne ne lit pas n\'est pas dite');
+  assert.deepEqual(await placesOf(placesStore(), [annuaire(4, 'Disparu', 'Absente', { plan: { table: 'Absente' } })]), [], 'une table qui n\'existe plus');
+  assert.deepEqual(await placesOf(placesStore(), [annuaire(5, 'Sans plan', 'Personnes')]), [], 'ni plan ni annuaire de lieux : rien');
+  assert.deepEqual(await placesOf(placesStore(), [annuaire(6, 'Salles', 'Salles', { name: 'Libelle' })]), [], 'une table qui n\'a pas la forme de celle des lieux n\'en est pas une');
+  assert.deepEqual(await placesOf(placesStore(), []), []);
 });
 
 test('sourceOf : { table, ligne } d\'un annuaire principal ; null pour la copie d\'un sous-annuaire ou un annuaire sans table', () => {

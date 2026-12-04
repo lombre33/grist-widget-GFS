@@ -12,12 +12,14 @@ import { insertButton } from './annuaire-insert-menu.js';
 import { placeContent } from './annuaire-plan-fiche.js';
 import { guideContent } from './annuaire-guide-link.js';
 import { groupsSections } from './annuaire-fiche-groups.js';
+import { isPlaceGenre, placeWord } from './annuaire-places.js';
 
 // Combien de personnes une relation montre avant « +n » (une ligne de la fiche).
 export const CHIPS_SHOWN = 6;
 
 // Une valeur lue d'une colonne, dite à la personne : un oui/non en toutes lettres, une date dans sa langue.
 export function shown(value, genre, { t, locale }) {
+  if (isPlaceGenre(genre)) return placeWord(genre, value, t); // un annuaire des lieux (js/annuaire/annuaire-places.js)
   if (genre === 'bool') return t(value === 'true' ? 'an.yes' : 'an.no');
   if (genre === 'date') {
     const date = new Date(`${value}T12:00:00Z`);
@@ -197,6 +199,15 @@ function ficheActions(person, ctx) {
   return h('div', { class: 'an-fiche-acts' }, mail, edit, ctx.insert ? insertButton(person, t) : null);
 }
 
+// Les sections de la fiche qui viennent d'ailleurs : « Lieu » (le plan), « Démarches » (le guide) et, pour un lieu, son emplacement (annuaire des lieux).
+function ficheExtras(person, ctx) {
+  const { t } = ctx;
+  const where = ctx.where ? ctx.where(person) : null;
+  return [[t('an.fiche.place'), placeContent(person, ctx)], [t('an.fiche.guide'), ctx.guide ? guideContent(person, ctx) : null],
+    [t('an.pl.where'), where ? [h('dl', { class: 'an-fiche-rows' }, ...where.map(([label, text]) => ficheRow(label, text, '', t)))] : null]]
+    .filter(([, body]) => body).map(([title, body]) => section(title, ...body));
+}
+
 // La fiche d'une personne, en sections comme la carte du suivi de projet du porteur : l'en-tête (avatar, nom, poste, « Écrire »), « Coordonnées »,
 // « Rattachement » (le découpage hiérarchique), « Informations » (les champs). `ctx` : { t, locale, levels, config, genres: { colonne: genre }, relations,
 // index, plan (le plan lu : js/annuaire/annuaire-plan.js ; la section « Lieu »), writeBlock (ce qui empêche d'écrire : le texte, ou rien), editBlock(personne)
@@ -210,8 +221,7 @@ export function fiche(person, ctx) {
   const contact = contactRows(person, ctx);
   const fields = fieldRows(person, ctx);
   const path = attachment(person, ctx);
-  const extras = [[t('an.fiche.place'), placeContent(person, ctx)], [t('an.fiche.guide'), ctx.guide ? guideContent(person, ctx) : null]]
-    .filter(([, body]) => body).map(([title, body]) => section(title, ...body));
+  const extras = ficheExtras(person, ctx);
   const write = ficheActions(person, ctx);
   return h('div', { class: 'an-fiche-card' },
     h('div', { class: 'an-fiche-head' }, avatarNode({ id: person.avatar, text: who(person), cls: 'an-av-xl' }),

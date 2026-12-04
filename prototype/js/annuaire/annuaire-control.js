@@ -18,6 +18,7 @@ import { CheckWindow } from './annuaire-check-window.js';
 import { MailWindow } from './annuaire-mail-window.js';
 import { runChecks, checkNeeds } from './annuaire-check.js';
 import { presenceView, presenceCol } from './annuaire-presence.js';
+import { isPlacesTable, placesPlan, occupantsOf, placesWording } from './annuaire-places.js';
 import { editRight, editorRows, editWhy } from './annuaire-edit-rights.js';
 import { csvColumns } from './annuaire-mail.js';
 import { CHECK_KINDS, updateAction } from './annuaire-config.js';
@@ -31,7 +32,7 @@ import { GroupsControl } from './annuaire-groups-control.js';
 import { isSub, parentOf, orderAnnuaires } from './annuaire-sub.js';
 import { MergedView, canMerge } from './annuaire-merge-view.js';
 import { MERGED_ROW, mergeReads } from './annuaire-merge.js';
-import { directoriesOf, sourceOf } from './annuaire-directories.js';
+import { directoriesOf, placesOf, sourceOf } from './annuaire-directories.js';
 import { PickWindow, personPayload } from './annuaire-pick.js';
 import { useImages } from './annuaire-images.js';
 import { writePlanImage } from './annuaire-plan-image.js';
@@ -234,6 +235,12 @@ export class AnnuaireControl {
     return this.#o.fullAccess() ? directoriesOf(this.#store, await this.#store.list()) : [];
   }
 
+  // Les tables de lieux du document que la personne lit, telles que l'app qui pose une Référence vers les lieux les reçoit (contrats 5.4, point 21) ; rien
+  // sans l'accès complet.
+  async places() {
+    return this.#o.fullAccess() ? placesOf(this.#store, await this.#store.list()) : [];
+  }
+
   // L'app qui demandait n'est plus là : la fenêtre se ferme sans rien rendre.
   cancelPick() { if (this.#picker) this.#picker.cancel(); }
 
@@ -310,14 +317,24 @@ export class AnnuaireControl {
     const on = CHECK_KINDS.some(kind => view.config.checks.includes(kind) && !checkNeeds(kind, view.config));
     const found = admin && on ? runChecks(view) : { issues: [], counts: {}, total: 0 };
     return { ...view, admin, identity, found, checks: { admin, on, total: found.total }, editors: editorRows(view),
-      groups: await this.#groups.forFiche(admin) };
+      groups: await this.#groups.forFiche(admin), places: isPlacesTable(read.schema, read.annuaire.table) ? await this.#placesView(read, { admin, identity }) :
+        null };
+  }
+
+  // L'annuaire des lieux (js/annuaire/annuaire-places.js) : le plan de sa table, et qui y est installé d'après les annuaires de personnes dont le plan est
+  // cette table (ceux que « Ma présence » masque ne se disent pas ici non plus). Une lecture qui échoue n'en retire que ses occupants.
+  async #placesView(read, { admin, identity }) {
+    const table = read.annuaire.table;
+    const people = this.#list.filter(each => !isSub(each) && each.table !== table && each.config.plan && each.config.plan.table === table &&
+      each.config.plan.office);
+    const reads = await Promise.all(people.map(each => this.#store.read(each, read.schema).then(one => presenceView(one, { admin, identity }), () => null)));
+    return { plan: placesPlan(table, read.data), occupants: occupantsOf(reads) };
   }
 
   // « Modifier » une fiche : le formulaire des colonnes directes de la personne, la relecture, puis l'écriture (une ligne de la table des personnes, sur le
   // geste « Enregistrer »). Rien d'autre n'est écrit ; la fiche se relit sur place.
   async #edit(row) {
-    const t = this.#o.t;
-    const read = this.#data;
+    const { t, data: read } = placesWording(this.#o.t, this.#data); // les mots d'un lieu dans un annuaire des lieux (js/annuaire/annuaire-places.js)
     const person = read && read.people.find(each => each.row === row);
     if (!person) return;
     // la fenêtre grise déjà « Modifier » : une seconde garde
@@ -338,8 +355,7 @@ export class AnnuaireControl {
   // « Ajouter » : la fenêtre « Modifier » à vide, avec les fiches préparées l'une après l'autre ; une seule relecture, puis une seule écriture (les lignes
   // s'ajoutent à la table des personnes, rien d'autre). La liste se relit, le pied dit combien de personnes sont ajoutées.
   async #addPeople() {
-    const read = this.#data;
-    const { t } = this.#o;
+    const { t, data: read } = placesWording(this.#o.t, this.#data);
     if (!read) return false;
     const blocked = addBlock(read, this.#o.writeBlock ? this.#o.writeBlock() : null, t);
     if (blocked) { this.#window.say(blocked); return false; } // le bouton grisé redit sa raison dans le pied

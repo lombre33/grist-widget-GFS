@@ -404,7 +404,7 @@ test('Calendar+ (demande du 01/12, une app à part de Tuesday ; agendas du 03/12
   assert.deepEqual(m.modeles, { catalogue: 'calendrier/modeles.json' }, 'le catalogue de ses neuf modèles est copié dans `modeles/calendrier/` par `outils/modeles.mjs`');
   assert.deepEqual([m.fichiers[0].typeParDefaut, m.fichiers[0].types.map(item => item.valeur)], ['agenda', ['agenda']], 'une seule valeur de type : GFS la lit telle quelle');
   assert.ok(m.permissions.identite.pourquoi.fr && m.permissions.identite.pourquoi.en, '« Action » écrit l\'adresse de qui répond : l\'identité se déclare et dit pourquoi (0.23.0)');
-  assert.deepEqual(m.actions, { ouvrir: ['agenda'], choisir: [], personnes: { choisir: true, reference: true } }, 'avenant « Personne » (réponse du porteur du 02/12) : `reference` vaut les annuaires, la ligne de la personne et la colonne d\'aide ; `ouvrir` dit que l\'app ouvre un agenda : c\'est ce qui met « Agenda » dans « Nouveau » (contrats 5.4, point 1)');
+  assert.deepEqual(m.actions, { ouvrir: ['agenda'], choisir: [], personnes: { choisir: true, reference: true }, lieux: { reference: true } }, 'avenant « Personne » (réponse du porteur du 02/12) : `reference` vaut les annuaires, la ligne de la personne et la colonne d\'aide ; `lieux.reference` (04/12) vaut la table des lieux et sa colonne d\'aide ; `ouvrir` dit que l\'app ouvre un agenda : c\'est ce qui met « Agenda » dans « Nouveau » (contrats 5.4, point 1)');
   assert.equal(m.maturite, 'alpha', 'le niveau de la pastille est une décision du porteur : « Alpha » (carte du 01/12, réponse du 02/12)');
   assert.equal(m.permissions.formules, undefined, 'aucune formule libre : la colonne d\'aide d\'une Référence passe par `actions.personnes.reference`, pas par `formules`');
   assert.deepEqual(m.permissions.gristInterne.map(entry => [entry.tables, entry.lit, entry.ecrit]), [[['_grist_Tables', '_grist_Tables_column'], true, undefined]]);
@@ -428,6 +428,23 @@ test('Calendar+ (demande du 01/12, une app à part de Tuesday ; agendas du 03/12
   assert.equal(checkBatch(policy, [['SetDisplayFormula', 'Evenements', null, 12, '$Personne.Name']], { columnRefs: columns }).ok, true, 'avenant « Personne » : la colonne d\'aide d\'une Référence passe sans `formules`');
   assert.equal(checkBatch(policy, [['SetDisplayFormula', 'Evenements', null, 12, '$Personne.Name + "x"']], { columnRefs: columns }).ok, false, 'mais seule la forme `$colonne.colonne`');
   assert.equal(batch([['UpdateRecord', '_grist_Tables', 1, { tableId: 'X' }]]).ok, false, 'les tables internes ne se lisent que');
+});
+
+test('contrats 2.7 point 10 : `actions.lieux.reference` se valide, et sans `formules` il laisse passer la colonne d\'aide d\'une Référence vers les lieux', () => {
+  const withLieux = value => { const m = calendrier(); m.actions.lieux = value; return validateManifest(m, [publipostage()]); };
+  assert.equal(withLieux({ reference: true }).ok, true);
+  assert.equal(withLieux({}).ok, true, 'facultatif');
+  assert.equal(withLieux({ reference: 'oui' }).ok, false);
+  assert.match(withLieux({ reference: 'oui' }).errors.join(' | '), /actions\.lieux\.reference : true ou false attendu/);
+  assert.match(withLieux('oui').errors.join(' | '), /actions\.lieux : objet attendu/);
+  assert.match(withLieux([]).errors.join(' | '), /actions\.lieux : objet attendu/);
+  const columns = new Map([[12, { id: 'Lieu', table: 'Evenements', type: 'Ref:Directory_Places' }]]);
+  const formula = policy => checkBatch(policy, [['SetDisplayFormula', 'Evenements', null, 12, '$Lieu.Name']], { columnRefs: columns });
+  const only = calendrier();
+  only.actions.personnes = { choisir: true };
+  assert.equal(formula(makePolicy(only, catalogue())).ok, true, 'avec lieux.reference seul, la colonne d\'aide d\'une Référence passe sans `formules`');
+  delete only.actions.lieux;
+  assert.equal(formula(makePolicy(only, catalogue())).ok, false, 'sans aucune des deux déclarations, la formule demande la capacité « formules »');
 });
 
 test('contrats 2.1 point 3 : un manifeste illisible ou invalide reste dans la liste, grisé, avec le motif', async () => {

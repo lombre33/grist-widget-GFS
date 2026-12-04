@@ -432,6 +432,15 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     phrase (`GFS_INTROUVABLE` : le modèle n'existe pas). Le modèle que la personne a modifié passe avant celui de ton catalogue ; **`modele` dit lequel de tes fichiers a servi**.
     **Fait quand** : dans GFS, le bouton de l'app qui demande se dégrise, un clic rend le fichier sans qu'aucune autre app s'ouvre, et rien ne change sans GFS.
 
+30. Poser une colonne Référence vers les lieux du document, plutôt qu'un texte de lieu retapé (décision du porteur du 04/12, « Tout, avec libre / occupée » ; contrats 5.4, point 21, 2.7, point 10, et 11.22 ; kit 0.46.0).
+    **Facultatif.** Si ton app a un champ « lieu » qui a du sens comme lien (le lieu d'un événement, la salle d'une réunion), déclare `actions.lieux.reference: true` (sans rapport avec `actions.personnes.reference` :
+    les personnes et les lieux se déclarent chacun). Alors : (a) `GfsLink.places()` te dit quelles tables de lieux la personne lit et que tu lis, `[{ nom, table, colonneNom, colonneUsage, colonneCapacite }]` (la
+    valeur `Meeting` de la colonne d'usage désigne une salle de réunion : filtre dessus si tu ne veux proposer que les salles ; une colonne que la table n'a pas vaut `null`) ; (b) pose la colonne en deux temps,
+    comme pour une personne : `AddColumn` d'un `Ref:<table>` (ou `RefList:<table>`) avec `visibleCol` (la colonne du nom), lis le numéro que Grist rend, puis `SetDisplayFormula` avec `$<ta colonne>.<colonneNom>`,
+    **la seule forme que le courtier laisse passer sans la capacité `formules`** ; (c) écris le numéro de la ligne du lieu dans ta Référence, jamais son nom. **Sans table de lieux** : `places()` rend `[]` :
+    grise ton attribut « Lieu » avec la raison, jamais masqué (GFS ne crée pas de table de lieux pour toi). **Seule, sans GFS** : `places()` rejette (`GFS_INCONNU` chez un GFS d'avant, « GFS absent » seule) ; garde
+    ton lieu en texte. **Fait quand** : dans GFS, la colonne se pose sur la table des lieux, Grist y montre le nom de la salle choisie, et rien ne change pour une app qui ne le déclare pas.
+
 ### 1.3 Licence : GPL 3.0 dans tous les dépôts (décision du porteur, 21/10)
 
 1. **Le texte officiel de la GNU General Public License version 3** est le fichier `LICENSE`, à la racine du dépôt : 674

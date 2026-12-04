@@ -196,7 +196,10 @@ test('créer la table des lieux : une table, puis `Parent`, une référence à e
   const made = await new AnnuaireStore({ port, consent: async () => true }).addPlanTable('Directory_Places');
   assert.deepEqual(made, { id: 'Directory_Places', name: 'Name', parent: 'Parent' });
   assert.deepEqual(sent.map(action => action[0]), ['AddTable', 'AddColumn', 'SetDisplayFormula']);
-  assert.deepEqual(sent[0][2].map(col => col.id), ['Name', 'Kind', 'Use', 'Address', 'Lat', 'Lng', 'Plan', 'Shape', 'Capacity']);
+  assert.deepEqual(sent[0][2].map(col => col.id), ['Name', 'Kind', 'Use', 'Address', 'Lat', 'Lng', 'Plan', 'Shape', 'Capacity', 'Equipment']);
+  const equipment = sent[0][2].find(col => col.id === 'Equipment');
+  assert.equal(equipment.type, 'ChoiceList', 'les équipements d\'un lieu (annuaire des lieux, 04/12) : un choix multiple');
+  assert.deepEqual(JSON.parse(equipment.widgetOptions).choices, ['Screen', 'Video', 'Whiteboard', 'Phone', 'Projector']);
   assert.deepEqual(sent[0][2].find(col => col.id === 'Kind').widgetOptions && JSON.parse(sent[0][2].find(col => col.id === 'Kind').widgetOptions).choices,
     ['Site', 'Building', 'Floor', 'Room'], 'les valeurs écrites sont les mêmes dans toutes les langues');
   assert.equal(sent[0][2].find(col => col.id === 'Plan').type, 'Attachments');

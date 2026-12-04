@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-otD4qlBiGpFAefDvzN2F/yc4u1SSZKgzwKvdZgUVems='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-O/ZQ8osK3nbXc0Irk2xeqKfF/P1cBMC1eecF55NSumc='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=435a25530b">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -336,7 +336,7 @@
     "./js/i18n/i18n-guide.js": "./js/i18n/i18n-guide.js?v=ce0356c079",
     "./js/i18n/i18n-lazy.js": "./js/i18n/i18n-lazy.js?v=ae652caeaa",
     "./js/i18n/i18n-looks.js": "./js/i18n/i18n-looks.js?v=a4eefd79a9",
-    "./js/i18n/i18n-manage.js": "./js/i18n/i18n-manage.js?v=48ecc8b39f",
+    "./js/i18n/i18n-manage.js": "./js/i18n/i18n-manage.js?v=0fd7c21ecb",
     "./js/i18n/i18n-marque.js": "./js/i18n/i18n-marque.js?v=760dceefd0",
     "./js/i18n/i18n-natives.js": "./js/i18n/i18n-natives.js?v=135bf87e4c",
     "./js/i18n/i18n-newtab.js": "./js/i18n/i18n-newtab.js?v=ed50a4c486",
@@ -371,14 +371,16 @@
     "./js/sharing/file-shares.js": "./js/sharing/file-shares.js?v=3687467e41",
     "./js/sharing/folder-identity.js": "./js/sharing/folder-identity.js?v=a358bcf620",
     "./js/sharing/folder-shares.js": "./js/sharing/folder-shares.js?v=32c00ae828",
+    "./js/sharing/former-owner.js": "./js/sharing/former-owner.js?v=7e9c8d6d5d",
     "./js/sharing/group-sources.js": "./js/sharing/group-sources.js?v=32c8f6e7da",
     "./js/sharing/group-suggest.js": "./js/sharing/group-suggest.js?v=5030668c75",
     "./js/sharing/hardening.js": "./js/sharing/hardening.js?v=250eb1b720",
     "./js/sharing/helper-names.js": "./js/sharing/helper-names.js?v=50d3acb092",
     "./js/sharing/link-control.js": "./js/sharing/link-control.js?v=82427e1692",
-    "./js/sharing/manage-control.js": "./js/sharing/manage-control.js?v=f0fbd5095b",
+    "./js/sharing/manage-control.js": "./js/sharing/manage-control.js?v=c8094754b9",
+    "./js/sharing/manage-former.js": "./js/sharing/manage-former.js?v=a0bde715b0",
     "./js/sharing/manage-other-tab.js": "./js/sharing/manage-other-tab.js?v=74766ea3c3",
-    "./js/sharing/manage-window.js": "./js/sharing/manage-window.js?v=1eb8e06fa1",
+    "./js/sharing/manage-window.js": "./js/sharing/manage-window.js?v=f5848db3a0",
     "./js/sharing/notice-model.js": "./js/sharing/notice-model.js?v=ddd52deaf3",
     "./js/sharing/notice-store.js": "./js/sharing/notice-store.js?v=f86a97788e",
     "./js/sharing/notifications.js": "./js/sharing/notifications.js?v=3897c2b8a5",
@@ -680,7 +682,7 @@
 <link rel="modulepreload" href="./js/i18n/i18n-rights.js?v=1a35750a69">
 <link rel="modulepreload" href="./js/i18n/i18n-share.js?v=b022cfb7d4">
 <link rel="modulepreload" href="./js/i18n/i18n-share-other.js?v=66a1771484">
-<link rel="modulepreload" href="./js/i18n/i18n-manage.js?v=48ecc8b39f">
+<link rel="modulepreload" href="./js/i18n/i18n-manage.js?v=0fd7c21ecb">
 <link rel="modulepreload" href="./js/i18n/i18n-space-links.js?v=7293bccf7c">
 <link rel="modulepreload" href="./js/i18n/i18n-shortcuts.js?v=c420d1b05d">
 <link rel="modulepreload" href="./js/i18n/i18n-watch.js?v=f29c2dc9de">
@@ -735,7 +737,7 @@
 <link rel="modulepreload" href="./js/rights/rights-writer.js?v=5648a1140b">
 <link rel="modulepreload" href="./js/rights/index-control.js?v=5f2f0698e0">
 <link rel="modulepreload" href="./js/sharing/share-control.js?v=40a999df81">
-<link rel="modulepreload" href="./js/sharing/manage-control.js?v=f0fbd5095b">
+<link rel="modulepreload" href="./js/sharing/manage-control.js?v=c8094754b9">
 <link rel="modulepreload" href="./js/sharing/link-control.js?v=82427e1692">
 <link rel="modulepreload" href="./js/shell/lazy-failure.js?v=cd568ce6a5">
 <link rel="modulepreload" href="./js/sharing/share-links.js?v=59ed3f5abb">
@@ -840,9 +842,10 @@
 <link rel="modulepreload" href="./js/rights/rights-actions.js?v=7b7b2f8884">
 <link rel="modulepreload" href="./js/sharing/folder-identity.js?v=a358bcf620">
 <link rel="modulepreload" href="./js/sharing/share-window.js?v=e451afed51">
-<link rel="modulepreload" href="./js/sharing/manage-window.js?v=1eb8e06fa1">
+<link rel="modulepreload" href="./js/sharing/manage-window.js?v=f5848db3a0">
 <link rel="modulepreload" href="./js/ui/pick-window.js?v=3fff60a7b6">
 <link rel="modulepreload" href="./js/sharing/group-suggest.js?v=5030668c75">
+<link rel="modulepreload" href="./js/sharing/former-owner.js?v=7e9c8d6d5d">
 <link rel="modulepreload" href="./js/broker/place-history.js?v=1dafaa6614">
 <link rel="modulepreload" href="./js/sharing/tags.js?v=f640e9aca2">
 <link rel="modulepreload" href="./js/explorer/explorer-view.js?v=50a4884c44">
@@ -882,6 +885,7 @@
 <link rel="modulepreload" href="./js/ui/tabs.js?v=b412c3fcbc">
 <link rel="modulepreload" href="./js/sharing/address-field.js?v=ad7b0dfabb">
 <link rel="modulepreload" href="./js/sharing/manage-other-tab.js?v=74766ea3c3">
+<link rel="modulepreload" href="./js/sharing/manage-former.js?v=a0bde715b0">
 <link rel="modulepreload" href="./js/explorer/import-list.js?v=aea0dc4e3e">
 <link rel="modulepreload" href="./js/files/conflict-window.js?v=cd891b5136">
 <link rel="modulepreload" href="./js/broker/deposit.js?v=357a730c38">

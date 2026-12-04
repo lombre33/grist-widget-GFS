@@ -666,6 +666,7 @@ async function mount() {
     groups: [{ id: 1, name: 'Achats', count: 3, source: '', here: 'a@example.com\nb@example.com' }, { id: 2, name: 'Comptabilité fournisseurs de la région Nord-Est', count: 1, source: 'Contacts_de_toute_la_societe_internationale', here: '' }],
     structure: { kind: 'close', label: 'rights.act.close', hint: 'rights.act.close.hint' },
     harden: { kind: 'sharing', items: ['valid', 'identifier', 'trash', 'received', 'lists', 'duplicates'] },
+    shareRows: [{ id: 1, Author: 'ancien@example.com', AuthorOwner: true, Person: 'ancien@example.com', Target: '*', Right: 'admin' }],
     spaces: [{ id: 1, key: 'achats', name: 'Achats', people: 3, groups: [{ id: 1, group: 'Achats', right: 'lecture' }] }, { id: 2, key: 'long', name: 'Espace de la comptabilité fournisseurs de la région Nord-Est', people: 12, groups: [] }],
   };
   // Le vrai choix du groupe d'un espace (js/sharing/manage-control.js `pickGroup` : la liste et son « Créer le groupe … »), seul : le reste du contrôleur parle à Grist.
@@ -683,6 +684,7 @@ async function mount() {
       onAddSpace: async () => { window.__manageActs.push(['addSpace']); return null; }, onRemoveSpace: async (state, space) => { window.__manageActs.push(['removeSpace', space.key]); return null; },
       onSpaceGroup: (state, space, group, right) => record(['spaceGroup', space.key, group, right]),
       onPickGroup: (state, space) => picker.pickGroup(window.__noGroups ? { ...state, groups: [] } : state, window.__noGroups ? { ...space, groups: [] } : space), onNewSpaceGroup: (state, space, group) => record(['newSpaceGroup', space.key, group.name, group.people]),
+      onFormerOwner: async () => { window.__manageActs.push(['former']); return { ok: true }; },
       onLinks: async () => linksNow(),
       onNewLink: async () => { window.__manageActs.push(['newLink']); await window.__sendOther('lien'); },
       onStopLink: async link => { window.__manageActs.push([link.state === 'pending' ? 'cancelLink' : 'stopLink', link.id]); window.__removed.push(link.id); return { ok: true }; } });

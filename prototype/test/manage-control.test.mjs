@@ -272,3 +272,29 @@ test('« Renforcer le partage… » : possible quand le plan du partage a des pr
   assert.equal(other.harden.kind, null, 'une mise à jour qui ne pose aucune protection n\'est pas « renforcer »');
   assert.equal((await make({ owner: false }).load()).harden, null);
 });
+
+// Les partages d'un ancien propriétaire (défaut 6 de l'audit du 25/11, contrats 11.7, point 18) : la liste des auteurs en propriétaire, la question qui dit combien de lignes partent, puis UNE écriture.
+test('retirer les partages d\'un ancien propriétaire : la liste dit combien de lignes chacun a écrites, la question dit combien partent, puis une seule écriture ; renoncer n\'écrit rien', async () => {
+  const written = []; const asked = []; let picked = null;
+  const shares = table({ Target: ['*', 'gfs-fichiers:a', '*'], Person: ['ex@x.fr', 'eda@x.fr', 'chef@x.fr'], Right: ['admin', 'lecture', 'admin'],
+    Author: ['ex@x.fr', 'ex@x.fr', 'chef@x.fr'], AuthorOwner: [true, true, true] });
+  const control = make({ written, fetch: async name => (name === 'GFS_Shares' ? shares : table({ Name: [] })), extra: { identity: () => 'chef@x.fr',
+    pick: async options => { picked = options; return options.items.find(item => item.value === 'ex@x.fr').value; },
+    ask: async options => { asked.push(options); return true; } } });
+  const state = await control.load();
+  const answer = await control.formerOwner(state);
+  assert.equal(answer.ok, true);
+  assert.deepEqual(picked.items.map(item => [item.value, item.hint]), [['ex@x.fr', '2 partages'], ['chef@x.fr', '1 partage · vous']], 'les plus nombreux d\'abord ; votre adresse se reconnaît');
+  assert.match(asked[0].title, /ex@x\.fr/);
+  assert.match(asked[0].message, /^2 partages seront retirés/);
+  assert.deepEqual(written, [[['BulkRemoveRecord', 'GFS_Shares', [1, 2]]]], 'une écriture, les deux lignes de cette personne, pas celle de l\'autre propriétaire');
+  const none = []; const refused = make({ written: none, fetch: async name => (name === 'GFS_Shares' ? shares : table({ Name: [] })), extra: { identity: () => 'chef@x.fr',
+    pick: async () => 'ex@x.fr', ask: async () => false } });
+  assert.equal(await refused.formerOwner(await refused.load()), null);
+  assert.deepEqual(none, [], 'la personne renonce : rien n\'est écrit');
+  const own = []; const self = make({ written: own, fetch: async name => (name === 'GFS_Shares' ? shares : table({ Name: [] })), extra: { identity: () => 'chef@x.fr',
+    pick: async () => 'chef@x.fr', ask: async options => { asked.push(options); return false; } } });
+  await self.formerOwner(await self.load());
+  assert.match(asked.at(-1).message, /C’est votre adresse/, 'sa propre adresse : la question le dit');
+});
+

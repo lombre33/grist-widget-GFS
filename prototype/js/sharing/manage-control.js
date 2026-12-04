@@ -14,6 +14,7 @@ import { CATEGORIES, GROUPS_TABLE, PLACE_TABLE, ROOT, SHARES_TABLE, SPACES_TABLE
 import { askName } from '../explorer/filing-window.js';
 import { TABLE as FILING_TABLE } from '../files/rangement.js';
 import { addressesOfColumn, knownAddresses, suggestionsFor } from './group-suggest.js';
+import { ownerAuthors, planFormerOwner } from './former-owner.js';
 
 const GROUP_TYPES = ['Text', 'Choice'];
 const EMAIL_TYPES = ['Text', 'Choice', 'Any'];
@@ -188,6 +189,25 @@ export class ManageControl {
       writer: this.#o.writer, resume: 'manage' }) : false;
   }
 
+  // Les partages d'un ancien propriétaire (défaut 6 de l'audit du 25/11) : la personne se choisit dans la liste de ceux qui ont écrit des lignes en
+  // propriétaire (Grist ne dit pas à GFS qui l'est encore), la question dit combien de lignes partent, puis elles se retirent en UNE écriture. Rend { ok,
+  // message? } ou null si la personne renonce.
+  async formerOwner(state) {
+    const { t, container, inertTargets } = this.#o;
+    const me = String(this.#o.identity ? this.#o.identity() : '').trim().toLowerCase();
+    const address = await (this.#o.pick || pickFrom)({ container, inertTargets, t, title: t('manage.former.pick'), text: t('manage.former.pickText'),
+      none: t('pick.none'), items: ownerAuthors(state.shareRows).map(item => ({ value: item.address, label: item.address, glyph: 'user',
+        hint: [t('manage.former.count', { n: item.count }), item.address === me ? t('manage.former.me') : null].filter(Boolean).join(' · ') })) });
+    if (!address) return null;
+    const plan = planFormerOwner(state.shareRows, address);
+    if (!plan.ok) return { ok: false, message: t('manage.options.former.none') };
+    const text = { name: address, n: plan.count, self: plan.self };
+    if (!(await (this.#o.ask || ask)({ container, inertTargets, title: t('manage.former.ask.title', text),
+      message: t(address === me ? 'manage.former.ask.me' : 'manage.former.ask.message', text), confirmLabel: t('manage.former.ask.confirm'),
+      cancelLabel: t('rights.ask.cancel'), safeFirst: true }))) return null;
+    return this.#write(plan.actions);
+  }
+
   // La structure : fermer ou rouvrir, avec la question qui dit le prix ; la page se recharge, la fenêtre se rouvre (clé `manage`).
   async structure() {
     const { t, container } = this.#o;
@@ -282,7 +302,8 @@ export class ManageControl {
         onSpaceGroup: (state, space, group, right) => this.setSpaceGroup(state, space, group, right),
         onPickGroup: (state, space) => this.pickGroup(state, space), onNewSpaceGroup: (state, space, name) => this.addSpaceGroup(state, space, name),
           onRoot: (state, who, right) => this.setRoot(state, who, right),
-        onStructure: () => this.structure(), onHarden: () => this.harden(), onOrgGroup: () => this.#o.orgGroup ? this.#o.orgGroup() : false,
+        onStructure: () => this.structure(), onHarden: () => this.harden(), onFormerOwner: state => this.formerOwner(state),
+          onOrgGroup: () => this.#o.orgGroup ? this.#o.orgGroup() : false,
         onOpenDirectory: group => (this.#o.openDirectory ? this.#o.openDirectory(group) : undefined),
       onConfirmRemove: name => ask({ container, inertTargets, title: t('manage.groups.remove.title', { name }), message: t('manage.groups.remove.message'),
         confirmLabel: t('manage.groups.remove.confirm'), cancelLabel: t('rights.ask.cancel'), safeFirst: true }),

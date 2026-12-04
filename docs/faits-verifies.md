@@ -4107,3 +4107,13 @@ Firefox ; `docs.getgrist.com` ; un fichier proche de 50 Mo.
 
 **Ce que cela ne dit pas** : les fenêtres « Ajouter » et « Modifier » d'un lieu dans un vrai Grist (l'utilisateur du labo grist-static n'est pas administrateur ; leurs textes sont couverts par un essai sous Node) ; la fiche d'un lieu quand un annuaire de personnes est masqué par « Ma présence » ; la recherche d'un équipement par son mot traduit ; `docs.getgrist.com` et la DINUM ; Firefox (consigne du 27/11).
 
+## 258. Un propriétaire rétrogradé garde ce qu'il a donné et ce qu'il s'est donné ; GFS ne peut pas savoir qui l'est, l'écran de « Gérer les partages… » le retire sur désignation (04/12)
+
+**Question** (le porteur, 04/12, défaut 6 de l'audit du 25/11 ; choix : « Un écran pour les retirer ») : que devient ce qu'un propriétaire a donné ou s'est donné quand on le rétrograde, et qui peut le dire à GFS ?
+
+**Ce que le vrai Grist a dit** (Grist 1.7.19 Docker, une session par personne : 2 propriétaires, 1 éditeur, 1 lecteur ; banc hors dépôt de l'audit, `k9-acces-owner.mjs` pour la liste des accès, `k13-ancien-proprio-ui.mjs` pour l'interface) :
+- **le défaut** : le second propriétaire écrit une ligne `* / admin` pour lui-même et une ligne de lecture d'un fichier privé de la première propriétaire à l'éditeur ; rétrogradé éditeur, il lit encore le fichier privé, et l'éditeur aussi (les lignes sont valables : `AuthorOwner` vient du rôle de l'auteur à l'écriture, que rien ne met à jour).
+- **la liste des propriétaires** : le jeton d'un widget lit `/api/docs/{id}/access` en 403 ; seule la session du propriétaire la lit. GFS ne peut donc pas retirer seul : la personne désigne.
+- **par l'interface de GFS** (page complète sur un vrai Grist, 700 × 400, vraie souris ; français clair, anglais sombre ; 21 vérifications vertes chacun, aucun contraste sous 4,5:1, la liste et la question tiennent) : « Retirer les partages d'un ancien propriétaire… » est libre, la liste propose l'ancien propriétaire avec ses deux lignes, la question le dit, après quoi ses deux lignes sont parties, rien d'autre ; il ne lit plus le fichier privé, l'éditeur non plus, la propriétaire garde le sien.
+
+**Ce que cela ne dit pas** : l'instance de la DINUM (non mesurée) ; Firefox (la section est dans `partager-firefox.mjs`, non lancée ici) ; un propriétaire en titre qui se retire par erreur.

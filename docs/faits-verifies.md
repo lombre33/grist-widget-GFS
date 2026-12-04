@@ -4187,3 +4187,21 @@ l'annuaire sur l'onglet « Hiérarchie » (`AnnuaireSetup`, option `tab`) : `Ann
 
 **Ce que cela ne dit pas** : le cas d'une personne qui n'est pas propriétaire (la fenêtre n'a que « Fermer ») est construit et essayé en code pur, pas mesuré avec un autre compte ; Firefox ; `docs.getgrist.com`. La phrase des lieux (`an.pl.grp.noLevels`, « Les groupes se créent depuis l'organigramme d'un annuaire de
 personnes ») n'est pas une impasse : un annuaire des lieux n'a pas de niveaux par construction, la phrase dit où créer les groupes.
+
+## 263. « Ouvrir dans Grist » : ce que GFS peut ouvrir depuis son cadre, dans un vrai Grist (04/12, étude, rien codé)
+
+**Pourquoi** : une vingtaine de phrases des cinq apps disent « faites-le dans Grist » (ouvrir la table des réponses, déplacer le widget, ajouter une colonne) sans bouton, parce que le kit n'a aucun geste « ouvrir dans Grist » (`docs/impasses.md`). Le porteur a choisi « Mesurer d'abord » (04/12).
+
+**Mesuré** (`labo/sonde-ouvrir-dans-grist.mjs`, serveur Grist 1.7.19, Chromium 141, la personne est propriétaire ; le clic est celui de la vraie souris ; 12 vérifications, aucune en échec) :
+- **Ce que GFS sait de l'adresse** : `getAccessToken()` rend `baseUrl` = `<origine de Grist>/o/<org>/api/docs/<identifiant court>` (le début de l'identifiant complet, celui de l'adresse de la page) ; `document.referrer` donne l'origine de Grist ; `window.top.location` est **refusé**
+  (`SecurityError`) : GFS ne lit ni la page ni l'adresse complète où il est. Il lit en revanche (accès complet) `_grist_Pages`, `_grist_Views`, `_grist_Views_section` et `_grist_Tables` (`rawViewSectionRef`) : le numéro de page de l'adresse (`/p/2`) est l'identifiant d'une vue de `_grist_Views`, et GFS sait quelles
+  sections (donc quelles pages) montrent une table.
+- **Le cadre de GFS dans Grist n'a pas d'attribut `sandbox`** (`allow="clipboard-write"` seul, comme dans `WidgetFrame.ts`) : `window.open` y donne un vrai onglet, avec la session de la personne (jamais la page de connexion) ; avec `noopener`, il rend `null` et s'ouvre quand même (c'est ce qu'il faut garder).
+- **Formes d'adresse qui ouvrent le bon endroit** (onglet chargé, document nommé dans le titre) : `/doc/<id court>` (le document, redirigé vers `/o/<org>/<id>/<nom>`), `/doc/<id court>/p/<vue>` (une page), `/doc/<id court>/p/data` (les données brutes), `/doc/<id court>/p/data#a1.s<section brute>.r1`
+  (la fenêtre de la table brute : « DATA TABLE NAME : CLIENTS », capture `labo/shots/sonde-ouvrir-dans-grist-3.png`), `/doc/<id court>/p/<vue>#a1.s<section>.r1` (la page, le curseur sur la ligne 1 de ce widget, capture `-4.png`).
+- **Le clic est dans l'app, pas dans GFS** : un sous-cadre isolé (`sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads"`, sans `allow-same-origin`) envoie un message ; le routeur le passe (il ne passe que le sous-cadre actif, `js/broker/router.js`) et GFS fait `window.open(…, '_blank', 'noopener')` dans le gestionnaire :
+  **l'onglet s'ouvre** (le geste de la personne remonte au cadre parent).
+
+**Ce que cela ne dit pas** : Firefox et Safari (le geste « remonte » d'après la spécification, pas mesuré) ; un message sans clic de la personne juste avant (le navigateur peut refuser : le labo ne mesure pas le blocage des fenêtres) ; `docs.getgrist.com` et un Grist en ligne (même code côté client, les formes d'adresse sont celles de Grist, pas
+mesurées chez le porteur) ; la navigation dans le même onglet (elle ferait perdre à la personne ce qu'elle a commencé : écartée sans mesure) ; **ce que le geste fait une fois dans Grist** : « déplacer le widget » ou « ajouter une colonne » restent des gestes de la personne, le bouton les emmène au bon endroit sans les faire.
+Une app seule n'ouvre rien d'utile : la fenêtre ouverte depuis un sous-cadre hérite de son bac à sable (origine nulle, stockage refusé : fait du 27/10, en tête de ce fichier). Il faudrait donc un appel du kit (qui passe par GFS, comme `createDirectory`), avec un contrat (cible : le document, une page, une table, un widget).

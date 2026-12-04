@@ -665,7 +665,7 @@ async function mount() {
     owner: true, active: true, rows: [], tables: [{ id: 'Contacts', emails: ['Mail'], groups: ['Equipe'] }], mail: [{ id: 'Contacts', emails: ['Mail'] }], root: { '@editeurs': { id: 1, right: 'lecture' }, '@tous': null },
     groups: [{ id: 1, name: 'Achats', count: 3, source: '', here: 'a@example.com\nb@example.com' }, { id: 2, name: 'Comptabilité fournisseurs de la région Nord-Est', count: 1, source: 'Contacts_de_toute_la_societe_internationale', here: '' }],
     structure: { kind: 'close', label: 'rights.act.close', hint: 'rights.act.close.hint' },
-    harden: { kind: 'sharing', items: ['valid', 'identifier', 'trash', 'received', 'lists'] },
+    harden: { kind: 'sharing', items: ['valid', 'identifier', 'trash', 'received', 'lists', 'duplicates'] },
     spaces: [{ id: 1, key: 'achats', name: 'Achats', people: 3, groups: [{ id: 1, group: 'Achats', right: 'lecture' }] }, { id: 2, key: 'long', name: 'Espace de la comptabilité fournisseurs de la région Nord-Est', people: 12, groups: [] }],
   };
   // Le vrai choix du groupe d'un espace (js/sharing/manage-control.js `pickGroup` : la liste et son « Créer le groupe … »), seul : le reste du contrôleur parle à Grist.

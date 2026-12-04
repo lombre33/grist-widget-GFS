@@ -128,7 +128,7 @@ const linkedItems = items => items.flatMap(item => ((item.spec.poids && item.spe
   .filter((one, at, all) => all.findIndex(other => other.table === one.table && other.key === one.key) === at);
 
 // Les règles du résumé : celles de la table d'origine, en lecture seule (la création et la modification n'ont pas de sens sur un résumé que Grist tient).
-const readOnly = rules => rules.filter(rule => rule.rights !== '+C' && rule.rights !== '+UD').map(rule =>
+const readOnly = rules => rules.filter(rule => rule.rights !== '+C' && rule.rights !== '+UD' && rule.rights !== '-C').map(rule =>
   (rule.rights.startsWith('+') ? { ...rule, rights: '+R' } : rule));
 
 // Des règles de GFS protègent-elles l'une de ces tables ? Alors le plan les recopie, en lecture seule, sur son résumé.

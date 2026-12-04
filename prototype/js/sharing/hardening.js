@@ -22,6 +22,7 @@ import { filesNamesOfColumns } from '../files/gfs-files.js';
 import { rule, isSharingNote, onTable, onColumns } from './rules-notes.js';
 import { inSet } from './helper-names.js';
 import { isReceivedTable, markColumns } from './received-table.js';
+import { duplicatesStep } from './duplicates.js';
 
 // La corbeille : les propriétaires font tout ; chacun lit et retire les entrées qu'il a mises (`DeletedBy`) ; un éditeur n'y met une entrée qu'à son nom ; le
 // reste est refusé. Mesuré dans un vrai Grist (7 cas sur 7, audit du 25/11), puis dans GFS.
@@ -89,11 +90,12 @@ export function hardeningPlan(existing, view, { targets = [], isFiles = () => fa
     out.kinds.push('identifier');
     out.groups.push({ tableId: target.table, colIds: target.id, rules: frozenIdRules() });
   }
-  for (const step of [trashStep(existing, view), receivedStep(existing, view, shares), listsStep(existing, targets, reposed)]) {
+  for (const step of [trashStep(existing, view), receivedStep(existing, view, shares), listsStep(existing, targets, reposed),
+    duplicatesStep(existing, view, { targets, isFiles, reposed })]) {
     out.kinds.push(...step.kinds);
     out.actions.push(...step.actions);
     out.groups.push(...step.groups);
-    out.creates.push(...step.creates);
+    out.creates.push(...(step.creates || []));
   }
   out.kinds = [...new Set(out.kinds)];
   return out;

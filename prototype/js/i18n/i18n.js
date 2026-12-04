@@ -13,6 +13,7 @@ import { MANAGE_STRINGS } from './i18n-manage.js';
 import { SPACE_LINK_STRINGS } from './i18n-space-links.js';
 import { SHORTCUT_STRINGS } from './i18n-shortcuts.js';
 import { WATCH_STRINGS } from './i18n-watch.js';
+import { PLACES_STRINGS } from './i18n-places.js';
 import { LOOK_STRINGS } from './i18n-looks.js';
 import { RECEIVED_STRINGS } from './i18n-received.js';
 import { NOTIFICATION_STRINGS } from './i18n-notifications.js';
@@ -51,6 +52,7 @@ const STRINGS = {
     ...FABRICATION_STRINGS.fr,
     ...SHORTCUT_STRINGS.fr,
     ...WATCH_STRINGS.fr,
+    ...PLACES_STRINGS.fr,
     ...LOOK_STRINGS.fr,
     ...RECEIVED_STRINGS.fr,
     ...NOTIFICATION_STRINGS.fr,
@@ -256,6 +258,7 @@ const STRINGS = {
     ...FABRICATION_STRINGS.en,
     ...SHORTCUT_STRINGS.en,
     ...WATCH_STRINGS.en,
+    ...PLACES_STRINGS.en,
     ...LOOK_STRINGS.en,
     ...RECEIVED_STRINGS.en,
     ...NOTIFICATION_STRINGS.en,

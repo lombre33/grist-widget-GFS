@@ -80,7 +80,7 @@ test('les places d\'un local : autant que demandé, toutes dans la forme et loin
 
 // Le site « Siège » > « Bâtiment A » (plan du bâtiment) > « 2e étage » (plan de l'étage) > trois locaux tracés, dont un couloir.
 const place = (id, name, parent, extra = {}) => ({ id, name, parent, ...extra });
-function planFixture(rows = null) {
+function planFixture(rows = null, offices = [4, 4, 6]) {
   const list = rows || [place(1, 'Siège', 0), place(2, 'Bâtiment A', 1, { plan: 11 }), place(3, '2e étage', 2, { plan: 12, shape: RECT }),
     place(4, 'Bureau 204', 3, { shape: RECT, use: 'Office', capacity: 3 }), place(5, 'Couloir', 3, { shape: ELL, use: 'Circulation' }),
     place(6, 'Bureau 12', 3, { use: 'Office', capacity: 1 }), place(7, 'Rez-de-chaussée', 2, { shape: { ...RECT, x: 0, w: 50 } })];
@@ -90,7 +90,7 @@ function planFixture(rows = null) {
     Parent: list.map(each => each.parent), Address: col('Address'), Capacity: list.map(each => each.capacity || 0), Plan: attachment,
     Shape: list.map(each => (each.shape ? writeShape(each.shape) : '')) };
   return planOf(readConfig({ name: 'Nom', plan: { table: 'Directory_Places', office: 'Bureau' } }), 'Personnes',
-    { Personnes: { id: [1, 2, 3], Nom: ['Camille', 'Inès', 'Nathan'], Bureau: [4, 4, 6] }, Directory_Places: rows2 });
+    { Personnes: { id: [1, 2, 3], Nom: ['Camille', 'Inès', 'Nathan'], Bureau: offices }, Directory_Places: rows2 });
 }
 const shown = ['Camille', 'Inès', 'Nathan'].map((name, i) => ({ row: i + 1, name, levels: [], title: '', avatar: 0 }));
 
@@ -135,6 +135,21 @@ test('ce que le calque dessine : les lieux tracés, les grisés, le repéré, l\
   assert.equal(noone.seats, null, 'un local sans tracé n\'a pas de places à poser');
   const other = layerOf({ plan, map: mapOf(plan, 5), count, state: { t, here: 0, selected: null } });
   assert.equal(other.seats, null, 'un couloir n\'a pas de places');
+});
+
+test('une salle de réunion dit sa taille (« 12 places »), jamais « 0/12 » ; elle n\'offre aucune place libre à poser, mais celui qui y est installé reste visible', () => {
+  const rows = [place(1, 'Siège', 0), place(2, '2e étage', 1, { plan: 12, shape: RECT }), place(3, 'Salle Atlas', 2, { shape: RECT, use: 'Meeting', capacity: 12 }),
+    place(4, 'Salle sans taille', 2, { shape: ELL, use: 'Meeting' }), place(5, 'Bureau 12', 2, { shape: { ...RECT, x: 0, w: 50 }, use: 'Office', capacity: 3 })];
+  const plan = planFixture(rows, [0, 0, 0]);
+  const state = { t, here: 0, selected: null };
+  const floor = layerOf({ plan, map: mapOf(plan, 2), count: occupancy(plan, shown), state });
+  const labels = Object.fromEntries(floor.shapes.map(each => [each.id, [each.grey, each.label]]));
+  assert.deepEqual(labels, { 3: [false, '12 places'], 4: [false, ''], 5: [false, '0/3'] },
+    'la salle écrit sa capacité, une salle sans taille ne dit rien, un bureau garde « personnes sur places »');
+  assert.equal(layerOf({ plan, map: mapOf(plan, 3), count: occupancy(plan, shown), state }).seats, null, 'une salle cadrée ne pose pas douze places vides : personne n\'y a son poste');
+  const seated = planFixture(rows, [3, 0, 0]);
+  const legacy = layerOf({ plan: seated, map: mapOf(seated, 3), count: occupancy(seated, shown), state });
+  assert.deepEqual([legacy.seats.free, legacy.seats.people.map(each => each.row)], [0, [1]], 'une personne déjà installée dans la salle reste visible, sans place vide');
 });
 
 test('une recherche ou un filtre estompe les lieux où personne ne correspond (le couloir reste grisé, le cadrage garde sa règle)', () => {

@@ -419,6 +419,19 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     `existe`, relis aussi `annuaires` ; sur `annule`, ne dis rien de plus qu'avant ; sur `ecriture` ou `acces`, dis-le comme tu le fais déjà. Tu n'écris rien à la place de GFS : ni la table `GFS_Directories` ni une ligne d'annuaire.
     **Seule, sans GFS** (ou un GFS d'avant : `GFS_INCONNU`) : le chemin d'aujourd'hui, sans bouton. **Fait quand** : dans GFS, sans annuaire, le clic ouvre la fenêtre par-dessus l'app, « Annuler » ne change rien, « Créer la table » fait naître l'annuaire et ta carte le propose aussitôt.
 
+29. Demander un fichier à une autre app, ou en fabriquer un pour elle, sans l'ouvrir (décision du porteur du 04/12, « Tout, clic compris » ; contrats 2.7, point 9, et 5.4, point 20).
+    **Pour demander** (Calendrier+ : l'image, le PDF, le programme d'un agenda) : déclare `actions.fabriquer: [{ "app": "publipostage", "formats": ["png", "pdf"] }]` ; au clic, appelle
+    `GfsLink.fabriquer({ app, modele, format, table, lignes, periode?, nom? })` (kit 0.44.0). `lignes` ne porte que des numéros de ligne : **tu ne passes aucune donnée**, l'app qui fabrique
+    les lit elle-même dans Grist. Tu reçois `{ fichier, nom, type, modele? }` : télécharge le `File`, ou donne-le à `ranger` pour un PDF, et offre « Modifier le modèle » par `openFile`
+    avec `modele`. Une erreur a son code (`GFS_REFUSE`, `GFS_INTROUVABLE`, `GFS_ANNULE`, `GFS_ECHEC`, ou celui de l'app qui fabrique) : dis-la avec son texte. **Seule, sans GFS** (ou un GFS d'avant :
+    `GFS_INCONNU`) : le bouton reste grisé, avec la phrase commune (section 5).
+    **Pour fabriquer** (Publipostage+) : déclare `actions.fabrique: { "formats": ["png", "pdf"] }`, les tables qu'on te demande de lire dans `permissions.lit` (GFS les déclare, contrats 3.2,
+    point 2), et inscris-toi par `GfsLink.onFabriquer(fn)`. Tu tournes **cachée, sans que la personne te voie** : ni fenêtre, ni focus, ni message ; le seul appel à GFS qui te reste est
+    `contexte` et `stockage` ; tes lectures et écritures de Grist passent par le courtier comme d'habitude, et une table à créer est une question de GFS, pas la tienne. `fn(demande)` rend
+    `{ fichier, nom?, modele? }` : un vrai `File` du format demandé (un PNG commence par son en-tête, un PDF par `%PDF-`), de 50 Mo au plus, en 120 s au plus ; une erreur porte son code et sa
+    phrase (`GFS_INTROUVABLE` : le modèle n'existe pas). Le modèle que la personne a modifié passe avant celui de ton catalogue ; **`modele` dit lequel de tes fichiers a servi**.
+    **Fait quand** : dans GFS, le bouton de l'app qui demande se dégrise, un clic rend le fichier sans qu'aucune autre app s'ouvre, et rien ne change sans GFS.
+
 ### 1.3 Licence : GPL 3.0 dans tous les dépôts (décision du porteur, 21/10)
 
 1. **Le texte officiel de la GNU General Public License version 3** est le fichier `LICENSE`, à la racine du dépôt : 674

@@ -308,6 +308,8 @@ besoin.** » puis « l'interopérabilité entre les apps, c'est le cœur de GFS 
    même geste, jamais un cul-de-sac.
 5. [D] **La seule exception** : ce que **seul Grist** peut faire. Le niveau d'accès du widget (« accès complet au document ») ne se change pas depuis GFS : la phrase dit où cliquer dans Grist, avec les mots de son panneau
    (`an.needsAccess`, `gd.needsAccess`). Toute autre phrase qui renvoie ailleurs sans bouton est un défaut ; GFS tient le relevé des siens dans `docs/impasses.md`.
+   [D] **Ne sont pas des renvois** les phrases qui expliquent pourquoi un élément est vide et disent quoi faire dans Grist (ajouter des lignes, cliquer une ligne) : elles restent des phrases, **sans appel « ouvrir dans
+   Grist »** au kit (décidé le 04/12 ; la mesure de ce que GFS saurait ouvrir est dans `docs/faits-verifies.md`, fait 263, au cas où un vrai besoin apparaîtrait).
 6. [M] **Mesuré** (`labo/run-choisir-sans-impasse.mjs`, vrai Grist 1.7.19, faits vérifiés 260) : « Choisir une personne ». Les phrases de GFS même (guide, annuaire, groupe, espace, partage, plan, tracé, liste vide, « ouvrez le fichier ») ont leur bouton, par une seule
    fenêtre « question + geste » (`js/ui/redirect.js`) ; mesuré dans `labo/run-impasses-gfs.mjs` (faits vérifiés 261). Le relevé, avec ce qui reste, est dans `docs/impasses.md`.
 

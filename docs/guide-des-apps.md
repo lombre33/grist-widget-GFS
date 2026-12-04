@@ -128,7 +128,9 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     « Ajouter des personnes… », puis rouvre le choix), un annuaire à poser dans l'app `GfsLink.createDirectory`, un fichier fabriqué par une autre app `GfsLink.fabriquer` ; **jamais le code d'une autre app** (règle 1) ; (e) **un geste que le kit n'offre pas encore ne
     se contourne pas** : l'app le dit dans « Demandes à GFS » de son `GFS-ETAT.md`, GFS l'ajoute au contrat et au kit ; (f) **seule**, hors de GFS, le bouton ouvre l'explication « passer à GFS » (section 5), jamais
     un cul-de-sac ; (g) **la seule exception** est ce que seul Grist peut faire (le niveau d'accès du widget : GFS ne peut pas le changer) : la phrase dit où cliquer dans Grist, avec les mots de son
-    panneau. **Fait quand** : chaque état vide, grisé ou en refus de l'app a son bouton ou sa raison, listés dans « Impasses » de son `GFS-ETAT.md` (état, bouton, appel du kit) ; mesuré dans un vrai Grist, à la
+    panneau ; (h) **une phrase qui explique pourquoi un élément est vide** (« Ajoutez des lignes dans Grist pour le voir rempli », « Cliquez une ligne dans Grist, puis créez le courriel ») **n'est pas une
+    impasse** : la table est à côté du widget, la phrase dit quoi faire, et **il n'y a pas de lien « Ouvrir dans Grist »** (décidé par le porteur le 04/12 : ces phrases ont du sens, le bouton n'apporterait rien ; GFS ne
+    pose aucun appel du kit pour elles). **Fait quand** : chaque état vide, grisé ou en refus de l'app a son bouton ou sa raison, listés dans « Impasses » de son `GFS-ETAT.md` (état, bouton, appel du kit) ; mesuré dans un vrai Grist, à la
     vraie souris, en français et en anglais. GFS tient le relevé de ses propres impasses dans `docs/impasses.md`.
 
 ### 1.2 Quand GFS arrive (étapes 3 à 5 du plan, cahier 10)

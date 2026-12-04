@@ -440,6 +440,7 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     **la seule forme que le courtier laisse passer sans la capacité `formules`** ; (c) écris le numéro de la ligne du lieu dans ta Référence, jamais son nom. **Sans table de lieux** : `places()` rend `[]` :
     grise ton attribut « Lieu » avec la raison, jamais masqué (GFS ne crée pas de table de lieux pour toi). **Seule, sans GFS** : `places()` rejette (`GFS_INCONNU` chez un GFS d'avant, « GFS absent » seule) ; garde
     ton lieu en texte. **Fait quand** : dans GFS, la colonne se pose sur la table des lieux, Grist y montre le nom de la salle choisie, et rien ne change pour une app qui ne le déclare pas.
+    **Si ton app a des événements avec un début et une fin** (Calendar+ : la table `Calendrier_Events`), GFS en tire « libre » ou « occupée jusqu'à 15 h » pour chaque salle de réunion de l'annuaire des lieux (contrats 11.23), **sans rien que tu déclares** : il reconnaît ta table à ses colonnes `Start` et `End` **avec heure** (`DateTime`) et à la colonne qui vise les lieux, et lit `Repeat` et `RepeatUntil` pour les répétitions. Ne renomme pas ces colonnes sans le dire à GFS (la salle serait dite « libre » à tort) ; GFS ne déplie pas les répétitions (elle dit « À vérifier »), n'écrit rien dans ton agenda et ne pose aucune colonne. Pour que « libre » vaille pour tout le monde, c'est un **agenda commun des salles**, partagé comme un fichier (contrats 11.19), qui porte les réservations.
 
 ### 1.3 Licence : GPL 3.0 dans tous les dépôts (décision du porteur, 21/10)
 

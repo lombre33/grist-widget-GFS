@@ -4117,3 +4117,18 @@ Firefox ; `docs.getgrist.com` ; un fichier proche de 50 Mo.
 - **par l'interface de GFS** (page complète sur un vrai Grist, 700 × 400, vraie souris ; français clair, anglais sombre ; 21 vérifications vertes chacun, aucun contraste sous 4,5:1, la liste et la question tiennent) : « Retirer les partages d'un ancien propriétaire… » est libre, la liste propose l'ancien propriétaire avec ses deux lignes, la question le dit, après quoi ses deux lignes sont parties, rien d'autre ; il ne lit plus le fichier privé, l'éditeur non plus, la propriétaire garde le sien.
 
 **Ce que cela ne dit pas** : l'instance de la DINUM (non mesurée) ; Firefox (la section est dans `partager-firefox.mjs`, non lancée ici) ; un propriétaire en titre qui se retire par erreur.
+
+## 259. Un agenda qui désigne les lieux rend les salles « libres » ou « occupées jusqu'à… » dans l'annuaire des lieux, sans rien déclarer ni écrire (04/12)
+
+**Mesuré** dans un vrai Grist (grist-static, `labo/run-annuaire-lieux.mjs`, 45 vérifications par ambiance, français et anglais, clair et sombre, 700 × 400, souris réelle) : le document de 257 (neuf lieux dont trois salles de réunion), puis une table `Calendrier_Events` posée après coup (`Start` et `End` en `DateTime:Europe/Paris`, `Lieu` en Référence vers `Directory_Places`, `Repeat`, `RepeatUntil`) avec quatre événements : un comité en cours dans la salle Atlas, un point hebdomadaire qui a commencé il y a deux jours dans la salle Cèdre, un atelier dans trois heures et un événement d'hier dans la salle Boréal.
+- Avant la table : la fiche d'une salle de réunion dit sa ligne « Disponibilité » et comment en avoir un agenda ; aucune pastille.
+- Après : la salle Atlas dit « Occupée jusqu'à 13:49 », la salle Boréal « Libre jusqu'à 15:19 » (l'événement d'hier ne compte pas), la salle Cèdre « À vérifier » (jamais « Libre » : la série a commencé avant) ; un bureau n'a aucune pastille.
+- Le filtre « Disponibilité » apparaît (« Libre maintenant », « Libre pendant 1 h », « Libre pendant 2 h ») ; « Libre maintenant » ne garde que la salle Boréal (ni la prise, ni celle « à vérifier », ni un bureau).
+- La fiche de la salle Atlas dit « Occupée jusqu'à 13:49 (relevé à 12:20, d'après les événements que vous pouvez lire) ».
+- Les pastilles se lisent à 4,5:1 et aucune n'est coupée, aucune ligne ne déborde, aucun avertissement de GFS dans la console.
+- **Défaut trouvé et corrigé** : dans une liste à colonnes, la colonne des pastilles valait 140 px et coupait « Occupée jusqu'à 13:… » ; elle vaut 200 px dans une liste de lieux (`--pillw`), et la pastille d'une série se réduit à « À vérifier » (la fiche garde « À vérifier : une réservation se répète »).
+
+**Mesuré en code** (`test/annuaire-occupation.test.mjs`) : deux événements qui se suivent sans trou ne font qu'une occupation ; un événement qui finit quand la fenêtre commence ne la prend pas ; une série qui commence plus tard ne prend pas le temps d'avant ; un événement certain l'emporte sur « à vérifier » ; une répétition terminée ne compte plus ; l'heure fait vieillir la réponse (la même salle est libre à 12 h, prise à 13 h 10, libre à 14 h 05).
+
+**Ce que cela ne dit pas** : Calendrier+ lui-même (il garde ses noms de colonnes : consigne 018, rien n'est lu dans son dépôt pour cela) ; `docs.getgrist.com` et la DINUM ; les répétitions dépliées (« À vérifier » aujourd'hui) ; un agenda de plusieurs milliers d'événements ; un non-propriétaire qui ne lit pas tous les événements (la salle lui semble libre) ; Firefox.
+

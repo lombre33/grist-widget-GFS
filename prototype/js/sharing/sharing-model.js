@@ -13,6 +13,8 @@ import { helperSetOf, inSet } from './helper-names.js';
 import { linkedColumns, linkedRules, linkedOf, linkedCovered } from './sharing-linked.js';
 import { TABLE as FILING_TABLE, COLUMNS as FILING_COLUMNS } from '../files/rangement.js';
 import { NOTICES_TABLE, noticeColumns, noticeRules, noticeFixedRules, noticeReadRules, NOTICE_FIXED, NOTICE_READ } from './notice-model.js';
+import { rule, isSharingNote, isGfsNote, onTable, byResource } from './rules-notes.js';
+import { hardeningPlan } from './hardening.js';
 
 export const SHARES_TABLE = 'GFS_Shares';
 // Le dossier d'une personne dans « Moi » se partage par la cible `dossier:moi:<adresse en minuscules>/<chemin>` : le droit vaut pour les fichiers de cette
@@ -21,11 +23,7 @@ export const PERSONAL_PREFIX = 'dossier:moi:';
 export const ROOT = '*';
 export const RIGHTS = Object.freeze(['aucun', 'lecture', 'ecriture', 'admin']);
 export const CATEGORIES = Object.freeze({ editeurs: '@editeurs', tous: '@tous' });
-const NOTE = 'GFS : Partages · ';
-const NOTE_ANY = /^\s*GFS\s*:\s*Partages\b/i;
-export const isSharingNote = memo => NOTE_ANY.test(String(memo ?? ''));
-const GFS_ANY = /^\s*GFS\s*:/i;
-export const isGfsNote = memo => GFS_ANY.test(String(memo ?? ''));
+export { isSharingNote, isGfsNote, onTable };
 
 // Les tables de fichiers que le partage couvre : la clé d'une ligne est `<préfixe><identifiant>` (le même que `fileKey` de l'explorateur). `id` : la colonne de
 // l'identifiant (null : le numéro de ligne de Grist, `colonnes.id: "id"` du manifeste) ; `author` : la colonne de l'auteur ; `stamped` : GFS pose lui-même
@@ -368,7 +366,6 @@ const noted = rules => rules.map(item => rule(item.formula, item.rights, item.me
 export const noticeTableRules = () => noted(noticeRules());
 export const noticeColumnGroups = () => [{ colIds: NOTICE_FIXED, rules: noted(noticeFixedRules()) }, { colIds: NOTICE_READ, rules: noted(noticeReadRules()) }];
 const ownShare = 'user.Email and rec.Author and rec.Author.lower() == user.Email.lower()';
-const rule = (formulaText, rights, memo, extra = {}) => ({ formula: formulaText, rights, memo: `${NOTE}${memo}`, ...extra });
 
 // Les règles d'une table de fichiers, une par une (`fileRuleParts`) : les propriétaires, les administrateurs, qui écrit, qui lit (par adresse ou par
 // catégorie), la création à son nom, le reste refusé. Leur texte est déjà dans le jeu de noms de la table (`inSet`) ; les tables liées en reprennent les
@@ -414,9 +411,8 @@ export function shareRules() {
       '+R', 'chacun lit les partages qui le concernent, catégories comprises'),
     // Mesuré (faits 55) : une colonne à formule déclenchée garde la valeur qu'on lui donne à la création, et `newRec` porte, à la création, celle que Grist
     // écrit ou celle qu'on a donnée : la règle exige que l'auteur et son rôle soient ceux de la personne.
-    rule('user.Access in [EDITOR] and user.Email and newRec.Author and newRec.Author.lower() == user.Email.lower() and newRec.AuthorAccess == user.Access',
-      '+C',
-      'tout éditeur peut ajouter une ligne, à son nom : elle ne vaut que si elle est valide'),
+    rule('user.Access in [EDITOR] and user.Email and newRec.Author and newRec.Author.lower() == user.Email.lower() and newRec.AuthorAccess == user.Access ' +
+      'and newRec.Valid', '+C', 'tout éditeur peut ajouter une ligne, à son nom, à condition qu’elle soit valide : une ligne qui ne vaut rien est refusée'),
     rule('', '-CRUD', 'le reste est refusé'),
   ];
 }
@@ -442,9 +438,6 @@ export function sharedRules() {
 export const RANGEMENT_NEEDED = Object.freeze(['User', 'Address']);
 
 const maxId = rows => rows.reduce((top, row) => Math.max(top, Number(row.id) || 0), 0);
-const byResource = existing => new Map(existing.resources.map(resource => [resource.id, resource]));
-export const onTable = (existing, tableId) => {
-  const map = byResource(existing); return existing.rules.filter(item => (map.get(item.resource) || {}).tableId === tableId); };
 
 // Les ressources et règles à écrire : une ressource par table (et une pour les colonnes écrites par Grist), les règles aux identifiants choisis, dans l'ordre
 // (rulePos).
@@ -489,7 +482,11 @@ export function planSharing(existing, filesColumns, targets = existing.targets |
   const { skipped, hadRules, todo, linked } = picked;
   const core = coreTables(view);
   const sharesRules = shared && view.mine(SHARES_TABLE).length > 0;
-  if (upToDate({ shared, todo, linked, sharesRules, core, filing })) return { ok: false, reason: 'already' };
+  // Les protections de l'audit du 25/11 (js/sharing/hardening.js) : celles qui manquent à un document déjà partagé se rattrapent avec le reste.
+  const reposed = new Set(todo.filter(hadRules).map(target => target.table));
+  const harden = hardeningPlan(existing, view, { targets: picked.here, isFiles: isFilesTarget, shares: SHARES_TABLE, shared, reposed });
+  const rest = upToDate({ shared, todo, linked, sharesRules, core, filing });
+  if (rest && !harden.kinds.length) return { ok: false, reason: 'already' };
   const { actions, creates, adds } = structureActions(existing, view, filesColumns, { shared, core, filing, ...picked });
   // Les fichiers déjà rangés restent lisibles de tous ceux qui ont accès au document, comme avant l'activation (contrats 11.7, point 12) : un partage « tout le
   // document » par fichier ; les nouveaux fichiers ne sont lus que de leur auteur.
@@ -497,8 +494,10 @@ export function planSharing(existing, filesColumns, targets = existing.targets |
   if (legacy.length) actions.push(legacyAction(legacy));
   const map = byResource(existing);
   const appTables = todo.filter(target => !isFilesTarget(target)).map(target => target.table);
-  return { ok: true, actions: [...actions, ...rulesActions(existing, ruleGroups({ sharesRules, core, todo, linked, filing }))],
-    firstRule: existing.rules.every(item => isBuiltIn(item, map)), creates, adds, legacy: legacy.length, appTables,
+  return { ok: true, actions: [...actions, ...harden.actions, ...rulesActions(existing,
+    [...ruleGroups({ sharesRules, core, todo, linked, filing }), ...harden.groups])],
+    firstRule: existing.rules.every(item => isBuiltIn(item, map)), creates: [...creates, ...harden.creates], adds, hardening: harden.kinds, onlyHardening: rest,
+      legacy: legacy.length, appTables,
       ...(linked.length ? { linkedTables: linked.map(({ link }) => link.table) } : {}),
     skipped, extends: shared, filing: !filing.covered };
 }

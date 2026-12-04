@@ -3,6 +3,8 @@
 .mod.sh { width: min(var(--win-l), 100%); }
 /* « Gérer les partages » garde la même hauteur à chaque onglet (le titre ne saute plus) : celle du panneau, plafonnée ; le contenu défile dans le corps. */
 .mod.mg { height: min(100%, 440px); }
+/* Un geste grisé de « Gérer les partages » (« Renforcer le partage… », « Fermer la structure ») : même parti que les autres fenêtres, trait pointillé et texte atténué à pleine opacité (4,5:1, charte). */
+.mod.mg .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
 /* … et son pied reste en bas : le corps prend la place qui reste (la base `ask-body` ne grandit pas : sans cela le pied « Terminé » remontait au milieu de la fenêtre, avec du vide dessous). */
 .mod.mg > .sh-body { flex: 1 1 auto; }
 /* « Envoyer à un autre document » et « Recevoir » sont des formulaires : la largeur de formulaire de la charte. */

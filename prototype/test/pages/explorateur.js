@@ -665,6 +665,7 @@ async function mount() {
     owner: true, active: true, rows: [], tables: [{ id: 'Contacts', emails: ['Mail'], groups: ['Equipe'] }], mail: [{ id: 'Contacts', emails: ['Mail'] }], root: { '@editeurs': { id: 1, right: 'lecture' }, '@tous': null },
     groups: [{ id: 1, name: 'Achats', count: 3, source: '', here: 'a@example.com\nb@example.com' }, { id: 2, name: 'Comptabilité fournisseurs de la région Nord-Est', count: 1, source: 'Contacts_de_toute_la_societe_internationale', here: '' }],
     structure: { kind: 'close', label: 'rights.act.close', hint: 'rights.act.close.hint' },
+    harden: { kind: 'sharing', items: ['valid', 'identifier', 'trash'] },
     spaces: [{ id: 1, key: 'achats', name: 'Achats', people: 3, groups: [{ id: 1, group: 'Achats', right: 'lecture' }] }, { id: 2, key: 'long', name: 'Espace de la comptabilité fournisseurs de la région Nord-Est', people: 12, groups: [] }],
   };
   // Le vrai choix du groupe d'un espace (js/sharing/manage-control.js `pickGroup` : la liste et son « Créer le groupe … »), seul : le reste du contrôleur parle à Grist.
@@ -678,7 +679,7 @@ async function mount() {
       onAddGroup: (state, group) => record(['addGroup', group.name, group.people]), onUpdateGroup: (id, people) => record(['updateGroup', id, people]), onRemoveGroup: id => record(['removeGroup', id]),
       onReadTable: async () => { window.__manageActs.push(['readTable']); return null; },
       onSuggest: async (state, typed) => { window.__manageActs.push(['suggest', typed]); return 'lea@example.com'; },
-      onColumn: async () => { window.__manageActs.push(['column']); return { ok: true, label: i18n.t('manage.suggest.chosen', { table: 'Contacts', column: 'Mail', n: 12 }) }; }, onRoot: (state, who, right) => record(['root', who, right]), onStructure: async () => { window.__manageActs.push(['structure']); return true; }, onConfirmRemove: async name => { window.__manageActs.push(['confirmRemove', name]); return true; },
+      onColumn: async () => { window.__manageActs.push(['column']); return { ok: true, label: i18n.t('manage.suggest.chosen', { table: 'Contacts', column: 'Mail', n: 12 }) }; }, onRoot: (state, who, right) => record(['root', who, right]), onStructure: async () => { window.__manageActs.push(['structure']); return true; }, onHarden: async () => { window.__manageActs.push(['harden']); return true; }, onConfirmRemove: async name => { window.__manageActs.push(['confirmRemove', name]); return true; },
       onAddSpace: async () => { window.__manageActs.push(['addSpace']); return null; }, onRemoveSpace: async (state, space) => { window.__manageActs.push(['removeSpace', space.key]); return null; },
       onSpaceGroup: (state, space, group, right) => record(['spaceGroup', space.key, group, right]),
       onPickGroup: (state, space) => picker.pickGroup(window.__noGroups ? { ...state, groups: [] } : state, window.__noGroups ? { ...space, groups: [] } : space), onNewSpaceGroup: (state, space, group) => record(['newSpaceGroup', space.key, group.name, group.people]),

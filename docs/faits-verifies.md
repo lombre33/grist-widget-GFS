@@ -3894,3 +3894,17 @@ ses groupes et « qui modifie les fiches » par un groupe (non codés) ; Firefox
 **Trois écarts à la 120** : (1) **réglage « Enregistrement automatique » coupé** (menu d'Enregistrer, mesuré à la vraie souris) : un caractère tapé n'écrit **rien**, le souvenir dit `{ lieu: app }`, la page rechargée ramène à l'explorateur : c'est le défaut du 03/12, encore là ; la 120 (point 3) et le porteur (« on enregistre, toujours ») veulent qu'un modèle neuf naisse réglage coupé ou non ; (2) **une écriture refusée** n'est pas réessayée (`js/main-save.js`, `saveNewDocumentQuietly` : une seule tentative, le premier « Enregistrer » réessaie ; la consigne veut 1 s, 3 s, 8 s) : lu dans le code, **non mesuré** ; (3) le nom provisoire est « Document sans titre » (« Email sans titre »…), la consigne disait « Sans titre » : sans conséquence pour GFS.
 
 **Ce que cela ne dit pas** : « Importer » et « Depuis un modèle » (non rejoués) ; une écriture refusée par Grist, un Grist en lecture seule (non rejoués) ; Firefox ; la branche n'est pas sur la branche principale de l'app, donc ni servie ni référencée par GFS ; GFS rejouera le labo quand la page de l'app dira « 120 · faite ».
+
+## 245. Trois règles de plus autour des fichiers (la corbeille, l'identifiant, la ligne de partage valable) se posent et se rattrapent dans un vrai Grist (04/12)
+
+**Question** (le porteur, 04/12 : « Les 8 défauts de droits du partage relevés le 25/11 ne sont toujours pas corrigés (par exemple la corbeille lisible par tous les membres). à corriger. ») : que pose GFS, et que fait un document déjà partagé ?
+
+**Ce que le vrai Grist a dit** (Grist 1.7.19 Docker, une session par personne : 2 propriétaires, 2 éditeurs, 1 lecteur ; banc hors dépôt de l'audit, `k1-durcissement.mjs`, `k1-temoin.mjs`, `k2-ui.mjs`) :
+- **la corbeille** : chaque éditeur met une entrée à son nom et ne lit que la sienne ; une entrée au nom d'un autre est refusée (403) ; le lecteur ne lit rien ; un propriétaire lit et vide tout ;
+- **l'identifiant** : un éditeur auteur de son fichier ne change plus `FileId` (refusé), mais le renomme toujours ; un propriétaire peut toujours l'écrire ;
+- **la ligne de partage** : une ligne qui n'est pas valable est refusée à la création ; une ligne valable d'un éditeur sur son fichier passe toujours (`newRec.Valid` se lit : une colonne-formule est lisible sur `newRec`) ;
+- **le document d'avant** (sans les trois protections) rattrapé par le plan : mêmes 58 cas conformes que le document neuf ; le témoin non rattrapé montre les 9 défauts ; un second passage ne trouve plus rien ;
+- **par l'interface** (page complète sur un vrai Grist, 700 × 400, vraie souris, français clair puis anglais sombre) : la question d'activation dit la corbeille et l'identifiant ; « Renforcer le partage… » rattrape un document d'avant, la page se recharge, la fenêtre se rouvre sur « Options » et le bouton est grisé avec sa raison ; la console de GFS ne dit rien ;
+- **constat de contraste** : un bouton grisé de « Gérer les partages » n'avait que 3,5:1 (opacité .55) ; il garde maintenant le trait pointillé et le texte atténué à pleine opacité, comme les autres fenêtres.
+
+**Ce que cela ne dit pas** : les fichiers reçus d'un autre Grist, les lignes de partage d'un fichier supprimé, les listes d'adresses, les anciens propriétaires (les cinq autres défauts de l'audit) ; Safari ; un Grist que le porteur a configuré autrement (DINUM : un essai de cinq minutes reste à faire).

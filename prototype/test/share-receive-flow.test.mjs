@@ -23,6 +23,7 @@ function fakeEngine({ invitation = INVITATION, known = null, fail = {}, taken = 
     undoReception: note('undo', undefined),
     ensureMarks: note('marks', undefined),
     markAwaiting: note('await', undefined),
+    protectReceived: note('protect', undefined),
     clearAwaiting: note('clear', undefined),
   };
 }
@@ -66,7 +67,7 @@ test('accept : tout va dans GFS_Received, en archive, après la vérification de
   assert.deepEqual(names(engine), ['read', 'known'], 'lire ne crée rien');
   assert.equal(flow.created, false);
   assert.deepEqual(await flow.accept(), { journal: 'GFS_Journal_Fichiers_GFS', relinked: false, table: 'GFS_Received' });
-  assert.deepEqual(names(engine).slice(2), ['check', 'create', 'marks', 'await'], 'les marques « accepté » et « refusé » naissent tout de suite, avant la réponse à l\'envoyeur');
+  assert.deepEqual(names(engine).slice(2), ['check', 'create', 'marks', 'await', 'protect'], 'les marques « accepté » et « refusé » naissent tout de suite, avant la réponse à l\'envoyeur ; les règles des fichiers reçus viennent après');
   assert.deepEqual(engine.calls[4], ['marks', 'GFS_Received']);
   const [, invitation, plans, options] = engine.calls[3];
   assert.equal(invitation, INVITATION);
@@ -81,7 +82,7 @@ test('accept : un partage déjà reçu de ce document reprend sa réception (nou
   const flow = createTargetFlow({ engine });
   await flow.read('x');
   assert.deepEqual(await flow.accept(), { journal: 'GFS_Journal_Ancien', relinked: true, table: 'GFS_Received' });
-  assert.deepEqual(names(engine).slice(2), ['relink', 'marks', 'await'], 'une réception d\'avant reçoit aussi ses colonnes de marque (additif)');
+  assert.deepEqual(names(engine).slice(2), ['relink', 'marks', 'await', 'protect'], 'une réception d\'avant reçoit aussi ses colonnes de marque (additif) et ses règles');
   await flow.abort();
   assert.ok(!names(engine).includes('undo'), 'une réception qui existait avant reste');
 });

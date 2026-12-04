@@ -1,6 +1,6 @@
-// Les protections que l'audit du 25/11 a trouvées manquantes autour des fichiers (contrats 11.7, point 14) : ce que « Activer le partage » pose en plus des
-// règles des tables de fichiers, et ce que « Mettre à jour le partage » rattrape dans un document déjà partagé. Trois protections, des règles seules (aucune
-// colonne d'aide de plus, rien ne change à l'écran de ceux qui n'ont rien à cacher) :
+// Les protections que l'audit du 25/11 a trouvées manquantes autour des fichiers (contrats 11.7, points 14 et 16) : ce que « Activer le partage » pose en plus
+// des règles des tables de fichiers, et ce que « Mettre à jour le partage » rattrape dans un document déjà partagé. Cinq protections, des règles (une colonne
+// d'aide de plus sur les tables reçues d'un autre document seulement ; rien ne change à l'écran de ceux qui n'ont rien à cacher) :
 //   - la corbeille des fichiers d'app (`GFS_Trash`) : chacun lit, restaure et vide la sienne, les propriétaires toutes, personne n'y met un fichier au nom d'un
 //     autre (sans règle, tout membre lisait l'instantané complet d'un modèle privé supprimé : défaut 1) ;
 //   - l'identifiant d'un fichier de GFS ne change pas, sauf pour un propriétaire (un éditeur qui peut écrire le fichier le déplaçait dans un espace ou le
@@ -8,11 +8,20 @@
 //     disparaître pour les autres : défaut 4) ;
 //   - une ligne de partage qui n'est pas valable est refusée dès sa création (sinon elle se réveillait quand un propriétaire nommait son auteur
 //   administrateur :
-//     défaut 5).
+//     défaut 5) ;
+//   - les fichiers reçus d'un autre document (`GFS_Received*`) : les propriétaires seuls les lisent tant qu'ils ne sont pas acceptés et les modifient
+//   toujours ;
+//   accepté, un fichier se lit de tout le document, sauf de qui n'a aucun accès (défaut 7) ;
+//   - les listes d'adresses des colonnes d'aide (les lecteurs, les refusés, le dossier privé de l'auteur dans « Moi ») ne sont lues que des propriétaires ; qui
+//   peut
+//   modifier ou administrer un fichier reste lisible, l'explorateur en a besoin pour griser les gestes (défaut 3, choix du porteur du 04/12).
 // Du code sans effet de bord : `view` (`hasTable`, `columnsOf`) est celui du plan du partage ; rien ne lit Grist ici.
 
 import { BIN_TABLE, BIN_COLUMNS } from '../files/trash-table.js';
+import { filesNamesOfColumns } from '../files/gfs-files.js';
 import { rule, isSharingNote, onTable, onColumns } from './rules-notes.js';
+import { inSet } from './helper-names.js';
+import { isReceivedTable, markColumns } from './received-table.js';
 
 // La corbeille : les propriétaires font tout ; chacun lit et retire les entrées qu'il a mises (`DeletedBy`) ; un éditeur n'y met une entrée qu'à son nom ; le
 // reste est refusé. Mesuré dans un vrai Grist (7 cas sur 7, audit du 25/11), puis dans GFS.
@@ -26,6 +35,36 @@ export const trashRules = () => [
 
 // L'identifiant d'un fichier de GFS : jamais modifié par qui n'est pas propriétaire (la création reste permise : le fichier neuf a son identifiant).
 export const frozenIdRules = () => [rule('user.Access not in [OWNER]', '-U', 'l’identifiant d’un fichier ne change pas')];
+
+// Les listes d'adresses des colonnes d'aide d'une table de fichiers : qui lit (`GFS_Readers`), qui est refusé (`GFS_Denied`), le dossier de l'auteur dans
+// « Moi » (`GFS_Folder`, `GFS_Ids`), le calcul qui les contient toutes (`GFS_Calc`) et les catégories qui lisent (`GFS_Cats`). Un lecteur lisait les adresses
+// des autres lecteurs et des personnes refusées. Restent lisibles : qui écrit et qui administre (`GFS_Writers`, `GFS_Admins`, `GFS_CatsWrite`, `GFS_Author`,
+// que l'explorateur lit pour griser les gestes d'avance) et « qui t'a partagé quoi » (`GFS_Direct`, `GFS_Seen`).
+export const HIDDEN_LISTS = Object.freeze(['GFS_Readers', 'GFS_Denied', 'GFS_Folder', 'GFS_Ids', 'GFS_Calc', 'GFS_Cats']);
+export const hiddenListsRules = () =>
+  [rule('user.Access not in [OWNER]', '-R', 'les adresses des autres lecteurs et des refusés ne sont lues que des propriétaires')];
+// Les colonnes de la règle, sous les noms que la table porte (js/sharing/helper-names.js : une table que Sync+ tient garde ses noms d'avant).
+export const hiddenListsColumns = set => HIDDEN_LISTS.map(name => inSet(name, set)).join(',');
+
+// Qui n'a aucun accès sur tout le document (une ligne de partage « * » en « aucun », nommant une adresse ou un groupe) : la colonne d'aide `GFS_Denied` d'une
+// table reçue le calcule (les catégories ne sont pas des personnes). Du texte de formule, lu et rendu par Grist.
+export const RECEIVED_DENIED = 'GFS_Denied';
+export const deniedFormula = (shares = 'GFS_Shares', groups = 'GFS_Groups') => [
+  'out = set()', `for p in ${shares}.lookupRecords(Target="*"):`, '  if not (p.Valid and p.Active) or p.Right != "aucun":', '    continue',
+  '  if p.PersonL.startswith("#"):', `    g = ${groups}.lookupOne(NameL=p.PersonL[1:])`, '    if g:',
+    '      out.update(str(m).strip().lower() for m in (g.Members or ()))',
+  '  elif p.PersonL and not p.PersonL.startswith("@"):', '    out.add(p.PersonL)',
+  'return sorted(out)'].join('\n');
+
+// Les fichiers reçus d'un autre document : les propriétaires font tout (le moteur de réception écrit sous leur nom) ; un fichier accepté se lit de tout le
+// document, sauf de qui n'a aucun accès ; le reste est refusé (une arrivée à accepter n'est lue que des propriétaires, personne d'autre ne modifie une ligne
+// reçue). `accepted` : la colonne de marque « accepté » de la table (celle de l'envoyeur : `Accepted` ou `Accepte`).
+export const receivedRules = accepted => [
+  rule('user.Access in [OWNER]', '+CRUD', 'les propriétaires tiennent les fichiers reçus d’un autre document'),
+  rule(`user.Email and rec.${accepted} and user.Email.lower() not in rec.${RECEIVED_DENIED}`, '+R',
+    'un fichier reçu et accepté se lit, sauf de qui n’a aucun accès'),
+  rule('', '-CRUD', 'un fichier reçu ne se lit pas avant d’être accepté et ne se modifie pas'),
+];
 
 // La règle de création des lignes de partage, d'après celle qui est écrite : la même, qui exige en plus que la ligne soit valable (`Valid`, ou `Valide` dans un
 // document d'avant le passage à l'anglais). Rend le texte complété, ou null quand ce n'est pas la règle qu'on cherche ou qu'elle l'est déjà.
@@ -50,11 +89,49 @@ export function hardeningPlan(existing, view, { targets = [], isFiles = () => fa
     out.kinds.push('identifier');
     out.groups.push({ tableId: target.table, colIds: target.id, rules: frozenIdRules() });
   }
-  const trash = trashStep(existing, view);
-  out.kinds.push(...trash.kinds);
-  out.actions.push(...trash.actions);
-  out.groups.push(...trash.groups);
-  out.creates.push(...trash.creates);
+  for (const step of [trashStep(existing, view), receivedStep(existing, view, shares), listsStep(existing, targets, reposed)]) {
+    out.kinds.push(...step.kinds);
+    out.actions.push(...step.actions);
+    out.groups.push(...step.groups);
+    out.creates.push(...step.creates);
+  }
+  out.kinds = [...new Set(out.kinds)];
+  return out;
+}
+
+// Les listes d'adresses cachées aux non-propriétaires, une règle de colonnes par table de fichiers (celles de GFS et des apps que le plan retient).
+function listsStep(existing, targets, reposed) {
+  const out = { kinds: [], actions: [], groups: [], creates: [] };
+  for (const target of targets) {
+    const colIds = hiddenListsColumns(target.set);
+    if (!target.table || (!reposed.has(target.table) && onColumns(existing, target.table, colIds).some(item => isSharingNote(item.memo)))) continue;
+    out.kinds.push('lists');
+    out.groups.push({ tableId: target.table, colIds, rules: hiddenListsRules() });
+  }
+  return out;
+}
+
+// Les tables reçues d'un autre document que le document ne protège pas encore : leurs deux marques (si l'une manque), la colonne des refus et les règles.
+// Une table qui porte déjà une règle (de GFS ou d'un autre auteur) est laissée. Un document dont la table des partages est d'avant l'anglais n'est pas touché :
+// la formule des refus lit `PersonL`, `Valid` et `Active`, que la mise à jour des noms pose d'abord.
+export function receivedStep(existing, view, shares = 'GFS_Shares') {
+  const out = { kinds: [], actions: [], groups: [], creates: [] };
+  const english = !view.hasTable(shares) || ['PersonL', 'Valid', 'Active'].every(column => view.columnsOf(shares).has(column));
+  if (!english) return out;
+  for (const table of existing.tables.map(row => String(row.tableId)).filter(isReceivedTable)) {
+    if (onTable(existing, table).length) continue;
+    const have = [...view.columnsOf(table)];
+    const lower = new Set(have.map(id => id.toLowerCase()));
+    const names = filesNamesOfColumns(have);
+    out.kinds.push('received');
+    for (const mark of markColumns(names)) if (!lower.has(mark.id.toLowerCase())) out.actions.push(
+      ['AddColumn', table, mark.id, { type: mark.type, isFormula: false }]);
+    if (!lower.has(RECEIVED_DENIED.toLowerCase())) {
+      out.actions.push(['AddColumn', table, RECEIVED_DENIED, { type: 'Any', isFormula: true, formula: deniedFormula(shares) }]);
+    }
+    out.groups.push({ tableId: table, colIds: '*', rules: receivedRules(have.find(id => id.toLowerCase() === names.accepted.toLowerCase()) ||
+      names.accepted) });
+  }
   return out;
 }
 

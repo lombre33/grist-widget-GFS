@@ -38,7 +38,7 @@ export const VITRINE_STRINGS = Object.freeze({
     'ap.libDefault': 'Par défaut',
     'ap.libClosed': 'Réseaux fermés',
     'ap.libAdvice': 'Pas sûr ? Gardez « CDN » : c’est le choix par défaut.',
-    'ap.noNatives': 'Cette app n’a aucune bibliothèque native que GFS sert : rien à choisir ici.',
+    'ap.noNatives': 'Cette app n’a aucune bibliothèque native que {nom.gfs} sert : rien à choisir ici.',
     'ap.installFirst': 'Installez l’app pour choisir ses bibliothèques.',
   },
   en: {
@@ -77,7 +77,7 @@ export const VITRINE_STRINGS = Object.freeze({
     'ap.libDefault': 'Default',
     'ap.libClosed': 'Closed networks',
     'ap.libAdvice': 'Not sure? Keep “CDN”: it is the default choice.',
-    'ap.noNatives': 'This app has no native library that GFS serves: nothing to choose here.',
+    'ap.noNatives': 'This app has no native library that {nom.gfs} serves: nothing to choose here.',
     'ap.installFirst': 'Install the app to choose its libraries.',
   },
 });

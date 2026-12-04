@@ -84,7 +84,7 @@ test('activer le partage sur un document neuf : les deux tables, les règles, la
   const created = plan.actions.find(action => action[1] === 'GFS_Files')[2];
   assert.deepEqual(created.map(column => column.id), [...filesColumns().map(column => column.id), 'GFS_Author', ...HELPERS]);
   const resources = plan.actions.filter(action => action[1] === '_grist_ACLResources').map(action => action[3]);
-  assert.deepEqual(resources.map(resource => `${resource.tableId}/${resource.colIds}`), [`${SHARES_TABLE}/Author,AuthorAccess`, `${SHARES_TABLE}/*`, 'GFS_Groups/Name,NameL,Count,Source', 'GFS_Groups/*', 'GFS_Spaces/*', 'GFS_Placement/*', 'GFS_Notifications/Recipient,Type,Target,By,Key,When', 'GFS_Notifications/Read', 'GFS_Notifications/*', 'GFS_Files/GFS_Author', 'GFS_Files/*', 'GFS_Filing/*', 'GFS_Files/FileId', 'GFS_Trash/*']);
+  assert.deepEqual(resources.map(resource => `${resource.tableId}/${resource.colIds}`), [`${SHARES_TABLE}/Author,AuthorAccess`, `${SHARES_TABLE}/*`, 'GFS_Groups/Name,NameL,Count,Source', 'GFS_Groups/*', 'GFS_Spaces/*', 'GFS_Placement/*', 'GFS_Notifications/Recipient,Type,Target,By,Key,When', 'GFS_Notifications/Read', 'GFS_Notifications/*', 'GFS_Files/GFS_Author', 'GFS_Files/*', 'GFS_Filing/*', 'GFS_Files/FileId', 'GFS_Trash/*', 'GFS_Files/GFS_Readers,GFS_Denied,GFS_Folder,GFS_Ids,GFS_Calc,GFS_Cats']);
   assert.ok(plan.actions.findIndex(action => action[0] === 'AddTable') < plan.actions.findIndex(action => action[1] === '_grist_ACLResources'), 'les tables avant les règles');
 });
 
@@ -220,7 +220,7 @@ test('activer avec une app : ses colonnes, ses règles (la colonne d\'auteur gar
   const legacy = plan.actions.find(action => action[0] === 'BulkAddRecord');
   assert.deepEqual(legacy[3].Target, ['publipostage:3', 'publipostage:5']);
   const resources = plan.actions.filter(action => action[1] === '_grist_ACLResources').map(action => `${action[3].tableId}/${action[3].colIds}`);
-  assert.deepEqual(resources, [`${SHARES_TABLE}/Author,AuthorAccess`, `${SHARES_TABLE}/*`, 'GFS_Groups/Name,NameL,Count,Source', 'GFS_Groups/*', 'GFS_Spaces/*', 'GFS_Placement/*', 'GFS_Notifications/Recipient,Type,Target,By,Key,When', 'GFS_Notifications/Read', 'GFS_Notifications/*', 'GFS_Files/GFS_Author', 'GFS_Files/*', 'Publipostage_Modeles/GFS_Author', 'Publipostage_Modeles/*', 'GFS_Filing/*', 'GFS_Files/FileId', 'GFS_Trash/*']);
+  assert.deepEqual(resources, [`${SHARES_TABLE}/Author,AuthorAccess`, `${SHARES_TABLE}/*`, 'GFS_Groups/Name,NameL,Count,Source', 'GFS_Groups/*', 'GFS_Spaces/*', 'GFS_Placement/*', 'GFS_Notifications/Recipient,Type,Target,By,Key,When', 'GFS_Notifications/Read', 'GFS_Notifications/*', 'GFS_Files/GFS_Author', 'GFS_Files/*', 'Publipostage_Modeles/GFS_Author', 'Publipostage_Modeles/*', 'GFS_Filing/*', 'GFS_Files/FileId', 'GFS_Trash/*', 'GFS_Files/GFS_Readers,GFS_Denied,GFS_Folder,GFS_Ids,GFS_Calc,GFS_Cats', 'Publipostage_Modeles/GFS_Readers,GFS_Denied,GFS_Folder,GFS_Ids,GFS_Calc,GFS_Cats']);
   assert.ok(!plan.actions.some(action => action[0] === 'AddTable' && action[1] === 'Autre_Fichiers'));
 });
 

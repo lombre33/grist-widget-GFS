@@ -53,15 +53,18 @@ export function loadSharingEngine(deps) {
 // Le côté qui reçoit : le moteur et, en plus, les fonctions d'une réception (kit/js/synchro/target/receive.js), que seul celui qui reçoit charge
 // (js/sharing/share-receive-flow.js).
 export async function loadReceiveEngine(deps) {
-  const [engine, receive, enginePort, marks, journals, received] = await Promise.all([loadSharingEngine(deps), import('../../kit/js/synchro/target/receive.js'),
+  const [engine, receive, enginePort, marks, journals, received, protect] = await Promise.all(
+    [loadSharingEngine(deps), import('../../kit/js/synchro/target/receive.js'),
     import('../../kit/js/synchro/port.js'), import('./received-marks.js'), import('../../kit/js/synchro/target/journals.js'),
-    import('../../kit/js/synchro/logic/received.js')]);
+    import('../../kit/js/synchro/logic/received.js'), import('./received-protect.js')]);
   return Object.freeze({
     ...engine,
     // Une table de ce nom existe déjà dans ce document (Grist ne distingue pas les majuscules).
     tableTaken: async name => (await enginePort.readSchema()).resolve(name) !== null,
     // Les colonnes « accepté » et « refusé » de la table reçue, posées d'emblée (js/sharing/received-marks.js).
     ensureMarks: table => marks.ensureMarks(deps.docApi, [table]),
+    // Les règles de la table reçue (js/sharing/received-protect.js) : posées dès la réception, avant que la première arrivée n'y soit écrite.
+    protectReceived: () => protect.protectReceived(deps.docApi),
     // L'instance Grist de CE document (« https://grist.exemple.fr ») : un partage ne passe qu'entre deux documents d'une même instance.
     ownOrigin: async () => (await enginePort.docIdentity()).origin,
     readInvitation: receive.readInvitation,

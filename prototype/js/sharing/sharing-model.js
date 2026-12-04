@@ -14,7 +14,7 @@ import { linkedColumns, linkedRules, linkedOf, linkedCovered } from './sharing-l
 import { TABLE as FILING_TABLE, COLUMNS as FILING_COLUMNS } from '../files/rangement.js';
 import { NOTICES_TABLE, noticeColumns, noticeRules, noticeFixedRules, noticeReadRules, NOTICE_FIXED, NOTICE_READ } from './notice-model.js';
 import { rule, isSharingNote, isGfsNote, onTable, byResource } from './rules-notes.js';
-import { hardeningPlan } from './hardening.js';
+import { hardeningPlan, receivedStep } from './hardening.js';
 
 export const SHARES_TABLE = 'GFS_Shares';
 // Le dossier d'une personne dans « Moi » se partage par la cible `dossier:moi:<adresse en minuscules>/<chemin>` : le droit vaut pour les fichiers de cette
@@ -472,6 +472,17 @@ function dropRules(existing, items) {
 // actions, firstRule, creates: [tables créées], adds: [colonnes ajoutées], legacy: nombre de fichiers déjà là, laissés lisibles de tous, appTables, skipped,
 // extends } ou { ok: false, reason } : 'already' (tout est posé), 'foreign' (une règle d'un autre auteur sur une table de GFS). Une table d'app qui porte déjà
 // une règle d'un autre auteur est laissée (`skipped`) : ce qu'elle protège est à elle.
+// Les tables reçues d'un autre document, seules (js/sharing/received-protect.js) : une réception qui vient d'arriver dans un document déjà partagé n'attend pas
+// la
+// prochaine mise à jour du partage pour être protégée. { ok: true, actions }, ou { ok: false, reason } : 'inactive' (le partage n'est pas activé), 'already'.
+export function planReceived(existing) {
+  const view = sharingView(existing);
+  if (!view.hasTable(SHARES_TABLE)) return { ok: false, reason: 'inactive' };
+  const step = receivedStep(existing, view, SHARES_TABLE);
+  if (!step.kinds.length) return { ok: false, reason: 'already' };
+  return { ok: true, actions: [...step.actions, ...rulesActions(existing, step.groups)], tables: step.groups.map(group => group.tableId) };
+}
+
 export function planSharing(existing, filesColumns, targets = existing.targets || defaultTargets()) {
   const view = sharingView(existing);
   const shared = view.hasTable(SHARES_TABLE);

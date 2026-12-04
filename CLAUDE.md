@@ -92,7 +92,9 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
 - Grisé, jamais masqué. On ajoute, on ne retire rien sans l'accord du porteur.
 - Marque blanche (décidée le 04/12) : `?marque=0` dans l'adresse du widget retire le logo et « Grist Factory », sauf la licence, sans rien mettre à la place ; c'est la seule
   exception à « le logo reste » de la charte. GFS le lit (`controller.whiteLabel`), le donne aux sous-cadres (`frameUrl`) et chaque app l'applique elle-même (kit 0.43.0,
-  `Marque`), par une consigne ; le sigle « GFS » des phrases n'est pas touché (`docs/etude-marque-blanche.md`).
+  `Marque`), par une consigne (`docs/etude-marque-blanche.md`). **Le nom de la suite est à un seul endroit, `kit/js/noms.js`** (décidé le 04/12 : GFS sera peut-être renommé) : un texte n'écrit jamais
+  « GFS » ni « Grist Factory Suite » mais `{nom.gfs}`, `{nom.suite}`, `{nom.marque}`, `{nom.site}` (`createI18n` de GFS et `I18n.t` du kit les mettent) ; avec `marque=0` le nom de l'hôte devient « Explorateur+ »
+  (« Explorer+ »). `test/marque-blanche.test.mjs` refuse un nom en dur dans les tables. Un identifiant n'est pas un nom : tables `GFS_*`, `gfs.json`, `gfs=`, clés `gfs.`, codes `GFS_*`, notes de règles d'accès.
 - Fenêtres sur une seule base (titre et boutons fixes) ; saisies et confirmations par des fenêtres du widget, jamais
   `prompt()` ni `confirm()` ; le dernier menu ouvert passe au-dessus (`Layers.raise`, jetons `--z-*`).
   Un clic sur le voile d'une fenêtre ne ferme rien (charte ; seuls « Annuler », « Fermer » et Échap ferment, décidé le 09/11).

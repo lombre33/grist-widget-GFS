@@ -239,7 +239,7 @@ L'app (sous-cadre sans allow-same-origin)
 
 1. [D] Un seul sous-cadre est relié à Grist. L'explorateur le masque sans le débrancher. Ouvrir un fichier d'une autre app
    le détruit après « fermer » (5.4), puis en crée un neuf. L'action « insérer » (étape 7) en gardera deux, dont un suspendu :
-   le contrat se complète alors. **Décidé le 02/11 (porteur, par le projet de Tuesday)** : Automation+ pourra tourner caché derrière
+   le contrat se complète alors. **Un second sous-cadre, caché, existe le temps d'une fabrication** (`fabriquer`, 5.4, point 20, 04/12) : l'app qui fabrique, que la personne ne voit pas, pendant que l'app qui demande reste l'app active. **Décidé le 02/11 (porteur, par le projet de Tuesday)** : Automation+ pourra tourner caché derrière
    l'app active, dès que le document a au moins une automatisation (cahier, section 2 et section 12, ligne 4) ; ce sera un second
    sous-cadre, relié à Grist lui aussi, que le courtier devra servir en même temps que l'app active. Le contrat se complète à l'étape 6.
 2. [D] Un sous-cadre qui n'a pas dit `ready` au bout de 15 secondes est signalé à la personne (« l'app ne répond pas »), avec
@@ -673,7 +673,9 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     "lire": [ { "type": "pdf", "extension": "lecture-pdf" } ],
     "ranger": ["pdf"],
     "inserer": { "produit": [], "recoit": [] },
-    "personnes": { "choisir": true, "inserer": { "fr": "destinataire d'un envoi", "en": "recipient of a mailing" } }
+    "personnes": { "choisir": true, "inserer": { "fr": "destinataire d'un envoi", "en": "recipient of a mailing" } },
+    "fabriquer": [ { "app": "publipostage", "formats": ["png", "pdf"] } ],
+    "fabrique": { "formats": ["png", "pdf"] }
   }
 }
 ```
@@ -723,6 +725,11 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
    dit alors quelles tables sont des annuaires (`annuaires`), la table et la ligne de la personne choisie, et laisse passer la colonne d'aide `$colonne.colonne` de cette
    Référence sans la capacité `formules` (5.4, point 17 ; 3.4, point 9) ; sans lui, rien de cela. **L'app ne reçoit jamais l'annuaire** : seulement la personne choisie ou posée
    (5.4, point 16), et, avec `reference`, le nom des tables d'annuaire qu'elle lit déjà et la ligne de la personne choisie (point 17), jamais leur définition.
+9. [D] `fabriquer` et `fabrique` (facultatifs ; décision du porteur du 04/12, carte « Calendrier+ veut ses exports (image LinkedIn, PDF) faits par Publipostage+ : on lance ? », option « Tout, clic compris » ;
+   5.4, point 20) : demander un fichier à une autre app sans l'ouvrir, et en fabriquer un pour elle. `fabriquer` (l'app qui demande) : une liste `[ { "app": "publipostage", "formats": ["png", "pdf"] } ]`,
+   une ligne par app qu'elle interroge et les formats qu'elle lui demande. `fabrique` (l'app qui fabrique) : `{ "formats": ["png", "pdf"] }`, ceux qu'elle sait rendre. `formats` est une **liste fermée**,
+   `png` et `pdf` ; un format de plus s'ajoute par un avenant à ce contrat, avec les premiers octets que GFS vérifiera (5.4, point 20). Sans la déclaration des deux côtés, GFS refuse l'appel (`GFS_REFUSE`).
+   L'app qui fabrique déclare aussi, dans `permissions.lit` (3.2, point 2), les tables qu'on lui demande de lire (`Calendrier_*` pour Publipostage+).
 
 ### 2.8 Validation
 
@@ -733,6 +740,8 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
    - une clé de `reglages` qui commence par `gfs.` ou que le catalogue donne à une autre app ;
    - `reglagesArrivee` (2.5, point 5) : autre chose qu'une liste de chaînes, une entrée qui n'est pas une clé de `reglages` de la même app ;
    - dans `actions.personnes` (2.7, point 8) : autre chose qu'un objet, un `choisir` qui n'est pas un booléen, un `inserer` qui ne porte pas un texte en français et en anglais ;
+   - dans `actions.fabriquer` (2.7, point 9) : autre chose qu'une liste d'objets `{ app, formats }`, une `app` vide, qui est l'app elle-même ou qui revient deux fois, des `formats` absents, vides ou hors de `png` et `pdf` ;
+   - dans `actions.fabrique` (2.7, point 9) : autre chose qu'un objet `{ formats }`, des `formats` absents, vides ou hors de `png` et `pdf` ;
    - dans `ouverture` : autre chose qu'un objet, un genre (`fichier`, `nouveau`, `importer`, `lire`, `modele`, `personne`) qui n'est pas un booléen ; `permanente` qui n'est pas un booléen ;
    - dans `arrivee` (2.5, point 4) : autre chose qu'un objet, une `table` ou une `colonne` qui n'est pas une chaîne, une `table` que
      `permissions.lit` ne couvre pas, des `lignes` qui ne sont pas un objet de chaînes, des `aussi` qui ne sont pas une liste non vide de noms
@@ -1138,11 +1147,11 @@ Le courtier répond à l'app par une erreur du protocole (`mtype` 3, avec `mesg`
 | `GFS_LECTURE_SEULE` | écriture dans un document en lecture seule |
 | `GFS_CLE_NON_DECLAREE` | écriture d'une clé de réglage hors de la tranche |
 | `GFS_INCONNU` | interface, méthode, action ou événement que GFS ne connaît pas |
-| `GFS_INACTIF` | appel venu d'un sous-cadre qui n'est pas l'app active |
+| `GFS_INACTIF` | appel venu d'un sous-cadre qui n'est pas l'app active ; `fabriquer` (5.4, point 20) : l'app qui demandait n'est plus l'app active |
 | `GFS_ANNULE` | la personne a annulé ou refusé : elle n'a pas débloqué l'app que visait `ouvrir` (5.4, point 7), elle a refusé d'ouvrir un formulaire au public, ou de créer la table où GFS garde ses fichiers (`ranger`, 5.4, point 9)… Un `choisir` annulé ne rend pas d'erreur : il rend `null` ; un `ranger` dont la personne ne veut pas non plus (`statut: ignore`) |
 | `GFS_INTROUVABLE` | ce que l'appel désigne n'existe pas : une app que GFS ne connaît pas, ou un fichier que la table de l'app visée ne contient plus (`ouvrir`, 5.4, point 7) |
 | `GFS_QUOTA` | espace de stockage plein |
-| `GFS_ECHEC` | ce que GFS devait faire pour l'app n'a pas pu se faire, sans que ce soit un refus : Grist ou le cadre d'envoi n'a pas répondu, le serveur refuse le fichier (trop gros…) (`ranger`, 5.4, point 9 ; `joindre` ne s'en sert pas : il le dit dans `probleme`, point 12) ; `message` dit la raison en mots |
+| `GFS_ECHEC` | ce que GFS devait faire pour l'app n'a pas pu se faire, sans que ce soit un refus : Grist ou le cadre d'envoi n'a pas répondu, le serveur refuse le fichier (trop gros…) (`ranger`, 5.4, point 9 ; `joindre` ne s'en sert pas : il le dit dans `probleme`, point 12) ; `message` dit la raison en mots ; `fabriquer` (5.4, point 20) : l'app qui fabrique n'a pas répondu à temps, ou n'a pas rendu un fichier du format demandé |
 
 ### 3.7 Ce que le filtre ne garantit pas
 
@@ -1547,7 +1556,7 @@ l'appel `contexte` dès son démarrage ; GFS rend :
    adaptent leur interface aux quatre emplacements sans recouvrement ; l'emprise reste minimale, donc pas de bande en plus, mais
    un recouvrement de l'espace que les apps laissent vide). Elle porte cinq boutons à icône seule (« Fichiers », « Fichiers ouverts »,
    6.4 point 14, depuis le 11/11, « Apps et extensions », « Table de travail », 4.5, depuis le 21/10 au soir, et « Position de la barre »), de 34 × 154 px au bord
-   gauche ou droit et de 154 × 34 px en haut ou en bas (**34 × 184 avec le sixième bouton, « LanguageTool », que la personne ajoute par le réglage du même nom, point 13**, entre « Table de travail » et « Position de la barre » ; 34 × 124 avec quatre boutons, jusqu'au 11/11 ; 34 × 94 avec les trois premiers), à 4 px du bord et centrée sur lui ; elle remplace les deux boutons que GFS posait au coin bas droit. Le cadre de l'app reste plein :
+   gauche ou droit et de 154 × 34 px en haut ou en bas (**34 × 184 avec le sixième bouton, « LanguageTool », que la personne ajoute par le réglage du même nom, point 13**, entre « Table de travail » et « Position de la barre » ; 34 × 124 avec quatre boutons, jusqu'au 11/11 ; 34 × 94 avec les trois premiers), à 4 px du bord et centrée sur lui ; elle remplace les deux boutons que GFS posait au coin bas droit. **Le 04/12, deux flèches « Précédent » et « Suivant » prennent la tête de la barre** (6.4, point 19) : **34 × 274 px avec les neuf boutons du labo** (les deux flèches, « Fichiers », « Fichiers ouverts », « Apps et extensions », « Table de travail », « Annuaire », « Guide » et « Position de la barre » ; 304 px avec « LanguageTool » ; 346 px en accessibilité renforcée, où les cibles font 36 px), zone `{ "y": 59, "hauteur": 282 }` à 700 × 400 ; l'app ne change rien, elle lit la zone qu'on lui donne. Le cadre de l'app reste plein :
    rien ne le réduit. `contexte.barre` dit ce qui est recouvert :
    `{ "bord": "gauche", "epaisseur": 42, "zone": { "x": 0, "y": 119, "largeur": 42, "hauteur": 162 } }` (l'exemple d'un cadre de
    700 × 400 avec la barre à gauche ; la taille de la barre peut changer, l'app lit toujours la zone qu'on lui donne : elle a grandi de 30 px le 11/11 avec le 5e bouton,
@@ -1928,6 +1937,7 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
 | **rester** | GFS → app active : `{ raison }` (celle du `fermer` auquel elle avait dit oui) | `{ repris: true \| false }` | sans objet (`GFS_INCONNU` : l'app n'a rien arrêté qu'elle sache) |
 | **supprimer** | GFS → app active : `{ fichier: { id, type }, raison }` | `{ fait: true \| false, dit? }` | sans objet (l'app garde sa gestion) |
 | **dupliquer** | GFS → app active : `{ fichier: { id, type }, nom }` | `{ id, nom?, dit? }`, ou `{ dit }` sans `id` | sans objet (l'app garde sa gestion) |
+| **fabriquer** | app → GFS : `{ app, modele, format, table, lignes, periode?, nom? }` ; GFS → app qui fabrique : `{ de, … }`, le même corps | `{ fichier, nom, type, modele? }` | l'export reste grisé, avec sa raison |
 
 1. [T] **ouvrir** : GFS ferme d'abord l'app active (« fermer »), active l'app du fichier et lui passe `ouverture` (5.2). Si
    l'app du fichier est déjà active, GFS lui envoie l'appel `ouvrir` : elle ouvre le fichier, après sa propre question
@@ -2453,6 +2463,42 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
     - **Seulement le premier annuaire** : quand le document en a déjà un, `existe` (un sous-annuaire ou un second annuaire se créent dans la fenêtre de l'annuaire, par la personne, pas par une app). GFS n'écrit **que** ce que la fenêtre fait quand la personne l'a demandé.
     - **Le kit** : l'app n'appelle pas le courtier directement ; **`GfsLink.createDirectory()`** (kit, une enveloppe comme `directories()` de 0.38.0, additive) rend la réponse telle quelle ; un GFS d'avant la rejette `GFS_INCONNU`, l'app garde alors son chemin d'aujourd'hui (« crée un annuaire dans l'explorateur »). Le correctif se demande au projet de Calendrier+ (consigne 009) ; GFS le pose tel quel (circuit « Je code, GFS pousse »).
     - **Mesuré** (03/12, labo grist-static, `labo/run-creer-annuaire.mjs`, 16 vérifications, clair/sombre, français/anglais, la vraie fenêtre à la vraie souris, 700 × 400 ; faits vérifiés 233) : l'app sans la déclaration est refusée sans fenêtre ; « Annuler » du réglage et « Annuler » de la table rendent `annule` sans rien écrire ; « Créer la table » rend `{ cree: true }`, la table naît avec sa ligne, `annuaires` rend le nouvel annuaire ; un second appel rend `existe` sans fenêtre.
+20. [D] **Demander un fichier à une autre app sans l'ouvrir : `fabriquer`** (décision du porteur du 04/12, carte « Calendrier+ veut ses exports (image LinkedIn, PDF) faits par Publipostage+ : on lance ? »,
+    option « Tout, clic compris » : « l'interopérabilité entre les apps, c'est le cœur de GFS » ; demande de Calendrier+ du 30/11, relancée le 04/12 avec la période). Une app (Calendrier+) demande à une autre
+    (Publipostage+) de lui fabriquer un fichier d'après un modèle et des lignes de Grist : **la personne ne quitte pas l'app qui demande**, l'autre tourne cachée. `actions.fabriquer` pour celle qui
+    demande, `actions.fabrique` pour celle qui fabrique (2.7, point 9).
+    - **Appel** (app → GFS) : `fabriquer { app, modele, format, table, lignes, periode?, nom? }`. `app` : l'identifiant de l'app qui fabrique ; `modele` : un texte de 1 à 200 signes que GFS ne lit pas
+      (l'app qui fabrique sait ce qu'il désigne : un modèle de son catalogue, un de ses fichiers) ; `format` : `png` ou `pdf` ; `table` : l'identifiant de la table d'où viennent les lignes (1 à 100 signes) ;
+      `lignes` : de 0 à 5 000 numéros de ligne (des entiers positifs) ; `periode` (facultatif) : `{ du, au, libelle }`, deux jours `AAAA-MM-JJ` et un libellé de 1 à 120 signes dans la langue de l'app qui
+      demande (« Décembre 2026 »), que le modèle peut poser dans son titre ; `nom` (facultatif) : le nom proposé, de 1 à 120 signes, sans terminaison. Une forme hors de celles-ci : `GFS_REFUSE`, avec la raison
+      en mots, avant que rien ne démarre.
+    - **Les données ne passent pas par le message** : `lignes` ne porte que des numéros. L'app qui fabrique lit la table elle-même dans Grist, par le courtier, **avec son manifeste** : elle doit la
+      déclarer dans `permissions.lit` (3.2, point 2), sinon sa lecture est refusée comme celle de toute app et elle rend l'erreur. Ce que la personne ne peut pas lire dans Grist ne se fabrique pas.
+    - **Réponse** : `{ fichier, nom, type, modele? }`. `fichier` : un `File` du format demandé, fabriqué dans le cadre de l'app qui fabrique (les octets passent par la copie du message, comme en point 9) ;
+      `nom` : son nom, terminaison comprise ; `type` : `png` ou `pdf` ; `modele` (facultatif) : `{ app, id, type }`, le fichier de l'app qui fabrique que le modèle a servi, pour que l'app qui demande offre
+      « Modifier le modèle » (`openFile`, point 7). **L'app qui demande en fait ce qu'elle veut** : le télécharger, ou le donner à `ranger` (point 9 : GFS ne garde que le PDF).
+    - **Qui peut demander** : une app dont `actions.fabriquer` nomme l'app visée **et** le format, et dont l'app visée déclare le format dans `actions.fabrique` ; sinon `GFS_REFUSE`. Une app ne se demande pas
+      à elle-même (`GFS_REFUSE`). L'app qui demande doit être l'app active (`GFS_INACTIF` sinon ; quand la personne part ailleurs pendant l'attente, la fabrication est abandonnée et son sous-cadre fermé). Une app
+      visée que GFS ne connaît pas : `GFS_INTROUVABLE`. **Une app non installée, ou dont l'extension est éteinte**, se traite comme pour `ouvrir` (point 7) : la fenêtre des apps s'ouvre sur sa ligne, l'appel
+      attend ; sans choix, `GFS_ANNULE`.
+    - **Le second sous-cadre** : GFS démarre l'app qui fabrique **cachée** (`visibility: hidden`, à la taille d'un cadre : elle peut dessiner), **en plus** de l'app qui demande, qui reste l'app active, visible et
+      reliée à Grist comme avant (1.4, point 1). Le routeur (1.2) reconnaît ses messages comme ceux d'un cadre de plus, jamais comme ceux de l'app active. **Ce qu'elle peut demander à GFS est réduit à `contexte`
+      et `stockage`** : tout le reste de 5.1 (ouvrir, choisir, ranger, joindre, installer, la barre, le lecteur) lui est inconnu (`GFS_INCONNU`), une app que la personne ne voit pas n'ouvre rien devant elle. Ses
+      lectures et ses écritures de Grist passent par le courtier avec son manifeste, comme celles de toute app. **Une app que la personne ne voit pas ne crée pas de table à son insu** : le premier lot de l'app
+      qui fabrique avec un `AddTable` ouvre la fenêtre de GFS « Créer des tables pour fabriquer ce fichier ? » (celle de l'import en coulisse, point 1, avec son texte) ; refusée, ce lot et les suivants sont refusés
+      par `GFS_ANNULE`, et la demande reçoit `GFS_ANNULE`.
+    - **L'appel que reçoit l'app qui fabrique** (GFS → app, comme `fermer`, point 3) : `fabriquer { de, modele, format, table, lignes, periode?, nom? }`, `de` valant `{ app }`, l'app qui demande. GFS ne l'envoie
+      qu'après le `contexte` de l'app (point 1) ; une app qui ne connaît pas l'appel répond `GFS_INCONNU` et la demande le reçoit. L'app répond `{ fichier, nom?, modele? }`, ou par une erreur : son texte est dit à
+      l'app qui demande, avec son code (`GFS_INTROUVABLE` : le modèle n'existe pas ; `GFS_ACCES` : elle ne peut pas lire la table). **Délais** : l'app démarre en 90 s au plus et fabrique en 120 s au plus (le temps où
+      la personne lit une fenêtre de GFS ne compte pas) ; passé le délai, `GFS_ECHEC`.
+    - **Ce que GFS vérifie au retour** : la réponse porte un `File` ou un `Blob` de 1 octet à 50 Mo qui **commence comme le format annoncé** (`png` : l'en-tête PNG ; `pdf` : `%PDF-`) ; sinon `GFS_ECHEC`
+      (« n'a pas fabriqué un fichier {format} ») et rien n'est rendu. Le nom : GFS retire les retours à la ligne et les barres, le borne à 200 signes et lui pose la terminaison du format.
+    - **Une fabrication à la fois** : les demandes suivantes attendent leur tour, dans l'ordre d'arrivée. L'app qui fabrique reste en place 30 s après sa réponse (une deuxième demande ne la redémarre pas), puis
+      son sous-cadre est détruit ; il l'est aussitôt quand l'app qui demande n'est plus l'app active.
+    - **Ce que la personne voit** : ce que l'app qui demande montre, et la phrase de GFS « Fabrication de « {nom} » par {app}… » dans la ligne d'état tant que l'app travaille ; la fenêtre des apps quand l'app
+      visée manque ; la fenêtre des tables ; une erreur est dite par l'app qui demande, avec le texte rendu. Rien n'est écrit dans Grist par GFS.
+    - **Le kit** : `GfsLink.fabriquer(demande)` (l'app qui demande : rend la réponse, ou rejette avec le code) et `GfsLink.onFabriquer(fn)` (l'app qui fabrique : `fn(demande)` rend `{ fichier, nom?, modele? }`),
+      additifs, kit 0.44.0. Un GFS d'avant rejette `GFS_INCONNU` : l'app garde ses boutons grisés avec leur raison.
 
 ### 5.5 La table d'un direct : être prévenu quand une autre table change
 
@@ -2882,6 +2928,24 @@ rangée d'un fichier, selon ce qui vient d'abord.
       l'article du menu, le volet de gauche et le menu « Fichiers ouverts » ouvrent le bon fichier ou le bon dossier ; l'onglet d'origine ne bouge pas ; le nouvel
       onglet est sans lien avec lui (`window.opener` vide) ; le souvenir est jeté ; le bandeau « modifié ailleurs » apparaît dans l'onglet d'origine quand l'autre
       enregistre, et « Recharger la dernière version » rend le texte de l'autre. Faits vérifiés, 249.
+
+19. [D] **Les flèches « Précédent » et « Suivant »** (demande du porteur, 04/12 : « vu que l'on tourne dans grist on ne change pas d'url ca rends donc les aller/retour
+    plus compliqué » ; choix « Oui, avec la liste des endroits » sur la carte du même jour ; faits vérifiés 253 ; `js/broker/place-history.js`, `place-moves.js`,
+    `js/shell/place-steps.js`). Deux boutons à icône seule (`chev-left`, `chev-right`) **dans la barre au-dessus d'une app** (en tête, 5.2, point 7) **et dans
+    l'explorateur** (à gauche du fil d'Ariane : la barre s'efface sous l'explorateur), sur un seul historique. **Un endroit** est ce que la reprise après un
+    rechargement retient (5.2, point 3) : un fichier (`key`, `name`) ou l'explorateur (la vue, le dossier) ; jamais le contenu d'un fichier, la recherche, le tri ni la
+    position dans l'app. Un endroit que rien ne retrouve (un « Nouveau » pas encore écrit, une page que l'app a choisie elle-même) n'entre pas dans la liste.
+    **L'historique** : 20 endroits au plus ; aller ailleurs coupe ce qui était « après » (comme un navigateur) ; revenir par une flèche ne dépose rien ; le même endroit
+    deux fois de suite n'en fait qu'un ; une ouverture de fichier ne laisse pas l'explorateur « de passage » dans la liste. **Où il est gardé** : sur l'onglet
+    (`sessionStorage`, `gfs.historique.<document>.<table>`, une fois la personne et ses 20 endroits : 3,5 Ko), **jamais dans le document**, avec le même interrupteur que
+    « Rouvrir au rechargement » (coupé : ce qui était gardé est effacé et la liste ne vit que dans la page) ; un texte d'une autre personne ne sert pas. **Aller à un
+    endroit** : la flèche rouvre le fichier dans son app (au prix d'une ouverture par « Fichiers ouverts » : le temps de l'app) ou montre l'explorateur au même endroit ; un
+    fichier disparu ou caché par une règle dit la phrase de la reprise (`resume.gone`, `resume.locked`) et la personne reste où elle était ; un dossier disparu ramène au
+    dossier du dessus. **Le clic droit** (ou Maj+F10) sur l'une ou l'autre flèche montre la liste des endroits (le plus récent en haut, celui où la personne est marqué par un
+    trait, du gras et le mot « ici » pour un lecteur d'écran) ; un clic sur une ligne y va ; depuis la barre, la liste s'ouvre à côté d'elle sans la recouvrir. **Grisées,
+    jamais masquées** : sans endroit avant ou après, la flèche reste à sa place et un clic dit pourquoi. **L'historique du navigateur n'est pas touché** : GFS n'y ajoute
+    aucune entrée (elles ne se retirent pas : mesuré, faits vérifiés 253). [M] Mesuré le 04/12 dans un vrai Grist, à 700 × 400, à la vraie souris et au vrai clavier, en clair et
+    en sombre, en français et en anglais : faits vérifiés, section 253 (**Chromium seulement**).
 
 ### 6.5 Préserver l'inconnu
 

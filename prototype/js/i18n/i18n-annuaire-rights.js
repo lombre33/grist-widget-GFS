@@ -7,7 +7,7 @@ export const ANNUAIRE_RIGHTS_STRINGS = Object.freeze({
   fr: {
     'an.edit.whyAdmins': 'Seuls les administrateurs du document modifient les fiches de cet annuaire.',
     'an.edit.whyRules': 'Cette fiche ne se modifie que par les administrateurs du document et par {who}.',
-    'an.edit.whyNoIdentity': 'GFS ne connaît pas votre adresse e-mail dans ce document : il ne peut pas vous reconnaître.',
+    'an.edit.whyNoIdentity': '{nom.gfs} ne connaît pas votre adresse e-mail dans ce document : il ne peut pas vous reconnaître.',
     'an.edit.who.self': 'la personne elle-même',
     'an.edit.who.own': 'les personnes de la même structure',
     'an.edit.who.below': 'les personnes de la même structure ou d’une structure au-dessus',
@@ -35,12 +35,12 @@ export const ANNUAIRE_RIGHTS_STRINGS = Object.freeze({
     'an.opt.reRole': 'Personnes désignées',
     'an.opt.reRolePick': 'Quelle colonne désigne ces personnes ?',
     'an.opt.reRolePickText': 'Une colonne oui/non de la table des personnes : celles dont la case est cochée modifient toutes les fiches.',
-    'an.opt.reNote': 'C’est la règle de GFS : « Modifier » reste grisé pour les autres. Pour qu’elle soit aussi appliquée par Grist, posez le verrou (bloc suivant) ; Grist garde de toute façon le dernier mot : ses règles d’accès sur la table des personnes s’appliquent toujours.',
+    'an.opt.reNote': 'C’est la règle de {nom.gfs} : « Modifier » reste grisé pour les autres. Pour qu’elle soit aussi appliquée par Grist, posez le verrou (bloc suivant) ; Grist garde de toute façon le dernier mot : ses règles d’accès sur la table des personnes s’appliquent toujours.',
   },
   en: {
     'an.edit.whyAdmins': 'Only the document’s administrators edit the cards of this directory.',
     'an.edit.whyRules': 'This card can only be edited by the document’s administrators and by {who}.',
-    'an.edit.whyNoIdentity': 'GFS does not know your email address in this document, so it cannot recognise you.',
+    'an.edit.whyNoIdentity': '{nom.gfs} does not know your email address in this document, so it cannot recognise you.',
     'an.edit.who.self': 'the person themselves',
     'an.edit.who.own': 'people in the same unit',
     'an.edit.who.below': 'people in the same unit or in a unit above',
@@ -68,6 +68,6 @@ export const ANNUAIRE_RIGHTS_STRINGS = Object.freeze({
     'an.opt.reRole': 'Designated people',
     'an.opt.reRolePick': 'Which column designates these people?',
     'an.opt.reRolePickText': 'A yes/no column of the people table: those whose box is checked edit every card.',
-    'an.opt.reNote': 'This is GFS’s rule: “Edit” stays greyed for everyone else. To make it hold in Grist too, apply the lock (next block); Grist keeps the last word anyway: its access rules on the people table always apply.',
+    'an.opt.reNote': 'This is {nom.gfs}’s rule: “Edit” stays greyed for everyone else. To make it hold in Grist too, apply the lock (next block); Grist keeps the last word anyway: its access rules on the people table always apply.',
   },
 });

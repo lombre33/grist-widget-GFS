@@ -6,7 +6,7 @@
 // (js/annuaire/annuaire-plan-shape.js) ; la taille d'un trait ou d'un texte, elle, suit l'écran : `--px` dit combien d'unités vaut un pixel, la feuille de
 // style en tire les épaisseurs et les tailles.
 
-import { pathOf, NO_SEATS } from './annuaire-plan.js';
+import { pathOf, NO_SEATS, isShared } from './annuaire-plan.js';
 import { pathD, boundsOf, centerOf, seatSpots, UNITS } from './annuaire-plan-shape.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -45,6 +45,18 @@ export function labelLines(name, count, widthPx, heightPx) {
   return fits(lines.length) ? { name: lines, count: '' } : none;
 }
 
+// Ce qu'un local écrit dans sa forme, après son nom : « 2/3 » (personnes sur places), la capacité d'une salle de réunion (« 12 places »), rien pour un lieu de
+// passage ou vide.
+function labelOf(place, n, grey, t) {
+  if (grey) return '';
+  if (isShared(place)) return place.capacity ? t('an.plan.capacity', { n: place.capacity }) : '';
+  if (!n && !place.capacity) return '';
+  return place.capacity ? `${n}/${place.capacity}` : String(n);
+}
+
+// Les places libres d'un lieu mis en avant : sa capacité moins ceux qui y sont ; une salle de réunion n'en offre aucune (on n'y a pas son poste).
+const freeSeats = (place, n) => isShared(place) ? 0 : Math.max(0, place.capacity - n);
+
 // Ce que le plan dessine pour `map` (js/annuaire/annuaire-plan.js : `mapOf`) : { shapes: [{ id, name, shape, grey, here, current, dim, label, why, marks (des
 // classes de plus : la fenêtre de tracé) }], seats : { shape, people: [{ row, name, selected }], free } | null }. `state` : { t, here (le lieu à repérer),
 // selected, filtered (la recherche ou un filtre a réduit les personnes : un lieu où personne ne correspond s'estompe) }, `count` : `occupancy`
@@ -55,13 +67,13 @@ export function layerOf({ plan, map, count, state }) {
   const shapes = map.shapes.map(place => {
     const grey = NO_SEATS.includes(place.use);
     const n = count.total.get(place.id) || 0;
-    const label = grey || (!n && !place.capacity) ? '' : place.capacity ? `${n}/${place.capacity}` : String(n);
+    const label = labelOf(place, n, grey, t);
     return { id: place.id, name: place.name, shape: place.shape, grey, here: here.has(place.id), current: Boolean(map.focus && map.focus.id === place.id),
       dim: Boolean(map.focus ? map.focus.id !== place.id : state.filtered && !n && !grey), label, why: grey ? t('an.plan.noSeats') : '' };
   });
   const focus = map.focus && map.focus.shape && !NO_SEATS.includes(map.focus.use) ? map.focus : null;
   const people = focus ? count.direct.get(focus.id) || [] : [];
-  const seats = focus && (focus.capacity || people.length) ? { shape: focus.shape, free: Math.max(0, focus.capacity - people.length),
+  const seats = focus && ((!isShared(focus) && focus.capacity) || people.length) ? { shape: focus.shape, free: freeSeats(focus, people.length),
     people: people.map(person => ({ row: person.row, name: person.name, selected: person.row === state.selected })) } : null;
   return { shapes, seats };
 }

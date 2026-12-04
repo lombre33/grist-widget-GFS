@@ -2,7 +2,7 @@
 // que la personne choisit (gauche, haut, droite, bas), sans prendre de place à l'app, qui apprend la zone à laisser libre. La sonde R (labo/sondes/r-barre/) fait ce que fera Publipostage+ :
 // elle note `contexte.barre` et chaque événement `barre`, écarte son titre et sa légende de la zone, et sait appeler `barre.masquer`. LAB_LANG=fr|en, LAB_SCHEME=light|dark.
 // Tout se fait à 700 × 400, à la vraie souris (et au vrai clavier pour le premier choix). Ce que la passe mesure :
-//   1. le départ : pas de barre sous l'explorateur ; l'app ouverte, la barre est à gauche, 34 × 154 px (cinq boutons) à 4 px du bord, centrée ; GFS n'a rien écrit sans un geste ; le contexte dit la zone mesurée ;
+//   1. le départ : pas de barre sous l'explorateur ; l'app ouverte, la barre est à gauche, 34 × 274 px (neuf boutons : les deux flèches, puis Fichiers, Fichiers ouverts, Apps, Table de travail, Annuaire, Guide, Position) à 4 px du bord, centrée ; GFS n'a rien écrit sans un geste ; le contexte dit la zone mesurée ;
 //   2. les quatre bords, un par un : le menu de position s'ouvre à côté de la barre sans la recouvrir, le choix est gardé (`gfs.barre`), la barre se pose au bord et au milieu, l'app reçoit un événement
 //      `barre` (et un contexte) qui disent exactement la zone mesurée, son titre et sa légende s'en écartent, les coins et les trois autres milieux de côté restent cliquables, pas le milieu du côté de la barre ;
 //   3. la taille du cadre change (un bord vertical, un bord horizontal) : la barre reste centrée et l'app le sait ;
@@ -20,9 +20,9 @@ const scheme = process.env.LAB_SCHEME || 'light';
 const RUN = `barre-${lang}-${scheme}`;
 const GAP = 4;
 const WORDS = {
-  fr: { files: 'Ouvrir l’explorateur de fichiers', opened: 'Fichiers ouverts', apps: 'Apps et extensions de Grist Factory Suite', work: /^Table de travail/, place: 'Position de la barre', group: 'Grist Factory Suite', close: /^Fermer$/,
+  fr: { files: 'Ouvrir l’explorateur de fichiers', opened: 'Fichiers ouverts', apps: 'Apps et extensions de Grist Factory Suite', work: /^Table de travail/, place: 'Position de la barre', group: 'Grist Factory Suite', close: /^Retour à l’app$/,
     edges: { gauche: 'À gauche', haut: 'En haut', droite: 'À droite', bas: 'En bas' }, notKept: 'Ce choix ne sera pas gardé : votre navigateur refuse l’enregistrement.' },
-  en: { files: 'Open the file explorer', opened: 'Open files', apps: 'Apps and extensions of Grist Factory Suite', work: /^Working table/, place: 'Bar position', group: 'Grist Factory Suite', close: /^Close$/,
+  en: { files: 'Open the file explorer', opened: 'Open files', apps: 'Apps and extensions of Grist Factory Suite', work: /^Working table/, place: 'Bar position', group: 'Grist Factory Suite', close: /^Back to the app$/,
     edges: { gauche: 'Left', haut: 'Top', droite: 'Right', bas: 'Bottom' }, notKept: 'This choice will not be kept: your browser refuses to store it.' },
 }[lang];
 const ORDER = ['gauche', 'haut', 'droite', 'bas']; // l'ordre du menu
@@ -123,7 +123,7 @@ say('au départ :', { barre: seen.contextes[0].barre, rect, stage, state });
 check('le cadre de GFS mesure bien 700 × 400', near(stage.largeur, 700) && near(stage.hauteur, 400), stage);
 check('l\'app ouverte, la barre est à l\'écran, à gauche par défaut', state.visible && state.edge === 'gauche' && state.place === 'gauche', state);
 check('GFS n\'a rien écrit sans un geste de la personne (pas de clé `gfs.barre`)', state.stored === null, state.stored);
-check('la barre mesure 34 × 154 px, à 4 px du bord gauche et centrée sur lui', near(rect.largeur, 34, 0.6) && near(rect.hauteur, 154, 0.6) && placedAt('gauche', rect, stage), rect);
+check('la barre mesure 34 × 274 px (neuf boutons), à 4 px du bord gauche et centrée sur lui', near(rect.largeur, 34, 0.6) && near(rect.hauteur, 274, 0.6) && placedAt('gauche', rect, stage), rect);
 check('le groupe de boutons a un nom accessible (« Grist Factory Suite ») et un rôle de groupe', state.role === 'group' && state.label === WORDS.group, state);
 const names = await frame.evaluate(() => ['floater-files', 'floater-opened', 'floater-apps', 'floater-work', 'floater-place'].map(id => { const b = document.getElementById(id); return { title: b.title, label: b.getAttribute('aria-label'), text: b.textContent.trim(), icons: b.querySelectorAll('svg').length }; }));
 // Le nom du bouton « Table de travail » dit aussi ce qui vaut (la table de la page, ou celle choisie) : seul son début est fixe.
@@ -140,7 +140,7 @@ const colors = await frame.evaluate(() => {
 });
 check('l\'icône se lit sur le fond de la barre à 4,5:1 au moins (jetons de la charte)', colors.icone >= 4.5, colors);
 check('le contexte de l\'app dit la zone mesurée : { bord, epaisseur, zone } = la barre et 4 px autour', flat(seen.contextes[0].barre) === flat(expectedBarre('gauche', rect, stage)), { recu: seen.contextes[0].barre, attendu: expectedBarre('gauche', rect, stage) });
-check('à 700 × 400 la zone du bord gauche est x 0, y 119, 42 × 162 (épaisseur 42)', stage.largeur !== 700 || stage.hauteur !== 400 || flat(seen.contextes[0].barre) === 'gauche,42,0,119,42,162', seen.contextes[0].barre);
+check('à 700 × 400 la zone du bord gauche est x 0, y 59, 42 × 282 (épaisseur 42)', stage.largeur !== 700 || stage.hauteur !== 400 || flat(seen.contextes[0].barre) === 'gauche,42,0,59,42,282', seen.contextes[0].barre);
 const documentBefore = await lab.rangement(frame);
 let reach = await reachability();
 say('cliquable :', reach);
@@ -318,6 +318,7 @@ await lab.shotPanel(RUN, '6-explorateur', frame);
 const beforeBack = await eventsCount();
 await frame.locator('.ex-foot .btn', { hasText: WORDS.close }).click();
 await waitFor('la barre revient', async () => (await dockState()).visible);
+await waitFor('l\'app reçoit la zone', async () => (await eventsCount()) >= beforeBack + 1);
 check('à la fermeture de l\'explorateur la barre revient (la demande de l\'app n\'a pas tenu) et l\'app reçoit la zone', (await dockState()).visible && (await eventsCount()) === beforeBack + 1 && flat((await lastEvent()).barre) === zoneBefore, { etat: await dockState(), evenements: (await probe(app)).evenements.slice(beforeBack) });
 // Un cadre qui se recharge repart avec la barre, même s'il l'avait masquée.
 await call('masquer', true, true);

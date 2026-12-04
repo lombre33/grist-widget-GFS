@@ -3985,3 +3985,68 @@ est un autre lot, à décider).
 - **un NameError gardé ne se recalcule pas** quand la table lue apparaît plus tard (mesuré, `t1-nameerror.mjs`) : la colonne `GFS_Denied` n'est donc ajoutée qu'une fois les tables des partages et des groupes là.
 
 **Ce que cela ne dit pas** : une table reçue d'un document qui n'a pas activé le partage (rien ne se pose : la colonne des refus n'aurait rien à lire) ou dont la table des partages est d'avant l'anglais ; qui a lu une arrivée avant la protection ; un propriétaire qui rouvre la page pendant qu'une réception attend son lien alors que les règles viennent de se poser (le mot de reprise couvre ce cas, non rejoué à part) ; Firefox (`partager-firefox.mjs` couvre le texte de la section, pas rejoué dans le cloud) ; l'instance de la DINUM (un essai de cinq minutes reste à faire).
+
+## 251. Le nom de la suite est à un seul endroit (le kit) : les phrases de GFS (421 lignes, français et anglais) le disent par `{nom.gfs}` / `{nom.suite}`, et avec `?marque=0` l'hôte s'appelle « Explorateur+ » (04/12)
+
+Deuxième décision du porteur le 04/12 : « GFS sera peut-être renommé : une variable présente à un seul endroit ; en marque blanche, rien quand on peut, sinon les apps par leur nom, par exemple « Explorateur+ » pour la vue
+de l'explorateur avec la gestion de l'app store ». **Kit 0.44.0** (`js/noms.js` : `NOMS`, `NOMS_MARQUE_BLANCHE`, `namesFor`, `fillNames`, `Noms`) ; `I18n.t` du kit et `createI18n` de GFS mettent les noms **sur le modèle d'abord**, puis les variables.
+Le point de `{nom.gfs}` évite la rencontre avec une variable d'app (Publipostage+ a déjà `{site}`, mesuré dans son code). Élision française : « de {nom.gfs} » devient « d’Explorateur+ » (et « que », « lorsque »…), jamais « de Explorateur+ ».
+
+**Ce qui est passé aux placeholders** : 421 lignes de texte dans 30 tables `js/i18n/*.js` (427 « GFS », 16 « Grist Factory Suite », 6 « Grist Factory » avant), le nom de GFS comme app des fichiers qu'il garde (`gfs-files.js`), la fenêtre de mise à jour des
+noms, les textes du moteur de partage, le contexte donné aux apps (`hote.nom`), les Crédits de « À propos », le titre de la page. **Gardé en dur, exprès** : les identifiants (tables `GFS_*`, `gfs.json`, `gfs=`, clés `gfs.`, codes `GFS_*`) ;
+les notes que GFS écrit dans les règles d'accès du document (« GFS : Structure fermée… », « GFS : Partagé… » : elles se lisent dans le panneau de règles de Grist, pas dans le widget) ; les messages d'erreur rendus aux apps et ceux
+de la console ; l'écran de reprise du démarrage (`shell/boot-guard.js`, qui n'a pas le kit : il se charge quand GFS ne se charge pas) ; l'inventaire des dépendances (CycloneDX).
+
+**Mesuré** : `test/marque-blanche.test.mjs` (8) : aucun texte de GFS n'écrit son nom en dur (français et anglais, toutes les clés) ; avec `marque=0` **aucune des clés** ne dit « GFS » ni « Grist Factory », aucun nom n'est resté non mis,
+aucune élision n'est ratée ; un renommage (`names: { gfs: 'Zorg'… }`) change tous les textes sans toucher un identifiant. `kit/test/noms.test.mjs` (7). **Dans un Grist réel** (grist-static, `labo/run-marque-gfs.mjs`, 700 × 400, fr/en × clair/sombre) :
+la fenêtre « Dépendances » dit « 18 bibliothèques servies par Explorateur+ » / « Explorer+ », aucune marque ni sigle sur aucun écran, le témoin sans paramètre dit « GFS ».
+
+**Ce que cela ne dit pas** : `docs.getgrist.com` ; Firefox ; les apps (aucune n'a pris `{nom.gfs}` : une consigne chacune).
+
+
+## 252. Calendrier+ peut déjà relier un événement à la table des lieux, et un annuaire posé sur la table des lieux marche sans code (04/12)
+
+**Question** (le porteur, 04/12 : « est-il possible, avec les outils déjà en place pour les bureaux, de créer un annuaire des lieux, rattachable à une personne mais pas forcément, pour voir par exemple les salles de réunion disponibles, et de faire du lien avec
+Calendrier+ ? » ; étude : `docs/etude-annuaire-des-lieux.md`). Rien n'est codé.
+
+**Ce que le courtier a dit** (code réel de `js/broker/filter.js`, vrai manifeste de Calendrier+ à `90c3ab6`, `sonde-courtier-lieu.mjs`, aucun Grist lancé) : `Directory_Places` est classée « de la personne » et se lit (`lit: ["*"]`) ; `AddColumn Ref:Directory_Places` sur
+`Calendrier_Events` passe ; `SetDisplayFormula` `$Place.Name` passe (le drapeau `actions.personnes.reference` ne regarde pas si la table visée est un annuaire : il demande que l'app lise la table visée, `displayFormulaRefusal`) ; écrire la colonne passe.
+`GFS_Directories` reste refusée. **Rien à changer dans le courtier pour qu'une app relie un événement à un lieu.**
+
+**Ce que le vrai Grist a dit** (grist-static dans Chromium, 700 × 400, vraie souris, français clair ; `sonde-annuaire-lieux.mjs`, hors dépôt, dans les fichiers du projet `gfs/etudes/annuaire-des-lieux-04-12/`) : une table `Directory_Places` à neuf colonnes (celles de `PLAN_COLUMNS`,
+plus `Equipment` en Choix multiple et `Parent`), huit lieux dont trois salles de réunion. « Nouvel annuaire » **propose la table des lieux** (`isPeopleTable` ne refuse que `_grist_` et `GFS_`) ; le nom est `Name`, cinq champs (`Kind`, `Use`, `Capacity`, `Equipment`,
+`Address`) ; après la question de la table `GFS_Directories` : **huit lieux listés** (pied « 8 personnes dans l'annuaire »), initiales en avatar, recherche « visio » → la seule salle équipée, filtres `Kind` (4 valeurs), `Use` (Meeting 3, Circulation 1, Office 1) et `Equipment` (3), fiche avec
+genre, usage, places 12, équipements « Écran, Visio », adresse. **Ce qui ne va pas** : le mot « personnes » ; les sections « Groupes » et « Démarches » ; **un nombre ou un texte ne se filtre pas** (`FILTERABLE` : Choix, Choix multiple, oui/non, Référence) ; pas d'arbre (un niveau est une colonne) ; aucun lien
+vers les personnes installées.
+
+**Lu dans le code, pas mesuré à l'écran** : une salle de réunion (`Use` = Meeting) est comptée comme un bureau (`NO_SEATS` ne retire que circulation et technique) : sa carte dit « 0 sur 12 places » (`an.plan.seats`) et `officeChoices` la propose comme « Bureau » d'une personne. Calendrier+ lit une colonne « Lieu » de type Référence
+(`app/grist/entries.js`, `placeLabels`) et en fait une rubrique de filtres ; son modèle « salles » est un Choix figé ; ni chevauchements signalés, ni vue par salle, ni créneau libre (`docs/idees.md` de l'app, 14 : « en attente »).
+
+**Ce que cela ne dit pas** : `docs.getgrist.com` et la DINUM ; Calendrier+ **avec** une colonne « Lieu » en référence (sa colonne n'existe pas encore) ; plusieurs milliers d'événements ; un non-propriétaire ; Firefox ; une formule Grist de disponibilité (non essayée).
+
+## 253. Les flèches « Précédent » et « Suivant » : l'historique du navigateur ne se retire pas, un historique de 20 endroits sur l'onglet ne coûte rien, la liste s'ouvre à côté de la barre (04/12)
+
+**Question** (le porteur, 04/12 : « vu que l'on tourne dans grist on ne change pas d'url ca rends donc les aller/retour plus compliqué » ; « des flèches avant / après dans le bandeau qui ramènent exactement là où on était, historique de 10 ou 20 valeurs si ça ne prend pas de perf ») : comment faire des allers-retours entre les endroits (dossier de l'explorateur, fichier ouvert), sans coût de fluidité ? Choix du porteur sur la carte : « Oui, avec la liste des endroits » (flèches dans la barre **et** dans l'explorateur, 20 endroits, clic droit = la liste).
+
+**Ce qui a été lu dans le code** : un « endroit » existe déjà, c'est le souvenir de « Rouvrir après rechargement » (`js/broker/resume-place.js`, `parseMemory` / `serializeMemory` : fichier `{ key, name, app }` ou explorateur `{ view, path }`) ; `Resume.sync()` est le seul point où il change (appelé par l'explorateur, `showExplorer`, `hideExplorer` et la liste des ouverts) ; revenir à un endroit réutilise `decide()` (fichier disparu ou caché, dossier disparu) et `Openings.openFile`. **La barre n'existe pas sous l'explorateur** (`DockState.visible = present && !masked`, `showExplorer` la retire) : des flèches seulement dans la barre ne serviraient qu'au-dessus d'une app, d'où les deux paires.
+
+**Ce que le vrai Grist (1.7.19, Docker) a dit à l'étude, Chromium** :
+- `history.pushState` dans le cadre de GFS marche (pas de `sandbox`), mais **ses entrées ne se retirent pas** : pour quitter la page de Grist il faut autant de « Retour » que d'endroits visités (jusqu'à 20), et après un changement de page de Grist, 3 « Retour » de suite restent sur la même page (entrées mortes que le cadre neuf n'écoute pas). **Écarté** : cela dégrade la navigation de Grist, ce que le porteur voulait éviter.
+- Les boutons latéraux de la souris atteignent le cadre de GFS (`pointerup`, `mouseup`, `auxclick`) et `preventDefault` sur `mouseup` / `pointerup` annule le recul du navigateur, **sur la page de GFS seulement** (pas par-dessus le cadre d'une app) ; Firefox, Alt+← et une vraie souris ne sont **pas mesurés** : lot possible plus tard.
+- **Coût** : 20 endroits = 3,5 Ko ; en mémoire 0,0002 ms par ajout ; écrits sur l'onglet, 0,017 ms (une image dure 16 ms) ; aucun appel à Grist, aucune lecture de la page. Revenir à un dossier ne lit rien ; revenir à un fichier coûte ce que coûte son ouverture par « Fichiers ouverts » (le temps de l'app).
+
+**Ce que le labo a dit** (`labo/run-fleches.mjs`, grist-static, sondes O et Q, 700 × 400, vraie souris et vrai clavier ; français et anglais, clair et sombre ; 54 vérifications vertes dans chacun des quatre essais) :
+- dans l'explorateur, les deux flèches sont à gauche du fil d'Ariane (28 × 28 px), **grisées au départ** (jamais masquées) ; un clic dit pourquoi (« Il n'y a rien avant… », « Il n'y a rien après… ») et ne dépose rien ;
+- Récents, Favoris, un pas en arrière, un pas en avant : la ligne de l'arborescence suit, rien ne s'ajoute ; **un clic droit** montre « Endroits visités » (le plus récent en haut, « ici » sur celui où l'on est, 4,5:1 sur chaque texte) et un clic sur « Moi » y va, les deux autres restent « après » ;
+- ouvrir « Premier » depuis la racine **coupe l'après** ([Premier, racine]) ; la barre porte les flèches en tête (neuf boutons de 28 × 28 px, **34 × 274 px** à 700 × 400, dans le cadre) ; « Précédent » de la barre ramène à l'explorateur, « Suivant » de l'explorateur rouvre « Premier » dans l'app ;
+- **aucun endroit de passage** : ouvrir « Deuxième » alors que « Premier » est affiché donne exactement [Deuxième, racine, Premier, racine] ; un clic sur « Premier » dans la liste y va sans rien ajouter ;
+- **la liste de la barre s'ouvre à côté d'elle sans la recouvrir** (premier essai : sous le pointeur, donc dessus ; corrigé le jour même et mesuré) ;
+- au clavier : Maj+F10 sur une flèche ouvre la liste, Échap la referme et rend le focus à la flèche, Entrée sur « Précédent » recule ;
+- **vingt endroits au plus** après 26 déplacements ; l'onglet retient 1,1 Ko ; noter un endroit coûte 0,014 ms ; **le rechargement de la page rend la même liste** (20 endroits, même curseur) ; **« Rouvrir au rechargement » coupé : la clé de l'onglet est effacée**, les flèches marchent encore dans la page, rien n'est réécrit, rallumé l'historique est retenu de nouveau ;
+- une flèche active se lit à 15,7:1, une flèche grisée à 5,4:1 (clair) ; la console de GFS reste muette.
+
+**Le démarrage complet de la page, sur un vrai serveur Grist** (1.7.19, Docker, la vraie Publipostage+ à sa référence) : `labo/run-nouveau-reprise.mjs` passe (16 vérifications vertes, la console de GFS muette ; les quatre constats sont ceux, connus, de la consigne 120 de Publipostage+, section 244) : un fichier enregistré entre dans « Ouverts », le souvenir de l'onglet devient ce fichier, la page rechargée le rouvre dans l'app. `labo/run-reprise.mjs` : avec l'app sans son propre kit (sous-module imbriqué absent du conteneur), 46 vérifications vertes, la seule faute étant les 404 des fichiers du kit de l'app ; avec le kit, **Publipostage+ montre sa propre fenêtre « Mise à jour des noms de vos tables »** (le document de labo porte encore les anciens noms) et l'essai attend le modèle : un défaut de l'essai, que GFS ne cause pas, pas encore remis à jour.
+
+**Anciens essais remis à jour** : `run-barre.mjs` et `run-ouverts-barre.mjs` attendaient encore cinq boutons (34 × 154 px) et le mot « Fermer » du pied de l'explorateur (« Retour à l'app » depuis longtemps) ; ils attendent maintenant neuf boutons (34 × 274 px, zone y 59, hauteur 282) et passent. Dans `run-barre.mjs`, l'app reçoit la zone un instant après le retour de la barre : l'essai attend l'événement.
+
+**Ce que cela ne dit pas** : **Firefox** (le navigateur du porteur) n'est pas mesuré, comme convenu le 27/11 ; les boutons latéraux de la souris et Alt+← ne sont pas pris (lot possible, une sonde chez le porteur d'abord) ; revenir à un fichier d'une app lourde coûte le temps de l'app (Publipostage+ relit sa table) ; « exactement là » dans l'app (diapositive, ligne choisie) demanderait que l'app dise sa position : idée, pas lancée.

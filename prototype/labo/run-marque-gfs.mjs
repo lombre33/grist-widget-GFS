@@ -1,7 +1,7 @@
 // La marque blanche de GFS (décision du porteur, 04/12 : « tout disparaît, sauf la licence, rien n'est mis à la place »), dans un vrai Grist (grist-static), à 700 × 400, à la vraie souris
 // (Playwright : événements du pointeur du navigateur, jamais dispatchEvent). LAB_LANG=fr|en, LAB_SCHEME=light|dark. Avec `?marque=0` dans l'adresse du widget :
 //   1. chaque écran de GFS (l'explorateur, le menu « Réglages », « À propos », la fenêtre « Thème », « Apps et extensions », le menu « Nouveau » avec ses lignes grisées) est lu en entier : le
-//      texte affiché, les `title`, `aria-label`, `placeholder` et `alt`, le titre de la page : ni « Grist Factory » ni « grist-factory » nulle part ;
+//      texte affiché, les `title`, `aria-label`, `placeholder` et `alt`, le titre de la page : ni « Grist Factory », ni « grist-factory », ni le sigle « GFS » nulle part ;
 //   2. « À propos » : la version et la licence, ni auteur, ni site, ni phrase ; la fenêtre tient dans 700 × 400 ; Échap la ferme ;
 //   3. la fenêtre « Thème » : la première ambiance est « Par défaut » (et plus « Grist Factory ») ; le bouton de retour dit « thème par défaut » ;
 //   4. une app ouverte par GFS (Automation+) reçoit `marque=0` dans l'adresse de son cadre isolé ;
@@ -13,7 +13,8 @@ import { ROW, openSettings, clickSettingsRow, openThemeWindow, settingsRows } fr
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
-const BRAND = /Grist Factory|grist-factory/i;
+// La marque : « Grist Factory », l'adresse du site, et le sigle « GFS » (hors identifiants comme GFS_Files) : plus aucun ne se voit avec `marque=0` (le nom de GFS devient « Explorateur+ »).
+const BRAND = /Grist Factory|grist-factory|\bGFS\b(?![_\w])/;
 const WORDS = {
   fr: { about: 'À propos', version: /^Version : /, license: /^Licence : GNU GPL v3\.0$/, first: 'Par défaut', reset: 'Revenir au thème par défaut', settings: 'Réglages', newMenu: 'Nouveau' },
   en: { about: 'About', version: /^Version: /, license: /^License: GNU GPL v3\.0$/, first: 'Default', reset: 'Back to the default theme', settings: 'Settings', newMenu: 'New' },
@@ -27,7 +28,7 @@ const everything = frame => frame.evaluate(() => {
   }
   return found.join('\n');
 });
-const brands = async frame => ((await everything(frame)).match(new RegExp(BRAND.source, 'gi')) || []).length;
+const brands = async frame => ((await everything(frame)).match(new RegExp(BRAND.source, 'g')) || []).length;
 const fits = async (frame, selector) => frame.evaluate(selector => {
   const box = document.querySelector(selector).getBoundingClientRect();
   return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
@@ -100,6 +101,19 @@ async function pass(white) {
     await lab.shotPanel(`marque-gfs-${white ? 'blanche' : 'temoin'}-${lang}-${scheme}`, 'theme', frame);
     await frame.locator('.th-win [data-fk="close"]').click();
     await frame.locator('.th-win').waitFor({ state: 'detached' });
+    // 3 bis. « Dépendances » : la fenêtre qui nomme le plus GFS (une quarantaine de phrases) : le nom vient du kit, « Explorateur+ » avec la marque blanche.
+    await openSettings(frame);
+    await clickSettingsRow(frame, ROW.dependencies);
+    await frame.locator('.dp').waitFor();
+    await lab.page.waitForTimeout(400);
+    const dependencies = await everything(frame);
+    const host = lang === 'en' ? 'Explorer+' : 'Explorateur+';
+    check(white ? `la fenêtre « Dépendances » : aucune marque, et GFS s'y appelle « ${host} »` : 'témoin : la fenêtre « Dépendances » dit « GFS »',
+      white ? (await brands(frame)) === 0 && dependencies.includes(host) : /\bGFS\b/.test(dependencies));
+    check('la fenêtre « Dépendances » tient dans 700 × 400', await fits(frame, '.dp'));
+    await lab.shotPanel(`marque-gfs-${white ? 'blanche' : 'temoin'}-${lang}-${scheme}`, 'dependances', frame);
+    await frame.locator('[data-fk="dep-close"]').click();
+    await frame.locator('.dp').waitFor({ state: 'hidden' });
     // 4. une app ouverte par GFS.
     const app = await lab.openApp('automation', /automation/);
     const search = await app.evaluate(() => location.search);

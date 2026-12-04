@@ -44,29 +44,61 @@ test('les textes de la marque blanche : les mêmes clés en français et en angl
   }
 });
 
-test('un texte de GFS qui dit « Grist Factory » a son remplaçant : aucun n\'est oublié (un texte neuf avec le nom échoue ici)', () => {
-  for (const lang of ['fr', 'en']) {
-    const branded = Object.keys(STRING_TABLES[lang]).filter(key => BRAND.test(STRING_TABLES[lang][key]));
-    assert.deepEqual(branded.filter(key => !Object.hasOwn(WHITE_LABEL_STRINGS[lang], key)), [], `${lang} : sans remplaçant`);
-    const { t } = createI18n(lang, { whiteLabel: true });
-    for (const key of branded) assert.doesNotMatch(t(key, { app: 'Form+', name: 'PDF' }), BRAND, `${lang} ${key}`);
-  }
-});
-
-test('sans la marque blanche, les textes sont ceux d\'avant (le nom y est) ; avec elle, seuls les onze changent', () => {
+test('sans la marque blanche, les textes disent le nom du kit ; avec elle, les onze remplacés et tous les « {nom.…} » changent, rien d\'autre', () => {
   for (const lang of ['fr', 'en']) {
     const before = createI18n(lang).t;
     const after = createI18n(lang, { whiteLabel: true }).t;
     assert.match(before('about.title'), /Grist Factory Suite/);
     assert.match(before('theme.amb.defaut'), /^Grist Factory$/);
-    const changed = Object.keys(STRING_TABLES[lang]).filter(key => before(key, { app: 'A', name: 'N' }) !== after(key, { app: 'A', name: 'N' }));
-    assert.deepEqual(changed.sort(), Object.keys(WHITE_LABEL_STRINGS[lang]).sort(), lang);
+    const vars = { app: 'A', name: 'N' };
+    const changed = Object.keys(STRING_TABLES[lang]).filter(key => before(key, vars) !== after(key, vars));
+    const named = Object.keys(STRING_TABLES[lang]).filter(key => /\{nom\./.test(STRING_TABLES[lang][key]));
+    assert.deepEqual(changed.sort(), [...new Set([...named, ...Object.keys(WHITE_LABEL_STRINGS[lang])])].sort(), lang);
   }
   const fr = createI18n('fr', { whiteLabel: true }).t;
   assert.equal(fr('about.title'), 'À propos');
   assert.equal(fr('theme.amb.defaut'), 'Par défaut');
   assert.equal(fr('ex.lockedApp', { app: 'Form+' }), 'Demande l’app Form+');
   assert.equal(createI18n('en', { whiteLabel: true }).t('ex.lockedExtension', { name: 'PDF' }), 'Needs the PDF extension');
+});
+
+// Le nom de la suite n'est écrit qu'une fois, dans le kit (kit/js/noms.js) : aucun texte de GFS ne le porte en dur (un texte neuf qui dit « GFS » échoue ici), sauf un identifiant
+// (`GFS_Files`, `GFS_` : des tables que GFS pose dans les documents, pas un nom lu).
+const LITERAL = /\bGFS\b(?![_\w])|Grist Factory/;
+const STILL_NAMED = /\bGFS\b(?![_\w])|Grist Factory/;
+
+test('aucun texte de GFS n\'écrit son nom en dur : tout passe par {nom.gfs}, {nom.suite}, {nom.marque}, {nom.site}', () => {
+  for (const lang of ['fr', 'en']) {
+    const hard = Object.keys(STRING_TABLES[lang]).filter(key => LITERAL.test(STRING_TABLES[lang][key]));
+    assert.deepEqual(hard, [], `${lang} : ces textes écrivent le nom en dur`);
+  }
+});
+
+test('marque=0 : AUCUN des textes de GFS (toutes les clés, les deux langues) ne dit « GFS » ni « Grist Factory », ni ne laisse un nom non mis, ni ne rate une élision', () => {
+  const vars = { app: 'Form+', name: 'Doc', n: 2, table: 'T', tables: 'T', value: 'v', reason: 'r', extension: 'E', title: 'T', count: 3 };
+  for (const lang of ['fr', 'en']) {
+    const { t } = createI18n(lang, { whiteLabel: true });
+    for (const key of Object.keys(STRING_TABLES[lang])) {
+      const text = t(key, vars);
+      assert.doesNotMatch(text, STILL_NAMED, `${lang} ${key} : ${text.slice(0, 120)}`);
+      assert.doesNotMatch(text, /\{nom\./, `${lang} ${key} : un nom n'est pas mis`);
+      assert.doesNotMatch(text, /\b[Dd]e Explorateur|\b[Qq]ue Explorateur|\b[Ll]orsque Explorateur/, `${lang} ${key} : élision`);
+    }
+  }
+});
+
+test('renommer la suite : changer les noms (un seul endroit) change tous les textes de GFS, sans toucher un identifiant', () => {
+  const names = { marque: 'Zorg Co', suite: 'Zorg Suite', gfs: 'Zorg', site: 'zorg.example' };
+  for (const lang of ['fr', 'en']) {
+    const { t } = createI18n(lang, { names });
+    const vars = { app: 'Form+', name: 'Doc', n: 2, table: 'T', tables: 'T', value: 'v', reason: 'r', extension: 'E', title: 'T', count: 3 };
+    for (const key of Object.keys(STRING_TABLES[lang])) {
+      assert.doesNotMatch(t(key, vars), STILL_NAMED, `${lang} ${key}`);
+    }
+  }
+  assert.match(createI18n('fr', { names }).t('about.title'), /Zorg Suite/);
+  assert.match(createI18n('fr', { names }).t('files.added', { name: 'x' }), /Zorg/);
+  assert.match(Object.values(STRING_TABLES.fr).join('\n'), /GFS_/, 'les identifiants GFS_ des tables restent écrits en toutes lettres');
 });
 
 test('« À propos » sans la marque : la version et la licence, ni l\'auteur, ni le site, ni phrase d\'introduction', () => {

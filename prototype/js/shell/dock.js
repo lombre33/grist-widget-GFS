@@ -10,6 +10,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openMenu } from '../ui/menu.js';
 import { StoredChoice, keyStore, watchKey } from './stored-choice.js';
+import { paintStep } from './place-steps.js';
 import { DockState, EDGES, DEFAULT_EDGE, STORAGE_KEY, barHandlers } from './dock-state.js';
 
 // L'icône de chaque bord : un cadre dont le trait montre de quel côté est la barre.
@@ -20,6 +21,8 @@ const MENU_SIDE = Object.freeze({ gauche: 'right', droite: 'left', haut: 'below'
 export class Dock {
   #root;
   #stage;
+  #back;
+  #forward;
   #files;
   #opened;
   #openedCount = 0;
@@ -42,6 +45,8 @@ export class Dock {
   constructor({ root, stage, onFiles, onOpened, onApps, onWork, onAnnuaire, onGuide, onLt, onNotKept, win = window }) {
     this.#root = root;
     this.#stage = stage;
+    this.#back = root.querySelector('#floater-back');
+    this.#forward = root.querySelector('#floater-forward');
     this.#files = root.querySelector('#floater-files');
     this.#opened = root.querySelector('#floater-opened');
     this.#apps = root.querySelector('#floater-apps');
@@ -72,6 +77,9 @@ export class Dock {
   }
 
   get edge() { return this.#state.edge; }
+
+  // Le côté où la barre ouvre ses menus (à côté d'un bouton, jamais dessus).
+  get menuSide() { return MENU_SIDE[this.edge]; }
   barre() { return this.#state.barre(); }
   setPresent(present) { this.#state.setPresent(present); }
   mask(masked) { this.#state.mask(masked); }
@@ -83,6 +91,8 @@ export class Dock {
   relabel(t) {
     this.#t = t;
     this.#root.setAttribute('aria-label', t('gfs.title'));
+    this.#name(this.#back, 'chev-left', t('pl.backTip'));
+    this.#name(this.#forward, 'chev-right', t('pl.forwardTip'));
     this.#name(this.#files, 'folder', t('gfs.filesTip'));
     this.#paintOpened();
     this.#name(this.#apps, 'modules', t('gfs.appsTip'));
@@ -92,6 +102,12 @@ export class Dock {
     this.#paintLt();
     this.#name(this.#place, EDGE_ICONS[this.edge], t('dock.place'));
     this.#place.dataset.edge = this.edge;
+  }
+
+  // Les flèches « précédent / suivant » (js/shell/place-steps.js) : grisées quand il n'y a rien avant ou après, jamais masquées.
+  setSteps(canBack, canForward) {
+    paintStep(this.#back, canBack);
+    paintStep(this.#forward, canForward);
   }
 
   // La table de travail choisie, dite par l'info-bulle du bouton ; `active` : une table est choisie (le bouton est enfoncé), sinon la page décide.

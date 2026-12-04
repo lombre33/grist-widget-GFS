@@ -434,7 +434,7 @@ export class GfsController {
   #useLanguage() {
     this.i18n = createI18n(this.language.language, { whiteLabel: this.whiteLabel });
     this.lang = this.i18n.lang;
-    if (this.whiteLabel) this.doc.title = this.i18n.t('ex.title');
+    this.doc.title = this.i18n.t(this.whiteLabel ? 'ex.title' : 'gfs.title');
     this.locale = localeFor({ culture: this.preferences.culture, language: this.lang, grist: this.language.grist });
   }
 

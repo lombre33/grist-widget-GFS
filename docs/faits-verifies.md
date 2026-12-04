@@ -4002,3 +4002,24 @@ aucune élision n'est ratée ; un renommage (`names: { gfs: 'Zorg'… }`) change
 la fenêtre « Dépendances » dit « 18 bibliothèques servies par Explorateur+ » / « Explorer+ », aucune marque ni sigle sur aucun écran, le témoin sans paramètre dit « GFS ».
 
 **Ce que cela ne dit pas** : `docs.getgrist.com` ; Firefox ; les apps (aucune n'a pris `{nom.gfs}` : une consigne chacune).
+
+
+## 252. Calendrier+ peut déjà relier un événement à la table des lieux, et un annuaire posé sur la table des lieux marche sans code (04/12)
+
+**Question** (le porteur, 04/12 : « est-il possible, avec les outils déjà en place pour les bureaux, de créer un annuaire des lieux, rattachable à une personne mais pas forcément, pour voir par exemple les salles de réunion disponibles, et de faire du lien avec
+Calendrier+ ? » ; étude : `docs/etude-annuaire-des-lieux.md`). Rien n'est codé.
+
+**Ce que le courtier a dit** (code réel de `js/broker/filter.js`, vrai manifeste de Calendrier+ à `90c3ab6`, `sonde-courtier-lieu.mjs`, aucun Grist lancé) : `Directory_Places` est classée « de la personne » et se lit (`lit: ["*"]`) ; `AddColumn Ref:Directory_Places` sur
+`Calendrier_Events` passe ; `SetDisplayFormula` `$Place.Name` passe (le drapeau `actions.personnes.reference` ne regarde pas si la table visée est un annuaire : il demande que l'app lise la table visée, `displayFormulaRefusal`) ; écrire la colonne passe.
+`GFS_Directories` reste refusée. **Rien à changer dans le courtier pour qu'une app relie un événement à un lieu.**
+
+**Ce que le vrai Grist a dit** (grist-static dans Chromium, 700 × 400, vraie souris, français clair ; `sonde-annuaire-lieux.mjs`, hors dépôt, dans les fichiers du projet `gfs/etudes/annuaire-des-lieux-04-12/`) : une table `Directory_Places` à neuf colonnes (celles de `PLAN_COLUMNS`,
+plus `Equipment` en Choix multiple et `Parent`), huit lieux dont trois salles de réunion. « Nouvel annuaire » **propose la table des lieux** (`isPeopleTable` ne refuse que `_grist_` et `GFS_`) ; le nom est `Name`, cinq champs (`Kind`, `Use`, `Capacity`, `Equipment`,
+`Address`) ; après la question de la table `GFS_Directories` : **huit lieux listés** (pied « 8 personnes dans l'annuaire »), initiales en avatar, recherche « visio » → la seule salle équipée, filtres `Kind` (4 valeurs), `Use` (Meeting 3, Circulation 1, Office 1) et `Equipment` (3), fiche avec
+genre, usage, places 12, équipements « Écran, Visio », adresse. **Ce qui ne va pas** : le mot « personnes » ; les sections « Groupes » et « Démarches » ; **un nombre ou un texte ne se filtre pas** (`FILTERABLE` : Choix, Choix multiple, oui/non, Référence) ; pas d'arbre (un niveau est une colonne) ; aucun lien
+vers les personnes installées.
+
+**Lu dans le code, pas mesuré à l'écran** : une salle de réunion (`Use` = Meeting) est comptée comme un bureau (`NO_SEATS` ne retire que circulation et technique) : sa carte dit « 0 sur 12 places » (`an.plan.seats`) et `officeChoices` la propose comme « Bureau » d'une personne. Calendrier+ lit une colonne « Lieu » de type Référence
+(`app/grist/entries.js`, `placeLabels`) et en fait une rubrique de filtres ; son modèle « salles » est un Choix figé ; ni chevauchements signalés, ni vue par salle, ni créneau libre (`docs/idees.md` de l'app, 14 : « en attente »).
+
+**Ce que cela ne dit pas** : `docs.getgrist.com` et la DINUM ; Calendrier+ **avec** une colonne « Lieu » en référence (sa colonne n'existe pas encore) ; plusieurs milliers d'événements ; un non-propriétaire ; Firefox ; une formule Grist de disponibilité (non essayée).

@@ -11,9 +11,10 @@ export function ask({ container, title, message, items = [], note = '', confirmL
   const yes = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'ask-yes' } }, confirmLabel);
   const no = cancelLabel ? h('button', { type: 'button', class: 'btn', dataset: { fk: 'ask-no' } }, cancelLabel) : null;
   const list = items.length ? [h('ul', { class: 'ask-items' }, ...items.map(item => h('li', {}, item)))] : [];
-  const section = h('section', { class: 'mod ask', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'ask-title', 'aria-describedby': 'ask-text' },
+  const section = h('section', { class: 'mod ask', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'ask-title',
+    'aria-describedby': message ? 'ask-text' : false },
     h('header', { class: 'mod-head' }, h('h2', { id: 'ask-title' }, title)),
-    h('div', { class: 'ask-body' }, h('p', { id: 'ask-text' }, message), ...list, ...(note ? [h('p', { class: 'ask-note' }, note)] : [])),
+    h('div', { class: 'ask-body' }, ...(message ? [h('p', { id: 'ask-text' }, message)] : []), ...list, ...(note ? [h('p', { class: 'ask-note' }, note)] : [])),
     h('footer', { class: 'mod-foot ask-foot' }, ...(no ? [no] : []), yes));
   const { done, result } = openModal({ container, section, inertTargets, first: safeFirst && no ? no : yes, cancel: false });
   yes.addEventListener('click', () => done(true));

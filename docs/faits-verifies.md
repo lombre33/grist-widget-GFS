@@ -3920,7 +3920,60 @@ ses groupes et « qui modifie les fiches » par un groupe (non codés) ; Firefox
 
 **Ce que cela ne dit pas** : une suppression faite hors de GFS (dans Grist ou dans l'app) suivie aussitôt d'une création laisse une petite fenêtre (aucun ménage des lignes orphelines n'est codé) ; qui n'administre pas le fichier ne peut pas retirer ses lignes (Grist refuse, le nombre rendu est 0) ; la restauration rend le fichier sans partage (choix du porteur) ; Firefox (la phrase est un texte du bandeau, déjà mesuré).
 
-## 247. Les fichiers reçus d'un autre Grist et les listes d'adresses se ferment aux non-propriétaires sans rien retirer à l'explorateur d'un éditeur (04/12)
+## 247. Un paramètre ajouté à l'adresse d'un widget survit à ce que Grist en fait, et GFS peut le donner au sous-cadre d'une app (04/12)
+
+Étude « marque blanche » (`docs/etude-marque-blanche.md`) : rien n'est codé dans GFS ni dans une app ; deux mesures de l'adresse.
+
+**Lu** (image Docker de Grist 1.7.19, `/grist/_build/app/client/components/WidgetFrame.js`, `_urlWithAccess`) : `new URL(adresse)`, puis `searchParams.append` de `access`, de `readonly` et des
+préférences (`culture`, `language`, `timeZone`, `currency`), puis `sanitizeHttpUrl`. Rien de ce que la personne a écrit dans l'adresse n'est retiré ni déplacé ; les paramètres de Grist viennent après.
+
+**Mesuré dans un vrai serveur Grist 1.7.19** (Docker, Chromium, `labo/run-marque-adresse.mjs`, GFS ajouté à la main comme widget personnalisé, 15 vérifications vertes) : `?marque=0`, le drapeau `?marque-blanche`
+(sans valeur) et `?marque=Mon service` sont dans l'adresse du cadre sans accès, puis dans celle du cadre en accès complet (Grist reconstruit le cadre quand le niveau change), puis après rechargement de la
+page de Grist. Un drapeau sans valeur est réécrit `marque-blanche=` (`URLSearchParams.has` le voit encore) ; un nom avec espace arrive tel quel (`Mon+service`, lu `Mon service`). Grist ajoute `culture=en-US&language=en-US`
+**après** ceux de la personne : le premier `language` gagne, c'est celui que GFS lit déjà.
+
+**Mesuré dans un Grist réel (grist-static, `labo/run-marque-apps.mjs`)** : une app posée seule (Automation+) reçoit `marque=0` dans l'adresse de son cadre, sans `gfs` ; GFS qui reçoit `?marque=0` donne à un
+sous-cadre isolé (`allow-scripts allow-forms allow-popups allow-modals allow-downloads`, sans `allow-same-origin`) `…&gfs=0&marque=0`, grâce à une sonde de l'essai (un remplacement de `js/broker/frames.js` en
+mémoire, rien dans le dépôt) ; sans le paramètre, l'adresse du sous-cadre reste `…&gfs=0`.
+
+**Ce que cela ne dit pas** : `docs.getgrist.com` (le cloud ne l'atteint pas) ; Firefox ; une app qui lit le paramètre et retire son logo (aucune ne le fait encore) ; ce que le paramètre change à l'écran.
+
+
+## 248. GFS avec `?marque=0` : plus aucune mention de la marque, la licence reste, et le paramètre part au sous-cadre de l'app (04/12)
+
+Suite du 247, après la décision du porteur (« tout disparaît, sauf la licence, rien n'est mis à la place »). GFS lit `marque` dans sa propre adresse (`controller.whiteLabel`, kit 0.43.0 : `whiteLabel(search)`, seule la valeur `0` compte),
+le recopie dans l'adresse de chaque sous-cadre d'app (`frameUrl`, comme `copie=`) et remplace les onze textes qui disent « Grist Factory » (`js/i18n/i18n-marque.js` : des mots qui décrivent le bouton, aucun nom mis à la place) ;
+« À propos » ne garde que la version et la licence ; le titre de la page devient « Mes fichiers ».
+
+**Mesuré dans un Grist réel (grist-static, `labo/run-marque-gfs.mjs`, 700 × 400, souris du navigateur)**, quatre passes (français et anglais, clair et sombre), 17 vérifications chacune (la passe témoin en ajoute 14, en français clair) : chaque écran lu en entier (texte affiché, `title`, `aria-label`,
+`placeholder`, `alt`, titre de la page) : l'explorateur, « Apps et extensions », le menu « Nouveau » et ses lignes grisées, « Réglages », « À propos », « Thème » ; **zéro « Grist Factory » ni « grist-factory »** ;
+« À propos » dit la version et « GNU GPL v3.0 », sans auteur ni site ni phrase, et tient dans la fenêtre ; la première ambiance s'appelle « Par défaut » (« Default »), le retour « Revenir au thème par défaut » ; l'adresse du sous-cadre
+d'Automation+ porte `marque=0` (`…&gfs=0&marque=0`) et reste sans lui quand le paramètre manque. **La passe témoin** (sans le paramètre) montre encore « Grist Factory » à ces endroits : la mesure sait les voir.
+`labo/run-marque-apps.mjs` (partie B) n'a plus besoin de sonde : GFS recopie le paramètre lui-même, 7 vérifications vertes.
+
+**Gardé exprès** : la ligne « Version » de « À propos » (une version n'est pas une marque) ; l'inventaire des dépendances (CycloneDX), qui nomme GFS (fichier technique pour le RSSI) ; le sigle « GFS » dans 200 phrases (les réécrire sans nom
+est un autre lot, à décider).
+
+**Ce que cela ne dit pas** : `docs.getgrist.com` (le cloud ne l'atteint pas) ; Firefox ; une app qui lit le paramètre (aucune ne l'a encore pris : une consigne chacune, `consignes/<app>/`).
+
+## 249. Un clic molette ou un Ctrl+clic ouvre un fichier ou un dossier de GFS dans un onglet du navigateur : le cadre de GFS le permet, et le « modifié ailleurs » de Publipostage+ marche pour une seule personne (04/12)
+
+**Question** (le porteur, 04/12 : « un clic molette dans l'explorateur et dans le bandeau flottant ? », puis choix « fichiers et dossiers ») : un nouvel onglet du navigateur peut-il rouvrir le document Grist avec GFS directement sur un fichier, ou dans un dossier ? Et, le même fichier pouvant alors être ouvert dans deux onglets, le message « modifié ailleurs » sert-il aussi à **une seule personne** ?
+
+**Ce qui a été lu et mesuré** (Grist 1.7.19 dans Docker, Chromium, la vraie Publipostage+ ; la mesure de l'étude est dans `gfs/etudes/clic-molette-onglet-04-12/` des fichiers du projet) :
+- **Le cadre de GFS n'a pas d'attribut `sandbox`** dans Grist 1.7.19 (`allow="clipboard-write"`) : `window.open` ouvre un onglet depuis un `auxclick` (bouton 1) ou un Ctrl+clic.
+- **L'adresse de la page** se calcule : le jeton `getAccessToken` donne `…/o/<équipe>/api/docs/<document>` (bâti sur l'adresse d'accueil du serveur, jamais sur un serveur de calcul `/dw/`) ; `…/o/<équipe>/doc/<document>/p/<N>` ouvre la page de GFS quand `N` est la vue de sa section (`_grist_Views_section.parentId`). **Sans `/p/N`, Grist ouvre la première page, où GFS n'est pas.** Grist ramène l'adresse à sa forme courte (`/o/docs/<12 caractères>/<nom>/p/2`).
+- **Le fichier passe d'un onglet à l'autre** par un souvenir dans le `localStorage` du cadre de GFS (même document, même partition) ; le nouvel onglet l'a lu et l'a jeté (`localStorage` sans clé `gfs.ouvrir.` ensuite).
+- **Sans `noopener`, le nouvel onglet reçoit une copie du `sessionStorage`** de l'onglet d'origine, donc le souvenir de « Rouvrir au rechargement » : il relance tout seul le fichier de l'origine (mesuré à l'étude). Avec `noopener`, il part propre (`window.opener` vide) ; `window.open` rend alors `null`, un blocage par le navigateur ne se voit pas.
+- **Le clic molette sur un `<button>` de menu arrive bien en `auxclick`** ; le menu « Fichiers ouverts » reste ouvert. Le Ctrl+clic est libre dans l'explorateur (pas de sélection multiple).
+- **Joué par le lot** (`labo/run-nouvel-onglet.mjs`, 700 × 400, à la vraie souris et au vrai clavier, **30 vérifications**, français clair et anglais sombre) : le clic molette sur un fichier de la liste ouvre un onglet où l'app montre le même fichier (1,9 s du clic au fichier affiché, en local, page de Grist entière comprise), l'explorateur y est fermé ; l'onglet d'origine ne bouge pas et dit où le fichier s'ouvre. Le Ctrl+clic sur un fichier, sur un dossier (l'explorateur s'y place) et sur « Récents » du volet de gauche ; l'article « Ouvrir dans un onglet du navigateur » du menu de la ligne ; Ctrl+Entrée sur la ligne choisie. Dans « Fichiers ouverts » : clic molette, Ctrl+clic, et le fichier que l'app affiche aussi ; le menu reste ouvert, l'onglet montre le fichier visé et non celui de l'origine. « Rouvrir au rechargement » coupé : l'onglet s'ouvre quand même sur le fichier demandé.
+- **Le même fichier dans deux onglets, une seule personne** : le contrat de l'app joue sans qu'on y touche. Écrit dans le second onglet (de vrais caractères tapés), le premier dit « Ce document a été modifié ailleurs pendant votre édition » dans les quelques secondes de son passage de vérification, et « Recharger la dernière version » rend le texte du second ; le bandeau se retire. Chaque onglet a son propre widget : la date de sa dernière écriture n'est pas celle de l'autre.
+
+**Trouvé en chemin** : (1) les textes du nouvel article portaient d'abord le préfixe `nt.` ; `nt.menu` est déjà « Notifications » (la cloche) et le dernier fichier fusionné écrasait l'autre sans rien dire : l'article s'affichait « Notifications ». Préfixe `otab.`, et `test/i18n.test.mjs` refuse désormais une clé déclarée par deux endroits. (2) Le menu « Fichiers ouverts » reste ouvert après un clic molette (voulu) : à 700 × 400 il couvre le bandeau « modifié ailleurs » de l'app, Échap le referme.
+
+**Ce que cela ne dit pas** : Firefox et Safari (règle du 27/11 : pas d'essais sous Firefox sans bug signalé ; le premier geste d'une session attend la lecture de l'adresse avant `window.open`, ce que Chromium a laissé faire ; Firefox a sa propre règle pour une fenêtre ouverte après un clic) ; le blocage des fenêtres par le navigateur de la personne (`noopener` empêche de le voir : la phrase « autorisez les fenêtres de ce site » n'est dite que quand le navigateur lève une erreur) ; docs.getgrist.com et l'instance de la DINUM (non mesurées : la forme de l'adresse REST du jeton y est supposée la même) ; l'ouverture au premier plan ou en arrière-plan (réglage du navigateur) ; un écran tactile (reste l'article du menu) ; le comportement de Form+, Automation+, Grist-BI et Calendar+ à l'ouverture dans un second onglet (la même ouverture que la reprise, mesurée avec Publipostage+ seule).
+
+## 250. Les fichiers reçus d'un autre Grist et les listes d'adresses se ferment aux non-propriétaires sans rien retirer à l'explorateur d'un éditeur (04/12)
 
 **Question** (le porteur, 04/12, défauts 7 et 3 de l'audit du 25/11 ; ses choix : « Les propriétaires seulement » pour les arrivées, « Cacher les refusés et les lecteurs » pour les adresses) : qui lit une arrivée reçue d'un autre Grist, qui lit les adresses des autres, et l'explorateur d'un éditeur reste-t-il le même ?
 

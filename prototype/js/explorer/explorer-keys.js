@@ -1,7 +1,8 @@
 // Les touches de l'explorateur (décision du porteur, 04/11 : tout se fait aussi au clavier). Des fonctions sans effet de bord : la touche tapée -> le nom du
 // geste, ou null ; c'est l'explorateur (js/explorer/explorer.js) qui sait ce que chaque geste fait de la ligne choisie.
 //
-// Les touches : ↑ ↓ (← → en vignettes ; ↑ ↓ y changent de rangée), Début, Fin, Entrée (ouvrir ; à la corbeille : restaurer), F2 (renommer), Suppr (mettre à la
+// Les touches : ↑ ↓ (← → en vignettes ; ↑ ↓ y changent de rangée), Début, Fin, Entrée (ouvrir ; à la corbeille : restaurer), Ctrl+Entrée (ouvrir dans un nouvel
+// onglet du navigateur), F2 (renommer), Suppr (mettre à la
 // corbeille ; à la corbeille : supprimer pour de bon), Retour arrière (le dossier parent), Maj+F10 ou la touche Menu (le menu de la ligne, comme le clic
 // droit), « / » (la recherche), Échap (js/explorer/explorer.js), et, avec Ctrl ou ⌘ (`clipboardAction`), le presse-papiers Ctrl+C (copier), Ctrl+X (couper),
 // Ctrl+V (coller), Ctrl+D (dupliquer, d'un geste : la copie se range à côté du fichier, comme « Dupliquer » du menu), Ctrl+Z (annuler le dernier geste, un par
@@ -16,11 +17,16 @@ const PLAIN_KEYS = new Map([['Home', 'first'], ['End', 'last'], ['Enter', 'activ
 // Les flèches : le geste en liste, puis en vignettes (← → ne valent qu'en vignettes ; ↑ ↓ y changent de rangée).
 const ARROWS = new Map([['ArrowDown', ['next', 'down']], ['ArrowUp', ['prev', 'up']], ['ArrowRight', [null, 'next']], ['ArrowLeft', [null, 'prev']]]);
 
-// `view` : { display: 'list'|'tiles', filtering } -> 'next' | 'prev' | 'down' | 'up' | 'first' | 'last' | 'activate' | 'rename' | 'delete' | 'parent' | 'menu'
+// Ctrl+Entrée (⌘+Entrée sur Mac) : la ligne dans un onglet du navigateur, comme un Ctrl+clic.
+const isNewTabKey = ({ key, ctrlKey, metaKey, altKey, shiftKey }) => (ctrlKey || metaKey) && !altKey && !shiftKey && key === 'Enter';
+
+// `view` : { display: 'list'|'tiles', filtering } -> 'next' | 'prev' | 'down' | 'up' | 'first' | 'last' | 'activate' | 'newtab' | 'rename' | 'delete' |
+//   'parent' | 'menu'
 //   | null. 'down' et 'up' ne valent qu'en vignettes (une rangée plus bas, plus haut) ; en liste, ↓ et ↑ sont 'next' et 'prev'. Retour arrière ne remonte pas
 //   pendant une recherche : c'est alors le champ de recherche qui l'efface, la liste ne montre pas un dossier.
 export function listAction(event, { display, filtering }) {
   const { key, shiftKey, ctrlKey, altKey, metaKey } = event;
+  if (isNewTabKey(event)) return 'newtab';
   if (ctrlKey || altKey || metaKey) return null;
   if (shiftKey) return key === 'F10' ? 'menu' : null;
   if (key === 'Backspace') return filtering ? null : 'parent';

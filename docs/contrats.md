@@ -230,6 +230,10 @@ L'app (sous-cadre sans allow-same-origin)
    bibliothèques natives dont la copie figée est rangée dans l'app (l'éditeur : 2.6, point 14). Une page qui doit choisir sa carte
    d'importation avant que GFS ait répondu ne peut pas attendre le contexte : le choix est dans l'adresse. Sans choix, le paramètre
    n'y est pas (l'adresse d'avant) ; le kit le lit par `GfsLink.copies()`.
+   **Et, seulement quand l'adresse de GFS porte `marque=0`** (marque blanche, décidé le 04/12 : « tout disparaît, sauf la licence, rien n'est mis à la place »),
+   `marque=0` : GFS le recopie dans l'adresse du cadre, comme `copie=`, puisqu'il ne peut rien changer dans un cadre isolé. L'app le lit tout de suite, avant toute
+   réponse de GFS (kit 0.43.0 : `whiteLabel(location.search)`, `Marque.start()`), et une app posée seule le lit dans sa propre adresse : un seul lecteur sert aux deux cas.
+   Seule la valeur `0` compte ; sans elle, l'adresse est celle d'avant. Pas de message de plus : le réglage est fixé au chargement du cadre, et ce n'est pas un verrou.
 
 ### 1.4 Un sous-cadre à la fois
 
@@ -1489,6 +1493,8 @@ l'appel `contexte` dès son démarrage ; GFS rend :
    avoir trouvé le fichier : une app lancée à froid sur un numéro absent ou que les règles cachent ouvre une page blanche (« Nouveau modèle », mesuré le
    26/11), jamais rouvert à l'aveugle. L'app n'a rien à faire de plus ; elle applique, à cette ouverture, ce qu'elle applique à toute ouverture (le mode
    Lecture ou Édition de la vue pour Publipostage+, faits vérifiés 186).
+   **Dans un onglet du navigateur ouvert par un clic molette ou un Ctrl+clic (04/12, demande du porteur ; 6.4, point 18 ; faits vérifiés 249)**, c'est la
+   même ouverture, de la même raison `explorateur` : le contrat ne change pas, l'app ne sait pas qu'elle a été ouverte dans un autre onglet.
 4. [D] `bibliotheques` : GFS cherche dans son catalogue (2.6, point 6) les bibliothèques qu'exigent les extensions actives de
    l'app et donne, pour chacune, l'adresse du mode choisi (CDN ou vendorisé) et son empreinte. L'extension charge la
    bibliothèque par cette adresse, avec l'empreinte (`integrity`) et `crossorigin="anonymous"`, au premier usage, et ne charge
@@ -2843,6 +2849,40 @@ rangée d'un fichier, selon ce qui vient d'abord.
     `gfs-suivi` ; une ligne illisible, un tableau ou une valeur qui n'est pas une chaîne y sont ignorés. Deux lignes pour une même
     (personne, app) : la première fait foi.
 
+18. [T] **Un fichier ou un dossier dans un onglet du navigateur : clic molette, Ctrl+clic (⌘ sur Mac), Ctrl+Entrée** (demande du porteur, 04/12 : « un clic
+    molette dans l'explorateur et dans la barre flottante » ; choix « fichiers et dossiers » ; `js/broker/new-tab.js`, `js/explorer/explorer-newtab.js`). Rien
+    n'est écrit dans le document, aucune table de plus.
+    - **Où.** Sur une ligne de la liste de l'explorateur (liste et vignettes), sur une ligne du volet de gauche (un dossier, « Récents », « Favoris »,
+      « Partagés avec moi », la corbeille), sur un fichier du menu « Fichiers ouverts » de la barre (le fichier que l'app affiche aussi : un clic simple ne
+      le rouvrirait pas, un onglet à part le montre). Au clavier : Ctrl+Entrée (⌘+Entrée) sur la ligne choisie. Pour la souris sans molette, le toucher et
+      le clavier : l'article « Ouvrir dans un onglet du navigateur » du menu de la ligne, juste sous « Ouvrir ». Alt+clic et Maj+clic gardent leur sens (rien
+      ne s'ouvre). Un bouton de la ligne (☆, ⋯, rétablir, la flèche d'un dossier) garde son clic. Le bouton du milieu enfoncé est retenu (`preventDefault`) pour
+      que le navigateur n'y mette pas son défilement automatique (Windows). Dans le menu « Fichiers ouverts », le menu reste ouvert, comme après un clic
+      molette sur un lien.
+    - **Quoi.** Un fichier vivant (un raccourci ouvre son fichier visé) : l'onglet l'ouvre comme un double-clic. Un dossier ou une vue : l'explorateur s'y place.
+      Grisé avec une phrase (« grisé, jamais masqué »), et aucun onglet : ce qui vient d'un autre document (« Partagés avec moi » : il s'ouvre ici), les lignes de
+      la corbeille, un raccourci dont le fichier n'est plus accessible, un fichier disparu, la vue « Ouverts » (sa liste est celle de l'onglet), un fichier verrouillé
+      (app absente, extension éteinte, accès insuffisant : la phrase de son verrou, comme à l'ouverture), et le choix d'un fichier pour une app en cours.
+    - **Comment.** Un nouvel onglet rouvre tout le document Grist, et c'est le GFS de ce nouvel onglet qui ouvre. L'adresse est celle de la page de Grist qui porte
+      GFS : l'adresse REST du jeton (`…/o/<équipe>/api/docs/<document>`, bâtie sur l'adresse d'accueil du serveur) devient `…/o/<équipe>/doc/<document>/p/<page>`, où
+      `<page>` est la vue de la section de GFS (`_grist_Views_section.parentId` ; sans `/p/N` Grist ouvre la première page, où GFS n'est pas ; Grist la ramène à son
+      adresse courte). Ce qu'il faut ouvrir passe par un **souvenir court** sur le navigateur, dans le `localStorage` du cadre de GFS (clé
+      `gfs.ouvrir.<document>.<table>`, la forme du souvenir de la reprise, 5.2 point 3, avec l'heure `at`) : le cadre est dans la même partition du navigateur
+      dans les deux onglets. Le nouvel onglet le lit **avant tout autre départ** (le souvenir de l'onglet, le réglage de la vue, la racine ; même quand « Rouvrir au
+      rechargement » est coupé : la personne vient de le demander), le **jette dès qu'il l'a lu**, et refuse un souvenir de plus d'une minute, du futur (au-delà de cinq
+      secondes d'écart d'horloge) ou d'une autre personne (`who`). L'onglet s'ouvre avec `noopener` : sans lui le navigateur lui copie le `sessionStorage`, donc le
+      souvenir de « Rouvrir » de l'onglet d'origine, et le nouvel onglet relancerait le fichier de l'origine ; avec lui, `window.open` ne rend rien et un blocage par
+      le navigateur ne se voit pas (le souvenir expire alors tout seul). Sans accès complet, sans page de GFS reconnue, sans stockage du navigateur, ou si le
+      navigateur refuse : aucun onglet, et une phrase qui le dit.
+    - **Le geste doit partir dans le clic.** L'adresse est lue une fois (garde dix minutes) : le premier geste d'une session attend cette lecture avant d'ouvrir,
+      les suivants ouvrent tout de suite. [M] Chromium laisse ouvrir après cette attente ; **Firefox et Safari n'ont pas été mesurés**.
+    - **Le même fichier dans deux onglets** : le dernier enregistrement gagne (décidé par le porteur le 04/12, comme pour deux personnes) ; une seule personne et
+      deux onglets ont chacun leur app, qui dit « modifié ailleurs » à l'autre. [M] vrai Grist 1.7.19 (Docker), Chromium, la vraie Publipostage+, 700 × 400, à la
+      vraie souris et au vrai clavier (`labo/run-nouvel-onglet.mjs`, **30 vérifications**, français clair et anglais sombre) : le clic molette, le Ctrl+clic, Ctrl+Entrée,
+      l'article du menu, le volet de gauche et le menu « Fichiers ouverts » ouvrent le bon fichier ou le bon dossier ; l'onglet d'origine ne bouge pas ; le nouvel
+      onglet est sans lien avec lui (`window.opener` vide) ; le souvenir est jeté ; le bandeau « modifié ailleurs » apparaît dans l'onglet d'origine quand l'autre
+      enregistre, et « Recharger la dernière version » rend le texte de l'autre. Faits vérifiés, 249.
+
 ### 6.5 Préserver l'inconnu
 
 1. [T] Le socle de chaque app connaît la forme de tous ses objets, même ceux d'une extension absente. Un graphique dans un
@@ -4004,7 +4044,7 @@ les droits de Grist. [D] **Quand : au lot de l'étape 5**, avec `gfs.json`.
     b. **La colonne `GFS_Denied`** (formule) : les adresses de qui a « aucun accès » sur tout le document (`GFS_Shares`, cible `*`), directement ou par un groupe ; jamais une catégorie. Elle lit les tables des partages et des groupes : une table de partage d'avant l'anglais (sans `PersonL`, `Valid`, `Active`) ne la reçoit pas, les tables reçues attendent la mise à jour des noms.
     c. **Les listes d'adresses** (`GFS_Readers`, `GFS_Denied`, `GFS_Folder`, `GFS_Ids`, `GFS_Calc`, `GFS_Cats` ; noms d'avant l'anglais pris dans `target.set`) : une règle de colonnes par table de fichiers (celle de GFS et celles des apps que le plan retient), `-R` pour qui n'est pas propriétaire. **Ce qui reste lu** : `GFS_Writers`, `GFS_Admins`, `GFS_CatsWrite`, `GFS_Author`, `GFS_Direct`, `GFS_Seen` : l'explorateur y lit de quoi griser les gestes et ranger les fichiers (« Grisé, jamais masqué » : un éditeur voit encore les mêmes fichiers, avec les mêmes gestes). Un lecteur ne lit donc plus les adresses des autres lecteurs, des personnes refusées, ni le dossier privé de l'auteur.
     d. **Où elles se posent** : avec l'activation et « Renforcer le partage… » (le plan du partage, comme le point 14) ; **et à la réception** : `accept()` (`js/sharing/share-receive-flow.js`) pose les règles de la table qui vient d'arriver, après le mot qui permet de reprendre si Grist recharge ; la reprise à l'ouverture de la page par un propriétaire (`resumeSharing`) pose celles d'une table reçue qui n'en a pas, après les marques, et laisse la reprise de la réception à l'ouverture suivante quand Grist recharge. Sans partage activé (pas de table des partages), rien ne se pose : la colonne des refus n'aurait rien à lire.
-    e. [M] **Mesuré** dans un vrai Grist 1.7.19 (Docker, une session par personne : 2 propriétaires, 2 éditeurs, 1 lecteur, 1 éditeur sans accès) : 35 vérifications conformes, le témoin (sans les règles) en montre 15 défauts ; par l'interface de GFS (700 × 400, vraie souris, français et anglais, clair et sombre) : l'onglet « Options » et la question disent les deux protections et tiennent dans la fenêtre, le bouton rattrape un document d'avant et se grise, l'éditrice voit les mêmes fichiers qu'avant et pas l'arrivée en attente, la console ne dit rien. **La réception de bout en bout** (`labo/run-recevoir-reprise.mjs`, `LAB_RECEIVER_SHARED=1`, faits vérifiés 247) : un document déjà partagé accepte un partage, Grist recharge la page à la pose des règles, la fenêtre reprend sur le lien, le fichier arrive chez le propriétaire ; une réception d'avant reçoit ses règles à la réouverture de la page.
+    e. [M] **Mesuré** dans un vrai Grist 1.7.19 (Docker, une session par personne : 2 propriétaires, 2 éditeurs, 1 lecteur, 1 éditeur sans accès) : 35 vérifications conformes, le témoin (sans les règles) en montre 15 défauts ; par l'interface de GFS (700 × 400, vraie souris, français et anglais, clair et sombre) : l'onglet « Options » et la question disent les deux protections et tiennent dans la fenêtre, le bouton rattrape un document d'avant et se grise, l'éditrice voit les mêmes fichiers qu'avant et pas l'arrivée en attente, la console ne dit rien. **La réception de bout en bout** (`labo/run-recevoir-reprise.mjs`, `LAB_RECEIVER_SHARED=1`, faits vérifiés 250) : un document déjà partagé accepte un partage, Grist recharge la page à la pose des règles, la fenêtre reprend sur le lien, le fichier arrive chez le propriétaire ; une réception d'avant reçoit ses règles à la réouverture de la page.
     f. **Limites** : aucun ménage des lignes orphelines (point 15.c) ; une table reçue n'est protégée que si le partage est activé (et sa table d'avant l'anglais, une fois les noms passés) ; qui a déjà lu une arrivée avant la protection l'a lue (rien ne défait une lecture) ; une table reçue qui porte déjà une règle d'un autre auteur est laissée ; l'instance de la DINUM n'est pas mesurée.
 
 ### 11.8 À mesurer sur le Grist du porteur

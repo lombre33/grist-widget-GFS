@@ -3,9 +3,10 @@
 // mesure dans un vrai Grist (labo hors dépôt de l'audit, documenté dans les contrats 11.7, point 14).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planSharing, targetsOf, shareRules } from '../js/sharing/sharing-model.js';
+import { planSharing, targetsOf, shareRules, fileRules, filesTarget } from '../js/sharing/sharing-model.js';
 import { hardeningPlan, validCreateFormula, trashRules, frozenIdRules, hiddenListsColumns, hiddenListsRules, receivedRules, deniedFormula, HIDDEN_LISTS }
   from '../js/sharing/hardening.js';
+import { dupRule, dupIdRules, dupColumn, duplicatesStep } from '../js/sharing/duplicates.js';
 import { filesColumns } from '../js/files/gfs-files.js';
 import { askOptions } from '../js/rights/rights-actions.js';
 import { createI18n } from '../js/i18n/i18n.js';
@@ -18,16 +19,17 @@ const PP = { id: 'publipostage', fichiers: [{ table: 'Publipostage_Modeles', col
 function before(existing = base()) {
   const done = applied(existing, plan(existing).actions);
   const gone = done.resources.filter(row => (row.tableId === 'GFS_Trash') || (row.tableId === 'GFS_Files' && ['FileId', hiddenListsColumns('en')].includes(row.colIds))).map(row => row.id);
-  return { ...done, tables: done.tables.filter(row => row.tableId !== 'GFS_Trash'), resources: done.resources.filter(row => !gone.includes(row.id)),
-    rules: done.rules.filter(rule => !gone.includes(rule.resource)).map(rule => (/newRec\.AuthorAccess == user\.Access/.test(rule.aclFormula || '')
-      ? { ...rule, aclFormula: rule.aclFormula.replace(' and newRec.Valid', '') } : rule)) };
+  const plain = rule => (/newRec\.AuthorAccess == user\.Access/.test(rule.aclFormula || '') ? { ...rule, aclFormula: rule.aclFormula.replace(' and newRec.Valid', '') } : rule);
+  const denies = rule => rule.permissionsText === '-C' && /newRec\.GFS_Dup/.test(rule.aclFormula || '');
+  return { ...done, tables: done.tables.filter(row => row.tableId !== 'GFS_Trash'), columns: done.columns.filter(column => column.colId !== 'GFS_Dup'),
+    resources: done.resources.filter(row => !gone.includes(row.id)), rules: done.rules.filter(rule => !gone.includes(rule.resource) && !denies(rule)).map(plain) };
 }
 
 test('un document neuf : la création des lignes de partage exige une ligne valable, l\'identifiant se fige, la corbeille a ses règles', () => {
   const create = shareRules().find(item => /AuthorAccess == user\.Access/.test(item.formula));
   assert.match(create.formula, /newRec\.Valid$/, 'une ligne qui ne vaut rien est refusée à la création (défaut 5)');
   const fresh = plan(base());
-  assert.deepEqual(fresh.hardening, ['identifier', 'trash', 'lists']);
+  assert.deepEqual(fresh.hardening, ['identifier', 'trash', 'lists', 'duplicates']);
   assert.ok(fresh.creates.includes('GFS_Trash'));
   const resources = fresh.actions.filter(action => action[1] === '_grist_ACLResources').map(action => `${action[3].tableId}/${action[3].colIds}`);
   assert.ok(resources.includes('GFS_Files/FileId') && resources.includes('GFS_Trash/*'));
@@ -39,12 +41,12 @@ test('un document déjà partagé : les trois protections se rattrapent, rien d\
   const old = before();
   const catchUp = plan(old);
   assert.equal(catchUp.ok, true);
-  assert.deepEqual(catchUp.hardening, ['valid', 'identifier', 'trash', 'lists']);
+  assert.deepEqual(catchUp.hardening, ['valid', 'identifier', 'trash', 'lists', 'duplicates']);
   assert.equal(catchUp.onlyHardening, true, 'la question dit qu\'on renforce, pas qu\'un fichier manque');
   assert.deepEqual(catchUp.creates, ['GFS_Trash']);
   assert.deepEqual(catchUp.adds, [], 'aucune colonne ajoutée');
   const kinds = catchUp.actions.map(action => action[0]);
-  assert.deepEqual([...new Set(kinds)].sort(), ['AddRecord', 'AddTable', 'UpdateRecord']);
+  assert.deepEqual([...new Set(kinds)].sort(), ['AddColumn', 'AddRecord', 'AddTable', 'UpdateRecord']);
   const update = catchUp.actions.find(action => action[0] === 'UpdateRecord');
   assert.match(update[3].aclFormula, / and newRec\.Valid$/);
   assert.equal(plan(applied(old, catchUp.actions)).reason, 'already');
@@ -73,8 +75,11 @@ test('l\'identifiant ne se fige que sur la table des PDF de GFS : une app tient 
   const existing = { ...withFiles(), tables: [{ id: 7, tableId: 'GFS_Files' }, { id: 8, tableId: 'Publipostage_Modeles' }],
     columns: [{ parentId: 7, colId: 'FileId' }, { parentId: 7, colId: 'Author' }, { parentId: 8, colId: 'Jeton' }], targets: targetsOf([PP]) };
   const result = plan(existing);
-  const frozen = result.actions.filter(action => action[1] === '_grist_ACLResources').map(action => `${action[3].tableId}/${action[3].colIds}`).filter(name => /FileId|Jeton/.test(name));
+  const frozen = result.actions.filter(action => action[1] === '_grist_ACLResources').map(action => `${action[3].tableId}/${action[3].colIds}`).filter(name => /FileId/.test(name));
   assert.deepEqual(frozen, ['GFS_Files/FileId']);
+  const jeton = result.actions.find(action => action[1] === '_grist_ACLResources' && action[3].colIds === 'Jeton');
+  const jetonRules = result.actions.filter(action => action[1] === '_grist_ACLRules' && action[3].resource === jeton[2]).map(action => action[3].aclFormula);
+  assert.deepEqual(jetonRules, ['user.Access not in [OWNER] and newRec.GFS_Dup'], 'le jeton d\'une app ne se fige pas : il ne s\'écrit pas seulement quand il en ferait un doublon');
   assert.deepEqual(frozenIdRules().map(item => [item.formula, item.rights]), [['user.Access not in [OWNER]', '-U']]);
 });
 
@@ -165,3 +170,69 @@ function viewOf(existing) {
   const columnsOf = table => new Set(existing.columns.filter(col => col.parentId === (existing.tables.find(row => row.tableId === table) || {}).id).map(col => col.colId));
   return { hasTable, columnsOf };
 }
+
+// Les doublons d'identifiant (défauts 4b et 8, contrats 11.7 point 17) : une colonne de contrôle et la règle de création d'un éditeur qui l'exige fausse.
+test('la règle de refus d\'un doublon est la PREMIÈRE de la table des fichiers (mesuré : placée plus loin, elle ne refuse rien) ; la règle de création ne change pas', () => {
+  const one = dupRule();
+  assert.deepEqual([one.formula, one.rights], ['user.Access not in [OWNER] and newRec.GFS_Dup', '-C']);
+  const rules = filesRules();
+  assert.deepEqual([rules[0].rights, rules[0].formula], ['-C', one.formula], 'la première : devant les propriétaires, les administrateurs et la création');
+  assert.equal(rules.filter(item => /GFS_Dup/.test(item.formula)).length, 1, 'une seule règle la nomme : la création à son nom est restée comme elle était');
+  assert.match(rules.find(item => item.rights === '+C').formula, /newRec\.GFS_Author\.lower\(\) == user\.Email\.lower\(\)$/);
+  const mirror = fileRules({ ...filesTarget(), set: 'en' }).filter(item => item.rights === '-C');
+  assert.equal(mirror.length, 1, 'fileRules la donne ; le résumé de l\'index ne la recopie pas (js/explorer/index-model.js)');
+});
+// Les règles de la table des PDF, de la première à la dernière, d'après le plan d'un document neuf.
+function filesRules() {
+  const actions = plan(base()).actions;
+  const resource = actions.find(action => action[1] === '_grist_ACLResources' && action[3].tableId === 'GFS_Files' && action[3].colIds === '*')[2];
+  return actions.filter(action => action[1] === '_grist_ACLRules' && action[3].resource === resource).map(action => ({ formula: action[3].aclFormula,
+    rights: action[3].permissionsText, pos: action[3].rulePos })).sort((a, b) => a.pos - b.pos);
+}
+
+test('la colonne de contrôle : vraie quand une autre ligne porte le même identifiant, jamais sur un identifiant vide ; seules les tables qui ont une colonne d\'identifiant l\'ont', () => {
+  const column = dupColumn({ table: 'GFS_Files', id: 'FileId' });
+  assert.equal(column.formula, 'bool($FileId) and len(GFS_Files.lookupRecords(FileId=$FileId)) > 1');
+  assert.deepEqual([column.id, column.type, column.isFormula], ['GFS_Dup', 'Bool', true]);
+  assert.deepEqual(dupIdRules().map(item => [item.formula, item.rights]), [['user.Access not in [OWNER] and newRec.GFS_Dup', '-U']]);
+  const created = plan(base()).actions.find(action => action[0] === 'AddTable' && action[1] === 'GFS_Files')[2].map(one => one.id);
+  assert.ok(created.includes('GFS_Dup'), 'la table des PDF naît avec sa colonne de contrôle');
+  const app = plan({ ...withFiles(), tables: [{ id: 7, tableId: 'GFS_Files' }, { id: 8, tableId: 'Publipostage_Modeles' }],
+    columns: [{ parentId: 7, colId: 'FileId' }, { parentId: 7, colId: 'Author' }, { parentId: 8, colId: 'Jeton' }], targets: targetsOf([PP]) });
+  assert.ok(app.actions.some(action => action[0] === 'AddColumn' && action[1] === 'Publipostage_Modeles' && action[2] === 'GFS_Dup'), 'une table d\'app dont le fichier porte un jeton l\'a aussi');
+  const rowIds = plan({ ...withFiles(), tables: [{ id: 7, tableId: 'GFS_Files' }, { id: 8, tableId: 'Autre' }], columns: [{ parentId: 7, colId: 'FileId' }, { parentId: 7, colId: 'Author' }, { parentId: 8, colId: 'Nom' }],
+    targets: targetsOf([{ id: 'autre', fichiers: [{ table: 'Autre', colonnes: { id: 'id' } }] }]) });
+  assert.ok(!rowIds.actions.some(action => action[1] === 'Autre' && action[2] === 'GFS_Dup'), 'un numéro de ligne est unique par construction : pas de colonne');
+});
+
+test('un document déjà partagé : la colonne de contrôle et la règle de refus (en tête) se rattrapent, rien d\'autre ne change, un second passage ne trouve rien', () => {
+  const old = before();
+  const resource = old.resources.find(row => row.tableId === 'GFS_Files' && row.colIds === '*');
+  const first = Math.min(...old.rules.filter(item => item.resource === resource.id).map(item => item.rulePos));
+  assert.ok(!old.rules.some(item => /GFS_Dup/.test(item.aclFormula || '')), 'l\'état d\'avant : aucune règle ne nomme la colonne');
+  const step = duplicatesStep(old, viewOf(old), { targets: [{ table: 'GFS_Files', id: 'FileId' }], isFiles: () => true });
+  assert.deepEqual(step.kinds, ['duplicates']);
+  assert.deepEqual(step.actions.map(action => [action[0], action[1], action[2]]), [['AddColumn', 'GFS_Files', 'GFS_Dup']]);
+  assert.deepEqual(step.groups.map(group => [group.tableId, group.colIds, group.into, group.before, group.rules.map(item => item.rights)]),
+    [['GFS_Files', '*', resource.id, first, ['-C']]], 'la règle s\'ajoute à la table entière ; la table des PDF a déjà son identifiant figé');
+  const actions = plan(old).actions;
+  const written = actions.filter(action => action[1] === '_grist_ACLRules' && /GFS_Dup/.test(action[3].aclFormula));
+  assert.deepEqual(written.map(action => [action[3].resource, action[3].aclFormula, action[3].permissionsText, action[3].rulePos]),
+    [[resource.id, 'user.Access not in [OWNER] and newRec.GFS_Dup', '-C', first - 1]], 'devant la première règle de la ressource existante');
+  assert.match(written[0][3].memo, /^GFS : Partages · /);
+  const columnAt = actions.findIndex(action => action[0] === 'AddColumn' && action[2] === 'GFS_Dup');
+  assert.ok(columnAt >= 0 && columnAt < actions.indexOf(written[0]), 'la colonne d\'abord : Grist refuse une règle qui nomme une colonne absente');
+  const later = applied(old, plan(old).actions);
+  assert.ok(!(plan(later).hardening || []).includes('duplicates'), 'un second passage ne trouve plus rien');
+  assert.equal(plan(later).reason, 'already');
+});
+
+test('une table dont le plan pose ou repose les règles reçoit la clause avec elles : la question le dit, aucune écriture de plus', () => {
+  const none = { ...base(), tables: [], columns: [] };
+  assert.deepEqual(duplicatesStep(none, viewOf(none), { targets: [{ table: 'GFS_Files', id: 'FileId' }], isFiles: () => true }),
+    { kinds: ['duplicates'], actions: [], groups: [] }, 'une table absente : créée avec sa colonne et sa règle');
+  const old = before();
+  const reposed = duplicatesStep(old, viewOf(old), { targets: [{ table: 'GFS_Files', id: 'FileId' }], isFiles: () => true, reposed: new Set(['GFS_Files']) });
+  assert.deepEqual([reposed.kinds, reposed.actions], [['duplicates'], []]);
+  assert.deepEqual(duplicatesStep(old, viewOf(old), { targets: [{ table: 'Annuaires', id: null }], isFiles: () => false }), { kinds: [], actions: [], groups: [] }, 'sans colonne d\'identifiant : rien');
+});

@@ -61,10 +61,10 @@ export class AppContext {
   // L'appel `contexte` : tout ce que l'app a le droit de savoir au démarrage.
   async contextFor(session) {
     const { c } = this;
-    c.dock.mask(false); // un cadre qui redemande son contexte repart avec la barre (contrats 5.2, point 7)
+    if (session === c.session) c.dock.mask(false); // un cadre qui redemande son contexte repart avec la barre (contrats 5.2, point 7)
     const opening = this.#takeOpening(session);
     const given = c.registry.extensionsFor(session.id, c.doc.baseURI);
-    this.#sentExtensions = JSON.stringify([given.extensions, given.bibliotheques, given.natives, given.secours]);
+    if (session === c.session) this.#sentExtensions = JSON.stringify([given.extensions, given.bibliotheques, given.natives, given.secours]);
     const facts = await this.readFacts();
     await c.storageSync.load(); // les choix de la personne dans le document, avant de les rendre (contrats 5.3)
     const storage = c.appStorage.read(session.id);

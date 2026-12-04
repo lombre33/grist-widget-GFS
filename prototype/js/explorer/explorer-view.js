@@ -31,6 +31,10 @@ export function buildShell(i18n) {
             keep('bellCount', h('span', { class: 'tb-badge', hidden: true })))),
           keep('settingsBtn', h('button', { type: 'button', class: 'tb', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('sliders'))))),
       h('div', { class: 'ex-nav-row' },
+        // Les flèches « précédent / suivant » (js/shell/place-steps.js) : grisées jusqu'à ce que l'historique ait un endroit avant ou après.
+        keep('steps', h('div', { class: 'tb-group ex-steps', role: 'group' },
+          keep('stepBack', h('button', { type: 'button', class: 'tb', 'data-empty': 'true', 'aria-disabled': 'true' }, icon('chev-left'))),
+          keep('stepForward', h('button', { type: 'button', class: 'tb', 'data-empty': 'true', 'aria-disabled': 'true' }, icon('chev-right'))))),
         keep('crumbs', h('nav', { class: 'crumbs' })),
         h('label', { class: 'inp-search' }, icon('search'), keep('search', h('input', { type: 'search', autocomplete: 'off' }))),
         keep('typeBtn', h('button', { type: 'button', class: 'btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false' })),
@@ -68,6 +72,9 @@ export function relabel(refs, i18n) {
   refs.display.setAttribute('aria-label', t('ex.display'));
   describe(refs.viewList, t('ex.list'));
   describe(refs.viewTiles, t('ex.tiles'));
+  refs.steps.setAttribute('aria-label', t('pl.list'));
+  describe(refs.stepBack, t('pl.backTip'));
+  describe(refs.stepForward, t('pl.forwardTip'));
   refs.crumbs.setAttribute('aria-label', t('ex.path'));
   refs.search.placeholder = t('ex.search');
   refs.search.setAttribute('aria-label', t('ex.searchLabel'));

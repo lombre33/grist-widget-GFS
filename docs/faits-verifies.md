@@ -4024,7 +4024,70 @@ vers les personnes installées.
 
 **Ce que cela ne dit pas** : `docs.getgrist.com` et la DINUM ; Calendrier+ **avec** une colonne « Lieu » en référence (sa colonne n'existe pas encore) ; plusieurs milliers d'événements ; un non-propriétaire ; Firefox ; une formule Grist de disponibilité (non essayée).
 
-## 253. Une app qui déclare `actions.lieux.reference` apprend où sont les lieux et pose sa colonne « Lieu » sans la capacité « formules » (04/12)
+## 253. Les flèches « Précédent » et « Suivant » : l'historique du navigateur ne se retire pas, un historique de 20 endroits sur l'onglet ne coûte rien, la liste s'ouvre à côté de la barre (04/12)
+
+**Question** (le porteur, 04/12 : « vu que l'on tourne dans grist on ne change pas d'url ca rends donc les aller/retour plus compliqué » ; « des flèches avant / après dans le bandeau qui ramènent exactement là où on était, historique de 10 ou 20 valeurs si ça ne prend pas de perf ») : comment faire des allers-retours entre les endroits (dossier de l'explorateur, fichier ouvert), sans coût de fluidité ? Choix du porteur sur la carte : « Oui, avec la liste des endroits » (flèches dans la barre **et** dans l'explorateur, 20 endroits, clic droit = la liste).
+
+**Ce qui a été lu dans le code** : un « endroit » existe déjà, c'est le souvenir de « Rouvrir après rechargement » (`js/broker/resume-place.js`, `parseMemory` / `serializeMemory` : fichier `{ key, name, app }` ou explorateur `{ view, path }`) ; `Resume.sync()` est le seul point où il change (appelé par l'explorateur, `showExplorer`, `hideExplorer` et la liste des ouverts) ; revenir à un endroit réutilise `decide()` (fichier disparu ou caché, dossier disparu) et `Openings.openFile`. **La barre n'existe pas sous l'explorateur** (`DockState.visible = present && !masked`, `showExplorer` la retire) : des flèches seulement dans la barre ne serviraient qu'au-dessus d'une app, d'où les deux paires.
+
+**Ce que le vrai Grist (1.7.19, Docker) a dit à l'étude, Chromium** :
+- `history.pushState` dans le cadre de GFS marche (pas de `sandbox`), mais **ses entrées ne se retirent pas** : pour quitter la page de Grist il faut autant de « Retour » que d'endroits visités (jusqu'à 20), et après un changement de page de Grist, 3 « Retour » de suite restent sur la même page (entrées mortes que le cadre neuf n'écoute pas). **Écarté** : cela dégrade la navigation de Grist, ce que le porteur voulait éviter.
+- Les boutons latéraux de la souris atteignent le cadre de GFS (`pointerup`, `mouseup`, `auxclick`) et `preventDefault` sur `mouseup` / `pointerup` annule le recul du navigateur, **sur la page de GFS seulement** (pas par-dessus le cadre d'une app) ; Firefox, Alt+← et une vraie souris ne sont **pas mesurés** : lot possible plus tard.
+- **Coût** : 20 endroits = 3,5 Ko ; en mémoire 0,0002 ms par ajout ; écrits sur l'onglet, 0,017 ms (une image dure 16 ms) ; aucun appel à Grist, aucune lecture de la page. Revenir à un dossier ne lit rien ; revenir à un fichier coûte ce que coûte son ouverture par « Fichiers ouverts » (le temps de l'app).
+
+**Ce que le labo a dit** (`labo/run-fleches.mjs`, grist-static, sondes O et Q, 700 × 400, vraie souris et vrai clavier ; français et anglais, clair et sombre ; 54 vérifications vertes dans chacun des quatre essais) :
+- dans l'explorateur, les deux flèches sont à gauche du fil d'Ariane (28 × 28 px), **grisées au départ** (jamais masquées) ; un clic dit pourquoi (« Il n'y a rien avant… », « Il n'y a rien après… ») et ne dépose rien ;
+- Récents, Favoris, un pas en arrière, un pas en avant : la ligne de l'arborescence suit, rien ne s'ajoute ; **un clic droit** montre « Endroits visités » (le plus récent en haut, « ici » sur celui où l'on est, 4,5:1 sur chaque texte) et un clic sur « Moi » y va, les deux autres restent « après » ;
+- ouvrir « Premier » depuis la racine **coupe l'après** ([Premier, racine]) ; la barre porte les flèches en tête (neuf boutons de 28 × 28 px, **34 × 274 px** à 700 × 400, dans le cadre) ; « Précédent » de la barre ramène à l'explorateur, « Suivant » de l'explorateur rouvre « Premier » dans l'app ;
+- **aucun endroit de passage** : ouvrir « Deuxième » alors que « Premier » est affiché donne exactement [Deuxième, racine, Premier, racine] ; un clic sur « Premier » dans la liste y va sans rien ajouter ;
+- **la liste de la barre s'ouvre à côté d'elle sans la recouvrir** (premier essai : sous le pointeur, donc dessus ; corrigé le jour même et mesuré) ;
+- au clavier : Maj+F10 sur une flèche ouvre la liste, Échap la referme et rend le focus à la flèche, Entrée sur « Précédent » recule ;
+- **vingt endroits au plus** après 26 déplacements ; l'onglet retient 1,1 Ko ; noter un endroit coûte 0,014 ms ; **le rechargement de la page rend la même liste** (20 endroits, même curseur) ; **« Rouvrir au rechargement » coupé : la clé de l'onglet est effacée**, les flèches marchent encore dans la page, rien n'est réécrit, rallumé l'historique est retenu de nouveau ;
+- une flèche active se lit à 15,7:1, une flèche grisée à 5,4:1 (clair) ; la console de GFS reste muette.
+
+**Le démarrage complet de la page, sur un vrai serveur Grist** (1.7.19, Docker, la vraie Publipostage+ à sa référence) : `labo/run-nouveau-reprise.mjs` passe (16 vérifications vertes, la console de GFS muette ; les quatre constats sont ceux, connus, de la consigne 120 de Publipostage+, section 244) : un fichier enregistré entre dans « Ouverts », le souvenir de l'onglet devient ce fichier, la page rechargée le rouvre dans l'app. `labo/run-reprise.mjs` : avec l'app sans son propre kit (sous-module imbriqué absent du conteneur), 46 vérifications vertes, la seule faute étant les 404 des fichiers du kit de l'app ; avec le kit, **Publipostage+ montre sa propre fenêtre « Mise à jour des noms de vos tables »** (le document de labo porte encore les anciens noms) et l'essai attend le modèle : un défaut de l'essai, que GFS ne cause pas, pas encore remis à jour.
+
+**Anciens essais remis à jour** : `run-barre.mjs` et `run-ouverts-barre.mjs` attendaient encore cinq boutons (34 × 154 px) et le mot « Fermer » du pied de l'explorateur (« Retour à l'app » depuis longtemps) ; ils attendent maintenant neuf boutons (34 × 274 px, zone y 59, hauteur 282) et passent. Dans `run-barre.mjs`, l'app reçoit la zone un instant après le retour de la barre : l'essai attend l'événement.
+
+**Ce que cela ne dit pas** : **Firefox** (le navigateur du porteur) n'est pas mesuré, comme convenu le 27/11 ; les boutons latéraux de la souris et Alt+← ne sont pas pris (lot possible, une sonde chez le porteur d'abord) ; revenir à un fichier d'une app lourde coûte le temps de l'app (Publipostage+ relit sa table) ; « exactement là » dans l'app (diapositive, ligne choisie) demanderait que l'app dise sa position : idée, pas lancée.
+
+## 254. Un éditeur ne peut plus créer un fichier au numéro d'un autre : il faut une règle de refus placée en tête, pas une clause ajoutée à la création (04/12)
+
+**Question** (le porteur, 04/12, défauts 4b et 8 de l'audit du 25/11 : « à corriger ») : un éditeur qui lit un fichier peut-il en créer un second au même identifiant, et une règle de Grist peut-elle l'en empêcher alors qu'elle ne lit pas les autres lignes ?
+
+**Ce que le vrai Grist a dit** (Grist 1.7.19 Docker, une session par personne : 1 propriétaire, 2 éditeurs, 1 lecteur ; banc hors dépôt de l'audit : `k8-doublons.mjs` pour la faisabilité, `k11-variantes.mjs` pour la forme de la règle, `k10-doublons-plan.mjs` pour les plans de GFS tels qu'ils sont écrits, `k12-doublons-ui.mjs` pour l'interface) :
+- **le défaut** : un éditeur qui lit `f-own` crée une seconde ligne `FileId = f-own` (statut 200) ; il double aussi son propre fichier ; un lot qui contient un doublon passe.
+- **une colonne à formule se lit sur `newRec`** : `GFS_Dup = bool($FileId) and len(GFS_Files.lookupRecords(FileId=$FileId)) > 1` est vraie sur la ligne qu'on ajoute, et une règle de refus qui la lit refuse la création, **le lot entier** quand il en contient une.
+- **la forme de la règle compte** (même document, cinq formes) : `user.Access not in [OWNER] and newRec.GFS_Dup` en `-C` **en tête** de la table : refuse ; en `-CU` en tête : refuse ; en `-U` seul : laisse passer ; en `-C` **placée devant la règle de création, derrière les règles des administrateurs** : laisse passer ; en clause `and not newRec.GFS_Dup` ajoutée à la règle de création : laisse passer. Lecture : Grist relit la ligne une fois ses colonnes calculées, et l'auteur de la ligne y est déjà administrateur : une règle qui accorde, placée avant la nôtre, l'emporte.
+- **les plans de GFS** (document neuf, puis document « d'avant » recomposé sans la colonne ni la règle et rattrapé par le plan) : 36 vérifications conformes ; le témoin (état d'avant, sans rattrapage) en montre 5 défauts (création d'un doublon d'un fichier lu, doublon de son propre fichier, lot qui contient un doublon, jeton d'app pris par la création, jeton d'app pris par la modification) ; un lot de 300 fichiers neufs passe (environ 0,3 s) ; un propriétaire peut encore doubler (non bridé, voulu).
+- **une action `AddRecord` sans identifiant dans un lot qui en a d'autres avec identifiant** : « AddRecord for existing record » (le numéro libre pris par Grist est celui que les autres écrivent) ; la règle s'ajoute donc par `rulesActions` (`into`, `before`), avec les mêmes identifiants choisis.
+- **par l'interface de GFS** (page complète sur un vrai Grist, 700 × 400, vraie souris ; français clair, anglais sombre ; 18 vérifications vertes chacun) : la question d'activation et l'onglet « Options » disent les doublons, « Renforcer le partage… » rattrape un document d'avant (la colonne, puis la règle), le bouton se grise ensuite, la console de la page ne dit rien d'inattendu.
+
+**Ce que cela ne dit pas** : les doublons déjà là (la règle ne défait rien ; `GFS_Dup` les montre) ; un propriétaire qui double un fichier ; l'instance de la DINUM (non mesurée) ; Firefox (non mesuré ici).
+
+## 255. Une app peut demander un PNG ou un PDF à une autre sans que la personne la quitte : la seconde tourne cachée, lit elle-même les lignes, et son cadre disparaît avec l'app qui demande (04/12)
+
+**Ce qui a été fait** : l'appel `fabriquer` (contrats 5.4, point 20 ; décision du porteur du 04/12, « Tout, clic compris ») est dans le courtier : `broker/fabrication.js` (la file, le second cadre, le retour),
+`fabrication-file.js` (la forme de la demande, le nom, les premiers octets), `fabrication-host.js` (ce que le contrôleur lui prête), `within.js` (les délais qui s'arrêtent pendant une fenêtre), `router.js` (un second cadre
+qui ne parle que de `contexte` et de `stockage`) ; le kit 0.45.0 apporte `GfsLink.fabriquer` et `GfsLink.onFabriquer`.
+
+**Ce que le vrai Grist a dit** (Grist 1.7.19 officiel, Chromium, fr et en, 700 × 400 ; `labo/run-fabriquer.mjs`, 40 vérifications, aucun échec ; deux sondes, `sonde-zq` qui demande et `sonde-zw` qui fabrique, par le vrai
+client du kit) :
+- un PNG sort avec l'en-tête `89504e470d0a1a0a`, un `File` de type `image/png` nommé « Décembre 2026.png » d'après la période ; un PDF commence par `%PDF-` ; un nom à barres devient « a b c.png » ;
+- **la demande que reçoit l'app qui fabrique ne porte aucune donnée** : six clés (`de`, `modele`, `format`, `table`, `lignes`, `periode`) ; elle lit ses lignes elle-même, avec son manifeste ;
+- son cadre est `visibility: hidden` et derrière celui de l'app qui demande ; ce qu'elle tente en dehors de `contexte` et `stockage` (`choisir`, `ranger`, `ouvrir`) reçoit `GFS_INCONNU` ;
+- **rien n'arrive à l'app qui fabrique** quand GFS refuse avant : app qui ne déclare pas `fabrique` (`GFS_REFUSE`), app inconnue (`GFS_INTROUVABLE`), app qui se demande à elle-même, table de GFS (`GFS_ACCES`), période à l'envers ;
+- une erreur de l'app qui fabrique garde son code (`GFS_INTROUVABLE`), un faux PNG donne `GFS_ECHEC` avec « n'a pas fabriqué un fichier png » ; l'appel suivant réussit ;
+- une table créée par l'app cachée ouvre la fenêtre de question (les deux noms d'app et la table) ; « Refuser » : `GFS_ANNULE`, rien de créé ; « Créer » : fichier rendu ; un second lot dans la même fabrication ne la repose pas ;
+- deux demandes d'un coup se suivent (4,03 s pour deux fois 2 s) ; le cadre caché est détruit dans la seconde où l'app qui demande est remplacée, et après 32 s sans demande ; la demande suivante le redémarre et réussit.
+
+**Un fait de plus, vu en cours de route** : une app sans le kit (la sonde A, un essai de politique) ne répond pas à « fermez-vous » : GFS le dit après 8 s (« Sonde A ne répond pas ») et laisse « Attendre » ou « Fermer quand même » ;
+le labo clique le second.
+
+**Ce que cela ne dit pas** : les délais de 90 s et de 120 s dans le vrai Grist (mesurés en code, horloge réduite) ; **Publipostage+ et Calendrier+ eux-mêmes**, dont les appels n'existent pas encore (consignes posées) ;
+Firefox ; `docs.getgrist.com` ; un fichier proche de 50 Mo.
+
+## 256. Une app qui déclare `actions.lieux.reference` apprend où sont les lieux et pose sa colonne « Lieu » sans la capacité « formules » (04/12)
 
 **Mesuré** dans un vrai Grist (grist-static, `labo/run-lieux.mjs`, 23 vérifications, le vrai client du kit 0.46.0 et le vrai script d'API de Grist, à 700 × 400) : deux sondes de la même page, l'une déclare `actions.lieux.reference`, l'autre rien.
 - Sans la déclaration : `lieux` est refusé (`GFS_REFUSE`, le motif nomme `actions.lieux.reference`) et la colonne d'aide d'une Référence vers les lieux reste refusée (« formules »).
@@ -4033,7 +4096,7 @@ vers les personnes installées.
 
 **Ce que cela ne dit pas** : Calendrier+ lui-même (l'app n'a pas encore sa colonne « Lieu » : consigne 017) ; `docs.getgrist.com` et la DINUM ; un non-propriétaire ; Firefox.
 
-## 254. Un annuaire posé sur la table des lieux se lit comme un annuaire de lieux : les mots, les valeurs, « au moins N places », la fiche et les occupants (04/12)
+## 257. Un annuaire posé sur la table des lieux se lit comme un annuaire de lieux : les mots, les valeurs, « au moins N places », la fiche et les occupants (04/12)
 
 **Mesuré** dans un vrai Grist (grist-static, `labo/run-annuaire-lieux.mjs`, 34 vérifications par ambiance, français et anglais, clair et sombre, 700 × 400, souris réelle) : neuf lieux (un site, un bâtiment, un étage, deux bureaux, trois salles de réunion dont une équipée d'un écran et de la visio, un couloir), une équipe installée dans les bureaux, un annuaire d'équipe dont le plan est cette table, et l'annuaire des lieux (sa table est celle des lieux, le nom est la seule chose réglée).
 - La fenêtre dit « 9 lieux » (pied, compte, recherche), jamais « personnes » ; les champs viennent seuls : genre, usage, places, équipements, adresse ; les valeurs se lisent « Salle de réunion », « Local », « Visio » dans la langue de la personne.

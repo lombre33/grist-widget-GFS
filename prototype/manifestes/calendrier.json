@@ -66,5 +66,6 @@
   }],
   "modeles": { "catalogue": "calendrier/modeles.json" },
   "ouverture": { "fichier": true, "nouveau": true, "modele": true },
-  "actions": { "ouvrir": ["agenda"], "choisir": [], "personnes": { "choisir": true, "reference": true }, "lieux": { "reference": true } }
+  "actions": { "ouvrir": ["agenda"], "choisir": [], "personnes": { "choisir": true, "reference": true }, "lieux": { "reference": true },
+    "fabriquer": [{ "app": "publipostage", "formats": ["png", "pdf"] }] }
 }

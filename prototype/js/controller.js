@@ -55,6 +55,8 @@ import { ANNUAIRES_APP, ANNUAIRES_MANIFEST } from './files/annuaire-files.js';
 import { GUIDES_APP, GUIDES_MANIFEST } from './files/guide-files.js';
 import { Transfer, buildTransferFrame } from './broker/transfer.js';
 import { Attach } from './broker/attach.js';
+import { Fabrication } from './broker/fabrication.js';
+import { fabricationHost } from './broker/fabrication-host.js';
 import { Player } from './broker/player.js';
 import { SecurityRelay } from './broker/security-relay.js';
 import { ask } from './ui/ask-window.js';
@@ -106,6 +108,7 @@ export class GfsController {
   #reading; // la lecture des fichiers et ce qu'elle dit sous la liste (js/explorer/files-reading.js)
   #origins = null; // l'appel `origines`, monté à la première demande (contrats 5.4, point 18)
   #storageSync = null; // les choix des apps dans le document, montés à la première demande (contrats 5.3)
+  #fabrication = null; // `fabriquer` (contrats 5.4, point 20), monté à la première demande
 
   // env : { grist, router, search, doc }
   constructor({ grist, router, search, doc = document }) {
@@ -662,6 +665,7 @@ export class GfsController {
     this.dock.mask(false);
     this.session.close();
     this.session = null;
+    if (this.#fabrication) this.#fabrication.callerGone(); // l'app qui fabriquait pour elle n'a plus de raison d'être là
     this.#told.reset();
   }
 
@@ -687,10 +691,14 @@ export class GfsController {
       ...this.#fileOrigins().handlers(session),
       ...this.kept.handlers(session),
       ...this.attach.handlers(session),
+      ...this.fabrication.handlers(session),
       ...this.player.handlers(session),
       ...this.relay.handlers(session),
     };
   }
+
+  // Une autre app fabrique un fichier pour l'app active, dans un second cadre caché (js/broker/fabrication.js, contrats 5.4, point 20).
+  get fabrication() { return this.#fabrication || (this.#fabrication = new Fabrication(fabricationHost(this, this.#told))); }
 
   // L'appel `installer` (5.4, point 4) : la fenêtre s'ouvre sur la ligne de l'extension, rien ne se télécharge ; la réponse dit les extensions
   // actives après le choix de la personne.
@@ -722,7 +730,7 @@ export class GfsController {
     this.opening = opening;
     if (this.isOpen(id)) return true;
     if (this.session) this.closeSession();
-    const opened = new AppSession(this.#sessionContext(app));
+    const opened = new AppSession(this.sessionContext(app));
     opened.onLeave(() => this.player.closeFor(opened));
     this.session = opened;
     this.session.open();
@@ -739,8 +747,9 @@ export class GfsController {
   // L'app est déjà ouverte et vivante : une app qui a renoncé (« ne répond pas ») ne l'est plus, la rouvrir la relance au lieu de rendre le cadre muet.
   isOpen(id) { return Boolean(this.session) && this.session.id === id && !this.session.gaveUp; }
 
-  #sessionContext(app) {
-    const { state, port } = this.workControl.sourceFor(app.manifest);
+  // `source` : l'état de Grist et la connexion que reçoit l'app (la table de travail, par défaut) ; le second cadre d'une fabrication en donne d'autres.
+  sessionContext(app, source = this.workControl.sourceFor(app.manifest)) {
+    const { state, port } = source;
     return {
       entry: app.app, manifest: app.manifest, catalogue: this.manifests(), state, port, router: this.router,
       container: this.$('frames'), readonly: this.readonly, preferences: this.appPreferences(), copies: this.registry.copiesFor(app.app.id),

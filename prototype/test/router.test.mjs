@@ -76,3 +76,41 @@ test('isActive reconnaît le sous-cadre actif seulement', () => {
   router.clearActive();
   assert.equal(router.isActive(app), false);
 });
+
+test('contrats 1.2 et 5.4 point 20 : un second sous-cadre (l\'app qui fabrique) est traité à part, sans jamais être pris pour l\'app active', () => {
+  const { dispatch, router } = load();
+  const active = { name: 'calendrier' };
+  const hidden = { name: 'publipostage' };
+  const fromActive = [];
+  const fromHidden = [];
+  router.setActive(active, data => fromActive.push(data));
+  router.setSecond(hidden, data => fromHidden.push(data));
+  assert.equal(dispatch(hidden, { gfs: 0, type: 'appel', id: 1, nom: 'contexte' }).stopped, true);
+  assert.equal(dispatch(active, { mtype: 1, reqId: 2 }).stopped, true);
+  assert.deepEqual(fromHidden, [{ gfs: 0, type: 'appel', id: 1, nom: 'contexte' }]);
+  assert.deepEqual(fromActive, [{ mtype: 1, reqId: 2 }]);
+  assert.equal(router.isActive(hidden), false, 'le second cadre n\'est pas l\'actif');
+  assert.equal(router.isSecond(hidden), true);
+  assert.equal(router.isSecond(active), false);
+});
+
+test('le second sous-cadre : un cadre inconnu reste jeté, et `clearSecond(win)` ne lâche que le cadre nommé (un cadre qui part après son remplaçant ne le débranche pas)', () => {
+  const { dispatch, router } = load();
+  const first = { name: 'un' };
+  const next = { name: 'deux' };
+  const stray = [];
+  const got = [];
+  router.setStrayListener(event => stray.push(event.source.name));
+  router.setSecond(first, data => got.push(['un', data]));
+  router.setSecond(next, data => got.push(['deux', data]));
+  router.clearSecond(first);
+  assert.equal(router.isSecond(next), true, 'l\'ancien cadre ne débranche pas le nouveau');
+  dispatch(next, 1);
+  dispatch(first, 2);
+  assert.deepEqual(got, [['deux', 1]]);
+  assert.deepEqual(stray, ['un'], 'le cadre lâché est un cadre inconnu : jeté');
+  router.clearSecond(next);
+  assert.equal(router.isSecond(next), false);
+  dispatch(next, 3);
+  assert.deepEqual(stray, ['un', 'deux']);
+});

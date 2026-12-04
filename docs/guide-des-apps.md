@@ -421,7 +421,7 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
 
 29. Demander un fichier à une autre app, ou en fabriquer un pour elle, sans l'ouvrir (décision du porteur du 04/12, « Tout, clic compris » ; contrats 2.7, point 9, et 5.4, point 20).
     **Pour demander** (Calendrier+ : l'image, le PDF, le programme d'un agenda) : déclare `actions.fabriquer: [{ "app": "publipostage", "formats": ["png", "pdf"] }]` ; au clic, appelle
-    `GfsLink.fabriquer({ app, modele, format, table, lignes, periode?, nom? })` (kit 0.44.0). `lignes` ne porte que des numéros de ligne : **tu ne passes aucune donnée**, l'app qui fabrique
+    `GfsLink.fabriquer({ app, modele, format, table, lignes, periode?, nom? })` (kit 0.45.0). `lignes` ne porte que des numéros de ligne : **tu ne passes aucune donnée**, l'app qui fabrique
     les lit elle-même dans Grist. Tu reçois `{ fichier, nom, type, modele? }` : télécharge le `File`, ou donne-le à `ranger` pour un PDF, et offre « Modifier le modèle » par `openFile`
     avec `modele`. Une erreur a son code (`GFS_REFUSE`, `GFS_INTROUVABLE`, `GFS_ANNULE`, `GFS_ECHEC`, ou celui de l'app qui fabrique) : dis-la avec son texte. **Seule, sans GFS** (ou un GFS d'avant :
     `GFS_INCONNU`) : le bouton reste grisé, avec la phrase commune (section 5).

@@ -1,0 +1,68 @@
+// Ce que la fabrication d'un fichier pour une autre app lit sans effet de bord (contrats 5.4, point 20) : la forme de la demande, le nom du fichier rendu et
+// sa vérification (taille, premiers octets). Sorti de js/broker/fabrication.js pour s'essayer en code pur.
+
+import { ERR, Refus } from './filter.js';
+
+export const FORMATS = Object.freeze({
+  png: { mime: 'image/png', head: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
+  pdf: { mime: 'application/pdf', head: [0x25, 0x50, 0x44, 0x46, 0x2d] },
+});
+export const BYTES_MAX = 50 * 1024 * 1024;
+export const LINES_MAX = 5000;
+const MODEL_MAX = 200;
+const TABLE_MAX = 100;
+const NAME_MAX = 120;
+const LABEL_MAX = 120;
+const FILE_NAME_MAX = 200;
+
+const refuse = message => new Refus(ERR.REFUSE, message);
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+export const mimeOf = format => FORMATS[format].mime;
+
+// Un jour `AAAA-MM-JJ` qui existe au calendrier.
+const isDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+
+function text(value, max, what) {
+  if (typeof value !== 'string' || value.trim() === '' || value.length > max) throw refuse(`fabriquer : ${what} doit être un texte de 1 à ${max} signes.`);
+  return value;
+}
+
+function period(raw) {
+  if (!isObject(raw) || !isDay(raw.du) || !isDay(raw.au) || raw.au < raw.du) throw refuse(
+    'fabriquer : periode doit être { du, au, libelle } : deux jours AAAA-MM-JJ qui existent (le second pas avant le premier) et un libellé.');
+  return { du: raw.du, au: raw.au, libelle: text(raw.libelle, LABEL_MAX, 'periode.libelle') };
+}
+
+// `fabriquer { app, modele, format, table, lignes, periode?, nom? }` -> la même demande, lue. Une forme hors règle est refusée (GFS_REFUSE), avec sa raison en
+// mots, avant que rien ne démarre.
+export function readRequest(args) {
+  const given = isObject(args) ? args : {};
+  const request = { app: text(given.app, 64, 'app'), modele: text(given.modele, MODEL_MAX, 'modele') };
+  if (!Object.hasOwn(FORMATS, given.format)) throw refuse('fabriquer : format doit valoir « png » ou « pdf ».');
+  request.format = given.format;
+  request.table = text(given.table, TABLE_MAX, 'table');
+  if (!Array.isArray(given.lignes) || given.lignes.length > LINES_MAX || !given.lignes.every(line => Number.isInteger(line) && line >= 1)) throw refuse(
+    `fabriquer : lignes doit être une liste de 0 à ${LINES_MAX} numéros de ligne (des entiers d'au moins 1).`);
+  request.lignes = given.lignes.slice();
+  if (given.periode !== undefined) request.periode = period(given.periode);
+  if (given.nom !== undefined) request.nom = text(given.nom, NAME_MAX, 'nom');
+  return request;
+}
+
+// Le nom du fichier rendu : GFS retire les retours à la ligne et les barres, le borne à 200 signes et lui pose la terminaison du format. `raw` : le nom que
+// l'app a rendu ; `fallback` : le nom de la demande, quand l'app n'en a pas dit.
+export function fileName(raw, format, fallback) {
+  const clean = value => String(typeof value === 'string' ? value : '').replace(/[\u0000-\u001f\u007f/\\]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const ending = `.${format}`;
+  let base = clean(raw) || clean(fallback) || format;
+  if (base.toLowerCase().endsWith(ending)) base = base.slice(0, -ending.length).trim();
+  return `${base.slice(0, FILE_NAME_MAX - ending.length).trim() || format}${ending}`;
+}
+
+// Un fichier de 1 octet à 50 Mo qui commence comme le format annoncé.
+export async function checkFile(file, format) {
+  if (!(file instanceof Blob) || file.size < 1 || file.size > BYTES_MAX) return false;
+  const head = new Uint8Array(await file.slice(0, FORMATS[format].head.length).arrayBuffer());
+  return FORMATS[format].head.every((byte, index) => head[index] === byte);
+}

@@ -10,14 +10,13 @@
 import { importOpening } from '../files/import-file.js';
 import { ERR } from './filter.js';
 import { tablesQuestion } from './quiet-tables-window.js';
+import { wait, within } from './within.js';
 
 const REASON = 'importer-en-coulisse';
 const POLL_MS = 150;
 const START_MS = 90000; // l'app démarre derrière l'explorateur : ses bibliothèques peuvent venir de loin
 const ANSWER_MS = 120000; // lire et enregistrer un gros classeur
 const REASON_MAX = 120;
-
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export class QuietImport {
   #opts;
@@ -90,15 +89,7 @@ export class QuietImport {
 
   // Attend `promise` au plus `limit` millisecondes d'attente de l'app : le temps où la personne lit une fenêtre de GFS ne compte pas.
   #within(promise, limit) {
-    const { poll } = this.#opts.timing;
-    return new Promise((resolve, reject) => {
-      let spent = 0;
-      const timer = setInterval(() => {
-        if (!this.#asking) spent += poll;
-        if (spent > limit) { clearInterval(timer); reject(Object.assign(new Error('délai'), { late: true })); }
-      }, poll);
-      promise.then(value => { clearInterval(timer); resolve(value); }, error => { clearInterval(timer); reject(error); });
-    });
+    return within(promise, limit, { poll: this.#opts.timing.poll, paused: () => this.#asking > 0 });
   }
 
   // L'app est là, son contexte servi, derrière l'explorateur. Rend `true`, ou la clé de la phrase qui dit pourquoi non. Une autre app active est d'abord

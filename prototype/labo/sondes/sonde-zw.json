@@ -1,0 +1,38 @@
+{
+  "contrat": 0,
+  "id": "sonde-zw",
+  "nom": {
+    "fr": "Sonde W",
+    "en": "Probe W"
+  },
+  "version": "0.0.1",
+  "texte": {
+    "fr": "Une app écrite avec le kit commun qui fabrique un fichier pour une autre app (GfsLink.onFabriquer), comme Publipostage+",
+    "en": "An app written with the common kit that makes a file for another app (GfsLink.onFabriquer), like Publipostage+"
+  },
+  "icone": "doc",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "SondeW_"
+  },
+  "reglages": [],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*"
+    ],
+    "ecrit": [
+      "*"
+    ]
+  },
+  "actions": {
+    "ouvrir": [],
+    "choisir": [],
+    "fabrique": {
+      "formats": [
+        "png",
+        "pdf"
+      ]
+    }
+  }
+}

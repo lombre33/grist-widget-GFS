@@ -257,3 +257,18 @@ test('au retour du rechargement : « manage:<onglet> » rouvre « Gérer les par
   control(null);
   assert.deepEqual(opened, ['spaces', undefined, 'cats']);
 });
+
+// Les protections de l'audit du 25/11 (js/sharing/hardening.js) dans l'onglet Options : le bouton « Renforcer le partage… » n'est possible que s'il y a quelque chose à poser,
+// sinon il est grisé avec sa raison (jamais masqué).
+test('« Renforcer le partage… » : possible quand le plan du partage a des protections à poser, grisé avec sa raison sinon', async () => {
+  const withPlan = sharing => make({ fetch: fetchAll, extra: { writer: { plansFrom: () => ({ ...plans, sharing }), plans: async () => ({ ...plans, sharing }) } } }).load();
+  const todo = await withPlan({ ok: true, extends: true, hardening: ['valid', 'identifier', 'trash'] });
+  assert.deepEqual(todo.harden, { kind: 'sharing', items: ['valid', 'identifier', 'trash'] });
+  const done = await withPlan({ ok: false, reason: 'already' });
+  assert.deepEqual(done.harden, { kind: null, why: 'manage.options.harden.done' });
+  const foreign = await withPlan({ ok: false, reason: 'foreign' });
+  assert.deepEqual(foreign.harden, { kind: null, why: 'rights.act.why.sharing.foreign' });
+  const other = await withPlan({ ok: true, extends: true, hardening: [] });
+  assert.equal(other.harden.kind, null, 'une mise à jour qui ne pose aucune protection n\'est pas « renforcer »');
+  assert.equal((await make({ owner: false }).load()).harden, null);
+});

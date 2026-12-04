@@ -21,18 +21,9 @@ import { isExcluded } from '../explorer/explorer-model.js';
 import { sameName, freeName } from './gfs-files.js';
 import { rowWeigher } from '../weight/weight.js';
 import { canonicalTable, isTable, canonicalColumn, documentColumn } from '../apps/doc-names.js';
+import { BIN_TABLE, BIN_COLUMNS, BIN_COLUMN_IDS } from './trash-table.js';
 
-export const BIN_TABLE = 'GFS_Trash';
-
-// Une ligne par fichier supprimé. `EntryId` : le nom de l'entrée (douze signes hexadécimaux) ; `App`, `Table`, `FileId` : d'où le fichier vient et
-// comment l'app le désignait ; `Name`, `Type`, `Date`, `Author` : ce que l'explorateur montre, tel qu'il était ; `DeletedAt`, `DeletedBy` : le geste ;
-// `Snapshot` : la ligne de l'app, en JSON.
-export const BIN_COLUMNS = Object.freeze([
-  { id: 'EntryId', type: 'Text' }, { id: 'App', type: 'Text' }, { id: 'Table', type: 'Text' }, { id: 'FileId', type: 'Text' },
-  { id: 'Name', type: 'Text' }, { id: 'Type', type: 'Text' }, { id: 'Date', type: 'DateTime:UTC' }, { id: 'Author', type: 'Text' },
-  { id: 'DeletedAt', type: 'DateTime:UTC' }, { id: 'DeletedBy', type: 'Text' }, { id: 'Snapshot', type: 'Text' },
-].map(column => Object.freeze(column)));
-export const BIN_COLUMN_IDS = Object.freeze(BIN_COLUMNS.map(column => column.id));
+export { BIN_TABLE, BIN_COLUMNS, BIN_COLUMN_IDS };
 
 const FORMAT = 1;
 const text = value => (typeof value === 'string' ? value : '');

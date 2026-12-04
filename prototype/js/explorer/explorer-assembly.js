@@ -20,6 +20,7 @@ import { Trash } from '../files/trash.js';
 import { ImportQueue } from '../files/import-queue.js';
 import { Copying } from '../files/copying.js';
 import { ReceivedControl } from '../sharing/received-control.js';
+import { removeShares } from '../sharing/file-shares.js';
 import { settingsItems } from '../shell/settings-menu.js';
 import { openAbout } from '../shell/about.js';
 import { openAnnuaire } from '../shell/annuaire-entry.js';
@@ -140,7 +141,8 @@ export function buildExplorer(c) {
       onClose: () => c.hideExplorer(), onApps: () => void c.openModules(), onAnnuaire: () => void openAnnuaire(c), onGuide: () => void openGuide(c),
     personal: () => Boolean(c.identity), filing, shortcuts: c.shortcuts, watching: c.watching, lookGestures: c.lookGestures, pending: c.pending, kept: c.kept,
       attachments: () => loadAttachments(c.port),
-    trash: new Trash({ managers, ask: opts => c.ask(opts), keepFolders: file => filing.keepFoldersOf(file), later, ...gestures }),
+    trash: new Trash({ managers, ask: opts => c.ask(opts), keepFolders: file => filing.keepFoldersOf(file),
+      forgetShares: file => removeShares({ port: c.port, key: file.key }), later, ...gestures }),
     copying: new Copying({ managers, file: (app, id, folder) => filing.rangeNew([{ app, file: id, pinned: false, folder }]), ...gestures }),
   });
   c.pending.onChange = () => c.explorer.repaint(); // un geste de rangement s'affiche (ou s'en va, refusé) sans attendre la lecture des fichiers

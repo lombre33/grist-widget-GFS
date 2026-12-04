@@ -37,7 +37,7 @@ export class Trash {
   //          later?: { pending (js/explorer/pending.js), queue(tâche) -> Promise (la file des écritures), left(fichier) -> [chemins] (les dossiers que le
   //          fichier laisse vides), keep(fichier) -> Promise (les garder, depuis la file), refresh({ quiet }) } : de quoi afficher d'avance }
   constructor(opts) {
-    this.#opts = { keepFolders: async () => {}, ...opts };
+    this.#opts = { keepFolders: async () => {}, forgetShares: async () => 0, ...opts };
   }
 
   // Le gardien d'un fichier, ou null : GFS sait-il le supprimer ?
@@ -72,9 +72,23 @@ export class Trash {
     const name = nameOf(file, t);
     const done = await manager.trash(file);
     if (done && done.declined !== undefined) return { ok: false, text: done.declined };
-    if (!done) return { ok: false, gone: true, text: t('trash.gone', { name }) };
+    if (!done) {
+      await this.#forget(file); // la ligne n'est plus là : ses partages ne doivent pas rester pour le fichier qui prendra son numéro
+      return { ok: false, gone: true, text: t('trash.gone', { name }) };
+    }
     await keep();
-    return { ok: true, text: [t('trash.moved', { name }), done.said].filter(Boolean).join(' ') };
+    const shares = await this.#forget(file);
+    return { ok: true, text: [t('trash.moved', { name }), done.said, shares ? t('trash.sharesRemoved', { n: shares }) : ''].filter(Boolean).join(' ') };
+  }
+
+  // Les partages du fichier qui part (js/sharing/file-shares.js) : rend leur nombre. Un échec ne retient pas le fichier à la corbeille.
+  async #forget(file) {
+    try {
+      return Number(await this.#opts.forgetShares(file)) || 0;
+    } catch (error) {
+      console.warn('GFS : les partages du fichier n’ont pas pu être retirés', error);
+      return 0;
+    }
   }
 
   // Le même geste, affiché d'avance : la ligne part de la liste tout de suite, l'écriture prend son rang dans la file. Le verrou (lecture seule, accès partiel)

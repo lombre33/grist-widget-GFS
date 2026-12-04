@@ -18,6 +18,15 @@ import { addressesOfColumn, knownAddresses, suggestionsFor } from './group-sugge
 const GROUP_TYPES = ['Text', 'Choice'];
 const EMAIL_TYPES = ['Text', 'Choice', 'Any'];
 
+// Le geste « Renforcer le partage » (js/sharing/hardening.js) : possible quand le plan du partage a des protections à poser (`items` : lesquelles) ; sinon
+// grisé, avec sa raison (jamais masqué) : tout est posé, des règles d'un autre auteur sont là, ou les règles ne se lisent pas.
+const hardenOf = plans => {
+  if (!plans) return { kind: null, why: 'rights.act.why.unreadable' };
+  const plan = plans.sharing;
+  if (plan.ok && plan.hardening && plan.hardening.length) return { kind: 'sharing', items: plan.hardening };
+  return { kind: null, why: !plan.ok && plan.reason === 'foreign' ? 'rights.act.why.sharing.foreign' : 'manage.options.harden.done' };
+};
+
 export class ManageControl {
   #o;
   #fixed = null; // ce que la fenêtre ouverte garde d'une première lecture : les tables lisibles et la structure ne changent pas avec un groupe ou un espace
@@ -60,9 +69,9 @@ export class ManageControl {
   // chacune.
   async load() {
     const owner = await this.#o.reader.owner();
-    if (owner !== true) return { owner, active: false, groups: [], spaces: [], root: {}, structure: null, tables: [], mail: [] };
+    if (owner !== true) return { owner, active: false, groups: [], spaces: [], root: {}, structure: null, harden: null, tables: [], mail: [] };
     const fixed = this.#fixed || (this.#fixed = this.#readFixed().catch(error => { this.#fixed = null; throw error; }));
-    const [shares, groupRows, spaceRows, placeRows, { tables, mail, structure }] = await Promise.all(
+    const [shares, groupRows, spaceRows, placeRows, { tables, mail, structure, harden }] = await Promise.all(
       [this.#rows(SHARES_TABLE), this.#rows(GROUPS_TABLE), this.#rows(SPACES_TABLE), this.#rows(PLACE_TABLE), fixed]);
     const rootRows = (shares || []).filter(row => row.Target === ROOT);
     const root = Object.fromEntries(Object.values(CATEGORIES).map(who => {
@@ -70,7 +79,7 @@ export class ManageControl {
     return {
       owner, active: shares !== null && groupRows !== null && spaceRows !== null, groups: groupsOf(groupRows || []), rows: groupRows || [], root, tables, mail,
       spaces: spacesOf(spaceRows || [], shares || []), spaceRows: spaceRows || [], shareRows: shares || [], placeRows: placeRows || [],
-      structure, blocked: this.#o.writeBlock(),
+      structure, harden, blocked: this.#o.writeBlock(),
     };
   }
 
@@ -79,7 +88,7 @@ export class ManageControl {
   async #readFixed() {
     const raw = await this.#o.reader.raw({ files: false });
     const plans = raw ? this.#o.writer.plansFrom(raw) : null;
-    return { ...(raw ? this.#readable(raw) : { tables: [], mail: [] }), structure: plans ? actionsOf(plans)[1] : null };
+    return { ...(raw ? this.#readable(raw) : { tables: [], mail: [] }), structure: plans ? actionsOf(plans)[1] : null, harden: hardenOf(plans) };
   }
 
   async #write(actions) {
@@ -167,6 +176,16 @@ export class ManageControl {
     await runAction({ kind: 'sharing', plans, t, ask: options => question({ container, inertTargets, ...options }), writer: this.#o.writer,
       resume: `manage:${tab}` });
     return null;
+  }
+
+  // Renforcer le partage : poser les protections que l'audit du 25/11 a trouvées manquantes (js/sharing/hardening.js), avec la question qui dit ce qui
+  // s'écrit ; la page se recharge, la fenêtre se rouvre (clé `manage`).
+  async harden() {
+    const { t, container } = this.#o;
+    const plans = await this.#o.writer.plans();
+    return plans && hardenOf(plans).kind ? runAction({ kind: 'sharing', plans, t,
+      ask: options => ask({ container, inertTargets: this.#o.inertTargets, ...options }),
+      writer: this.#o.writer, resume: 'manage' }) : false;
   }
 
   // La structure : fermer ou rouvrir, avec la question qui dit le prix ; la page se recharge, la fenêtre se rouvre (clé `manage`).
@@ -263,7 +282,7 @@ export class ManageControl {
         onSpaceGroup: (state, space, group, right) => this.setSpaceGroup(state, space, group, right),
         onPickGroup: (state, space) => this.pickGroup(state, space), onNewSpaceGroup: (state, space, name) => this.addSpaceGroup(state, space, name),
           onRoot: (state, who, right) => this.setRoot(state, who, right),
-        onStructure: () => this.structure(), onOrgGroup: () => this.#o.orgGroup ? this.#o.orgGroup() : false,
+        onStructure: () => this.structure(), onHarden: () => this.harden(), onOrgGroup: () => this.#o.orgGroup ? this.#o.orgGroup() : false,
         onOpenDirectory: group => (this.#o.openDirectory ? this.#o.openDirectory(group) : undefined),
       onConfirmRemove: name => ask({ container, inertTargets, title: t('manage.groups.remove.title', { name }), message: t('manage.groups.remove.message'),
         confirmLabel: t('manage.groups.remove.confirm'), cancelLabel: t('rights.ask.cancel'), safeFirst: true }),

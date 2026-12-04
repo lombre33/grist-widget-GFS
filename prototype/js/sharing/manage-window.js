@@ -28,6 +28,21 @@ function inactiveTab(ctx) {
   return h('div', null, lead(t, 'manage.inactive'), h('p', { class: 'sg-actions' }, activate));
 }
 
+// Les protections de l'audit du 25/11 (js/sharing/hardening.js) : le bouton « Renforcer le partage… » (grisé, jamais masqué, quand tout est posé) et ce qu'il
+// écrit.
+function hardenSection(ctx) {
+  const { t, state } = ctx;
+  const harden = state.harden;
+  const open = Boolean(harden && harden.kind);
+  const button = h('button', { type: 'button', class: 'btn', 'aria-disabled': open ? null : 'true', dataset: { fk: 'manage-harden' } },
+    t('manage.options.harden.button'));
+  button.addEventListener('click', () => (open ? void ctx.harden() : ctx.say(t(harden ? harden.why : 'rights.act.why.unreadable'))));
+  return [h('div', { class: 'sec' }, t('manage.options.harden')), h('p', { class: 'fine' }, t('manage.options.harden.text')),
+    h('p', { class: 'sg-actions' }, button),
+    ...(open ? harden.items.map(kind => h('p', { class: 'fine' }, t(`rights.ask.sharing.harden.${kind}`))) :
+      [h('p', { class: 'fine' }, t('manage.options.harden.done'))])];
+}
+
 function optionsTab(ctx) {
   const { t, state } = ctx;
   const structure = state.structure;
@@ -40,6 +55,7 @@ function optionsTab(ctx) {
     h('p', { class: 'fine' }, t('manage.options.structure.text')),
     h('p', { class: 'sg-actions' }, button),
     structure && structure.kind ? h('p', { class: 'fine' }, t(structure.hint)) : null,
+    ...hardenSection(ctx),
     h('div', { class: 'sec' }, t('manage.options.links')),
     h('p', { class: 'fine' }, t('manage.options.links.text')));
 }
@@ -329,6 +345,7 @@ export function openManage(opts) {
   ctx.activate = async () => { const why = await opts.onActivate(ctx.tab); if (why) ctx.say(why); };
   ctx.root = (who, right) => write(() => opts.onRoot(ctx.state, who, right));
   ctx.structure = async () => { if (!(await opts.onStructure())) await reload(); };
+  ctx.harden = async () => { if (!(await opts.onHarden())) await reload(); };
   void reload();
   return result;
 }

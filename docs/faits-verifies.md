@@ -3894,3 +3894,46 @@ ses groupes et « qui modifie les fiches » par un groupe (non codés) ; Firefox
 **Trois écarts à la 120** : (1) **réglage « Enregistrement automatique » coupé** (menu d'Enregistrer, mesuré à la vraie souris) : un caractère tapé n'écrit **rien**, le souvenir dit `{ lieu: app }`, la page rechargée ramène à l'explorateur : c'est le défaut du 03/12, encore là ; la 120 (point 3) et le porteur (« on enregistre, toujours ») veulent qu'un modèle neuf naisse réglage coupé ou non ; (2) **une écriture refusée** n'est pas réessayée (`js/main-save.js`, `saveNewDocumentQuietly` : une seule tentative, le premier « Enregistrer » réessaie ; la consigne veut 1 s, 3 s, 8 s) : lu dans le code, **non mesuré** ; (3) le nom provisoire est « Document sans titre » (« Email sans titre »…), la consigne disait « Sans titre » : sans conséquence pour GFS.
 
 **Ce que cela ne dit pas** : « Importer » et « Depuis un modèle » (non rejoués) ; une écriture refusée par Grist, un Grist en lecture seule (non rejoués) ; Firefox ; la branche n'est pas sur la branche principale de l'app, donc ni servie ni référencée par GFS ; GFS rejouera le labo quand la page de l'app dira « 120 · faite ».
+
+## 245. Trois règles de plus autour des fichiers (la corbeille, l'identifiant, la ligne de partage valable) se posent et se rattrapent dans un vrai Grist (04/12)
+
+**Question** (le porteur, 04/12 : « Les 8 défauts de droits du partage relevés le 25/11 ne sont toujours pas corrigés (par exemple la corbeille lisible par tous les membres). à corriger. ») : que pose GFS, et que fait un document déjà partagé ?
+
+**Ce que le vrai Grist a dit** (Grist 1.7.19 Docker, une session par personne : 2 propriétaires, 2 éditeurs, 1 lecteur ; banc hors dépôt de l'audit, `k1-durcissement.mjs`, `k1-temoin.mjs`, `k2-ui.mjs`) :
+- **la corbeille** : chaque éditeur met une entrée à son nom et ne lit que la sienne ; une entrée au nom d'un autre est refusée (403) ; le lecteur ne lit rien ; un propriétaire lit et vide tout ;
+- **l'identifiant** : un éditeur auteur de son fichier ne change plus `FileId` (refusé), mais le renomme toujours ; un propriétaire peut toujours l'écrire ;
+- **la ligne de partage** : une ligne qui n'est pas valable est refusée à la création ; une ligne valable d'un éditeur sur son fichier passe toujours (`newRec.Valid` se lit : une colonne-formule est lisible sur `newRec`) ;
+- **le document d'avant** (sans les trois protections) rattrapé par le plan : mêmes 58 cas conformes que le document neuf ; le témoin non rattrapé montre les 9 défauts ; un second passage ne trouve plus rien ;
+- **par l'interface** (page complète sur un vrai Grist, 700 × 400, vraie souris, français clair puis anglais sombre) : la question d'activation dit la corbeille et l'identifiant ; « Renforcer le partage… » rattrape un document d'avant, la page se recharge, la fenêtre se rouvre sur « Options » et le bouton est grisé avec sa raison ; la console de GFS ne dit rien ;
+- **constat de contraste** : un bouton grisé de « Gérer les partages » n'avait que 3,5:1 (opacité .55) ; il garde maintenant le trait pointillé et le texte atténué à pleine opacité, comme les autres fenêtres.
+
+**Ce que cela ne dit pas** : les fichiers reçus d'un autre Grist, les lignes de partage d'un fichier supprimé, les listes d'adresses, les anciens propriétaires (les cinq autres défauts de l'audit) ; Safari ; un Grist que le porteur a configuré autrement (DINUM : un essai de cinq minutes reste à faire).
+
+## 246. Retirer les lignes de partage d'un fichier qui part à la corbeille empêche le fichier suivant de les reprendre (04/12)
+
+**Question** (le porteur, 04/12, défaut 2 de l'audit du 25/11) : un nouveau fichier qui reprend le numéro d'un fichier supprimé hérite-t-il de ses partages, et que change le retrait ?
+
+**Ce que le vrai Grist a dit** (Grist 1.7.19 Docker, une session par personne : propriétaire, deux éditeurs ; interface de GFS à 700 × 400, vraie souris ; banc hors dépôt de l'audit, `k3-corbeille-partages.mjs`) :
+- le dernier modèle de Publipostage+ est créé par le propriétaire, partagé à un éditeur (la ligne de `GFS_Shares` porte `publipostage:<numéro>`), puis mis à la corbeille depuis l'explorateur : **la phrase dit « … est à la corbeille. 1 partage est retiré. »** et la ligne est partie ;
+- un autre éditeur crée ensuite un modèle : **Grist lui redonne le même numéro** ; le premier éditeur ne le lit pas. **Témoin** (la ligne remise à la main avant la création, l'état d'avant) : il le lit : le défaut existe bien, et le banc le voit ;
+- en anglais sombre, même résultat ; la console de GFS ne dit rien d'inattendu.
+
+**Ce que cela ne dit pas** : une suppression faite hors de GFS (dans Grist ou dans l'app) suivie aussitôt d'une création laisse une petite fenêtre (aucun ménage des lignes orphelines n'est codé) ; qui n'administre pas le fichier ne peut pas retirer ses lignes (Grist refuse, le nombre rendu est 0) ; la restauration rend le fichier sans partage (choix du porteur) ; Firefox (la phrase est un texte du bandeau, déjà mesuré).
+
+## 247. Un paramètre ajouté à l'adresse d'un widget survit à ce que Grist en fait, et GFS peut le donner au sous-cadre d'une app (04/12)
+
+Étude « marque blanche » (`docs/etude-marque-blanche.md`) : rien n'est codé dans GFS ni dans une app ; deux mesures de l'adresse.
+
+**Lu** (image Docker de Grist 1.7.19, `/grist/_build/app/client/components/WidgetFrame.js`, `_urlWithAccess`) : `new URL(adresse)`, puis `searchParams.append` de `access`, de `readonly` et des
+préférences (`culture`, `language`, `timeZone`, `currency`), puis `sanitizeHttpUrl`. Rien de ce que la personne a écrit dans l'adresse n'est retiré ni déplacé ; les paramètres de Grist viennent après.
+
+**Mesuré dans un vrai serveur Grist 1.7.19** (Docker, Chromium, `labo/run-marque-adresse.mjs`, GFS ajouté à la main comme widget personnalisé, 15 vérifications vertes) : `?marque=0`, le drapeau `?marque-blanche`
+(sans valeur) et `?marque=Mon service` sont dans l'adresse du cadre sans accès, puis dans celle du cadre en accès complet (Grist reconstruit le cadre quand le niveau change), puis après rechargement de la
+page de Grist. Un drapeau sans valeur est réécrit `marque-blanche=` (`URLSearchParams.has` le voit encore) ; un nom avec espace arrive tel quel (`Mon+service`, lu `Mon service`). Grist ajoute `culture=en-US&language=en-US`
+**après** ceux de la personne : le premier `language` gagne, c'est celui que GFS lit déjà.
+
+**Mesuré dans un Grist réel (grist-static, `labo/run-marque-apps.mjs`)** : une app posée seule (Automation+) reçoit `marque=0` dans l'adresse de son cadre, sans `gfs` ; GFS qui reçoit `?marque=0` donne à un
+sous-cadre isolé (`allow-scripts allow-forms allow-popups allow-modals allow-downloads`, sans `allow-same-origin`) `…&gfs=0&marque=0`, grâce à une sonde de l'essai (un remplacement de `js/broker/frames.js` en
+mémoire, rien dans le dépôt) ; sans le paramètre, l'adresse du sous-cadre reste `…&gfs=0`.
+
+**Ce que cela ne dit pas** : `docs.getgrist.com` (le cloud ne l'atteint pas) ; Firefox ; une app qui lit le paramètre et retire son logo (aucune ne le fait encore) ; ce que le paramètre change à l'écran.

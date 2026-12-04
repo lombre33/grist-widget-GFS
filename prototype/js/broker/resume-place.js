@@ -22,8 +22,9 @@ const text = value => typeof value === 'string' && value.length <= MOST;
 
 // La clé du souvenir : le document et la table de la section (Grist ne dit pas au widget laquelle est sa section : js/broker/context.js). Deux GFS sur la même
 // table, dans un même onglet, partagent donc le souvenir. `null` quand le document ou la table manque : rien ne se retient, l'arrivée est celle d'avant.
-export function slotKey(doc, table) {
-  return typeof doc === 'string' && PIECE.test(doc) && typeof table === 'string' && PIECE.test(table) ? `${MEMORY_PREFIX}${doc}.${table}` : null;
+// `prefix` : celui du souvenir de l'onglet, ou celui du souvenir qu'un autre onglet laisse (js/broker/new-tab.js).
+export function slotKey(doc, table, prefix = MEMORY_PREFIX) {
+  return typeof doc === 'string' && PIECE.test(doc) && typeof table === 'string' && PIECE.test(table) ? `${prefix}${doc}.${table}` : null;
 }
 
 // Le souvenir lu sur l'onglet, ou `null` : un texte que GFS n'a pas écrit (une main, une version à venir) est tenu pour absent.

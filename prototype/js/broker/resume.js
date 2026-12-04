@@ -20,6 +20,7 @@ import { StoredChoice, keyStore, watchKey } from '../shell/stored-choice.js';
 import { placeOf } from '../explorer/explorer-place.js';
 import { slotKey, parseMemory, serializeMemory, needsList, decide } from './resume-place.js';
 import { earlyFields, earlyTarget, startEarly, keeps, undoEarly } from './resume-early.js';
+import { handoffKey, takeHandoff } from './new-tab.js';
 
 export const ENABLED_KEY = 'gfs.rouvrir';
 // Le temps qu'on laisse à Grist pour dire la table de la section : une section sans table n'a pas de souvenir, et ne retient pas l'arrivée plus longtemps.
@@ -30,6 +31,7 @@ export class Resume {
   #choice;
   #bound = null;
   #slot = null; // le souvenir de cette section : { read(), write(valeur | null) } sur l'onglet, ou null (document ou table inconnus)
+  #handoff = null; // le souvenir qu'un autre onglet laisse pour celui-ci (js/broker/new-tab.js), sur le navigateur : même forme, ou null
   #live = false;
   #last = null; // ce qui est écrit : un changement qui n'en est pas un n'écrit rien
 
@@ -63,8 +65,16 @@ export class Resume {
       const [doc, table] = await Promise.all([c.docId(), c.state.whenTable(TABLE_WAIT_MS)]);
       const key = slotKey(doc, table && table.tableId);
       this.#slot = key ? keyStore(this.#win, key, 'sessionStorage') : null;
+      const left = handoffKey(doc, table && table.tableId);
+      this.#handoff = left ? keyStore(this.#win, left) : null;
     })();
     return this.#bound;
+  }
+
+  // Où un autre onglet laisse ce qu'il faut ouvrir (`new-tab.js`), ou `null` (document ou table inconnus).
+  async handoff() {
+    await this.#bind();
+    return this.#handoff;
   }
 
   // L'arrivée : rend 'file' (le fichier est rouvert dans son app), 'explorer' (l'explorateur est montré au même endroit) ou `null` (rien à reprendre : le
@@ -73,8 +83,12 @@ export class Resume {
   async arrive(identified) {
     const { c } = this;
     await this.#bind();
-    if (!this.#slot || !this.enabled || !c.fullAccess) return null;
-    const memory = parseMemory(this.#slot.read());
+    if (!c.fullAccess) return null;
+    // Un onglet ouvert par un clic molette ou Ctrl+clic (js/broker/new-tab.js) : ce que la personne a demandé passe avant tout, même « Rouvrir au
+    // rechargement » coupé ; le souvenir est lu une fois.
+    const handed = this.#handoff ? takeHandoff(this.#handoff, Date.now()) : null;
+    if (!handed && (!this.#slot || !this.enabled)) return null;
+    const memory = handed || parseMemory(this.#slot.read());
     if (!memory) return null;
     const target = earlyTarget(memory);
     const early = target ? startEarly(c, target) : null; // l'app démarre pendant que la liste vérifie le fichier (js/broker/resume-early.js)

@@ -22,6 +22,7 @@ import { PiecesBox } from './explorer-pj.js';
 import { Removal } from './explorer-removal.js';
 import { parentPath } from './explorer-keys.js';
 import { Keyboard } from './explorer-keyboard.js';
+import { NewTabGestures } from './explorer-newtab.js';
 import { applyPlace } from './explorer-place.js';
 import { UndoStack } from '../files/undo-stack.js';
 import { undoable } from './explorer-undo.js';
@@ -96,10 +97,15 @@ export class Explorer {
     keys: () => this.#keys, choice: () => this.#choice, opts: () => this.#opts, undo: () => this.#undo, clipboard: () => this.#clipboard,
       removal: () => this.#removal,
     select: (key, focus) => this.#select(key, focus), rowFor: key => this.#rowFor(key), activate: key => this.#activate(key),
-      rename: key => this.#renameKey(key),
+      rename: key => this.#renameKey(key), newTab: key => this.#newTab.open(key),
     rowMenu: (key, anchor) => this.#rowMenu(key, anchor), goParent: event => this.#goParent(event),
     searched: () => { this.#renderCrumbs(); this.#renderList(); }, requestClose: () => this.#requestClose(),
   });
+
+  // « Ouvrir dans un nouvel onglet » : le clic molette, Ctrl+clic, Ctrl+Entrée et l'article du menu (js/explorer/explorer-newtab.js).
+  #newTab = new NewTabGestures({ files: () => this.#files, view: () => this.state.view, shortcutTarget: file => this.#targetOf(file),
+    choice: () => Boolean(this.#choice),
+    opts: () => this.#opts });
 
   // opts : { container, i18n, locale, now(), appName(id), typeLabel(file), lockOf(file), newTypes(), importTypes(), onOpen(file), onNew(entry),
   //   onImport(entry), onDrop(planned, folder) (des fichiers de l'ordinateur déposés : js/explorer/explorer-drop.js), imports (la liste d'import :
@@ -532,6 +538,7 @@ export class Explorer {
       const link = event.target.closest('[data-path], [data-view]'); if (link && link.dataset.view) this.#goView(link.dataset.view);
       else if (link) this.#goFolder(link.dataset.path); });
     treeNav.addEventListener('click', event => this.#onTree(event));
+    this.#newTab.bind(list, treeNav);
     list.addEventListener('click', event => this.#onList(event));
     list.addEventListener('dblclick', event => {
       const row = event.target.closest('[data-key]'); if (row && !event.target.closest('button')) this.#activate(row.dataset.key); });
@@ -770,6 +777,7 @@ export class Explorer {
       act: { activate: at => this.#activate(at), deleteFolder: at => this.#removal.deleteFolder(at), restore: at => this.#removal.restore(at),
         purge: at => this.#removal.purge(at), trashKey: at => this.#removal.trash(at), duplicate: file => this.#clipboard.duplicate(file),
         dropOpened: at => this.#dropOpened(at), showOrigin: file => this.#showOrigin(file) },
+      newTab: this.#newTab,
     }, key);
     if (items) openMenu(anchor, items, { host: this.root, align: 'right', label: this.#opts.i18n.t('ex.more') });
   }

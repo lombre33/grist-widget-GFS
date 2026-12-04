@@ -9,6 +9,7 @@ import { WorkControl } from '../apps/work-control.js';
 import { OpenedBar } from '../explorer/opened-bar.js';
 import { openAnnuaire } from './annuaire-entry.js';
 import { openGuide } from './guide-entry.js';
+import { NewTab } from '../broker/new-tab.js';
 
 // Le bouton « LanguageTool » (contrats 5.2, point 13) : le bouton de la barre coupe ou rallume ; la ligne du menu « Réglages » le met dans la barre ou l'en
 // retire. Un navigateur qui refuse de retenir le choix le garde pour la page, et GFS le dit. Quand ce que les apps doivent faire change, l'app ouverte le sait
@@ -59,10 +60,11 @@ export function buildDock(c) {
     reopen: id => { c.closeSession(); c.activate(id, c.opening); }, hidden: () => c.doc.hidden,
   });
   // Le 5e bouton : les fichiers ouverts (js/explorer/opened-bar.js), qu'on retrouve d'un clic sans repasser par l'explorateur.
+  c.newTab = new NewTab(c); // un fichier ou un dossier dans un nouvel onglet du navigateur (js/broker/new-tab.js), pour l'explorateur et la barre
   c.openedBar = new OpenedBar({
     opened: c.opened, files: () => (c.explorer ? c.explorer.files : []), session: () => c.session, dock: c.dock, t: c.t,
       appName: c.appName,
-    open: file => c.openings.openFile(file), showExplorer: () => c.showExplorer(), notice: text => c.notice(text),
+    open: file => c.openings.openFile(file), newTab: file => c.newTab.openFile(file), showExplorer: () => c.showExplorer(), notice: text => c.notice(text),
     container: () => c.$('stage'), inertTargets: c.inertTargets,
   });
   c.dock.relabel(c.t);

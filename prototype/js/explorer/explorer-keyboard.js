@@ -6,7 +6,7 @@
 // x : { root(), state(), search() (le champ de recherche), list() (le conteneur des lignes), filtering(), keys() (la clé de chaque ligne, dans l'ordre),
 //   choice() (un
 //   mode choix est ouvert), opts() (i18n, notice), undo(), clipboard(), removal(), select(clé, focus), rowFor(clé), activate(clé), rename(clé), rowMenu(clé,
-//   ancre),
+//   ancre), newTab(clé) (Ctrl+Entrée : dans un nouvel onglet du navigateur),
 //   goParent(event), searched() (la recherche a changé : fil d'Ariane et liste se redessinent), requestClose() }
 
 import { listAction, moveTarget, isSearchKey, clipboardAction } from './explorer-keys.js';
@@ -78,6 +78,7 @@ export class Keyboard {
     const x = this.#x;
     const key = here.dataset.key;
     if (action === 'activate') x.activate(key);
+    else if (action === 'newtab') x.newTab(key);
     else if (action === 'rename') x.rename(key);
     else if (action === 'delete') { x.select(key, false); void x.removal().trash(key); }
     else if (action === 'menu') x.rowMenu(key, here.querySelector('[data-menu]') || here);

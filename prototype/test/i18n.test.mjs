@@ -1,6 +1,7 @@
 // Les textes : même lot en français et en anglais, pluriels par {n|singulier|pluriel}.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createI18n, STRING_TABLES } from '../js/i18n/i18n.js';
 
 test('chaque texte existe en français et en anglais, avec les mêmes variables', () => {
@@ -10,6 +11,18 @@ test('chaque texte existe en français et en anglais, avec les mêmes variables'
   assert.deepEqual(en.filter(k => !fr.includes(k)), [], 'absents en français');
   const vars = text => [...new Set([...text.matchAll(/\{(\w+)[|}]/g)].map(m => m[1]))].sort().join(',');
   for (const key of fr) assert.equal(vars(STRING_TABLES.fr[key]), vars(STRING_TABLES.en[key]), key);
+});
+
+// Deux fichiers qui déclarent la même clé : le dernier fusionné écrase l'autre sans rien dire (04/12 : « nt.menu » d'un nouvel article s'affichait « Notifications », la clé
+// de la cloche). Chaque clé s'écrit donc exactement deux fois dans le dossier : une en français, une en anglais.
+test('aucune clé de texte n\'est déclarée par deux endroits : chacune s\'écrit une fois en français et une fois en anglais dans tout le dossier i18n', () => {
+  const dir = new URL('../js/i18n/', import.meta.url);
+  const seen = new Map();
+  for (const file of readdirSync(dir).filter(name => name.endsWith('.js'))) {
+    for (const [, key] of readFileSync(new URL(file, dir), 'utf8').matchAll(/^\s+'([A-Za-z0-9_.-]+)':/gm)) seen.set(key, [...(seen.get(key) || []), file]);
+  }
+  const twice = [...seen].filter(([, files]) => files.length !== 2 || files[0] !== files[1]);
+  assert.deepEqual(twice.map(([key, files]) => `${key} : ${files.join(', ')}`), []);
 });
 
 test('pluriels : zéro et un sont au singulier en français, un seul l\'est en anglais', () => {

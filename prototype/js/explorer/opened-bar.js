@@ -17,17 +17,18 @@ export function openedList(keys, files) {
 }
 
 // Les articles du menu : le titre, un article par fichier, un séparateur, puis « Ouvrir un autre fichier… ».
-// `shownKey` : le fichier que l'app affiche (il ne se rouvre pas, le clic referme seulement le menu) ; `onOpen(file)`, `onDrop(file, rang)`, `onFind()`,
-//   `onMore()` : les gestes ; `notice(text)` : la phrase d'un article grisé.
-export function openedItems({ t, list, shownKey, appName, onOpen, onDrop, onFind, onMore, notice }) {
+// `shownKey` : le fichier que l'app affiche (il ne se rouvre pas, le clic referme seulement le menu) ; `onOpen(file)`, `onNewTab(file)` (un clic molette ou un
+//   Ctrl+clic : le fichier dans un nouvel onglet du navigateur, le menu reste là ; js/broker/new-tab.js), `onDrop(file, rang)`, `onFind()`, `onMore()` : les
+//   gestes ; `notice(text)` : la phrase d'un article grisé.
+export function openedItems({ t, list, shownKey, appName, onOpen, onNewTab, onDrop, onFind, onMore, notice }) {
   const files = list.length
     ? list.map((file, at) => {
       const name = file.name || t('ex.untitled');
       const app = appName(file.app);
       const shown = file.key === shownKey;
       return {
-        label: name, icon: file.icon, hint: app, title: `${name} · ${app}`, current: shown ? t('ex.shown') : null,
-        run: () => { if (!shown) onOpen(file); },
+        label: name, icon: file.icon, hint: app, title: `${name} · ${app}\n${t('otab.tip')}`, current: shown ? t('ex.shown') : null,
+        run: () => { if (!shown) onOpen(file); }, newTab: onNewTab ? () => onNewTab(file) : undefined,
         // La croix du fichier que l'app affiche reste, grisée : son clic dit pourquoi elle ne retire rien.
         drop: { label: t('dock.openedDropName', { name }), greyed: shown, run: shown ? () => notice(t('dock.openedShownWhy')) : () => onDrop(file, at) },
       };
@@ -39,7 +40,9 @@ export function openedItems({ t, list, shownKey, appName, onOpen, onDrop, onFind
 
 // Le lien entre la barre, la liste des fichiers ouverts et le reste de GFS : tient le nombre du bouton à jour et ouvre le menu.
 // opts : { opened (js/explorer/opened-files.js), files() (les fichiers vivants), session() (l'app active), dock (js/shell/dock.js), t, appName,
-//   open(file) (rend la promesse de `true` quand le fichier s'est ouvert : js/broker/openings.js `openFile`), showExplorer(), notice(text),
+//   open(file) (rend la promesse de `true` quand le fichier s'est ouvert : js/broker/openings.js `openFile`), newTab(file) (dans un nouvel onglet du
+//   navigateur :
+//   js/broker/new-tab.js), showExplorer(), notice(text),
 //   container() et inertTargets() (la fenêtre de recherche), pick (la liste avec recherche : js/ui/pick-window.js par défaut) }
 export class OpenedBar {
   #opts;
@@ -56,9 +59,10 @@ export class OpenedBar {
 
   // Ouvre le menu sous le bouton ; `start` : le rang de l'article qui prend le clavier (après un retrait, celui qui prend la place de la ligne partie).
   show(start = null) {
-    const { opened, session, dock, t, appName, open, showExplorer, notice } = this.#opts;
+    const { opened, session, dock, t, appName, open, newTab, showExplorer, notice } = this.#opts;
     const items = openedItems({
-      t, list: this.list(), shownKey: opened.shown(session()), appName, onOpen: open, onFind: () => void this.find(), onMore: showExplorer, notice,
+      t, list: this.list(), shownKey: opened.shown(session()), appName, onOpen: open, onNewTab: newTab, onFind: () => void this.find(), onMore: showExplorer,
+        notice,
       onDrop: (file, at) => { opened.remove(file.key); this.show(at); },
     });
     dock.showOpened(items, start);

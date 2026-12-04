@@ -1,5 +1,5 @@
 // Un fichier ou un dossier dans un nouvel onglet du navigateur (demande du porteur, 04/12 : « un clic molette dans l'explorateur et dans la barre flottante » ;
-// étude et mesures : faits vérifiés 248). GFS est un widget dans la page de Grist : un nouvel onglet rouvre tout le document Grist, et c'est le GFS de ce
+// étude et mesures : faits vérifiés 249). GFS est un widget dans la page de Grist : un nouvel onglet rouvre tout le document Grist, et c'est le GFS de ce
 // nouvel onglet qui doit ouvrir le fichier. Deux choses passent d'un onglet à l'autre :
 //   - l'adresse de la page de Grist qui porte GFS : celle du jeton (`…/o/<équipe>/api/docs/<document>`, bâtie sur l'adresse d'accueil du serveur) devient
 //     `…/o/<équipe>/doc/<document>/p/<page>`, où `<page>` est la vue de la section de GFS (`_grist_Views_section.parentId`, le `/p/N` de la page : mesuré) ;

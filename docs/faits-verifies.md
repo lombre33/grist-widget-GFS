@@ -3938,7 +3938,25 @@ mémoire, rien dans le dépôt) ; sans le paramètre, l'adresse du sous-cadre re
 
 **Ce que cela ne dit pas** : `docs.getgrist.com` (le cloud ne l'atteint pas) ; Firefox ; une app qui lit le paramètre et retire son logo (aucune ne le fait encore) ; ce que le paramètre change à l'écran.
 
-## 248. Un clic molette ou un Ctrl+clic ouvre un fichier ou un dossier de GFS dans un onglet du navigateur : le cadre de GFS le permet, et le « modifié ailleurs » de Publipostage+ marche pour une seule personne (04/12)
+
+## 248. GFS avec `?marque=0` : plus aucune mention de la marque, la licence reste, et le paramètre part au sous-cadre de l'app (04/12)
+
+Suite du 247, après la décision du porteur (« tout disparaît, sauf la licence, rien n'est mis à la place »). GFS lit `marque` dans sa propre adresse (`controller.whiteLabel`, kit 0.43.0 : `whiteLabel(search)`, seule la valeur `0` compte),
+le recopie dans l'adresse de chaque sous-cadre d'app (`frameUrl`, comme `copie=`) et remplace les onze textes qui disent « Grist Factory » (`js/i18n/i18n-marque.js` : des mots qui décrivent le bouton, aucun nom mis à la place) ;
+« À propos » ne garde que la version et la licence ; le titre de la page devient « Mes fichiers ».
+
+**Mesuré dans un Grist réel (grist-static, `labo/run-marque-gfs.mjs`, 700 × 400, souris du navigateur)**, quatre passes (français et anglais, clair et sombre), 17 vérifications chacune (la passe témoin en ajoute 14, en français clair) : chaque écran lu en entier (texte affiché, `title`, `aria-label`,
+`placeholder`, `alt`, titre de la page) : l'explorateur, « Apps et extensions », le menu « Nouveau » et ses lignes grisées, « Réglages », « À propos », « Thème » ; **zéro « Grist Factory » ni « grist-factory »** ;
+« À propos » dit la version et « GNU GPL v3.0 », sans auteur ni site ni phrase, et tient dans la fenêtre ; la première ambiance s'appelle « Par défaut » (« Default »), le retour « Revenir au thème par défaut » ; l'adresse du sous-cadre
+d'Automation+ porte `marque=0` (`…&gfs=0&marque=0`) et reste sans lui quand le paramètre manque. **La passe témoin** (sans le paramètre) montre encore « Grist Factory » à ces endroits : la mesure sait les voir.
+`labo/run-marque-apps.mjs` (partie B) n'a plus besoin de sonde : GFS recopie le paramètre lui-même, 7 vérifications vertes.
+
+**Gardé exprès** : la ligne « Version » de « À propos » (une version n'est pas une marque) ; l'inventaire des dépendances (CycloneDX), qui nomme GFS (fichier technique pour le RSSI) ; le sigle « GFS » dans 200 phrases (les réécrire sans nom
+est un autre lot, à décider).
+
+**Ce que cela ne dit pas** : `docs.getgrist.com` (le cloud ne l'atteint pas) ; Firefox ; une app qui lit le paramètre (aucune ne l'a encore pris : une consigne chacune, `consignes/<app>/`).
+
+## 249. Un clic molette ou un Ctrl+clic ouvre un fichier ou un dossier de GFS dans un onglet du navigateur : le cadre de GFS le permet, et le « modifié ailleurs » de Publipostage+ marche pour une seule personne (04/12)
 
 **Question** (le porteur, 04/12 : « un clic molette dans l'explorateur et dans le bandeau flottant ? », puis choix « fichiers et dossiers ») : un nouvel onglet du navigateur peut-il rouvrir le document Grist avec GFS directement sur un fichier, ou dans un dossier ? Et, le même fichier pouvant alors être ouvert dans deux onglets, le message « modifié ailleurs » sert-il aussi à **une seule personne** ?
 

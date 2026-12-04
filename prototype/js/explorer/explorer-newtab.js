@@ -1,5 +1,5 @@
 // « Ouvrir dans un nouvel onglet du navigateur » dans l'explorateur (demande du porteur, 04/12 : un clic molette ou un Ctrl+clic sur un fichier ou un dossier,
-// comme sur un lien ; faits vérifiés 248). Ce que chaque ligne ouvre, les gestes (clic molette, Ctrl+clic, Ctrl+Entrée, l'article du menu) et les raisons d'un
+// comme sur un lien ; faits vérifiés 249). Ce que chaque ligne ouvre, les gestes (clic molette, Ctrl+clic, Ctrl+Entrée, l'article du menu) et les raisons d'un
 // article grisé. L'ouverture elle-même (l'adresse de la page de Grist, le souvenir qui passe d'un onglet à l'autre) est à js/broker/new-tab.js ; sorti de
 // l'explorateur pour qu'il reste sous les 600 lignes de code de l'outil d'audit. Rien ne s'y garde.
 //

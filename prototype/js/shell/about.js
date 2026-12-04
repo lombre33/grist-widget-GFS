@@ -7,11 +7,14 @@ import { HOST } from '../broker/context.js';
 
 export const CREDITS = Object.freeze({ auteur: 'Grist Factory', site: 'grist-factory.fr', licence: 'GNU GPL v3.0' });
 
-// Les quatre lignes de la fenêtre, dans la langue de `t`.
-export const aboutItems = t => [
-  t('about.version', { value: HOST.version }), t('about.author', { value: CREDITS.auteur }), t('about.site', { value: CREDITS.site }),
-    t('about.license', { value: CREDITS.licence }),
-];
+// Les quatre lignes de la fenêtre, dans la langue de `t`. Sans la marque (`marque=0`, décision du porteur, 04/12) : la version et la licence, ni l'auteur ni le
+// site.
+export const aboutItems = (t, { whiteLabel = false } = {}) => (whiteLabel
+  ? [t('about.version', { value: HOST.version }), t('about.license', { value: CREDITS.licence })]
+  : [t('about.version', { value: HOST.version }), t('about.author', { value: CREDITS.auteur }), t('about.site', { value: CREDITS.site }),
+    t('about.license', { value: CREDITS.licence })]);
 
-// La ligne « À propos » du menu « Réglages » : une fenêtre du widget (`ask`, js/ui/ask-window.js) qui n'a que son bouton « Fermer ».
-export const openAbout = ({ t, ask }) => void ask({ title: t('about.title'), message: t('about.text'), items: aboutItems(t), confirmLabel: t('about.close') });
+// La ligne « À propos » du menu « Réglages » : une fenêtre du widget (`ask`, js/ui/ask-window.js) qui n'a que son bouton « Fermer ». Sans la marque, sans
+// phrase d'introduction.
+export const openAbout = ({ t, ask, whiteLabel = false }) => void ask({ title: t('about.title'), message: t('about.text'), items: aboutItems(t, { whiteLabel }),
+  confirmLabel: t('about.close') });

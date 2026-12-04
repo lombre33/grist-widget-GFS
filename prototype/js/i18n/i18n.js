@@ -25,6 +25,7 @@ import { ANNUAIRE_STRINGS } from './i18n-annuaire.js';
 import { GUIDE_STRINGS } from './i18n-guide.js';
 import { LAZY_STRINGS } from './i18n-lazy.js';
 import { NEWTAB_STRINGS } from './i18n-newtab.js';
+import { WHITE_LABEL_STRINGS } from './i18n-marque.js';
 
 const STRINGS = {
   fr: {
@@ -439,11 +440,12 @@ const STRINGS = {
 
 const warned = new Set();
 
-// Rend { lang, t } : t(clé, variables) remplace {nom} et choisit le singulier ou le pluriel de {n|singulier|pluriel}.
-export function createI18n(language) {
+// Rend { lang, t } : t(clé, variables) remplace {nom} et choisit le singulier ou le pluriel de {n|singulier|pluriel}. `whiteLabel` (`marque=0`,
+// js/i18n/i18n-marque.js) : les onze textes qui disent « Grist Factory » sont remplacés, sans rien mettre à la place.
+export function createI18n(language, { whiteLabel = false } = {}) {
   const lang = language === 'en' ? 'en' : 'fr';
   const rules = new Intl.PluralRules(lang);
-  const dict = STRINGS[lang];
+  const dict = whiteLabel ? { ...STRINGS[lang], ...WHITE_LABEL_STRINGS[lang] } : STRINGS[lang];
   const t = (key, vars) => {
     let text = Object.hasOwn(dict, key) ? dict[key] : STRINGS.fr[key];
     if (text === undefined) {

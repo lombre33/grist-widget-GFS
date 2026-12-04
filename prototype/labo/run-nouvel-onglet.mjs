@@ -1,5 +1,5 @@
 // « Ouvrir dans un onglet du navigateur » (demande du porteur, 04/12 : un clic molette ou un Ctrl+clic sur un fichier ou un dossier de l'explorateur, ou sur un fichier du menu « Fichiers ouverts » de la
-// barre ; js/broker/new-tab.js, js/explorer/explorer-newtab.js ; faits vérifiés 248), dans un VRAI serveur Grist (`bash vrai-serveur.sh`), avec la vraie GFS et la vraie Publipostage+, à 700 × 400, à la
+// barre ; js/broker/new-tab.js, js/explorer/explorer-newtab.js ; faits vérifiés 249), dans un VRAI serveur Grist (`bash vrai-serveur.sh`), avec la vraie GFS et la vraie Publipostage+, à 700 × 400, à la
 // vraie souris et au vrai clavier (clic molette, Ctrl+clic, Ctrl+Entrée : aucun `dispatchEvent`) :
 //   1. un clic molette sur un fichier de la liste : un nouvel onglet s'ouvre sur la page de GFS, et l'app y montre CE fichier ; l'onglet d'origine ne change pas, et le nouvel onglet est sans lien avec lui (noopener) ;
 //   2. un Ctrl+clic sur un autre fichier, sur un dossier, sur une vue du volet de gauche ; l'article « Ouvrir dans un onglet du navigateur » du menu de la ligne ; Ctrl+Entrée sur la ligne choisie ;

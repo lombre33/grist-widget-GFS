@@ -230,6 +230,10 @@ L'app (sous-cadre sans allow-same-origin)
    bibliothèques natives dont la copie figée est rangée dans l'app (l'éditeur : 2.6, point 14). Une page qui doit choisir sa carte
    d'importation avant que GFS ait répondu ne peut pas attendre le contexte : le choix est dans l'adresse. Sans choix, le paramètre
    n'y est pas (l'adresse d'avant) ; le kit le lit par `GfsLink.copies()`.
+   **Et, seulement quand l'adresse de GFS porte `marque=0`** (marque blanche, décidé le 04/12 : « tout disparaît, sauf la licence, rien n'est mis à la place »),
+   `marque=0` : GFS le recopie dans l'adresse du cadre, comme `copie=`, puisqu'il ne peut rien changer dans un cadre isolé. L'app le lit tout de suite, avant toute
+   réponse de GFS (kit 0.43.0 : `whiteLabel(location.search)`, `Marque.start()`), et une app posée seule le lit dans sa propre adresse : un seul lecteur sert aux deux cas.
+   Seule la valeur `0` compte ; sans elle, l'adresse est celle d'avant. Pas de message de plus : le réglage est fixé au chargement du cadre, et ce n'est pas un verrou.
 
 ### 1.4 Un sous-cadre à la fois
 
@@ -1489,7 +1493,7 @@ l'appel `contexte` dès son démarrage ; GFS rend :
    avoir trouvé le fichier : une app lancée à froid sur un numéro absent ou que les règles cachent ouvre une page blanche (« Nouveau modèle », mesuré le
    26/11), jamais rouvert à l'aveugle. L'app n'a rien à faire de plus ; elle applique, à cette ouverture, ce qu'elle applique à toute ouverture (le mode
    Lecture ou Édition de la vue pour Publipostage+, faits vérifiés 186).
-   **Dans un onglet du navigateur ouvert par un clic molette ou un Ctrl+clic (04/12, demande du porteur ; 6.4, point 18 ; faits vérifiés 248)**, c'est la
+   **Dans un onglet du navigateur ouvert par un clic molette ou un Ctrl+clic (04/12, demande du porteur ; 6.4, point 18 ; faits vérifiés 249)**, c'est la
    même ouverture, de la même raison `explorateur` : le contrat ne change pas, l'app ne sait pas qu'elle a été ouverte dans un autre onglet.
 4. [D] `bibliotheques` : GFS cherche dans son catalogue (2.6, point 6) les bibliothèques qu'exigent les extensions actives de
    l'app et donne, pour chacune, l'adresse du mode choisi (CDN ou vendorisé) et son empreinte. L'extension charge la
@@ -2877,7 +2881,7 @@ rangée d'un fichier, selon ce qui vient d'abord.
       vraie souris et au vrai clavier (`labo/run-nouvel-onglet.mjs`, **30 vérifications**, français clair et anglais sombre) : le clic molette, le Ctrl+clic, Ctrl+Entrée,
       l'article du menu, le volet de gauche et le menu « Fichiers ouverts » ouvrent le bon fichier ou le bon dossier ; l'onglet d'origine ne bouge pas ; le nouvel
       onglet est sans lien avec lui (`window.opener` vide) ; le souvenir est jeté ; le bandeau « modifié ailleurs » apparaît dans l'onglet d'origine quand l'autre
-      enregistre, et « Recharger la dernière version » rend le texte de l'autre. Faits vérifiés, 248.
+      enregistre, et « Recharger la dernière version » rend le texte de l'autre. Faits vérifiés, 249.
 
 ### 6.5 Préserver l'inconnu
 

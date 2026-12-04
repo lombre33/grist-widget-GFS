@@ -14,11 +14,12 @@ test('chaque texte existe en français et en anglais, avec les mêmes variables'
 });
 
 // Deux fichiers qui déclarent la même clé : le dernier fusionné écrase l'autre sans rien dire (04/12 : « nt.menu » d'un nouvel article s'affichait « Notifications », la clé
-// de la cloche). Chaque clé s'écrit donc exactement deux fois dans le dossier : une en français, une en anglais.
+// de la cloche). Chaque clé s'écrit donc exactement deux fois dans le dossier : une en français, une en anglais. Seul `i18n-marque.js` en redit : ses textes sont ceux de GFS
+// sans la marque (`?marque=0`), posés par-dessus les autres exprès.
 test('aucune clé de texte n\'est déclarée par deux endroits : chacune s\'écrit une fois en français et une fois en anglais dans tout le dossier i18n', () => {
   const dir = new URL('../js/i18n/', import.meta.url);
   const seen = new Map();
-  for (const file of readdirSync(dir).filter(name => name.endsWith('.js'))) {
+  for (const file of readdirSync(dir).filter(name => name.endsWith('.js') && name !== 'i18n-marque.js')) {
     for (const [, key] of readFileSync(new URL(file, dir), 'utf8').matchAll(/^\s+'([A-Za-z0-9_.-]+)':/gm)) seen.set(key, [...(seen.get(key) || []), file]);
   }
   const twice = [...seen].filter(([, files]) => files.length !== 2 || files[0] !== files[1]);

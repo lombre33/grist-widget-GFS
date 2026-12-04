@@ -52,7 +52,7 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.opt.presenceOn': 'Activée',
     'an.opt.presenceOnSub': 'chacun peut se masquer · désactivée : tout le monde apparaît',
     'an.opt.presenceCol': 'Colonne « Fiche masquée »',
-    'an.opt.presenceNote': 'Une personne masquée reste grisée pour les administrateurs et pour elle-même. GFS masque la fiche dans l’annuaire ; ce n’est pas un verrou : ' +
+    'an.opt.presenceNote': 'Une personne masquée reste grisée pour les administrateurs et pour elle-même. {nom.gfs} masque la fiche dans l’annuaire ; ce n’est pas un verrou : ' +
       'seules les règles d’accès de Grist protègent la table.',
     'an.opt.presencePick': 'Colonne « Fiche masquée »',
     'an.opt.presencePickText': 'Une colonne oui/non de la table des personnes : cochée, la fiche n’apparaît pas pour les autres. Une case décochée veut dire « apparaît ».',
@@ -158,7 +158,7 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.opt.presenceOn': 'On',
     'an.opt.presenceOnSub': 'everyone can hide · off: everybody appears',
     'an.opt.presenceCol': '“Hidden card” column',
-    'an.opt.presenceNote': 'A hidden person stays greyed out for administrators and for themselves. GFS hides the card in the directory; this is not a lock: only ' +
+    'an.opt.presenceNote': 'A hidden person stays greyed out for administrators and for themselves. {nom.gfs} hides the card in the directory; this is not a lock: only ' +
       'Grist’s access rules protect the table.',
     'an.opt.presencePick': '“Hidden card” column',
     'an.opt.presencePickText': 'A yes/no column of the people table: ticked, the card does not appear for others. An unticked box means “appears”.',

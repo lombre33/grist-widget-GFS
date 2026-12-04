@@ -7,16 +7,16 @@ import { TEXTES } from '../../kit/js/synchro/textes.js';
 
 export const PORT_TEXTES = Object.freeze({
   fr: Object.freeze({
-    'error.transfer.frame': 'Le cadre d’envoi de GFS ne répond pas.',
-    'error.transfer.token': 'Grist n’a pas donné de jeton d’accès à GFS.',
+    'error.transfer.frame': 'Le cadre d’envoi de {nom.gfs} ne répond pas.',
+    'error.transfer.token': 'Grist n’a pas donné de jeton d’accès à {nom.gfs}.',
     'error.transfer.network': 'Le serveur Grist ne répond pas.',
     'error.transfer.timeout': 'Le serveur Grist met trop de temps à répondre.',
     'error.transfer.answer': 'La réponse de Grist n’est pas celle qu’on attend.',
     'error.ownerUnknown': 'Grist n’a pas dit si vous êtes propriétaire de ce document : réessayez dans un instant.',
   }),
   en: Object.freeze({
-    'error.transfer.frame': 'The GFS sending frame is not answering.',
-    'error.transfer.token': 'Grist did not give GFS an access token.',
+    'error.transfer.frame': 'The {nom.gfs} sending frame is not answering.',
+    'error.transfer.token': 'Grist did not give {nom.gfs} an access token.',
     'error.transfer.network': 'The Grist server is not answering.',
     'error.transfer.timeout': 'The Grist server is taking too long to answer.',
     'error.transfer.answer': 'Grist’s answer is not the expected one.',

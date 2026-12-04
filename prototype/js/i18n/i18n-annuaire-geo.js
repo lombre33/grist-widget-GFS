@@ -9,7 +9,7 @@ export const ANNUAIRE_GEO_STRINGS = Object.freeze({
     'an.geo.on': 'Fond de carte OpenStreetMap',
     'an.geo.onSub': 'Le bouton « Carte » de la vue « Plan » devient disponible. Décochée, aucune carte n’est proposée.',
     'an.geo.consent': 'Rien ne se charge avant qu’une personne appuie sur « Carte ». Son navigateur télécharge alors la bibliothèque de carte depuis cdn.jsdelivr.net '
-      + '(avec la copie figée de GFS en secours) et les tuiles depuis tile.openstreetmap.org : ces services voient son adresse IP et la zone regardée. Les noms, les personnes '
+      + '(avec la copie figée de {nom.gfs} en secours) et les tuiles depuis tile.openstreetmap.org : ces services voient son adresse IP et la zone regardée. Les noms, les personnes '
       + 'et les adresses de l’annuaire ne leur sont pas envoyés.',
     'an.geo.button': 'Carte',
     'an.geo.hint': 'Montrer les sites et les bâtiments sur une carte OpenStreetMap (appuyez de nouveau pour revenir au plan).',
@@ -28,7 +28,7 @@ export const ANNUAIRE_GEO_STRINGS = Object.freeze({
     'an.geo.blockSub': 'An OpenStreetMap map under the sites and buildings that have coordinates.',
     'an.geo.on': 'OpenStreetMap map background',
     'an.geo.onSub': 'Turns on the “Map” button of the “Plan” view. Unchecked, no map is offered.',
-    'an.geo.consent': 'Nothing loads until someone presses “Map”. Their browser then downloads the map library from cdn.jsdelivr.net (with a frozen copy kept by GFS as a fallback) '
+    'an.geo.consent': 'Nothing loads until someone presses “Map”. Their browser then downloads the map library from cdn.jsdelivr.net (with a frozen copy kept by {nom.gfs} as a fallback) '
       + 'and the tiles from tile.openstreetmap.org: those services see their IP address and the area being viewed. The directory’s names, people and addresses are not sent '
       + 'to them.',
     'an.geo.button': 'Map',

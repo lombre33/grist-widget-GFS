@@ -4,8 +4,9 @@
 // (`hote.version`, contrats 5.2).
 
 import { HOST } from '../broker/context.js';
+import { NOMS } from '../../kit/js/noms.js';
 
-export const CREDITS = Object.freeze({ auteur: 'Grist Factory', site: 'grist-factory.fr', licence: 'GNU GPL v3.0' });
+export const CREDITS = Object.freeze({ auteur: NOMS.marque, site: NOMS.site, licence: 'GNU GPL v3.0' });
 
 // Les quatre lignes de la fenêtre, dans la langue de `t`. Sans la marque (`marque=0`, décision du porteur, 04/12) : la version et la licence, ni l'auteur ni le
 // site.

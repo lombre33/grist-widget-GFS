@@ -25,6 +25,7 @@ import { ANNUAIRE_STRINGS } from './i18n-annuaire.js';
 import { GUIDE_STRINGS } from './i18n-guide.js';
 import { LAZY_STRINGS } from './i18n-lazy.js';
 import { WHITE_LABEL_STRINGS } from './i18n-marque.js';
+import { namesFor, fillNames } from '../../kit/js/noms.js';
 
 const STRINGS = {
   fr: {
@@ -52,23 +53,23 @@ const STRINGS = {
     ...EXPLORER_STRINGS.fr,
     ...SHARING_STRINGS.fr,
     // Le démarrage de GFS, le repli sur la copie figée d'une app et la question posée quand une app doit se fermer.
-    'gfs.title': 'Grist Factory Suite',
-    'gfs.noGrist': 'GFS doit être ajouté comme widget personnalisé dans Grist.',
+    'gfs.title': '{nom.suite}',
+    'gfs.noGrist': '{nom.gfs} doit être ajouté comme widget personnalisé dans Grist.',
     'gfs.loading': '{app} se charge…',
     'gfs.timeout': '{app} ne répond pas.',
     'gfs.leave.silentTitle': '{app} ne répond pas',
-    'gfs.leave.silentText': 'GFS a demandé à {app} de se fermer, sans réponse. Si sa question d’enregistrement est à l’écran, attendez et répondez-y. Fermer quand même perd ce qui n’est pas enregistré.',
+    'gfs.leave.silentText': '{nom.gfs} a demandé à {app} de se fermer, sans réponse. Si sa question d’enregistrement est à l’écran, attendez et répondez-y. Fermer quand même perd ce qui n’est pas enregistré.',
     'gfs.leave.faultTitle': '{app} n’a pas pu se fermer',
     'gfs.leave.faultText': '{app} a répondu : {reason}. Fermer quand même perd ce qui n’est pas enregistré.',
     'gfs.leave.unexpected': 'réponse inattendue',
     'gfs.leave.force': 'Fermer quand même',
     'gfs.leave.wait': 'Attendre',
     'gfs.leave.stay': 'Rester',
-    'gfs.fallback': '{app} : la dernière version ne répond pas, GFS ouvre sa copie figée.',
-    'gfs.loadFailed': 'GFS ne démarre pas : {reason}',
+    'gfs.fallback': '{app} : la dernière version ne répond pas, {nom.gfs} ouvre sa copie figée.',
+    'gfs.loadFailed': '{nom.gfs} ne démarre pas : {reason}',
     'gfs.filesTip': 'Ouvrir l’explorateur de fichiers',
     'gfs.apps': 'Apps',
-    'gfs.appsTip': 'Apps et extensions de Grist Factory Suite',
+    'gfs.appsTip': 'Apps et extensions de {nom.suite}',
     // La table de travail : la table (et la ligne) que l'app ouverte reçoit comme si c'était celle de sa page.
     'work.title': 'Table de travail',
     'work.tipPage': 'Table de travail : celle de la page ({table})',
@@ -91,8 +92,8 @@ const STRINGS = {
     'work.locked': '{app} ne lit pas cette table.',
     'work.refused': '{app} ne lit pas la table {table} : elle suit la page.',
     // Le lien d'une app avec la grille de la page.
-    'link.done': 'GFS a relié ce widget à la grille de « {table} » : la ligne suit votre clic.',
-    'link.several': 'Plusieurs grilles de « {table} » sont sur la page : GFS ne sait pas laquelle suivre. Reliez le widget vous-même (« Sélectionner par », dans le panneau de droite de Grist).',
+    'link.done': '{nom.gfs} a relié ce widget à la grille de « {table} » : la ligne suit votre clic.',
+    'link.several': 'Plusieurs grilles de « {table} » sont sur la page : {nom.gfs} ne sait pas laquelle suivre. Reliez le widget vous-même (« Sélectionner par », dans le panneau de droite de Grist).',
     // La barre de GFS : sa position et ses boutons.
     'dock.opened': 'Fichiers ouverts',
     'dock.openedCount': 'Fichiers ouverts : {n}',
@@ -116,11 +117,11 @@ const STRINGS = {
     // L'état sans app ouverte, et les bulles des deux boutons flottants (l'explorateur, les apps).
     'gfs.idle': 'Aucune app ouverte. Choisissez un fichier dans l’explorateur.',
     'gfs.settingsFailed': 'Ce choix n’a pas pu être enregistré : {reason}',
-    'gfs.needsFullAccess': 'GFS a besoin de l’accès complet au document pour lister vos fichiers et ouvrir vos apps. Dans le panneau de droite de Grist, acceptez la demande d’accès ou réglez le niveau d’accès sur « accès complet ».',
+    'gfs.needsFullAccess': '{nom.gfs} a besoin de l’accès complet au document pour lister vos fichiers et ouvrir vos apps. Dans le panneau de droite de Grist, acceptez la demande d’accès ou réglez le niveau d’accès sur « accès complet ».',
     'gfs.needsFullAccessHint': 'Demande l’accès complet au document.',
 
     // Le menu « Réglages ».
-    'set.tip': 'Réglages de Grist Factory Suite',
+    'set.tip': 'Réglages de {nom.suite}',
     'set.menu': 'Réglages',
     'set.theme': 'Thème…',
     'set.advanced': 'Réglages avancés',
@@ -128,14 +129,14 @@ const STRINGS = {
     'set.langtool': 'Bouton LanguageTool',
     'langtool.tip': 'Un bouton de la barre coupe ou rallume LanguageTool dans l’app ouverte',
     'set.reopen': 'Rouvrir au rechargement',
-    'set.reopen.tip': 'Après un rechargement de la page, GFS rouvre le fichier ou l’endroit de l’explorateur où vous étiez',
+    'set.reopen.tip': 'Après un rechargement de la page, {nom.gfs} rouvre le fichier ou l’endroit de l’explorateur où vous étiez',
     // La reprise après un rechargement : le fichier qu’on avait ouvert ne s’ouvre plus, l’explorateur s’ouvre à sa place.
     'resume.gone': 'Le fichier « {name} » que vous aviez ouvert n’existe plus, ou n’est plus à votre disposition.',
     'resume.locked': 'Le fichier « {name} » ne s’ouvre plus : son app ou son extension n’est plus disponible.',
     'set.about': 'À propos…',
     // La fenêtre « À propos ».
-    'about.title': 'À propos de Grist Factory Suite',
-    'about.text': 'Le widget Grist qui héberge les apps Grist Factory et ouvre leurs fichiers.',
+    'about.title': 'À propos de {nom.suite}',
+    'about.text': 'Le widget Grist qui héberge les apps {nom.marque} et ouvre leurs fichiers.',
     'about.version': 'Version : {value}',
     'about.author': 'Auteur : {value}',
     'about.site': 'Site : {value}',
@@ -143,18 +144,18 @@ const STRINGS = {
     'about.close': 'Fermer',
 
     // Le choix de la langue, commun à GFS et à ses apps.
-    'lang.tip': 'Langue de Grist Factory Suite et de ses apps',
+    'lang.tip': 'Langue de {nom.suite} et de ses apps',
     'lang.menu': 'Langue',
     'lang.auto': 'Comme Grist ({name})',
     'lang.notKept': 'Ce choix ne sera pas gardé : votre navigateur refuse l’enregistrement.',
 
     // Les ambiances (thèmes) et les couleurs de GFS et de ses apps.
-    'theme.tip': 'Thème de Grist Factory Suite et de ses apps',
+    'theme.tip': 'Thème de {nom.suite} et de ses apps',
     'theme.title': 'Thème',
-    'theme.text': 'L’ambiance et la couleur de GFS et de ses apps, sur ce navigateur.',
+    'theme.text': 'L’ambiance et la couleur de {nom.gfs} et de ses apps, sur ce navigateur.',
     'theme.ambiances': 'Ambiance',
     'theme.mini': 'Fichiers',
-    'theme.amb.defaut': 'Grist Factory',
+    'theme.amb.defaut': '{nom.marque}',
     'theme.amb.defaut.sub': 'D’origine, sobre',
     'theme.amb.pop': 'Pop',
     'theme.amb.pop.sub': 'Joyeux, arrondi',
@@ -168,7 +169,7 @@ const STRINGS = {
     'theme.color.amb': 'Celle de l’ambiance',
     'theme.color.own': 'La mienne',
     'theme.color.pick': 'Choisir ma couleur',
-    'theme.color.missing': 'Le sélecteur de couleur ne s’est pas chargé : GFS garde la couleur de l’ambiance. Rechargez la page pour réessayer.',
+    'theme.color.missing': 'Le sélecteur de couleur ne s’est pas chargé : {nom.gfs} garde la couleur de l’ambiance. Rechargez la page pour réessayer.',
     'theme.color.grist': 'Couleur d’accent : celle de votre Grist',
     'theme.color.grist.tip': '« Comme Grist » prend les couleurs de votre Grist. Choisissez une autre ambiance pour une couleur à vous.',
     'theme.acces': 'Accessibilité renforcée',
@@ -180,7 +181,7 @@ const STRINGS = {
     'theme.adjusted': 'Votre couleur a été un peu éclaircie ou assombrie ({hex}) pour que le texte des boutons reste lisible.',
     'theme.saved': 'S’applique tout de suite, reste sur ce navigateur.',
     'theme.notKept': 'Ce choix vaut pour cette page seulement : votre navigateur refuse de le garder.',
-    'theme.reset': 'Revenir à Grist Factory',
+    'theme.reset': 'Revenir à {nom.marque}',
     'theme.close': 'Fermer',
 
     // La fenêtre « Apps et extensions » : installer, activer, choisir le mode CDN ou la copie vendorisée.
@@ -198,11 +199,11 @@ const STRINGS = {
     'mod.saved': 'Ces choix s’enregistrent tout de suite, pour tout le document.',
     'mod.readonly': 'Lecture seule : ces choix ne s’enregistrent pas.',
     'mod.needsAccess': 'Accès complet au document requis : ces choix ne s’enregistrent pas.',
-    'doc.legacy': 'Les tables de GFS de ce document portent encore leurs anciens noms : une personne propriétaire du document doit l’ouvrir avec GFS pour les mettre à jour. En attendant, rien ne s’y enregistre.',
-    'doc.newer': 'Ce document a été préparé par une version plus récente de GFS : il se lit, mais rien ne s’y enregistre. Pour y écrire, mettez l’adresse de la dernière version de GFS dans le champ du panneau de droite de Grist.',
+    'doc.legacy': 'Les tables de {nom.gfs} de ce document portent encore leurs anciens noms : une personne propriétaire du document doit l’ouvrir avec {nom.gfs} pour les mettre à jour. En attendant, rien ne s’y enregistre.',
+    'doc.newer': 'Ce document a été préparé par une version plus récente de {nom.gfs} : il se lit, mais rien ne s’y enregistre. Pour y écrire, mettez l’adresse de la dernière version de {nom.gfs} dans le champ du panneau de droite de Grist.',
     // Les questions « Créer la table … ? » : aucune table n'est créée sans l'accord de la personne.
     'table.title': 'Créer la table GFS_Filing ?',
-    'table.text': 'GFS y retient les apps installées de ce document, le rangement de ses fichiers (favoris, dossiers) et les choix de chacun dans les apps (thème, affichage…). Pour que ce rangement et ces choix soient à chacun, GFS y lit aussi l’adresse de la personne : Grist l’inscrit dans une ligne ajoutée puis retirée aussitôt. La table est ajoutée au document, avec une page pour elle ; les apps ne l’écrivent jamais. Sans elle, rien ne s’installe ni ne se range.',
+    'table.text': '{nom.gfs} y retient les apps installées de ce document, le rangement de ses fichiers (favoris, dossiers) et les choix de chacun dans les apps (thème, affichage…). Pour que ce rangement et ces choix soient à chacun, {nom.gfs} y lit aussi l’adresse de la personne : Grist l’inscrit dans une ligne ajoutée puis retirée aussitôt. La table est ajoutée au document, avec une page pour elle ; les apps ne l’écrivent jamais. Sans elle, rien ne s’installe ni ne se range.',
     'table.create': 'Créer la table',
     'table.cancel': 'Annuler',
     // La question « Ouvrir au public ? » : ce qu'une app demande d'ouvrir à toute personne qui aura le lien d'un formulaire.
@@ -220,11 +221,11 @@ const STRINGS = {
     'mod.sizeMb': '≈ {n} Mo',
     'mod.mode.cdnHint': 'Par défaut. Chargée depuis jsDelivr, vérifiée par son empreinte.',
     'mod.mode.cdnPlain': 'Chargée depuis jsDelivr, vérifiée par son empreinte.',
-    'mod.mode.cdnNone': 'Indisponible : GFS n’a pas encore d’adresse publique pour servir cette bibliothèque.',
+    'mod.mode.cdnNone': 'Indisponible : {nom.gfs} n’a pas encore d’adresse publique pour servir cette bibliothèque.',
     'mod.mode.cdnRefused': 'Avec cette app, le navigateur refuse ce choix : elle ne nomme pas encore l’adresse du CDN. Choisissez « Copie figée ».',
-    'mod.mode.vendoriseHint': 'Par défaut. Servie par GFS, sans adresse externe : pour les réseaux fermés.',
-    'mod.mode.vendorisePlain': 'Servie par GFS, sans adresse externe : pour les réseaux fermés.',
-    'mod.missingLib': '{lib} {version} manque au catalogue de GFS : l’extension ne peut pas être activée.',
+    'mod.mode.vendoriseHint': 'Par défaut. Servie par {nom.gfs}, sans adresse externe : pour les réseaux fermés.',
+    'mod.mode.vendorisePlain': 'Servie par {nom.gfs}, sans adresse externe : pour les réseaux fermés.',
+    'mod.missingLib': '{lib} {version} manque au catalogue de {nom.gfs} : l’extension ne peut pas être activée.',
     'mod.invalid': 'Cette app n’est pas utilisable : {reasons}',
 
     // Le lien d'un fichier vers une app qui ne l'a plus.
@@ -255,23 +256,23 @@ const STRINGS = {
     ...EXPLORER_STRINGS.en,
     ...SHARING_STRINGS.en,
     // Le démarrage de GFS, le repli sur la copie figée d'une app et la question posée quand une app doit se fermer.
-    'gfs.title': 'Grist Factory Suite',
-    'gfs.noGrist': 'GFS must be added to Grist as a custom widget.',
+    'gfs.title': '{nom.suite}',
+    'gfs.noGrist': '{nom.gfs} must be added to Grist as a custom widget.',
     'gfs.loading': '{app} is loading…',
     'gfs.timeout': '{app} is not responding.',
     'gfs.leave.silentTitle': '{app} is not responding',
-    'gfs.leave.silentText': 'GFS asked {app} to close and got no answer. If its save question is on screen, wait and answer it. Closing anyway loses whatever is not saved.',
+    'gfs.leave.silentText': '{nom.gfs} asked {app} to close and got no answer. If its save question is on screen, wait and answer it. Closing anyway loses whatever is not saved.',
     'gfs.leave.faultTitle': '{app} could not close',
     'gfs.leave.faultText': '{app} answered: {reason}. Closing anyway loses whatever is not saved.',
     'gfs.leave.unexpected': 'unexpected answer',
     'gfs.leave.force': 'Close anyway',
     'gfs.leave.wait': 'Wait',
     'gfs.leave.stay': 'Stay',
-    'gfs.fallback': '{app}: the latest version is not responding, GFS opens its pinned copy.',
-    'gfs.loadFailed': 'GFS cannot start: {reason}',
+    'gfs.fallback': '{app}: the latest version is not responding, {nom.gfs} opens its pinned copy.',
+    'gfs.loadFailed': '{nom.gfs} cannot start: {reason}',
     'gfs.filesTip': 'Open the file explorer',
     'gfs.apps': 'Apps',
-    'gfs.appsTip': 'Apps and extensions of Grist Factory Suite',
+    'gfs.appsTip': 'Apps and extensions of {nom.suite}',
     // La table de travail : la table (et la ligne) que l'app ouverte reçoit comme si c'était celle de sa page.
     'work.title': 'Working table',
     'work.tipPage': 'Working table: the page’s ({table})',
@@ -294,8 +295,8 @@ const STRINGS = {
     'work.locked': '{app} does not read this table.',
     'work.refused': '{app} does not read the {table} table: it follows the page.',
     // Le lien d'une app avec la grille de la page.
-    'link.done': 'GFS linked this widget to the “{table}” grid: the row follows your click.',
-    'link.several': 'There are several “{table}” grids on the page: GFS cannot tell which one to follow. Link the widget yourself (“Select by” in Grist’s right panel).',
+    'link.done': '{nom.gfs} linked this widget to the “{table}” grid: the row follows your click.',
+    'link.several': 'There are several “{table}” grids on the page: {nom.gfs} cannot tell which one to follow. Link the widget yourself (“Select by” in Grist’s right panel).',
     // La barre de GFS : sa position et ses boutons.
     'dock.opened': 'Open files',
     'dock.openedCount': 'Open files: {n}',
@@ -319,11 +320,11 @@ const STRINGS = {
     // L'état sans app ouverte, et les bulles des deux boutons flottants (l'explorateur, les apps).
     'gfs.idle': 'No app is open. Pick a file in the explorer.',
     'gfs.settingsFailed': 'This choice could not be saved: {reason}',
-    'gfs.needsFullAccess': 'GFS needs full access to the document to list your files and open your apps. In Grist’s right panel, accept the access request or set the access level to “full document access”.',
+    'gfs.needsFullAccess': '{nom.gfs} needs full access to the document to list your files and open your apps. In Grist’s right panel, accept the access request or set the access level to “full document access”.',
     'gfs.needsFullAccessHint': 'Needs full access to the document.',
 
     // Le menu « Réglages ».
-    'set.tip': 'Grist Factory Suite settings',
+    'set.tip': '{nom.suite} settings',
     'set.menu': 'Settings',
     'set.theme': 'Theme…',
     'set.advanced': 'Advanced settings',
@@ -331,14 +332,14 @@ const STRINGS = {
     'set.langtool': 'LanguageTool button',
     'langtool.tip': 'A button in the bar turns LanguageTool off or back on in the open app',
     'set.reopen': 'Reopen after a reload',
-    'set.reopen.tip': 'After the page reloads, GFS reopens the file or the explorer place where you were',
+    'set.reopen.tip': 'After the page reloads, {nom.gfs} reopens the file or the explorer place where you were',
     // Reopening after a reload: the file that was open can no longer be opened, the explorer opens instead.
     'resume.gone': 'The file “{name}” you had open no longer exists, or is no longer available to you.',
     'resume.locked': 'The file “{name}” can no longer be opened: its app or extension is no longer available.',
     'set.about': 'About…',
     // La fenêtre « À propos ».
-    'about.title': 'About Grist Factory Suite',
-    'about.text': 'The Grist widget that hosts the Grist Factory apps and opens their files.',
+    'about.title': 'About {nom.suite}',
+    'about.text': 'The Grist widget that hosts the {nom.marque} apps and opens their files.',
     'about.version': 'Version: {value}',
     'about.author': 'Author: {value}',
     'about.site': 'Site: {value}',
@@ -346,18 +347,18 @@ const STRINGS = {
     'about.close': 'Close',
 
     // Le choix de la langue, commun à GFS et à ses apps.
-    'lang.tip': 'Language of Grist Factory Suite and its apps',
+    'lang.tip': 'Language of {nom.suite} and its apps',
     'lang.menu': 'Language',
     'lang.auto': 'Same as Grist ({name})',
     'lang.notKept': 'This choice will not be kept: your browser refuses to store it.',
 
     // Les ambiances (thèmes) et les couleurs de GFS et de ses apps.
-    'theme.tip': 'Theme of Grist Factory Suite and its apps',
+    'theme.tip': 'Theme of {nom.suite} and its apps',
     'theme.title': 'Theme',
-    'theme.text': 'The look and the color of GFS and its apps, on this browser.',
+    'theme.text': 'The look and the color of {nom.gfs} and its apps, on this browser.',
     'theme.ambiances': 'Look',
     'theme.mini': 'Files',
-    'theme.amb.defaut': 'Grist Factory',
+    'theme.amb.defaut': '{nom.marque}',
     'theme.amb.defaut.sub': 'Original, sober',
     'theme.amb.pop': 'Pop',
     'theme.amb.pop.sub': 'Cheerful, rounded',
@@ -371,7 +372,7 @@ const STRINGS = {
     'theme.color.amb': 'The look’s color',
     'theme.color.own': 'My own',
     'theme.color.pick': 'Choose my color',
-    'theme.color.missing': 'The color picker did not load: GFS keeps the look’s color. Reload the page to try again.',
+    'theme.color.missing': 'The color picker did not load: {nom.gfs} keeps the look’s color. Reload the page to try again.',
     'theme.color.grist': 'Accent color: your Grist’s own',
     'theme.color.grist.tip': '“Like Grist” takes the colors of your Grist. Pick another look to choose a color of your own.',
     'theme.acces': 'Enhanced accessibility',
@@ -383,7 +384,7 @@ const STRINGS = {
     'theme.adjusted': 'Your color was slightly lightened or darkened ({hex}) so that button text stays readable.',
     'theme.saved': 'Applies right away, stays on this browser.',
     'theme.notKept': 'This choice only holds for this page: your browser refuses to keep it.',
-    'theme.reset': 'Back to Grist Factory',
+    'theme.reset': 'Back to {nom.marque}',
     'theme.close': 'Close',
 
     // La fenêtre « Apps et extensions » : installer, activer, choisir le mode CDN ou la copie vendorisée.
@@ -401,11 +402,11 @@ const STRINGS = {
     'mod.saved': 'These choices are saved right away, for the whole document.',
     'mod.readonly': 'Read-only: these choices are not saved.',
     'mod.needsAccess': 'Full document access required: these choices are not saved.',
-    'doc.legacy': 'This document’s GFS tables still use their old names: an owner of the document needs to open it with GFS to update them. Until then, nothing is saved in it.',
-    'doc.newer': 'This document was prepared by a newer version of GFS: you can read it, but nothing is saved in it. To write to it, put the address of the latest version of GFS in the field of Grist’s right panel.',
+    'doc.legacy': 'This document’s {nom.gfs} tables still use their old names: an owner of the document needs to open it with {nom.gfs} to update them. Until then, nothing is saved in it.',
+    'doc.newer': 'This document was prepared by a newer version of {nom.gfs}: you can read it, but nothing is saved in it. To write to it, put the address of the latest version of {nom.gfs} in the field of Grist’s right panel.',
     // Les questions « Créer la table … ? » : aucune table n'est créée sans l'accord de la personne.
     'table.title': 'Create the GFS_Filing table?',
-    'table.text': 'GFS keeps this document’s installed apps there, how its files are filed (favorites, folders) and each person’s choices in the apps (theme, display…). So that the filing and these choices belong to each person, GFS also reads the person’s address there: Grist writes it into a row that is added and removed straight away. The table is added to the document, with a page of its own; apps never write to it. Without it, nothing can be installed or filed.',
+    'table.text': '{nom.gfs} keeps this document’s installed apps there, how its files are filed (favorites, folders) and each person’s choices in the apps (theme, display…). So that the filing and these choices belong to each person, {nom.gfs} also reads the person’s address there: Grist writes it into a row that is added and removed straight away. The table is added to the document, with a page of its own; apps never write to it. Without it, nothing can be installed or filed.',
     'table.create': 'Create the table',
     'table.cancel': 'Cancel',
     // La question « Ouvrir au public ? » : ce qu'une app demande d'ouvrir à toute personne qui aura le lien d'un formulaire.
@@ -423,11 +424,11 @@ const STRINGS = {
     'mod.sizeMb': '≈ {n} MB',
     'mod.mode.cdnHint': 'Default. Loaded from jsDelivr, checked against its fingerprint.',
     'mod.mode.cdnPlain': 'Loaded from jsDelivr, checked against its fingerprint.',
-    'mod.mode.cdnNone': 'Unavailable: GFS has no public address yet to serve this library.',
+    'mod.mode.cdnNone': 'Unavailable: {nom.gfs} has no public address yet to serve this library.',
     'mod.mode.cdnRefused': 'With this app, the browser refuses this choice: it does not name the CDN address yet. Choose “Frozen copy”.',
-    'mod.mode.vendoriseHint': 'Default. Served by GFS, no external address: for closed networks.',
-    'mod.mode.vendorisePlain': 'Served by GFS, no external address: for closed networks.',
-    'mod.missingLib': '{lib} {version} is missing from the GFS catalogue: the extension cannot be turned on.',
+    'mod.mode.vendoriseHint': 'Default. Served by {nom.gfs}, no external address: for closed networks.',
+    'mod.mode.vendorisePlain': 'Served by {nom.gfs}, no external address: for closed networks.',
+    'mod.missingLib': '{lib} {version} is missing from the {nom.gfs} catalogue: the extension cannot be turned on.',
     'mod.invalid': 'This app cannot be used: {reasons}',
 
     // Le lien d'un fichier vers une app qui ne l'a plus.
@@ -439,16 +440,23 @@ const warned = new Set();
 
 // Rend { lang, t } : t(clé, variables) remplace {nom} et choisit le singulier ou le pluriel de {n|singulier|pluriel}. `whiteLabel` (`marque=0`,
 // js/i18n/i18n-marque.js) : les onze textes qui disent « Grist Factory » sont remplacés, sans rien mettre à la place.
-export function createI18n(language, { whiteLabel = false } = {}) {
+// Les noms de la suite ne sont écrits qu'une fois, dans le kit (kit/js/noms.js) : un texte dit `{nom.gfs}`, `{nom.suite}`, `{nom.marque}` ou `{nom.site}` et
+// `t` met le mot,
+// d'abord sur le modèle puis les variables (le nom d'un fichier qui s'écrirait `{nom.gfs}` n'est jamais relu). Avec `marque=0` : « Explorateur+ »
+// (js/i18n/i18n-marque.js garde
+// en plus les textes qui disent mieux sans nom). `names` (essai) : d'autres noms, pour montrer qu'un renommage ne touche qu'un fichier.
+export function createI18n(language, { whiteLabel = false, names } = {}) {
   const lang = language === 'en' ? 'en' : 'fr';
   const rules = new Intl.PluralRules(lang);
   const dict = whiteLabel ? { ...STRINGS[lang], ...WHITE_LABEL_STRINGS[lang] } : STRINGS[lang];
+  const shown = names || namesFor({ whiteLabel, lang });
   const t = (key, vars) => {
     let text = Object.hasOwn(dict, key) ? dict[key] : STRINGS.fr[key];
     if (text === undefined) {
       if (!warned.has(key)) { warned.add(key); console.warn(`GFS : texte inconnu « ${key} »`); }
       return key;
     }
+    text = fillNames(text, shown, lang);
     if (vars) {
       text = text.replace(/\{(\w+)\|([^|{}]*)\|([^|{}]*)\}/g,
         (all, name, one, other) => (name in vars ? (rules.select(Number(vars[name])) === 'one' ? one : other) : all));

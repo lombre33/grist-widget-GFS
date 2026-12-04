@@ -444,7 +444,12 @@ décision : « **tout disparaît, sauf la licence, rien n'est mis à la place** 
 4. **Le thème nommé « Grist Factory »** (Publipostage+, Grist-BI) : son nom disparaît avec le paramètre (ton nom d'usage, sans la marque : « Par défaut » ; le réglage enregistré garde son identifiant, jamais son nom).
 5. **Les fichiers exportés ne sont pas signés « Grist Factory »** (auteur d'un `.xlsx`, générateur d'un `.ods` ou `.odp`, `PRODID` d'un `.ics`) : un champ vide ou le nom de ton app seul. **Ne change jamais un identifiant** (le domaine des `UID` d'un `.ics` reste).
 6. **Sans le paramètre, rien ne change** : le même écran, le même fichier qu'avant. Une app que le porteur n'a pas mise à jour garde son logo, et GFS ne peut pas l'en empêcher.
-7. **Fait quand** : ton app, ouverte avec `marque=0` (seule, puis dans GFS), n'a plus de logo, plus d'auteur ni de site, plus de « Grist Factory » à l'écran, dans l'onglet ni dans un fichier exporté, et garde sa ligne de licence ;
+7. **Le nom de la suite est à un seul endroit : `kit/js/noms.js`** (kit 0.44.0, décidé le 04/12 : « GFS sera peut-être renommé »). **Aucune de tes phrases n'écrit « GFS » ni « Grist Factory Suite »** : elle écrit
+   `{nom.gfs}` (« GFS »), `{nom.suite}` (« Grist Factory Suite »), et seulement sur une ligne que `Marque.on` retire `{nom.marque}` (« Grist Factory ») ou `{nom.site}` (« grist-factory.fr »). `I18n.t` du kit les met (les
+   noms d'abord, sur le modèle ; puis tes variables) ; une app qui a son propre moteur appelle `Noms.fill(texte, langue)`. **Avec `marque=0`**, `{nom.gfs}` et `{nom.suite}` disent « Explorateur+ » (« Explorer+ » en anglais :
+   l'explorateur et la gestion des apps) et « de {nom.gfs} » devient « d’Explorateur+ » tout seul : écris donc des phrases où le nom est un sujet ou suit « de », « par », « chez », « dans », jamais derrière un article
+   (« le {nom.gfs} »). Les identifiants restent écrits tels quels : tables `GFS_*`, `gfs.json`, paramètre `gfs=`, clés `gfs.` des réglages, codes `GFS_*`.
+8. **Fait quand** : ton app, ouverte avec `marque=0` (seule, puis dans GFS), n'a plus de logo, plus d'auteur ni de site, plus de « Grist Factory » à l'écran, dans l'onglet ni dans un fichier exporté, et garde sa ligne de licence ;
    sans le paramètre, elle est comme avant. Mesure dans un vrai Grist, en français et en anglais, en clair et en sombre.
 
 ### 1.4 Règles de sécurité de la suite (décidé le 18/11)

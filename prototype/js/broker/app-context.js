@@ -76,7 +76,7 @@ export class AppContext {
     return buildContext(facts, { access: session.access, extensions: given.extensions, libraries: given.bibliotheques, natives: given.natives,
       secours: given.secours, opening, storage,
       bar: c.dock.barre(), identity, players: session.policy.lecteurs, ambiance: c.theme.message(), correcteurs: c.correcteurs.message(), role },
-      { preferences: c.appPreferences(), readonly: c.readonly });
+      { preferences: c.appPreferences(), readonly: c.readonly, whiteLabel: c.whiteLabel });
   }
 
   // L'ouverture n'est rendue qu'au premier `contexte` de l'app qui vient d'être activée (contrats 5.2, point 3) : une app dont le cadre est rechargé sur place

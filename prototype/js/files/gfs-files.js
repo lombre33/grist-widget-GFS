@@ -3,6 +3,8 @@
 // d'une app, les colonnes de la table, les règles de nom (un nom est pris sans tenir compte de la casse ni des espaces ; une copie s'appelle « Nom (1).pdf »),
 // l'identifiant d'un fichier et l'enregistrement qu'on écrit. Du code sans effet de bord.
 
+import { Noms } from '../../kit/js/noms.js';
+
 export const FILES_APP = 'gfs-fichiers';
 export const PDF_TYPE = 'pdf';
 export const PDF_EXTENSION = '.pdf';
@@ -51,13 +53,16 @@ export const filesColumnIds = (names = current) => filesColumns(names).map(colum
 export const trashColumnIds = (names = current) => [names.deletedAt, names.deletedBy];
 
 const bilingual = (fr, en) => Object.freeze({ fr, en });
+// Le nom de GFS comme app des fichiers qu'il garde : celui du kit (kit/js/noms.js, « Explorateur+ » avec `marque=0`), lu à l'affichage d'après l'adresse de la
+// page.
+const HOST_NAME = Object.freeze({ get fr() { return Noms.of('fr').gfs; }, get en() { return Noms.of('en').gfs; } });
 
 // Le manifeste de ces fichiers, de la forme de celui d'une app (contrats 2.4, 2.7) : l'explorateur les lit comme les autres, avec les mêmes colonnes déclarées,
 // sous les noms que le document utilise (`filesNames`). `integre` : il est dans le code de GFS, hors du catalogue des apps (rien à installer, aucun cadre,
 // aucune permission à donner).
 export const filesManifest = (names = current) => Object.freeze({
   id: FILES_APP,
-  nom: bilingual('GFS', 'GFS'),
+  nom: HOST_NAME,
   integre: true,
   fichiers: Object.freeze([Object.freeze({
     table: names.table,

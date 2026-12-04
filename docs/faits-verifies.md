@@ -3955,3 +3955,21 @@ d'Automation+ porte `marque=0` (`…&gfs=0&marque=0`) et reste sans lui quand le
 est un autre lot, à décider).
 
 **Ce que cela ne dit pas** : `docs.getgrist.com` (le cloud ne l'atteint pas) ; Firefox ; une app qui lit le paramètre (aucune ne l'a encore pris : une consigne chacune, `consignes/<app>/`).
+
+
+## 249. Le nom de la suite est à un seul endroit (le kit) : les phrases de GFS (421 lignes, français et anglais) le disent par `{nom.gfs}` / `{nom.suite}`, et avec `?marque=0` l'hôte s'appelle « Explorateur+ » (04/12)
+
+Deuxième décision du porteur le 04/12 : « GFS sera peut-être renommé : une variable présente à un seul endroit ; en marque blanche, rien quand on peut, sinon les apps par leur nom, par exemple « Explorateur+ » pour la vue
+de l'explorateur avec la gestion de l'app store ». **Kit 0.44.0** (`js/noms.js` : `NOMS`, `NOMS_MARQUE_BLANCHE`, `namesFor`, `fillNames`, `Noms`) ; `I18n.t` du kit et `createI18n` de GFS mettent les noms **sur le modèle d'abord**, puis les variables.
+Le point de `{nom.gfs}` évite la rencontre avec une variable d'app (Publipostage+ a déjà `{site}`, mesuré dans son code). Élision française : « de {nom.gfs} » devient « d’Explorateur+ » (et « que », « lorsque »…), jamais « de Explorateur+ ».
+
+**Ce qui est passé aux placeholders** : 421 lignes de texte dans 30 tables `js/i18n/*.js` (427 « GFS », 16 « Grist Factory Suite », 6 « Grist Factory » avant), le nom de GFS comme app des fichiers qu'il garde (`gfs-files.js`), la fenêtre de mise à jour des
+noms, les textes du moteur de partage, le contexte donné aux apps (`hote.nom`), les Crédits de « À propos », le titre de la page. **Gardé en dur, exprès** : les identifiants (tables `GFS_*`, `gfs.json`, `gfs=`, clés `gfs.`, codes `GFS_*`) ;
+les notes que GFS écrit dans les règles d'accès du document (« GFS : Structure fermée… », « GFS : Partagé… » : elles se lisent dans le panneau de règles de Grist, pas dans le widget) ; les messages d'erreur rendus aux apps et ceux
+de la console ; l'écran de reprise du démarrage (`shell/boot-guard.js`, qui n'a pas le kit : il se charge quand GFS ne se charge pas) ; l'inventaire des dépendances (CycloneDX).
+
+**Mesuré** : `test/marque-blanche.test.mjs` (8) : aucun texte de GFS n'écrit son nom en dur (français et anglais, toutes les clés) ; avec `marque=0` **aucune des clés** ne dit « GFS » ni « Grist Factory », aucun nom n'est resté non mis,
+aucune élision n'est ratée ; un renommage (`names: { gfs: 'Zorg'… }`) change tous les textes sans toucher un identifiant. `kit/test/noms.test.mjs` (7). **Dans un Grist réel** (grist-static, `labo/run-marque-gfs.mjs`, 700 × 400, fr/en × clair/sombre) :
+la fenêtre « Dépendances » dit « 18 bibliothèques servies par Explorateur+ » / « Explorer+ », aucune marque ni sigle sur aucun écran, le témoin sans paramètre dit « GFS ».
+
+**Ce que cela ne dit pas** : `docs.getgrist.com` ; Firefox ; les apps (aucune n'a pris `{nom.gfs}` : une consigne chacune).

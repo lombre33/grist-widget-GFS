@@ -48,16 +48,16 @@ export const ANNUAIRE_PLAN_STRINGS = Object.freeze({
     'an.plan.note': 'Les lieux se rangent dans la table : un nom, un genre (site, bâtiment, étage, local) et un parent. L’image du plan d’un lieu se pose depuis la vue '
       + '« Plan », et ses locaux s’y tracent avec « Tracer les locaux… » (administrateurs).',
     'an.plan.item': 'Créer la table des lieux…',
-    'an.plan.itemHint': 'GFS la crée et la tient, avec votre accord',
+    'an.plan.itemHint': '{nom.gfs} la crée et la tient, avec votre accord',
     'an.plan.pickTable': 'Table des lieux',
-    'an.plan.pickTableText': 'Choisissez la table où se rangent vos lieux, ou laissez GFS la créer.',
+    'an.plan.pickTableText': 'Choisissez la table où se rangent vos lieux, ou laissez {nom.gfs} la créer.',
     'an.plan.noTable': 'Aucune table ne ressemble à une table de lieux.',
     'an.plan.pickOffice': 'Bureau de la personne',
     'an.plan.pickOfficeText': 'Choisissez la colonne qui désigne le lieu de chaque personne, ou créez-la : elle sera liée à la table des lieux.',
     'an.plan.refType': 'Lien vers un lieu',
     'an.plan.officeName': 'Bureau',
     'an.plan.tbl.title': 'Créer la table des lieux',
-    'an.plan.tbl.why': 'GFS ajoute à votre document cette table, vide et dédiée au plan : une ligne par site, bâtiment, étage ou local, avec son parent, son usage, son plan et son '
+    'an.plan.tbl.why': '{nom.gfs} ajoute à votre document cette table, vide et dédiée au plan : une ligne par site, bâtiment, étage ou local, avec son parent, son usage, son plan et son '
       + 'tracé. Rien d’autre n’est modifié, et vous retrouverez la table dans Grist. Si vous annulez le réglage, la table reste dans le document.',
     'an.plan.tbl.ok': 'Créer la table',
     'an.plan.mapLabel': 'Plan de « {name} »',
@@ -119,16 +119,16 @@ export const ANNUAIRE_PLAN_STRINGS = Object.freeze({
     'an.plan.note': 'Places are kept in the table: a name, a kind (site, building, floor, room) and a parent. A place’s plan image is set from the “Plan” view, '
       + 'and its rooms are traced there with “Trace the rooms…” (administrators).',
     'an.plan.item': 'Create the places table…',
-    'an.plan.itemHint': 'GFS creates and keeps it, with your consent',
+    'an.plan.itemHint': '{nom.gfs} creates and keeps it, with your consent',
     'an.plan.pickTable': 'Places table',
-    'an.plan.pickTableText': 'Choose the table that holds your places, or let GFS create it.',
+    'an.plan.pickTableText': 'Choose the table that holds your places, or let {nom.gfs} create it.',
     'an.plan.noTable': 'No table looks like a places table.',
     'an.plan.pickOffice': 'Person’s office',
     'an.plan.pickOfficeText': 'Choose the column that points to each person’s place, or create it: it will be linked to the places table.',
     'an.plan.refType': 'Link to a place',
     'an.plan.officeName': 'Office',
     'an.plan.tbl.title': 'Create the places table',
-    'an.plan.tbl.why': 'GFS adds this table to your document, empty and dedicated to the plan: one row per site, building, floor or room, with its parent, its use, its plan and '
+    'an.plan.tbl.why': '{nom.gfs} adds this table to your document, empty and dedicated to the plan: one row per site, building, floor or room, with its parent, its use, its plan and '
       + 'its outline. Nothing else is changed, and you will find the table in Grist. If you cancel the settings, the table stays in the document.',
     'an.plan.tbl.ok': 'Create the table',
     'an.plan.mapLabel': 'Plan of “{name}”',

@@ -17,8 +17,8 @@ export function ownerAuthors(rows) {
 }
 
 // Retirer ce que cette personne a donné ou s'est donné en tant que propriétaire. Rend { ok: true, actions, count, self } (`self` : les lignes qui la visent
-// elle-même) ou { ok: false, reason: 'none' } quand elle n'en a écrit aucune. Les lignes que cette personne a écrites en simple éditeur ne sont pas touchées : leur
-// validité se lit dans les administrateurs du fichier, qui ne comptent plus les siennes.
+// elle-même) ou { ok: false, reason: 'none' } quand elle n'en a écrit aucune. Les lignes que cette personne a écrites en simple éditeur ne sont pas touchées :
+// leur validité se lit dans les administrateurs du fichier, qui ne comptent plus les siennes.
 export function planFormerOwner(rows, address) {
   const who = String(address ?? '').trim().toLowerCase();
   const mine = (rows || []).filter(row => byOwner(row) && addressOf(row) === who);

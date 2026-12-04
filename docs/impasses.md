@@ -38,8 +38,17 @@ vraiment pas** prendre (document en lecture), ni ce que seul Grist peut faire.
 | Liste vide de l'explorateur | « Aucun fichier. Créez-en un avec « Nouveau » » (`ex.emptyAll`) | `explorer/explorer-view.js` | le bouton « Nouveau » dans l'état vide |
 | Raccourci d'un fichier reçu pas encore accepté | « Acceptez d'abord ce fichier dans « Partagés avec moi » » (`sc.why.pending`) | `explorer/shortcut-gestures.js` | « Aller à Partagés avec moi » |
 
-*Ces neuf lignes attendent le choix du porteur sur l'ordre et le lot (carte posée le 04/12).*
+*Ces neuf lignes : le porteur a choisi « Toutes, d'affilée » (04/12), par lots, chacun mesuré dans un vrai Grist. Réglées au fil des lots ci-dessous.*
 
-## À régler dans les apps
+## À régler dans les apps (lu dans leur code le 04/12 ; une consigne posée à chacune)
 
-Le relevé de chaque app (lu dans son code le 04/12) est ajouté ici dès que les cinq apps sont lues ; la consigne posée à chacune porte sa liste. Chaque app tient aussi sa propre liste « Impasses » dans son `GFS-ETAT.md` (état, bouton, appel du kit).
+Chaque app tient sa propre liste « Impasses » dans son `GFS-ETAT.md` (état, bouton et appel du kit, « exception » ou « geste manquant au kit »). Ici, le début relevé par GFS, en quatre familles.
+
+| Famille | Cas relevés | Qui | Consigne |
+|---|---|---|---|
+| **Le kit sait déjà le faire** : un bouton à poser | carte « Personne » sans annuaire (`createDirectory`) et « Réessayer » ; lecture de PDF non activée (`install('lecture-pdf')`) ; tuile « nuage de mots » (`requestInstall`) ; tag d'une personne sans adresse (`choosePerson` de nouveau) ; modèle refusé sans table (dire quoi faire) | Calendrier+, Publipostage+, Grist-BI | Calendrier+ 019, Publipostage+ 124, Grist-BI 039 |
+| **Renvoi vers GFS sans geste au kit** : Réglages, fenêtre Thème, montrer un fichier dans l'explorateur, « Nouveau » d'une autre app | langue et couleurs (Publipostage+), « Déplace-le depuis la liste » (Publipostage+), `choosePerson` qui échoue en silence | Publipostage+ | 124 : « geste manquant au kit », à demander dans « Demandes à GFS » |
+| **Renvoi vers Grist** : « faites-le dans Grist » (une page, une table, une colonne, une formule) | une vingtaine de phrases : ouvrir la table des réponses, déplacer le widget, ajouter une colonne Référence, renommer, supprimer une table en double, ajouter des lignes… | les cinq apps (surtout Form+) | « geste manquant au kit : aller dans Grist » (aucun code avant la réponse du porteur) |
+| **Exceptions voulues** | niveau d'accès du widget ; « n'est disponible que dans {nom.gfs} » hors de GFS | toutes | dit où cliquer, avec les mots du panneau de Grist |
+
+Les phrases « faites-le dans Grist » n'ont pas de bouton parce que le kit n'a aucun appel « ouvrir dans Grist » : c'est la prochaine question à poser au porteur, une fois les 9 phrases de GFS réglées (un bouton qui ouvre la page ou la table dans un nouvel onglet de Grist).

@@ -59,7 +59,8 @@ export class AnnuaireWindow {
   #orgPeople = false; // l'organigramme des structures dessine aussi les personnes (le bouton « Personnes »)
 
   // opts : { container, t, locale() (la langue des dates), inertTargets(), writeBlock() (ce qui empêche d'écrire : le texte, ou rien), onSwitch(),
-  //   onGroup(niveau) (« Groupe » : un groupe du partage depuis ce niveau), onConfigure(), onMergePick(ligne) -> Promise<faux si c'était le dernier annuaire
+  //   onGroup(niveau) (« Groupe » : un groupe du partage depuis ce niveau), onLevels(phrase) (la vue Organigramme sans niveau : « Régler l'organigramme… »),
+  //   onConfigure(), onMergePick(ligne) -> Promise<faux si c'était le dernier annuaire
   //   coché> (la vue fusionnée),
   //   onNew(), onEdit(ligne) (la fenêtre « Modifier »), onAdd() (la fenêtre « Ajouter »), onPlan({ image(lieu, fichier | null), trace(lieu) }) (l'image d'un
   //   plan, le tracé de ses locaux), onCheck() (« À
@@ -166,7 +167,7 @@ export class AnnuaireWindow {
       note: h('p', { class: 'mod-note an-foot', 'aria-live': 'polite' }), close: h('button',
         { type: 'button', class: 'btn', dataset: { act: 'close', fk: 'close' } }),
     };
-    this.#org = new OrgView({ t, onPick: item => this.#orgPick(item), onMode: id => this.#orgMode(id),
+    this.#org = new OrgView({ t, onPick: item => this.#orgPick(item), onMode: id => this.orgMode(id),
       onTool: (act, data) => { const handler = ACTIONS[act]; if (handler) handler(this, data); } });
     refs.main.append(refs.crumb, refs.fbar, refs.list, this.#org.element, this.#plan.element);
     refs.body.append(refs.state, refs.tree, refs.main, refs.side);
@@ -432,10 +433,12 @@ export class AnnuaireWindow {
     this.#focus(`oc:${item.id}`, 'side-x');
   }
 
-  #orgMode(id) {
+  // Le mode de l'organigramme (aussi appelé quand les niveaux viennent d'être posés par « Régler l'organigramme… » : la vue par structures s'ouvre).
+  orgMode(id) {
     const { data } = this.#show;
     if (id === 'managers' && !data.config.manager) { this.#say(this.#o.t('an.org.noManager')); return; }
-    if (id === 'structures' && !data.config.levels.length) { this.#say(this.#o.t('an.org.noLevels')); return; }
+    // la phrase propose « Régler l'organigramme… »
+    if (id === 'structures' && !data.config.levels.length) { this.callout('onLevels', this.#o.t('an.org.noLevels')); return; }
     this.#note = '';
     this.#mode = id;
     this.#person = null;

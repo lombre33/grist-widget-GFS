@@ -25,6 +25,8 @@ export class GroupsControl {
   // opts : { t, container, inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), port ({ doc: { fetchTable, applyUserActions } }), rights ({ reader,
   //   writer, manage }), schema() -> les tables du document, ou null, writeBlock() -> texte ou null, annuaires() -> Promise<les annuaires que la personne
   //   peut lire, sans les copies, ou null (la lecture a échoué : l'appelant l'a dit)>, createAnnuaire() -> Promise (la fenêtre « Nouvel annuaire »),
+  //   levels(annuaire, phrase) -> Promise<vrai si le réglage est
+  //   enregistré> (« Régler l'organigramme… » : le réglage de l'annuaire sur « Hiérarchie »),
   //   read(annuaire) -> Promise<{ tree, config, admin, merged, sub } ou null>
   //   }
   constructor(opts) { this.#o = opts; }
@@ -83,6 +85,7 @@ export class GroupsControl {
   async create({ annuaire, data, node = '', resume = RESUME }) {
     const { t } = this.#o;
     const blocked = this.block(data);
+    if (blocked && blocked === t('an.grp.noLevels') && this.#o.levels) return this.#afterLevels({ annuaire, node, resume }, blocked);
     if (blocked) { this.#o.notice(blocked); return false; }
     const rows = await this.rows();
     if (rows === null) return this.#inactive();
@@ -98,6 +101,15 @@ export class GroupsControl {
     if (!plan.ok) return this.#refused(plan.reason);
     if (plan.rules && !(await this.#first(plan, { annuaire, say, have }))) return false;
     return this.#write(plan, { name: choice.name, say, resume });
+  }
+
+  // Jamais une impasse : un annuaire sans niveau propose « Régler l'organigramme… » ; les niveaux posés, l'annuaire se relit et le groupe reprend là où il
+  // était (sans niveau enregistré, la question se repose : la personne la ferme quand elle veut).
+  async #afterLevels({ annuaire, node, resume }, message) {
+    if (!(await this.#o.levels(annuaire, message))) return false;
+    const fresh = ((await this.#o.annuaires()) || []).find(each => each.row === annuaire.row);
+    const data = fresh ? await this.#o.read(fresh) : null;
+    return data ? this.create({ annuaire: fresh, data, node, resume }) : false;
   }
 
   // Depuis « Gérer les partages » : l'annuaire se choisit d'abord (une liste avec recherche ; un seul annuaire, aucun choix), puis la fenêtre du niveau, sans

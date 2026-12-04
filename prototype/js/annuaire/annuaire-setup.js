@@ -38,7 +38,8 @@ export class AnnuaireSetup {
   #timer = null;
   #wrote = false;
 
-  // opts : { container, inertTargets(), t, schema, annuaire (celui qu'on règle, ou null), taken: [noms déjà pris], read(annuaire, cache) -> { people, tree }
+  // opts : { container, inertTargets(), t, schema, annuaire (celui qu'on règle, ou null), tab (l'onglet d'ouverture, facultatif : 'hier' pour « Régler
+  //   l'organigramme… »), taken: [noms déjà pris], read(annuaire, cache) -> { people, tree }
   //   (facultatif), fetch(table) -> les tableaux de colonnes de la table (pour les exemples ; facultatif), createColumn(table, nom, type) -> { id } (l'écriture
   //   d'une
   //   colonne, avec l'accord de la personne donné dans la fenêtre « Créer une colonne » ; facultatif), columnState(table, colonne) -> { ids, cells, raw },
@@ -55,7 +56,8 @@ export class AnnuaireSetup {
     const base = opts.annuaire;
     this.#draft = base ? { name: base.name, table: base.table, config: readConfig(base.config) } : { name: '', table: '', config: readConfig({}) };
     const { config } = this.#draft;
-    this.#ui = { tab: 'people', split: Boolean(config.first), phone: Boolean(config.phone), more: Boolean(config.lead), fresh: null };
+    this.#ui = { tab: TABS.some(([id]) => id === opts.tab) ? opts.tab : 'people', split: Boolean(config.first), phone: Boolean(config.phone),
+      more: Boolean(config.lead), fresh: null };
   }
 
   // Ce que les onglets voient de la fenêtre.

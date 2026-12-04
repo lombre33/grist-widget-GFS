@@ -24,6 +24,7 @@ vraiment pas** prendre (document en lecture), ni ce que seul Grist peut faire.
 | Plan des bâtiments sans lieu (`an.plan.noPlaces`) | « Ajouter un lieu… » : l'annuaire des lieux s'ouvre sur « Ajouter des lieux » ; sans annuaire des lieux, la question propose de le créer | idem |
 | Tracé des locaux d'un lieu sans local (`an.tr.noRooms`) | « Nouveau local… » à côté de la phrase | idem |
 | Liste vide de l'explorateur (`ex.emptyAll`) | le bouton « Nouveau » à côté de « Aucun fichier », même menu que celui de la barre | idem |
+| Annuaire sans niveau : « réglez d'abord son organigramme » (`an.grp.noLevels`, `an.org.noLevels`, `an.opt.reNoLevels`) | « Régler l'organigramme… » dans la vue Organigramme, avec « Groupe » et dans le réglage (« Qui modifie les fiches ») : le réglage de l'annuaire s'ouvre sur « Hiérarchie » ; les niveaux posés, la vue ou le groupe reprend | `labo/run-impasses-gfs.mjs` (document 4), fait vérifié 262 |
 
 ## Exceptions voulues (seul Grist peut agir)
 
@@ -37,9 +38,8 @@ vraiment pas** prendre (document en lecture), ni ce que seul Grist peut faire.
 | État | Ce qui en est | Où |
 |---|---|---|
 | Raccourci vers un fichier reçu pas encore accepté (`sc.why.pending`) | **Pas une impasse atteignable** : le menu d'une arrivée en attente n'offre que « Répondre à l'arrivée… » (`rx.answer.menu`), jamais « Créer un raccourci… » ; la phrase est un garde-fou du geste, qu'aucun menu n'atteint. Rien n'a été ajouté. | `explorer/explorer-menus.js` (`sharedItems`), `sharing/received-control.js` |
-| Annuaire sans niveau (« réglez d'abord son organigramme (pôle, direction, service…) ») | **À régler** : la phrase renvoie au réglage sans bouton, à trois endroits : créer un groupe (`an.grp.noLevels`), la vue « Organigramme » (`an.org.noLevels`), le réglage du niveau d'un groupe (`an.opt.reNoLevels`). Le bouton manquant : « Régler l'organigramme… » (le réglage de l'annuaire, sur « Hiérarchie »). Vu en mesurant la création d'un annuaire depuis les groupes : le premier clic suivant tombe sur cette phrase. Carte au porteur avant tout code. | `annuaire/annuaire-groups-view.js`, `annuaire-window.js`, `annuaire-setup-options.js` |
 
-*Les neuf phrases que le porteur a choisi de régler d'affilée (« Toutes, d'affilée », 04/12) : huit sont réglées ci-dessus, une n'était pas atteignable.*
+*Les neuf phrases que le porteur a choisi de régler d'affilée (« Toutes, d'affilée », 04/12) : huit sont réglées ci-dessus, une n'était pas atteignable. Une dixième, vue en les mesurant (l'annuaire sans niveau), est réglée aussi (« Oui, les trois », 04/12).*
 
 ## À régler dans les apps (lu dans leur code le 04/12 ; une consigne posée à chacune)
 

@@ -4171,3 +4171,19 @@ d'origine finissent par la question (« Voulez-vous… ? »). Les gestes : « Cr
 **Ce que cela ne dit pas** : « Créer un groupe… » n'a pas été mené jusqu'à l'écriture du groupe (le premier groupe recharge la page : le pas est mesuré par `run-groupes-organigramme-ui.mjs`) ; le cas d'une personne qui n'est pas propriétaire (le bouton est alors remplacé par « Fermer » et la raison : construit,
 non mesuré avec un autre compte) ; Firefox ; `docs.getgrist.com`. **La neuvième phrase** (« Acceptez d'abord ce fichier dans « Partagés avec moi » », `sc.why.pending`) **n'est pas atteignable** : le menu d'une arrivée en attente n'offre que « Répondre à l'arrivée… » (`sharedItems`), jamais « Créer un raccourci… » ;
 rien n'a été ajouté pour elle. **Vu en les mesurant, laissé à une carte** : les trois phrases « réglez d'abord son organigramme » (`an.grp.noLevels`, `an.org.noLevels`, `an.opt.reNoLevels`) renvoient au réglage sans bouton ; elles sont au relevé.
+
+## 262. « Régler l'organigramme… » sur les trois phrases d'un annuaire sans niveau, mesuré dans un vrai Grist (04/12)
+
+**Ce qui a été fait** : le porteur a choisi « Oui, les trois » (04/12) sur la carte des phrases « réglez d'abord son organigramme » (`docs/impasses.md`, « Vu en les mesurant »). Même assistant que le fait 261 (`js/ui/redirect.js`), clé `imp.levels.*` dans `js/i18n/i18n-impasses.js`. Le geste ouvre le réglage de
+l'annuaire sur l'onglet « Hiérarchie » (`AnnuaireSetup`, option `tab`) : `AnnuaireControl.#setupOf(annuaire, tab)`, que « Réglage » appelle aussi (le réglage ne se relit que si la fenêtre de l'annuaire est ouverte). Les trois endroits : la vue « Organigramme » (`orgMode('structures')` rend
+`onLevels` à la place du pied de page ; les niveaux posés, la vue par structures s'ouvre), le bouton « Groupe » et « Depuis l'organigramme… » (`GroupsControl.create` : `levels(annuaire, phrase)` ; les niveaux posés, l'annuaire se relit et la création reprend là où elle était), et le réglage
+(« Qui modifie les fiches » : le bouton passe à l'onglet « Hiérarchie », sans refermer la fenêtre). Sans écriture possible (document en lecture), la fenêtre n'a que « Fermer » et la raison.
+
+**Mesuré** (`labo/run-impasses-gfs.mjs`, document 4, vrai serveur Grist 1.7.19, la personne est propriétaire, 700 × 400, à la vraie souris ; français clair et anglais sombre : 23 vérifications par passe, aucune en échec) :
+- vue « Organigramme » sans niveau : « Structures » est grisé (jamais masqué) et dit pourquoi ; un clic ouvre la question (titre « Pas encore de niveaux », la phrase de toujours, « Annuler » et « Régler l'organigramme… », lisible 4,5:1, dans la page) ; « Annuler » ne fait rien ; le bouton ouvre le
+  réglage sur « Hiérarchie » ; un niveau « Pôle » (colonne Structure › Pole) posé et enregistré, la vue par structures s'ouvre avec ses cartes ;
+- « Groupe » sans niveau : même question ; le niveau posé et enregistré, la création du groupe reprend (ici : « Le partage n'est pas activé », la table des groupes n'existant pas) ;
+- le réglage, « Qui modifie les fiches » : « Régler l'organigramme… » à côté de la phrase, actif, dans la page ; le clic passe à l'onglet « Hiérarchie ».
+
+**Ce que cela ne dit pas** : le cas d'une personne qui n'est pas propriétaire (la fenêtre n'a que « Fermer ») est construit et essayé en code pur, pas mesuré avec un autre compte ; Firefox ; `docs.getgrist.com`. La phrase des lieux (`an.pl.grp.noLevels`, « Les groupes se créent depuis l'organigramme d'un annuaire de
+personnes ») n'est pas une impasse : un annuaire des lieux n'a pas de niveaux par construction, la phrase dit où créer les groupes.

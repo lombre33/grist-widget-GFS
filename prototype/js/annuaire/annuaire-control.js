@@ -80,13 +80,14 @@ export class AnnuaireControl {
     this.#groups = new GroupsControl({ t: opts.t, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
       notice: text => opts.notice(text),
       port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(), annuaires: () => this.#plainList(),
-      read: annuaire => this.#readFor(annuaire), createAnnuaire: () => this.#createFromGroups() });
+      read: annuaire => this.#readFor(annuaire), createAnnuaire: () => this.#createFromGroups(),
+      levels: (annuaire, message) => this.#offerLevels(message, annuaire) });
     this.#lock = new LockControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
       notice: text => opts.notice(text), port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(),
       orgGroups: table => this.#groups.onTable(table) });
     this.#window = new AnnuaireWindow({ container: opts.container, t: opts.t, locale: opts.locale, inertTargets: opts.inertTargets, writeBlock: opts.writeBlock,
       onSwitch: () => void this.#switch(), onConfigure: () => void this.#configure(), onNew: () => void this.#create(), onEdit: row => this.#edit(row),
-        onAdd: () => this.#addPeople(), onGroup: node => void this.#group(node),
+        onAdd: () => this.#addPeople(), onGroup: node => void this.#group(node), onLevels: message => void this.#levelsFromOrg(message),
           onPlan: { image: (id, file) => void this.#planImage(id, file), trace: id => void this.#planTrace(id), places: () => void this.#planPlaces() },
       onCheck: () => this.#check(), onMail: people => this.#mail(people), onPresence: (row, on) => this.#setPresence(row, on),
         onSub: key => this.#subGesture(key), onMergePick: row => this.#mergePick(row), targets: () => (opts.targets ? opts.targets() : []),
@@ -114,8 +115,8 @@ export class AnnuaireControl {
     const current = this.#current;
     if (!current || !this.#data) return;
     const blocked = this.#groups.block(this.#data);
-    if (blocked) this.#window.say(blocked); // le bouton grisé redit sa raison dans le pied
-    else await this.#groups.create({ annuaire: current, data: this.#data, node });
+    if (blocked && blocked !== this.#o.t('an.grp.noLevels')) this.#window.say(blocked); // le bouton grisé redit sa raison dans le pied
+    else await this.#groups.create({ annuaire: current, data: this.#data, node }); // sans niveau : la question « Régler l'organigramme… »
   }
 
   // « Depuis l'organigramme… » de « Gérer les partages » : l'annuaire se choisit, puis le niveau (la fenêtre de l'annuaire n'a pas besoin d'être ouverte).
@@ -630,28 +631,54 @@ export class AnnuaireControl {
     const current = this.#current;
     if (!current) { await this.#create(); return; }
     if (isSub(current)) { this.#window.say(t('an.sub.noConfig')); return; }
+    await this.#setupOf(current);
+  }
+
+  // Le réglage de `current`, ouvert sur l'onglet `tab` (« Hiérarchie » pour « Régler l'organigramme… »). Rend vrai quand le réglage est enregistré.
+  async #setupOf(current, tab = 'people') {
+    const t = this.#o.t;
     const blocked = this.#o.writeBlock();
-    if (blocked) { this.#o.notice(blocked); return; }
+    if (blocked) { this.#o.notice(blocked); return false; }
     const schema = await this.#schema();
-    if (!schema) return;
+    if (!schema) return false;
     const admin = (await this.#proof()) === true;
-    const setup = new AnnuaireSetup({ ...this.#setupTools(schema), annuaire: current, taken: [], lock: this.#lock.forSetup(current, admin),
+    const setup = new AnnuaireSetup({ ...this.#setupTools(schema), annuaire: current, taken: [], lock: this.#lock.forSetup(current, admin), tab,
       groups: this.#groups.forSetup(current, admin),
       read: (draft, cache) => this.#store.read({ ...current, ...draft },
       schema, cache) });
     const done = await setup.run();
     if (!done) {
-      if (setup.wrote) await this.#read(); // une colonne créée ou modifiée pendant le réglage : l'annuaire se relit avec ce que Grist a maintenant
-      return;
+      // une colonne créée ou modifiée pendant le réglage : l'annuaire se relit avec ce que Grist a maintenant
+      if (setup.wrote && this.#window.isOpen) await this.#read();
+      return false;
     }
     try {
       const saved = await this.#store.save(current, done.config, done.table);
       this.#list = this.#list.map(each => (each.row === saved.row ? saved : each));
-      await this.#read();
+      if (this.#window.isOpen) await this.#read();
+      return true;
     } catch (error) {
       console.error('GFS : enregistrement de l\'annuaire impossible', error);
       this.#o.notice(t('an.saveFailed', { reason: String(error && error.message) }));
+      return false;
     }
+  }
+
+  // Jamais une impasse : « réglez d'abord son organigramme » (un annuaire sans niveau) porte « Régler l'organigramme… », qui ouvre le réglage de l'annuaire sur
+  // « Hiérarchie » (js/ui/redirect.js). Rend vrai quand le réglage est enregistré.
+  async #offerLevels(message, annuaire) {
+    const { t } = this.#o;
+    let saved = false;
+    await redirect({ ask: o => this.#o.ask(o), t, title: t('imp.levels.title'), message, label: t('imp.levels.set'), blocked: this.#o.writeBlock() || '',
+      go: async () => { saved = await this.#setupOf(annuaire, 'hier'); } });
+    return saved;
+  }
+
+  // La vue « Organigramme » sans niveau : la phrase propose le réglage ; une fois les niveaux posés, la vue par structures s'ouvre.
+  async #levelsFromOrg(message) {
+    const current = this.#current;
+    if (!current || current.merged || isSub(current)) { this.#window.say(message); return; }
+    if (await this.#offerLevels(message, current)) this.#window.orgMode('structures');
   }
 
   // Ce que le réglage reçoit : la fenêtre, les tables du document, de quoi lire (l'aperçu et les exemples) et de quoi créer une colonne (l'accord est donné

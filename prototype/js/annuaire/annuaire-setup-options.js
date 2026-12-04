@@ -62,6 +62,10 @@ function filtersBlock(host) {
     'aria-label': t('an.opt.filterMode') }, ...FILTER_MODES.map(choice))), h('p', { class: 'an-set-hint an-ob-note' }, t('an.opt.fmNote')));
 }
 
+// Jamais une impasse (04/12) : sans niveau, la phrase « réglez d'abord la hiérarchie » porte « Régler l'organigramme… », qui passe à l'onglet « Hiérarchie ».
+const levelsButton = t => h('button', { type: 'button', class: 'btn sm', dataset: { act: 'tab', tab: 'hier', fk: 'oe:levels' } }, icon('users'),
+  t('imp.levels.set'));
+
 // Qui modifie les fiches (retour du porteur, 25/11) : les administrateurs toujours ; en plus, chacun sa fiche, les personnes de sa structure (avec ou sans
 // celles qui sont dessous), des personnes désignées par une colonne oui/non et, depuis le 03/12, les personnes d'un groupe de l'organigramme (js/annuaire/
 // annuaire-setup-group.js). Sans hiérarchie, le choix de la structure reste là, grisé, avec ce qu'il lui faut.
@@ -76,7 +80,7 @@ function rightsBlock(host) {
   return block(t('an.opt.rights'), t('an.opt.rightsSub'),
     switchRow({ on: edit.self, label: t('an.opt.reSelf'), sub: t('an.opt.reSelfSub'), fk: 'oe:self', data: { act: 'opt-edit-self' } }),
     formRow(t('an.opt.reLevel'), h('span', { class: 'an-ob-seg', role: 'group', 'aria-label': t('an.opt.reLevel') }, ...EDIT_LEVELS.map(choice)),
-      noLevels ? t('an.opt.reNoLevels') : t('an.opt.reLevelNote')),
+      noLevels ? t('an.opt.reNoLevels') : t('an.opt.reLevelNote'), noLevels ? levelsButton(t) : null),
     formRow(t('an.opt.reRole'), chooser(t, 'oe:role', edit.role, { act: 'opt-edit-role' })), groupRow(host),
     h('p', { class: 'an-set-hint an-ob-note' }, t('an.opt.reNote')));
 }

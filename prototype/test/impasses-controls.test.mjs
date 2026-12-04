@@ -14,6 +14,8 @@ const { GuideControl } = await import('../js/guide/guide-control.js');
 const { GroupsControl } = await import('../js/annuaire/annuaire-groups-control.js');
 const { chooseGroup } = await import('../js/annuaire/annuaire-setup-group.js');
 const { emptyNewButton } = await import('../js/explorer/explorer-view.js');
+const { optionsTab } = await import('../js/annuaire/annuaire-setup-options.js');
+const { readConfig } = await import('../js/annuaire/annuaire-config.js');
 
 const { t } = createI18n('fr');
 const asker = (answer, seen) => async opts => { seen.push(opts); return answer; };
@@ -48,12 +50,12 @@ test('fiche sans l\'accès complet : la phrase du niveau d\'accès reste une phr
 });
 
 // ---- les groupes : document sans annuaire, liste de groupes vide ----
-function groups({ answers = [true], annuaires = [[]], block = null, manage = {} } = {}) {
+function groups({ answers = [true], annuaires = [[]], block = null, manage = {}, extra = {} } = {}) {
   const seen = []; const notes = []; const calls = [];
   const control = new GroupsControl({ t, container: null, inertTargets: () => [], ask: async opts => { seen.push(opts); return answers.shift(); }, notice: text => notes.push(text),
     port: { doc: {} }, rights: { manage: { activate: async tab => { calls.push(`activate:${tab}`); return manage.why || ''; } } }, schema: () => ({}), writeBlock: () => block,
     annuaires: async () => annuaires.length > 1 ? annuaires.shift() : annuaires[0], createAnnuaire: async () => { calls.push('createAnnuaire'); },
-    read: async () => null });
+    read: async () => null, ...extra });
   return { control, seen, notes, calls };
 }
 
@@ -173,4 +175,43 @@ test('« Aucun fichier » : le bouton « Nouveau » ouvre le menu de la barre', 
   assert.equal(button.textContent, t('ex.new'));
   for (const listener of button.listeners.click) listener();
   assert.equal(opened, 1);
+});
+
+// ---- « Régler l'organigramme… » : un annuaire sans niveau (carte du porteur « Oui, les trois », 04/12) ----
+const ANNUAIRE = { row: 1, name: 'Annuaire', table: 'Personnes' };
+const NO_LEVELS = { merged: false, sub: false, admin: true, config: { levels: [] }, tree: {} };
+const WITH_LEVELS = { ...NO_LEVELS, config: { levels: [{ label: 'Pôle', path: ['Pole'] }] } };
+
+test('créer un groupe dans un annuaire sans niveau : « Régler l\'organigramme… » avec la phrase de toujours, aucun avis ; renoncer ou ne rien enregistrer arrête là', async () => {
+  const asked = [];
+  const run = groups({ extra: { levels: async (annuaire, message) => { asked.push([annuaire.row, message]); return false; } } });
+  assert.equal(await run.control.create({ annuaire: ANNUAIRE, data: NO_LEVELS }), false);
+  assert.deepEqual(asked, [[1, t('an.grp.noLevels')]]);
+  assert.deepEqual([run.notes, run.seen], [[], []], 'la question du réglage remplace l\'avis, aucune autre fenêtre ne s\'ouvre');
+});
+
+test('créer un groupe : les niveaux posés, l\'annuaire se relit et la création reprend là où elle était ; un annuaire disparu entre-temps arrête là', async () => {
+  const reads = [];
+  const run = groups({ answers: [false], extra: { levels: async () => true, annuaires: async () => [ANNUAIRE], read: async annuaire => { reads.push(annuaire.row); return WITH_LEVELS; } } });
+  assert.equal(await run.control.create({ annuaire: ANNUAIRE, data: NO_LEVELS, node: 'n1' }), false);
+  assert.deepEqual(reads, [1], 'l\'annuaire est relu avec ses niveaux');
+  assert.equal(run.seen[0].title, t('an.grp.off.title'), 'la création a repris : ici, la question du partage (la table des groupes n\'existe pas)');
+  const gone = groups({ extra: { levels: async () => true, annuaires: async () => [], read: async () => assert.fail('rien à relire') } });
+  assert.equal(await gone.control.create({ annuaire: ANNUAIRE, data: NO_LEVELS }), false);
+  assert.deepEqual(gone.seen, []);
+});
+
+test('sans le contrôleur de l\'annuaire (`levels` absent), la phrase reste un avis, comme avant', async () => {
+  const run = groups();
+  assert.equal(await run.control.create({ annuaire: ANNUAIRE, data: NO_LEVELS }), false);
+  assert.deepEqual([run.notes, run.seen], [[t('an.grp.noLevels')], []]);
+});
+
+test('le réglage, « Qui modifie les fiches » : sans niveau, la phrase porte « Régler l\'organigramme… » (passe à l\'onglet Hiérarchie) ; avec un niveau, rien de tel', () => {
+  const walk = (node, found = []) => { found.push(node); for (const child of node.children || []) if (typeof child !== 'string') walk(child, found); return found; };
+  const button = config => walk(optionsTab({ t, draft: { config: readConfig(config) }, ui: {}, editing: true, schema: {}, lock: null, groups: null, writeBlock: () => null }))
+    .filter(node => node.dataset && node.dataset.fk === 'oe:levels');
+  const [none] = button({ name: 'Nom' });
+  assert.deepEqual([none.tag, none.dataset.act, none.dataset.tab, none.textContent], ['button', 'tab', 'hier', t('imp.levels.set')]);
+  assert.deepEqual(button({ name: 'Nom', levels: [{ label: 'Pôle', path: ['Pole'] }] }), [], 'un niveau est posé : la phrase du réglage n\'a pas besoin du bouton');
 });

@@ -1,5 +1,5 @@
 // « Jamais d'impasse » dans GFS (décision du porteur du 04/12 : « Toutes, d'affilée » ; docs/impasses.md, « À régler dans GFS ») dans un VRAI serveur Grist (l'image officielle, `bash vrai-serveur.sh` :
-// la personne d'essai est propriétaire du document), à 700 × 400, à la vraie souris et au vrai clavier. Neuf phrases qui renvoyaient la personne ailleurs sans bouton portent maintenant leur geste.
+// la personne d'essai est propriétaire du document), à 700 × 400, à la vraie souris et au vrai clavier. Les phrases qui renvoyaient la personne ailleurs sans bouton portent maintenant leur geste.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-impasses-gfs.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark, ONLY=1,2 : seulement ces documents)
 //   Document 1 (le partage n'est pas activé, aucun annuaire) :
 //     1. La liste vide de l'explorateur : le bouton « Nouveau » à côté de « Aucun fichier » ouvre le menu « Nouveau ».
@@ -11,6 +11,10 @@
 //     6. Le réglage de l'annuaire, « Les personnes d'un groupe » : sans partage « Activer le partage… », sans groupe « Créer un groupe… ».
 //     7. Le plan des bâtiments sans lieu : « Ajouter un lieu… » ; le tracé d'un lieu sans local : « Nouveau local… » à côté de la phrase.
 //     8. Un raccourci vers un fichier reçu pas encore accepté : « Répondre à l'arrivée… ».
+//   Document 4 (un annuaire sans niveau d'organigramme, carte « Oui, les trois » du 04/12) : « Régler l'organigramme… » ouvre le réglage de l'annuaire sur « Hiérarchie ».
+//     9. La vue « Organigramme » : « Structures » est grisé, un clic propose le réglage ; les niveaux posés, la vue par structures s'ouvre.
+//     10. Le bouton « Groupe » : même question ; les niveaux posés, la création du groupe reprend (ici, la question du partage).
+//     11. Le réglage de l'annuaire, « Qui modifie les fiches » : la phrase porte le bouton, qui passe à l'onglet « Hiérarchie ».
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { serve } from './lab-server.mjs';
@@ -25,7 +29,7 @@ import { rowsOf, apply } from './lab-rest.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
-const only = (process.env.ONLY || '1,2,3').split(',').map(Number);
+const only = (process.env.ONLY || '1,2,3,4').split(',').map(Number);
 const { t } = createI18n(lang);
 const TAG = `impasses-gfs-${lang}-${scheme}`;
 const NAME = 'Annuaire de l’établissement';
@@ -90,6 +94,29 @@ async function planSettings(frame, page) {
   await page.waitForTimeout(800);
   await frame.locator('[data-fk="set-save"]').click();
   await frame.locator('.mod.an-set').waitFor({ state: 'detached', timeout: 30000 });
+}
+
+// Un niveau d'organigramme posé par l'écran, dans le réglage ouvert sur « Hiérarchie » : son nom, puis sa colonne (Structure › Pole).
+async function addLevel(frame, page, setup, label) {
+  if ((await setup.locator('[data-fk="hier-toggle"]').getAttribute('aria-checked')) === 'false') await setup.locator('[data-fk="hier-toggle"]').click();
+  await setup.locator('[data-fk="level-add"]').click();
+  await frame.locator('[data-fk="nl-name"]').waitFor({ state: 'visible' });
+  await page.keyboard.type(label);
+  await frame.locator('[data-fk="nl-ok"]').click();
+  await frame.locator('.mod.pk').waitFor({ state: 'visible' });
+  await page.waitForTimeout(700);
+  await frame.locator('[data-fk="pick-alt-use:Structure"]').click();
+  await page.waitForTimeout(400);
+  await frame.locator('[data-fk="pick-use:Pole"], .wk-item', { hasText: 'Pole' }).first().click();
+  await page.waitForTimeout(300);
+}
+
+// L'annuaire de la page, ouvert par le bouton de l'explorateur.
+async function openDirectory(frame, page) {
+  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.mod.an').waitFor({ state: 'visible' });
+  await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
+  await page.waitForTimeout(500);
 }
 
 const server = await requireServer();
@@ -501,6 +528,111 @@ try {
     await page.keyboard.press('Escape');
     await frame.locator('.mod').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
 
+    check('aucune erreur ni avertissement dans la console de GFS, ni violation de politique', unexpected(run).length === 0, unexpected(run));
+  }
+
+  // =========================================================================================================================
+  if (only.includes(4)) {
+    say('=== Document 4 : un annuaire sans niveau d\'organigramme ===');
+    const run = await openGfs(context, { lang });
+    const { page } = run;
+    let { frame } = run;
+    await seedAnnuaire(frame);
+    await frame.evaluate(async config => {
+      const { AnnuaireStore } = await import('/prototype/js/annuaire/annuaire-store.js');
+      await new AnnuaireStore({ port: { doc: grist.docApi }, consent: async () => true }).create({ name: 'Annuaire de l’établissement', table: 'Personnes', config });
+    }, { ...CONFIG, levels: [] });
+    await page.reload();
+    frame = await gfsFrame(page);
+    await openDirectory(frame, page);
+    let setup = frame.locator('.mod.an-set');
+    const hierTab = () => frame.locator('[data-fk="tab:hier"]').getAttribute('aria-selected');
+
+    // ----- 11. Le réglage de l'annuaire : « Qui modifie les fiches » sans niveau.
+    say('--- 11. le réglage, « Qui modifie les fiches » sans niveau : « Régler l\'organigramme… » ---');
+    await frame.locator('[data-fk="configure"]').click();
+    await setup.waitFor({ state: 'visible' });
+    await frame.locator('[data-fk="tab:options"]').click();
+    const levels = setup.locator('[data-fk="oe:levels"]');
+    await levels.scrollIntoViewIfNeeded();
+    check('la phrase « réglez d\'abord la hiérarchie » porte « Régler l\'organigramme… », actif, dans la page', (await levels.count()) === 1
+      && (await levels.innerText()).trim() === t('imp.levels.set') && (await levels.getAttribute('aria-disabled')) !== 'true' && await inPage(frame, levels), await levels.count());
+    check('la phrase est celle de toujours', (await setup.innerText()).includes(t('an.opt.reNoLevels')), '');
+    check('la fenêtre du réglage tient dans la page, lisible (4,5:1)', await fits(frame, '.mod.an-set'));
+    await shot(frame, '11-reglage-sans-niveau');
+    await levels.click();
+    await frame.locator('[data-fk="tab:hier"]').waitFor({ state: 'visible' });
+    check('le clic passe à l\'onglet « Hiérarchie », la fenêtre reste ouverte', (await hierTab()) === 'true', await hierTab());
+    await shot(frame, '11-onglet-hierarchie');
+    await frame.locator('[data-fk="set-cancel"]').click();
+    await setup.waitFor({ state: 'detached' });
+
+    // ----- 10. Le bouton « Groupe » : la question, puis le groupe reprend une fois les niveaux posés.
+    say('--- 10. « Groupe » sur un annuaire sans niveau : « Régler l\'organigramme… », puis le groupe reprend ---');
+    const group = frame.locator('[data-fk="group"]');
+    check('« Groupe » est grisé (jamais masqué) et dit pourquoi au survol', (await group.getAttribute('aria-disabled')) === 'true' && (await group.getAttribute('title')) === t('an.grp.noLevels'),
+      [await group.getAttribute('aria-disabled'), await group.getAttribute('title')]);
+    await pressGreyed(page, group);
+    await checkAsk(frame, { title: t('imp.levels.title'), message: t('an.grp.noLevels'), label: t('imp.levels.set'), name: 'groupe sans niveau' });
+    await shot(frame, '10-groupe-sans-niveau');
+    await ask(frame).locator('[data-fk="ask-no"]').click();
+    await ask(frame).waitFor({ state: 'detached' });
+    check('« Annuler » ne fait rien : aucun réglage ne s\'ouvre', (await setup.count()) === 0);
+    await pressGreyed(page, group);
+    await ask(frame).waitFor({ state: 'visible' });
+    await ask(frame).locator('[data-fk="ask-yes"]').click();
+    await setup.waitFor({ state: 'visible' });
+    check('« Régler l\'organigramme… » ouvre le réglage de l\'annuaire sur « Hiérarchie »', (await hierTab()) === 'true', await hierTab());
+    await addLevel(frame, page, setup, 'Pôle');
+    check('le niveau est posé (nom et colonne)', (await setup.locator('.an-lv-name').evaluateAll(nodes => nodes.map(node => node.value))).join('|') === 'Pôle',
+      await setup.locator('.an-lv-name').evaluateAll(nodes => nodes.map(node => node.value)));
+    await shot(frame, '10-niveau-pose');
+    await setup.locator('[data-fk="set-save"]').click();
+    await setup.waitFor({ state: 'detached', timeout: 30000 });
+    await ask(frame).waitFor({ state: 'visible', timeout: 20000 });
+    const resumed = (await ask(frame).innerText()).replace(/\s+/g, ' ');
+    check('le niveau enregistré, la création du groupe reprend (ici : le partage n\'est pas activé)', resumed.includes(t('an.grp.off.title')), resumed);
+    await shot(frame, '10-groupe-reprend');
+    await ask(frame).locator('[data-fk="ask-no"]').click();
+    await ask(frame).waitFor({ state: 'detached' });
+    await page.keyboard.press('Escape');
+    await frame.locator('.mod.an').waitFor({ state: 'detached' });
+
+    // ----- 9. La vue « Organigramme » : « Structures » grisé, un clic propose le réglage.
+    say('--- 9. la vue Organigramme sans niveau : « Régler l\'organigramme… » ---');
+    const [directory] = (await rowsOf(run, 'GFS_Directories')) || [];
+    const reset = await apply(run, [['UpdateRecord', 'GFS_Directories', directory.id, { Config: JSON.stringify({ ...CONFIG, levels: [] }) }]]);
+    check('l\'annuaire est remis sans niveau', reset.status === 200, reset.text);
+    await page.reload();
+    frame = await gfsFrame(page);
+    setup = frame.locator('.mod.an-set');
+    await openDirectory(frame, page);
+    await frame.locator('[data-fk="v:org"]').click();
+    await frame.locator('.an-org').waitFor({ state: 'visible' });
+    const structures = frame.locator('[data-fk="om:structures"]');
+    check('« Structures » est grisé (jamais masqué) et dit pourquoi', (await structures.getAttribute('aria-disabled')) === 'true' && (await structures.getAttribute('title')) === t('an.org.noLevels'),
+      [await structures.getAttribute('aria-disabled'), await structures.getAttribute('title')]);
+    await pressGreyed(page, structures);
+    await checkAsk(frame, { title: t('imp.levels.title'), message: t('an.org.noLevels'), label: t('imp.levels.set'), name: 'organigramme sans niveau' });
+    await shot(frame, '9-organigramme-sans-niveau');
+    await ask(frame).locator('[data-fk="ask-no"]').click();
+    await ask(frame).waitFor({ state: 'detached' });
+    check('« Annuler » ne fait rien : aucun réglage ne s\'ouvre', (await setup.count()) === 0);
+    await pressGreyed(page, structures);
+    await ask(frame).waitFor({ state: 'visible' });
+    await ask(frame).locator('[data-fk="ask-yes"]').click();
+    await setup.waitFor({ state: 'visible' });
+    check('« Régler l\'organigramme… » ouvre le réglage de l\'annuaire sur « Hiérarchie »', (await hierTab()) === 'true', await hierTab());
+    await addLevel(frame, page, setup, 'Pôle');
+    await setup.locator('[data-fk="set-save"]').click();
+    await setup.waitFor({ state: 'detached', timeout: 30000 });
+    for (let i = 0; i < 80 && (await structures.getAttribute('aria-disabled')) === 'true'; i++) await page.waitForTimeout(250); // l'annuaire se relit après l'enregistrement
+    await frame.locator('.an-org [data-fk^="oc:"]').first().waitFor({ state: 'visible', timeout: 20000 });
+    check('le niveau enregistré, la vue par structures s\'ouvre (« Structures » n\'est plus grisé)', (await structures.getAttribute('aria-disabled')) !== 'true'
+      && (await frame.locator('.an-org [data-fk^="oc:"]').count()) > 0, await structures.getAttribute('aria-disabled'));
+    await shot(frame, '9-organigramme-structures');
+    await page.keyboard.press('Escape');
+    await frame.locator('.mod.an').waitFor({ state: 'detached' });
     check('aucune erreur ni avertissement dans la console de GFS, ni violation de politique', unexpected(run).length === 0, unexpected(run));
   }
 } finally {

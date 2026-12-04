@@ -38,9 +38,9 @@ export function chooser(t, fk, text, data, { disabled = false, title = '' } = {}
 }
 
 // Une ligne du formulaire : son libellé, son choix, son aide.
-export function formRow(label, control, hint = '') {
+export function formRow(label, control, hint = '', action = null) {
   return h('div', { class: 'an-set-row' }, h('span', { class: 'an-set-label' }, label),
-    h('div', { class: 'an-set-control' }, control, hint ? h('span', { class: 'an-set-hint' }, hint) : null));
+    h('div', { class: 'an-set-control' }, control, hint ? h('span', { class: 'an-set-hint' }, hint) : null, action));
 }
 
 // L'interrupteur de la maquette : un bouton à rôle « switch » (Espace ou Entrée le bascule). Grisé, il garde sa place et dit pourquoi au survol.

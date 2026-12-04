@@ -431,6 +431,22 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
    d'ajouter du code tiers.
 4. **Aucun en-tête de licence** n'est demandé dans chaque fichier.
 
+### 1.3 bis Marque blanche : `?marque=0` (décidé par le porteur le 04/12)
+
+Le porteur peut poser GFS, ou une app seule, sans logo ni mention de Grist Factory : il ajoute `marque=0` à l'adresse du widget (le champ « Widget URL » du panneau de droite de Grist). Sa
+décision : « **tout disparaît, sauf la licence, rien n'est mis à la place** ». GFS ne peut pas le faire dans ton cadre isolé : il te donne `marque=0` dans l'adresse (contrats 1.3, point 3) et **c'est à toi de l'appliquer**.
+
+1. **Kit 0.43.0 ou après.** Appelle `Marque.start()` (`kit/js/marque.js`) **une fois**, au démarrage, avant d'afficher ; elle lit l'adresse (jamais un message de GFS), pose `data-marque="blanche"` sur `<html>`,
+   retire les éléments qui portent `data-sans-marque` et le suffixe « · Grist Factory » du titre de l'onglet. `Marque.on` donne la même réponse pour ce que tu dessines plus tard par script.
+2. **Marque `data-sans-marque`** : le logo (rond de la barre), l'icône d'onglet (`<link rel="icon">`), une ligne de Crédits écrite dans la page. **Ce qui est dessiné par script** (Crédits, nom du thème) :
+   regarde `Marque.on` et n'écris rien.
+3. **Crédits** : sans l'auteur, le site ni la bio ; **la ligne de licence (« GNU GPL v3.0 » et son lien) reste, jamais marquée.** Un panneau qui ne garde que la licence garde son titre et sa version.
+4. **Le thème nommé « Grist Factory »** (Publipostage+, Grist-BI) : son nom disparaît avec le paramètre (ton nom d'usage, sans la marque : « Par défaut » ; le réglage enregistré garde son identifiant, jamais son nom).
+5. **Les fichiers exportés ne sont pas signés « Grist Factory »** (auteur d'un `.xlsx`, générateur d'un `.ods` ou `.odp`, `PRODID` d'un `.ics`) : un champ vide ou le nom de ton app seul. **Ne change jamais un identifiant** (le domaine des `UID` d'un `.ics` reste).
+6. **Sans le paramètre, rien ne change** : le même écran, le même fichier qu'avant. Une app que le porteur n'a pas mise à jour garde son logo, et GFS ne peut pas l'en empêcher.
+7. **Fait quand** : ton app, ouverte avec `marque=0` (seule, puis dans GFS), n'a plus de logo, plus d'auteur ni de site, plus de « Grist Factory » à l'écran, dans l'onglet ni dans un fichier exporté, et garde sa ligne de licence ;
+   sans le paramètre, elle est comme avant. Mesure dans un vrai Grist, en français et en anglais, en clair et en sombre.
+
 ### 1.4 Règles de sécurité de la suite (décidé le 18/11)
 
 Le porteur, 18/11 : des règles de sécurité dans le cahier des charges de toutes les apps, « présentes et surtout à venir » ; le tableau de bord de la fenêtre « Dépendances » les contrôle (cahier 3.2.1 et 3.2.2).

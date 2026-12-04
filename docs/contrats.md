@@ -230,6 +230,10 @@ L'app (sous-cadre sans allow-same-origin)
    bibliothèques natives dont la copie figée est rangée dans l'app (l'éditeur : 2.6, point 14). Une page qui doit choisir sa carte
    d'importation avant que GFS ait répondu ne peut pas attendre le contexte : le choix est dans l'adresse. Sans choix, le paramètre
    n'y est pas (l'adresse d'avant) ; le kit le lit par `GfsLink.copies()`.
+   **Et, seulement quand l'adresse de GFS porte `marque=0`** (marque blanche, décidé le 04/12 : « tout disparaît, sauf la licence, rien n'est mis à la place »),
+   `marque=0` : GFS le recopie dans l'adresse du cadre, comme `copie=`, puisqu'il ne peut rien changer dans un cadre isolé. L'app le lit tout de suite, avant toute
+   réponse de GFS (kit 0.43.0 : `whiteLabel(location.search)`, `Marque.start()`), et une app posée seule le lit dans sa propre adresse : un seul lecteur sert aux deux cas.
+   Seule la valeur `0` compte ; sans elle, l'adresse est celle d'avant. Pas de message de plus : le réglage est fixé au chargement du cadre, et ce n'est pas un verrou.
 
 ### 1.4 Un sous-cadre à la fois
 

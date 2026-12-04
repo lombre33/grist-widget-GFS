@@ -1,5 +1,8 @@
 # Étude : une option « marque blanche » pour GFS, son kit et les apps (04/12/2026)
 
+**État au 04/12, après la décision du porteur (« tout disparaît, sauf la licence, rien n'est mis à la place ») : le kit (0.43.0) et GFS sont codés et mesurés (faits vérifiés 248) ; chaque app attend sa consigne ;
+le sigle « GFS » des phrases n'est pas touché.** Le reste de ce texte est l'étude d'avant la décision.
+
 Étude, **rien n'est codé** : le porteur a demandé, pour GFS (explorateur compris) et toutes les apps, une option « marque blanche » qui retire le
 logo et la mention de Grist Factory, par exemple par un paramètre à la fin de l'adresse du widget (`?xxx`). Lecture des dépôts (GFS, kit, cinq apps,
 leurs branches principales lues le 04/12) et deux mesures dans un vrai Grist. Le nom « Grist Factory » lui-même n'est pas rouvert ici ; la licence

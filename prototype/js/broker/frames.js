@@ -14,7 +14,7 @@ export const liveSwitch = search => new URLSearchParams(search).get('live') !== 
 // L'adresse est calculée à partir du catalogue et du manifeste livrés avec GFS : jamais lue dans un réglage, une table ou un message. Le site vivant est à la
 // racine de l'origine de GFS (`frame-src 'self'` le laisse passer ; un autre site ferait mourir le cadre, contrats 1.4) ; une app qui n'en a pas garde sa
 // copie. `copies` : voir `copiesInApp` (js/apps/natives.js).
-export function frameUrl({ entry, manifest, access, readonly, preferences, base, live, copies = [] }) {
+export function frameUrl({ entry, manifest, access, readonly, preferences, base, live, copies = [], whiteLabel = false }) {
   const path = live && entry.site ? `/${entry.site}${manifest.entree}` : entry.dossier + manifest.entree;
   const url = new URL(path, base);
   url.searchParams.set('access', access);
@@ -26,6 +26,9 @@ export function frameUrl({ entry, manifest, access, readonly, preferences, base,
   // Les fonctions dont la copie figée est rangée dans l'app (l'éditeur) : sa page pose sa carte d'importation avant la réponse de GFS, elle doit donc le savoir
   // tout de suite (contrats 1.3, 2.6 point 14).
   if (copies.length) url.searchParams.set('copie', copies.join(','));
+  // La marque blanche (décision du porteur, 04/12) : `marque=0` dans l'adresse de GFS passe à l'adresse du cadre de chaque app, qui le lit comme `gfs` et
+  // `copie` (kit 0.43.0, `whiteLabel`) ; sans lui, l'adresse est celle d'avant. GFS ne peut rien retirer dans un cadre isolé : c'est l'app qui retire son logo.
+  if (whiteLabel) url.searchParams.set('marque', '0');
   return url.href;
 }
 

@@ -90,6 +90,9 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   police du système, jamais une police d'un autre site ; icônes SVG au trait, ni emoji ni police d'icônes ; une icône = une
   fonction.
 - Grisé, jamais masqué. On ajoute, on ne retire rien sans l'accord du porteur.
+- Marque blanche (décidée le 04/12) : `?marque=0` dans l'adresse du widget retire le logo et « Grist Factory », sauf la licence, sans rien mettre à la place ; c'est la seule
+  exception à « le logo reste » de la charte. GFS le lit (`controller.whiteLabel`), le donne aux sous-cadres (`frameUrl`) et chaque app l'applique elle-même (kit 0.43.0,
+  `Marque`), par une consigne ; le sigle « GFS » des phrases n'est pas touché (`docs/etude-marque-blanche.md`).
 - Fenêtres sur une seule base (titre et boutons fixes) ; saisies et confirmations par des fenêtres du widget, jamais
   `prompt()` ni `confirm()` ; le dernier menu ouvert passe au-dessus (`Layers.raise`, jetons `--z-*`).
   Un clic sur le voile d'une fenêtre ne ferme rien (charte ; seuls « Annuler », « Fermer » et Échap ferment, décidé le 09/11).

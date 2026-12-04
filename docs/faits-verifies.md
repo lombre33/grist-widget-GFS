@@ -4132,3 +4132,17 @@ Firefox ; `docs.getgrist.com` ; un fichier proche de 50 Mo.
 
 **Ce que cela ne dit pas** : Calendrier+ lui-même (il garde ses noms de colonnes : consigne 018, rien n'est lu dans son dépôt pour cela) ; `docs.getgrist.com` et la DINUM ; les répétitions dépliées (« À vérifier » aujourd'hui) ; un agenda de plusieurs milliers d'événements ; un non-propriétaire qui ne lit pas tous les événements (la salle lui semble libre) ; Firefox.
 
+
+## 260. Devant un document sans annuaire, ou un annuaire sans personne, la fenêtre « Choisir une personne » propose le geste qui règle le cas, puis revient au choix (04/12)
+
+**Ce qui a été fait** : retour du porteur du 04/12 (une capture de Calendrier+ : « Aucun annuaire à lire dans ce document… » et « Cet annuaire n'a encore aucune personne », sans aucun bouton ; « jamais d'impasse pour la personne, toujours un bouton pour la rediriger »).
+`PickWindow` (`js/annuaire/annuaire-pick.js`) montre « Créer un annuaire… » quand le document n'a aucun annuaire à lire, « Ajouter des personnes… » quand l'annuaire n'a personne ; `AnnuaireControl.pick()` (`js/annuaire/annuaire-control.js`) fait le geste
+(`createFirst`, la même fenêtre que `creerAnnuaire`, ou la fenêtre d'ajout) puis rouvre le choix, jusqu'à ce que la personne choisisse ou annule. Le bouton que la personne ne peut pas prendre est grisé avec sa raison (`addBlock` : elle n'administre pas, copie, document en lecture).
+
+**Ce que le vrai Grist a dit** (Grist 1.7.19 officiel, la personne propriétaire du document, Chromium, 700 × 400, souris réelle, vrai client du kit par la sonde ZR ; `labo/run-choisir-sans-impasse.mjs`, fr clair et en sombre, aucun échec) :
+- un document sans annuaire : la fenêtre dit « Aucun annuaire à lire » **sans** la phrase « aucune personne » (un seul message), « Créer un annuaire… » est actif et dans la page ; « Annuler » rend `null`, rien n'est écrit ;
+- « Créer un annuaire… » ferme le choix et ouvre « Nouvel annuaire » ; « Annuler » ramène au choix avec le même bouton, sans ouvrir la fenêtre de l'annuaire ; le réglage et l'accord de la table ramènent le choix **avec les trois personnes** de la table, et la personne choisie est rendue avec le nom de l'annuaire, la table et la ligne ;
+- un annuaire sans personne : « Ajouter des personnes… » (son info-bulle nomme l'annuaire) ouvre l'ajout ; « Annuler » ramène au choix ; une fiche écrite ramène le choix avec elle, la ligne est dans `Clients`, la personne est rendue à l'app ;
+- le bouton grisé (fenêtre construite avec la raison « seuls les administrateurs ») : `aria-disabled`, un clic à la vraie souris dit la raison dans le pied et n'ouvre rien ; aucune erreur ni avertissement dans la console.
+
+**Ce que cela ne dit pas** : le cas d'une personne qui n'est pas propriétaire dans un vrai document (le bouton grisé est mesuré avec la raison donnée à la main, non avec le contrôle d'une personne non propriétaire) ; Firefox ; `docs.getgrist.com` ; Calendrier+ lui-même (son appel passe par le même client du kit, rien n'est lu de son côté).

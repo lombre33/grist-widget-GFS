@@ -27,16 +27,22 @@ export class PickWindow {
   #refs = {};
   #done = null;
 
-  // opts : { container, inertTargets(), t, title (le texte de l'app, déjà traduit, ou ''), app (son nom, ou ''), groups: [{ label, people, path(personne) ->
-  //   son
-  //   rattachement, montré sur sa ligne, origin(personne) -> le nom de l'annuaire d'où elle vient, que l'app reçoit,
-  //   source(personne) -> { table, ligne } ou null }] (le premier est celui qui s'ouvre),
-  //   problem (un texte à dire à la place de la liste, ou '') }
+  // opts : { container, inertTargets(), t, title (le texte de l'app, déjà traduit, ou ''), app (son nom, ou ''), problem (un texte à dire à la place de la
+  //   liste, ou ''),
+  //   groups: [{ label, people, path(personne) -> son rattachement, montré sur sa ligne, origin(personne) -> le nom de l'annuaire d'où elle vient, que l'app
+  //   reçoit,
+  //   source(personne) -> { table, ligne } ou null, annuaire (celui où « Ajouter des personnes » écrit), addBlocked (ce qui empêche d'y ajouter : la raison du
+  //   bouton
+  //   grisé, ou '') }] (le premier est celui qui s'ouvre),
+  //   redirects: { create, add } (jamais d'impasse : le geste qui sort d'une liste vide, `null` quand il n'a pas lieu ; { label, tip, blocked } : `blocked` est
+  //   la
+  //   raison d'un bouton grisé) }
   constructor(opts) { this.#o = opts; }
 
   get #current() { return this.#o.groups[this.#group] || { label: '', people: [], path: () => '', origin: () => '' }; }
 
-  // Rend la personne choisie (le texte de `personPayload`), ou `null` quand la personne renonce.
+  // Rend la personne choisie (le texte de `personPayload`), `null` quand la personne renonce, ou `{ redirect: 'create' | 'add', annuaire }` quand elle prend le
+  // geste qui sort d'une liste vide : le contrôle le fait, puis rouvre la fenêtre.
   run() {
     const t = this.#o.t;
     const refs = this.#refs = { from: h('button', { type: 'button', class: 'an-pickbtn an-pk-from', 'aria-haspopup': 'dialog', title: t('an.pick.fromTip'),
@@ -44,6 +50,7 @@ export class PickWindow {
       'aria-label': t('an.pick.search'), dataset: { fk: 'pk-search' } }),
     list: h('div', { class: 'an-pk-list', role: 'radiogroup', 'aria-label': t('an.pick.list') }),
     note: h('p', { class: 'mod-note an-set-note', 'aria-live': 'polite' }),
+    go: h('div', { class: 'an-pk-go' }),
     only: h('span', { class: 'an-pk-only' }, icon('shield'), h('span', null, t(this.#o.app ? 'an.pick.only' : 'an.pick.onlyNoApp', { app: this.#o.app }))),
     cancel: h('button', { type: 'button', class: 'btn', dataset: { fk: 'pk-cancel' } }, t('an.set.cancel')),
     ok: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'pk-ok' } }, t('an.pick.choose')) };
@@ -52,7 +59,7 @@ export class PickWindow {
     const bar = h('div', { class: 'an-pk-bar' }, this.#o.groups.length > 1 ? refs.from : null,
       h('label', { class: 'inp-search an-pk-search' }, icon('search'), refs.search));
     const section = h('section', { class: 'mod an-set an-pk', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'an-pk-title' }, head,
-      h('div', { class: 'mod-body an-pk-body' }, this.#o.problem ? h('p', { class: 'an-note an-pk-problem' }, this.#o.problem) : bar, refs.list),
+      h('div', { class: 'mod-body an-pk-body' }, this.#o.problem ? h('p', { class: 'an-note an-pk-problem' }, this.#o.problem) : bar, refs.list, refs.go),
       h('footer', { class: 'mod-foot an-pk-foot' }, refs.only, refs.note, refs.cancel, refs.ok));
     const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first: refs.search, cancel: null });
     this.#done = done;
@@ -91,9 +98,30 @@ export class PickWindow {
     h('span', { class: 'an-pe-text' }, h('span', { class: 'an-pe-name' }, person.name), person.title ? h('span', { class: 'an-pe-sub' }, person.title) : null),
     h('span', { class: 'an-pk-path', title: path(person) }, path(person)))),
     ...(found.length > rows.length ? [h('p', { class: 'an-note' }, t('an.pick.more', { n: LIST_SHOWN }))] : []),
-    ...(found.length ? [] : [h('p', { class: 'an-note' }, t(this.#current.people.length ? 'an.pick.none' : 'an.pick.empty'))]));
+    // un problème dit déjà tout
+    ...(found.length || this.#o.problem ? [] : [h('p', { class: 'an-note' }, t(this.#current.people.length ? 'an.pick.none' : 'an.pick.empty'))]));
     ok.setAttribute('aria-disabled', this.#row === null ? 'true' : 'false');
     note.textContent = '';
+    list.classList.toggle('an-pk-bare', !found.length);
+    this.#paintGo();
+  }
+
+  // Jamais d'impasse : une liste vide (aucun annuaire, ou un annuaire sans personne) propose le geste qui la remplit, et la fenêtre revient ici ensuite. Grisé,
+  // le bouton redit sa raison dans le pied.
+  #paintGo() {
+    const { problem, redirects } = this.#o;
+    const kind = problem ? 'create' : (this.#current.people.length ? null : 'add');
+    const wanted = kind && redirects ? redirects[kind] : null;
+    if (!wanted) { this.#refs.go.replaceChildren(); return; }
+    const blocked = (kind === 'add' && this.#current.addBlocked) || wanted.blocked;
+    const tip = typeof wanted.tip === 'function' ? wanted.tip(this.#current.annuaire ? this.#current.annuaire.name : '') : (wanted.tip || '');
+    const button = h('button', { type: 'button', class: 'btn', title: tip, dataset: { act: 'pk-go', fk: `pk-go:${kind}` },
+      'aria-disabled': blocked ? 'true' : 'false' }, icon(kind === 'create' ? 'plus' : 'user-plus'), wanted.label);
+    button.addEventListener('click', () => {
+      if (blocked) { this.#refs.note.textContent = blocked; return; }
+      this.#done({ redirect: kind, annuaire: this.#current.annuaire || null });
+    });
+    this.#refs.go.replaceChildren(button);
   }
 
   // ---------- les gestes ----------

@@ -9,6 +9,7 @@ import { WorkControl } from '../apps/work-control.js';
 import { OpenedBar } from '../explorer/opened-bar.js';
 import { openAnnuaire } from './annuaire-entry.js';
 import { openGuide } from './guide-entry.js';
+import { bindSteps, followSteps, paintStep } from './place-steps.js';
 
 // Le bouton « LanguageTool » (contrats 5.2, point 13) : le bouton de la barre coupe ou rallume ; la ligne du menu « Réglages » le met dans la barre ou l'en
 // retire. Un navigateur qui refuse de retenir le choix le garde pour la page, et GFS le dit. Quand ce que les apps doivent faire change, l'app ouverte le sait
@@ -37,6 +38,18 @@ export class LangtoolBar {
     const session = x.session();
     if (state.coupes !== before.coupes && session) session.sendCorrecteurs({ coupes: state.coupes });
   }
+}
+
+// Les flèches « précédent / suivant » (js/shell/place-steps.js) : celles de la barre et celles de l'explorateur suivent le même historique des endroits
+// (js/broker/place-moves.js, tenu par la reprise).
+function buildSteps(c) {
+  const moves = c.resume.places;
+  const [back, forward] = c.explorer.root.querySelectorAll('.ex-steps .tb');
+  const shared = { moves, t: c.t, files: () => (c.explorer ? c.explorer.files : []), appName: c.appName, notice: text => c.notice(text), host: c.$('stage') };
+  bindSteps({ back: c.$('floater-back'), forward: c.$('floater-forward'), side: () => c.dock.menuSide, ...shared });
+  bindSteps({ back, forward, ...shared });
+  followSteps(moves, [(canBack, canForward) => c.dock.setSteps(canBack, canForward),
+    (canBack, canForward) => { paintStep(back, canBack); paintStep(forward, canForward); }]);
 }
 
 // La barre au-dessus de l'app ouverte : ses boutons ouvrent l'explorateur et la fenêtre des apps ; quand ce qu'elle recouvre change, l'app ouverte le sait
@@ -68,4 +81,5 @@ export function buildDock(c) {
   c.dock.relabel(c.t);
   c.workControl.relabel();
   c.dock.onChange(barre => { if (c.session) c.session.sendBar(barre); });
+  buildSteps(c);
 }

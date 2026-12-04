@@ -101,6 +101,13 @@ export class Openings {
   // Rend `true` quand l'ouverture est partie vers l'app (ou qu'elle l'a faite), `false` quand l'app n'a pu être activée ou que la personne a annulé dans l'app
   // (l'appel `ouvrir` d'une app attend ce résultat).
   async openIn(appId, opening, noticeKey) {
+    // Les états de passage d'une ouverture (l'explorateur qui se ferme alors que l'app montre encore l'ancien fichier) ne sont pas des endroits pour les
+    // flèches « précédent / suivant » : l'endroit se note une fois, à la fin (js/broker/place-moves.js).
+    const release = this.c.resume ? this.c.resume.places.hold() : () => {};
+    try { return await this.#openIn(appId, opening, noticeKey); } finally { release(); }
+  }
+
+  async #openIn(appId, opening, noticeKey) {
     const { c } = this;
     // une autre app : la première s'enregistre ou pose sa question avant de partir
     if (!(await this.leave((opening && opening.raison) || 'ouvrir', appId))) return false;

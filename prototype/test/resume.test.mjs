@@ -87,7 +87,7 @@ test('un changement qui n\'en est pas un n\'écrit rien (le dessin de l\'explora
   const win = fakeWindow();
   let writes = 0;
   const raw = win.sessionStorage.setItem;
-  win.sessionStorage.setItem = (key, value) => { writes++; raw(key, value); };
+  win.sessionStorage.setItem = (key, value) => { if (key === SLOT) writes++; raw(key, value); }; // le souvenir seul : l'historique des flèches a sa clé
   const c = fakeController({ explorerOpen: true });
   const resume = await started(c, win);
   for (let i = 0; i < 5; i++) resume.sync();

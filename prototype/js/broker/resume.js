@@ -20,6 +20,7 @@ import { StoredChoice, keyStore, watchKey } from '../shell/stored-choice.js';
 import { placeOf } from '../explorer/explorer-place.js';
 import { slotKey, parseMemory, serializeMemory, needsList, decide } from './resume-place.js';
 import { earlyFields, earlyTarget, startEarly, keeps, undoEarly } from './resume-early.js';
+import { PlaceMoves, historyKeyOf } from './place-moves.js';
 
 export const ENABLED_KEY = 'gfs.rouvrir';
 // Le temps qu'on laisse à Grist pour dire la table de la section : une section sans table n'a pas de souvenir, et ne retient pas l'arrivée plus longtemps.
@@ -30,12 +31,14 @@ export class Resume {
   #choice;
   #bound = null;
   #slot = null; // le souvenir de cette section : { read(), write(valeur | null) } sur l'onglet, ou null (document ou table inconnus)
+  #historyStore = null; // l'historique des endroits, sur l'onglet, sous une autre clé (js/broker/place-moves.js)
   #live = false;
   #last = null; // ce qui est écrit : un changement qui n'en est pas un n'écrit rien
 
   constructor(c, win = window) {
     this.c = c;
     this.#win = win;
+    this.places = new PlaceMoves(c, () => this.sync()); // les flèches « précédent / suivant » : l'historique des endroits, qui apprend d'ici où la personne est
     this.#choice = new StoredChoice({ choices: ['oui', 'non'], fallback: 'oui', store: keyStore(win, ENABLED_KEY),
       keep: value => (value === 'non' ? 'non' : null) });
     watchKey(this.#choice, ENABLED_KEY, win);
@@ -51,6 +54,7 @@ export class Resume {
 
   // Coupée, la reprise efface ce qu'elle retenait ; rallumée, elle retient où la personne est.
   #switched() {
+    this.places.keep(this.enabled ? this.#historyStore : null);
     if (this.enabled) { this.sync(); return; }
     this.#last = null;
     if (this.#slot) this.#slot.write(null);
@@ -63,6 +67,7 @@ export class Resume {
       const [doc, table] = await Promise.all([c.docId(), c.state.whenTable(TABLE_WAIT_MS)]);
       const key = slotKey(doc, table && table.tableId);
       this.#slot = key ? keyStore(this.#win, key, 'sessionStorage') : null;
+      this.#historyStore = key ? keyStore(this.#win, historyKeyOf(key), 'sessionStorage') : null;
     })();
     return this.#bound;
   }
@@ -106,6 +111,8 @@ export class Resume {
   // L'arrivée a fini : à partir d'ici, où la personne est se retient.
   begin() {
     this.#live = true;
+    this.places.keep(this.enabled ? this.#historyStore : null);
+    this.places.restore(); // les endroits que l'onglet gardait (avant un rechargement)
     this.sync();
   }
 
@@ -113,9 +120,11 @@ export class Resume {
   // changement : le texte n'est écrit que s'il est différent du dernier.
   sync() {
     const { c } = this;
-    if (!this.#live || !this.#slot || !this.enabled || !c.explorer) return;
+    if (!this.#live || !c.explorer) return;
     const record = this.#where();
     if (!record) return;
+    this.places.note(record); // l'historique des flèches suit, que le rechargement se rouvre ou non
+    if (!this.#slot || !this.enabled) return;
     const text = serializeMemory(record);
     if (text === this.#last) return;
     this.#last = text;

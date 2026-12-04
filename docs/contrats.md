@@ -1541,7 +1541,7 @@ l'appel `contexte` dès son démarrage ; GFS rend :
    adaptent leur interface aux quatre emplacements sans recouvrement ; l'emprise reste minimale, donc pas de bande en plus, mais
    un recouvrement de l'espace que les apps laissent vide). Elle porte cinq boutons à icône seule (« Fichiers », « Fichiers ouverts »,
    6.4 point 14, depuis le 11/11, « Apps et extensions », « Table de travail », 4.5, depuis le 21/10 au soir, et « Position de la barre »), de 34 × 154 px au bord
-   gauche ou droit et de 154 × 34 px en haut ou en bas (**34 × 184 avec le sixième bouton, « LanguageTool », que la personne ajoute par le réglage du même nom, point 13**, entre « Table de travail » et « Position de la barre » ; 34 × 124 avec quatre boutons, jusqu'au 11/11 ; 34 × 94 avec les trois premiers), à 4 px du bord et centrée sur lui ; elle remplace les deux boutons que GFS posait au coin bas droit. Le cadre de l'app reste plein :
+   gauche ou droit et de 154 × 34 px en haut ou en bas (**34 × 184 avec le sixième bouton, « LanguageTool », que la personne ajoute par le réglage du même nom, point 13**, entre « Table de travail » et « Position de la barre » ; 34 × 124 avec quatre boutons, jusqu'au 11/11 ; 34 × 94 avec les trois premiers), à 4 px du bord et centrée sur lui ; elle remplace les deux boutons que GFS posait au coin bas droit. **Le 04/12, deux flèches « Précédent » et « Suivant » prennent la tête de la barre** (6.4, point 18) : **34 × 274 px avec les neuf boutons du labo** (les deux flèches, « Fichiers », « Fichiers ouverts », « Apps et extensions », « Table de travail », « Annuaire », « Guide » et « Position de la barre » ; 304 px avec « LanguageTool » ; 346 px en accessibilité renforcée, où les cibles font 36 px), zone `{ "y": 59, "hauteur": 282 }` à 700 × 400 ; l'app ne change rien, elle lit la zone qu'on lui donne. Le cadre de l'app reste plein :
    rien ne le réduit. `contexte.barre` dit ce qui est recouvert :
    `{ "bord": "gauche", "epaisseur": 42, "zone": { "x": 0, "y": 119, "largeur": 42, "hauteur": 162 } }` (l'exemple d'un cadre de
    700 × 400 avec la barre à gauche ; la taille de la barre peut changer, l'app lit toujours la zone qu'on lui donne : elle a grandi de 30 px le 11/11 avec le 5e bouton,
@@ -2842,6 +2842,24 @@ rangée d'un fichier, selon ce qui vient d'abord.
     aucune table de plus. L'explorateur et le reste de GFS ignorent cette ligne comme celles de `gfs-shortcut`, `gfs-watch` et
     `gfs-suivi` ; une ligne illisible, un tableau ou une valeur qui n'est pas une chaîne y sont ignorés. Deux lignes pour une même
     (personne, app) : la première fait foi.
+
+18. [D] **Les flèches « Précédent » et « Suivant »** (demande du porteur, 04/12 : « vu que l'on tourne dans grist on ne change pas d'url ca rends donc les aller/retour
+    plus compliqué » ; choix « Oui, avec la liste des endroits » sur la carte du même jour ; faits vérifiés 245 ; `js/broker/place-history.js`, `place-moves.js`,
+    `js/shell/place-steps.js`). Deux boutons à icône seule (`chev-left`, `chev-right`) **dans la barre au-dessus d'une app** (en tête, 5.2, point 7) **et dans
+    l'explorateur** (à gauche du fil d'Ariane : la barre s'efface sous l'explorateur), sur un seul historique. **Un endroit** est ce que la reprise après un
+    rechargement retient (5.2, point 3) : un fichier (`key`, `name`) ou l'explorateur (la vue, le dossier) ; jamais le contenu d'un fichier, la recherche, le tri ni la
+    position dans l'app. Un endroit que rien ne retrouve (un « Nouveau » pas encore écrit, une page que l'app a choisie elle-même) n'entre pas dans la liste.
+    **L'historique** : 20 endroits au plus ; aller ailleurs coupe ce qui était « après » (comme un navigateur) ; revenir par une flèche ne dépose rien ; le même endroit
+    deux fois de suite n'en fait qu'un ; une ouverture de fichier ne laisse pas l'explorateur « de passage » dans la liste. **Où il est gardé** : sur l'onglet
+    (`sessionStorage`, `gfs.historique.<document>.<table>`, une fois la personne et ses 20 endroits : 3,5 Ko), **jamais dans le document**, avec le même interrupteur que
+    « Rouvrir au rechargement » (coupé : ce qui était gardé est effacé et la liste ne vit que dans la page) ; un texte d'une autre personne ne sert pas. **Aller à un
+    endroit** : la flèche rouvre le fichier dans son app (au prix d'une ouverture par « Fichiers ouverts » : le temps de l'app) ou montre l'explorateur au même endroit ; un
+    fichier disparu ou caché par une règle dit la phrase de la reprise (`resume.gone`, `resume.locked`) et la personne reste où elle était ; un dossier disparu ramène au
+    dossier du dessus. **Le clic droit** (ou Maj+F10) sur l'une ou l'autre flèche montre la liste des endroits (le plus récent en haut, celui où la personne est marqué par un
+    trait, du gras et le mot « ici » pour un lecteur d'écran) ; un clic sur une ligne y va ; depuis la barre, la liste s'ouvre à côté d'elle sans la recouvrir. **Grisées,
+    jamais masquées** : sans endroit avant ou après, la flèche reste à sa place et un clic dit pourquoi. **L'historique du navigateur n'est pas touché** : GFS n'y ajoute
+    aucune entrée (elles ne se retirent pas : mesuré, faits vérifiés 245). [M] Mesuré le 04/12 dans un vrai Grist, à 700 × 400, à la vraie souris et au vrai clavier, en clair et
+    en sombre, en français et en anglais : faits vérifiés, section 245 (**Chromium seulement**).
 
 ### 6.5 Préserver l'inconnu
 

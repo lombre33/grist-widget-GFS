@@ -195,6 +195,9 @@ async function manageFlow(page, run, t) {
   if (harden.modal && (harden.modal.outside.length || !harden.modal.inPage || !harden.modal.sticky)) run.note(kind, `la section « Renforcer le partage » devait tenir dans la fenêtre (sort : ${harden.modal.outside.join(', ')})`);
   await reach('[data-fk="manage-harden"]');
   await seen('le bouton « Renforcer le partage… » devait demander le geste', s => JSON.stringify(s.acts) === '[["structure"],["harden"]]');
+  // « Retirer les partages d'un ancien propriétaire… » (défaut 6 de l'audit du 25/11, js/sharing/manage-former.js) : sous « Renforcer le partage », libre quand des lignes ont été écrites en propriétaire ; la fenêtre et son pied tiennent.
+  const former = await seen('l\'onglet Options devait montrer « Retirer les partages d\'un ancien propriétaire… » libre', s => s.modal && s.modal.body.includes(t('manage.options.former.button')) && !s.modal.body.includes(t('manage.options.former.none')));
+  if (former.modal && (former.modal.outside.length || !former.modal.inPage || !former.modal.sticky)) run.note(kind, `la section « Anciens propriétaires » devait tenir dans la fenêtre (sort : ${former.modal.outside.join(', ')})`);
   await reach('[data-fk="manage-tab-groups"]');
   const groups = await seen('l\'onglet Groupes devait lister les deux groupes', s => s.modal && s.modal.groups === 2 && s.modal.body.includes('Achats'));
   steady('onglet Groupes', groups);

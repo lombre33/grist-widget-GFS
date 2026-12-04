@@ -11,6 +11,7 @@ import { CATEGORIES, groupName } from './sharing-model.js';
 import { addressField } from './address-field.js';
 import { splitAddresses } from './group-suggest.js';
 import { otherManageTab } from './manage-other-tab.js';
+import { formerSection } from './manage-former.js';
 import { replaceKeepingFocus, tabList } from '../ui/tabs.js';
 
 const TABS = Object.freeze(['options', 'groups', 'spaces', 'cats', 'other']);
@@ -56,6 +57,7 @@ function optionsTab(ctx) {
     h('p', { class: 'sg-actions' }, button),
     structure && structure.kind ? h('p', { class: 'fine' }, t(structure.hint)) : null,
     ...hardenSection(ctx),
+    ...formerSection(ctx),
     h('div', { class: 'sec' }, t('manage.options.links')),
     h('p', { class: 'fine' }, t('manage.options.links.text')));
 }
@@ -269,7 +271,7 @@ export function manageBody(ctx) {
 //   onNewSpaceGroup(state, space, { name, people }) (créer le groupe, avec ses personnes, et l'ajouter à l'espace), onLinks() → les documents reliés
 //   (js/sharing/share-links.js), onNewLink() (relier un document, sans fichier ; rend quand sa fenêtre est fermée), onStopLink(link) → { ok, message? }
 //   (confirmé par
-//   l'appelant) }.
+//   l'appelant), onFormerOwner(state) → { ok, message? } ou null (retirer les partages d'un ancien propriétaire : js/sharing/manage-control.js) }.
 export function openManage(opts) {
   const { container, t } = opts;
   const body = h('div', { class: 'ask-body rt-body sh-body' }, h('p', { class: 'rt-none', 'aria-live': 'polite' }, t('share.loading')));
@@ -346,6 +348,7 @@ export function openManage(opts) {
   ctx.root = (who, right) => write(() => opts.onRoot(ctx.state, who, right));
   ctx.structure = async () => { if (!(await opts.onStructure())) await reload(); };
   ctx.harden = async () => { if (!(await opts.onHarden())) await reload(); };
+  ctx.former = async () => { const answer = await opts.onFormerOwner(ctx.state); if (answer && report(answer)) await reload(); };
   void reload();
   return result;
 }

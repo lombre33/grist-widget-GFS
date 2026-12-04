@@ -15,6 +15,10 @@ import { TABLE as FILING_TABLE, COLUMNS as FILING_COLUMNS } from '../files/range
 import { NOTICES_TABLE, noticeColumns, noticeRules, noticeFixedRules, noticeReadRules, NOTICE_FIXED, NOTICE_READ } from './notice-model.js';
 import { rule, isSharingNote, isGfsNote, onTable, byResource } from './rules-notes.js';
 import { hardeningPlan, receivedStep } from './hardening.js';
+import { DUP, dupCapable, dupColumn, dupRule } from './duplicates.js';
+import { isIdent, sourcesOf, NODE_COLUMN, ORG_PREFIX, isOrgSource, orgSourcesOf, orgGroupsOn } from './group-sources.js';
+
+export { isIdent, sourcesOf, NODE_COLUMN, ORG_PREFIX, isOrgSource, orgSourcesOf, orgGroupsOn };
 
 export const SHARES_TABLE = 'GFS_Shares';
 // Le dossier d'une personne dans « Moi » se partage par la cible `dossier:moi:<adresse en minuscules>/<chemin>` : le droit vaut pour les fichiers de cette
@@ -123,41 +127,6 @@ const adminsOf = indent => [
 export const GROUPS_TABLE = 'GFS_Groups';
 export const GROUP_PREFIX = '#';
 export const isGroup = who => String(who ?? '').startsWith(GROUP_PREFIX);
-const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
-export const isIdent = text => IDENT.test(String(text ?? ''));
-
-// Les sources distinctes (table, colonne des adresses, colonne des groupes) que portent les lignes de groupes.
-export function sourcesOf(rows) {
-  const seen = new Map();
-  for (const row of rows || []) {
-    if (!row.Source || !isIdent(row.Source) || !isIdent(row.SourceEmail) || !isIdent(row.SourceGroup)) continue;
-    seen.set(`${row.Source}/${row.SourceEmail}/${row.SourceGroup}`, { table: row.Source, email: row.SourceEmail, group: row.SourceGroup });
-  }
-  return [...seen.values()];
-}
-
-// Un groupe de l'organigramme d'un annuaire (03/12, « Groupes de l'organigramme ») : `Source` vaut `org:<table des personnes>`, `SourceEmail` dit la colonne
-// des adresses, `Node` le nœud (le chemin des niveaux : la colonne d'aide `GFS_Node` de l'annuaire, js/annuaire/annuaire-lock.js, ce que `nodeId` donne,
-// js/annuaire/annuaire-model.js) et `Scope` `only` pour « ce niveau seulement » (sinon : le nœud et tout ce qui est dessous). Un éditeur lit `Source` : il sait
-// qu'un groupe vient de l'organigramme, sans lire ni le nœud ni les adresses.
-export const NODE_COLUMN = 'GFS_Node';
-export const ORG_PREFIX = 'org:';
-export const isOrgSource = source => String(source ?? '').startsWith(ORG_PREFIX);
-
-// Les annuaires que des groupes de l'organigramme lisent : { table, email } distincts, les identifiants vérifiés.
-export function orgSourcesOf(rows) {
-  const seen = new Map();
-  for (const row of rows || []) {
-    const table = isOrgSource(row.Source) ? String(row.Source).slice(ORG_PREFIX.length) : '';
-    if (!row.Node || !isIdent(table) || !isIdent(row.SourceEmail)) continue;
-    seen.set(`${table}/${row.SourceEmail}`, { table, email: row.SourceEmail });
-  }
-  return [...seen.values()];
-}
-
-// Les groupes de l'organigramme qui lisent la table `table` : de quoi savoir si ses colonnes de niveau doivent rester aux propriétaires.
-export const orgGroupsOn = (rows, table) => (rows || []).filter(row => row.Node && row.Source === `${ORG_PREFIX}${table}`);
-
 const orgBlock = ({ table, email }) => [`if $Source == "${ORG_PREFIX}${table}" and $Node:`, `  for r in ${table}.all:`, `    n = str(r.${NODE_COLUMN} or "")`,
   '    if n == $Node or ($Scope != "only" and n.startswith($Node + "\\x1f")):', `      out.add(str(r.${email} or "").strip().lower())`].join('\n');
 
@@ -347,6 +316,7 @@ export function helperColumns(target = filesTarget()) {
     formula('GFS_CatsWrite', 'Any', part(5)),
     formula('GFS_Direct', 'Any', part(6)),
     formula('GFS_Seen', 'Any', vusFormula(target)),
+    ...(dupCapable(target) ? [dupColumn(target)] : []),
   ]);
 }
 
@@ -374,6 +344,7 @@ export function fileRuleParts(target = filesTarget()) {
   const set = target.set;
   const part = (formulaText, rights, memo) => { const one = rule(formulaText, rights, memo); return { ...one, formula: inSet(one.formula, set) }; };
   return {
+    dup: dupCapable(target) ? [dupRule()] : [],
     owner: part('user.Access in [OWNER]', '+CRUD', 'les propriétaires gardent la main'),
     open: target.open ? [
       part(target.open, '+R', 'les lignes de réglages de l’app restent lisibles'),
@@ -395,7 +366,7 @@ export function fileRuleParts(target = filesTarget()) {
 // Les règles d'une table de fichiers, de la première à la dernière.
 export function fileRules(target = filesTarget()) {
   const parts = fileRuleParts(target);
-  return [parts.owner, ...parts.open, parts.denied, parts.admins, parts.writers, parts.readers, parts.create, parts.rest];
+  return [...parts.dup, parts.owner, ...parts.open, parts.denied, parts.admins, parts.writers, parts.readers, parts.create, parts.rest];
 }
 
 // Les règles d'une table liée à un fichier de cette cible (`fichiers[].partage.liees`) : celles du fichier, adaptées (js/sharing/sharing-linked.js).
@@ -440,16 +411,15 @@ export const RANGEMENT_NEEDED = Object.freeze(['User', 'Address']);
 const maxId = rows => rows.reduce((top, row) => Math.max(top, Number(row.id) || 0), 0);
 
 // Les ressources et règles à écrire : une ressource par table (et une pour les colonnes écrites par Grist), les règles aux identifiants choisis, dans l'ordre
-// (rulePos).
+// (rulePos). Un groupe qui dit `into` (l'identifiant d'une ressource qui existe) ajoute ses règles à celle-ci, devant la première (`before` : son rulePos).
 export function rulesActions(existing, groups) {
   let resource = maxId(existing.resources);
   let id = maxId(existing.rules);
   const actions = [];
-  for (const { tableId, colIds, rules } of groups) {
-    resource += 1;
-    actions.push(['AddRecord', '_grist_ACLResources', resource, { tableId, colIds }]);
-    rules.forEach((one, at) => actions.push(['AddRecord', '_grist_ACLRules', (id += 1),
-      { resource, aclFormula: one.formula, permissionsText: one.rights, rulePos: at + 1, memo: one.memo }]));
+  for (const { tableId, colIds, rules, into, before = 1 } of groups) {
+    if (into === undefined) { resource += 1; actions.push(['AddRecord', '_grist_ACLResources', resource, { tableId, colIds }]); }
+    rules.forEach((one, at) => actions.push(['AddRecord', '_grist_ACLRules', (id += 1), { resource: into === undefined ? resource : into,
+      aclFormula: one.formula, permissionsText: one.rights, rulePos: into === undefined ? at + 1 : before - rules.length + at, memo: one.memo }]));
   }
   return actions;
 }
@@ -546,7 +516,7 @@ function pickTargets(view, plain, shared) {
   const here = targets.filter(target => (isFilesTarget(target) ? (!shared || hasTable(target.table)) : hasTable(target.table)) &&
     !skipped.includes(target.table));
   const hadRules = target => hasTable(target.table) && mine(target.table).length > 0;
-  const covered = target => hadRules(target) && helperColumns(target).every(helper => columnsOf(target.table).has(helper.id)) &&
+  const covered = target => hadRules(target) && helperColumns(target).every(helper => helper.id === DUP || columnsOf(target.table).has(helper.id)) &&
     mine(target.table).some(item => String(item.aclFormula || '').includes(inSet('GFS_Denied', target.set)));
   const linked = linkedOf(view, here, skipped);
   return { skipped, here, hadRules, todo: here.filter(target => !covered(target)), linked: linked.filter(item => !linkedCovered(view, item)) };

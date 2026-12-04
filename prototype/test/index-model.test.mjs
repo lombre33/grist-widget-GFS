@@ -75,6 +75,16 @@ test('les règles du partage se posent sur le résumé en lecture seule (sans el
   assert.ok(!free.actions.some(action => action[1] === '_grist_ACLResources'), 'sans règle sur la table, le résumé n\'en a pas non plus');
 });
 
+test('une table dont le fichier porte un jeton a la règle de refus d\'un doublon : le résumé ne la recopie pas (il n\'a pas la colonne de contrôle, et on n\'y crée rien)', () => {
+  const tokenSpec = { ...spec, colonnes: { ...spec.colonnes, id: 'Jeton' } };
+  const doc = { ...document({ withKey: true, rules: true }), specs: [{ table: spec.table, spec: tokenSpec }],
+    targets: targetsOf([{ ...manifest, fichiers: [tokenSpec, ...manifest.fichiers.slice(1)] }]) };
+  assert.ok(doc.targets.find(target => target.table === spec.table).id, 'la table porte son identifiant dans une colonne : GFS lui pose la règle de refus');
+  const mirrored = planIndex(doc).actions.filter(action => action[0] === 'AddRecord' && action[1] === '_grist_ACLRules').map(action => action[3]);
+  assert.ok(mirrored.length >= 4, 'les règles de lecture se recopient');
+  assert.ok(!mirrored.some(one => /GFS_Dup/.test(one.aclFormula) || one.permissionsText === '-C'), 'aucune règle qui nomme une colonne que le résumé n\'a pas');
+});
+
 // Le document tel que Grist le laisse après ces actions (assez pour que le plan se relise) : un résumé par `CreateViewSection`, avec la somme que Grist crée pour chaque
 // colonne numérique, puis les colonnes posées ou changées.
 function afterwards(doc, actions) {

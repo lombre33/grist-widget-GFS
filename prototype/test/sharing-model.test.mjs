@@ -36,7 +36,7 @@ test('les formules sont du Python valide : aucune ligne de tête n\'est indenté
 
 test('les colonnes d\'aide d\'une table de fichiers : un calcul et sept listes, du nom que lisent les règles ; l\'auteur du fichier est toujours administrateur', () => {
   const columns = helperColumns(defaultTargets()[0]);
-  assert.deepEqual(columns.map(column => column.id), ['GFS_Author', ...HELPERS]);
+  assert.deepEqual(columns.map(column => column.id), ['GFS_Author', ...HELPERS, 'GFS_Dup'], 'la colonne de contrôle des doublons ferme la liste : seules les tables qui portent leur identifiant en colonne l\'ont');
   assert.equal(columns[0].formula, 'user.Email', 'l\'auteur d\'un PDF est écrit par Grist à la création, comme pour les fichiers des apps');
   const calc = columns.find(column => column.id === 'GFS_Calc').formula;
   assert.match(calc, /key = "gfs-fichiers:" \+ str\(\$FileId\)/);
@@ -44,7 +44,7 @@ test('les colonnes d\'aide d\'une table de fichiers : un calcul et sept listes, 
   assert.doesNotMatch(calc, /\$Author\b/, '« Author » n\'est que le dernier qui a modifié : il ne donne aucun droit');
   assert.match(calc, /best\[author\] = \(999, 9, 3, ""\)/);
   assert.match(calc, /GFS_Placement\.lookupOne\(Target=key\)/);
-  const parts = columns.filter(column => !['GFS_Calc', 'GFS_Author', 'GFS_Folder', 'GFS_Ids', 'GFS_Seen'].includes(column.id)).map(column => [column.id, column.formula.match(/\[(\d)\]\)$/)[1]]);
+  const parts = columns.filter(column => !['GFS_Calc', 'GFS_Author', 'GFS_Folder', 'GFS_Ids', 'GFS_Seen', 'GFS_Dup'].includes(column.id)).map(column => [column.id, column.formula.match(/\[(\d)\]\)$/)[1]]);
   assert.deepEqual(parts, [['GFS_Readers', '0'], ['GFS_Writers', '1'], ['GFS_Admins', '2'], ['GFS_Denied', '3'], ['GFS_Cats', '4'], ['GFS_CatsWrite', '5'], ['GFS_Direct', '6']]);
   assert.match(calc, /directs = sorted\(who \+ ">" \+ v\[3\]/);
   assert.match(calc, /put\(best, p\.PersonL, lvl, 2, rank, str\(p\.Author/);
@@ -53,8 +53,9 @@ test('les colonnes d\'aide d\'une table de fichiers : un calcul et sept listes, 
 
 test('les règles d\'une table de fichiers : propriétaires d\'abord, création à son nom, le reste refusé en dernier ; chacune a sa note « GFS : Partages »', () => {
   const rules = fileRules();
-  assert.equal(rules[0].formula, 'user.Access in [OWNER]');
-  assert.equal(rules[0].rights, '+CRUD');
+  assert.deepEqual([rules[0].formula, rules[0].rights], ['user.Access not in [OWNER] and newRec.GFS_Dup', '-C'], 'devant tout : le refus d\'un doublon (mesuré : plus loin, il ne refuse rien)');
+  assert.equal(rules[1].formula, 'user.Access in [OWNER]');
+  assert.equal(rules[1].rights, '+CRUD');
   assert.deepEqual(rules.at(-1), { formula: '', rights: '-CRUD', memo: rules.at(-1).memo });
   assert.ok(rules.every(rule => isSharingNote(rule.memo)));
   assert.match(rules.find(rule => rule.rights === '+C').formula, /newRec\.GFS_Author\.lower\(\) == user\.Email\.lower\(\)/);
@@ -82,7 +83,7 @@ test('activer le partage sur un document neuf : les deux tables, les règles, la
   assert.deepEqual(plan.creates, [SHARES_TABLE, 'GFS_Filing', 'GFS_Files', 'GFS_Groups', 'GFS_Spaces', 'GFS_Placement', 'GFS_Notifications', 'GFS_Trash']);
   assert.deepEqual(plan.actions.filter(action => action[0] === 'AddTable').map(action => action[1]), ['GFS_Groups', 'GFS_Spaces', 'GFS_Placement', 'GFS_Notifications', 'GFS_Files', 'GFS_Filing', SHARES_TABLE, 'GFS_Trash'], 'groupes, espaces et placement d\'abord : les colonnes d\'aide les lisent');
   const created = plan.actions.find(action => action[1] === 'GFS_Files')[2];
-  assert.deepEqual(created.map(column => column.id), [...filesColumns().map(column => column.id), 'GFS_Author', ...HELPERS]);
+  assert.deepEqual(created.map(column => column.id), [...filesColumns().map(column => column.id), 'GFS_Author', ...HELPERS, 'GFS_Dup']);
   const resources = plan.actions.filter(action => action[1] === '_grist_ACLResources').map(action => action[3]);
   assert.deepEqual(resources.map(resource => `${resource.tableId}/${resource.colIds}`), [`${SHARES_TABLE}/Author,AuthorAccess`, `${SHARES_TABLE}/*`, 'GFS_Groups/Name,NameL,Count,Source', 'GFS_Groups/*', 'GFS_Spaces/*', 'GFS_Placement/*', 'GFS_Notifications/Recipient,Type,Target,By,Key,When', 'GFS_Notifications/Read', 'GFS_Notifications/*', 'GFS_Files/GFS_Author', 'GFS_Files/*', 'GFS_Filing/*', 'GFS_Files/FileId', 'GFS_Trash/*', 'GFS_Files/GFS_Readers,GFS_Denied,GFS_Folder,GFS_Ids,GFS_Calc,GFS_Cats']);
   assert.ok(plan.actions.findIndex(action => action[0] === 'AddTable') < plan.actions.findIndex(action => action[1] === '_grist_ACLResources'), 'les tables avant les règles');
@@ -109,7 +110,7 @@ test('les règles se posent aux numéros qui suivent ceux en place, dans l\'ordr
 test('une table de fichiers déjà là : seules les colonnes d\'aide manquantes sont ajoutées, jamais la table recréée', () => {
   const plan = planSharing(withFiles(), filesColumns());
   assert.deepEqual(plan.creates, [SHARES_TABLE, 'GFS_Filing', 'GFS_Groups', 'GFS_Spaces', 'GFS_Placement', 'GFS_Notifications', 'GFS_Trash']);
-  assert.deepEqual(plan.actions.filter(action => action[0] === 'AddColumn').map(action => action[2]), ['GFS_Author', ...HELPERS]);
+  assert.deepEqual(plan.actions.filter(action => action[0] === 'AddColumn').map(action => action[2]), ['GFS_Author', ...HELPERS, 'GFS_Dup']);
   // Les PDF d'avant : l'auteur est repris de « Author » (colonne à formule rendue ordinaire : elle garde ses valeurs), puis la formule de création reprend pour les nouvelles lignes.
   const kept = plan.actions.filter(action => action[2] === 'GFS_Author' && action[1] === 'GFS_Files');
   assert.deepEqual(kept.map(action => action[0]), ['AddColumn', 'ModifyColumn']);
@@ -117,14 +118,14 @@ test('une table de fichiers déjà là : seules les colonnes d\'aide manquantes 
   assert.deepEqual([kept[1][3].isFormula, kept[1][3].formula, kept[1][3].recalcWhen], [false, 'user.Email', 0]);
   const some = planSharing(withFiles([{ parentId: 7, colId: 'GFS_Readers' }]), filesColumns());
   assert.ok(!some.actions.some(action => action[0] === 'AddColumn' && action[2] === 'GFS_Readers'));
-  assert.equal(some.adds.length, HELPERS.length);
+  assert.equal(some.adds.length, HELPERS.length + 1);
 });
 
 test('une table qui porte encore ses colonnes d\'aide d\'avant (Sync+ la tient) : le plan les complète sous leurs noms d\'avant, formules et règles comprises', () => {
   const old = withFiles([{ parentId: 7, colId: 'GFS_Lecteurs' }, { parentId: 7, colId: 'GFS_Auteur' }]);
   const plan = planSharing(old, filesColumns());
   const added = plan.actions.filter(action => action[0] === 'AddColumn' && action[1] === 'GFS_Files').map(action => action[2]);
-  assert.deepEqual(added, ['GFS_Dossier', 'GFS_Ids', 'GFS_Calc', 'GFS_Ecrivains', 'GFS_Admins', 'GFS_Refus', 'GFS_Cats', 'GFS_CatsEcrit', 'GFS_Directs', 'GFS_Vus']);
+  assert.deepEqual(added, ['GFS_Dossier', 'GFS_Ids', 'GFS_Calc', 'GFS_Ecrivains', 'GFS_Admins', 'GFS_Refus', 'GFS_Cats', 'GFS_CatsEcrit', 'GFS_Directs', 'GFS_Vus', 'GFS_Dup']);
   const text = JSON.stringify(plan.actions);
   assert.doesNotMatch(text, /GFS_(Author|Folder|Readers|Writers|Denied|CatsWrite|Direct|Seen)\b/, 'aucun nom d\'arrivée n\'entre dans une table restée aux noms d\'avant');
   const rules = plan.actions.filter(action => action[1] === '_grist_ACLRules').map(action => action[3].aclFormula).join('\n');
@@ -208,7 +209,7 @@ test('une table d\'app : GFS pose sa colonne d\'auteur (écrite par Grist) et le
   assert.match(rules[1].formula, /^rec\.TypeModele in \("reglages",\)$/);
   assert.match(rules[3].formula, /rec\.GFS_Denied/, 'le refus passe avant les administrateurs');
   assert.match(rules.find(rule => rule.rights === '+C').formula, /newRec\.GFS_Author\.lower\(\) == user\.Email\.lower\(\)/);
-  assert.equal(fileRules().length, 7, 'sans lignes exclues : propriétaires, refus, administrateurs, écriture, lecture, création, reste refusé');
+  assert.equal(fileRules().length, 8, 'sans lignes exclues : refus d\'un doublon, propriétaires, refus, administrateurs, écriture, lecture, création, reste refusé');
 });
 
 test('activer avec une app : ses colonnes, ses règles (la colonne d\'auteur gardée), ses modèles d\'avant lisibles de tous ; une table d\'app absente est laissée', () => {
@@ -405,7 +406,8 @@ test('la règle des refus passe après les propriétaires et avant les administr
   for (const target of [defaultTargets()[0], ...targetsOf([PP]).slice(1)]) {
     const rights = model.fileRules(target).map(item => item.formula);
     const at = rights.findIndex(formulaText => formulaText.includes('GFS_Denied'));
-    assert.ok(at === 1 || at === 3, `rang du refus : ${at}`);
+    const head = model.fileRules(target)[0].rights === '-C' ? 1 : 0; // le refus d'un doublon, quand la table porte son identifiant dans une colonne
+    assert.ok(at === head + 1 || at === head + 3, `rang du refus : ${at}`);
     assert.equal(model.fileRules(target)[at].rights, '-CRUD');
     assert.ok(at < rights.findIndex(formulaText => formulaText.includes('GFS_Admins')));
   }

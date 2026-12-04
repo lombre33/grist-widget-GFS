@@ -12,6 +12,7 @@ import { canUpload } from './annuaire-images.js';
 export function planWhy(data) {
   if (data.merged) return 'an.plan.noMerged';
   if (data.sub) return 'an.plan.noSub';
+  if (data.places) return 'an.pl.noPlan';
   if (data.plan) return '';
   return planReady(data.config) ? 'an.plan.gone' : 'an.plan.notSet';
 }

@@ -225,7 +225,7 @@ export const PLAN_COLUMNS = Object.freeze([{ id: 'Name', type: 'Text' }, { id: '
   widgetOptions: choices(['Site', 'Building', 'Floor', 'Room']) },
   { id: 'Use', type: 'Choice', widgetOptions: choices(['Office', 'Meeting', 'Circulation', 'Service']) }, { id: 'Address', type: 'Text' },
   { id: 'Lat', type: 'Numeric' }, { id: 'Lng', type: 'Numeric' }, { id: 'Plan', type: 'Attachments' }, { id: 'Shape', type: 'Text' },
-    { id: 'Capacity', type: 'Int' }]);
+    { id: 'Capacity', type: 'Int' }, { id: 'Equipment', type: 'ChoiceList', widgetOptions: choices(['Screen', 'Video', 'Whiteboard', 'Phone', 'Projector']) }]);
 // Le plan est réglé : la table des lieux et la colonne du bureau sont dites.
 export const planReady = config => Boolean(config && config.plan && config.plan.table && config.plan.office);
 // La case « Fond de carte OpenStreetMap » du réglage est cochée.

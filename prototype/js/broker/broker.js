@@ -134,7 +134,8 @@ async function applyActions(env, [actions, options]) {
   guardWrite(env);
   const ctx = {};
   if (Array.isArray(actions) && batchCreatesSection(actions)) ctx.tableRefs = await tableMap(env.port);
-  if (Array.isArray(actions) && env.policy.personneReference && !env.policy.formules && batchSetsDisplay(actions)) ctx.columnRefs = await columnMap(env.port);
+  if (Array.isArray(actions) && (env.policy.personneReference || env.policy.lieuReference) && !env.policy.formules &&
+    batchSetsDisplay(actions)) ctx.columnRefs = await columnMap(env.port);
   const verdict = checkBatch(env.policy, actions, ctx);
   if (!verdict.ok) fail(ERR.REFUSE, `Action ${verdict.rank + 1} refusée : ${verdict.reason}`);
   await agreeTables(env, actions);

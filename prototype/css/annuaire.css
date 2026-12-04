@@ -43,6 +43,8 @@
 .mod-body.an-body { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; padding: 10px; overflow: hidden;
   background: var(--bg); }
 .an-body[data-side="true"] { grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) minmax(190px, 230px); }
+.an-body[data-tree="false"] { grid-template-columns: minmax(0, 1fr); }
+.an-body[data-tree="false"][data-side="true"] { grid-template-columns: minmax(0, 1fr) minmax(190px, 230px); }
 .an-body[data-view="org"] { grid-template-columns: minmax(0, 1fr); }
 .an-body[data-view="org"][data-side="true"] { grid-template-columns: minmax(0, 1fr) minmax(190px, 230px); }
 .an-card { min-width: 0; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: calc(var(--radius-lg) * 1.5); background: var(--surface);
@@ -202,7 +204,8 @@
 /* Très étroit (540 px et moins) : la hiérarchie passe au-dessus de la liste (trois lignes, elle défile), et la fiche prend toute la place tant qu'elle est ouverte ; son
    bouton « Fermer la fiche » rend la liste. Rien n'est retiré : ce qui ne tient plus à côté se met dessous ou à la place. */
 @container an (max-width: 540px) {
-  .mod-body.an-body, .an-body[data-side="true"], .an-body[data-view="org"], .an-body[data-view="org"][data-side="true"] { grid-template-columns: minmax(0, 1fr);
+  .mod-body.an-body, .an-body[data-side="true"], .an-body[data-tree="false"][data-side="true"], .an-body[data-view="org"], .an-body[data-view="org"][data-side="true"] {
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr); }
   .an-tree { grid-row: 1; max-height: 84px; }
   /* L'en-tête : les réglages montent sur la première ligne (à droite du titre) ; la recherche, l'affichage et les outils prennent la deuxième. */

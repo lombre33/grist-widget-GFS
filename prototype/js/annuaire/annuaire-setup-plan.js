@@ -8,13 +8,11 @@
 
 import { h } from '../ui/dom.js';
 import { PLAN_TABLE } from './annuaire-config.js';
+import { looksLikePlaces } from './annuaire-places.js';
 import { pickColumn } from './annuaire-setup-path.js';
 import { PLAN_SPEC, createTableWindow } from './annuaire-setup-table.js';
 import { chooser, formRow, block, switchRow } from './annuaire-setup-shared.js';
 
-// Les tables qui ont déjà les colonnes d'une table de lieux (le nom, le genre, le parent) : celles qu'on peut désigner sans en créer une.
-const needed = Object.freeze([PLAN_TABLE.name, 'Kind', PLAN_TABLE.parent]);
-const looksLikePlaces = table => needed.every(id => table.columns.some(col => col.id === id));
 
 export function planTab(host) {
   const { t, draft } = host;

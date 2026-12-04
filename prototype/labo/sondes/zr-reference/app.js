@@ -1,5 +1,5 @@
 // Sonde ZR du labo (contrats 5.4, point 17 ; 3.4, point 9) : une app écrite avec le kit et le vrai script d'API de Grist, comme Calendrier+ après l'avenant « Personne ». Elle n'agit que quand le labo
-// appelle `window.sondeZr` : les annuaires (`GfsLink.directories`), une personne (`GfsLink.choosePerson`), des actions (`grist.docApi.applyUserActions`, par le courtier) et des lectures.
+// appelle `window.sondeZr` : les annuaires (`GfsLink.directories`), les lieux (`GfsLink.places`, contrats 5.4, point 21), une personne (`GfsLink.choosePerson`), des actions (`grist.docApi.applyUserActions`, par le courtier) et des lectures.
 import { GfsLink } from '/kit/js/gfs-link.js';
 
 window.grist.ready({ requiredAccess: 'full' });
@@ -30,6 +30,7 @@ window.sondeZr = {
   raw,
   directories: () => outcome(() => GfsLink.directories()),
   choosePerson: titre => outcome(() => GfsLink.choosePerson({ titre })),
+  places: () => outcome(() => GfsLink.places()),
   apply: actions => outcome(() => window.grist.docApi.applyUserActions(actions)),
   fetch: table => outcome(() => window.grist.docApi.fetchTable(table)),
 };

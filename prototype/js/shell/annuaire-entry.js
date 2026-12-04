@@ -63,6 +63,19 @@ export async function directories(c) {
   }
 }
 
+// Les tables de lieux du document que l'app peut viser par une colonne Référence (contrats 5.4, point 21) : [{ nom, table, colonneNom, colonneUsage,
+// colonneCapacite }]. Même porte que `directories` : un module qui ne se charge pas se dit à la personne et ne donne aucun lieu.
+export async function places(c) {
+  try {
+    await control(c);
+    return await c.annuaire.places();
+  } catch (error) {
+    console.error('GFS : la liste des lieux n\'aboutit pas', error);
+    await reportLoadFailure(c, error, 'an.loadFailed');
+    return [];
+  }
+}
+
 // « Nouvel annuaire » pour une app (contrats 5.4, point 19) : la fenêtre de réglage s'ouvre par-dessus l'app quand le document n'a aucun annuaire. Rend `{
 // cree: true }` ou `{ cree: false, raison }` ; un module qui ne se charge pas se dit à la personne (`inconnue`).
 export async function createDirectory(c) {

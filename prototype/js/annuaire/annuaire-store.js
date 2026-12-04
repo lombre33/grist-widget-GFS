@@ -9,6 +9,7 @@ import { DocTools } from '../files/doc-tools.js';
 import { ANNUAIRES_TABLE, ANNUAIRES_COLUMNS, PEOPLE_COLUMNS, PLAN_COLUMNS, PLAN_TABLE, annuairesOf, newRecord, addAction, updateAction, writeConfig, readConfig,
   effectiveConfig } from './annuaire-config.js';
 import { planOf } from './annuaire-plan.js';
+import { placesConfig } from './annuaire-places.js';
 import { SHARES_TABLE, PLACE_TABLE } from '../sharing/sharing-model.js';
 import { TABLE as FILING_TABLE } from '../files/rangement.js';
 import { tablesNeeded } from './annuaire-schema.js';
@@ -69,7 +70,7 @@ export class AnnuaireStore {
     if (isSub(annuaire)) return this.#readSub(annuaire);
     const schema = knownSchema || await this.schema();
     if (!schema[annuaire.table]) throw new MissingTable(annuaire.table);
-    const config = effectiveConfig(annuaire.config);
+    const config = placesConfig(effectiveConfig(annuaire.config), schema, annuaire.table);
     const data = {};
     const fetch = name => {
       if (!cache) return this.#port.doc.fetchTable(name);

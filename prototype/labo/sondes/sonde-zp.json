@@ -1,0 +1,48 @@
+{
+  "contrat": 0,
+  "id": "sonde-zp",
+  "nom": {
+    "fr": "Sonde ZP",
+    "en": "Probe ZP"
+  },
+  "version": "0.0.1",
+  "texte": {
+    "fr": "Une app écrite avec le kit commun (GfsLink.places) qui pose une colonne Référence vers les lieux, comme Calendrier+ après l'annuaire des lieux",
+    "en": "An app written with the common kit (GfsLink.places) that adds a Reference column to the places, like Calendar+ after the places directory"
+  },
+  "icone": "doc",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "SondeZp_"
+  },
+  "reglages": [],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*"
+    ],
+    "ecrit": [
+      "*"
+    ],
+    "gristInterne": [
+      {
+        "tables": [
+          "_grist_Tables",
+          "_grist_Tables_column"
+        ],
+        "lit": true,
+        "pourquoi": {
+          "fr": "Connaître les tables du document et leurs colonnes, pour poser une Référence vers les lieux.",
+          "en": "Know the document's tables and columns, to add a Reference to the places."
+        }
+      }
+    ]
+  },
+  "actions": {
+    "ouvrir": [],
+    "choisir": [],
+    "lieux": {
+      "reference": true
+    }
+  }
+}

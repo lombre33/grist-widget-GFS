@@ -16,6 +16,16 @@ export function orgSignature(query, filters) {
   return [String(query).trim(), ...chosen].join(';');
 }
 
+// Le mode de l'organigramme (par structures, ou par responsables quand l'annuaire dit qui est le responsable de chacun), ses deux boutons (grisés, jamais
+// masqués : un clic dit pourquoi) et s'il a de quoi se dessiner (des niveaux ou une colonne de responsable direct).
+export function orgModes(data, wanted, t) {
+  const hasManager = Boolean(data && data.config.manager);
+  const hasLevels = Boolean(data && data.config.levels.length > 0);
+  return { possible: hasManager || hasLevels, mode: hasManager && (wanted === 'managers' || !hasLevels) ? 'managers' : 'structures',
+    modes: [{ id: 'structures', label: t('an.org.structures'), greyed: !hasLevels, why: t('an.org.noLevels') },
+      { id: 'managers', label: t('an.org.managers'), greyed: !hasManager, why: t('an.org.noManager') }] };
+}
+
 // L'arbre des structures de ce que la recherche et les filtres laissent (celui de l'annuaire quand rien ne filtre) : les comptes et les responsables disent la
 // même chose que les cartes.
 export const reducedTree = (data, found, signature) => (signature ? buildTree(found, data.config.levels, data.tree.name) : data.tree);

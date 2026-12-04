@@ -10,7 +10,7 @@ import { keyStore } from '../shell/stored-choice.js';
 import { findNode, peopleIn, filterPeople, filterOptions, fieldGenres } from './annuaire-model.js';
 import { pathIds, levelLabel, listColumns } from './annuaire-items.js';
 import { treeList, personRow, personCard, fiche, nodeFiche, columnHead, listedTexts, columnTexts } from './annuaire-panes.js';
-import { PEOPLE_MAX, orgSignature, orgData, reducedTree } from './annuaire-org-data.js';
+import { PEOPLE_MAX, orgSignature, orgData, orgModes, reducedTree } from './annuaire-org-data.js';
 import { relationsOf, relationIndex, cardLines, cardLineCount } from './annuaire-relations.js';
 import { OrgView } from './annuaire-org-view.js';
 import { copyText } from './annuaire-copy.js';
@@ -24,10 +24,11 @@ import { openInsertMenu } from './annuaire-insert-menu.js';
 import { listKeys, treeKeys, isCovered } from './annuaire-keys.js';
 import { addressesOf } from './annuaire-mail.js';
 import { presenceState } from './annuaire-presence.js';
-import { editBlock, ficheGroups } from './annuaire-edit-rights.js';
+import { editBlock } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
 import { ACTIONS } from './annuaire-actions.js';
-import { guideBlock } from './annuaire-guide-link.js';
+import { placesWording } from './annuaire-places.js';
+import { ficheCtx } from './annuaire-fiche-ctx.js';
 
 const VIEWS = Object.freeze([['list', 'list', 'an.view.list'], ['cards', 'tiles', 'an.view.cards'], ['org', 'org', 'an.view.org'],
   ['plan', 'plan', 'an.view.plan']]);
@@ -35,6 +36,7 @@ const PEOPLE_KEY = 'gfs.annuaire.orgPeople'; // le choix « Personnes » de l'or
 
 export class AnnuaireWindow {
   #o;
+  #baseT; // la traduction de GFS : celle de la fenêtre dit « lieux » au lieu de « personnes » dans un annuaire des lieux (js/annuaire/annuaire-places.js)
   #root = null;
   #refs = null;
   #mounted = null;
@@ -66,6 +68,7 @@ export class AnnuaireWindow {
   //   présence »), onFilterMore(colonne, option) -> Promise<valeur ou null>, onSortPick(clés, tri), onClose() }
   constructor(opts) {
     this.#o = opts;
+    this.#baseT = opts.t;
     this.#store = keyStore((opts.container && opts.container.ownerDocument && opts.container.ownerDocument.defaultView) || globalThis, PEOPLE_KEY);
     this.#orgPeople = this.#store.read() === '1';
     this.#menu = new FilterMenu({ host: () => this.#root, t: () => this.#o.t, locale: () => this.#o.locale() });
@@ -103,9 +106,16 @@ export class AnnuaireWindow {
   relocalize({ t }) {
     this.#menu.close();
     this.#merge.close();
-    this.#o = { ...this.#o, t };
-    if (this.#org) this.#org.relabel(t);
+    this.#baseT = t;
+    this.#words();
+    if (this.#org) this.#org.relabel(this.#o.t);
     this.#paint();
+  }
+
+  #words() {
+    const { t, data } = placesWording(this.#baseT, this.#show.data);
+    this.#o = { ...this.#o, t };
+    this.#show = { ...this.#show, data };
   }
 
   // Ce que la fenêtre montre : { state: 'loading' | 'none' | 'error' | 'ready', annuaires, current, data, error }. Un autre annuaire repart du haut de sa
@@ -113,6 +123,7 @@ export class AnnuaireWindow {
   show(next) {
     const other = !this.#show.current || !next.current || this.#show.current.row !== next.current.row;
     this.#show = { ...this.#show, ...next };
+    this.#words();
     if (other) this.#reset();
     if (this.#viewWhy(this.#view)) this.#view = 'list'; // le réglage vient d'éteindre la hiérarchie ou le plan
     this.#paint();
@@ -121,14 +132,8 @@ export class AnnuaireWindow {
   // Pourquoi une vue ne s'allume pas (grisée, jamais masquée : un clic le dit) : la clé du texte, ou '' quand elle s'allume.
   #viewWhy(id) {
     if (this.#show.state !== 'ready' || !this.#show.data) return '';
-    if (id === 'org') return this.#orgPossible() ? '' : (this.#merged() ? 'an.merge.noOrg' : 'an.org.noHierarchy');
+    if (id === 'org') return orgModes(this.#show.data, this.#mode, this.#o.t).possible ? '' : (this.#merged() ? 'an.merge.noOrg' : 'an.org.noHierarchy');
     return id === 'plan' ? planWhy(this.#show.data) : '';
-  }
-
-  // L'organigramme a de quoi se dessiner : des niveaux (par structures) ou une colonne de responsable direct (par responsables).
-  #orgPossible() {
-    const { data } = this.#show;
-    return Boolean(data && (data.config.levels.length > 0 || data.config.manager));
   }
 
   #reset() {
@@ -245,6 +250,7 @@ export class AnnuaireWindow {
     refs.side.hidden = !ready || (this.#person === null && this.#struct === null);
     refs.body.dataset.side = String(!refs.side.hidden);
     refs.body.dataset.view = this.#view;
+    refs.body.dataset.tree = String(!refs.tree.hidden); // sans hiérarchie (un annuaire des lieux n'a pas de niveau), la liste prend la place de la colonne vide
     if (!ready) { this.#paintState(); return; }
     this.#paintTree();
     this.#paintMain();
@@ -360,9 +366,7 @@ export class AnnuaireWindow {
   #paintOrg() {
     const t = this.#o.t;
     const { current, data } = this.#show;
-    const hasManager = Boolean(data.config.manager);
-    const hasLevels = data.config.levels.length > 0;
-    const mode = hasManager && (this.#mode === 'managers' || !hasLevels) ? 'managers' : 'structures';
+    const { mode, modes } = orgModes(data, this.#mode, t);
     const relations = relationsOf(data.config, t);
     const index = relationIndex(data.people, relations);
     const model = this.#filterModel(data.people);
@@ -373,9 +377,7 @@ export class AnnuaireWindow {
     this.#paintOrgTools(model, mode, found.length);
     this.#org.show(roots, { key: `${current.row}:${mode}`, expand: `${signature}|${withPeople}`, selected, mode,
       lines: mode === 'managers' ? cardLineCount(relations) : 0,
-      empty: data.people.length ? t('an.list.none') : '',
-      modes: [{ id: 'structures', label: t('an.org.structures'), greyed: !hasLevels, why: t('an.org.noLevels') },
-        { id: 'managers', label: t('an.org.managers'), greyed: !hasManager, why: t('an.org.noManager') }] });
+      empty: data.people.length ? t('an.list.none') : '', modes });
   }
 
   // L'identifiant de la carte de la structure dont la fiche est ouverte (« root » pour la racine), ou rien.
@@ -384,12 +386,8 @@ export class AnnuaireWindow {
   #paintSide() {
     const { current, data } = this.#show;
     const t = this.#o.t;
-    const genres = fieldGenres(data.config, current.table, data.schema);
-    const relations = relationsOf(data.config, t);
-    const ctx = { t, locale: this.#o.locale(), levels: data.config.levels, config: data.config, genres, relations,
-      index: relationIndex(data.people, relations), plan: data.plan || null, writeBlock: this.#writeBlock(), editBlock: person => this.#editBlock(person),
-        masked: data.masked, guide: Boolean(this.#o.onGuide), guideBlock: guideBlock(data, t),
-        presence: person => this.#presenceOf(person), insert: true, groups: person => ficheGroups(person, data) };
+    const ctx = ficheCtx(data, current, { t, locale: this.#o.locale(), writeBlock: this.#writeBlock(), editBlock: person => this.#editBlock(person),
+      guide: Boolean(this.#o.onGuide), presence: person => this.#presenceOf(person) });
     const person = this.#person === null ? null : data.people.find(each => each.row === this.#person);
     // la fiche d'une carte de l'organigramme parle des mêmes personnes que la carte
     const tree = this.#view === 'org' ? reducedTree(data, this.#matching(), this.#orgSignature()) : data.tree;

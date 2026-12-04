@@ -9,6 +9,7 @@ import { columnOf, columnAt } from './annuaire-schema.js';
 import { fieldPath, fieldLabel, keyPath, logoLevelOf } from './annuaire-config.js';
 import { initials, levelLabel } from './annuaire-items.js';
 import { idsOf } from './annuaire-relations.js';
+import { blankCapacity, isThreshold, placeGenre, isPlacesTable, thresholdCol, thresholdKey, thresholdsOf } from './annuaire-places.js';
 import { normalize, words, matchesWords } from '../ui/search.js';
 
 const MAX_DEPTH = 4; // les références qu'on suit pour montrer une valeur (une colonne visible qui est elle-même une référence)
@@ -43,7 +44,7 @@ const READERS = {
 };
 
 export function valuesOf(cell, col, ctx, depth = 0) {
-  if (cell === null || cell === undefined || cell === '' || !col) return [];
+  if (cell === null || cell === undefined || cell === '' || !col || blankCapacity(col, cell)) return [];
   return (READERS[col.genre] || single)(cell, col, ctx, depth);
 }
 
@@ -203,6 +204,7 @@ const levelAt = key => (String(key).startsWith('@L') ? Number(String(key).slice(
 // Les valeurs qu'une personne a pour un filtre : celle de son niveau, ou celles de son champ.
 export function valuesFor(person, key) {
   const at = levelAt(key);
+  if (thresholdCol(key)) return thresholdsOf(person.fields[thresholdCol(key)]); // « au moins N places » (js/annuaire/annuaire-places.js)
   return at >= 0 ? [person.levels[at]].filter(Boolean) : (person.fields[key] || []);
 }
 
@@ -217,7 +219,8 @@ export function filterPeople(people, { query = '', filters = {} } = {}) {
 
 // Le genre de chaque champ, par sa clé (`field.col`) : celui de la dernière colonne de son chemin.
 export function fieldGenres(config, tableId, schema) {
-  return Object.fromEntries(config.fields.map(field => [field.col, (columnAt(schema, tableId, fieldPath(field)) || {}).genre]));
+  const places = isPlacesTable(schema, tableId); // un annuaire des lieux dit le genre, l'usage et les équipements dans la langue de la personne
+  return Object.fromEntries(config.fields.map(field => [field.col, placeGenre(places, field.col, (columnAt(schema, tableId, fieldPath(field)) || {}).genre)]));
 }
 
 // Les filtres de l'annuaire (retour du porteur, 25/11 : les mêmes partout, la hiérarchie et les champs de la fiche réglés en filtre) : [{ col, label, genre,
@@ -227,13 +230,17 @@ export function filterOptions(people, config, schema, tableId) {
   const counted = (key, label, genre) => {
     const counts = new Map();
     for (const person of people) for (const value of new Set(valuesFor(person, key))) counts.set(value, (counts.get(value) || 0) + 1);
-    const values = [...counts].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'fr'));
+    const values = [...counts].map(([value, count]) => ({ value, count }))
+      .sort((a, b) => (genre === 'min' ? Number(a.value) - Number(b.value) : b.count - a.count || a.value.localeCompare(b.value, 'fr')));
     return { col: key, label, genre, values };
   };
+  const places = isPlacesTable(schema, tableId);
   const options = config.levels.map((level, at) => counted(levelKey(at), levelLabel(level), 'text'));
   for (const field of config.fields.filter(each => each.filter)) {
     const col = columnAt(schema, tableId, fieldPath(field));
-    if (col && ['choice', 'choicelist', 'bool', 'ref', 'reflist'].includes(col.genre)) options.push(counted(field.col, fieldLabel(field), col.genre));
+    if (col && ['choice', 'choicelist', 'bool', 'ref', 'reflist'].includes(col.genre)) options.push(
+      counted(field.col, fieldLabel(field), placeGenre(places, field.col, col.genre)));
+    else if (isThreshold(schema, tableId, field.col)) options.push(counted(thresholdKey(field.col), fieldLabel(field), 'min'));
   }
   return options;
 }

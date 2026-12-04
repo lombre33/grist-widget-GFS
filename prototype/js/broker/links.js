@@ -72,6 +72,15 @@ export function directoriesAnswer(list, readable) {
     table: each.table, colonneNom: shortText(each.colonneNom, ID_MAX) ? each.colonneNom : null }));
 }
 
+// Les lieux du document : le nom de la table et de ses colonnes utiles, pour une colonne Référence (5.4, point 21) ; sans entrée mal formée ni table que l'app
+// ne lit pas.
+export function placesAnswer(list, readable) {
+  const entries = Array.isArray(list) ? list : [];
+  const column = value => (shortText(value, ID_MAX) ? value : null);
+  return entries.filter(each => isObject(each) && shortText(each.table, ID_MAX) && readable(each.table)).map(each => ({ nom: String(each.nom || ''),
+    table: each.table, colonneNom: column(each.colonneNom), colonneUsage: column(each.colonneUsage), colonneCapacite: column(each.colonneCapacite) }));
+}
+
 // Les raisons fermées de `creerAnnuaire` (5.4, point 19) : acces (pas l'accès complet), existe (le document a déjà un annuaire), ecriture (le document ne
 // s'écrit pas), annule (la personne a renoncé), inconnue (le reste).
 const CREATE_REASONS = ['acces', 'existe', 'ecriture', 'annule', 'inconnue'];
@@ -88,6 +97,9 @@ export const mayAskPerson = manifest => Boolean(manifest && manifest.actions && 
 
 // L'app pose-t-elle une colonne Référence vers l'annuaire ? `actions.personnes.reference` (2.7, point 8 ; 5.4, point 17).
 export const mayReference = manifest => Boolean(manifest && manifest.actions && manifest.actions.personnes && manifest.actions.personnes.reference === true);
+
+// L'app pose-t-elle une colonne Référence vers les lieux ? `actions.lieux.reference` (2.7, point 10 ; 5.4, point 21).
+export const mayPlaces = manifest => Boolean(manifest && manifest.actions && manifest.actions.lieux && manifest.actions.lieux.reference === true);
 
 // `ouvrir { app, fichier: { id, type }, raison? }` (5.4, point 7) -> { app, id, type }, l'`id` pris comme texte. `raison` ne peut valoir que « lien » ici : GFS
 // donne lui-même la raison à l'app visée.
@@ -110,13 +122,14 @@ export class AppLinks {
   //          loadFiles(apps) -> Promise<{ files, problems }>, openIn(app, ouverture) -> Promise<boolean>, manifestOf(app), pickPerson({ title, app }) ->
   //          Promise<personne ou
   //          null> (la fenêtre de l'annuaire), cancelPick() (la ferme), directories() -> Promise<[{ nom, table, colonneNom }]> (les annuaires lus, 5.4 point
-  //          17), createDirectory() -> Promise<{ cree, raison? }> (la fenêtre « Nouvel annuaire », 5.4 point 19) }
+  //          17), places() -> Promise<[{ nom, table, colonneNom, colonneUsage, colonneCapacite }]> (les tables de lieux lues, 5.4 point 21), createDirectory()
+  //          -> Promise<{ cree, raison? }> (la fenêtre « Nouvel annuaire », 5.4 point 19) }
   constructor(host) { this.#host = host; }
 
   // Les appels de l'app à GFS, pour la table des poignées de l'enveloppe (5.1).
   handlers(session) {
     return { choisir: args => this.choose(session, args), ouvrir: args => this.open(session, args), choisirPersonne: args => this.choosePerson(session, args),
-      annuaires: () => this.directories(session), creerAnnuaire: () => this.createDirectory(session) };
+      annuaires: () => this.directories(session), creerAnnuaire: () => this.createDirectory(session), lieux: () => this.places(session) };
   }
 
   // ---------- choisirPersonne ----------
@@ -154,6 +167,17 @@ export class AppLinks {
     if (!mayReference(host.manifestOf(session.id))) throw refuse(`annuaires : l'app « ${session.id} » ne déclare pas actions.personnes.reference.`);
     if (!host.fullAccess()) throw new Refus(ERR.ACCES, host.t('gfs.needsFullAccess'));
     const list = directoriesAnswer(await host.directories(), table => this.#reads(session, table));
+    this.#stillActive(session);
+    return list;
+  }
+
+  // `lieux {}` (5.4, point 21) -> [{ nom, table, colonneNom, colonneUsage, colonneCapacite }] : les tables de lieux du document que la personne lit et que
+  // l'app lit aussi. Une app qui ne déclare pas `actions.lieux.reference` est refusée ; rien ne se rend sans l'accès complet.
+  async places(session) {
+    const host = this.#host;
+    if (!mayPlaces(host.manifestOf(session.id))) throw refuse(`lieux : l'app « ${session.id} » ne déclare pas actions.lieux.reference.`);
+    if (!host.fullAccess()) throw new Refus(ERR.ACCES, host.t('gfs.needsFullAccess'));
+    const list = placesAnswer(await host.places(), table => this.#reads(session, table));
     this.#stillActive(session);
     return list;
   }

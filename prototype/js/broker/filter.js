@@ -72,6 +72,8 @@ export function makePolicy(manifest, catalogue = []) {
     identite: Boolean(perm.identite), // l'app reçoit l'adresse e-mail de la personne dans son contexte (contrats 3.4, point 6 ; 5.2, point 9)
     // l'app pose une colonne Référence vers l'annuaire : la colonne d'aide `$colonne.colonne` passe sans `formules` (contrats 3.4, point 9 ; 5.4, point 17)
     personneReference: Boolean(manifest.actions && manifest.actions.personnes && manifest.actions.personnes.reference === true),
+    // l'app pose une colonne Référence vers les lieux : la même colonne d'aide (contrats 3.4, point 9 ; 5.4, point 21)
+    lieuReference: Boolean(manifest.actions && manifest.actions.lieux && manifest.actions.lieux.reference === true),
     lienPublic: perm.lienPublic && Array.isArray(perm.lienPublic.lit) ? perm.lienPublic.lit : [],
     // les sites de vidéos dont l'app demande à GFS de poser le lecteur (contrats 3.4, point 7 ; 5.2, point 11)
     lecteurs: knownProviders(perm.lecteurs && perm.lecteurs.fournisseurs),
@@ -188,10 +190,10 @@ const REFERENCE_TYPE = /^Ref(?:List)?:(.+)$/;
 function displayFormulaRefusal(policy, args, ctx) {
   const need = 'Une formule demande la capacité « formules ».';
   if (policy.formules) return null;
-  if (!policy.personneReference) return need;
+  if (!policy.personneReference && !policy.lieuReference) return need;
   const [tableId, , colRef, formula] = args;
   const shape = typeof formula === 'string' ? DISPLAY_FORMULA.exec(formula) : null;
-  if (!shape) return `${need} Avec actions.personnes.reference, seule la forme $colonne.colonne passe.`;
+  if (!shape) return `${need} Avec actions.personnes.reference ou actions.lieux.reference, seule la forme $colonne.colonne passe.`;
   const column = (ctx.columnRefs || new Map()).get(colRef);
   if (!column || norm(column.table) !== norm(tableId) ||
     column.id !== shape[1]) return 'La colonne d\'aide doit viser une colonne de la table nommée (numéro de colonne introuvable ou autre).';

@@ -1132,7 +1132,7 @@ ni clé de réglages, ni bibliothèque, ni permission, ni adresse de la politiqu
   56 mesures chacune, **aucune en échec**, console vide. **Constat, sa 017 ne tient pas** : l'app cache sa page jusqu'à l'ambiance (`html[data-gfs-pending] body { visibility: hidden }`), mais c'est le module `main.js` qui pose l'attribut, après la première image.
   Mesuré dans une passe (français, clair) avec un observateur posé au départ du document : première image à 16 ms, page visible dans ses couleurs d'origine ; attribut posé à 76 ms, levé à 80 ms, ambiance posée à 83 ms. Dans les quatre passes le premier affichage vient de
   20 à 25 ms avec zéro propriété posée : le constat de la 017 (de 66 à 100 ms de couleurs d'origine) n'a pas bougé. Rejoué ensuite sur `main` avec Enseigne à la place de Néon (français, clair) : première image à 27 ms, attribut posé à 60 ms, levé à 67 ms, ambiance posée à 78 ms. Automation+ pose le sien depuis un script classique (`js/theme.js`) et affiche déjà l'ambiance choisie à son premier affichage (153 à 188 ms). Dit à l'app par la consigne 023.
-- **Pas mesuré** : Firefox, l'instance de la DINUM, l'écran du répondant et l'aperçu de Form+ (`#fill`, `.pv-*`, que l'app garde à l'aspect dessiné par la personne : consigne 016), les états du test à blanc des nœuds d'Automation+
+- **Pas mesuré** : Firefox, l'instance de la DINUM, l'écran du répondant et l'aperçu de Form+ (`#fill`, `.pv-*`, que l'app garde à l'aspect dessiné par la personne : consigne 017), les états du test à blanc des nœuds d'Automation+
   (`trace-*`, dont le rouge d'échec et l'ambre d'avertissement sont à l'app), Grist-BI et Tuesday (pas encore au catalogue de GFS : ni manifeste ni sous-module).
 
 ## 24. La corbeille des PDF de GFS et le clavier de l'explorateur : ce que le vrai serveur a mesuré (04/11)
@@ -4087,8 +4087,27 @@ le labo clique le second.
 **Ce que cela ne dit pas** : les délais de 90 s et de 120 s dans le vrai Grist (mesurés en code, horloge réduite) ; **Publipostage+ et Calendrier+ eux-mêmes**, dont les appels n'existent pas encore (consignes posées) ;
 Firefox ; `docs.getgrist.com` ; un fichier proche de 50 Mo.
 
+## 256. Une app qui déclare `actions.lieux.reference` apprend où sont les lieux et pose sa colonne « Lieu » sans la capacité « formules » (04/12)
 
-## 256. Un propriétaire rétrogradé garde ce qu'il a donné et ce qu'il s'est donné ; GFS ne peut pas savoir qui l'est, l'écran de « Gérer les partages… » le retire sur désignation (04/12)
+**Mesuré** dans un vrai Grist (grist-static, `labo/run-lieux.mjs`, 23 vérifications, le vrai client du kit 0.46.0 et le vrai script d'API de Grist, à 700 × 400) : deux sondes de la même page, l'une déclare `actions.lieux.reference`, l'autre rien.
+- Sans la déclaration : `lieux` est refusé (`GFS_REFUSE`, le motif nomme `actions.lieux.reference`) et la colonne d'aide d'une Référence vers les lieux reste refusée (« formules »).
+- Avec elle : `lieux` rend la table des lieux **une seule fois** quand deux annuaires la désignent, avec ses colonnes `Name`, `Use` et `Capacity`, sans rien écrire ; la copie d'un sous-annuaire n'y est pas, ni la table d'un annuaire de personnes ; `annuaires` reste refusé (les personnes et les lieux se déclarent chacun).
+- La Référence (et la Liste de références) vers les lieux se pose avec `visibleCol` ; sa colonne d'aide `$Salle.Name` passe **sans** `formules` (et sans `personnes.reference`) et Grist montre le nom de la salle ; toute autre formule d'aide, une colonne qui n'est pas une Référence et une Référence vers une table que l'app ne lit pas restent refusées.
+
+**Ce que cela ne dit pas** : Calendrier+ lui-même (l'app n'a pas encore sa colonne « Lieu » : consigne 017) ; `docs.getgrist.com` et la DINUM ; un non-propriétaire ; Firefox.
+
+## 257. Un annuaire posé sur la table des lieux se lit comme un annuaire de lieux : les mots, les valeurs, « au moins N places », la fiche et les occupants (04/12)
+
+**Mesuré** dans un vrai Grist (grist-static, `labo/run-annuaire-lieux.mjs`, 34 vérifications par ambiance, français et anglais, clair et sombre, 700 × 400, souris réelle) : neuf lieux (un site, un bâtiment, un étage, deux bureaux, trois salles de réunion dont une équipée d'un écran et de la visio, un couloir), une équipe installée dans les bureaux, un annuaire d'équipe dont le plan est cette table, et l'annuaire des lieux (sa table est celle des lieux, le nom est la seule chose réglée).
+- La fenêtre dit « 9 lieux » (pied, compte, recherche), jamais « personnes » ; les champs viennent seuls : genre, usage, places, équipements, adresse ; les valeurs se lisent « Salle de réunion », « Local », « Visio » dans la langue de la personne.
+- « 8 places ou plus » ne garde que la salle de 12 places ; « Tableau blanc » ne garde que la salle qui en a un ; le pied dit le filtre choisi.
+- La fiche d'un bureau dit « Siège › Bâtiment A › Étage 1 » et ses deux occupants (ceux de l'autre annuaire) ; celle d'une salle de réunion n'en dit aucun ; ni Groupes, ni Démarches, ni « Ma présence », ni « Insérer ».
+- La vue Plan, l'organigramme, « Écrire » et « Groupe » sont grisés avec leur raison ; les textes se lisent à 4,5:1 ; aucune ligne ne déborde ; l'annuaire de personnes garde ses mots et sa vue Plan.
+- **Défaut trouvé et corrigé** : une liste sans hiérarchie tenait dans une colonne de 190 px à gauche de la fenêtre, le reste restant vide (la grille réservait la colonne de la hiérarchie même cachée). C'était déjà vrai de tout annuaire sans niveau ; le défaut n'avait pas été vu parce que les annuaires du porteur ont des niveaux.
+
+**Ce que cela ne dit pas** : les fenêtres « Ajouter » et « Modifier » d'un lieu dans un vrai Grist (l'utilisateur du labo grist-static n'est pas administrateur ; leurs textes sont couverts par un essai sous Node) ; la fiche d'un lieu quand un annuaire de personnes est masqué par « Ma présence » ; la recherche d'un équipement par son mot traduit ; `docs.getgrist.com` et la DINUM ; Firefox (consigne du 27/11).
+
+## 258. Un propriétaire rétrogradé garde ce qu'il a donné et ce qu'il s'est donné ; GFS ne peut pas savoir qui l'est, l'écran de « Gérer les partages… » le retire sur désignation (04/12)
 
 **Question** (le porteur, 04/12, défaut 6 de l'audit du 25/11 ; choix : « Un écran pour les retirer ») : que devient ce qu'un propriétaire a donné ou s'est donné quand on le rétrograde, et qui peut le dire à GFS ?
 

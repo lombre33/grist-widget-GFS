@@ -57,6 +57,10 @@ export class AnnuaireStore {
     try { await this.#port.doc.fetchTable(table); return true; } catch (error) { return false; }
   }
 
+  // Les lignes d'une table du document, telles que Grist les rend (une lecture, jamais une écriture) : l'agenda qui désigne les lieux
+  // (js/annuaire/annuaire-occupation.js).
+  rows(table) { return this.#port.doc.fetchTable(table); }
+
   // Les annuaires du document : [] quand `GFS_Directories` n'existe pas (lire ne la crée jamais).
   async list() {
     const state = await this.#own.load();

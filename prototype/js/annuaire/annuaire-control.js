@@ -19,6 +19,7 @@ import { MailWindow } from './annuaire-mail-window.js';
 import { runChecks, checkNeeds } from './annuaire-check.js';
 import { presenceView, presenceCol } from './annuaire-presence.js';
 import { isPlacesTable, placesPlan, occupantsOf, placesWording } from './annuaire-places.js';
+import { occupationSource, eventsOf } from './annuaire-occupation.js';
 import { editRight, editorRows, editWhy } from './annuaire-edit-rights.js';
 import { csvColumns } from './annuaire-mail.js';
 import { CHECK_KINDS, updateAction } from './annuaire-config.js';
@@ -328,7 +329,10 @@ export class AnnuaireControl {
     const people = this.#list.filter(each => !isSub(each) && each.table !== table && each.config.plan && each.config.plan.table === table &&
       each.config.plan.office);
     const reads = await Promise.all(people.map(each => this.#store.read(each, read.schema).then(one => presenceView(one, { admin, identity }), () => null)));
-    return { plan: placesPlan(table, read.data), occupants: occupantsOf(reads) };
+    const source = occupationSource(read.schema, table);
+    const rows = source && await this.#store.canRead(source.table) ? await this.#store.rows(source.table) : null;
+    return { plan: placesPlan(table, read.data), occupants: occupantsOf(reads), occupation: rows ?
+      { source, events: eventsOf(rows, source, Date.now() / 1000) } : null };
   }
 
   // « Modifier » une fiche : le formulaire des colonnes directes de la personne, la relecture, puis l'écriture (une ligne de la table des personnes, sur le

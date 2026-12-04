@@ -11,6 +11,7 @@
 import { PLAN_TABLE } from './annuaire-config.js';
 import { columnOf } from './annuaire-schema.js';
 import { NO_SEATS, isShared, pathOf, planOf, useOf, kindOf, wordOf } from './annuaire-plan.js';
+import { stamp, statusOf } from './annuaire-occupation.js';
 
 // Les colonnes qui font d'une table une table de lieux : le nom, le genre, le parent (celles que le réglage du plan demande déjà).
 const SHAPE = Object.freeze([PLAN_TABLE.name, 'Kind', PLAN_TABLE.parent]);
@@ -64,9 +65,10 @@ export const equipmentOf = value => wordOf(EQUIPMENT, value);
 const PLACE_GENRES = Object.freeze({ Kind: 'pl-kind', Use: 'pl-use', Equipment: 'pl-equip' });
 // Le genre d'affichage d'une colonne dans un annuaire des lieux (celui de la colonne ailleurs).
 export const placeGenre = (places, col, genre) => (places && PLACE_GENRES[col] ? PLACE_GENRES[col] : genre);
-export const isPlaceGenre = genre => genre === 'min' || String(genre).startsWith('pl-');
+export const isPlaceGenre = genre => genre === 'min' || genre === 'avail' || String(genre).startsWith('pl-');
 export function placeWord(genre, value, t) {
   if (genre === 'min') return t('an.pl.min', { n: value });
+  if (genre === 'avail') return t(`an.pl.avail.${value}`);
   const key = genre === 'pl-kind' ? kindOf(value) : (genre === 'pl-use' ? useOf(value) : equipmentOf(value));
   const prefix = genre === 'pl-kind' ? 'an.plan.kind.' : (genre === 'pl-use' ? 'an.plan.use.' : 'an.pl.eq.');
   return key ? t(prefix + key) : value;
@@ -107,16 +109,53 @@ export function occupantsOf(reads) {
   return found;
 }
 
+// La disponibilité des salles : les fenêtres où chacune est libre se posent sur les personnes (`stamp`, js/annuaire/annuaire-occupation.js) à chaque affichage,
+// d'après l'heure qu'il est (`places.now`, en secondes) : une fenêtre ouverte longtemps ne garde pas un « libre » périmé.
+const sharedAt = places => person => { const place = places.plan.byId.get(person.row); return Boolean(place) && isShared(place); };
+export function stampAvailability(data, now) {
+  const { places } = data;
+  if (!places) return;
+  places.now = now;
+  if (places.occupation) stamp(data.people, places.occupation.events, now, sharedAt(places));
+}
+
+// L'heure d'un événement dans la langue de la personne : « 15:00 » aujourd'hui, avec le jour sinon.
+const clock = (at, now, locale) => {
+  const date = new Date(at * 1000);
+  const today = new Date(now * 1000).toDateString() === date.toDateString();
+  return date.toLocaleString(locale, today ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
+// Ce que dit la pastille d'une salle (« Libre jusqu'à 14:00 », « Occupée jusqu'à 15:00 », « À vérifier ») ; '' pour un lieu qui n'a pas de disponibilité (pas
+// une salle de réunion, ou aucun agenda ne désigne les lieux). `place` : un lieu du plan.
+export function availabilityText(place, places, t, locale, long = false) {
+  if (!places.occupation || !isShared(place)) return '';
+  const { now } = places;
+  const status = statusOf(places.occupation.events, place.id, now, now + 60);
+  if (status.state === 'busy') return t('an.pl.avail.busy', { time: clock(status.until, now, locale) });
+  if (status.state === 'check') return t(long ? 'an.pl.avail.checkWhy' : 'an.pl.avail.check'); // la fiche dit pourquoi ; la pastille tient en deux mots
+  return status.next ? t('an.pl.avail.freeUntil', { time: clock(status.next, now, locale) }) : t('an.pl.avail.free');
+}
+
+// Ce que la liste écrit sous le nom d'un lieu : la pastille de disponibilité d'une salle, puis ce que `listed` (les champs choisis) dit de la personne.
+export const placesExtra = (data, listed, t, locale) => (data.places ? person => [availabilityText(data.places.plan.byId.get(person.row) || {}, data.places,
+  t, locale), ...listed(person)].filter(Boolean) : listed);
+
 // Combien de noms l'occupation d'un lieu écrit avant « +n ».
 const NAMES_SHOWN = 6;
 
+// La ligne « Disponibilité » de la fiche d'une salle : ce que dit la pastille, avec l'heure du relevé ; sans agenda qui désigne les lieux, comment en avoir un.
+const availabilityRow = (place, places, t, locale) => (places.occupation ? `${availabilityText(place, places, t, locale, true)} (${t('an.pl.avail.at',
+  { time: clock(places.now, places.now, locale) })})` : t('an.pl.avail.none'));
+
 // Les lignes que la fiche d'un lieu ajoute (« Emplacement ») : [libellé, texte] ; null quand il n'y a rien à dire. Le lieu où il se trouve (« Siège › Bâtiment
 // A › Étage 1 »), et qui y est installé, sauf dans un lieu où personne n'a son bureau (salle de réunion, couloir, local technique).
-export function whereRows(person, places, t) {
+export function whereRows(person, places, t, locale = 'fr') {
   const place = places.plan.byId.get(person.row);
   if (!place) return null;
   const up = pathOf(places.plan, place.id).slice(0, -1).map(each => each.name);
   const rows = up.length ? [[t('an.pl.in'), up.join(' › ')]] : [];
+  if (isShared(place)) rows.push([t('an.pl.avail'), availabilityRow(place, places, t, locale)]);
   if (isShared(place) || NO_SEATS.includes(place.use)) return rows.length ? rows : null;
   const names = places.occupants.get(place.id) || [];
   const more = names.length > NAMES_SHOWN ? ` ${t('an.rel.more', { n: names.length - NAMES_SHOWN })}` : '';
@@ -125,7 +164,7 @@ export function whereRows(person, places, t) {
 }
 
 // Ce que la fiche d'un lieu change de celle d'une personne : ni démarches, ni groupes, ni présence, ni « Insérer dans… », et son emplacement.
-export function placesCtx(data, t) {
+export function placesCtx(data, t, locale) {
   if (!data || !data.places) return {};
-  return { guide: false, presence: null, insert: false, groups: null, relations: [], where: person => whereRows(person, data.places, t) };
+  return { guide: false, presence: null, insert: false, groups: null, relations: [], where: person => whereRows(person, data.places, t, locale) };
 }

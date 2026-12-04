@@ -4,7 +4,9 @@
 //   2. les valeurs dites dans la langue (« Salle de réunion », « Visio ») et le filtre « 8 places ou plus » qui garde les salles d'au moins 8 places ;
 //   3. la fiche d'un lieu : où il est, qui y est installé (les personnes de l'autre annuaire) ; une salle de réunion n'installe personne ; ni Groupes, ni Démarches, ni « Ma présence » ;
 //   4. les boutons que le mode ne sert pas sont grisés avec leur raison (jamais masqués), la vue « Plan » aussi ;
-//   5. la lisibilité et la tenue dans 700 × 400.
+//   5. la lisibilité et la tenue dans 700 × 400 ;
+//   7. « Libre / Occupée » (lot 3) : sans agenda la fiche dit comment en avoir un ; puis, un agenda (table `Calendrier_Events` : Start, End, Lieu, Repeat) posé sans rien déclarer, la pastille
+//      « Occupée jusqu'à… », « Libre jusqu'à… », « À vérifier », le filtre « Libre maintenant » et la ligne « Disponibilité » de la fiche.
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark. Non mesuré sous Firefox (consigne du porteur du 27/11 : pas d'essai Firefox sauf bug précis).
 import { startLab } from './lab-setup.mjs';
 import { say, check, contrastAudit } from './lab-common.mjs';
@@ -148,6 +150,7 @@ await settle();
 const room = await textOf(side);
 check('une salle de réunion n\'installe personne : pas de ligne « Installé ici »', room.toLowerCase().includes(t('an.pl.in').toLowerCase()) && !room.toLowerCase().includes(t('an.pl.occupants').toLowerCase()), room);
 check('la fiche d\'une salle dit ses équipements dans la langue', room.includes(t('an.pl.eq.whiteboard')), room);
+check('sans agenda qui désigne les lieux, la fiche d\'une salle dit comment savoir si elle est libre', room.includes(t('an.pl.avail.none')), room);
 check('la fiche d\'un lieu ne parle pas de personnes', !/personne|person\b|people/i.test(room.replace(t('an.pl.nobody'), '')), room);
 await frame.locator('.an-person', { hasText: 'Siège' }).click();
 await settle();
@@ -190,6 +193,65 @@ await frame.locator('.an-person', { hasText: 'Camille' }).click();
 await settle();
 check('la fiche d\'une personne garde sa section « Lieu » (bureau 101)', (await textOf(frame.locator('.an-side'))).includes('Bureau 101'), await textOf(frame.locator('.an-side')));
 check('la vue « Plan » d\'un annuaire de personnes reste ouverte', (await greyed('v:plan')).disabled !== 'true', await greyed('v:plan'));
+
+say('--- 7. « Libre / Occupée » d\'après un agenda qui désigne les lieux ---');
+await frame.evaluate(async () => {
+  const api = grist.docApi;
+  await api.applyUserActions([['AddTable', 'Calendrier_Events', [{ id: 'Title', type: 'Text' }, { id: 'Start', type: 'DateTime:Europe/Paris' }, { id: 'End', type: 'DateTime:Europe/Paris' },
+    { id: 'Lieu', type: 'Ref:Directory_Places' }, { id: 'Repeat', type: 'Text' }, { id: 'RepeatUntil', type: 'Date' }]]]);
+  const meta = await api.fetchTable('_grist_Tables_column');
+  const tables = await api.fetchTable('_grist_Tables');
+  const tableRow = tables.id[tables.tableId.indexOf('Calendrier_Events')];
+  const placesRow = tables.id[tables.tableId.indexOf('Directory_Places')];
+  const colOf = (table, id) => meta.id.find((each, i) => meta.parentId[i] === table && meta.colId[i] === id);
+  await api.applyUserActions([['UpdateRecord', '_grist_Tables_column', colOf(tableRow, 'Lieu'), { visibleCol: colOf(placesRow, 'Name') }]]);
+  const places = await api.fetchTable('Directory_Places');
+  const room = name => places.id[places.Name.indexOf(name)];
+  const now = Math.floor(Date.now() / 1000);
+  const rows = [['Comité', now - 1800, now + 5400, 'Salle Atlas', ''], ['Point hebdo', now - 2 * 86400, now - 2 * 86400 + 3600, 'Salle Cèdre', 'Weekly'],
+    ['Atelier', now + 3 * 3600, now + 4 * 3600, 'Salle Boréal', ''], ['Hier', now - 86400, now - 86400 + 3600, 'Salle Boréal', '']];
+  await api.applyUserActions([['BulkAddRecord', 'Calendrier_Events', rows.map(() => null), { Title: rows.map(r => r[0]), Start: rows.map(r => r[1]), End: rows.map(r => r[2]),
+    Lieu: rows.map(r => room(r[3])), Repeat: rows.map(r => r[4]) }]]);
+});
+await settle();
+await only('Lieux');
+const timeOf = key => t(key, { time: '@' }).split('@')[0];
+const textRow = async name => textOf(frame.locator('.an-person', { hasText: name }));
+check('une salle prise par un événement dit « Occupée jusqu\'à … »', (await textRow('Salle Atlas')).includes(timeOf('an.pl.avail.busy')), await textRow('Salle Atlas'));
+check('une salle sans événement en cours dit « Libre jusqu\'à … » (le prochain)', (await textRow('Salle Boréal')).includes(timeOf('an.pl.avail.freeUntil')), await textRow('Salle Boréal'));
+check('une salle prise par une réservation qui se répète dit « À vérifier », jamais « Libre »', (await textRow('Salle Cèdre')).includes(t('an.pl.avail.check')) &&
+  !(await textRow('Salle Cèdre')).includes(timeOf('an.pl.avail.freeUntil')), await textRow('Salle Cèdre'));
+check('un bureau n\'a pas de pastille de disponibilité', !/Libre|Occupée|Free|Busy/.test(await textRow('Bureau 101')), await textRow('Bureau 101'));
+await win.locator('[data-fk="search"]').fill('salle');
+await settle();
+const cut = await frame.evaluate(() => [...document.querySelectorAll('.an-pe-pills .an-pill')].filter(each => each.scrollWidth > each.clientWidth + 1).map(each => each.textContent));
+check('aucune pastille n\'est coupée (« Occupée jusqu\'à 13:49 » tient en entier)', cut.length === 0, cut);
+await lab.shotPanel(TAG, '5-libre-occupee');
+await win.locator('[data-fk="search"]').fill('');
+await settle();
+await frame.locator('[data-fk="filters"]').click();
+await frame.locator('.an-fpanel').waitFor({ state: 'visible' });
+await open('@A');
+await settle();
+const availPanel = (await textOf(frame.locator('.an-fpanel'))).toLowerCase();
+check('le panneau de filtres a « Disponibilité » et « Libre maintenant »', availPanel.includes(t('an.pl.f.avail').toLowerCase()) && availPanel.includes(t('an.pl.avail.now').toLowerCase()), availPanel.slice(0, 300));
+await frame.locator('[data-fk="fl:@A:now"]').scrollIntoViewIfNeeded();
+await settle();
+await lab.shotPanel(TAG, '6-filtre-libre');
+await frame.locator('[data-fk="fl:@A:now"]').click();
+await settle();
+check('« Libre maintenant » ne garde que la salle sûrement libre (ni la salle prise, ni celle « à vérifier », ni un bureau)', JSON.stringify(await names()) === JSON.stringify(['Salle Boréal']), await names());
+await frame.locator('[data-fk="fl:@A:now"]').click();
+await page.keyboard.press('Escape');
+await settle();
+await frame.locator('.an-person', { hasText: 'Salle Atlas' }).click();
+await settle();
+const busy = await textOf(frame.locator('.an-side'));
+check('la fiche d\'une salle dit sa disponibilité avec l\'heure du relevé et ce qu\'elle sait', busy.toLowerCase().includes(t('an.pl.avail').toLowerCase()) && busy.includes(timeOf('an.pl.avail.busy')) && busy.includes(timeOf('an.pl.avail.at')), busy);
+const afterLow = await contrastAudit(frame, '.mod.an');
+check('les pastilles et le filtre de disponibilité se lisent (4,5:1)', afterLow.failures.length === 0, afterLow.failures.slice(0, 4));
+const afterFits = await frame.evaluate(() => [...document.querySelectorAll('.an-person')].filter(each => each.scrollWidth > each.clientWidth + 1).length);
+check('avec la pastille, aucune ligne ne déborde', afterFits === 0, afterFits);
 
 check('aucun avertissement ni erreur de GFS dans la console', warnings.length === 0, warnings.slice(0, 4));
 await lab.close?.();

@@ -9,6 +9,7 @@ import { columnOf, columnAt } from './annuaire-schema.js';
 import { fieldPath, fieldLabel, keyPath, logoLevelOf } from './annuaire-config.js';
 import { initials, levelLabel } from './annuaire-items.js';
 import { idsOf } from './annuaire-relations.js';
+import { WINDOW_IDS, AVAILABLE_KEY } from './annuaire-occupation.js';
 import { blankCapacity, isThreshold, placeGenre, isPlacesTable, thresholdCol, thresholdKey, thresholdsOf } from './annuaire-places.js';
 import { normalize, words, matchesWords } from '../ui/search.js';
 
@@ -225,15 +226,23 @@ export function fieldGenres(config, tableId, schema) {
 
 // Les filtres de l'annuaire (retour du porteur, 25/11 : les mêmes partout, la hiérarchie et les champs de la fiche réglés en filtre) : [{ col, label, genre,
 // values: [{ value, count }] }]. D'abord un filtre par niveau de la hiérarchie (`levelKey`), puis un par champ marqué « filtre » dont le genre s'y prête (un
-// choix, un choix multiple, un oui/non, une référence), avec le nombre de personnes de `people` par valeur (les plus nombreuses d'abord).
+// choix, un choix multiple, un oui/non, une référence), avec le nombre de personnes de `people` par valeur (les plus nombreuses d'abord). Le filtre d'une clé :
+// ses valeurs avec le nombre de personnes de `people` pour chacune (les plus nombreuses d'abord ; « au moins N places » et « libre pendant… » dans leur ordre :
+// js/annuaire/annuaire-places.js).
+export function countOption(people, key, label, genre) {
+  const counts = new Map();
+  for (const person of people) for (const value of new Set(valuesFor(person, key))) counts.set(value, (counts.get(value) || 0) + 1);
+  const values = [...counts].map(([value, count]) => ({ value, count })).sort((a, b) => (genre === 'min' ? Number(a.value) - Number(b.value) :
+    (genre === 'avail' ? WINDOW_IDS.indexOf(a.value) - WINDOW_IDS.indexOf(b.value) : b.count - a.count || a.value.localeCompare(b.value, 'fr'))));
+  return { col: key, label, genre, values };
+}
+
+// Le filtre « Libre … » d'une salle (maintenant, 1 h, 2 h) : seulement quand un agenda désigne les lieux (`data.places.occupation`).
+const availableOptions = (people, data, t) => (data.places && data.places.occupation ? [countOption(people, AVAILABLE_KEY, t('an.pl.f.avail'),
+  'avail')] : []);
+
 export function filterOptions(people, config, schema, tableId) {
-  const counted = (key, label, genre) => {
-    const counts = new Map();
-    for (const person of people) for (const value of new Set(valuesFor(person, key))) counts.set(value, (counts.get(value) || 0) + 1);
-    const values = [...counts].map(([value, count]) => ({ value, count }))
-      .sort((a, b) => (genre === 'min' ? Number(a.value) - Number(b.value) : b.count - a.count || a.value.localeCompare(b.value, 'fr')));
-    return { col: key, label, genre, values };
-  };
+  const counted = (key, label, genre) => countOption(people, key, label, genre);
   const places = isPlacesTable(schema, tableId);
   const options = config.levels.map((level, at) => counted(levelKey(at), levelLabel(level), 'text'));
   for (const field of config.fields.filter(each => each.filter)) {
@@ -244,6 +253,10 @@ export function filterOptions(people, config, schema, tableId) {
   }
   return options;
 }
+
+// Tous les filtres d'une liste (ceux des champs, puis « Libre … » pour des salles) qui ont au moins une valeur.
+export const optionsOf = (people, data, tableId, t) => [...filterOptions(people, data.config, data.schema, tableId), ...availableOptions(people, data,
+  t)].filter(option => option.values.length);
 
 // Les personnes de `found` et tous leurs responsables jusqu'au sommet (dans l'ordre de `people`) : de quoi dessiner l'organigramme des responsables d'une
 // recherche sans perdre le fil qui relie ; les responsables ajoutés n'y sont que pour relier.

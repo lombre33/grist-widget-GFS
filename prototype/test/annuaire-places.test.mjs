@@ -97,7 +97,8 @@ test('qui est installé où : les annuaires de personnes dont le plan est cette 
 test('la fiche d\'un lieu dit où il est et qui y est installé ; une salle de réunion n\'installe personne', () => {
   const places = { plan: placesPlan('Directory_Places', DATA), occupants: new Map([[3, ['Camille', 'Noa']]]) };
   assert.deepEqual(whereRows({ row: 3 }, places, t), [['Situé dans', 'Siège › Bâtiment A'], ['Installé ici', 'Camille, Noa']]);
-  assert.deepEqual(whereRows({ row: 4 }, places, t), [['Situé dans', 'Siège › Bâtiment A']], 'une salle de réunion : pas de ligne d\'occupants');
+  assert.deepEqual(whereRows({ row: 4 }, places, t), [['Situé dans', 'Siège › Bâtiment A'], ['Disponibilité', t('an.pl.avail.none')]],
+    'une salle de réunion : pas de ligne d\'occupants, mais comment savoir si elle est libre');
   assert.deepEqual(whereRows({ row: 1 }, places, t), [['Installé ici', 'Personne pour l’instant']], 'un site sans usage : personne pour l\'instant');
   assert.equal(whereRows({ row: 99 }, places, t), null);
   const ctx = placesCtx({ places }, t);

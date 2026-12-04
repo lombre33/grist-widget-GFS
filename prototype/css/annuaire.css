@@ -174,8 +174,9 @@
 .an-person[aria-pressed="true"] .an-pill, .an-pcard[aria-pressed="true"] .an-pill { background: var(--surface); }
 /* Les colonnes de la liste (réglage « Colonne » des champs de la fiche) : une grille commune à la ligne de titres et à chaque ligne ; au-delà de la place, la liste défile de côté.
    Étroit : les colonnes passent sous le nom, chacune avec son libellé, et la ligne de titres s'efface (rien n'est retiré). */
-.an-list.has-cols { --minw: calc(204px + var(--n) * 108px + 140px); }
-.an-cols-head, .an-person.has-cols { display: grid; grid-template-columns: 32px minmax(150px, 1.7fr) repeat(var(--n), minmax(96px, 1fr)) minmax(0, 140px); align-items: center;
+.an-list.has-cols { --minw: calc(204px + var(--n) * 108px + var(--pillw, 140px)); }
+.an-list.is-places { --pillw: 200px; } /* la pastille « Occupée jusqu'à … » d'une salle tient sur une ligne */
+.an-cols-head, .an-person.has-cols { display: grid; grid-template-columns: 32px minmax(150px, 1.7fr) repeat(var(--n), minmax(96px, 1fr)) minmax(0, var(--pillw, 140px)); align-items: center;
   column-gap: 10px; min-width: var(--minw); }
 .an-cols-head { position: sticky; top: 0; z-index: 1; padding: 4px 8px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .an-ch { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 24px; padding: 2px 0; border: 0; background: transparent; font: inherit; font-size: max(11px, var(--fs-min)); font-weight: 700;

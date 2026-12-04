@@ -7,7 +7,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { mountWindow, giveBackFocus, trapTab, LIST_SHOWN } from '../ui/modal.js';
 import { keyStore } from '../shell/stored-choice.js';
-import { findNode, peopleIn, filterPeople, filterOptions, fieldGenres } from './annuaire-model.js';
+import { findNode, peopleIn, filterPeople, optionsOf, fieldGenres } from './annuaire-model.js';
 import { pathIds, levelLabel, listColumns } from './annuaire-items.js';
 import { treeList, personRow, personCard, fiche, nodeFiche, columnHead, listedTexts, columnTexts } from './annuaire-panes.js';
 import { PEOPLE_MAX, orgSignature, orgData, orgModes, reducedTree } from './annuaire-org-data.js';
@@ -27,7 +27,7 @@ import { presenceState } from './annuaire-presence.js';
 import { editBlock } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
 import { ACTIONS } from './annuaire-actions.js';
-import { placesWording } from './annuaire-places.js';
+import { placesWording, stampAvailability, placesExtra } from './annuaire-places.js';
 import { ficheCtx } from './annuaire-fiche-ctx.js';
 
 const VIEWS = Object.freeze([['list', 'list', 'an.view.list'], ['cards', 'tiles', 'an.view.cards'], ['org', 'org', 'an.view.org'],
@@ -252,6 +252,7 @@ export class AnnuaireWindow {
     refs.body.dataset.view = this.#view;
     refs.body.dataset.tree = String(!refs.tree.hidden); // sans hiérarchie (un annuaire des lieux n'a pas de niveau), la liste prend la place de la colonne vide
     if (!ready) { this.#paintState(); return; }
+    stampAvailability(data, Date.now() / 1000); // la disponibilité des salles, d'après l'heure qu'il est
     this.#paintTree();
     this.#paintMain();
     this.#paintSide();
@@ -310,7 +311,7 @@ export class AnnuaireWindow {
   // de cases le sont.
   #filterModel(base) {
     const { current, data } = this.#show;
-    const options = filterOptions(base, data.config, data.schema, current.table).filter(option => option.values.length);
+    const options = optionsOf(base, data, current.table, this.#o.t);
     const active = Object.values(this.#filters).reduce((sum, set) => sum + (set ? set.size : 0), 0);
     return { options, active, mode: data.config.filterMode };
   }
@@ -333,11 +334,11 @@ export class AnnuaireWindow {
     const cards = this.#view === 'cards';
     const columns = cards ? [] : listColumns(data.config, t);
     const genres = fieldGenres(data.config, current.table, data.schema);
-    const extraOf = listedTexts(data.config, genres, ctx, columns);
+    const extraOf = placesExtra(data, listedTexts(data.config, genres, ctx, columns), t, ctx.locale);
     const cellsOf = columnTexts(columns, genres, ctx);
     const at = Math.max(0, rows.findIndex(person => person.row === this.#person));
     const { list } = this.#refs;
-    list.className = `${cards ? 'an-list an-grid' : 'an-list'}${columns.length ? ' has-cols' : ''}`;
+    list.className = `${cards ? 'an-list an-grid' : 'an-list'}${columns.length ? ' has-cols' : ''}${data.places ? ' is-places' : ''}`;
     list.style.setProperty('--n', String(columns.length));
     list.replaceChildren(...(columns.length ? [columnHead(columns, t, this.#sort)] : []), ...rows.map((person, i) => (cards ? personCard : personRow)(person,
       { selected: person.row === this.#person, tabStop: i === at, extra: extraOf(person), cells: columns.length ? cellsOf(person) : null,
@@ -689,7 +690,7 @@ export class AnnuaireWindow {
   // Les valeurs d'un filtre au-delà des pastilles : la liste avec recherche (js/ui/pick-window.js), ouverte par le contrôle.
   moreFilter(col) {
     const { current, data } = this.#show;
-    const option = filterOptions(this.#scope().base, data.config, data.schema, current.table).find(each => each.col === col);
+    const option = optionsOf(this.#scope().base, data, current.table, this.#o.t).find(each => each.col === col);
     this.#menu.close();
     if (option) void this.#o.onFilterMore(col, option).then(value => { if (value !== null) this.toggleFilter(col, value); });
   }

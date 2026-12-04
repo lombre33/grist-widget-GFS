@@ -16,5 +16,5 @@ export function ficheCtx(data, current, own) {
   return { t, locale: own.locale, levels: data.config.levels, config: data.config, genres: fieldGenres(data.config, current.table, data.schema), relations,
     index: relationIndex(data.people, relations), plan: data.plan || null, writeBlock: own.writeBlock, editBlock: own.editBlock, masked: data.masked,
     guide: own.guide, guideBlock: guideBlock(data, t), presence: own.presence, insert: true, groups: person => ficheGroups(person, data),
-      ...placesCtx(data, t) };
+      ...placesCtx(data, t, own.locale) };
 }

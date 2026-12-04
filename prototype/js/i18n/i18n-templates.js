@@ -6,7 +6,7 @@ export const TEMPLATE_STRINGS = Object.freeze({
   fr: {
     // Le menu « Nouveau », l'avis d'une ouverture qui n'aboutit qu'à moitié et le grisé d'une app qui ne sait pas encore ouvrir un modèle de départ.
     'ex.templates': 'Depuis un modèle…',
-    'ex.template.notYet': '{app} ne sait pas encore ouvrir un modèle de départ depuis GFS : choisissez-le dans le menu de l’app.',
+    'ex.template.notYet': '{app} ne sait pas encore ouvrir un modèle de départ depuis {nom.gfs} : choisissez-le dans le menu de l’app.',
     'ex.notice.template': '{app} s’ouvre, mais ne sait pas encore ouvrir ce modèle de départ : choisissez-le dans son menu.',
     // La fenêtre : titre, recherche, pastilles par app, cartes, pied.
     'tp.title': 'Créer à partir d’un modèle',
@@ -30,7 +30,7 @@ export const TEMPLATE_STRINGS = Object.freeze({
   },
   en: {
     'ex.templates': 'From a template…',
-    'ex.template.notYet': '{app} cannot open a starter template from GFS yet: choose it from the app’s own menu.',
+    'ex.template.notYet': '{app} cannot open a starter template from {nom.gfs} yet: choose it from the app’s own menu.',
     'ex.notice.template': '{app} opens, but cannot open this starter template yet: choose it from its own menu.',
     'tp.title': 'Create from a template',
     'tp.count': '{n} {n|template|templates}',

@@ -20,6 +20,7 @@ import { Trash } from '../files/trash.js';
 import { ImportQueue } from '../files/import-queue.js';
 import { Copying } from '../files/copying.js';
 import { ReceivedControl } from '../sharing/received-control.js';
+import { removeShares } from '../sharing/file-shares.js';
 import { settingsItems } from '../shell/settings-menu.js';
 import { openAbout } from '../shell/about.js';
 import { openAnnuaire } from '../shell/annuaire-entry.js';
@@ -88,7 +89,8 @@ const settingsOf = c => () => settingsItems({
     onTheme: () => c.openTheme(),
   langtool: () => ({ shown: c.correcteurs.state.shown, toggle: () => c.langtool.choose() }),
   reopen: () => ({ on: c.resume.enabled, toggle: () => c.resume.toggle() }),
-  place: () => c.dock.placeRow(), onAbout: () => openAbout({ t: c.t, ask: opts => c.ask(opts) }), onDependencies: () => c.openDependencies(),
+  place: () => c.dock.placeRow(), onAbout: () => openAbout({ t: c.t, ask: opts => c.ask(opts), whiteLabel: c.whiteLabel }),
+    onDependencies: () => c.openDependencies(),
   manage: () => ({ why: c.rights.manage.whyNot(), open: () => void c.rights.manage.open(), notice: text => c.notice(text) }),
   index: () => ({ why: c.rights.index.why(), open: () => void c.rights.index.open(), notice: text => c.notice(text) }),
 });
@@ -134,12 +136,14 @@ export function buildExplorer(c) {
     settings: settingsOf(c), onPlace: () => c.resume.sync(),
     sharing: c.rights.sharing, links: c.rights.links, onWeight: estimate => void c.weight.open(estimate), alerts: ctx => c.weight.alerts(ctx),
     onOpen: file => c.openings.openFile(file), onNew: entry => c.openings.openNew(entry),
+      onNewTab: target => (target.file ? c.newTab.openFile(target.file) : c.newTab.openPlace(target.place, target.name)),
       onImport: entry => void c.openings.importFile(entry), onDrop: (planned, folder) => c.imports.add(planned, folder), imports: c.imports,
       onTemplates: () => void c.templates.open(),
       onClose: () => c.hideExplorer(), onApps: () => void c.openModules(), onAnnuaire: () => void openAnnuaire(c), onGuide: () => void openGuide(c),
     personal: () => Boolean(c.identity), filing, shortcuts: c.shortcuts, watching: c.watching, lookGestures: c.lookGestures, pending: c.pending, kept: c.kept,
       attachments: () => loadAttachments(c.port),
-    trash: new Trash({ managers, ask: opts => c.ask(opts), keepFolders: file => filing.keepFoldersOf(file), later, ...gestures }),
+    trash: new Trash({ managers, ask: opts => c.ask(opts), keepFolders: file => filing.keepFoldersOf(file),
+      forgetShares: file => removeShares({ port: c.port, key: file.key }), later, ...gestures }),
     copying: new Copying({ managers, file: (app, id, folder) => filing.rangeNew([{ app, file: id, pinned: false, folder }]), ...gestures }),
   });
   c.pending.onChange = () => c.explorer.repaint(); // un geste de rangement s'affiche (ou s'en va, refusé) sans attendre la lecture des fichiers

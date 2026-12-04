@@ -1,4 +1,4 @@
-// Les flèches « précédent / suivant » (js/shell/place-steps.js, js/broker/place-moves.js ; contrats 5.2 point 7 et 6.4 point 18 ; demande du porteur, 04/12), dans un vrai Grist (grist-static), à 700 × 400, à la vraie
+// Les flèches « précédent / suivant » (js/shell/place-steps.js, js/broker/place-moves.js ; contrats 5.2 point 7 et 6.4 point 19 ; demande du porteur, 04/12), dans un vrai Grist (grist-static), à 700 × 400, à la vraie
 // souris et au vrai clavier. Les deux apps sont les sondes O (labo/sondes/o-ouvrir/) et Q. Mesuré : les deux flèches dans l'explorateur (à gauche du fil d'Ariane) et dans la barre (en tête), grisées sans endroit
 // avant ou après (jamais masquées ; un clic dit pourquoi) ; la navigation entre vues de l'explorateur, un pas en arrière, un pas en avant ; le clic droit qui liste les endroits (le plus récent en haut, celui où l'on est marqué
 // « ici », un clic y va) ; un fichier ouvert dans l'app, le retour à l'explorateur, l'aller à nouveau au fichier ; aucun endroit « de passage » quand on ouvre un fichier alors qu'un autre est affiché ; aller ailleurs

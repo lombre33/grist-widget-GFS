@@ -1,4 +1,4 @@
-// Les flèches « précédent / suivant » (demande du porteur, 04/12 ; contrats 5.2, point 7 et 6.4, point 18) : deux boutons à icône seule, dans la barre
+// Les flèches « précédent / suivant » (demande du porteur, 04/12 ; contrats 5.2, point 7 et 6.4, point 19) : deux boutons à icône seule, dans la barre
 // au-dessus d'une app (js/shell/dock.js) et dans l'explorateur (à gauche du fil d'Ariane, js/explorer/explorer-view.js), sur un seul historique
 // (js/broker/place-moves.js). Un clic ramène à l'endroit d'avant ou d'après ; un clic droit sur l'une ou l'autre montre la liste des endroits (20 au plus, le
 // plus récent en haut, celui où la personne est marqué), et un clic sur une ligne y va. Grisées quand il n'y a rien avant ou après, jamais masquées : un clic

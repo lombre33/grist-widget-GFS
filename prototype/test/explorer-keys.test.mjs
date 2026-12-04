@@ -24,10 +24,19 @@ test('en vignettes : ← → changent de vignette, ↑ ↓ de rangée ; le reste
 
 test('une touche tapée avec Ctrl, Alt ou Méta n\'est pas à GFS (Ctrl+D, Ctrl+F, Alt+←, Alt+↑ sont au navigateur) ; Maj seul ne change que F10', () => {
   for (const mods of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
-    for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'Enter', 'F2', 'Delete', 'Backspace', 'd', 'f', 'ArrowLeft']) assert.equal(listAction(press(key, mods), LIST), null, `${key} avec ${Object.keys(mods)[0]}`);
+    for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'F2', 'Delete', 'Backspace', 'd', 'f', 'ArrowLeft']) assert.equal(listAction(press(key, mods), LIST), null, `${key} avec ${Object.keys(mods)[0]}`);
+    assert.equal(listAction(press('Enter', mods), LIST), mods.altKey ? null : 'newtab', `Entrée avec ${Object.keys(mods)[0]}`);
   }
   assert.equal(listAction(press('F10', { shiftKey: true, ctrlKey: true }), LIST), null);
   for (const key of ['ArrowDown', 'Delete', 'Enter', 'F2']) assert.equal(listAction(press(key, { shiftKey: true }), LIST), null, `Maj+${key}`);
+});
+
+test('Ctrl+Entrée (⌘+Entrée sur Mac) ouvre la ligne dans un onglet du navigateur, en liste et en vignettes ; avec Maj ou Alt en plus, rien', () => {
+  for (const display of ['list', 'tiles']) {
+    for (const mods of [{ ctrlKey: true }, { metaKey: true }]) assert.equal(listAction(press('Enter', mods), { display, filtering: false }), 'newtab');
+  }
+  for (const mods of [{ ctrlKey: true, shiftKey: true }, { ctrlKey: true, altKey: true }, { shiftKey: true }]) assert.equal(listAction(press('Enter', mods), LIST), null);
+  assert.equal(listAction(press('Enter'), LIST), 'activate', 'Entrée seule ouvre toujours la ligne ici');
 });
 
 test('un nom de touche qui est aussi un nom de propriété d\'objet ne donne aucun geste (la table des touches ne lit que ses propres entrées)', () => {

@@ -3,17 +3,17 @@
 
 export const LAZY_STRINGS = Object.freeze({
   fr: {
-    'lazy.title': 'GFS doit se recharger',
-    'lazy.text': 'Un fichier de GFS n’a pas pu être chargé : GitHub vient sans doute de publier une mise à jour et garde un instant l’ancienne réponse. '
-      + 'GFS peut se recharger sous une adresse neuve ; rouvrez ensuite ce que vous veniez d’ouvrir. Enregistrez d’abord ce que vous faites dans une app ouverte.',
-    'lazy.reload': 'Recharger GFS',
+    'lazy.title': '{nom.gfs} doit se recharger',
+    'lazy.text': 'Un fichier de {nom.gfs} n’a pas pu être chargé : GitHub vient sans doute de publier une mise à jour et garde un instant l’ancienne réponse. '
+      + '{nom.gfs} peut se recharger sous une adresse neuve ; rouvrez ensuite ce que vous veniez d’ouvrir. Enregistrez d’abord ce que vous faites dans une app ouverte.',
+    'lazy.reload': 'Recharger {nom.gfs}',
     'lazy.later': 'Plus tard',
   },
   en: {
-    'lazy.title': 'GFS needs to reload',
-    'lazy.text': 'A GFS file could not be loaded: GitHub has probably just published an update and keeps the old answer for a moment. '
-      + 'GFS can reload itself at a fresh address; then open again what you were opening. Save what you are doing in an open app first.',
-    'lazy.reload': 'Reload GFS',
+    'lazy.title': '{nom.gfs} needs to reload',
+    'lazy.text': 'A {nom.gfs} file could not be loaded: GitHub has probably just published an update and keeps the old answer for a moment. '
+      + '{nom.gfs} can reload itself at a fresh address; then open again what you were opening. Save what you are doing in an open app first.',
+    'lazy.reload': 'Reload {nom.gfs}',
     'lazy.later': 'Later',
   },
 });

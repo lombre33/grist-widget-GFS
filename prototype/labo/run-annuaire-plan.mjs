@@ -469,8 +469,8 @@ async function planShapes(run, page) {
     [...node.querySelectorAll('.is-name')].map(each => each.textContent).filter(Boolean).join(' '), node.querySelector('.is-count').textContent]));
   const seen = Object.fromEntries((await labels()).map(([id, name, count]) => [id, [name, count]]));
   say('  les noms et les décomptes :', JSON.stringify(seen));
-  check('le nom et le décompte de chaque local sont écrits dans sa forme (2 sur 2 places, 0 sur 1 depuis qu\'Emma est partie, la salle sans personne : 0 sur 12)',
-    seen[6]?.join('|') === 'Bureau 101|2/2' && seen[7]?.join('|') === 'Bureau 102|0/1' && seen[9]?.join('|') === 'Salle Atlas|0/12', seen);
+  check('le nom et le décompte de chaque local sont écrits dans sa forme (2 sur 2 places, 0 sur 1 depuis qu\'Emma est partie ; la salle de réunion dit sa taille, 12 places, jamais 0/12)',
+    seen[6]?.join('|') === 'Bureau 101|2/2' && seen[7]?.join('|') === 'Bureau 102|0/1' && seen[9]?.join('|') === `Salle Atlas|${t('an.plan.capacity', { n: 12 })}`, seen);
   check('le couloir est grisé, avec son nom et sans décompte', (await frame.locator('.an-pl-shape.is-grey').evaluateAll(list => list.map(node => node.dataset.id))).join() === '8' && seen[8]?.[0] === 'Couloir' && seen[8]?.[1] === '');
   const labelBox = await frame.locator('.an-pl-shape[data-id="6"] .is-name').first().boundingBox();
   const tracedBox = await shapeNamed(frame, 6).boundingBox();
@@ -513,24 +513,19 @@ async function planShapes(run, page) {
   await page.waitForTimeout(500);
   check('Échap remonte à l\'étage : le plan revient entier', (await crumbOf(frame)).at(-1) === 'Étage 1' && (await viewOf(frame)).k === 1, [await crumbOf(frame), await viewOf(frame)]);
 
-  say('  la salle en L : douze places, toutes dans la forme');
+  say('  la salle en L : une salle de réunion, sa taille et aucune place à poser');
   await shot(frame, '21a-avant-le-l');
   // un point dans la branche haute du L (le creux est en bas à gauche), de l'unité du plan à l'écran
   at = await unitPoint(frame, shapeNamed(frame, 9), 900, 100);
   await page.mouse.click(at.x, at.y);
   await page.waitForTimeout(500);
   check('un clic dans le L descend dans la salle Atlas', (await crumbOf(frame)).at(-1) === 'Salle Atlas', await crumbOf(frame));
-  check('douze places libres, aucune pleine', JSON.stringify(await seats()) === JSON.stringify({ taken: 0, free: 12 }), await seats());
-  const inside = await frame.locator('.an-pl-shape.is-current path').evaluate(path => [...path.ownerSVGElement.querySelectorAll('.an-pl-seat')].map(circle => {
-    const r = Number(circle.getAttribute('r'));
-    const x = Number(circle.getAttribute('cx'));
-    const y = Number(circle.getAttribute('cy'));
-    return [[x, y], [x - r, y], [x + r, y], [x, y - r], [x, y + r]].every(([px, py]) => path.isPointInFill(new DOMPoint(px, py)));
-  }));
-  check('chaque place est entièrement dans le L (jamais dans le creux)', inside.length === 12 && inside.every(Boolean), inside);
+  check('une salle de réunion ne pose aucune place (ni pleine ni libre) : on n\'y a pas son poste', JSON.stringify(await seats()) === JSON.stringify({ taken: 0, free: 0 }), await seats());
   await shot(frame, '21-salle-en-l');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(400);
+  const atlasTile = await text(frame.locator('.an-pl-tile[data-id="9"]'));
+  check('sa carte dit sa taille, 12 places, et jamais « 0 sur 12 »', atlasTile.includes(t('an.plan.capacity', { n: 12 })) && !/ sur /.test(atlasTile), atlasTile);
 
   say('  agrandi, un clic sur un tracé descend toujours (le glisser ne le mange pas)');
   await frame.locator('[data-fk="plan-zoom-in"]').click();

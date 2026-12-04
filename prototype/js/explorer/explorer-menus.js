@@ -5,7 +5,8 @@
 //
 // x : { t, opts (filing, sharing, notice, appName), view ('folder', 'recent', 'trash', 'shared', 'opened'…), choice (un mode choix est ouvert), rows, shown
 //   (les fichiers de la vue), kept, bin, copying, shared, openAs(file),
-//       act: { activate(key), deleteFolder(key), restore(key), purge(key), trashKey(key), duplicate(file), dropOpened(key) } }
+//       act: { activate(key), deleteFolder(key), restore(key), purge(key), trashKey(key), duplicate(file), dropOpened(key) },
+//   newTab? (js/explorer/explorer-newtab.js : available, why(key), open(key)) }
 
 import { rowKey } from './explorer-model.js';
 import { isSpacePath } from '../sharing/spaces-filing.js';
@@ -28,6 +29,15 @@ export function newItems(x) {
   return items;
 }
 
+// « Ouvrir dans un nouvel onglet du navigateur » (js/explorer/explorer-newtab.js ; le clic molette et Ctrl+clic le font aussi) : juste après « Ouvrir » ; grisé
+// quand la ligne ne s'ouvre pas ainsi, le clic dit pourquoi. Rien (liste vide) sans l'ouverture (les essais de l'explorateur seul).
+function newTabItem(x, key) {
+  const { t, opts, newTab } = x;
+  if (!newTab || !newTab.available) return [];
+  const why = newTab.why(key);
+  return [{ label: t('otab.menu'), icon: 'tab-open', hint: t('key.ctrlEnter'), greyed: why !== null, run: () => (why ? opts.notice(why) : newTab.open(key)) }];
+}
+
 // Les articles de la ligne `key` (« dir:<chemin> » pour un dossier), ou `null` quand le fichier n'est plus dans la vue.
 export function rowItems(x, key) {
   const { t, opts, choice, act } = x;
@@ -37,7 +47,7 @@ export function rowItems(x, key) {
     const { filing } = opts;
     const link = opts.links ? opts.links.linkAt(path) : null;
     if (link) return linkFolderItems(x, key, link);
-    return [item(t('ex.openFolder'), 'open', () => act.activate(key), t('key.enter')), pinFolderItem(x, key),
+    return [item(t('ex.openFolder'), 'open', () => act.activate(key), t('key.enter')), ...newTabItem(x, key), pinFolderItem(x, key),
       item(t('ex.rename'), 'edit', () => void filing.renameFolder(path), 'F2'), ...lookItem(x, path),
       item(t('ex.move'), 'move', () => void filing.moveFolder(path), choice ? undefined : 'Ctrl+X, V'), shareFolderItem(x, path),
         ...linkFolderItem(x, path),
@@ -87,7 +97,7 @@ function shortcutItems(x, file) {
   const why = choice ? t('ex.choose.newOff') : null;
   const gesture = (label, glyph, run, hint) => ({ label, icon: glyph, hint, greyed: why !== null, run: () => (why ? opts.notice(why) : void run()) });
   const open = x.openAs(file);
-  return [{ ...item(open.label, open.icon, () => act.activate(file.key), t('key.enter')), greyed: open.greyed },
+  return [{ ...item(open.label, open.icon, () => act.activate(file.key), t('key.enter')), greyed: open.greyed }, ...newTabItem(x, file.key),
     { label: t('sc.origin'), icon: 'move', greyed: missing, run: () => (missing ? opts.notice(t('sc.missing')) : act.showOrigin(file)) },
     gesture(t('ex.rename'), 'edit', () => opts.shortcuts.rename(file), 'F2'),
     gesture(t('ex.move'), 'move', () => opts.filing.moveFile(file), choice ? undefined : 'Ctrl+X, V'), '-',
@@ -150,7 +160,8 @@ function linkFolderItems(x, key, link) {
   const { t, opts, choice, act } = x;
   const fixed = (label, glyph) => ({ label, icon: glyph, greyed: true, run: () => opts.notice(t('slink.fixed')) });
   const why = choice ? t('ex.choose.newOff') : null;
-  return [item(t('ex.openFolder'), 'open', () => act.activate(key), t('key.enter')), fixed(t('ex.rename'), 'edit'), fixed(t('ex.move'), 'move'),
+  return [item(t('ex.openFolder'), 'open', () => act.activate(key), t('key.enter')), ...newTabItem(x, key), fixed(t('ex.rename'), 'edit'),
+    fixed(t('ex.move'), 'move'),
     { label: t('share.menu'), icon: 'user', greyed: true, run: () => opts.notice(t('share.folder.link')) }, '-',
     { label: t('slink.remove'), icon: 'trash', greyed: why !== null, run: () => (why ? opts.notice(why) : void opts.links.remove(link)) }];
 }
@@ -215,7 +226,9 @@ function fileItems(x, file) {
   // Dans « Ouverts » : sortir le fichier de la liste, sans le fermer ni le toucher.
   const drop = x.view === 'opened' ? [item(t('ex.openedDrop'), 'x', () => void act.dropOpened(file.key))] : [];
   const linkTo = opts.links ? [linkFileItem(x, file, whyShare)] : [];
-  return [{ ...item(open.label, open.icon, () => act.activate(file.key), t('key.enter')), greyed: open.greyed }, ...drop, ...extras, share, ...linkTo,
+  return [{ ...item(open.label, open.icon, () => act.activate(file.key), t('key.enter')), greyed: open.greyed }, ...newTabItem(x, file.key), ...drop, ...extras,
+    share,
+    ...linkTo,
     ...watchItem(x, file), ...shortcutCreateItem(x, file),
     item(file.pinned ? t('ex.unpin') : t('ex.pin'), 'pin', () => void filing.togglePin(file)),
     item(t('ex.rename'), 'edit', () => void filing.rename(file), 'F2'), duplicate,

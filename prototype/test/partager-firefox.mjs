@@ -190,6 +190,11 @@ async function manageFlow(page, run, t) {
   if (!open.modal.inside) run.note(kind, 'le clavier devait être dans la fenêtre');
   await reach('[data-fk="manage-structure"]');
   await seen('le bouton de la structure devait demander le geste', s => JSON.stringify(s.acts) === '[["structure"]]');
+  // « Renforcer le partage… » (audit du 25/11, js/sharing/hardening.js) : sous la structure, libre avec les cinq protections à poser dites en clair ; la vraie souris demande le geste ; la fenêtre et son pied tiennent.
+  const harden = await seen('l\'onglet Options devait dire les cinq protections à poser et laisser « Renforcer le partage… » libre', s => s.modal && s.modal.body.includes(t('manage.options.harden.button')) && ['valid', 'identifier', 'trash', 'received', 'lists'].every(kind => s.modal.body.includes(t(`rights.ask.sharing.harden.${kind}`))) && !s.modal.greyed.includes('manage-harden'));
+  if (harden.modal && (harden.modal.outside.length || !harden.modal.inPage || !harden.modal.sticky)) run.note(kind, `la section « Renforcer le partage » devait tenir dans la fenêtre (sort : ${harden.modal.outside.join(', ')})`);
+  await reach('[data-fk="manage-harden"]');
+  await seen('le bouton « Renforcer le partage… » devait demander le geste', s => JSON.stringify(s.acts) === '[["structure"],["harden"]]');
   await reach('[data-fk="manage-tab-groups"]');
   const groups = await seen('l\'onglet Groupes devait lister les deux groupes', s => s.modal && s.modal.groups === 2 && s.modal.body.includes('Achats'));
   steady('onglet Groupes', groups);
@@ -234,12 +239,12 @@ async function manageFlow(page, run, t) {
   if (withButtons.modal && withButtons.modal.width >= 640 && withButtons.modal.saveVisible === false) run.note(kind, 'le bouton « Créer le groupe » devait rester visible sans défiler à 700 × 400 (trois pastilles)');
   if (withButtons.modal && withButtons.modal.greyed.some(key => /manage-group-(suggest|column)/.test(key))) run.note(kind, 'les deux boutons d\'adresses devaient être libres (la table Contacts a une colonne d\'adresses)');
   await reach('[data-fk="manage-group-column"]');
-  await seen('« Adresses d\'une table… » devait dire la colonne choisie dans le pied de la fenêtre', s => s.modal && s.modal.foot === t('manage.suggest.chosen', { table: 'Contacts', column: 'Mail', n: 12 }) && JSON.stringify(s.acts.slice(1)) === '[["column"]]');
+  await seen('« Adresses d\'une table… » devait dire la colonne choisie dans le pied de la fenêtre', s => s.modal && s.modal.foot === t('manage.suggest.chosen', { table: 'Contacts', column: 'Mail', n: 12 }) && JSON.stringify(s.acts.slice(2)) === '[["column"]]');
   await reach('[data-fk="manage-group-suggest"]');
-  await seen('« Ajouter une adresse connue… » devait ajouter l\'adresse choisie en pastille, le clavier sur la saisie', s => s.modal && s.modal.people.join() === 'bob@example.com,cleo@example.com,dan@example.com,lea@example.com' && s.modal.focus === 'manage-group-people' && JSON.stringify(s.acts[2]) === '["suggest","bob@example.com\\ncleo@example.com\\ndan@example.com"]');
+  await seen('« Ajouter une adresse connue… » devait ajouter l\'adresse choisie en pastille, le clavier sur la saisie', s => s.modal && s.modal.people.join() === 'bob@example.com,cleo@example.com,dan@example.com,lea@example.com' && s.modal.focus === 'manage-group-people' && JSON.stringify(s.acts[3]) === '["suggest","bob@example.com\\ncleo@example.com\\ndan@example.com"]');
   await page.press(...'eve@example.com'.split(''));
   await reach('[data-fk="manage-group-save"]');
-  await seen('« Créer le groupe » devait écrire les pastilles et ce qui attendait dans la saisie, une adresse par ligne', s => JSON.stringify(s.acts.slice(3)) === '[["addGroup","Ventes","bob@example.com\\ncleo@example.com\\ndan@example.com\\nlea@example.com\\neve@example.com"]]');
+  await seen('« Créer le groupe » devait écrire les pastilles et ce qui attendait dans la saisie, une adresse par ligne', s => JSON.stringify(s.acts.slice(4)) === '[["addGroup","Ventes","bob@example.com\\ncleo@example.com\\ndan@example.com\\nlea@example.com\\neve@example.com"]]');
   await reach('[data-fk="manage-tab-spaces"]');
   const spaces = await seen('l\'onglet Espaces devait lister les deux espaces', s => s.modal && s.modal.spaces === 2);
   steady('onglet Espaces', spaces);

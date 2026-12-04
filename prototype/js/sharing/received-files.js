@@ -13,19 +13,12 @@ import { filesManifest, filesNamesOfColumns } from '../files/gfs-files.js';
 import { readFiles, applyFiling, fileKey } from '../explorer/explorer-model.js';
 import { OwnTable } from '../files/own-table.js';
 import { PENDING, ACCEPTED, REFUSED, stateOf } from './received-state.js';
+import { RECEIVED_TABLE, isReceivedTable, markColumns } from './received-table.js';
 
 export const RECEIVED_APP = 'gfs-recus';
-export const RECEIVED_TABLE = 'GFS_Received';
-const RECEIVED_BEFORE = 'GFS_Recus';
+export { RECEIVED_TABLE, isReceivedTable, markColumns };
 // le moteur de Sync+ (kit/js/synchro/logic/common.js, ARCHIVE_COL) : le fichier n'est plus chez l'envoyeur
 export const ARCHIVE_COLUMN = 'Supprimee_a_la_source';
-// Les deux colonnes de marque, sous les noms de la table (ceux de l'envoyeur : `names` de `filesNamesOfColumns`).
-export const markColumns = names => Object.freeze([{ id: names.accepted, type: 'Bool' },
-  { id: names.refused, type: 'Bool' }].map(column => Object.freeze(column)));
-
-// `GFS_Received`, `GFS_Received_2`… ou `GFS_Recus`, `GFS_Recus_2`… (casse ignorée, comme Grist) : jamais une autre table, même si son nom commence pareil.
-export const isReceivedTable = name => new RegExp(`^(${RECEIVED_TABLE}|${RECEIVED_BEFORE})(_[0-9]+)?$`, 'i').test(String(name));
-
 // Les tables reçues d'une liste de noms, dans l'ordre de leur numéro (celles d'avant d'abord, à numéro égal).
 export function receivedTables(names) {
   const number = name => Number(String(name).split('_')[2] || 1);

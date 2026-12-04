@@ -6,10 +6,12 @@
 //   liste d'articles, et `'-'` pour un séparateur) ouvre un sous-menu à côté de lui : par un clic, Entrée ou la flèche droite ; Échap ou la flèche gauche le
 //   referme. Un article qui porte `fold` (une liste d'articles) se déplie sur place, en dessous de lui et en retrait, sans fermer le menu : un clic ou Entrée
 //   le déplie et le replie, → le déplie, ← le replie (la cloche range ainsi les nouveautés d'un même fichier sous une ligne mère, js/sharing/notifications.js).
+//   Un article qui porte `newTab` (une fonction) s'ouvre aussi dans un nouvel onglet du navigateur par un clic molette ou un Ctrl+clic, sans fermer le menu.
 
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { Layers } from './layers.js';
+import { isNewTabClick } from './new-tab-click.js';
 
 let current = null;
 
@@ -55,13 +57,26 @@ function itemNode(item, close, open) {
   item.hint ? h('span', { class: 'menu-hint' }, item.hint) : null,
   item.check ? icon('check', 'ck') : null,
   sub ? icon('chev-right', 'sub-chev') : null);
-  node.addEventListener('click', () => {
+  node.addEventListener('click', event => {
     if (sub) { open(node, item.submenu); return; }
+    if (item.newTab && isNewTabClick(event)) { item.newTab(); return; } // Ctrl+clic, ou Ctrl+Entrée : le menu reste là
     close();
     if (item.run) item.run();
   });
+  if (item.newTab) newTabGesture(node, item.newTab);
   if (item.current) markCurrent(node, item.current);
   return item.drop ? dropRow(node, item.drop, close) : node;
+}
+
+// Le clic molette sur un article qui s'ouvre aussi dans un nouvel onglet du navigateur (`newTab`) : le menu reste là, comme pour un lien ; le bouton du milieu
+// enfoncé est retenu pour que le navigateur n'y mette pas son défilement automatique (Windows).
+function newTabGesture(node, newTab) {
+  node.addEventListener('mousedown', event => { if (event.button === 1) event.preventDefault(); });
+  node.addEventListener('auxclick', event => {
+    if (!isNewTabClick(event)) return;
+    event.preventDefault();
+    newTab();
+  });
 }
 
 // L'article que l'app montre : en gras avec un trait (css/explorer.css), et dit par un mot à un lecteur d'écran.

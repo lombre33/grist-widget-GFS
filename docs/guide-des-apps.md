@@ -419,6 +419,19 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     `existe`, relis aussi `annuaires` ; sur `annule`, ne dis rien de plus qu'avant ; sur `ecriture` ou `acces`, dis-le comme tu le fais déjà. Tu n'écris rien à la place de GFS : ni la table `GFS_Directories` ni une ligne d'annuaire.
     **Seule, sans GFS** (ou un GFS d'avant : `GFS_INCONNU`) : le chemin d'aujourd'hui, sans bouton. **Fait quand** : dans GFS, sans annuaire, le clic ouvre la fenêtre par-dessus l'app, « Annuler » ne change rien, « Créer la table » fait naître l'annuaire et ta carte le propose aussitôt.
 
+29. Demander un fichier à une autre app, ou en fabriquer un pour elle, sans l'ouvrir (décision du porteur du 04/12, « Tout, clic compris » ; contrats 2.7, point 9, et 5.4, point 20).
+    **Pour demander** (Calendrier+ : l'image, le PDF, le programme d'un agenda) : déclare `actions.fabriquer: [{ "app": "publipostage", "formats": ["png", "pdf"] }]` ; au clic, appelle
+    `GfsLink.fabriquer({ app, modele, format, table, lignes, periode?, nom? })` (kit 0.44.0). `lignes` ne porte que des numéros de ligne : **tu ne passes aucune donnée**, l'app qui fabrique
+    les lit elle-même dans Grist. Tu reçois `{ fichier, nom, type, modele? }` : télécharge le `File`, ou donne-le à `ranger` pour un PDF, et offre « Modifier le modèle » par `openFile`
+    avec `modele`. Une erreur a son code (`GFS_REFUSE`, `GFS_INTROUVABLE`, `GFS_ANNULE`, `GFS_ECHEC`, ou celui de l'app qui fabrique) : dis-la avec son texte. **Seule, sans GFS** (ou un GFS d'avant :
+    `GFS_INCONNU`) : le bouton reste grisé, avec la phrase commune (section 5).
+    **Pour fabriquer** (Publipostage+) : déclare `actions.fabrique: { "formats": ["png", "pdf"] }`, les tables qu'on te demande de lire dans `permissions.lit` (GFS les déclare, contrats 3.2,
+    point 2), et inscris-toi par `GfsLink.onFabriquer(fn)`. Tu tournes **cachée, sans que la personne te voie** : ni fenêtre, ni focus, ni message ; le seul appel à GFS qui te reste est
+    `contexte` et `stockage` ; tes lectures et écritures de Grist passent par le courtier comme d'habitude, et une table à créer est une question de GFS, pas la tienne. `fn(demande)` rend
+    `{ fichier, nom?, modele? }` : un vrai `File` du format demandé (un PNG commence par son en-tête, un PDF par `%PDF-`), de 50 Mo au plus, en 120 s au plus ; une erreur porte son code et sa
+    phrase (`GFS_INTROUVABLE` : le modèle n'existe pas). Le modèle que la personne a modifié passe avant celui de ton catalogue ; **`modele` dit lequel de tes fichiers a servi**.
+    **Fait quand** : dans GFS, le bouton de l'app qui demande se dégrise, un clic rend le fichier sans qu'aucune autre app s'ouvre, et rien ne change sans GFS.
+
 ### 1.3 Licence : GPL 3.0 dans tous les dépôts (décision du porteur, 21/10)
 
 1. **Le texte officiel de la GNU General Public License version 3** est le fichier `LICENSE`, à la racine du dépôt : 674
@@ -430,6 +443,27 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
    à côté du fichier. Elle doit être compatible avec la GPL 3.0 (MIT, BSD et Apache 2.0 le sont) : lire la licence avant
    d'ajouter du code tiers.
 4. **Aucun en-tête de licence** n'est demandé dans chaque fichier.
+
+### 1.3 bis Marque blanche : `?marque=0` (décidé par le porteur le 04/12)
+
+Le porteur peut poser GFS, ou une app seule, sans logo ni mention de Grist Factory : il ajoute `marque=0` à l'adresse du widget (le champ « Widget URL » du panneau de droite de Grist). Sa
+décision : « **tout disparaît, sauf la licence, rien n'est mis à la place** ». GFS ne peut pas le faire dans ton cadre isolé : il te donne `marque=0` dans l'adresse (contrats 1.3, point 3) et **c'est à toi de l'appliquer**.
+
+1. **Kit 0.43.0 ou après.** Appelle `Marque.start()` (`kit/js/marque.js`) **une fois**, au démarrage, avant d'afficher ; elle lit l'adresse (jamais un message de GFS), pose `data-marque="blanche"` sur `<html>`,
+   retire les éléments qui portent `data-sans-marque` et le suffixe « · Grist Factory » du titre de l'onglet. `Marque.on` donne la même réponse pour ce que tu dessines plus tard par script.
+2. **Marque `data-sans-marque`** : le logo (rond de la barre), l'icône d'onglet (`<link rel="icon">`), une ligne de Crédits écrite dans la page. **Ce qui est dessiné par script** (Crédits, nom du thème) :
+   regarde `Marque.on` et n'écris rien.
+3. **Crédits** : sans l'auteur, le site ni la bio ; **la ligne de licence (« GNU GPL v3.0 » et son lien) reste, jamais marquée.** Un panneau qui ne garde que la licence garde son titre et sa version.
+4. **Le thème nommé « Grist Factory »** (Publipostage+, Grist-BI) : son nom disparaît avec le paramètre (ton nom d'usage, sans la marque : « Par défaut » ; le réglage enregistré garde son identifiant, jamais son nom).
+5. **Les fichiers exportés ne sont pas signés « Grist Factory »** (auteur d'un `.xlsx`, générateur d'un `.ods` ou `.odp`, `PRODID` d'un `.ics`) : un champ vide ou le nom de ton app seul. **Ne change jamais un identifiant** (le domaine des `UID` d'un `.ics` reste).
+6. **Sans le paramètre, rien ne change** : le même écran, le même fichier qu'avant. Une app que le porteur n'a pas mise à jour garde son logo, et GFS ne peut pas l'en empêcher.
+7. **Le nom de la suite est à un seul endroit : `kit/js/noms.js`** (kit 0.44.0, décidé le 04/12 : « GFS sera peut-être renommé »). **Aucune de tes phrases n'écrit « GFS » ni « Grist Factory Suite »** : elle écrit
+   `{nom.gfs}` (« GFS »), `{nom.suite}` (« Grist Factory Suite »), et seulement sur une ligne que `Marque.on` retire `{nom.marque}` (« Grist Factory ») ou `{nom.site}` (« grist-factory.fr »). `I18n.t` du kit les met (les
+   noms d'abord, sur le modèle ; puis tes variables) ; une app qui a son propre moteur appelle `Noms.fill(texte, langue)`. **Avec `marque=0`**, `{nom.gfs}` et `{nom.suite}` disent « Explorateur+ » (« Explorer+ » en anglais :
+   l'explorateur et la gestion des apps) et « de {nom.gfs} » devient « d’Explorateur+ » tout seul : écris donc des phrases où le nom est un sujet ou suit « de », « par », « chez », « dans », jamais derrière un article
+   (« le {nom.gfs} »). Les identifiants restent écrits tels quels : tables `GFS_*`, `gfs.json`, paramètre `gfs=`, clés `gfs.` des réglages, codes `GFS_*`.
+8. **Fait quand** : ton app, ouverte avec `marque=0` (seule, puis dans GFS), n'a plus de logo, plus d'auteur ni de site, plus de « Grist Factory » à l'écran, dans l'onglet ni dans un fichier exporté, et garde sa ligne de licence ;
+   sans le paramètre, elle est comme avant. Mesure dans un vrai Grist, en français et en anglais, en clair et en sombre.
 
 ### 1.4 Règles de sécurité de la suite (décidé le 18/11)
 

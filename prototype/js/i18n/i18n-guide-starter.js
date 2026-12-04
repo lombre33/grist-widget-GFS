@@ -6,7 +6,7 @@
 
 export const GUIDE_STARTER_STRINGS = Object.freeze({
   fr: {
-    'gd.st.tuto.t': 'Tuto GFS : bien utiliser ce guide',
+    'gd.st.tuto.t': 'Tuto {nom.gfs} : bien utiliser ce guide',
     'gd.st.tuto.k': 'tuto, aide, bien démarrer',
     'gd.st.tuto.x.answer': 'Ce guide dit qui contacter pour faire quoi. Les démarches sont rangées par thème ; chacune a ses étapes et ses contacts. Ce tuto et les exemples sont là pour vous montrer comment faire : retirez-les quand vous voulez.',
     'gd.st.tuto.c': 'L’administrateur de ce document',
@@ -21,7 +21,7 @@ export const GUIDE_STARTER_STRINGS = Object.freeze({
     'gd.st.tuto-themes.x.answer': 'Une démarche sans mère est un thème. Choisissez une démarche mère pour en ranger une sous une autre : elle reprend alors son contact, tant que vous n’en choisissez pas un autre.',
     'gd.st.tuto-themes.s': 'Ouvrez la démarche, puis « Modifier »\nChoisissez sa démarche mère\nLaissez le contact vide pour reprendre celui de la mère',
     'gd.st.tuto-who.t': 'Dire qui contacter',
-    'gd.st.tuto-who.x.answer': 'Chaque démarche peut avoir plusieurs contacts : pour demander, pour valider, en cas de problème. Sans annuaire, écrivez un poste ou un service. Avec un annuaire GFS, choisissez la personne : sa fiche reste la seule à porter ses coordonnées.',
+    'gd.st.tuto-who.x.answer': 'Chaque démarche peut avoir plusieurs contacts : pour demander, pour valider, en cas de problème. Sans annuaire, écrivez un poste ou un service. Avec un annuaire {nom.gfs}, choisissez la personne : sa fiche reste la seule à porter ses coordonnées.',
     'gd.st.tuto-who.s': 'Ouvrez la démarche, puis « Modifier »\nDans « Qui contacter », renseignez le contact\nEnregistrez : la fiche le montre en grand',
     'gd.st.tuto-check.t': 'Garder le guide à jour',
     'gd.st.tuto-check.x.answer': 'La vue « À vérifier » signale les démarches sans contact, au contact introuvable ou jamais relues. « Marquer vérifiée » écrit la date du jour.',
@@ -76,7 +76,7 @@ export const GUIDE_STARTER_STRINGS = Object.freeze({
     'gd.st.ex-it.c': 'Assistance informatique',
   },
   en: {
-    'gd.st.tuto.t': 'GFS tutorial: getting the most of this guide',
+    'gd.st.tuto.t': '{nom.gfs} tutorial: getting the most of this guide',
     'gd.st.tuto.k': 'tutorial, help, getting started',
     'gd.st.tuto.x.answer': 'This guide says who to contact to do what. Procedures are sorted by theme; each has its steps and its contacts. This tutorial and the examples are here to show you how: remove them whenever you like.',
     'gd.st.tuto.c': 'The administrator of this document',
@@ -91,7 +91,7 @@ export const GUIDE_STARTER_STRINGS = Object.freeze({
     'gd.st.tuto-themes.x.answer': 'A procedure without a parent is a theme. Pick a parent procedure to file one under another: it then takes its contact, until you pick a different one.',
     'gd.st.tuto-themes.s': 'Open the procedure, then “Edit”\nPick its parent procedure\nLeave the contact empty to take the parent’s',
     'gd.st.tuto-who.t': 'Say who to contact',
-    'gd.st.tuto-who.x.answer': 'Each procedure can have several contacts: to ask, to approve, in case of a problem. Without a directory, write a post or a service. With a GFS directory, pick the person: their card stays the only place that holds their details.',
+    'gd.st.tuto-who.x.answer': 'Each procedure can have several contacts: to ask, to approve, in case of a problem. Without a directory, write a post or a service. With a {nom.gfs} directory, pick the person: their card stays the only place that holds their details.',
     'gd.st.tuto-who.s': 'Open the procedure, then “Edit”\nUnder “Who to contact”, fill in the contact\nSave: the page shows it prominently',
     'gd.st.tuto-check.t': 'Keep the guide up to date',
     'gd.st.tuto-check.x.answer': 'The “To check” view flags procedures with no contact, an unfindable contact, or never reviewed. “Mark as reviewed” writes today’s date.',

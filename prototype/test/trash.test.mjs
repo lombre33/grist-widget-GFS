@@ -19,11 +19,12 @@ function guardian({ app = 'gfs-fichiers', lock = null, waits = null, trash = asy
   };
 }
 
-function setup({ managers = [guardian()], answer = true, i18n = FR, keepFolders = undefined } = {}) {
+function setup({ managers = [guardian()], answer = true, i18n = FR, keepFolders = undefined, forgetShares = undefined } = {}) {
   const log = { notices: [], asked: [], refreshes: 0, order: [] };
   const bin = new Trash({
     managers, ask: async window => { log.asked.push(window); return answer; }, t: i18n.t, notice: text => log.notices.push(text), refresh: async () => { log.order.push('refresh'); log.refreshes += 1; },
     ...(keepFolders ? { keepFolders: async file => { log.order.push(`garder ${file.id}`); return keepFolders(file); } } : {}),
+    ...(forgetShares ? { forgetShares: async file => { log.order.push(`partages ${file.id}`); return forgetShares(file); } } : {}),
   });
   return { bin, log, managers };
 }
@@ -334,4 +335,49 @@ test('deux fichiers mis à la corbeille de suite s\'écrivent l\'un après l\'au
   await run.settled();
   assert.deepEqual(run.manager.calls, [['trash', 'aa'], ['trash', 'bb']]);
   assert.equal(run.log.dones, 2);
+});
+
+// Les partages d'un fichier qui part (audit du 25/11, défaut 2 ; js/sharing/file-shares.js) : Grist redonne son numéro au fichier suivant, qui en héritait.
+test('mettre à la corbeille retire les partages du fichier, une fois le fichier à la corbeille, et la phrase dit combien', async () => {
+  const { bin, log } = setup({ forgetShares: async () => 2 });
+  assert.equal(await bin.move(file()), true);
+  assert.deepEqual(log.order, ['partages aa', 'refresh']);
+  assert.deepEqual(log.notices, [`${FR.t('trash.moved', { name: 'Facture.pdf' })} ${FR.t('trash.sharesRemoved', { n: 2 })}`]);
+  assert.match(FR.t('trash.sharesRemoved', { n: 1 }), /^1 partage est retiré\.$/);
+  assert.match(FR.t('trash.sharesRemoved', { n: 2 }), /^2 partages sont retirés\.$/);
+  assert.match(EN.t('trash.sharesRemoved', { n: 1 }), /^1 share is removed\.$/);
+});
+
+test('un fichier sans partage : la phrase reste celle d\'avant', async () => {
+  const { bin, log } = setup({ forgetShares: async () => 0 });
+  assert.equal(await bin.move(file()), true);
+  assert.deepEqual(log.notices, [FR.t('trash.moved', { name: 'Facture.pdf' })]);
+});
+
+test('un fichier qui n\'est plus dans la table de l\'app perd aussi ses partages (le numéro sera repris) ; un fichier que l\'app ne ferme pas les garde', async () => {
+  const gone = setup({ managers: [guardian({ trash: async () => false })], forgetShares: async () => 1 });
+  assert.equal(await gone.bin.move(file()), false);
+  assert.deepEqual(gone.log.order, ['partages aa', 'refresh']);
+  const kept = setup({ managers: [guardian({ trash: async () => ({ declined: 'Ouvrez l\'app.' }) })], forgetShares: async () => 1 });
+  assert.equal(await kept.bin.move(file()), false);
+  assert.deepEqual(kept.log.order, ['refresh'], 'rien n\'est à la corbeille : le partage reste');
+});
+
+test('des partages qu\'on ne sait pas retirer ne défont pas la corbeille : le fichier y est, la phrase le dit, seule la console le sait', async () => {
+  const { bin, log } = setup({ forgetShares: async () => { throw new Error('refusé'); } });
+  const warnings = [];
+  const warn = console.warn;
+  console.warn = (...args) => warnings.push(args);
+  let moved;
+  try { moved = await bin.move(file()); } finally { console.warn = warn; }
+  assert.equal(moved, true);
+  assert.deepEqual(log.notices, [FR.t('trash.moved', { name: 'Facture.pdf' })]);
+  assert.equal(warnings.length, 1);
+});
+
+test('restaurer ou supprimer pour de bon ne touche pas aux partages (ils sont partis avec la mise à la corbeille)', async () => {
+  const { bin, log } = setup({ forgetShares: async () => 3 });
+  await bin.restore(file());
+  await bin.purge(file());
+  assert.ok(!log.order.some(step => step.startsWith('partages')));
 });

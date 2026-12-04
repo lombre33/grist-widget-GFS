@@ -1,4 +1,4 @@
-// Les flèches « précédent / suivant » (demande du porteur, 04/12 ; contrats 5.2, point 7 et 6.4, point 18) : ce qui relie l'historique des endroits
+// Les flèches « précédent / suivant » (demande du porteur, 04/12 ; contrats 5.2, point 7 et 6.4, point 19) : ce qui relie l'historique des endroits
 // (js/broker/place-history.js) au reste de GFS. Il apprend où la personne est par `note` (la reprise après un rechargement le lui dit à chaque changement :
 // js/broker/resume.js), la garde sur l'onglet (`sessionStorage`, jamais dans le document, tant que « Rouvrir au rechargement » est allumé), et la ramène
 // à un endroit par `back`, `forward` ou `goTo`, avec ce que la reprise sait déjà faire : rouvrir le fichier (un fichier disparu, caché par une règle ou dont

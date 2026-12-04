@@ -12,7 +12,7 @@ import { ANNUAIRE_PLAN_STRINGS } from '../js/i18n/i18n-annuaire-plan.js';
 installFakeDocument();
 
 const { readConfig, planReady, PLAN_COLUMNS, PLAN_TABLE } = await import('../js/annuaire/annuaire-config.js');
-const { planOf, kindOf, useOf, kindAt, pathOf, pathText, placeOfPerson, occupancy, officeChoices, childrenOf, siblingsOf, mapLinkOf, geoOf } = await import('../js/annuaire/annuaire-plan.js');
+const { planOf, kindOf, useOf, kindAt, pathOf, pathText, placeOfPerson, occupancy, officeChoices, seatsText, isShared, childrenOf, siblingsOf, mapLinkOf, geoOf } = await import('../js/annuaire/annuaire-plan.js');
 const { schemaOf, tablesNeeded } = await import('../js/annuaire/annuaire-schema.js');
 const { AnnuaireStore } = await import('../js/annuaire/annuaire-store.js');
 const { editableFields, refOptions } = await import('../js/annuaire/annuaire-edit.js');
@@ -114,6 +114,25 @@ test('le choix d\'un bureau dans « Modifier » : le chemin entier, sans les lie
   assert.deepEqual(refOptions({ ref: 'Directory_Places', visible: 'Name' }, { data: data(), people: [], table: 'Personnes', plan }), choices);
   assert.deepEqual(refOptions({ ref: 'Directory_Places', visible: 'Name' }, { data: data(), people: [], table: 'Personnes' }).map(option => option.label).slice(0, 2),
     ['2e étage', 'Bâtiment A'], 'sans plan, une référence se lit comme les autres');
+});
+
+test('une salle de réunion n\'est pas un bureau : elle ne se propose pas dans « Modifier », garde sa taille, et une personne qui y est déjà installée y reste comptée', () => {
+  const rows = places();
+  for (const [key, value] of Object.entries({ id: 8, Name: 'Salle Atlas', Kind: 'Room', Use: 'Meeting', Parent: 3, Address: '', Capacity: 12 })) rows[key].push(value);
+  const world = { Personnes: { ...people(), Bureau: [4, 6, 8, 0] }, Directory_Places: rows };
+  const plan = planOf(planConfig(), 'Personnes', world);
+  assert.deepEqual([isShared(plan.byId.get(8)), isShared(plan.byId.get(4)), isShared(plan.byId.get(5))], [true, false, false]);
+  assert.ok(!officeChoices(plan).some(choice => /Atlas/.test(choice.label)), 'on ne choisit pas une salle de réunion comme bureau');
+  assert.ok(officeChoices(plan).some(choice => /Bureau 204/.test(choice.label)), 'les vrais bureaux restent proposés');
+  assert.equal(occupancy(plan, shown).total.get(8), 1, 'celui que le document y a déjà installé reste compté');
+  assert.deepEqual([seatsText(plan.byId.get(8), 0, t), seatsText({ use: 'meeting', capacity: 0 }, 0, t), seatsText(plan.byId.get(6), 1, t), seatsText(plan.byId.get(4), 1, t)],
+    ['12 places', '', '1 sur 3 places', '1 sur 1 place'], 'la salle dit sa taille ; le bureau, ses occupants sur ses places');
+  assert.equal(seatsText({ use: 'office', capacity: 0 }, 2, t), '2 personnes', 'sans capacité : le nombre de personnes, comme avant');
+  const view = new PlanView();
+  view.show({ t, plan, people: shown, current: 3, here: 0, selected: null, masked: new Set() });
+  const salle = byClass(view.element, 'an-pl-tile').find(tile => tile.dataset.id === '8');
+  assert.match(text(salle), /Salle de réunion.*12 places/);
+  assert.doesNotMatch(text(salle), /sur 12/, 'jamais « 0 sur 12 places » : une salle n\'a pas d\'occupant à compter');
 });
 
 // Le document de l'annuaire, avec la table des lieux et la colonne du bureau de la personne, au format des tables internes de Grist.

@@ -15,7 +15,8 @@ const indexItems = (t, plan) => [t('rights.ask.index.item1', { tables: plan.tabl
 const listed = (t, key, tables) => (tables && tables.length ? [t(key, { tables: tables.join(', ') })] : []);
 const sharingItems = (t, plan) => [...(plan.closes ? [t('rights.ask.sharing.structure'), t('rights.ask.close.item2')] : []), t('rights.ask.sharing.item1'),
   ...listed(t, 'rights.ask.sharing.apps', plan.appTables), ...listed(t, 'rights.ask.sharing.linked', plan.linkedTables),
-  ...(plan.closes ? [] : [t('rights.ask.sharing.item2')]), ...(plan.filing ? [t('rights.ask.sharing.filing')] : [])];
+  ...(plan.closes ? [] : [t('rights.ask.sharing.item2')]), ...(plan.filing ? [t('rights.ask.sharing.filing')] : []),
+  ...(plan.hardening || []).map(kind => t(`rights.ask.sharing.harden.${kind}`))];
 
 // Les textes de la question pour `kind`, d'après son plan (le plan dit si c'est la première règle du document).
 export function askOptions(t, kind, plan) {
@@ -25,7 +26,9 @@ export function askOptions(t, kind, plan) {
   if (kind === 'sharing') items.push(...sharingItems(t, plan));
   if (kind === 'index') items.push(...indexItems(t, plan));
   if (plan.firstRule) items.push(t('rights.ask.firstRule'));
-  const word = kind === 'sharing' && plan.extends ? `${key}.extend` : key;
+  // Un partage déjà là, à qui il ne manque que les protections de l'audit (js/sharing/hardening.js) : la question le dit, sans parler d'un fichier qui ne se
+  // partage pas.
+  const word = kind === 'sharing' && plan.extends ? `${key}.${plan.onlyHardening ? 'harden' : 'extend'}` : key;
   // L'index ne recharge la page que s'il recopie des règles ; les autres gestes écrivent toujours des règles.
   const note = kind === 'index' ? (plan.rules ? t('rights.ask.index.reload') : '') : t('rights.ask.reload');
   return { title: t(`rights.ask.${word}.title`), message: t(`rights.ask.${word}.message`), items, note,

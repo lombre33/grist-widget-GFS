@@ -17,6 +17,7 @@ import { onTableCreated } from './files/own-table.js';
 import { AppSession } from './broker/session.js';
 import { AppStatus } from './broker/app-status.js';
 import { readPreferences, liveSwitch } from './broker/frames.js';
+import { whiteLabel } from '../kit/js/host.js';
 import { createI18n } from './i18n/i18n.js';
 import { LanguageSetting, browserStore, languageOfGrist, localeFor, watchStorage } from './shell/language.js';
 import { ThemeSetting, browserStores } from './theme/theme.js';
@@ -431,14 +432,19 @@ export class GfsController {
 
   // Pose la langue qui vaut : les textes, les noms d'apps, le format des dates de GFS.
   #useLanguage() {
-    this.i18n = createI18n(this.language.language);
+    this.i18n = createI18n(this.language.language, { whiteLabel: this.whiteLabel });
     this.lang = this.i18n.lang;
+    this.doc.title = this.i18n.t(this.whiteLabel ? 'ex.title' : 'gfs.title');
     this.locale = localeFor({ culture: this.preferences.culture, language: this.lang, grist: this.language.grist });
   }
 
   // Les paramètres de Grist que les apps reçoivent (adresse du cadre, `contexte`) : ceux de Grist, sauf la langue, qui est celle que la personne a choisie dans
   // GFS.
   appPreferences() { return { ...this.preferences, language: this.lang }; }
+
+  // `?marque=0` dans l'adresse de GFS : ni logo ni nom de Grist Factory, rien à la place (la licence reste) ; les apps le reçoivent dans l'adresse de leur
+  // cadre.
+  get whiteLabel() { return whiteLabel(this.params.toString()); }
 
   // La personne choisit la langue de GFS et de ses apps. Si le navigateur refuse de la retenir, elle vaut pour cette page, et GFS le dit (dans la langue
   // choisie).
@@ -738,6 +744,7 @@ export class GfsController {
     return {
       entry: app.app, manifest: app.manifest, catalogue: this.manifests(), state, port, router: this.router,
       container: this.$('frames'), readonly: this.readonly, preferences: this.appPreferences(), copies: this.registry.copiesFor(app.app.id),
+        whiteLabel: this.whiteLabel,
         base: this.doc.baseURI, live: this.live, lang: this.lang, onStatus: (kind, current) => this.#onStatus(kind, current),
       envelopeHandlers: session => this.#envelopeHandlers(session), authorize: (manifest, opens) => this.#askPublication(manifest, opens),
         viewOptions: this.viewOptions, onApplied: (session, actions, result) => {

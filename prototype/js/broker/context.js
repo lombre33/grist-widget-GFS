@@ -2,8 +2,13 @@
 // Le contexte est demandé par l'appel `contexte`, dès le démarrage de l'app : il ne dépend ni de sa page ni de son adresse (5.2, point 1).
 
 import { CONTRACT } from '../apps/manifest.js';
+import { NOMS, namesFor } from '../../kit/js/noms.js';
 
-export const HOST = Object.freeze({ nom: 'Grist Factory Suite', version: '0.2.0-proto' });
+// Le nom vient du kit, seul endroit où il s'écrit (kit/js/noms.js) ; avec `marque=0`, le contexte dit « Explorateur+ » (aucune app ne l'affiche : elle met ses
+// propres noms par `{nom.gfs}`).
+export const HOST = Object.freeze({ nom: NOMS.suite, version: '0.2.0-proto' });
+const HOST_WHITE = Object.freeze({ ...HOST, nom: namesFor({ whiteLabel: true, lang: 'fr' }).suite });
+const hostFor = params => (params.whiteLabel ? HOST_WHITE : HOST);
 
 // L'instance de Grist : l'origine de la page qui porte GFS (le référent de son cadre). Provisoire : le kit la calculera (cahier 5.6, la
 // correction de l'adresse de base de Publipostage+, qui sait aussi les instances sous un préfixe), à l'étape 3.
@@ -33,7 +38,7 @@ export function buildContext(facts, session, params) {
   const { preferences, readonly } = params;
   return {
     contrat: CONTRACT,
-    hote: HOST,
+    hote: hostFor(params),
     instance: facts.instance,
     document: facts.document,
     page: facts.page,

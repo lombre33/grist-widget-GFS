@@ -68,6 +68,9 @@ const ICONS = {
   // Les gestes sur un fichier (menu d'une ligne) : un tracé chacun.
   // « Ouvrir dans un nouvel onglet » (la recherche de fichiers de la barre, js/explorer/opened-bar.js) : un onglet et son « + ».
   'tab-plus': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v6M9 12h6"/>',
+  // « Ouvrir dans un onglet du navigateur » (clic molette, Ctrl+clic ; js/broker/new-tab.js) : une fenêtre de navigateur et la flèche qui en sort. Ce n'est pas
+  // « tab-plus » (ajouter à la liste des fichiers ouverts) : une icône = une fonction.
+  'tab-open': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/><path d="M10.5 16.5l4-4M11 12.5h3.5V16"/>',
   open: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   // Un commentaire (js/sharing/notifications.js) : une bulle de dialogue.
   chat: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>',

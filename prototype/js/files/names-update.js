@@ -13,6 +13,7 @@
 import { prepare, execute } from '../../kit/js/names-update/run.js';
 import { NAMES_STRINGS } from '../../kit/js/names-update/strings.js';
 import { createI18n } from '../../kit/js/i18n.js';
+import { Noms } from '../../kit/js/noms.js';
 import { planGfsNames, legacyTables, staleFormulas, stalePages } from './gfs-names.js';
 import { HELPERS, SHARES_TABLE, SPACES_TABLE, PLACE_TABLE } from '../sharing/sharing-model.js';
 import { HELPER_BEFORE } from '../sharing/helper-names.js';
@@ -97,7 +98,7 @@ export async function updateNames({ doc, isOwner, readOnly, language, container,
     state = prepared.state;
     if (state === 'ready') {
       const t = createI18n({ strings: NAMES_STRINGS, language: language() }).t;
-      const shown = await show({ container, inertTargets, t, appName: 'GFS', prepared, run });
+      const shown = await show({ container, inertTargets, t, appName: Noms.of(language()).gfs, prepared, run });
       state = shown.state;
     }
   } catch (error) {

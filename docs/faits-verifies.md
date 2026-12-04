@@ -3908,3 +3908,14 @@ ses groupes et « qui modifie les fiches » par un groupe (non codés) ; Firefox
 - **constat de contraste** : un bouton grisé de « Gérer les partages » n'avait que 3,5:1 (opacité .55) ; il garde maintenant le trait pointillé et le texte atténué à pleine opacité, comme les autres fenêtres.
 
 **Ce que cela ne dit pas** : les fichiers reçus d'un autre Grist, les lignes de partage d'un fichier supprimé, les listes d'adresses, les anciens propriétaires (les cinq autres défauts de l'audit) ; Safari ; un Grist que le porteur a configuré autrement (DINUM : un essai de cinq minutes reste à faire).
+
+## 246. Retirer les lignes de partage d'un fichier qui part à la corbeille empêche le fichier suivant de les reprendre (04/12)
+
+**Question** (le porteur, 04/12, défaut 2 de l'audit du 25/11) : un nouveau fichier qui reprend le numéro d'un fichier supprimé hérite-t-il de ses partages, et que change le retrait ?
+
+**Ce que le vrai Grist a dit** (Grist 1.7.19 Docker, une session par personne : propriétaire, deux éditeurs ; interface de GFS à 700 × 400, vraie souris ; banc hors dépôt de l'audit, `k3-corbeille-partages.mjs`) :
+- le dernier modèle de Publipostage+ est créé par le propriétaire, partagé à un éditeur (la ligne de `GFS_Shares` porte `publipostage:<numéro>`), puis mis à la corbeille depuis l'explorateur : **la phrase dit « … est à la corbeille. 1 partage est retiré. »** et la ligne est partie ;
+- un autre éditeur crée ensuite un modèle : **Grist lui redonne le même numéro** ; le premier éditeur ne le lit pas. **Témoin** (la ligne remise à la main avant la création, l'état d'avant) : il le lit : le défaut existe bien, et le banc le voit ;
+- en anglais sombre, même résultat ; la console de GFS ne dit rien d'inattendu.
+
+**Ce que cela ne dit pas** : une suppression faite hors de GFS (dans Grist ou dans l'app) suivie aussitôt d'une création laisse une petite fenêtre (aucun ménage des lignes orphelines n'est codé) ; qui n'administre pas le fichier ne peut pas retirer ses lignes (Grist refuse, le nombre rendu est 0) ; la restauration rend le fichier sans partage (choix du porteur) ; Firefox (la phrase est un texte du bandeau, déjà mesuré).

@@ -84,11 +84,19 @@ async function createDocument(run, { text, name = null }) {
     await sleep(500);
   }
   await sleep(800);
+  // une app déjà ouverte sur un fichier : le modèle vierge n'est là que quand plus aucune ligne n'est ouverte
+  for (let i = 0; i < 60; i++) {
+    const current = await app.evaluate(() => String(Templates.getCurrentId())).catch(() => 'x');
+    if (current === 'null' || current === 'undefined') break;
+    await sleep(500);
+  }
+  app = appFrame(page) || app;
   // la fenêtre « Mise à jour des noms de vos tables » que l'app pose sur un document aux noms d'avant : la personne l'accepte
   for (let i = 0; i < 5 && await app.locator('#nu-modal').count(); i++) {
     await app.locator('#nu-modal button:visible').first().click(); // « Mettre à jour » : la fenêtre n'a pas d'autre sortie ; GFS lit les deux jeux de noms
     await sleep(2500);
   }
+  if (text === null) return app; // un « Nouveau » que la personne n'a pas touché
   await app.locator('.ProseMirror p').first().click(); // un vrai clic de souris au milieu du paragraphe
   await page.keyboard.type(text);
   await sleep(300);
@@ -130,25 +138,38 @@ try {
   await run.frame.locator('.ls-row').first().waitFor();
 
   say('--- 1. le défaut du 03/12 : du texte tapé dans un « Nouveau » jamais enregistré ---');
-  const before = (await models(run)).length;
-  await createDocument(run, { text: 'Texte que personne ne doit perdre' });
-  await sleep(4000); // bien plus que le passage de l'enregistrement automatique (2,5 s)
-  const written = (await models(run)).length - before;
-  const texte = (await models(run)).some(row => row.Content.includes('Texte que personne ne doit perdre'));
+  const known1 = new Set((await models(run)).map(row => row.id));
+  const fresh = async () => (await models(run)).filter(row => !known1.has(row.id));
   const check1 = ATTENDU ? check : constat;
-  check1('un seul caractère tapé : le fichier existe déjà dans Grist, avec le texte (consigne 120 de Publipostage+)', written === 1 && texte, { lignesAjoutees: written, texteEcrit: texte });
+  await createDocument(run, { text: 'T' }); // UN seul caractère
+  await sleep(3000); // les trois secondes de la consigne 120
+  const oneChar = await fresh();
+  check1('un seul caractère tapé : le fichier existe déjà dans Grist, avec ce caractère, dans les trois secondes (consigne 120 de Publipostage+)', oneChar.length === 1 && oneChar[0].Content.includes('T'), { lignesAjoutees: oneChar.length, contenu: oneChar[0] && oneChar[0].Content });
+  await page.keyboard.type('exte que personne ne doit perdre');
+  await sleep(4000); // bien plus que le passage de l'enregistrement automatique (2,5 s)
+  const all1 = await fresh();
+  check1('la suite tapée est écrite dans la même ligne, sans autre fichier', all1.length === 1 && all1[0].Content.includes('Texte que personne ne doit perdre'), { lignesAjoutees: all1.length, contenu: all1[0] && all1[0].Content });
   const unsaved = await memory(run.frame);
-  check('tant que rien n\'est écrit, GFS ne retient aucun fichier : { lieu: app }', ATTENDU || (unsaved && unsaved.lieu === 'app'), unsaved);
-  if (!ATTENDU) {
-    run.frame = await reload(page);
+  const first = (await models(run)).find(row => row.Content.includes('Texte que personne ne doit perdre'));
+  if (ATTENDU) check('dès que la ligne existe, GFS la retient comme fichier ouvert : { lieu: fichier }', Boolean(first) && unsaved && unsaved.lieu === 'fichier' && unsaved.key === `publipostage:${first.id}`, { unsaved, first: first && first.id });
+  else check('tant que rien n\'est écrit, GFS ne retient aucun fichier : { lieu: app }', unsaved && unsaved.lieu === 'app', unsaved);
+  run.frame = await reload(page);
+  if (ATTENDU) {
+    const back1 = await waitFor(page, 'PP rouvre le fichier du premier caractère', async () => (((await shown(page)) || {}).text || '').includes('Texte que personne ne doit perdre'), 90000);
+    check('la page rechargée rouvre CE fichier avec le texte tapé, sans passer par l\'explorateur (consigne 120, point 2)', back1, await shown(page));
+    await run.frame.locator('#floater-files').click();
+    await run.frame.locator('.ls-row').first().waitFor();
+  } else {
     await sleep(1500);
     const lost = await where(run.frame);
     constat('la page rechargée rouvre le fichier neuf (PERDU aujourd\'hui : le texte tapé n\'a jamais été écrit, l\'explorateur revient)', !lost.open, lost);
   }
 
   say('--- 2. « Nouveau » enregistré : le fichier neuf est le fichier ouvert, la page rechargée le rouvre ---');
-  run.frame = await reload(page);
-  await run.frame.locator('.ls-row').first().waitFor().catch(() => {});
+  if (!ATTENDU) {
+    run.frame = await reload(page);
+    await run.frame.locator('.ls-row').first().waitFor().catch(() => {});
+  }
   const known = new Set((await models(run)).map(row => row.id));
   await createDocument(run, { text: 'Texte du fichier neuf', name: 'Neuf à la racine' });
   const made = (await models(run)).find(row => row.Name === 'Neuf à la racine' && !known.has(row.id));
@@ -158,7 +179,10 @@ try {
   check('« Ouverts » compte le fichier neuf, comme après un double-clic', retained, await where(run.frame));
   await sleep(500);
   const mem = await memory(run.frame);
-  check('le souvenir de l\'onglet est { lieu: fichier, key, name } (jamais dans le document)', mem && mem.lieu === 'fichier' && mem.key === key && mem.name === 'Neuf à la racine', mem);
+  check('le souvenir de l\'onglet est { lieu: fichier, key, name } (jamais dans le document)', mem && mem.lieu === 'fichier' && mem.key === key && Boolean(mem.name), mem);
+  // Le nom du souvenir est celui de la liste que GFS tient : un fichier né « Document sans titre (2) » (consigne 120) puis renommé par la personne garde ce nom provisoire dans le
+  // souvenir jusqu'à la prochaine lecture de la liste ; il ne sert qu'à la phrase « le fichier … n'existe plus » (js/broker/resume.js), la reprise passe par le numéro.
+  constat('le souvenir porte le nom que la personne a donné (aujourd\'hui : le nom provisoire jusqu\'à la prochaine lecture de la liste)', mem && mem.name === 'Neuf à la racine', mem && mem.name);
   const t0 = performance.now();
   run.frame = await reload(page);
   const back = await waitFor(page, 'PP rouvre le fichier neuf', async () => ((await shown(page)) || {}).id === String(made && made.id), 90000);
@@ -195,7 +219,29 @@ try {
   check('et il est bien rangé dans « Alpha »', (await names(run.frame)).includes('Neuf dans Alpha'), await names(run.frame));
   check('le dossier n\'a pas bougé de la racine : « Neuf à la racine » n\'y est pas', !(await names(run.frame)).includes('Neuf à la racine'), await names(run.frame));
 
-  say('--- 4. la console de GFS ---');
+  say('--- 4. « Nouveau » jamais touché, puis réglage « Enregistrement automatique » coupé ---');
+  const rowsBefore4 = (await models(run)).length;
+  const untouched = await createDocument(run, { text: null });
+  await sleep(4000);
+  check('un « Nouveau » que personne n\'a touché ne laisse aucune ligne (consigne 120, point 2)', (await models(run)).length === rowsBefore4, { lignes: (await models(run)).length, avant: rowsBefore4 });
+  await untouched.locator('#btn-save').hover();
+  await untouched.locator('#v2-btn-autosave').click();
+  await sleep(500);
+  const off = await untouched.locator('#v2-btn-autosave').getAttribute('aria-checked');
+  check('le réglage est coupé par le menu d\'Enregistrer, à la vraie souris', off === 'false', { ariaChecked: off });
+  await untouched.locator('.ProseMirror p').first().click();
+  await page.keyboard.type('Texte tapé réglage coupé');
+  await sleep(4000);
+  const writtenOff = (await models(run)).some(row => row.Content.includes('Texte tapé réglage coupé'));
+  const memoryOff = await memory(run.frame);
+  // Décidé par le porteur le 03/12 : « dès que la personne fait une action, on enregistre, toujours » ; consigne 120, point 3 : un modèle neuf naît à son premier geste, réglage coupé ou non.
+  constat('réglage coupé : un modèle neuf naît pourtant à son premier geste (consigne 120, point 3)', writtenOff, { ecrit: writtenOff, souvenir: memoryOff });
+  await untouched.locator('#btn-save').hover();
+  await untouched.locator('#v2-btn-autosave').click();
+  await sleep(500);
+  check('le réglage est rallumé, à la vraie souris', (await untouched.locator('#v2-btn-autosave').getAttribute('aria-checked')) === 'true', null);
+
+  say('--- 5. la console de GFS ---');
   // La console de GFS : les avertissements et erreurs que l'app et son relais de labo font eux-mêmes (l'adresse locale du Grist de labo, ses appels REST de lecture) ne sont pas ceux de GFS.
   const own = problem => !/\/prototype\/apps\/|\/o\/docs\/api\/|\[GristAPI\]/.test(problem) && !run.allow.some(known => known.test(problem));
   const unexpected = run.problems.filter(own);

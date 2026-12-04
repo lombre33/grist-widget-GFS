@@ -18,6 +18,18 @@ export const USES = Object.freeze(['office', 'meeting', 'circulation', 'service'
 // Les usages sans place de travail (couloir, escalier, sanitaires, local technique) : ils se tracent pour que le plan ressemble au bâtiment, mais ils restent
 // grisés (pas d'occupant).
 export const NO_SEATS = Object.freeze(['circulation', 'service']);
+// Une salle de réunion n'installe personne : on y vient, on n'y a pas son bureau (annuaire des lieux, 04/12 : « les salles de réunion disponibles »). Elle
+// garde sa capacité (la taille de la salle, jamais « 0 sur 12 places ») ; elle n'est plus proposée comme bureau, et une personne que le document y a déjà
+// installée y reste comptée et visible.
+export const SHARED = Object.freeze(['meeting']);
+export const isShared = place => SHARED.includes(place.use);
+
+// Les places d'un lieu, pour la pastille de sa carte : « 2 sur 3 places » ; une salle de réunion dit sa taille (« 12 places »), jamais « 0 sur 12 » ; « 2
+// personnes » quand le lieu n'a pas de capacité ; vide pour une salle sans capacité. `n` : les personnes installées là, `t` : la fonction de traduction.
+export function seatsText(place, n, t) {
+  if (isShared(place)) return place.capacity ? t('an.plan.capacity', { n: place.capacity }) : '';
+  return place.capacity ? t('an.plan.seats', { n, max: place.capacity }) : t('an.count', { n });
+}
 
 // Ce qu'une personne a pu écrire à la main dans Grist pour chaque valeur (la table se saisit aussi directement) : comparé sans accents ni casse.
 const KIND_WORDS = Object.freeze({ site: ['site'], building: ['building', 'batiment', 'immeuble'], floor: ['floor', 'etage', 'niveau'],
@@ -128,9 +140,10 @@ export function occupancy(plan, people) {
 }
 
 // Les choix d'un bureau pour une fiche (le formulaire « Modifier ») : [{ id, label }], chacun écrit en chemin entier (« Siège › Bât. A › 2e › 204 » : deux
-// « 204 » de bâtiments différents ne se confondent pas), sans les lieux qui n'ont pas de place de travail ; triés par chemin.
+// « 204 » de bâtiments différents ne se confondent pas), sans les lieux qui n'ont pas de place de travail (couloir, technique, salle de réunion) ; triés par
+// chemin.
 export function officeChoices(plan) {
-  return plan.places.filter(place => !NO_SEATS.includes(place.use)).map(place => ({ id: place.id, label: pathText(plan, place.id) }))
+  return plan.places.filter(place => !NO_SEATS.includes(place.use) && !isShared(place)).map(place => ({ id: place.id, label: pathText(plan, place.id) }))
     .sort((a, b) => a.label.localeCompare(b.label, 'fr', { numeric: true, sensitivity: 'base' }));
 }
 

@@ -10,7 +10,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { childrenOf, pathOf, kindAt, occupancy, mapOf, NO_SEATS } from './annuaire-plan.js';
+import { childrenOf, pathOf, kindAt, occupancy, mapOf, NO_SEATS, seatsText } from './annuaire-plan.js';
 import { personRow } from './annuaire-panes.js';
 import { PlanMap } from './annuaire-plan-map.js';
 import { siblingsBar, geoLink, geoToggle } from './annuaire-plan-nav.js';
@@ -185,14 +185,14 @@ function tile(place, state, count) {
   const grey = NO_SEATS.includes(place.use);
   const n = count.total.get(place.id) || 0;
   const meta = [t(`an.plan.kind.${kindAt(place)}`), place.use ? t(`an.plan.use.${place.use}`) : '', place.address].filter(Boolean).join(' · ');
-  const seats = place.capacity ? t('an.plan.seats', { n, max: place.capacity }) : t('an.count', { n });
+  const seats = seatsText(place, n, t);
   const dim = state.filtered && !n && !grey;
   return h('button', { type: 'button', class: `an-pl-tile${grey ? ' is-grey' : ''}${place.id === state.here ? ' is-here' : ''}${dim ? ' is-dim' : ''}`,
     'aria-disabled': grey ? 'true' : null,
     title: grey ? t('an.plan.noSeats') : null, dataset: { act: grey ? 'plan-note' : 'plan-go', id: String(place.id),
       ...(grey ? { why: t('an.plan.noSeats') } : {}), fk: `pl:${place.id}` } },
   icon(GLYPHS[kindAt(place)], 'an-pl-ic'), h('span', { class: 'an-pl-name' }, place.name), h('span', { class: 'an-pe-sub an-pl-meta' }, meta),
-  grey ? null : h('span', { class: 'an-pill' }, seats));
+  grey || !seats ? null : h('span', { class: 'an-pill' }, seats));
 }
 
 // Les personnes dont c'est le bureau : les mêmes lignes que la liste (un clic ouvre la fiche).

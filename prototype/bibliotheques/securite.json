@@ -1,10 +1,10 @@
 {
   "contrat": 0,
-  "controle": "2026-11-25T10:55:22.535Z",
+  "controle": "2026-12-07T17:02:03.713Z",
   "origine": "actions",
   "catalogue": {
     "cdn": {
-      "lu": "2026-11-25",
+      "lu": "2026-12-07",
       "entrees": [
         {
           "id": "docx",
@@ -52,6 +52,22 @@
           "attendu": "sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG",
           "vu": "sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG",
           "octets": 97630,
+          "etat": "identique"
+        },
+        {
+          "id": "leaflet",
+          "url": "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js",
+          "attendu": "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH",
+          "vu": "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH",
+          "octets": 147552,
+          "etat": "identique"
+        },
+        {
+          "id": "leaflet-css",
+          "url": "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css",
+          "attendu": "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H",
+          "vu": "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H",
+          "octets": 14806,
           "etat": "identique"
         },
         {
@@ -105,9 +121,9 @@
       ]
     },
     "npm": {
-      "releve": "2026-11-25T10:55:18.850Z",
-      "paquets": 17,
-      "valides": 17,
+      "releve": "2026-12-07T17:01:59.654Z",
+      "paquets": 18,
+      "valides": 18,
       "nonVerifiees": 0,
       "provenance": 6,
       "problemes": []
@@ -116,7 +132,7 @@
   "apps": {
     "publipostage": {
       "depot": "lombre33/publipostageGrist",
-      "reference": "6fd6eec850a2f3500b3b0217d5d7e7790626eb93",
+      "reference": "3488084886f1881d88828fdb5419838812fa7a81",
       "entree": "index.html",
       "lecture": {
         "page": true,
@@ -128,7 +144,7 @@
         "scripts": 1,
         "feuilles": 0,
         "carte": 0,
-        "enLigne": 6,
+        "enLigne": 4,
         "politiques": 1
       },
       "regles": {
@@ -137,18 +153,11 @@
           "motifs": []
         },
         "S2": {
-          "etat": "non-tenue",
+          "etat": "a-noter",
           "motifs": [
             {
-              "code": "directives-ouvertes",
-              "directives": [
-                "style-src",
-                "img-src",
-                "font-src",
-                "connect-src",
-                "media-src"
-              ],
-              "gravite": "non-tenue"
+              "code": "style-en-ligne",
+              "gravite": "a-noter"
             }
           ]
         },
@@ -156,32 +165,28 @@
           "etat": "non-tenue",
           "motifs": [
             {
-              "code": "appels-ouverts",
-              "directives": [
-                "connect-src",
-                "img-src",
-                "font-src",
-                "media-src"
+              "code": "https-serveur-grist",
+              "directive": "connect-src",
+              "gravite": "a-noter"
+            },
+            {
+              "code": "source-large",
+              "directive": "img-src",
+              "sources": [
+                "blob:"
               ],
               "gravite": "non-tenue"
+            },
+            {
+              "code": "https-serveur-grist",
+              "directive": "img-src",
+              "gravite": "a-noter"
             }
           ]
         },
         "S4": {
-          "etat": "a-noter",
-          "motifs": [
-            {
-              "code": "sans-version",
-              "nombre": 4,
-              "exemples": [
-                "https://esm.sh/node/async_hooks.mjs",
-                "https://esm.sh/node/events.mjs",
-                "https://esm.sh/node/process.mjs",
-                "https://esm.sh/node/tty.mjs"
-              ],
-              "gravite": "a-noter"
-            }
-          ],
+          "etat": "tenue",
+          "motifs": [],
           "notes": [
             "'unsafe-eval'"
           ]
@@ -190,18 +195,11 @@
           "etat": "a-noter",
           "motifs": [
             {
-              "code": "empreinte-changee",
-              "gravite": "a-noter",
-              "immuable": false,
-              "adresses": [
-                "https://esm.sh/prosemirror-view@^1.0.0?target=es2022"
-              ],
-              "nombre": 1
-            },
-            {
               "code": "non-retrouvee",
               "gravite": "a-noter",
               "hotes": [
+                "cdnjs.cloudflare.com",
+                "esm.sh",
                 "lombre33.github.io"
               ],
               "codeLu": true
@@ -231,13 +229,14 @@
         }
       },
       "permis": {
-        "ouvert": [
-          "connect-src",
-          "img-src",
-          "font-src",
-          "media-src"
-        ],
+        "ouvert": [],
         "adresses": [
+          {
+            "hote": "cdn.jsdelivr.net",
+            "directives": [
+              "connect-src"
+            ]
+          },
           {
             "hote": "player.vimeo.com",
             "directives": [
@@ -263,15 +262,15 @@
         },
         "S3": {
           "etat": "non-tenue",
-          "texte": "non tenue · `img-src` garde `blob:` (images décodées sur place, diaporama) et `data:` comme avant, en attendant le choix du porteur (carte posée chez GFS) ; plus aucun autre site (24/11, `3930bbe`) : "
+          "texte": "non tenue · `img-src` garde `blob:` et `data:` : le porteur a choisi de les garder (25/11, la carte de GFS) en les renforçant (`842d72d1` : `blob:` seulement pour une photo que ses premiers octets dis"
         },
         "S4": {
           "etat": "tenue",
-          "texte": "tenue · script-src : 'self', l'API de Grist avec 'unsafe-eval', des adresses exactes et 6 empreintes ; réserve : 4 cales d'esm.sh sans version, que ce service ne fige pas"
+          "texte": "tenue · script-src : 'self', l'API de Grist avec 'unsafe-eval', des adresses exactes et 3 empreintes (le petit script en ligne du `<head>` et son empreinte sont retirés le 04/12, `85bc8c45`) ; plus de"
         },
         "S5": {
-          "etat": "non-tenue",
-          "texte": "non tenue · 9 fichiers de cdnjs et de jsDelivr portent integrity ; les 96 fichiers d'esm.sh de l'éditeur non : empreintes relevées, 92 figées, pas posées dans la carte d'importation"
+          "etat": "tenue",
+          "texte": "tenue · 9 fichiers de jsDelivr portent integrity ; l'éditeur ne vient plus d'un site tiers : ses 33 fichiers sont servis avec l'app (25/11, consigne 107) ; quand un fichier de jsDelivr échoue, la copi"
         },
         "S6": {
           "etat": "tenue",
@@ -283,7 +282,7 @@
         },
         "S8": {
           "etat": "tenue",
-          "texte": "tenue · kit 0.27.0 (ed0a575) depuis le 19/11 ; le relais démarre dans GFS avant les autres scripts, hôte seul ; il informe sans protéger : un fetch ou une image que la politique permet ne lève rien ; "
+          "texte": "tenue · kit 0.45.0 (4957583) depuis le 04/12, 0.32.0 depuis le 01/12, 0.31.0 depuis le 25/11, 0.27.0 depuis le 19/11 ; le relais démarre dans GFS avant les autres scripts, hôte seul ; il informe sans "
         },
         "S9": {
           "etat": "tenue",
@@ -291,9 +290,7 @@
         }
       },
       "adressesTrouvees": [
-        "cdn.jsdelivr.net",
-        "cdnjs.cloudflare.com",
-        "esm.sh"
+        "cdn.jsdelivr.net"
       ],
       "enLigne": {
         "lue": true,
@@ -344,20 +341,8 @@
             ]
           },
           "S4": {
-            "etat": "a-noter",
-            "motifs": [
-              {
-                "code": "sans-version",
-                "nombre": 4,
-                "exemples": [
-                  "https://esm.sh/node/async_hooks.mjs",
-                  "https://esm.sh/node/events.mjs",
-                  "https://esm.sh/node/process.mjs",
-                  "https://esm.sh/node/tty.mjs"
-                ],
-                "gravite": "a-noter"
-              }
-            ],
+            "etat": "tenue",
+            "motifs": [],
             "notes": [
               "'unsafe-eval'"
             ]
@@ -369,7 +354,7 @@
           "id": "pdfmake",
           "paquet": "pdfmake",
           "version": "0.2.7",
-          "derniere": "0.3.15",
+          "derniere": "0.3.16",
           "ecart": "majeure",
           "avis": []
         },
@@ -393,7 +378,7 @@
           "id": "docx",
           "paquet": "docx",
           "version": "9.15.1",
-          "derniere": "9.16.0",
+          "derniere": "9.16.2",
           "ecart": "mineure",
           "avis": []
         },
@@ -409,7 +394,7 @@
           "id": "marked",
           "paquet": "marked",
           "version": "15.0.12",
-          "derniere": "18.3.0",
+          "derniere": "18.4.0",
           "ecart": "majeure",
           "avis": []
         },
@@ -423,6 +408,30 @@
         }
       ],
       "empreintes": [
+        {
+          "url": "https://cdn.jsdelivr.net/npm/@fontsource/lora@5.0.8/files/lora-latin-400-normal.woff",
+          "sha384": "sha384-egILpK7zamRFh9qDY13+HHOpdh4oSfBmFkgJ0jw4RzcoAVMRfHSW/IF3Gmsloaz0",
+          "octets": 23824,
+          "vu": "2026-12-07"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.15.4/dist/fonts/",
+          "sha384": "sha384-SgCwEvqPhdQn4oVQancbU/mtY3trh0gcAaYWy+k13j0PNYVW1c7hU2ExwyObEDac",
+          "octets": 31496,
+          "vu": "2026-12-07"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.15.4/dist/fonts/Marianne-Regular.woff",
+          "sha384": "sha384-Og8ZzVUmcxkNZKylqcVL75lV9vz/+IgoxKdrld7MkPso5Xsbngoj1tOvNkv/UFoP",
+          "octets": 80020,
+          "vu": "2026-12-07"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/angular@1.8.3/angular.min.js",
+          "sha384": "sha384-quGekMf1ic6tIOn1GgLl0Pzra4ZkFyTcaDW3hZRjORqPQe3HnTKGl+lNPpuh7Lwv",
+          "octets": 177368,
+          "vu": "2026-12-07"
+        },
         {
           "url": "https://cdn.jsdelivr.net/npm/docx@9.15.1/dist/charts.iife.js",
           "sha384": "sha384-PFbg0J+cwbPG1He8zpFvlw/uXmHMA3ea3Gyyw9aS2IIjX0zKpD7YeprlCNVCMs1Y",
@@ -448,16 +457,64 @@
           "vu": "2026-11-23"
         },
         {
+          "url": "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js",
+          "sha384": "sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz",
+          "octets": 947702,
+          "vu": "2026-12-07"
+        },
+        {
           "url": "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js",
           "sha384": "sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx",
           "octets": 256885,
           "vu": "2026-11-23"
         },
         {
+          "url": "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
+          "sha384": "sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG",
+          "octets": 97630,
+          "vu": "2026-12-07"
+        },
+        {
           "url": "https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js",
           "sha384": "sha384-H6KKS1H1WwuERMSm+54dYLzjg0fKqRK5ZRyASdbrI/lwrCc6bXEmtGYr5SwvP1pZ",
           "octets": 73015,
           "vu": "2026-11-23"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js",
+          "sha384": "sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+",
+          "octets": 39903,
+          "vu": "2026-12-07"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js",
+          "sha384": "sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI",
+          "octets": 525099,
+          "vu": "2026-12-07"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
+          "sha384": "sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e",
+          "octets": 320004,
+          "vu": "2026-12-07"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",
+          "sha384": "sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2",
+          "octets": 1087212,
+          "vu": "2026-12-07"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/pdfmake@0.2.7/build/pdfmake.min.js",
+          "sha384": "sha384-VFQrHzqBh5qiJIU0uGU5CIW3+OWpdGGJM9LBnGbuIH2mkICcFZ7lPd/AAtI7SNf7",
+          "octets": 1357654,
+          "vu": "2026-12-07"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/pdfmake@0.2.7/build/vfs_fonts.js",
+          "sha384": "sha384-go03OGrgP7enVgJF/9UK2k6D5xW+f7Vq1WHLp75VqnMN5uu+CZDXu7uGjjzZReI5",
+          "octets": 798329,
+          "vu": "2026-12-07"
         },
         {
           "url": "https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.13.1/plotly-basic.min.js",
@@ -472,809 +529,17 @@
           "vu": "2026-11-23"
         },
         {
-          "url": "https://cdnjs.cloudflare.com/ajax/libs/angular.js/1.8.3/angular.min.js",
-          "sha384": "sha384-quGekMf1ic6tIOn1GgLl0Pzra4ZkFyTcaDW3hZRjORqPQe3HnTKGl+lNPpuh7Lwv",
-          "octets": 177368,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js",
-          "sha384": "sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz",
-          "octets": 947702,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
-          "sha384": "sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG",
-          "octets": 97630,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://cdnjs.cloudflare.com/ajax/libs/marked/15.0.12/marked.min.js",
-          "sha384": "sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+",
-          "octets": 39903,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js",
-          "sha384": "sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI",
-          "octets": 525099,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
-          "sha384": "sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e",
-          "octets": 320004,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
-          "sha384": "sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2",
-          "octets": 1087212,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js",
-          "sha384": "sha384-VFQrHzqBh5qiJIU0uGU5CIW3+OWpdGGJM9LBnGbuIH2mkICcFZ7lPd/AAtI7SNf7",
-          "octets": 1357654,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.min.js",
-          "sha384": "sha384-dWs4+zGqy/KS6giKxiK+6iowhidQwjVFaiE1lMar36QwIulE44VyBSQp0brMCx4D",
-          "octets": 798300,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js",
-          "sha384": "sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1",
-          "octets": 20387,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/core@1.8.0",
-          "sha384": "sha384-wHF3IvCIaSwHrE1epX0qad8mNNvX9J+uS/FUKzVM2kj/8XIipAoHr9i/QnY2HdKK",
-          "octets": 149,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/core@1.8.0/",
-          "sha384": "sha384-wHF3IvCIaSwHrE1epX0qad8mNNvX9J+uS/FUKzVM2kj/8XIipAoHr9i/QnY2HdKK",
-          "octets": 149,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/core@1.8.0?target=es2022",
-          "sha384": "sha384-wHF3IvCIaSwHrE1epX0qad8mNNvX9J+uS/FUKzVM2kj/8XIipAoHr9i/QnY2HdKK",
-          "octets": 149,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/core@^1.6.0?target=es2022",
-          "sha384": "sha384-wHF3IvCIaSwHrE1epX0qad8mNNvX9J+uS/FUKzVM2kj/8XIipAoHr9i/QnY2HdKK",
-          "octets": 149,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/core@^1.8.0?target=es2022",
-          "sha384": "sha384-wHF3IvCIaSwHrE1epX0qad8mNNvX9J+uS/FUKzVM2kj/8XIipAoHr9i/QnY2HdKK",
-          "octets": 149,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/dom@1.6.12",
-          "sha384": "sha384-CKh7Sl9rAHBZz5T77PsuMrariUWc+IC1z3Ot2x1PjokhI0I2RPCwILgbhh55GWHt",
-          "octets": 252,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/dom@1.6.12/",
-          "sha384": "sha384-CKh7Sl9rAHBZz5T77PsuMrariUWc+IC1z3Ot2x1PjokhI0I2RPCwILgbhh55GWHt",
-          "octets": 252,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/dom@1.8.0",
-          "sha384": "sha384-klJjL2gWpBU5wu5R1hX81MFXDPh9hEzh1oRxXLhjAUGLM1M1ywPxlQ0ZcFa/PcxM",
-          "octets": 252,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/dom@1.8.0/",
-          "sha384": "sha384-klJjL2gWpBU5wu5R1hX81MFXDPh9hEzh1oRxXLhjAUGLM1M1ywPxlQ0ZcFa/PcxM",
-          "octets": 252,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/dom@1.8.0?target=es2022",
-          "sha384": "sha384-klJjL2gWpBU5wu5R1hX81MFXDPh9hEzh1oRxXLhjAUGLM1M1ywPxlQ0ZcFa/PcxM",
-          "octets": 252,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/dom@^1.0.0?target=es2022",
-          "sha384": "sha384-klJjL2gWpBU5wu5R1hX81MFXDPh9hEzh1oRxXLhjAUGLM1M1ywPxlQ0ZcFa/PcxM",
-          "octets": 252,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/utils@0.2.12",
-          "sha384": "sha384-ausCDS8pZ3CwYT7wFMuq37ZqQjdndCR6wFiwPoz0GI2ngBlm++IDLqSlpSrbpTtN",
-          "octets": 102,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/utils@0.2.12/",
-          "sha384": "sha384-ausCDS8pZ3CwYT7wFMuq37ZqQjdndCR6wFiwPoz0GI2ngBlm++IDLqSlpSrbpTtN",
-          "octets": 102,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/utils@0.2.12/dom?target=es2022",
-          "sha384": "sha384-X1JiH53gZkkIT18dP4o0WE386rRNLonaCBg0fvht+Ryt21evG+UAD56VIgze3w30",
-          "octets": 104,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/utils@0.2.12?target=es2022",
-          "sha384": "sha384-ausCDS8pZ3CwYT7wFMuq37ZqQjdndCR6wFiwPoz0GI2ngBlm++IDLqSlpSrbpTtN",
-          "octets": 102,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/utils@^0.2.12/dom?target=es2022",
-          "sha384": "sha384-X1JiH53gZkkIT18dP4o0WE386rRNLonaCBg0fvht+Ryt21evG+UAD56VIgze3w30",
-          "octets": 104,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/utils@^0.2.12?target=es2022",
-          "sha384": "sha384-ausCDS8pZ3CwYT7wFMuq37ZqQjdndCR6wFiwPoz0GI2ngBlm++IDLqSlpSrbpTtN",
-          "octets": 102,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/utils@^0.2.8/dom?target=es2022",
-          "sha384": "sha384-X1JiH53gZkkIT18dP4o0WE386rRNLonaCBg0fvht+Ryt21evG+UAD56VIgze3w30",
-          "octets": 104,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@floating-ui/utils@^0.2.8?target=es2022",
-          "sha384": "sha384-ausCDS8pZ3CwYT7wFMuq37ZqQjdndCR6wFiwPoz0GI2ngBlm++IDLqSlpSrbpTtN",
-          "octets": 102,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@handlewithcare/prosemirror-suggest-changes@0.1.8",
-          "sha384": "sha384-oE12SBiQeVB/dsB/0Hqkf1xsY3AID7cmYmdln5dsY6zTJaDP4rRrsJu8ercMtU3G",
-          "octets": 325,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@handlewithcare/prosemirror-suggest-changes@0.1.8/",
-          "sha384": "sha384-oE12SBiQeVB/dsB/0Hqkf1xsY3AID7cmYmdln5dsY6zTJaDP4rRrsJu8ercMtU3G",
-          "octets": 325,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/core@3.31.2/es2022/core.mjs",
-          "sha384": "sha384-rUYuT2elHgKDETRPavaS4h/cUYbZMaDZ/cbQ7YKuUADlH05MHXSI9DNxO8RYQ6Lc",
-          "octets": 116385,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/core@3.31.3",
-          "sha384": "sha384-5ApsAGIvD82Qjl/e3gpTyZPqOtafWOjl1KrSzb7/uLb9kTXVjnz+643t0NpRI5yX",
-          "octets": 452,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/core@3.31.3/",
-          "sha384": "sha384-5ApsAGIvD82Qjl/e3gpTyZPqOtafWOjl1KrSzb7/uLb9kTXVjnz+643t0NpRI5yX",
-          "octets": 452,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/core@3.31.3/es2022/core.mjs",
-          "sha384": "sha384-Qqd/09L5drg3kRx/MFhU+JqJvNRpFKcgtTHD6hnaO+Z4EXCjN2gCwGAfI1VGx0aO",
-          "octets": 116385,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/core@3.31.3/es2022/dist/jsx-runtime/jsx-runtime.mjs",
-          "sha384": "sha384-pHnebzXqAZJKW+1N7P413Q0i2LZUL/nQew1Fy4oGr956FWAu751F47uZakStsouh",
-          "octets": 930,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-blockquote@3.31.3/",
-          "sha384": "sha384-3o1uNhGKWehdudpL9/4NovwNZagKDL+99W/D+H+go4obnconllGqGIp+nnltif4X",
-          "octets": 426,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-bold@3.31.3/",
-          "sha384": "sha384-rwl12dCw9qL+rPTmqCt9Am3cOb00YX4Rczn6TI7CPfqgK0c75XnynP6VnZKXR05x",
-          "octets": 304,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-code-block@3.31.3/",
-          "sha384": "sha384-cQQqLFi/G3Bu9nCTohjWv7m92rKayzKRaCbvts5xUcc4VgTMo18UX/feuaVq+xOg",
-          "octets": 326,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-code@3.31.3/",
-          "sha384": "sha384-a5Vi+FDK7uOZ0Yi+9x3Aga/FT3FnV7Z40QB8dCYke+Aq/zZRQWzQLhBOuiKjjq7/",
-          "octets": 250,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-document@3.31.3",
-          "sha384": "sha384-oIQxQ0+hZ6caDzefna8kDxFsf5P1p1Ik+q1zhSvV0XtSKdM/OewrJcIVmtL/g42Y",
-          "octets": 270,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-document@3.31.3/",
-          "sha384": "sha384-oIQxQ0+hZ6caDzefna8kDxFsf5P1p1Ik+q1zhSvV0XtSKdM/OewrJcIVmtL/g42Y",
-          "octets": 270,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-font-family@3.31.3",
-          "sha384": "sha384-4mt6iWPMdBJwpd4uFefecUr+Dhl99SGINT8xgVgFRNKuAY5cZ5iiPfxvYVus7f8N",
-          "octets": 317,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-font-family@3.31.3/",
-          "sha384": "sha384-4mt6iWPMdBJwpd4uFefecUr+Dhl99SGINT8xgVgFRNKuAY5cZ5iiPfxvYVus7f8N",
-          "octets": 317,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-hard-break@3.31.3/",
-          "sha384": "sha384-1XG+2NNBE3TaIizS5P2py8xr4DjZsWFdLPY9I/VIaf6fbREDrzAwR+jmgdko37ev",
-          "octets": 280,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-heading@3.31.3/",
-          "sha384": "sha384-ZHO/qNgapk7BJAXjptV6AdjThtiPSVF0jOZ6iAUd+bak7M8Y8h0PL5rLIQ97RAuN",
-          "octets": 265,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-horizontal-rule@3.31.3/",
-          "sha384": "sha384-8o9HQSI46+XQlHvZ8E9yfY9AjE6+7T4cGxKrGAY5x6u52NLttofPJs2UO3Ro8wLa",
-          "octets": 351,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-italic@3.31.3/",
-          "sha384": "sha384-hDz+AOnm8mZx3gIJZZp5K1NueiS0qw0FwzTWETp5uoDAfmP7OcfmtUa0B7uoxv+e",
-          "octets": 260,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-link@3.31.3/",
-          "sha384": "sha384-8XiP3I3+bUMhLk1VmBUJM+ZMAqFGB0H2HDZrWuYCJHr+MfgvlY9FmjDaWR2mc2kU",
-          "octets": 338,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-list@3.31.3/",
-          "sha384": "sha384-jSnsDftz3pBMGbBp1HtSImdoE8mcFZv1t8rrBiVzqblsY3h0BB+K9NjkvUufXMDD",
-          "octets": 258,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-paragraph@3.31.3",
-          "sha384": "sha384-yrwBI2yjRAE9I9OORRohdPRU3QvcjFkgF2HPOI8Imnm+sU9VA2cRWF0lqpe7+ZPs",
-          "octets": 275,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-paragraph@3.31.3/",
-          "sha384": "sha384-yrwBI2yjRAE9I9OORRohdPRU3QvcjFkgF2HPOI8Imnm+sU9VA2cRWF0lqpe7+ZPs",
-          "octets": 275,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-placeholder@3.31.3",
-          "sha384": "sha384-Pu5ngolqO1A4B8cMSzYpQ6nN4/odvTahpGoyqP2Nbm7IxL/XsM8WsjkiMDPgDWd/",
-          "octets": 297,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-placeholder@3.31.3/",
-          "sha384": "sha384-Pu5ngolqO1A4B8cMSzYpQ6nN4/odvTahpGoyqP2Nbm7IxL/XsM8WsjkiMDPgDWd/",
-          "octets": 297,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-strike@3.31.3/",
-          "sha384": "sha384-kMUyaUvAjQI/kqYJ/YlooT29FPg5bUwZrC3q/LnvoBiF7Kk3/E9tf/WDZRtcWfTc",
-          "octets": 260,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-table-cell@3.31.3",
-          "sha384": "sha384-jfIHtdVuD/1q30NXyFOY6ox/q/wVVAuPHc7m+obD2c56Towm6pIo9vnAF69Q0VsG",
-          "octets": 302,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-table-cell@3.31.3/",
-          "sha384": "sha384-jfIHtdVuD/1q30NXyFOY6ox/q/wVVAuPHc7m+obD2c56Towm6pIo9vnAF69Q0VsG",
-          "octets": 302,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-table-header@3.31.3",
-          "sha384": "sha384-uGoXcpyPWZpU8X3D1a5SCVjGXVg40kWVRAp466moWiSMiATJ01xkaza2DlQI+CBQ",
-          "octets": 312,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-table-header@3.31.3/",
-          "sha384": "sha384-uGoXcpyPWZpU8X3D1a5SCVjGXVg40kWVRAp466moWiSMiATJ01xkaza2DlQI+CBQ",
-          "octets": 312,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-table-row@3.31.3",
-          "sha384": "sha384-ZDyvZ3xfTBIL9FhYXmOvLQC0v/gHI3McSqqg4uET0jjsOgyFYYM2hU0OUMNAEkuE",
-          "octets": 297,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-table-row@3.31.3/",
-          "sha384": "sha384-ZDyvZ3xfTBIL9FhYXmOvLQC0v/gHI3McSqqg4uET0jjsOgyFYYM2hU0OUMNAEkuE",
-          "octets": 297,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-table@3.31.3",
-          "sha384": "sha384-39TlhBmjTNHZG+V7tmzPa4dteCwm8vtM0hp1oHfQ/4gJkZmrK00fbZwDadvPunoG",
-          "octets": 262,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-table@3.31.3/",
-          "sha384": "sha384-39TlhBmjTNHZG+V7tmzPa4dteCwm8vtM0hp1oHfQ/4gJkZmrK00fbZwDadvPunoG",
-          "octets": 262,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-task-item@3.31.3",
-          "sha384": "sha384-KP1fjjegi6fgnWm/C/qGiiYJOPPrwS+vJLH5mnfJ28ua9y7CeouiqoZAQUkmX489",
-          "octets": 295,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-task-item@3.31.3/",
-          "sha384": "sha384-KP1fjjegi6fgnWm/C/qGiiYJOPPrwS+vJLH5mnfJ28ua9y7CeouiqoZAQUkmX489",
-          "octets": 295,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-task-list@3.31.3",
-          "sha384": "sha384-ZK3iOZKa6CjMgVKznNNjLJrn5/xiMvGfEFCb5YId+zLJH66KfbxDjBG7tZ1aADlS",
-          "octets": 295,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-task-list@3.31.3/",
-          "sha384": "sha384-ZK3iOZKa6CjMgVKznNNjLJrn5/xiMvGfEFCb5YId+zLJH66KfbxDjBG7tZ1aADlS",
-          "octets": 295,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-text-align@3.31.3",
-          "sha384": "sha384-zKFm+sI81MBt+9DmOkg7TLHsz9xjwqf8bebYfRSkkxDOjXWugIUTR8VG++/n/ysp",
-          "octets": 280,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-text-align@3.31.3/",
-          "sha384": "sha384-zKFm+sI81MBt+9DmOkg7TLHsz9xjwqf8bebYfRSkkxDOjXWugIUTR8VG++/n/ysp",
-          "octets": 280,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-text-style@3.31.3",
-          "sha384": "sha384-Y9sETIjEs7BWc/I+PtV+07RIS7MXobxEZIgvEe2oj+rHS6B+3C8yv1hCw0thI54K",
-          "octets": 184,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-text-style@3.31.3/",
-          "sha384": "sha384-Y9sETIjEs7BWc/I+PtV+07RIS7MXobxEZIgvEe2oj+rHS6B+3C8yv1hCw0thI54K",
-          "octets": 184,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-text@3.31.3",
-          "sha384": "sha384-G90ize59N0QCKqOkduQgqLvaF3TY+3BqTPN92RTFeNQr0IhhX7GVkCYDvLn0WLPE",
-          "octets": 250,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-text@3.31.3/",
-          "sha384": "sha384-G90ize59N0QCKqOkduQgqLvaF3TY+3BqTPN92RTFeNQr0IhhX7GVkCYDvLn0WLPE",
-          "octets": 250,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-underline@3.31.3",
-          "sha384": "sha384-aLipe4cIalBn6deXfYjr822Pj9TQLFPOot36ueKXW/8hrAEDW0Q2Rkm3cWmW+ibB",
-          "octets": 275,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extension-underline@3.31.3/",
-          "sha384": "sha384-aLipe4cIalBn6deXfYjr822Pj9TQLFPOot36ueKXW/8hrAEDW0Q2Rkm3cWmW+ibB",
-          "octets": 275,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/extensions@3.31.3/",
-          "sha384": "sha384-gq9Rhy8FW384thiJARq1Xm/yw5BuR7YPk8LSlK71r1VYeAHFMzfXFpXhP8gp4GaA",
-          "octets": 394,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/changeset.mjs",
-          "sha384": "sha384-7oAmDd+20kOYDhopkoGjHjdU0y0MpV9RG2BFbwAcBa5xmP5HOlenK5I2mDzUlIZv",
-          "octets": 139,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/commands.mjs",
-          "sha384": "sha384-NtcE5AwJEebWKPEHg08pahh0/3ITtb/HjUKO/c8UMLDA5b/aKdQuEDbQ1uWEu9UF",
-          "octets": 136,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/dropcursor.mjs",
-          "sha384": "sha384-Lbt8Mb+WtukUEXxRM4nlvk4DGc+1tAjUByTJiS4ADbbFTkjzhJuiJnavQ5T+Y6Ke",
-          "octets": 142,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/gapcursor.mjs",
-          "sha384": "sha384-kNM2WJQfs2iwYJIuXGP23/+UAoutBLmE/ooQYM6un7GZvl4cQd3SnHyZZZ2022YB",
-          "octets": 139,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/history.mjs",
-          "sha384": "sha384-f18L317CFdrebBx9iSd9F90ZOeuNMhGyHWlx7iUHjj6bIz3flnBDnTeuZHpj1Ww1",
-          "octets": 133,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/inputrules.mjs",
-          "sha384": "sha384-stebZMyWkjkFpQIZ2zCt4xvk5EVzDM8+mNTido0eh12p4DKCRWIMPRAJ8E1N8ljt",
-          "octets": 142,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/keymap.mjs",
-          "sha384": "sha384-S2d/UabqWuDWJ61b/Rku89ywnzMlJuJHO8o0LXsEu4Z6sGta7ENRz1je9YVEiq7O",
-          "octets": 130,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/model.mjs",
-          "sha384": "sha384-jIraPsatBMgwJuDEZ+1p3VceytRH0SyYX3a2kegKP7XENnHUNJRfcspX4EDlPTDl",
-          "octets": 129,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/schema-list.mjs",
-          "sha384": "sha384-6sF3D7Y3Ysj433jQ8qN/3OR/+4PbIO9Cqc0uG/txzEQPITKzfyM/1wOS3Cr7M+GQ",
-          "octets": 145,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/state.mjs",
-          "sha384": "sha384-M21t+DG+UinNbHPpgPszqCjccJKd56C+7dVGbeZ2Z35gANTgxsn54V/jzG/BrcYF",
-          "octets": 127,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/tables.mjs",
-          "sha384": "sha384-vVXCsk2ZqKGXjjHGwAW7LE13Tp3RNl7xfOoeJE5ZuZeHKlcLdhks8INTQz2xkaqV",
-          "octets": 130,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/transform.mjs",
-          "sha384": "sha384-FxVsOsF4TeHsEnrdLswQxuQRKBbE9w5pfnDFEknfcXbAdJI0Lb9t/v2T8PYxTsgr",
-          "octets": 140,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/pm@3.31.3/es2022/view.mjs",
-          "sha384": "sha384-j+n4zk4rjvBW2OmduOHUSQSpKwfp8BuAJuYA1dR09+MLGBg3C9gst5GJnLRbH7EN",
-          "octets": 125,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/starter-kit@3.31.3",
-          "sha384": "sha384-uxp6AY9ZlMyDrQTLBciscEYAZlIWFf7xI6vCP5Aknn+LWkiPBrCDJ4SeJs+LH9bm",
-          "octets": 1399,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/starter-kit@3.31.3/",
-          "sha384": "sha384-uxp6AY9ZlMyDrQTLBciscEYAZlIWFf7xI6vCP5Aknn+LWkiPBrCDJ4SeJs+LH9bm",
-          "octets": 1399,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/suggestion@3.31.3",
-          "sha384": "sha384-yyA0XnlAAwLH7ZTKBgX2+DgyffDDBthQ09f94QPfzegLWtMdhzJ+HURCol8/0YcJ",
-          "octets": 370,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/@tiptap/suggestion@3.31.3/",
-          "sha384": "sha384-yyA0XnlAAwLH7ZTKBgX2+DgyffDDBthQ09f94QPfzegLWtMdhzJ+HURCol8/0YcJ",
-          "octets": 370,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/c@^1.0.0?target=es2022",
-          "sha384": "sha384-M92SJX5eO7Y4l2QcFYYoG0rhvLVieuzxGkNI9xDZUxzUZ9aom0oz+EwI5wXQKa5P",
-          "octets": 274,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/dayjs@1.11.13/es2022/dayjs.mjs",
-          "sha384": "sha384-yIGu+l8eUdEjT7cSQrkBhshGJ7v8HEtZMVTgnI+ZVuPf8W/vUgEdzDWqcuuvaRc1",
-          "octets": 7796,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/gh/jquery/jquery@3.7.1/dist/jquery.js",
-          "sha384": "sha384-AFOmpJuOspZMqCI2tZLLnUHZhI5/SSG8QywegLYDoRFV+Nu/rGloK5eNs3H2Gcnh",
-          "octets": 178,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/array",
-          "sha384": "sha384-fCSLSw2Hkbt9VwFE3HliLZnB2GvgYJNIqqqcV9Fq2WQNCLn2YpN1s1dBZ87dy6tB",
-          "octets": 121,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/binary",
-          "sha384": "sha384-WzkRNAOb/AggBFs0SWIrTJdVYDi5nSj/nZqRKOdMyNUAFk3sHH7rspLNcvgOju2s",
-          "octets": 84,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/buffer",
-          "sha384": "sha384-tjF6zmSOgmD8trzdzEE6ymTN8UJbM5/VL3z6P3sDbbafPBPnVl/raB1k3sOmrwiu",
-          "octets": 369,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/decoding",
-          "sha384": "sha384-eEFT9svEFxn41AzMLC9ThqHitz9wmsba6SnwpjzDLs9STwfENwMxG+z9V8rOZPfS",
-          "octets": 339,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/diff",
-          "sha384": "sha384-8f8wqigfTfdpNG0dglxRSmOVxaeiKztoK9xpwqlSMPsMvLmiVTKx+Nag92yOoQ/e",
-          "octets": 124,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/dom",
-          "sha384": "sha384-1fmsep6Jgyz34P6s0YphLVmCsvM37qmw9nrCYB//o3AJZ+lLmjA7xkHai23Enp7d",
-          "octets": 199,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/encoding",
-          "sha384": "sha384-EQdFVJ1ODL8kKrQiNrfS+2auAAam4E4w0ZJftY4wUe+6lTFpcAc1iX1vnPM4Xfmr",
-          "octets": 295,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/environment",
-          "sha384": "sha384-yXfsi2AuQ7qrFx36+Rr2kUfqHmzjabAnHG8JKzvBz9+GVpM5ZeieMGIN+m0i9yXc",
-          "octets": 336,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/error",
-          "sha384": "sha384-zlYkvYkVTkPf8ptFivmoEuePEMNOmWmoloABhivZT/2l8ZXfv7+lnZZlmBZG7LPG",
-          "octets": 82,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/eventloop",
-          "sha384": "sha384-xMsd5tWF4a4M2B9ZTBHjlSeRSc3uQnnKzR5umHnbAcb1FBFc1VHpgQAif3nqUi6A",
-          "octets": 130,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/function",
-          "sha384": "sha384-Lx5eah+JgsKHzb7AnK6fsWZGEgatsfNsyN8Zz3/el0G0LKss2fxPXxpcPaqQ6kFy",
-          "octets": 221,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/hash/sha256",
-          "sha384": "sha384-b6UhlbRqJaEQYfjrCt1x2JeveXsCzjWHx8AYHn6E5PkyTIi6gWRJtbTCqbVP0emN",
-          "octets": 136,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/iterator",
-          "sha384": "sha384-suySZ7IMfggyy2TfL+PcfnxkpzLM+vjCk2JKLURsZOhA+5J/H/3SLccIcn5uq6Ob",
-          "octets": 88,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/logging",
-          "sha384": "sha384-aH7QwrOnYWkn05TTfWxmTN3E6QeCiJm0VNapmQhV4wFzEdkOKnJZf4Es6G86CRfm",
-          "octets": 541,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/map",
-          "sha384": "sha384-OL2Le9vBn10cfbqF8OEVjVXAPl4Y3+PQd6G0SnBv3bFLnKHBCmtzZd/PVt0I+XNR",
-          "octets": 78,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/math",
-          "sha384": "sha384-BtpXM+gTPQJex4xpsuUo5eJkPihJSK34x9gmCapSOYESk2vlf+sa2GT7a8mh5OIk",
-          "octets": 80,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/mutex",
-          "sha384": "sha384-ohucOWhiMyxywoNlvf3xNAxyvI7shdSmO+DC3HPykOF2S5ljIeo497DOTfczecGu",
-          "octets": 82,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/object",
-          "sha384": "sha384-hoXp101gcPr5sr48OdZa7qWUXq4FP1bRUvcs3C32kZYmCqjj7ygGR7wGetNhBpGO",
-          "octets": 134,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/observable",
-          "sha384": "sha384-HfGwQqJ5NvgSxDPvgCLcfx5Xn5g2HLoRqBnujJJcd747OMO9H4SK73rU+dmd1i9x",
-          "octets": 211,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/promise",
-          "sha384": "sha384-3w7OH1usYfCXd67AEE6+epavBjiOWHBdlYANaW5+EfbW+LPB8gksafLqdLZ14ADC",
-          "octets": 126,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/random",
-          "sha384": "sha384-uFNYgtEJLal+NCBfqKfEkgb0ioDSfOWvn1LsI4if8JM8uCmOUnSMYyidVpXjrA7k",
-          "octets": 211,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/set",
-          "sha384": "sha384-6ifJ6bTte3jjQ21u0Xu/WSbZxK/ZeSrlOJRoCQ17axszggMJP6hk11bMPFDxhr3v",
-          "octets": 78,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/string",
-          "sha384": "sha384-6GU0ylVxDr2rdDlyJQNOCOdAZLb+tD34fh+aXYpYuxVYMGomz/DouL854RYHfjOt",
-          "octets": 125,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lib0@0.2.119/time",
-          "sha384": "sha384-3gm3S4CyWQJR6V4KH4s4A7YJ9RkXvITLXzDjRXQOFqx0sFJfwagCynqBn6lk47Xu",
-          "octets": 162,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/linkifyjs@4.4.0",
-          "sha384": "sha384-/sf73SsQXQwLaTkO9imbyaDCPpBqO1FBBrCeXjHe8Cg3yuQwClIwvWFS8WdbV0l1",
-          "octets": 86,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/linkifyjs@4.4.0/",
-          "sha384": "sha384-/sf73SsQXQwLaTkO9imbyaDCPpBqO1FBBrCeXjHe8Cg3yuQwClIwvWFS8WdbV0l1",
-          "octets": 86,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/linkifyjs@4.4.0?target=es2022",
-          "sha384": "sha384-/sf73SsQXQwLaTkO9imbyaDCPpBqO1FBBrCeXjHe8Cg3yuQwClIwvWFS8WdbV0l1",
-          "octets": 86,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/linkifyjs@^4.3.3?target=es2022",
-          "sha384": "sha384-/sf73SsQXQwLaTkO9imbyaDCPpBqO1FBBrCeXjHe8Cg3yuQwClIwvWFS8WdbV0l1",
-          "octets": 86,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/lodash@4.17.21/es2022/lodash.mjs",
-          "sha384": "sha384-xPsdYmn12y17If+EhTRkOLVbUjbciUBJUL16cSLFk551aDcppZHsbOMtGvEy5fXb",
-          "octets": 81618,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/node/async_hooks.mjs",
-          "sha384": "sha384-hZODh/PQnvY3IF4FtNJuW8kv34D4KD12zn8PxDV/msb6KqlrEKUpEeiC2EfP9ezY",
-          "octets": 2938,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/node/events.mjs",
-          "sha384": "sha384-dwszbvTvRSGJ4nBlT4YJ6JG+pkZTOkgDTmChKqVSVRZ3kWt8IGUwM3TLfQcUEojH",
-          "octets": 12122,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/node/process.mjs",
-          "sha384": "sha384-rSvZxzbQlvnecvHZ7q2RoZAz4OR+c4t5H4NC7JNLYb6YxMjWbwnfBKxYC3H1N5tK",
-          "octets": 7836,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/node/tty.mjs",
-          "sha384": "sha384-DR5Ni3oJ346E4ymxfySw8VOMWcxgxPCo7jnsB+WzPi0LWP8PHqsttFCylJsUOH4g",
-          "octets": 685,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/pkg@latest",
-          "sha384": "sha384-hi0qmaauo5B7yBqkacvtJ1s1hJJCh0ug1KtBjA7olHwCMRHCdXe35t7FZzyoa2ea",
-          "octets": 954,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/prosemirror-state@^1.0.0?target=es2022",
-          "sha384": "sha384-PGZPGCqxoKrNgXNXYHZ/8zwQ+YffPeSLjhrB407PgKgkpMMaMys5GxlVDymT3uNz",
-          "octets": 214,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/prosemirror-transform@^1.0.0?target=es2022",
-          "sha384": "sha384-0A4s1jwOmU6KZ1FOunUra1g8ZmlKvzt2Nzl7eliBO5eipz6/iID25yCRcS+DdzpP",
-          "octets": 175,
-          "vu": "2026-11-23"
-        },
-        {
-          "url": "https://esm.sh/prosemirror-view@^1.0.0?target=es2022",
-          "sha384": "sha384-6m5+3DTqX3gHrNKMDMUkJav++nJ8LCiIdqnmtxaLfE0/geQJPggggefOMEZ+iyam",
-          "octets": 265,
-          "vu": "2026-11-25"
+          "url": "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js",
+          "sha384": "sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k",
+          "octets": 56694,
+          "vu": "2026-12-07"
         }
       ],
-      "empreintesLe": "2026-11-25"
+      "empreintesLe": "2026-12-07"
     },
     "automation": {
       "depot": "lombre33/GRIST_automation",
-      "reference": "74fc9ef51df3dbae6d6f0cbce5d6c810bc6f662a",
+      "reference": "ca0d4c3b19a5d2f40ed6209ed22949527418744e",
       "entree": "index.html",
       "lecture": {
         "page": true,
@@ -1358,7 +623,7 @@
         },
         "S5": {
           "etat": "tenue",
-          "texte": "tenue · aucune bibliothèque d'un CDN : seul le script d'API de Grist vient d'un autre site ; les adresses de CDN de `kit/outils` et `kit/test` sont des exemples (« Questions pour GFS »)"
+          "texte": "tenue · aucune bibliothèque d'un CDN : seul le script d'API de Grist vient d'un autre site ; le contrôle de GFS ne lit plus `kit/` (027)"
         },
         "S6": {
           "etat": "tenue",
@@ -1370,7 +635,7 @@
         },
         "S8": {
           "etat": "tenue",
-          "texte": "tenue · le relais du kit démarre avec la page (premier import de `js/gfs.js`, kit `ed0a575` du 2026-11-19) : l'hôte d'un appel bloqué est dit à GFS ; une limite est dite (« Questions pour GFS »)"
+          "texte": "tenue · le relais du kit démarre avec la page (premier import de `js/gfs.js`) ; limite acceptée (027) : un appel bloqué pendant le chargement des scripts classiques n'est pas relayé"
         },
         "S9": {
           "etat": "tenue",
@@ -1384,11 +649,11 @@
       },
       "bibliotheques": [],
       "empreintes": [],
-      "empreintesLe": "2026-11-25"
+      "empreintesLe": "2026-12-07"
     },
     "form": {
       "depot": "lombre33/FormPlus",
-      "reference": "9204b8d4cb0e5fd501719e23b8805fbc6b6c685d",
+      "reference": "2ce522e25d4294a0ec1bef89d48dbbee9b69eb53",
       "entree": "poc/widget.html",
       "lecture": {
         "page": true,
@@ -1424,14 +689,6 @@
               "code": "https-serveur-grist",
               "directive": "connect-src",
               "gravite": "a-noter"
-            },
-            {
-              "code": "adresses-non-dites",
-              "hotes": [
-                "b.tile.openstreetmap.org",
-                "c.tile.openstreetmap.org"
-              ],
-              "gravite": "a-noter"
             }
           ]
         },
@@ -1443,8 +700,15 @@
           ]
         },
         "S5": {
-          "etat": "a-noter",
+          "etat": "non-tenue",
           "motifs": [
+            {
+              "code": "non-declaree",
+              "gravite": "non-tenue",
+              "hotes": [
+                "unpkg.com"
+              ]
+            },
             {
               "code": "non-retrouvee",
               "gravite": "a-noter",
@@ -1500,7 +764,7 @@
             ]
           },
           {
-            "hote": "unpkg.com",
+            "hote": "cdn.jsdelivr.net",
             "directives": [
               "img-src"
             ]
@@ -1522,7 +786,7 @@
         },
         "S5": {
           "etat": "tenue",
-          "texte": "tenue · bibliothèques déclarées dans « Bibliothèques que l'app charge elle-même » ; Leaflet à version exacte (1.9.4) avec `integrity` et `crossorigin=\"anonymous\"` (unpkg sert, pour une version exacte,"
+          "texte": "tenue · bibliothèques déclarées dans « Bibliothèques que l'app charge elle-même » ; Leaflet à version exacte (1.9.4) avec `integrity` et `crossorigin=\"anonymous\"` (jsDelivr sert, pour une version exac"
         },
         "S6": {
           "etat": "tenue",
@@ -1542,6 +806,7 @@
         }
       },
       "adressesTrouvees": [
+        "cdn.jsdelivr.net",
         "unpkg.com"
       ],
       "enLigne": {
@@ -1560,23 +825,41 @@
       ],
       "empreintes": [
         {
-          "url": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
-          "sha384": "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H",
-          "octets": 14806,
-          "vu": "2026-11-23"
+          "url": "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/",
+          "sha384": "sha384-mqFPwrkjCjvwZiLW/3tD/64WDIemZi9LkveWdI0h3a1ea7WigusdqMhI7xXEAdu2",
+          "octets": 23233,
+          "vu": "2026-12-07"
         },
         {
-          "url": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+          "url": "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/images/",
+          "sha384": "sha384-oho0SuVRPDgYnbgtyyU5+COYEMjkUtGhObdt7AJjPmIHrUmsbVAUsuBD28hk5ACG",
+          "octets": 22128,
+          "vu": "2026-12-07"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css",
+          "sha384": "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H",
+          "octets": 14806,
+          "vu": "2026-12-07"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js",
           "sha384": "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH",
           "octets": 147552,
-          "vu": "2026-11-23"
+          "vu": "2026-12-07"
+        },
+        {
+          "url": "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+          "sha384": "sha384-wg83fCOXjBtqzFAWhTL9Sd9vmLUNhfEEzfmNUX9zwv2igKlz/YQbdapF4ObdxF+R",
+          "octets": 1466,
+          "vu": "2026-12-07"
         }
       ],
-      "empreintesLe": "2026-11-25"
+      "empreintesLe": "2026-12-07"
     },
     "bi": {
       "depot": "lombre33/Grist-BI",
-      "reference": "0d39c4b8d5e17a59f3645f149fd8d13b9ba51ff1",
+      "reference": "e974774bfa191340d36dceff3181c08b5eb39281",
       "entree": "index.html",
       "lecture": {
         "page": true,
@@ -1708,7 +991,7 @@
         },
         "S3": {
           "etat": "tenue",
-          "texte": "tenue **avec l'exception dite** (« à noter ») · `connect-src 'self' https: blob: data:` : `https:` seulement pour la pièce jointe que le serveur Grist de la personne désigne (ligne « serveur Grist de "
+          "texte": "tenue **avec l'exception dite** (« à noter ») · `connect-src 'self' https: blob: data:` : `https:` seulement pour la pièce jointe que le serveur Grist de la personne désigne et pour la preuve de propr"
         },
         "S5": {
           "etat": "tenue",
@@ -1776,17 +1059,17 @@
           "vu": "2026-11-23"
         }
       ],
-      "empreintesLe": "2026-11-25"
+      "empreintesLe": "2026-12-07"
     },
     "calendrier": {
       "depot": "lombre33/grist-widget-calendar-plus",
-      "reference": "e80b3d97f83387b9de0939eccd1d5d24fc6b60b3",
+      "reference": "90c3ab65ab197e5235a05e1fcd1ec25b80507d58",
       "entree": "index.html",
       "lecture": {
         "page": true,
         "code": true,
         "etat": true,
-        "empreintes": false
+        "empreintes": true
       },
       "pages": {
         "scripts": 1,
@@ -1839,13 +1122,8 @@
           ]
         },
         "S7": {
-          "etat": "non-verifiable",
-          "motifs": [
-            {
-              "code": "avis-non-releves",
-              "gravite": "non-verifiable"
-            }
-          ]
+          "etat": "tenue",
+          "motifs": []
         },
         "S8": {
           "etat": "tenue",
@@ -1902,7 +1180,7 @@
         },
         "S3": {
           "etat": "non-tenue",
-          "texte": "non tenue, pourquoi : six hôtes de `connect-src` pour les agendas en lien (0.14.0), cinq exacts et `https://*.icloud.com` ; le joker est une exception voulue par le porteur le 03/12, notée chez GFS ; "
+          "texte": "non tenue, pourquoi : deux Grist (`https://grist.numerique.gouv.fr`, `https://docs.getgrist.com`) pour la preuve du propriétaire des droits par agenda (0.57.0, exception voulue par le porteur le 04/12"
         },
         "S4": {
           "etat": "tenue",
@@ -1914,7 +1192,7 @@
         },
         "S6": {
           "etat": "tenue",
-          "texte": "tenue · aucune donnée envoyée ailleurs : l'app lit et écrit seulement le document Grist qui la contient (par l'API des widgets), ni mesure d'audience, ni journal d'erreurs ; aucun secret dans le dépôt"
+          "texte": "tenue · aucune donnée envoyée ailleurs : l'app lit et écrit seulement le document Grist qui la contient (par l'API des widgets, et, seule, une lecture REST de ce même Grist pour la preuve du propriéta"
         },
         "S7": {
           "etat": "en-cours",
@@ -1931,11 +1209,55 @@
       },
       "adressesTrouvees": [],
       "enLigne": {
-        "lue": false
+        "lue": true,
+        "identique": false,
+        "regles": {
+          "S1": {
+            "etat": "tenue",
+            "motifs": []
+          },
+          "S2": {
+            "etat": "tenue",
+            "motifs": []
+          },
+          "S3": {
+            "etat": "non-tenue",
+            "motifs": [
+              {
+                "code": "source-large",
+                "directive": "connect-src",
+                "sources": [
+                  "https://*.icloud.com"
+                ],
+                "gravite": "non-tenue"
+              },
+              {
+                "code": "section-absente",
+                "hotes": [
+                  "calendar.google.com",
+                  "calendar.proton.me",
+                  "docs.getgrist.com",
+                  "grist.numerique.gouv.fr",
+                  "outlook.live.com",
+                  "outlook.office.com",
+                  "outlook.office365.com"
+                ],
+                "gravite": "a-noter"
+              }
+            ]
+          },
+          "S4": {
+            "etat": "tenue",
+            "motifs": [],
+            "notes": [
+              "'unsafe-eval'"
+            ]
+          }
+        }
       },
       "bibliotheques": [],
       "empreintes": [],
-      "empreintesLe": null
+      "empreintesLe": "2026-12-07"
     }
   }
 }

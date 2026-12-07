@@ -302,7 +302,9 @@ test('la tâche hebdomadaire : un lundi, les sous-modules lus, les empreintes re
   assert.deepEqual(uses, ['actions/checkout', 'actions/setup-node'], 'seulement les actions de GitHub, comme essais.yml');
   assert.doesNotMatch(text, /git push[^\n]*(publipostage|FormPlus|GRIST_automation|Grist-BI|grist-factory)/i, 'rien ne part vers un dépôt d\'app');
   assert.match(text, /git push origin HEAD:main/, 'la date seule : un commit direct, jamais un changement de fond');
-  assert.match(text, /git push origin "\$branch"/, 'un vrai changement : sur une branche à lui, que le porteur lit avant tout push sur main');
+  assert.match(text, /git push --force origin "\$branch"/, 'un vrai changement : sur une branche à lui, que le porteur lit avant tout push sur main ; `--force` : la 2e exécution du même jour remplace la 1re (30/11 : push refusé en non fast-forward)');
+  assert.doesNotMatch(text, /git push origin "\$branch"/, 'jamais sans `--force` : la branche datée existe déjà quand une exécution à la main a précédé le cron');
+  assert.doesNotMatch(text, /git push[^\n]*--force[^\n]*(main|HEAD)/, '`--force` ne vise que la branche datée, jamais `main`');
   assert.doesNotMatch(text, /gh pr create/, 'aucune demande de fusion : GitHub Actions n\'a pas le droit d\'en créer (choix du porteur, 25/11)');
   assert.doesNotMatch(text, /pull-requests:\s*write/, 'le workflow n\'a aucun droit sur les demandes de fusion');
   assert.match(text, /^\s*contents: write\s*$/m, 'le seul droit d\'écriture : le contenu du dépôt (le commit de la date, la branche)');

@@ -68,7 +68,9 @@ jobs:
           git switch -c "$branch"
           git add $files
           git commit -m "Contrôle de sécurité du $today : quelque chose a changé"
-          git push origin "$branch"
+          # `--force` : la branche porte la date du jour ; une 2e exécution le même jour (lancement à la main, puis le cron) la remplace, au lieu d'échouer en non fast-forward
+          # (constaté le 30/11 : l'exécution du soir a échoué parce que la branche du jour existait déjà). Le nom est daté et ne sert qu'à ce workflow : rien d'autre n'y pousse.
+          git push --force origin "$branch"
           # Pas de demande de fusion : la branche porte le résultat, Claude la relit et en fait le rapport au porteur, qui valide avant que quoi que ce soit n'arrive sur `main`.
           {
             echo "### Contrôle de sécurité du $today : quelque chose a changé"

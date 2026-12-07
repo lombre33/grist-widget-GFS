@@ -62,7 +62,7 @@ const MODULES = {
   active: 0, total: 4 };
 const USE = (app, appName, what, state) => ({ app, appName, what, state, unit: null });
 const ROW = (paquet, version, uses) => ({ key: `${paquet}@${version}`, paquet, version, uses, state: 'unused' });
-const ROWS = [ROW('pdfmake', '0.2.7', [USE('pp', 'Publipostage+', 'Export PDF', 'active')]), ROW('marked', '15.0.12', []), ROW('d3-cloud', '2.0.0', [USE('bi', 'Grist-BI', 'Nuage', 'active')])];
+const ROWS = [ROW('pdfmake', '0.2.7', [USE('pp', 'Publipostage+', 'Export PDF', 'active')]), ROW('marked', '15.0.12', []), ROW('d3-cloud', '2.0.1', [USE('bi', 'Grist-BI', 'Nuage', 'active')])];
 
 test('carriedOf : une entrée par app qui déclare (même vide), l\'app sans déclaration absente, le moment puis le nom, la langue de la personne', () => {
   const groups = carriedOf({ modules: MODULES, lang: 'fr', rows: ROWS });

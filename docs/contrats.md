@@ -570,9 +570,9 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     paquet ne met pas dans le fichier assemblé : un PDF qui en dépend s'affiche avec les polices de repli, ou sans l'image ; un PDF
     scanné, sans texte, n'a pas de couche de texte ; la lecture se fait dans la page, donc une page très lourde fige l'interface
     quelques dixièmes de seconde (mesuré à 0,16 s au plus, faits vérifiés, 19).
-    **d3-cloud** (`d3-cloud` 1.0.0, demande de Grist-BI acceptée par le porteur le 18/11) est la seconde : il contient `d3-cloud` 2.0.0 (BSD-3-Clause,
+    **d3-cloud** (`d3-cloud` 1.0.1 depuis le 07/12, demande de Grist-BI acceptée par le porteur le 18/11) est la seconde : il contient `d3-cloud` 2.0.1 (BSD-3-Clause,
     aucune dépendance, **ESM seul** : son fichier ne se sert pas comme un script classique), `modules` `d3-cloud` (l'export par défaut est la
-    classe `CloudLayout`, qui ne fait que placer des mots), `externes` vide, 14 747 octets. Grist-BI prend d3-cloud par l'extension `nuage-de-mots`
+    classe `CloudLayout`, qui ne fait que placer des mots), `externes` vide, 14 755 octets. Grist-BI prend d3-cloud par l'extension `nuage-de-mots`
     et la copie de pdf.js, la même que Publipostage+, par `mots-cles-pdf` ; l'app lit `GfsPaquets['d3-cloud'].modules['d3-cloud'].default`
     après avoir chargé `src` en `<script type="module" integrity crossorigin>`, sans import map (faits vérifiés, 123).
 13. [D] **La licence suit chaque copie vendorisée** (03/11, avec ECharts). L'outil pose `vendor/<id>/<version>/LICENCES.txt` à côté de toute
@@ -667,7 +667,7 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     le manifeste de Publipostage+ en déclare neuf, la fenêtre n'appelle aucune des adresses déclarées ; faits vérifiés 132). [M]
 
 18. [D] **Le contrôle de sécurité des apps : `bibliotheques/securite.json`** (choix du porteur, 18/11, « Idem + alertes relayées par les apps » ; cahier 3.2.1 et 3.2.2 ; guide des apps 1.4 ; faits
-    vérifiés 133). Le fichier est écrit par `outils/controle-securite.mjs` (à la main, ou chaque lundi par `.github/workflows/controle-securite.yml`, qui pousse une branche `controle-securite-AAAAMMJJ` (jamais une demande de fusion : choix du porteur, 25/11) si autre chose que la date
+    vérifiés 133). Le fichier est écrit par `outils/controle-securite.mjs` (à la main, ou chaque lundi par `.github/workflows/controle-securite.yml`, qui pousse une branche `controle-securite-AAAAMMJJ` (en `--force` : une 2e exécution le même jour remplace la 1re ; jamais une demande de fusion : choix du porteur, 25/11) si autre chose que la date
     change) et commité ; **la fenêtre « Dépendances » le lit, le navigateur de la personne n'appelle rien**. `{ contrat: 0, controle: <date ISO>, origine: 'local' | 'actions', apps: { <id>: … } }`, une entrée par app du
     catalogue : `depot`, `reference` (le commit du sous-module), `entree` (la page que le manifeste ouvre : celle qui compte, pas la page d'accueil), `lecture` (`page`, `code` : GFS a lu la copie de l'app
     et pas seulement sa page, `etat` : son `GFS-ETAT.md` a les sections de sécurité, `empreintes` : recalculées à ce passage), `pages` (nombre de scripts, de feuilles, d'entrées de carte d'importation,

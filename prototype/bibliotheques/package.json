@@ -7,7 +7,7 @@
     "@tiptap/extension-collaboration": "3.31.3",
     "@tiptap/extension-collaboration-caret": "3.31.3",
     "@tiptap/y-tiptap": "3.0.10",
-    "d3-cloud": "2.0.0",
+    "d3-cloud": "2.0.1",
     "docx": "9.15.1",
     "echarts": "6.1.0",
     "exceljs": "4.4.0",
@@ -82,7 +82,7 @@
       },
       "d3-cloud": {
         "assemble": {
-          "version": "1.0.0",
+          "version": "1.0.1",
           "paquets": [
             "d3-cloud"
           ],

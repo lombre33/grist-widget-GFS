@@ -1,6 +1,6 @@
 {
   "contrat": 0,
-  "releve": "2026-12-01T08:01:22.758Z",
+  "releve": "2026-12-07T16:14:06.138Z",
   "source": "registry.npmjs.org",
   "bibliotheques": {
     "plotly": [
@@ -60,7 +60,7 @@
   "paquets": {
     "@tiptap/extension-collaboration": {
       "version": "3.31.3",
-      "derniere": "3.35.1",
+      "derniere": "3.35.2",
       "ecart": "mineure",
       "avis": [],
       "licence": "MIT",
@@ -71,7 +71,7 @@
     },
     "@tiptap/extension-collaboration-caret": {
       "version": "3.31.3",
-      "derniere": "3.35.1",
+      "derniere": "3.35.2",
       "ecart": "mineure",
       "avis": [],
       "licence": "MIT",
@@ -82,7 +82,7 @@
     },
     "@tiptap/y-tiptap": {
       "version": "3.0.10",
-      "derniere": "3.3.1",
+      "derniere": "3.3.2",
       "ecart": "mineure",
       "avis": [],
       "licence": "MIT",
@@ -92,9 +92,9 @@
       "provenance": true
     },
     "d3-cloud": {
-      "version": "2.0.0",
+      "version": "2.0.1",
       "derniere": "2.0.1",
-      "ecart": "correctif",
+      "ecart": "a-jour",
       "avis": [],
       "licence": "BSD-3-Clause",
       "site": "https://www.jasondavies.com/wordcloud/",
@@ -203,7 +203,7 @@
     },
     "pdfmake": {
       "version": "0.2.7",
-      "derniere": "0.3.15",
+      "derniere": "0.3.16",
       "ecart": "majeure",
       "avis": [],
       "licence": "MIT",

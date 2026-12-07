@@ -115,7 +115,7 @@
       "icone": "chart",
       "dossier": "js/",
       "pointsEntree": [{ "genre": "menu", "id": "nuage-de-mots" }],
-      "bibliotheques": [{ "id": "d3-cloud", "version": "1.0.0" }]
+      "bibliotheques": [{ "id": "d3-cloud", "version": "1.0.1" }]
     },
     {
       "id": "mots-cles-pdf",

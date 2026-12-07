@@ -101,7 +101,7 @@ await closeModules(page, frame);
 const cloudOn = await waitReceived(app, state => state.extensions.includes('nuage-de-mots'), 'le nuage de mots');
 say('nuage coché, l\'app reçoit :', JSON.stringify(cloudOn));
 check('l\'app reçoit l\'extension, sans rechargement', cloudOn.extensions.join() === 'nuage-de-mots', cloudOn);
-check('d3-cloud vient de la copie de GFS : sa source, l\'empreinte du catalogue, la forme « module »', cloudOn.cloud && cloudOn.cloud.src === `${ORIGIN}vendor/d3-cloud/1.0.0/d3-cloud.js` && /^sha384-q1KvVuPu5gLsypxXouTgdg1dT1JqvKeP9uKICf37NNV5FA5zj9XN55UQwm\+Ii76F$/.test(cloudOn.cloud.integrite) && cloudOn.cloud.forme === 'module', cloudOn.cloud);
+check('d3-cloud vient de la copie de GFS : sa source, l\'empreinte du catalogue, la forme « module »', cloudOn.cloud && cloudOn.cloud.src === `${ORIGIN}vendor/d3-cloud/1.0.1/d3-cloud.js` && /^sha384-UjiZhvZ69tusx2KWi8LpKMQTtKnoaS710jvGrCRtSWQ015WxOwl1IDjODMl05UEP$/.test(cloudOn.cloud.integrite) && cloudOn.cloud.forme === 'module', cloudOn.cloud);
 check('pdf.js n\'est pas livré avec le nuage de mots (1,6 Mo de moins)', cloudOn.pdfjs === null, cloudOn.pdfjs);
 const onCloud = await loader(app, 'nuage-de-mots');
 const stillKeywords = await loader(app, 'mots-cles-pdf');
@@ -136,7 +136,7 @@ const loaded = await app.evaluate(async source => {
 }, cloudOn.cloud);
 say('d3-cloud dans le cadre de l\'app :', JSON.stringify(loaded));
 check('le cadre de l\'app est isolé (origine « null ») et le fichier s\'y charge sans refus (empreinte bonne, aucune violation de politique)', loaded.origine === 'null' && !loaded.erreur && loaded.violations.length === 0, loaded);
-check('`GfsPaquets[\'d3-cloud\']` porte la version de GFS et `CloudLayout` par défaut, comme l\'import par défaut que `js/charts.js` attend', loaded.version === '1.0.0' && loaded.genre === 'function' && loaded.nommee === true, loaded);
+check('`GfsPaquets[\'d3-cloud\']` porte la version de GFS et `CloudLayout` par défaut, comme l\'import par défaut que `js/charts.js` attend', loaded.version === '1.0.1' && loaded.genre === 'function' && loaded.nommee === true, loaded);
 check('le vrai d3-cloud place les huit mots dans la boîte demandée (500 × 300), chacun à sa place', Array.isArray(loaded.placed) && loaded.placed.length === 8 && loaded.inside === true && loaded.distinct === true, loaded.placed);
 
 // ----- 5. Les mots-clés des PDF cochés : pdf.js, la copie que Publipostage+ lit déjà, un seul fichier.

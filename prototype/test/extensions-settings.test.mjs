@@ -231,7 +231,7 @@ test('Grist-BI : « Nuage de mots » et « Mots-clés des PDF » reçoivent leur
   assert.deepEqual(both.extensions, ['nuage-de-mots', 'mots-cles-pdf']);
   assert.deepEqual(Object.keys(both.bibliotheques).sort(), ['d3-cloud', 'pdfjs']);
   assert.equal(both.bibliotheques['d3-cloud'].forme, 'module');
-  assert.equal(both.bibliotheques['d3-cloud'].src, 'https://exemple.test/gfs/vendor/d3-cloud/1.0.0/d3-cloud.js');
+  assert.equal(both.bibliotheques['d3-cloud'].src, 'https://exemple.test/gfs/vendor/d3-cloud/1.0.1/d3-cloud.js');
   assert.match(both.bibliotheques['d3-cloud'].integrite, /^sha384-[A-Za-z0-9+/]{64}$/);
   assert.equal(both.bibliotheques.pdfjs.src, 'https://exemple.test/gfs/vendor/pdfjs/1.0.0/pdfjs.js', 'la copie de pdf.js est celle de Publipostage+ : une seule');
   const cloudOnly = extensionsState(biManifest, { extensions: ['nuage-de-mots'], modes: {} }, real, 'https://exemple.test/gfs/');
@@ -244,14 +244,14 @@ test('d3-cloud : le fichier de GFS est un module qui se range sous son identifia
   const catalogueEntry = readJson('bibliotheques/catalogue.json').bibliotheques.find(entry => entry.id === 'd3-cloud');
   assert.equal(catalogueEntry.forme, 'module');
   assert.equal(catalogueEntry.cdn, null, 'sans CDN : la copie de GFS est son seul mode (contrats 2.6, point 12)');
-  assert.deepEqual(catalogueEntry.contient, [{ paquet: 'd3-cloud', version: '2.0.0' }]);
+  assert.deepEqual(catalogueEntry.contient, [{ paquet: 'd3-cloud', version: '2.0.1' }]);
   assert.deepEqual(catalogueEntry.modules, ['d3-cloud']);
   const before = globalThis.GfsPaquets;
   delete globalThis.GfsPaquets;
   try {
     await import(pathToFileURL(join(ROOT, catalogueEntry.vendorise.chemin)).href);
     const loaded = globalThis.GfsPaquets['d3-cloud'];
-    assert.equal(loaded.version, '1.0.0');
+    assert.equal(loaded.version, '1.0.1');
     const cloud = loaded.modules['d3-cloud'];
     assert.equal(typeof cloud.default, 'function', 'l\'export par défaut est la classe CloudLayout que `import(\'d3-cloud\').default` donnait à l\'app');
     assert.equal(cloud.default, cloud.CloudLayout);

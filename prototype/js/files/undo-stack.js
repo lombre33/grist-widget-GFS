@@ -20,6 +20,7 @@ export class UndoStack {
   #undone = []; // les gestes défaits, à refaire (Ctrl+Y)
   #mode = null; // 'undo' ou 'redo' pendant qu'une annulation ou un rétablissement écrit, sinon null
   #waiting = false; // une annulation ou un rétablissement attend les écritures en route
+  #collect = null; // un geste sur plusieurs fichiers est en cours (`grouped`) : { mode, parts, outer }, ce qui se dépose y est rangé au lieu de la pile
 
   // opts : { t, notice(texte), settle?() -> Promise } ; `settle` : rendue quand les écritures parties sont finies (un geste affiché d'avance ne dépose de quoi
   //   se défaire qu'une fois écrit : Ctrl+Z, juste après lui, l'attend)
@@ -43,12 +44,73 @@ export class UndoStack {
   }
 
   #put(entry, mode) {
+    if (this.#collect && this.#collect.mode === mode) { this.#collect.parts.push(entry); return; }
     if (mode === 'undo') { keep(this.#undone, entry); return; }
     keep(this.#done, entry);
     if (mode === null) this.#undone = [];
   }
 
   clear() { this.#done = []; this.#undone = []; }
+
+  // Un geste sur plusieurs fichiers (demande du porteur, 08/12 : choisir plusieurs fichiers) : `run` les fait, et tout ce que chaque fichier dépose pour se
+  // défaire, pendant `run` et jusqu'à ce que les écritures parties soient finies (`settle` : un geste affiché d'avance ne dépose qu'une fois écrit), se range
+  // en UNE entrée. Un seul Ctrl+Z défait tout le geste, un seul Ctrl+Y le refait. Un fichier qui n'a rien déposé (refus, geste qui ne s'annule pas) n'est pas
+  // dans l'entrée ; sans aucun dépôt, la pile ne bouge pas. Un seul dépôt : l'entrée est celle-là même.
+  async grouped(run) {
+    const group = this.#openGroup();
+    try {
+      return await run();
+    } finally {
+      try { if (this.#opts.settle) await this.#opts.settle(); } catch (error) { /* une écriture qui échoue l'a dit : les dépôts arrivés suffisent */ }
+      this.#closeGroup(group);
+    }
+  }
+
+  #openGroup() {
+    const group = { mode: this.#mode, parts: [], outer: this.#collect };
+    this.#collect = group;
+    return group;
+  }
+
+  #closeGroup(group) {
+    this.#collect = group.outer;
+    if (group.parts.length) this.#put(this.#compose(group.parts), group.mode);
+  }
+
+  // Une entrée qui rejoue les parties l'une après l'autre. Ce que chaque partie dépose en se jouant se range à son tour en une entrée (le rétablissement du
+  // geste entier) ; une partie qui doit attendre (`again`) reste dans l'entrée, que la pile garde ; une erreur n'arrête pas les autres, elle est relevée à la
+  // fin.
+  #compose(parts) {
+    if (parts.length === 1) return parts[0];
+    const entry = {
+      parts,
+      run: async () => {
+        const group = this.#openGroup();
+        const said = [];
+        const later = [];
+        let failure = null;
+        try {
+          for (const part of entry.parts) {
+            try {
+              const done = await part.run();
+              if (done && done.again) later.push(part);
+              const text = done && typeof done === 'object' ? done.said : done;
+              if (text) said.push(text);
+            } catch (error) {
+              failure = failure || error;
+            }
+          }
+        } finally {
+          this.#closeGroup(group);
+        }
+        entry.parts = later;
+        if (failure) throw failure;
+        const sentence = said.join(' ');
+        return later.length ? { said: sentence, again: true } : (sentence || undefined);
+      },
+    };
+    return entry;
+  }
 
   // Ctrl+Z : défait le dernier geste. Un seul à la fois (un second appui pendant l'écriture est ignoré). Rend true quand il y avait quelque chose à défaire.
   undo() { return this.#replay('undo'); }

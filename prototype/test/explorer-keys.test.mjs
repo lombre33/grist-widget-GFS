@@ -2,7 +2,7 @@
 // clavier) ; ici, la table des touches, sans DOM.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { listAction, moveTarget, isSearchKey, clipboardAction, parentPath, stepRow } from '../js/explorer/explorer-keys.js';
+import { listAction, extendAction, moveTarget, isSearchKey, clipboardAction, parentPath, stepRow } from '../js/explorer/explorer-keys.js';
 
 const press = (key, mods = {}) => ({ key, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, ...mods });
 const LIST = { display: 'list', filtering: false };
@@ -117,7 +117,7 @@ test('sans Ctrl ou ⌘, une lettre n\'est pas le presse-papiers ; avec Alt (AltG
   assert.deepEqual(['c', 'x', 'v', 'z', 'd'].map(key => clipboardAction(press(key))), Array(5).fill(null));
   assert.deepEqual(['c', 'x', 'v', 'z', 'd'].map(key => clipboardAction(press(key, { ctrlKey: true, altKey: true }))), Array(5).fill(null));
   assert.deepEqual(['c', 'x', 'v', 'd'].map(key => clipboardAction(press(key, { ctrlKey: true, shiftKey: true }))), Array(4).fill(null), 'Ctrl+Maj+D (tous les onglets en marque-pages) reste au navigateur');
-  assert.deepEqual(['a', 'f', 'w', 'F2', 'Delete', 'Control'].map(key => clipboardAction(press(key, { ctrlKey: true }))), Array(6).fill(null), 'les autres touches ne sont pas liées');
+  assert.deepEqual(['q', 'f', 'w', 'F2', 'Delete', 'Control'].map(key => clipboardAction(press(key, { ctrlKey: true }))), Array(6).fill(null), 'les autres touches ne sont pas liées');
   assert.equal(clipboardAction({ ctrlKey: true }), null, 'un événement sans touche');
 });
 
@@ -131,4 +131,29 @@ test('dans un champ de saisie (la recherche, une fenêtre), Ctrl+C, X, V, Z et Y
   assert.equal(clipboardAction({ ...press('z', { ctrlKey: true }), target: field('input') }), null, 'Ctrl+Z défait la frappe dans la recherche');
   assert.equal(clipboardAction({ ...press('y', { ctrlKey: true }), target: field('input') }), null, 'Ctrl+Y la refait');
   assert.equal(clipboardAction({ ...press('Z', { ctrlKey: true, shiftKey: true }), target: field('input') }), null, 'Ctrl+Maj+Z aussi');
+});
+
+// Choisir plusieurs lignes (demande du porteur, 08/12) : Ctrl+A choisit tout, Maj+flèche étend le choix.
+test('Ctrl+A (⌘+A sur Mac) choisit tout ; avec Alt ou Maj, ou sans Ctrl, rien ; dans un champ de saisie, elle garde son sens (tout sélectionner le texte)', () => {
+  assert.equal(clipboardAction(press('a', { ctrlKey: true })), 'selectall');
+  assert.equal(clipboardAction(press('A', { ctrlKey: true })), 'selectall', 'les capitales verrouillées');
+  assert.equal(clipboardAction(press('a', { metaKey: true })), 'selectall');
+  assert.equal(clipboardAction(press('a')), null);
+  assert.equal(clipboardAction(press('a', { ctrlKey: true, altKey: true })), null);
+  assert.equal(clipboardAction(press('a', { ctrlKey: true, shiftKey: true })), null);
+  const field = { closest: selector => (selector.includes('input') ? {} : null) };
+  assert.equal(clipboardAction({ ...press('a', { ctrlKey: true }), target: field }), null);
+});
+
+test('Maj+flèche, Maj+Début et Maj+Fin étendent le choix, par le même déplacement que sans Maj ; en vignettes ← → et ↑ ↓ comme sans Maj', () => {
+  const keys = ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'];
+  assert.deepEqual(keys.map(key => extendAction(press(key, { shiftKey: true }), LIST)), ['next', 'prev', null, null, 'first', 'last']);
+  assert.deepEqual(keys.map(key => extendAction(press(key, { shiftKey: true }), TILES)), ['down', 'up', 'next', 'prev', 'first', 'last']);
+});
+
+test('Maj seul n\'étend rien d\'autre qu\'une flèche, Début ou Fin ; avec Ctrl, Alt ou Méta, ce n\'est pas à nous ; sans Maj, rien', () => {
+  assert.deepEqual(['Enter', 'F2', 'Delete', 'a', 'Backspace'].map(key => extendAction(press(key, { shiftKey: true }), LIST)), Array(5).fill(null));
+  for (const mods of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) assert.equal(extendAction(press('ArrowDown', { shiftKey: true, ...mods }), LIST), null);
+  assert.equal(extendAction(press('ArrowDown'), LIST), null, 'sans Maj c\'est le déplacement ordinaire');
+  assert.equal(listAction(press('ArrowDown', { shiftKey: true }), LIST), null, 'listAction ne reconnaît toujours pas Maj+flèche : c\'est extendAction qui le fait');
 });

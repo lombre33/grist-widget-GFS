@@ -6,9 +6,11 @@
 // corbeille ; à la corbeille : supprimer pour de bon), Retour arrière (le dossier parent), Maj+F10 ou la touche Menu (le menu de la ligne, comme le clic
 // droit), « / » (la recherche), Échap (js/explorer/explorer.js), et, avec Ctrl ou ⌘ (`clipboardAction`), le presse-papiers Ctrl+C (copier), Ctrl+X (couper),
 // Ctrl+V (coller), Ctrl+D (dupliquer, d'un geste : la copie se range à côté du fichier, comme « Dupliquer » du menu), Ctrl+Z (annuler le dernier geste, un par
-// appui : js/files/undo-stack.js) et Ctrl+Y ou Ctrl+Maj+Z (rétablir le geste qu'on vient d'annuler).
-// Toute autre touche tapée avec Ctrl, Alt ou Méta n'est pas une des nôtres : Ctrl+F (recherche dans la page), Alt+← (page précédente), Ctrl+N, Ctrl+T et Ctrl+W
-// sont au navigateur, qui ne les laisse pas tous à une page. Ctrl+D est aussi le marque-page du navigateur, mais Firefox ne la réserve pas (faits vérifiés
+// appui : js/files/undo-stack.js) et Ctrl+Y ou Ctrl+Maj+Z (rétablir le geste qu'on vient d'annuler). Pour choisir plusieurs lignes (08/12 :
+//   js/explorer/explorer-pick.js), Maj+flèche, Maj+Début et Maj+Fin étendent le choix (`extendAction`) et Ctrl+A (⌘+A) choisit tout (`clipboardAction`,
+//   'selectall'). Toute autre touche tapée avec Ctrl, Alt ou Méta n'est pas une des nôtres : Ctrl+F (recherche dans la page), Alt+← (page précédente), Ctrl+N,
+//   Ctrl+T et Ctrl+W sont au navigateur, qui ne les laisse pas tous à une page. Ctrl+D est aussi le marque-page du navigateur, mais Firefox ne la réserve pas
+//   (faits vérifiés
 // 106) : l'explorateur la retient (`preventDefault`) quand le clavier est chez lui ; dans un champ de saisie, `clipboardAction` rend null et elle reste le
 // marque-page.
 
@@ -32,6 +34,14 @@ export function listAction(event, { display, filtering }) {
   if (key === 'Backspace') return filtering ? null : 'parent';
   if (ARROWS.has(key)) return ARROWS.get(key)[display === 'tiles' ? 1 : 0];
   return PLAIN_KEYS.get(key) || null;
+}
+
+// Maj+flèche, Maj+Début, Maj+Fin : le choix s'étend jusqu'à la ligne visée. Rend le geste de déplacement qui y mène ('next', 'prev', 'down', 'up', 'first',
+// 'last'), le même que sans Maj, ou null. Ni Ctrl, ni Alt, ni Méta : ces combinaisons ne sont pas les nôtres.
+export function extendAction({ key, shiftKey, ctrlKey, altKey, metaKey }, { display }) {
+  if (!shiftKey || ctrlKey || altKey || metaKey) return null;
+  if (ARROWS.has(key)) return ARROWS.get(key)[display === 'tiles' ? 1 : 0];
+  return { Home: 'first', End: 'last' }[key] || null;
 }
 
 // Les gestes qui déplacent le choix : l'index visé, d'après l'index du choix (`at`, -1 sans choix) et le nombre de lignes ; `columns()` rend le nombre de
@@ -61,16 +71,16 @@ export function isSearchKey(event) {
 }
 
 // Le presse-papiers, la copie d'un geste, l'annulation et le rétablissement : Ctrl+C -> 'copy', Ctrl+X -> 'cut', Ctrl+V -> 'paste', Ctrl+D -> 'duplicate',
-// Ctrl+Z -> 'undo', Ctrl+Y ou Ctrl+Maj+Z -> 'redo' (⌘ pour Ctrl sur Mac), ou null. Pas d'Alt (AltGr se tape avec Ctrl et Alt sur certains claviers) ; Maj ne
-// compte qu'avec Z (Ctrl+Maj+V colle sans mise en forme, Ctrl+Maj+D met tous les onglets en marque-pages : ce n'est pas à nous) ; la majuscule d'un
-// verrouillage des capitales compte. Dans un champ de saisie (la recherche), ces touches copient, coupent, collent, annulent et rétablissent le texte : elles
-// ne sont pas à l'explorateur.
+// Ctrl+Z -> 'undo', Ctrl+Y ou Ctrl+Maj+Z -> 'redo', Ctrl+A -> 'selectall' (tout choisir ; ⌘ pour Ctrl sur Mac), ou null. Pas d'Alt (AltGr se tape avec Ctrl et
+// Alt sur certains claviers) ; Maj ne compte qu'avec Z (Ctrl+Maj+V colle sans mise en forme, Ctrl+Maj+D met tous les onglets en marque-pages : ce n'est pas à
+// nous) ; la majuscule d'un verrouillage des capitales compte. Dans un champ de saisie (la recherche), ces touches copient, coupent, collent, annulent et
+// rétablissent le texte : elles ne sont pas à l'explorateur.
 export function clipboardAction(event) {
   const { key, ctrlKey, metaKey, altKey, shiftKey, target } = event;
   if (!(ctrlKey || metaKey) || altKey || typeof key !== 'string' || typingIn(target)) return null;
   const letter = key.toLowerCase();
   if (shiftKey) return letter === 'z' ? 'redo' : null;
-  return { c: 'copy', x: 'cut', v: 'paste', d: 'duplicate', z: 'undo', y: 'redo' }[letter] || null;
+  return { c: 'copy', x: 'cut', v: 'paste', d: 'duplicate', z: 'undo', y: 'redo', a: 'selectall' }[letter] || null;
 }
 
 // Le chemin du dossier parent : « Factures/2024 » -> « Factures » ; la racine reste la racine.

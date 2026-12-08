@@ -7,6 +7,7 @@
 // sait quelle ligne la personne vise et où elle est. Le glisser-déposer (js/explorer/explorer-drag.js) déplace par `moveTo`, avec les mêmes phrases.
 
 import { offerOpen, offerWhenWaiting } from './explorer-offer.js';
+import { inside } from './explorer-model.js';
 
 const lastPart = path => path.split('/').pop();
 
@@ -22,7 +23,9 @@ export class Clipboard {
   //   appName(id), file(key) -> le fichier vivant de la liste, ou undefined, where() -> { view, path } (où est la personne),
   //   reveal(key) (met la ligne au clavier quand elle y est),
   //          copying: { handles(fichier), copy(fichier, dossier) -> Promise<{ key } | null> } (js/files/copying.js),
-  //          filing: { moveFileTo(fichier, dossier), moveFolderTo(chemin, dossier) } (js/explorer/filing.js : 'moved' | 'same' | 'inside' | 'gone' | rien) }
+  //          filing: { moveFileTo(fichier, dossier), moveFolderTo(chemin, dossier) } (js/explorer/filing.js : 'moved' | 'same' | 'inside' | 'gone' | rien),
+  //          undo?: la pile (js/files/undo-stack.js, `grouped`) : plusieurs lignes à la fois font UN seul Ctrl+Z, revealMany?(clés) : ces lignes prennent le
+  //          choix }
   constructor(opts) {
     this.#opts = opts;
   }
@@ -61,12 +64,82 @@ export class Clipboard {
   // pour rien. Deux appuis qui se suivent font deux copies, pas deux fois le même nom : la copie suivante attend que la précédente soit rangée et la liste
   // relue.
   duplicate(found) {
-    const run = this.#queue.then(async () => {
+    return this.#serial(async () => {
       const made = await this.#opts.copying.copy(found, found.folder);
       if (made) this.#opts.reveal(made.key);
     });
+  }
+
+  #serial(work) {
+    const run = this.#queue.then(work);
     this.#queue = run.catch(() => {});
     return run;
+  }
+
+  // ---------- plusieurs lignes choisies (demande du porteur, 08/12 ; js/explorer/explorer-batch.js) ----------
+
+  // Un geste sur plusieurs lignes se range en une entrée de la pile (js/files/undo-stack.js) ; sans pile (les essais), il s'écrit simplement.
+  #grouped(run) { return this.#opts.undo ? this.#opts.undo.grouped(run) : run(); }
+
+  #copyable(found) { return Boolean(found) && !found.shortcut && this.#opts.copying.handles(found); }
+
+  // Ctrl+C ou Ctrl+X sur plusieurs lignes : ce qui peut l'être est retenu (un dossier se coupe, il ne se copie pas ; un fichier que seule son app copie, non)
+  // et la phrase dit combien ne l'ont pas été.
+  takeMany(keys, mode) {
+    const { t, notice, file, where } = this.#opts;
+    const why = whyNotHeld(where().view, keys[0]);
+    if (why) { notice(t(why)); return; }
+    const kept = keys.filter(key => (mode === 'cut' ? key.startsWith('dir:') || file(key) : this.#copyable(file(key))));
+    const lost = keys.length - kept.length;
+    if (kept.length) this.#held = { mode, key: kept[0], keys: kept, name: '' };
+    notice([kept.length ? t(mode === 'copy' ? 'multi.copied' : 'multi.cut', { n: kept.length }) : '', lost ? t('multi.notCopied', { n: lost }) : '']
+      .filter(Boolean).join(' '));
+  }
+
+  // Dupliquer ou coller plusieurs copies : chaque fichier est copié dans `folder` (un chemin, ou la fonction qui le donne pour un fichier), l'un après l'autre,
+  // en UN geste pour Ctrl+Z ; les copies prennent le choix. `skipped` : combien de lignes n'étaient pas à copier, pour la phrase.
+  copyMany(files, folder, skipped = 0) {
+    const { t, notice, copying, revealMany } = this.#opts;
+    return this.#serial(async () => {
+      const made = [];
+      await this.#grouped(async () => {
+        for (const found of files) {
+          const copy = await copying.copy(found, typeof folder === 'function' ? folder(found) : folder);
+          if (copy) made.push(copy.key);
+        }
+      });
+      notice([made.length ? t('multi.duplicated', { n: made.length }) : '', files.length - made.length ? t('multi.failed', { n: files.length - made.length }) :
+        '',
+        skipped ? t('multi.notCopied', { n: skipped }) : ''].filter(Boolean).join(' '));
+      if (revealMany) revealMany(made);
+    });
+  }
+
+  // Plusieurs lignes vont dans le dossier `path` (un couper-coller, un glisser-déposer) : l'une après l'autre, en UN geste pour Ctrl+Z. Un dossier qui part
+  // avec ses fichiers les emporte : ces fichiers-là ne sont pas déplacés une seconde fois.
+  async moveMany(keys, path) {
+    const { t, notice, filing, file, revealMany } = this.#opts;
+    const folders = keys.filter(key => key.startsWith('dir:')).map(key => key.slice(4));
+    const moved = [];
+    let stay = 0;
+    await this.#grouped(async () => {
+      for (const key of keys) {
+        const found = key.startsWith('dir:') ? null : file(key);
+        if (found && folders.some(from => inside(found.folder, from))) continue;
+        if (!found && !key.startsWith('dir:')) { stay++; continue; }
+        const result = await (found ? filing.moveFileTo(found, path) : filing.moveFolderTo(key.slice(4), path));
+        if (result === 'moved') moved.push(found ? key : `dir:${path ? `${path}/` : ''}${lastPart(key.slice(4))}`); else stay++;
+      }
+    });
+    notice([moved.length ? t('multi.moved', { n: moved.length, folder: path || t('ex.me') }) : '',
+      stay ? t('multi.notMoved', { n: stay }) : ''].filter(Boolean).join(' '));
+    if (revealMany && moved.length) revealMany(moved);
+  }
+
+  // Ctrl+V de plusieurs lignes : ce qui a été coupé part, une fois collé ; ce qui a été copié se colle autant de fois qu'on veut.
+  async #pasteMany(held, path) {
+    if (held.mode === 'cut') { this.#held = null; await this.moveMany(held.keys, path); return; }
+    await this.copyMany(held.keys.map(key => this.#opts.file(key)).filter(Boolean), path);
   }
 
   // Ctrl+V : colle dans le dossier ouvert. Une copie se colle autant de fois qu'on veut ; ce qui a été coupé part une fois collé.
@@ -76,6 +149,7 @@ export class Clipboard {
     if (!held) { notice(t('clip.empty')); return; }
     const { view, path } = where();
     if (view !== 'folder') { notice(t('clip.noFolder')); return; }
+    if (held.keys) { await this.#pasteMany(held, path); return; }
     if (held.key.startsWith('dir:')) {
       this.#moved(held, await filing.moveFolderTo(held.key.slice(4), path), path, `dir:${path ? `${path}/` : ''}${held.name}`); return; }
     const found = file(held.key);

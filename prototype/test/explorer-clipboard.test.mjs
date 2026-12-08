@@ -7,12 +7,12 @@ import { FR, EN } from './kept-setup.mjs';
 
 const file = (id, name = `Fichier ${id}`, app = 'gfs-fichiers') => ({ key: `${app}:${id}`, app, id, name });
 
-function setup({ files = [file('aa', 'Facture.pdf'), file('bb', 'Devis.pdf'), file('cc', 'Convocation', 'publipostage')], where = { view: 'folder', path: 'Factures' }, i18n = FR, copyable = ['gfs-fichiers'], filing = {}, copy = null } = {}) {
+function setup({ files = [file('aa', 'Facture.pdf'), file('bb', 'Devis.pdf'), file('cc', 'Convocation', 'publipostage')], where = { view: 'folder', path: 'Factures' }, i18n = FR, copyable = ['gfs-fichiers'], filing = {}, copy = null, extra = {} } = {}) {
   const log = { notices: [], copies: [], moves: [], revealed: [] };
   const place = { ...where };
   const clipboard = new Clipboard({
     t: i18n.t, notice: text => log.notices.push(text), appName: id => (id === 'publipostage' ? 'Publipostage+' : id), file: key => files.find(item => item.key === key), where: () => place,
-    reveal: key => log.revealed.push(key),
+    reveal: key => log.revealed.push(key), ...extra,
     copying: {
       handles: item => copyable.includes(item.app),
       copy: copy || (async (item, folder) => { log.copies.push([item.key, folder]); return { key: `${item.app}:neuf`, name: `${item.name} (1)` }; }),
@@ -285,4 +285,85 @@ test('un raccourci (js/files/shortcuts.js) : Ctrl+C et Ctrl+D disent pourquoi il
   clipboard.take(link.key, 'cut');
   await clipboard.paste();
   assert.deepEqual(log.moves, [['file', link.key, 'Factures']]);
+});
+
+// ---------- plusieurs lignes (demande du porteur, 08/12 : choisir plusieurs fichiers) ----------
+
+// Une pile de doublure : `grouped` rend ce que fait son geste et compte combien de gestes de groupe ont été ouverts.
+const stackOf = log => ({ grouped: async run => { log.groups = (log.groups || 0) + 1; return run(); } });
+
+test('copier plusieurs lignes : ce qui se copie est retenu, un dossier ou un fichier que seule son app copie est dit à part ; couper retient aussi les dossiers', () => {
+  const { clipboard, log } = setup();
+  clipboard.takeMany(['gfs-fichiers:aa', 'gfs-fichiers:bb', 'publipostage:cc', 'dir:Factures'], 'copy');
+  assert.deepEqual(clipboard.held, { mode: 'copy', key: 'gfs-fichiers:aa', keys: ['gfs-fichiers:aa', 'gfs-fichiers:bb'], name: '' });
+  assert.deepEqual(log.notices, [`${FR.t('multi.copied', { n: 2 })} ${FR.t('multi.notCopied', { n: 2 })}`]);
+  log.notices.length = 0;
+  clipboard.takeMany(['gfs-fichiers:aa', 'publipostage:cc', 'dir:Factures'], 'cut');
+  assert.deepEqual(clipboard.held.keys, ['gfs-fichiers:aa', 'publipostage:cc', 'dir:Factures']);
+  assert.deepEqual(log.notices, [FR.t('multi.cut', { n: 3 })]);
+});
+
+test('rien de ce qui est choisi ne se copie : rien n\'est retenu et la phrase le dit ; à la corbeille, rien ne se copie ni ne se coupe', () => {
+  const { clipboard, log } = setup();
+  clipboard.takeMany(['publipostage:cc', 'dir:Factures'], 'copy');
+  assert.equal(clipboard.held, null);
+  assert.deepEqual(log.notices, [FR.t('multi.notCopied', { n: 2 })]);
+  const bin = setup({ where: { view: 'trash', path: '' } });
+  bin.clipboard.takeMany(['gfs-fichiers:aa', 'gfs-fichiers:bb'], 'cut');
+  assert.equal(bin.clipboard.held, null);
+  assert.deepEqual(bin.log.notices, [FR.t('clip.inTrash')]);
+});
+
+test('coller plusieurs copies : chaque fichier est copié dans le dossier ouvert, l\'un après l\'autre, en UN geste, et les copies prennent le choix', async () => {
+  const log = {};
+  const revealed = [];
+  const { clipboard, log: seen } = setup({ extra: { undo: stackOf(log), revealMany: keys => revealed.push(keys) },
+    copy: async (item, folder) => ({ key: `${item.key}-copie`, name: `${item.name} (1)`, folder }) });
+  clipboard.takeMany(['gfs-fichiers:aa', 'gfs-fichiers:bb'], 'copy');
+  seen.notices.length = 0;
+  await clipboard.paste();
+  assert.equal(log.groups, 1, 'un seul geste pour Ctrl+Z');
+  assert.deepEqual(revealed, [['gfs-fichiers:aa-copie', 'gfs-fichiers:bb-copie']]);
+  assert.deepEqual(seen.notices, [FR.t('multi.duplicated', { n: 2 })]);
+  assert.notEqual(clipboard.held, null, 'une copie reste à coller');
+});
+
+test('dupliquer plusieurs fichiers : chacun est copié dans son dossier ; ceux qui ne se copient pas sont dits, un échec aussi', async () => {
+  const calls = [];
+  const { clipboard, log } = setup({ files: [{ ...file('aa'), folder: 'A' }, { ...file('bb'), folder: 'B' }],
+    copy: async (item, folder) => { calls.push([item.key, folder]); return item.id === 'bb' ? null : { key: `${item.key}-copie` }; } });
+  await clipboard.copyMany([{ ...file('aa'), folder: 'A' }, { ...file('bb'), folder: 'B' }], found => found.folder, 1);
+  assert.deepEqual(calls, [['gfs-fichiers:aa', 'A'], ['gfs-fichiers:bb', 'B']]);
+  assert.deepEqual(log.notices, [`${FR.t('multi.duplicated', { n: 1 })} ${FR.t('multi.failed', { n: 1 })} ${FR.t('multi.notCopied', { n: 1 })}`]);
+});
+
+test('couper plusieurs lignes puis coller : chacune va dans le dossier ouvert, en UN geste, et n\'est plus à coller ; un fichier qui ne bouge pas est dit', async () => {
+  const log = {};
+  const revealed = [];
+  const { clipboard, log: seen } = setup({ extra: { undo: stackOf(log), revealMany: keys => revealed.push(keys) },
+    files: [{ ...file('aa'), folder: '' }, { ...file('bb'), folder: 'Factures' }],
+    filing: { moveFileTo: async item => (item.id === 'bb' ? 'same' : 'moved') } });
+  clipboard.takeMany(['gfs-fichiers:aa', 'gfs-fichiers:bb', 'dir:Autre/Sous'], 'cut');
+  seen.notices.length = 0;
+  await clipboard.paste();
+  assert.equal(log.groups, 1);
+  assert.deepEqual(revealed, [['gfs-fichiers:aa', 'dir:Factures/Sous']], 'le dossier déplacé a sa nouvelle clé');
+  assert.deepEqual(seen.notices, [`${FR.t('multi.moved', { n: 2, folder: 'Factures' })} ${FR.t('multi.notMoved', { n: 1 })}`]);
+  assert.equal(clipboard.held, null, 'ce qui a été coupé part une fois collé');
+});
+
+test('déplacer un dossier avec des fichiers qui sont dedans : les fichiers ne sont pas déplacés une seconde fois, une ligne disparue reste en place', async () => {
+  const moved = [];
+  const inside = { ...file('aa'), folder: 'Contrats/2026' };
+  const { clipboard, log } = setup({ files: [inside, { ...file('bb'), folder: 'Autre' }],
+    filing: { moveFileTo: async (item, folder) => { moved.push(['file', item.key, folder]); return 'moved'; }, moveFolderTo: async (path, folder) => { moved.push(['folder', path, folder]); return 'moved'; } } });
+  await clipboard.moveMany(['dir:Contrats', 'gfs-fichiers:aa', 'gfs-fichiers:bb', 'gfs-fichiers:absent'], 'Archives');
+  assert.deepEqual(moved, [['folder', 'Contrats', 'Archives'], ['file', 'gfs-fichiers:bb', 'Archives']]);
+  assert.deepEqual(log.notices, [`${FR.t('multi.moved', { n: 2, folder: 'Archives' })} ${FR.t('multi.notMoved', { n: 1 })}`]);
+});
+
+test('à la racine, la phrase d\'un déplacement nomme « Moi »', async () => {
+  const { clipboard, log } = setup();
+  await clipboard.moveMany(['gfs-fichiers:aa', 'gfs-fichiers:bb'], '');
+  assert.deepEqual(log.notices, [FR.t('multi.moved', { n: 2, folder: FR.t('ex.me') })]);
 });

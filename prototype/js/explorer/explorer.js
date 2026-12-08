@@ -20,6 +20,9 @@ import { PiecesBox } from './explorer-pj.js';
 import { NO_PJ } from './pj-folder.js';
 import { pjBar } from './explorer-pj-view.js';
 import { Removal } from './explorer-removal.js';
+import { PickControl } from './explorer-pick.js';
+import { Batch } from './explorer-batch.js';
+import { OpenAs } from './explorer-open.js';
 import { parentPath } from './explorer-keys.js';
 import { Keyboard } from './explorer-keyboard.js';
 import { NewTabGestures } from './explorer-newtab.js';
@@ -81,6 +84,19 @@ export class Explorer {
       bin: () => this.#bin, keys: () => this.#keys, isOpen: () => this.isOpen,
     select: (key, focus) => this.#select(key, focus),
   });
+  // Le choix d'une ou de plusieurs lignes (js/explorer/explorer-pick.js) : `state.sel` en est la ligne du clavier ; les gestes sur plusieurs lignes sont à
+  // js/explorer/explorer-batch.js.
+  #pick = new PickControl({ keys: () => this.#keys, rows: () => this.#rows, list: () => this.#refs.list, rowFor: key => this.#rowFor(key),
+    choice: () => this.#choice !== null, notice: text => this.#opts.notice(text), t: (key, vars) => this.#opts.i18n.t(key, vars),
+      info: () => this.#renderInfo() });
+  #batch = new Batch({ opts: () => this.#opts, view: () => this.state.view, choice: () => this.#choice !== null, files: () => this.#files,
+    trashed: () => this.#trashed,
+    rows: () => this.#rows, keys: () => this.#keys, bin: () => this.#bin, copying: () => this.#copying, undo: () => this.#undo,
+      clipboard: () => this.#clipboard,
+    isOpen: () => this.isOpen, select: (key, focus) => this.#select(key, focus), host: () => this.root });
+  // Ce que « Ouvrir » fait de chaque ligne (js/explorer/explorer-open.js).
+  #opener = new OpenAs({ t: (key, vars) => this.#opts.i18n.t(key, vars), appName: id => this.#opts.appName(id), view: () => this.state.view,
+    choice: () => this.#choice !== null, kept: () => this.#kept, shared: () => this.#shared, targetOf: file => this.#targetOf(file) });
   #loading = false;
   #problems = [];
   #restricted = false;
@@ -99,7 +115,7 @@ export class Explorer {
     keys: () => this.#keys, choice: () => this.#choice, opts: () => this.#opts, undo: () => this.#undo, clipboard: () => this.#clipboard,
       removal: () => this.#removal,
     select: (key, focus) => this.#select(key, focus), rowFor: key => this.#rowFor(key), activate: key => this.#activate(key),
-      rename: key => this.#renameKey(key), newTab: key => this.#newTab.open(key),
+      rename: key => this.#renameKey(key), newTab: key => this.#newTab.open(key), pick: () => this.#pick, batch: () => this.#batch,
     rowMenu: (key, anchor) => this.#rowMenu(key, anchor), goParent: event => this.#goParent(event),
     searched: () => { this.#renderCrumbs(); this.#renderList(); }, requestClose: () => this.#requestClose(),
   });
@@ -137,6 +153,8 @@ export class Explorer {
   //          « + pièces jointes » est cochée ; sans elle, la case est grisée }
   constructor(opts) {
     this.#opts = opts;
+    // `state.sel` est la ligne du clavier du choix : lire donne cette ligne, écrire la choisit seule (une clé) ou vide le choix (null).
+    Object.defineProperty(this.state, 'sel', { get: () => this.#pick.picks.cursor, set: key => this.#pick.picks.choose(key), enumerable: true });
     this.#kept = opts.kept || NO_KEPT;
     // Ctrl+Z (js/files/undo-stack.js) : la pile du rangement (js/explorer/filing.js), ou la sienne ; la corbeille et la copie y déposent de quoi se défaire
     // (js/explorer/explorer-undo.js).
@@ -151,7 +169,7 @@ export class Explorer {
       t: opts.i18n.t, notice: text => opts.notice(text), appName: id => opts.appName(id), file: key => this.#files.find(item => item.key === key),
         offerOpen: opts.offerOpen ? (file, text) => opts.offerOpen(file, text) : undefined,
         where: () => ({ view: this.state.view, path: this.state.path }),
-      reveal: key => this.#reveal(key), copying: this.#copying, filing: opts.filing,
+      reveal: key => this.#reveal(key), copying: this.#copying, filing: opts.filing, undo: this.#undo, revealMany: keys => this.#pick.revealMany(keys),
     });
     const { root, refs } = buildShell(opts.i18n);
     this.root = root;
@@ -161,7 +179,8 @@ export class Explorer {
     // choix.
     this.#drag = new Dragging({ root, may: () => this.#listMoves,
       file: key => this.#files.find(item => item.key === key), moveTo: (key, path) => this.#clipboard.moveTo(key, path),
-      expand: path => { this.state.open.add(path); this.#renderTree(); } });
+      picked: key => this.#pick.rowKeys(key), moveMany: (keys, path) => this.#clipboard.moveMany(keys, path),
+      label: n => opts.i18n.t('multi.info', { n }), expand: path => { this.state.open.add(path); this.#renderTree(); } });
     // Un fichier de l'ordinateur déposé entre dans la liste d'import (js/explorer/explorer-drop.js), au même endroit : mêmes vues, mêmes cibles.
     this.#fileDrop = mountImports({ root, refs, opts, may: () => this.#listMoves, here: () => (this.state.view === 'folder' ? this.state.path : ''),
       list: refs.list });
@@ -243,8 +262,6 @@ export class Explorer {
     this.#pinned = shown.pinned || [];
     this.#looks = shown.looks;
     this.#arrivals = shownReceived(received);
-    const keys = new Set([...shown.files, ...trashed, ...this.#arrivals].map(file => file.key));
-    if (this.state.sel && !/^(dir|grp|pj):/.test(this.state.sel) && !keys.has(this.state.sel)) this.state.sel = null;
     // le dossier reçu n'a plus de fichier montré (tous refusés)
     if (this.state.group && !receivedFolders(this.#arrivals).folders.some(folder => folder.id === this.state.group)) this.state.group = null;
   }
@@ -351,16 +368,15 @@ export class Explorer {
 
   #ctx(extra = {}) {
     const { state } = this;
-    const sel = state.sel;
-    const row = sel ? this.#rows.find(r => rowKey(r) === sel) : null;
     return {
       t: this.#opts.i18n.t, state, locale: this.#opts.locale, now: this.#opts.now(), appName: this.#opts.appName, typeLabel: this.#opts.typeLabel,
-      lockOf: this.#opts.lockOf, lookOf: path => this.#looks.get(path) || null, opensIn: file => this.#opensIn(file), sort: this.#sort(),
+      lockOf: this.#opts.lockOf, lookOf: path => this.#looks.get(path) || null, opensIn: file => this.#opener.opensIn(file), sort: this.#sort(),
         filtering: this.#filtering,
         favCount: this.#pool.filter(file => file.pinned && !file.shortcut).length + existingPinned(this.#pool, this.#pinned, this.#spare).length,
         totalFiles: this.#pool.filter(file => !file.shortcut).length,
       openedCount: this.#opened.length, shownKey: this.#openedSource.shown(), trashCount: this.#trashed.length, sharedPending: pendingOf(this.#arrivals).length,
-        selected: row, personal: this.#opts.personal(), choosing: this.#choice !== null, total: this.#total, pj: this.#pieces.facts(), pjf: this.#pjf.facts(),
+        selected: this.#pick.soleRow(), picks: this.#pick.picks, multi: this.#pick.facts(), personal: this.#opts.personal(), choosing: this.#choice !== null,
+          total: this.#total, pj: this.#pieces.facts(), pjf: this.#pjf.facts(),
           ...extra,
     };
   }
@@ -411,7 +427,7 @@ export class Explorer {
     this.#rows = result.rows;
     this.#total = sumWeights(result.covered);
     this.#keys = this.#rows.map(rowKey);
-    if (this.state.sel && !this.#keys.includes(this.state.sel)) this.state.sel = null;
+    this.#pick.reconcile(); // ce que la liste ne montre plus sort du choix
     const ctx = this.#ctx();
     const tiles = this.state.display === 'tiles';
     list.classList.toggle('is-tiles', tiles);
@@ -467,35 +483,15 @@ export class Explorer {
     (row || this.#refs.list).focus({ preventScroll: true });
   }
 
-  // Où s'ouvre le fichier : dans son app, ou, pour un fichier que GFS garde, sur l'ordinateur de la personne.
-  #opensIn(file) {
-    if (file.pj) return this.#opts.i18n.t('pj.opensIn');
-    if (file.shortcut) { const target = this.#targetOf(file); return target ? this.#opensIn(target) : ''; } // un raccourci s'ouvre où s'ouvre son fichier
-    return this.#kept.has(file) ? this.#kept.opensIn(file) : this.#opts.i18n.t('ex.opensIn', { app: this.#opts.appName(file.app) });
-  }
-
   #renderInfo() {
     const ctx = this.#ctx();
     this.#refs.info.replaceChildren(infoBar(ctx));
-    const open = this.#openAs(ctx.selected && ctx.selected.file);
-    // Grisé mais cliquable : sans fichier choisi le clic ne fait rien, devant un PDF dont l'app n'est pas prête il dit ce qui la débloque.
-    this.#refs.openBtn.setAttribute('aria-disabled', String(!ctx.selected || open.greyed));
+    const open = this.#opener.openAs(ctx.selected && ctx.selected.file);
+    // Grisé mais cliquable : sans fichier choisi le clic ne fait rien, devant un PDF dont l'app n'est pas prête il dit ce qui la débloque, devant plusieurs
+    // lignes il dit d'en choisir une (à la corbeille, il les restaure toutes).
+    this.#refs.openBtn.setAttribute('aria-disabled', String(ctx.selected ? open.greyed : !(ctx.multi && this.state.view === 'trash')));
     // « Ouvrir » devient « Lire » ou « Télécharger » devant un fichier que GFS garde ; en mode choix, le bouton garde son mot (« Choisir »).
     if (!this.#choice) this.#refs.openBtn.textContent = open.label;
-  }
-
-  // Le geste principal d'un fichier : « Ouvrir », ou celui d'un fichier que GFS garde (js/files/kept-files.js) ; à la corbeille : « Restaurer ».
-  #openAs(file) {
-    if (file && file.shortcut) { // un raccourci fait ce que fait son fichier ; grisé quand on ne le lit plus
-      const target = this.#targetOf(file);
-      return target ? this.#openAs(target) : { label: this.#opts.i18n.t('ex.open'), icon: 'open', greyed: true };
-    }
-    if (this.state.view === 'trash') return { label: this.#opts.i18n.t('trash.restore'), icon: 'restore', greyed: false };
-    if (this.state.view === 'pj' && file) return { label: this.#opts.i18n.t('pj.download'), icon: 'download', greyed: false };
-    const answer = this.state.view === 'shared' && file && this.#shared.openAs(file);
-    if (answer) return answer;
-    if (!this.#choice && file && this.#kept.has(file)) return this.#kept.openAs(file);
-    return { label: this.#opts.i18n.t('ex.open'), icon: 'open', greyed: false };
   }
 
   // Une seule ligne dans l'ordre de tabulation : la ligne choisie, sinon la première.
@@ -555,7 +551,9 @@ export class Explorer {
     this.#newTab.bind(list, treeNav);
     list.addEventListener('click', event => this.#onList(event));
     list.addEventListener('dblclick', event => {
-      const row = event.target.closest('[data-key]'); if (row && !event.target.closest('button')) this.#activate(row.dataset.key); });
+      const row = event.target.closest('[data-key]');
+      if (row && !event.target.closest('button') && !(event.ctrlKey || event.metaKey || event.shiftKey)) this.#activate(row.dataset.key);
+    });
     list.addEventListener('keydown', event => this.#keyboard.onList(event));
     scroll.addEventListener('contextmenu', event => this.#onContext(event));
     this.root.addEventListener('dragend', () => this.#win.settle());
@@ -621,7 +619,7 @@ export class Explorer {
 
   // Le fichier choisi dans la liste (un fichier vivant, ou une pièce jointe de Grist), pour le bouton « Atelier PDF ».
   #chosen() {
-    const key = this.state.sel;
+    const key = this.#pick.picks.only;
     return this.#files.find(item => item.key === key) || (this.state.view === 'pj' ? this.#pjf.files().find(item => item.key === key) : null) || null;
   }
 
@@ -649,7 +647,7 @@ export class Explorer {
     else if (pin) this.#togglePin(pin.dataset.pin);
     else if (restore) void this.#removal.restore(restore.dataset.restore);
     else if (more) this.#rowMenu(more.dataset.menu, more);
-    else if (row) this.#select(row.dataset.key, false);
+    else if (row) this.#pick.click(event, row.dataset.key);
   }
 
   #setSort(key) {
@@ -660,17 +658,7 @@ export class Explorer {
   }
 
   // Choisir une ligne sans redessiner la liste : un double-clic a besoin de ses deux clics sur la même ligne.
-  #select(key, focus) {
-    this.state.sel = key;
-    const target = focus ? this.#rowFor(key) : null;
-    for (const row of this.#refs.list.querySelectorAll('[data-key]')) {
-      const on = row.dataset.key === key;
-      row.setAttribute('aria-selected', String(on));
-      row.tabIndex = on ? 0 : -1;
-    }
-    if (target) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest' }); }
-    this.#renderInfo();
-  }
+  #select(key, focus) { this.#pick.choose(key, focus); }
 
   // Retour arrière : le dossier parent ; depuis Récents, Favoris ou la corbeille, la racine ; à la racine, rien.
   #goParent(event) {
@@ -703,7 +691,12 @@ export class Explorer {
     else this.#opts.notice(this.#opts.i18n.t('ex.closeNone'));
   }
 
-  #openSelected() { if (this.state.sel) this.#activate(this.state.sel); }
+  // Le bouton « Ouvrir » : la ligne choisie ; plusieurs lignes, il restaure celles de la corbeille, sinon il dit d'en choisir une.
+  #openSelected() {
+    const keys = this.#pick.actors();
+    if (keys.length > 1) void this.#batch.activate(keys);
+    else if (keys.length) this.#activate(keys[0]);
+  }
 
   // Un fichier s'ouvre dans son app, ou, en mode choix, est désigné à l'app qui le demandait.
   #activate(key) {
@@ -773,11 +766,12 @@ export class Explorer {
   // dossier se supprime quand plus aucun fichier n'est dedans, sinon son article est grisé et le dit. À la corbeille : « Restaurer » et « Supprimer
   // définitivement… ».
   #rowMenu(key, anchor) {
-    this.#select(key, false);
+    const keys = this.#pick.rowKeys(key); // le menu d'une ligne du choix est celui de tout le choix
+    if (keys.length > 1) { this.#batch.menu(keys, anchor); return; }
     const items = rowItems({
       t: this.#opts.i18n.t, opts: this.#opts, view: this.state.view, choice: Boolean(this.#choice), rows: this.#rows, shown: this.#shown, kept: this.#kept,
         bin: this.#bin, copying: this.#copying, shared: this.#shared,
-      openAs: file => this.#openAs(file),
+      openAs: file => this.#opener.openAs(file),
       act: { activate: at => this.#activate(at), deleteFolder: at => this.#removal.deleteFolder(at), restore: at => this.#removal.restore(at),
         purge: at => this.#removal.purge(at), trashKey: at => this.#removal.trash(at), duplicate: file => this.#clipboard.duplicate(file),
         dropOpened: at => this.#dropOpened(at), showOrigin: file => this.#showOrigin(file) },

@@ -216,3 +216,83 @@ test('sans écriture en route, Ctrl+Z ne dit pas « rien à défaire » avant d\
   finish();
   assert.equal(await undone, true);
 });
+
+// ---------- un geste sur plusieurs fichiers (demande du porteur, 08/12 : choisir plusieurs fichiers) ----------
+
+test('un geste sur plusieurs fichiers se défait d\'un seul Ctrl+Z et se refait d\'un seul Ctrl+Y', async () => {
+  const { stack, notices } = make();
+  const order = [];
+  // chaque fichier dépose de quoi se défaire ; défaire un fichier dépose de quoi le refaire, et le refaire de quoi le défaire de nouveau
+  const part = name => ({ run: async () => {
+    order.push(`défait ${name}`);
+    stack.push({ run: async () => { order.push(`refait ${name}`); stack.push(part(name)); return undefined; } });
+    return undefined;
+  } });
+  await stack.grouped(async () => { for (const name of ['a', 'b', 'c']) stack.push(part(name)); });
+  assert.equal(stack.size, 1, 'trois fichiers, une seule entrée');
+  await stack.undo();
+  assert.deepEqual(order, ['défait a', 'défait b', 'défait c']);
+  assert.deepEqual([stack.size, stack.redoSize], [0, 1], 'le rétablissement est lui aussi une seule entrée');
+  await stack.redo();
+  assert.deepEqual(order.slice(3), ['refait a', 'refait b', 'refait c']);
+  assert.deepEqual([stack.size, stack.redoSize], [1, 0]);
+  assert.deepEqual(notices, []);
+});
+
+test('les dépôts d\'un geste affiché d\'avance arrivent avant la fin des écritures : l\'entrée les attend', async () => {
+  let release;
+  const writes = new Promise(resolve => { release = resolve; });
+  const stack = new UndoStack({ t, notice: () => {}, settle: () => writes });
+  const deposit = stack.later();
+  const done = stack.grouped(async () => {
+    setTimeout(() => { deposit({ run: async () => 'a' }); deposit({ run: async () => 'b' }); release(); }, 5);
+  });
+  await done;
+  assert.equal(stack.size, 1);
+  assert.equal(await stack.undo(), true);
+});
+
+test('un seul fichier déposé : l\'entrée est la sienne, sans enveloppe ; aucun : la pile ne bouge pas', async () => {
+  const { stack, notices } = make();
+  await stack.grouped(async () => { stack.push({ run: async () => 'seul' }); });
+  assert.equal(stack.size, 1);
+  await stack.undo();
+  assert.deepEqual(notices, ['seul']);
+  await stack.grouped(async () => {});
+  assert.equal(stack.size, 0);
+});
+
+test('un geste groupé qui doit attendre l\'app reste à défaire pour les seules parties en attente', async () => {
+  const { stack, notices } = make();
+  let appOpen = false;
+  const ran = [];
+  await stack.grouped(async () => {
+    stack.push({ run: async () => { ran.push('libre'); return 'libre défait.'; } });
+    stack.push({ run: async () => { if (!appOpen) return { said: 'ouvrez l\'app', again: true }; ran.push('app'); return 'app défaite.'; } });
+  });
+  await stack.undo();
+  assert.deepEqual(ran, ['libre']);
+  assert.equal(stack.size, 1, 'le geste reste sur la pile pour la partie qui attend');
+  appOpen = true;
+  await stack.undo();
+  assert.deepEqual(ran, ['libre', 'app'], 'la partie déjà défaite n\'est pas rejouée');
+  assert.equal(stack.size, 0);
+  assert.deepEqual(notices, ['libre défait. ouvrez l\'app', 'app défaite.']);
+});
+
+test('une partie qui échoue n\'arrête pas les autres : l\'échec est dit, les autres sont défaites', async () => {
+  const { stack, notices } = make();
+  const ran = [];
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    await stack.grouped(async () => {
+      stack.push({ run: async () => { ran.push('a'); } });
+      stack.push({ run: async () => { throw new Error('Grist refuse'); } });
+      stack.push({ run: async () => { ran.push('c'); } });
+    });
+    await stack.undo();
+  } finally { console.warn = warn; }
+  assert.deepEqual(ran, ['a', 'c']);
+  assert.deepEqual(notices, ['undo.failed:Grist refuse']);
+});

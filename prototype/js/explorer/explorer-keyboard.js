@@ -1,15 +1,16 @@
-// Ce que l'explorateur fait des touches (js/explorer/explorer.js) : celles de la liste (flèches, Début, Fin, Entrée, F2, Suppr, Retour arrière, la touche
-// Menu), celles du document (« / » pour la recherche, Échap) et le presse-papiers (Ctrl+C, X, V, D, Z, Y). La table des touches est dans
-// js/explorer/explorer-keys.js ; ici, ce que chaque geste fait de la ligne choisie. Sorti de l'explorateur pour qu'il reste sous les 600 lignes de code de
-// l'outil d'audit. Rien ne s'y garde : l'explorateur donne, par des fonctions, ce qu'il montre à l'instant de la touche.
+// Ce que l'explorateur fait des touches (js/explorer/explorer.js) : celles de la liste (flèches, Début, Fin, Entrée, F2, Suppr, Retour arrière, la touche Menu,
+// Maj+flèche pour étendre le choix), celles du document (« / » pour la recherche, Échap) et le presse-papiers (Ctrl+C, X, V, D, Z, Y, A). La table des touches
+// est dans js/explorer/explorer-keys.js ; ici, ce que chaque geste fait de la ligne choisie. Sorti de l'explorateur pour qu'il reste sous les 600 lignes de
+// code de l'outil d'audit. Rien ne s'y garde : l'explorateur donne, par des fonctions, ce qu'il montre à l'instant de la touche.
 //
 // x : { root(), state(), search() (le champ de recherche), list() (le conteneur des lignes), filtering(), keys() (la clé de chaque ligne, dans l'ordre),
 //   choice() (un
 //   mode choix est ouvert), opts() (i18n, notice), undo(), clipboard(), removal(), select(clé, focus), rowFor(clé), activate(clé), rename(clé), rowMenu(clé,
-//   ancre), newTab(clé) (Ctrl+Entrée : dans un nouvel onglet du navigateur),
+//   ancre), newTab(clé) (Ctrl+Entrée : dans un nouvel onglet du navigateur), pick() (le choix de plusieurs lignes : js/explorer/explorer-pick.js), batch() (les
+//   gestes sur plusieurs lignes : js/explorer/explorer-batch.js),
 //   goParent(event), searched() (la recherche a changé : fil d'Ariane et liste se redessinent), requestClose() }
 
-import { listAction, moveTarget, isSearchKey, clipboardAction } from './explorer-keys.js';
+import { listAction, extendAction, moveTarget, isSearchKey, clipboardAction } from './explorer-keys.js';
 import { menuIsOpen } from '../ui/menu.js';
 
 // Les gestes d'une ligne qu'un clavier posé sur ☆ ou ⋯ (ou ailleurs dans la ligne) fait aussi ; les flèches et Entrée restent aux boutons.
@@ -24,6 +25,8 @@ export class Keyboard {
   // ligne sans qu'aucune soit choisie, et Entrée, F2 ou Suppr doivent y répondre.
   onList(event) {
     const x = this.#x;
+    const extend = event.target.closest('button') ? null : extendAction(event, { display: x.state().display });
+    if (extend) { this.#extend(event, extend); return; }
     const action = listAction(event, { display: x.state().display, filtering: x.filtering() });
     if (!action || (event.target.closest('button') && !FROM_BUTTONS.has(action))) return;
     const keys = x.keys();
@@ -58,10 +61,19 @@ export class Keyboard {
       search.value = '';
       x.state().q = '';
       x.searched();
-    } else {
+    } else if (!x.pick().deselect()) { // Échap vide d'abord un choix de plusieurs lignes ; avec une seule ligne ou aucune, il ferme
       x.requestClose();
     }
     event.preventDefault();
+  }
+
+  // Maj+flèche, Maj+Début, Maj+Fin : le choix s'étend de la ligne de départ jusqu'à la ligne visée.
+  #extend(event, action) {
+    const x = this.#x;
+    const keys = x.keys();
+    event.preventDefault();
+    const to = keys.length ? moveTarget(action, keys.indexOf(x.state().sel), keys.length, () => this.#columns()) : null;
+    if (to !== null) x.pick().extend(to);
   }
 
   // Le choix va à la ligne d'index `to` (tenu dans la liste).
@@ -71,17 +83,30 @@ export class Keyboard {
     this.#x.select(keys[Math.min(Math.max(to, 0), keys.length - 1)], true);
   }
 
-  // Un geste sur la ligne choisie, ou sur celle où est le focus (`here`) ; rien quand il n'y en a pas.
+  // Un geste sur les lignes choisies, ou sur celle où est le focus (`here`) ; rien quand il n'y en a pas, ni quand la personne vient de vider le choix. À
+  // plusieurs lignes, Suppr, Entrée (à la corbeille) et le menu se font sur toutes (js/explorer/explorer-batch.js) ; ouvrir, renommer, l'onglet : un seul
+  // fichier.
   #onRow(event, action, here) {
     if (!here) return;
     event.preventDefault();
     const x = this.#x;
-    const key = here.dataset.key;
+    const keys = x.pick().actors(here.dataset.key);
+    if (keys.length > 1) { this.#onMany(action, keys, here); return; }
+    const [key] = keys;
+    if (!key) return;
     if (action === 'activate') x.activate(key);
     else if (action === 'newtab') x.newTab(key);
     else if (action === 'rename') x.rename(key);
     else if (action === 'delete') { x.select(key, false); void x.removal().trash(key); }
-    else if (action === 'menu') x.rowMenu(key, here.querySelector('[data-menu]') || here);
+    else if (action === 'menu') x.rowMenu(key, (key === here.dataset.key ? here : x.rowFor(key) || here).querySelector('[data-menu]') || here);
+  }
+
+  #onMany(action, keys, here) {
+    const x = this.#x;
+    if (action === 'delete') void x.batch().trash(keys);
+    else if (action === 'activate') void x.batch().activate(keys);
+    else if (action === 'menu') x.batch().menu(keys, here.querySelector('[data-menu]') || here);
+    else x.opts().notice(x.opts().i18n.t('multi.one'));
   }
 
   // Le nombre de vignettes par rangée : celles qui sont à la hauteur de la première.
@@ -105,24 +130,25 @@ export class Keyboard {
   }
 
   // Le presse-papiers et Ctrl+D (js/explorer/explorer-clipboard.js), l'annulation (Ctrl+Z : le dernier geste revient) et le rétablissement (Ctrl+Y ou
-  // Ctrl+Maj+Z : on le refait ; js/files/undo-stack.js). Copier, couper et dupliquer visent la ligne choisie, sinon celle où est le clavier ; coller n'a besoin
-  // d'aucune ligne (un dossier vide se colle). Pendant un choix de fichier pour une app, rien de tout cela : comme « Nouveau » et la corbeille, il est grisé.
+  // Ctrl+Maj+Z : on le refait ; js/files/undo-stack.js). Copier, couper et dupliquer visent les lignes choisies, sinon celle où est le clavier ; coller n'a
+  //   besoin d'aucune ligne (un dossier vide se colle). Pendant un choix de fichier pour une app, rien de tout cela : comme « Nouveau » et la corbeille, il est
+  //   grisé ; Ctrl+A y dit de n'en choisir qu'un (js/explorer/explorer-pick.js).
   #onClipboard(action, event) {
     const x = this.#x;
+    if (action === 'selectall') { x.pick().all(); return; }
     if (x.choice()) { x.opts().notice(x.opts().i18n.t('ex.choose.newOff')); return; }
     if (action === 'undo' || action === 'redo') { void x.undo()[action](); return; }
     if (action === 'paste') { void x.clipboard().paste(); return; }
     if (action === 'duplicate' && event.repeat) return; // la touche tenue enfoncée ne fait qu'une copie
-    const key = this.#keyOf(event);
-    if (key) void x.clipboard().take(key, action);
+    const keys = this.#actors(event);
+    if (keys.length > 1) void x.batch().take(keys, action);
+    else if (keys.length) void x.clipboard().take(keys[0], action);
   }
 
-  // La clé de la ligne que vise un geste : la ligne choisie, sinon celle où est le clavier (à l'ouverture, le clavier est sur la première ligne sans qu'aucune
-  // soit choisie).
-  #keyOf(event) {
-    const x = this.#x;
-    if (x.state().sel && x.keys().includes(x.state().sel)) return x.state().sel;
+  // Les lignes que vise un geste du presse-papiers : le choix, sinon celle où est le clavier (à l'ouverture, le clavier est sur la première ligne sans
+  // qu'aucune soit choisie) ; aucune quand la personne vient de vider le choix.
+  #actors(event) {
     const here = event.target && typeof event.target.closest === 'function' ? event.target.closest('[data-key]') : null;
-    return here ? here.dataset.key : null;
+    return this.#x.pick().actors(here ? here.dataset.key : null);
   }
 }

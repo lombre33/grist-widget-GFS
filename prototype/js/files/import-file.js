@@ -46,18 +46,26 @@ export const acceptsOpening = (manifest, kind) => Boolean(manifest && manifest.o
 // l'ouverture ou avec l'appel `ouvrir` : une réouverture de l'app ne le reprend pas.
 export const carriesFile = opening => Boolean(opening && (opening.importation || opening.lecture || opening.personne));
 
-// Le sélecteur de fichier de GFS : un champ « file » caché, cliqué ici même, donc DANS le geste de la personne (le navigateur refuse sinon). Rend le fichier
-// choisi, ou `null` si la personne annule (un navigateur qui ne dit pas l'annulation laisse la promesse en suspens, sans rien casser).
-export function pickFile(doc, accept) {
+// Le sélecteur de fichier de GFS : un champ « file » caché, cliqué ici même, donc DANS le geste de la personne (le navigateur refuse sinon). `choose` rend la
+// liste des fichiers choisis (vide si la personne annule : un navigateur qui ne dit pas l'annulation laisse la promesse en suspens, sans rien casser) ;
+// `multiple` en permet plusieurs.
+function choose(doc, accept, multiple) {
   return new Promise(resolve => {
     const input = doc.createElement('input');
     input.type = 'file';
     input.accept = accept;
+    input.multiple = multiple;
     input.hidden = true;
-    const finish = file => { input.remove(); resolve(file); };
-    input.addEventListener('change', () => finish((input.files && input.files[0]) || null), { once: true });
-    input.addEventListener('cancel', () => finish(null), { once: true });
+    const finish = files => { input.remove(); resolve(files); };
+    input.addEventListener('change', () => finish([...(input.files || [])]), { once: true });
+    input.addEventListener('cancel', () => finish([]), { once: true });
     doc.body.append(input);
     input.click();
   });
 }
+
+// Le fichier choisi, ou `null` si la personne annule.
+export const pickFile = (doc, accept) => choose(doc, accept, false).then(files => files[0] || null);
+
+// Les fichiers choisis (une liste vide si la personne annule).
+export const pickFiles = (doc, accept) => choose(doc, accept, true);

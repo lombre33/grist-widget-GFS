@@ -11,6 +11,8 @@
 //                                                       producer } ; `marks` (facultatif) : { items: [{ text, h, v, size, gray, from, first, row }], watermark: { text, size, opacity,
 //                                                       angle, gray } } (numéros, en-tête, pied, filigrane : js/atelier/atelier-marks.js) ; `tokens` : { date, title }
 //   { type: 'preview', req, pages, marks, tokens, at, total, width }   l'aperçu d'UNE page avec ses repères : `at` est son rang dans le document, `total` le nombre de pages
+//   { type: 'render', req, pages, marks, tokens, at, total, dpi, format }   une page (comme `preview`) rendue en image : `dpi` (36 à 300), `format` 'png' | 'jpeg'
+//   { type: 'images', req, images }                     des images (ArrayBuffer transférés, `[{ bytes }]`) mises en PDF, une page chacune (atelier/images.js)
 //   { type: 'close', src }                              oublier un PDF
 // Ce que le moteur rend :
 //   { type: 'ready' }                                   pdf-lib et pdf.js sont chargés ; { type: 'fail', reason: 'library', which }  l'un des deux n'est pas venu ;
@@ -18,7 +20,9 @@
 //   { type: 'refused', src, reason }                    'password' (PDF protégé), 'damaged' (illisible), 'big' (au-delà de ce que le navigateur porte) ;
 //   { type: 'thumb', req, bitmap, w, h }                la vignette (ImageBitmap transféré), ou { type: 'thumb', req, failed: true } ;
 //   { type: 'built', req, bytes }                       le PDF fabriqué (ArrayBuffer transféré), ou { type: 'built', req, failed: reason } ;
-//   { type: 'preview', req, bitmap, w, h }              l'aperçu (ImageBitmap transféré), ou { type: 'preview', req, failed: true }.
+//   { type: 'preview', req, bitmap, w, h }              l'aperçu (ImageBitmap transféré), ou { type: 'preview', req, failed: true } ;
+//   { type: 'rendered', req, bytes, mime, w, h }        l'image de la page (ArrayBuffer transféré), ou { type: 'rendered', req, failed: true } ;
+//   { type: 'imaged', req, bytes }                      le PDF des images (ArrayBuffer transféré), ou { type: 'imaged', req, failed: true, index } (le rang de l'image refusée).
 // Rien de ce qui arrive n'est du HTML : le cadre n'écrit rien dans sa page.
 (function () {
   'use strict';
@@ -28,6 +32,8 @@
   var MAX_WIDTH = 2400;
   var MAX_TEXT = 300;
   var MARGIN = 28;
+  var MAX_IMAGES = 300;
+  var MAX_PIXELS_SIDE = 9000; // une page rendue en image ne dépasse pas ce nombre de pixels de côté (une grande page est réduite)
   var ROTATIONS = [0, 90, 180, 270];
   var state = { port: null, status: 'loading', pdfjs: null, sources: {}, queue: [], running: false, outbox: [], which: '', pending: {} };
   var lib = readLibrary();
@@ -346,20 +352,17 @@
     }
   }
 
-  // L'aperçu d'une page avec ses repères : la page est fabriquée seule (avec son rang et le nombre de pages du document), puis dessinée.
-  async function preview(message) {
-    var task = null;
-    var failed = function () { send({ type: 'preview', req: message.req, failed: true }); };
+  // Une page avec ses repères, dessinée sur un canevas : la page est fabriquée seule (avec son rang et le nombre de pages du document), puis pdf.js la dessine à
+  // l'échelle que donne `scaleOf(vue de base)`. Rend le canevas, ou null quand la demande n'est pas valable ; une erreur remonte.
+  async function drawPage(message, scaleOf) {
     var pages = pagesOf(message.pages);
     var marks = marksOf(message.marks);
-    if (!pages || pages.length !== 1 || marks === false || !whole(message.at, 0, MAX_PAGES) || !whole(message.total, 1, MAX_PAGES)) { failed(); return; }
+    if (!pages || pages.length !== 1 || marks === false || !whole(message.at, 0, MAX_PAGES) || !whole(message.total, 1, MAX_PAGES)) return null;
+    var bytes = await makePdf(pages, {}, marks, tokensOf(message.tokens), { offset: message.at, total: message.total });
+    var task = state.pdfjs.getDocument({ data: bytes, verbosity: 0, isEvalSupported: false });
     try {
-      var bytes = await makePdf(pages, {}, marks, tokensOf(message.tokens), { offset: message.at, total: message.total });
-      task = state.pdfjs.getDocument({ data: bytes, verbosity: 0, isEvalSupported: false });
-      var doc = await task.promise;
-      var page = await doc.getPage(1);
-      var base = page.getViewport({ scale: 1 });
-      var viewport = page.getViewport({ scale: message.width / base.width });
+      var page = await (await task.promise).getPage(1);
+      var viewport = page.getViewport({ scale: scaleOf(page.getViewport({ scale: 1 })) });
       var canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(viewport.width));
       canvas.height = Math.max(1, Math.round(viewport.height));
@@ -367,12 +370,61 @@
       context.fillStyle = '#ffffff';
       context.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvas: canvas, canvasContext: context, viewport: viewport }).promise;
+      return canvas;
+    } finally {
       task.destroy();
+    }
+  }
+
+  // L'aperçu d'une page avec ses repères : le dessin, rendu en ImageBitmap.
+  async function preview(message) {
+    var failed = function () { send({ type: 'preview', req: message.req, failed: true }); };
+    try {
+      var canvas = await drawPage(message, function (base) { return message.width / base.width; });
+      if (!canvas) { failed(); return; }
       var bitmap = await createImageBitmap(canvas);
       send({ type: 'preview', req: message.req, bitmap: bitmap, w: canvas.width, h: canvas.height }, [bitmap]);
     } catch (error) {
       console.warn('GFS atelier : l\'aperçu a échoué', error && error.name, error && error.message);
       failed();
+    }
+  }
+
+  // Une page en image (PNG ou JPEG) à `dpi` points par pouce ; une grande page est réduite pour ne pas dépasser MAX_PIXELS_SIDE.
+  async function render(message) {
+    var failed = function () { send({ type: 'rendered', req: message.req, failed: true }); };
+    try {
+      var canvas = await drawPage(message, function (base) {
+        return Math.min(message.dpi / 72, MAX_PIXELS_SIDE / Math.max(base.width, base.height));
+      });
+      if (!canvas) { failed(); return; }
+      var mime = message.format === 'jpeg' ? 'image/jpeg' : 'image/png';
+      var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, mime, 0.92); });
+      if (!blob) { failed(); return; }
+      var buffer = await blob.arrayBuffer();
+      send({ type: 'rendered', req: message.req, bytes: buffer, mime: mime, w: canvas.width, h: canvas.height }, [buffer]);
+    } catch (error) {
+      console.warn('GFS atelier : l\'image de la page a échoué', error && error.name, error && error.message);
+      failed();
+    }
+  }
+
+  // Des images mises en PDF (atelier/images.js) : le PDF rendu, ou l'échec avec le rang de l'image qui n'a pas passé.
+  async function imagesToPdf(message) {
+    var list = message.images;
+    var total = 0;
+    var valid = Array.isArray(list) && list.length > 0 && list.length <= MAX_IMAGES && list.every(function (each) {
+      var ok = each && each.bytes instanceof ArrayBuffer && each.bytes.byteLength > 0;
+      if (ok) total += each.bytes.byteLength;
+      return ok;
+    }) && total <= MAX_BYTES;
+    if (!valid || !window.GfsImages) { send({ type: 'imaged', req: message.req, failed: true, index: -1 }); return; }
+    try {
+      var bytes = await window.GfsImages.make(list.map(function (each) { return new Uint8Array(each.bytes); }));
+      var buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      send({ type: 'imaged', req: message.req, bytes: buffer }, [buffer]);
+    } catch (error) {
+      send({ type: 'imaged', req: message.req, failed: true, index: Number.isInteger(error && error.index) ? error.index : -1 });
     }
   }
 
@@ -385,6 +437,9 @@
     else if (message.type === 'cancel') cancel(message);
     else if (message.type === 'build' && whole(message.req, 1, 1e12)) enqueue(function () { return build(message); });
     else if (message.type === 'preview' && whole(message.req, 1, 1e12) && whole(message.width, 16, MAX_WIDTH)) askPreview(message);
+    else if (message.type === 'render' && whole(message.req, 1, 1e12) && whole(message.dpi, 36, 300) && ['png', 'jpeg'].indexOf(message.format) >= 0) {
+      enqueue(function () { return render(message); });
+    } else if (message.type === 'images' && whole(message.req, 1, 1e12)) enqueue(function () { return imagesToPdf(message); });
     else if (message.type === 'close' && whole(message.src, 1, 1e9)) forget(message.src);
   }
 

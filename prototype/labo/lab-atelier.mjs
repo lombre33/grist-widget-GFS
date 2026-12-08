@@ -5,7 +5,7 @@ import { say, check } from './lab-common.mjs';
 import { pdfFile, waitForNames, waitForToast } from './lab-pdf.mjs';
 
 // pdf-lib (la copie que GFS sert) est un fichier UMD : le dossier est en modules (`type: module`), il se charge donc à la main.
-export const { PDFDocument, PDFName, PDFArray, PDFRawStream, decodePDFRawStream } = (() => {
+export const { PDFDocument, PDFName, PDFArray, PDFDict, PDFRawStream, decodePDFRawStream } = (() => {
   const module = { exports: {} };
   new Function('module', 'exports', 'self', readFileSync(new URL('../vendor/pdf-lib/1.17.1/dist/pdf-lib.min.js', import.meta.url), 'utf8'))(module, module.exports, globalThis);
   return module.exports;
@@ -134,5 +134,26 @@ export async function seed(run) {
   await importPdf(page, frame, run.b.file);
   check('A.pdf et B.pdf sont dans l\'explorateur', JSON.stringify(await waitForNames(frame, ['A.pdf', 'B.pdf'])) === '["A.pdf","B.pdf"]');
   await waitForToast(frame, /B\.pdf/);
+}
+
+
+// Déposer des fichiers de l'ordinateur dans la fenêtre. Un glisser de fichiers du système ne se fait pas à la souris dans un
+// navigateur piloté : les événements de dépôt sont envoyés au cadre avec un vrai `DataTransfer` et de vrais `File` (les coordonnées sont celles de l'écran).
+export async function dragFiles(frame, { files, at, drop = false, leave = false }) {
+  return frame.evaluate(async ({ files: list, at: where, drop: dropped, leave: left }) => {
+    const transfer = new DataTransfer();
+    for (const file of list) transfer.items.add(new File([Uint8Array.from(atob(file.base64), char => char.charCodeAt(0))], file.name, { type: file.type }));
+    const point = typeof where === 'string' ? (() => { const box = document.querySelector(where).getBoundingClientRect(); return [box.left + 3, box.top + box.height / 2]; })() : where;
+    const fire = (type, extra = {}) => document.elementFromPoint(...point).dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true,
+      clientX: point[0], clientY: point[1], dataTransfer: transfer, ...extra }));
+    fire('dragenter');
+    if (where === '.at-drop-new') fire('dragover');
+    fire('dragover');
+    const strip = document.querySelector('.at-drop-new');
+    const seen = { strip: Boolean(strip) && !strip.hidden, bar: Boolean(document.querySelector('.at-pages .at-ins:not([hidden])')), hint: document.querySelector('.at-foot-note').textContent };
+    if (left) document.elementFromPoint(...point).dispatchEvent(new DragEvent('dragleave', { bubbles: true, relatedTarget: document.body, dataTransfer: transfer }));
+    if (dropped) fire('drop');
+    return seen;
+  }, { files, at, drop, leave });
 }
 

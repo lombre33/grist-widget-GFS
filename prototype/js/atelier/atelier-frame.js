@@ -5,7 +5,7 @@
 // traverse, le routeur de GFS (js/broker/router.js) n'en voit aucun. Comme le cadre de la carte (js/annuaire/annuaire-geo-frame.js).
 //
 // Ce que GFS lui demande : lire un PDF (`open`), dessiner la vignette d'une page (`thumb`), dessiner une page avec ses repères (`preview`), fabriquer le PDF
-// d'un plan (`build`), oublier un PDF (`forget`). Ce
+// d'un plan (`build`), rendre une page en image (`render`), mettre des images en PDF (`images`), oublier un PDF (`forget`). Ce
 // que le cadre rend est contrôlé ici, jamais pris tel quel. Les octets passent par transfert : aucune copie de plus.
 
 export const FRAME_PAGE = '../../atelier/index.html';
@@ -13,7 +13,9 @@ const READY_TIMEOUT_MS = 30 * 1000; // pdf-lib se charge d'un CDN (ou de la copi
 const REFUSALS = new Set(['password', 'damaged', 'big']);
 
 // Une demande que le moteur n'a pas pu servir : `kind` dit pourquoi ('library' : une bibliothèque ne se charge pas, `which` laquelle ; 'frame' : le cadre ne
-// répond pas ; 'password', 'damaged', 'big' : le PDF est refusé ; 'build' : la fabrication a échoué ; 'closed' : l'atelier s'est fermé entre-temps).
+// répond pas ; 'password', 'damaged', 'big' : le PDF est refusé ; 'build' : la fabrication a échoué ;
+// 'render' : une page n'a pas pu devenir une image ; 'image' : une image n'a pas pu être lue, `which` est son rang ; 'closed' : l'atelier s'est fermé
+//   entre-temps).
 export class AtelierError extends Error {
   constructor(kind, which = '') {
     super(`atelier : ${kind}${which ? ` (${which})` : ''}`);
@@ -119,6 +121,31 @@ export class AtelierFrame {
     return this.#picture('preview', req => ({ type: 'preview', req, pages: [page], marks, tokens, at, total, width: Math.round(width) }));
   }
 
+  // Une page de PDF en image : mêmes arguments que `preview`, `dpi` (points par pouce) au lieu de la largeur, `format` 'png' ou 'jpeg'. Rend { bytes, mime, w,
+  // h }
+  // (`bytes` : un ArrayBuffer) ; refuse avec `AtelierError('render')`.
+  async render(page, marks, tokens, at, total, dpi, format) {
+    await this.#ready;
+    if (!this.#port) throw new AtelierError('closed');
+    const req = ++this.#serial;
+    return new Promise((resolve, reject) => {
+      this.#waiting.set(`render:${req}`, { resolve, reject });
+      this.#port.postMessage({ type: 'render', req, pages: [page], marks, tokens, at, total, dpi, format });
+    });
+  }
+
+  // Des images (les `ArrayBuffer` sont transférés : l'appelant n'en dispose plus) mises en PDF, une page chacune. Rend un ArrayBuffer ; refuse avec
+  // `AtelierError('image', rang)` (le rang, à partir de 0, de l'image que le moteur n'a pas pu lire, ou '-1').
+  async images(buffers) {
+    await this.#ready;
+    if (!this.#port) throw new AtelierError('closed');
+    const req = ++this.#serial;
+    return new Promise((resolve, reject) => {
+      this.#waiting.set(`images:${req}`, { resolve, reject });
+      this.#port.postMessage({ type: 'images', req, images: buffers.map(bytes => ({ bytes })) }, buffers);
+    });
+  }
+
   forget(src) {
     if (this.#port && this.#open) this.#port.postMessage({ type: 'close', src });
   }
@@ -164,6 +191,8 @@ export class AtelierFrame {
     else if (message.type === 'thumb') this.#thumbed(message, 'thumb');
     else if (message.type === 'preview') this.#thumbed(message, 'preview');
     else if (message.type === 'built') this.#built(message);
+    else if (message.type === 'rendered') this.#rendered(message);
+    else if (message.type === 'imaged') this.#imaged(message);
   }
 
   #opened(message) {
@@ -191,5 +220,19 @@ export class AtelierFrame {
     if (!one) return;
     if (isBuffer(message.bytes) && message.bytes.byteLength > 0) one.resolve(message.bytes);
     else one.reject(new AtelierError('build'));
+  }
+
+  #rendered(message) {
+    const one = this.#take(`render:${message.req}`);
+    if (!one) return;
+    const ok = !message.failed && isBuffer(message.bytes) && message.bytes.byteLength > 0 && ['image/png', 'image/jpeg'].includes(message.mime);
+    if (ok) one.resolve({ bytes: message.bytes, mime: message.mime, w: message.w, h: message.h }); else one.reject(new AtelierError('render'));
+  }
+
+  #imaged(message) {
+    const one = this.#take(`images:${message.req}`);
+    if (!one) return;
+    if (!message.failed && isBuffer(message.bytes) && message.bytes.byteLength > 0) one.resolve(message.bytes);
+    else one.reject(new AtelierError('image', String(Number.isInteger(message.index) ? message.index : -1)));
   }
 }

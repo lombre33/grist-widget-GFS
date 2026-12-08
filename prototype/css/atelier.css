@@ -179,3 +179,11 @@
 .at-decor .btn:disabled { opacity: 1; border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
 @media (max-width: 599px) { .at-dc-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; overflow-y: auto; } .at-dc-sheet { min-height: 200px; } }
 :root[data-ambiance="renforcee"] .at-dc-check input, :root[data-ambiance="renforcee"] .at-dc-radio input { width: 22px; height: 22px; }
+
+/* La fenêtre « Pages en images » (lot 2b, js/atelier/atelier-export-window.js) : deux groupes de choix côte à côte, le texte au-dessus. */
+.mod.at-img { width: min(var(--win-m), 100%); }
+.at-img-body { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; }
+.at-img-text { margin: 0; }
+.at-img-cols { display: flex; flex-wrap: wrap; gap: 14px 28px; }
+.at-img-cols .at-dc-stack { flex: none; }
+.at-dc-hint { color: var(--text-muted); }

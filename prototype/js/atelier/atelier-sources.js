@@ -4,14 +4,16 @@
 // autre, un moteur qui ne démarre pas propose de réessayer.
 
 import { pickFrom } from '../ui/pick-window.js';
-import { pickFile } from '../files/import-file.js';
-import { looksLikePdf, PDF_EXTENSION } from '../files/gfs-files.js';
+import { pickFile, pickFiles } from '../files/import-file.js';
+import { looksLikePdf, PDF_EXTENSION, PDF_MIME } from '../files/gfs-files.js';
 import { formatBytes } from '../weight/weight.js';
 import { AtelierError } from './atelier-frame.js';
 import { reserveSource, addSource } from './atelier-plan.js';
+import { IMAGE_ACCEPT, pdfNameOf } from './atelier-images.js';
 
 const COMPUTER = '__computer__';
 const ATTACHMENTS = '__attachments__';
+const IMAGES = '__images__';
 const REFUSED = Object.freeze({ password: 'at.refused.password', damaged: 'at.refused.damaged', big: 'at.refused.big' });
 
 export class Sources {
@@ -35,16 +37,19 @@ export class Sources {
   async choose(only = null) {
     const { t, locale, container, inertTargets } = this.#o;
     if (only === 'computer') return this.#computer();
+    if (only === 'images') return this.#images();
     const pdfs = this.documentPdfs();
     if (only === 'document' && !pdfs.length) return this.#computer();
     const items = [...pdfs.map(file => ({ value: file.key, label: file.name, glyph: 'pdf', hint: formatBytes(file.weight, locale(), t) })),
       ...(this.#o.attachments ? [{ value: ATTACHMENTS, label: t('at.pick.attachments'), glyph: 'paperclip', hint: t('at.pick.attachmentsHint'),
         pinned: true }] : []),
-      { value: COMPUTER, label: t('at.pick.computer'), glyph: 'import', hint: t('at.pick.computerHint'), pinned: true }];
+      { value: COMPUTER, label: t('at.pick.computer'), glyph: 'import', hint: t('at.pick.computerHint'), pinned: true },
+      { value: IMAGES, label: t('at.pick.images'), glyph: 'picture', hint: t('at.pick.imagesHint'), pinned: true }];
     const chosen = await pickFrom({ container, inertTargets, t, title: t('at.pick.title'), text: pdfs.length ? t('at.pick.text') : t('at.pick.noPdf'), items,
       none: t('at.pick.none'), quick: false });
     if (chosen === null) return null;
     if (chosen === COMPUTER) return this.#computer();
+    if (chosen === IMAGES) return this.#images();
     if (chosen === ATTACHMENTS) return this.#fromColumns();
     const file = pdfs.find(each => each.key === chosen);
     return file ? this.fromDocument(file) : null;
@@ -94,6 +99,37 @@ export class Sources {
     const { doc } = this.#o;
     const file = await pickFile(doc, `${PDF_EXTENSION},application/pdf`);
     return file ? this.fromComputer(file) : null;
+  }
+
+  async #images() {
+    const files = await pickFiles(this.#o.doc, IMAGE_ACCEPT);
+    return files.length ? this.fromImages(files) : null;
+  }
+
+  // Des images de l'ordinateur : le moteur en fait un PDF (une page par image, dans l'ordre), lu ensuite comme n'importe quel PDF de l'ordinateur ; ce PDF est
+  // `generated` : il n'a pas d'original, « Tout conserver » ne le garde pas à part. Une image que le moteur ne lit pas est nommée, avec un bouton pour en
+  //   choisir d'autres.
+  async fromImages(files) {
+    const { t, notice } = this.#o;
+    notice(t('at.images.reading', { n: files.length }));
+    let pdf;
+    try {
+      const frame = await this.#o.frame();
+      pdf = await frame.images(await Promise.all(files.map(file => file.arrayBuffer())));
+    } catch (error) {
+      return this.#imageFailed(error, files);
+    }
+    const blob = new Blob([pdf], { type: PDF_MIME });
+    return this.#read(blob, pdfNameOf(files, t('at.images.name')), { kind: 'computer', blob, generated: true });
+  }
+
+  async #imageFailed(error, files) {
+    const { t, ask } = this.#o;
+    if (!(error instanceof AtelierError) || error.kind !== 'image') return this.#failed(error, t('at.images.name'), () => this.fromImages(files));
+    const at = Number(error.which);
+    const other = await ask({ title: t('at.images.failTitle'), message: t('at.images.fail', { name: files[at] ? files[at].name : t('at.images.name') }),
+      confirmLabel: t('at.images.other'), cancelLabel: t('at.close') });
+    return other ? this.#images() : null;
   }
 
   async fromComputer(file) {

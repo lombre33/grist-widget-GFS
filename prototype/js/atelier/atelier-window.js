@@ -11,7 +11,8 @@ import { mountWindow, giveBackFocus, trapTab, isCovered } from '../ui/modal.js';
 // Les outils sur les pages choisies : [identifiant, icône, texte du nom, geste]. Le nom est aussi le titre du bouton (l'étroit cache le mot, jamais le titre).
 const PAGE_TOOLS = Object.freeze([
   ['rotateLeft', 'rotate-left', 'at.rotateLeft', 'rotateLeft'], ['rotateRight', 'rotate-right', 'at.rotateRight', 'rotateRight'],
-  ['duplicate', 'copy', 'at.duplicate', 'duplicate'], ['extract', 'extract', 'at.extract', 'extract'], ['remove', 'trash', 'at.remove', 'remove'],
+  ['duplicate', 'copy', 'at.duplicate', 'duplicate'], ['extract', 'extract', 'at.extract', 'extract'], ['toImages', 'picture', 'at.toImages', 'toImages'],
+  ['remove', 'trash', 'at.remove', 'remove'],
 ]);
 // Les outils qui ne demandent pas de page choisie.
 const LINE_TOOLS = Object.freeze([['blankPage', 'page-blank', 'at.blankPage', 'blankPage'], ['reverse', 'reverse', 'at.reverse', 'reverse'],
@@ -141,15 +142,18 @@ export class AtelierWindow {
   }
 
   // Le décor sans ligne : de quoi commencer, par deux boutons (jamais une fenêtre vide).
-  paintEmpty({ onDocument, onComputer }) {
+  paintEmpty({ onDocument, onComputer, onImages }) {
     const { t } = this.#o;
     const refs = this.#refs;
     if (!refs || refs.empty.childNodes.length) return;
     const fromDoc = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-from-doc' } }, icon('pdf'), t('at.empty.fromDoc'));
     const fromComputer = h('button', { type: 'button', class: 'btn', dataset: { fk: 'at-from-computer' } }, icon('import'), t('at.empty.fromComputer'));
+    const fromImages = h('button', { type: 'button', class: 'btn', dataset: { fk: 'at-from-images' } }, icon('picture'), t('at.empty.fromImages'));
     fromDoc.addEventListener('click', onDocument);
     fromComputer.addEventListener('click', onComputer);
-    refs.empty.append(h('h3', null, t('at.empty.title')), h('p', null, t('at.empty.text')), h('div', { class: 'at-empty-btns' }, fromDoc, fromComputer));
+    fromImages.addEventListener('click', onImages);
+    refs.empty.append(h('h3', null, t('at.empty.title')), h('p', null, t('at.empty.text')),
+      h('div', { class: 'at-empty-btns' }, fromDoc, fromComputer, fromImages));
   }
 
   // La phrase du pied (ce qui vient de se passer, le poids).

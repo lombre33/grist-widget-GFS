@@ -1,7 +1,7 @@
 // Les icônes de l'atelier PDF (js/atelier/, demande du porteur du 08/12) : au trait, une icône = une fonction, jamais d'emoji (charte). `atelier` est celle du
 // bouton qui l'ouvre (des pages et un trait de travail) ; `page-blank` pose une page vierge, `marks` ouvre les numéros, le filigrane et les informations,
-// `extract` sort des pages vers une ligne neuve, `rotate-left` et `rotate-right` tournent d'un quart de tour dans le sens de leur flèche. Le mot accompagne
-// toujours l'icône d'un bouton qui n'a pas d'autre texte (titre et nom accessible).
+// `picture` fait des images des pages choisies, `extract` sort des pages vers une ligne neuve, `rotate-left` et `rotate-right` tournent d'un quart de tour dans
+// le sens de leur flèche. Le mot accompagne toujours l'icône d'un bouton qui n'a pas d'autre texte (titre et nom accessible).
 
 export const ATELIER_ICONS = {
   atelier: '<rect x="4" y="3" width="10.5" height="14" rx="1.5"/><path d="M8.5 20.5h9A1.5 1.5 0 0 0 19 19V8"/><path d="M7.5 7.5h4.5M7.5 11h4.5"/>',
@@ -12,5 +12,6 @@ export const ATELIER_ICONS = {
   paperclip: '<path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.3-8.3a3.4 3.4 0 0 1 4.8 4.8l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5"/>',
   'line-plus': '<path d="M4 6h16M4 12h9"/><path d="M18 13.5v6M15 16.5h6"/>',
   marks: '<path d="M7 2h7l4 4v16H7z"/><path d="M14 2v4h4"/><path d="M9.5 18.5h5"/><path d="M9.5 14.5l5-4"/>',
+  picture: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
   reverse: '<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/>',
 };

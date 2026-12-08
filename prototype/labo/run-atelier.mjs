@@ -11,7 +11,7 @@ import { serve } from './lab-server.mjs';
 import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { call, apply } from './lab-rest.mjs';
-import { PDFDocument, pagesOf, attachmentBytes, rowsByName, atelier, chromeFits, tiles, tool, lineNames, painted, draftCounts, reloadGfs, openFromToolbar, importPdf, seed } from './lab-atelier.mjs';
+import { PDFDocument, pagesOf, attachmentBytes, rowsByName, atelier, chromeFits, tiles, tool, lineNames, painted, draftCounts, reloadGfs, openFromToolbar, importPdf, seed, dragFiles } from './lab-atelier.mjs';
 import { PAGE_PORT, openGfs, waitForNames, waitForToast, rowOf, pdfFile, contrastProblems, shot, waitFor } from './lab-pdf.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
@@ -276,26 +276,7 @@ async function playResume(run) {
   await atelier(frame).waitFor({ state: 'detached' });
 }
 
-// ----- 6. Déposer des PDF de l'ordinateur dans la fenêtre (retour du porteur sur le lot 1). Un glisser de fichiers du système ne se fait pas à la souris dans un
-// navigateur piloté : les événements de dépôt sont envoyés au cadre avec un vrai `DataTransfer` et de vrais `File` (les coordonnées sont celles de l'écran).
-async function dragFiles(frame, { files, at, drop = false, leave = false }) {
-  return frame.evaluate(async ({ files: list, at: where, drop: dropped, leave: left }) => {
-    const transfer = new DataTransfer();
-    for (const file of list) transfer.items.add(new File([Uint8Array.from(atob(file.base64), char => char.charCodeAt(0))], file.name, { type: file.type }));
-    const point = typeof where === 'string' ? (() => { const box = document.querySelector(where).getBoundingClientRect(); return [box.left + 3, box.top + box.height / 2]; })() : where;
-    const fire = (type, extra = {}) => document.elementFromPoint(...point).dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true,
-      clientX: point[0], clientY: point[1], dataTransfer: transfer, ...extra }));
-    fire('dragenter');
-    if (where === '.at-drop-new') fire('dragover');
-    fire('dragover');
-    const strip = document.querySelector('.at-drop-new');
-    const seen = { strip: Boolean(strip) && !strip.hidden, bar: Boolean(document.querySelector('.at-pages .at-ins:not([hidden])')), hint: document.querySelector('.at-foot-note').textContent };
-    if (left) document.elementFromPoint(...point).dispatchEvent(new DragEvent('dragleave', { bubbles: true, relatedTarget: document.body, dataTransfer: transfer }));
-    if (dropped) fire('drop');
-    return seen;
-  }, { files, at, drop, leave });
-}
-
+// ----- 6. Déposer des PDF de l'ordinateur dans la fenêtre (retour du porteur sur le lot 1) : `dragFiles` (lab-atelier.mjs) envoie les événements de dépôt.
 async function playDrop(run) {
   const { page } = run;
   const frame = run.frame;

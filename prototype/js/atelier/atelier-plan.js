@@ -264,6 +264,7 @@ export function isUnchanged(work) {
   const line = finalLine(work);
   if (!line || line.kind !== 'file') return false;
   const source = work.sources[line.src];
+  if (source.origin && source.origin.generated) return false; // un PDF fabriqué d'images n'a pas d'original : l'enregistrer est toujours un travail
   return line.pages.length === source.pages && line.pages.every((page, i) => page.src === line.src && page.i === i && page.rot === 0) && !decorKey(line.decor);
 }
 

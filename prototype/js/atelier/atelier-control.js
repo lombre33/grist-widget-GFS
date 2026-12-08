@@ -18,6 +18,8 @@ import { AttachmentPdfs } from './atelier-attachments.js';
 import { DocTools } from '../files/doc-tools.js';
 import { AtelierSave } from './atelier-save.js';
 import { openDecorWindow } from './atelier-decor.js';
+import { ImageExport } from './atelier-export.js';
+import { isImageFile } from './atelier-images.js';
 import { marksOf, tokensOf } from './atelier-marks.js';
 import { atelierKeys } from './atelier-keys.js';
 import * as plan from './atelier-plan.js';
@@ -34,6 +36,7 @@ export class AtelierControl {
   #parts = null; // ce qui n'existe que fenêtre ouverte : { thumbs, grid, drag, win }
   #sources;
   #saver;
+  #exporter; // « Enregistrer en images » (js/atelier/atelier-export.js)
   #draft; // le brouillon gardé sur le navigateur (js/atelier/atelier-draft.js)
   #loading = null; // la reprise du brouillon, tant qu'elle dure
 
@@ -48,6 +51,7 @@ export class AtelierControl {
     this.#draft = opts.draft || new DraftStore({ backend: idbBackend(opts.doc.defaultView), docKey: opts.docId, onState: state => this.#draftState(state) });
     if (!opts.draft) this.#draft.watch(opts.doc);
     this.#sources = new Sources({ ...opts, work: () => this.#S.work, frame: () => this.#ensureFrame(), onRead: (id, blob) => this.#draft.hold(id, blob) });
+    this.#exporter = new ImageExport({ ...opts, S: () => this.#S, engine: () => this.#engine });
     this.#saver = new AtelierSave({ ...opts, S: () => this.#S, frame: () => this.#ensureFrame(), done: () => this.#saved(),
       undo: () => this.#history('undo') });
   }
@@ -241,14 +245,18 @@ export class AtelierControl {
     this.#paint();
   }
 
-  // Des PDF déposés dans la fenêtre : sur une ligne ils s'insèrent à l'intervalle visé (l'un après l'autre), ailleurs ils font chacun une ligne de plus.
+  // Des fichiers déposés dans la fenêtre : un PDF à la fois, les images ensemble (une page chacune, dans une seule ligne). Sur une ligne ils s'insèrent à
+  // l'intervalle visé (l'un après l'autre), ailleurs ils font chacun une ligne de plus.
   async #dropFiles(files, target) {
+    const images = files.filter(isImageFile);
+    const reads = [...files.filter(file => !isImageFile(file)).map(file => () => this.#sources.fromComputer(file)),
+      ...(images.length ? [() => this.#sources.fromImages(images)] : [])];
     let at = target.at;
-    for (const file of files) {
-      const got = await this.#sources.fromComputer(file);
+    for (const read of reads) {
+      const got = await read();
       if (!got || !this.#S) continue;
       if (target.kind === 'line' && plan.lineOf(this.#S.work, target.line)) { this.#insertInto(got, target.line, at); at += got.pages; }
-        else await this.#enter(got);
+      else await this.#enter(got);
     }
   }
 
@@ -277,6 +285,7 @@ export class AtelierControl {
 
   #tool(name) {
     if (name === 'decor') { void this.#decor(); return; }
+    if (name === 'toImages') { void this.#exporter.run(); return; }
     const tool = gestures.TOOLS[name];
     if (!tool) return;
     if (tool.needsPages && !this.#S.selection.size) { this.#o.notice(this.#o.t('at.needSel')); return; }
@@ -372,7 +381,8 @@ export class AtelierControl {
     const final = plan.finalLine(work);
     parts.win.paint({ canUndo: plan.canUndo(work), canRedo: plan.canRedo(work), selected: S.selection.size, final: final ? final.name : '',
       hasLines: work.lines.length > 0 });
-    parts.win.paintEmpty({ onDocument: () => void this.addPdf('document'), onComputer: () => void this.addPdf('computer') });
+    parts.win.paintEmpty({ onDocument: () => void this.addPdf('document'), onComputer: () => void this.addPdf('computer'),
+      onImages: () => void this.addPdf('images') });
   }
 
   #firstPage() {

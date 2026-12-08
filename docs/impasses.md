@@ -67,9 +67,9 @@ Chaque app tient sa propre liste « Impasses » dans son `GFS-ETAT.md` (état, b
 
 Les phrases « faites-le dans Grist » restent des phrases, **sans bouton « Ouvrir dans Grist »** (décidé par le porteur le 04/12 : elles expliquent pourquoi un élément est vide, la table est à côté du widget, un lien n'apporterait rien). **Mesuré le 04/12 (fait vérifié 263, rien codé)**, au cas où un vrai besoin apparaîtrait : GFS peut ouvrir, dans un nouvel onglet et avec la session de la personne, le document, une page, les données brutes, la table brute d'une table (`#a1.s<section>`) ou un widget ; une app peut le lui demander par un clic dans son propre cadre. Le bouton ne ferait pas le geste lui-même (déplacer, renommer, ajouter une colonne restent à la personne, dans Grist). Les consignes 019, 034, 039, 044 et 124 disent encore « liste-les sous geste manquant au kit » : sans danger (l'app ne code rien), et la phrase juste (guide 1.1 règle 17 point h, contrats 1.6 point 5) est reprise dans la prochaine consigne de chaque app.
 
-## Atelier PDF (08/12, lots 1 et 2) : chaque état bloquant a son bouton
+## Atelier PDF (08/12, lots 1, 2 et 2b) : chaque état bloquant a son bouton
 
-Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, à 700 × 400 (clair et sombre, français et anglais : `labo/run-atelier.mjs`, et `labo/run-atelier-decor.mjs` pour les repères) ; les autres sont couverts par `test/atelier-save.test.mjs` et `test/atelier-modules.test.mjs`.
+Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, à 700 × 400 (clair et sombre, français et anglais : `labo/run-atelier.mjs`, `labo/run-atelier-decor.mjs` pour les repères, `labo/run-atelier-images.mjs` pour les images) ; les autres sont couverts par `test/atelier-save.test.mjs` et `test/atelier-modules.test.mjs`.
 
 | État | Ce que dit la fenêtre | Bouton |
 |---|---|---|
@@ -87,4 +87,8 @@ Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, �
 | Document final sans page, dans la fenêtre des repères | « Aucune page à montrer : ajoutez des pages à ce document » (`at.decor.previewNone`) | la fenêtre reste utilisable (les réglages se gardent) ; « Terminé » ramène à l'atelier |
 | Aperçu qui ne se dessine pas (moteur indisponible) | « L'aperçu ne s'est pas dessiné. Les réglages sont gardés ; l'enregistrement fabrique le PDF » (`at.decor.previewFailed`) | « Terminé » ; le moteur se relance à l'enregistrement (fenêtre « Réessayer ») |
 | Caractère que le PDF ne sait pas écrire (repères) | « Ces caractères ne s'impriment pas dans le PDF, ils y deviennent « ? » : … » (`at.decor.chars`), dit pendant la saisie | la saisie continue ; rien n'échoue |
+| Image que le navigateur ne lit pas (HEIC, fichier abîmé), à l'ajout ou au dépôt (lot 2b) | « « scan.heic » n'a pas pu être lue : ce format d'image n'est pas pris en charge (JPG, PNG, WebP, GIF et BMP le sont) » (`at.images.fail`), l'image est nommée | « Choisir d'autres images » rouvre le choix ; « Fermer » ; rien n'entre dans l'atelier (mesuré dans un vrai Grist) |
+| « Pages en images » sans page choisie (lot 2b) | « Choisissez d'abord une ou plusieurs pages » (`at.needSel`) ; l'outil est grisé, jamais masqué | un clic sur une vignette, puis l'outil |
+| Les images n'ont pas pu être faites (moteur sans réponse, page trop lourde) (lot 2b) | « Les images n'ont pas pu être faites… Rien n'a été téléchargé » (`at.img.failTitle`, `at.img.failText`) | « Réessayer » ou « Fermer » ; les pages restent dans l'atelier |
+| PDF fait d'images, tel que fabriqué (lot 2b) | n'est jamais « Rien à enregistrer » : il n'existe nulle part ailleurs | « Enregistrer… » propose son nom (« Images.pdf » ou le nom de l'image) ; « Tout conserver » ne garde pas d'« original » |
 

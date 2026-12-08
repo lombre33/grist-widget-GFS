@@ -36,7 +36,8 @@ export function jobsOf(work, { name, keep, t }) {
   const before = t('at.save.fileBefore', { base });
   if (original && original.origin.kind === 'kept' && sameName(original.origin.file.name, final.name)) jobs.rename = { file: original.origin.file,
     name: before };
-  else if (original && original.origin.kind === 'computer' && original.origin.blob) jobs.original = { blob: original.origin.blob, name: before,
+  else if (original && original.origin.kind === 'computer' && original.origin.blob && !original.origin.generated) jobs.original = { blob: original.origin.blob,
+    name: before,
     bytes: original.size };
   jobs.steps = plan.versionsOf(work).map((version, i) => ({ n: i + 1, name: t('at.save.fileStep', { base, n: i + 1 }), pages: version.pages,
     decor: version.decor, label: version.label,

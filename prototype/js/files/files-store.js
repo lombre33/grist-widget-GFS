@@ -146,6 +146,22 @@ export class FilesStore {
     });
   }
 
+  // Change le nom d'un fichier (l'atelier PDF range l'original sous « Nom (avant).pdf » avant d'enregistrer la version finale sous le nom d'origine). Un nom
+  // pris par un autre fichier qui n'est pas à la corbeille n'est pas écrasé : le fichier prend le premier nom libre, « Nom (1).pdf ». Rend { name }, ou null
+  // quand le fichier n'est plus là (ou est à la corbeille).
+  rename(file, name) {
+    return this.#exclusive(async () => {
+      const state = await this.#table.existing();
+      const all = state ? filesOf(state.data) : [];
+      const found = all.find(other => other.id === file.id && !other.trashed);
+      if (!found) return null;
+      const taken = all.filter(other => alive(other) && other.id !== found.id).map(other => other.name);
+      const next = taken.some(other => sameName(other, name)) ? freeName(name, taken) : name;
+      await this.#port.doc.applyUserActions([['UpdateRecord', this.#table.id, found.row, { [filesNames().name]: next }]]);
+      return { name: next };
+    });
+  }
+
   // Met un fichier à la corbeille : sa ligne reste, marquée de la date et de l'auteur du geste (les deux colonnes sont ajoutées à une table plus ancienne) ;
   // rien ne s'efface. Rend false quand le fichier n'est plus là, ou y est déjà.
   trash(file) {

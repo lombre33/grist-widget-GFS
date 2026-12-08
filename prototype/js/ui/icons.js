@@ -4,6 +4,7 @@
 // sécurité du contenu de GFS le refuse.
 
 import { LOOK_ICONS } from './icons-looks.js';
+import { ATELIER_ICONS } from './icons-atelier.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -137,6 +138,8 @@ const ICONS = {
   redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9h-9.5a6.5 6.5 0 0 0 0 13H15"/>',
   // Les repères dessinés dans un dossier et la goutte de « Apparence… » (js/ui/icons-looks.js).
   ...LOOK_ICONS,
+  // L'atelier PDF (js/ui/icons-atelier.js).
+  ...ATELIER_ICONS,
 };
 
 export const iconNames = () => Object.keys(ICONS);

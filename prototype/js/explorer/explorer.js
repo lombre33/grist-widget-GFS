@@ -109,7 +109,8 @@ export class Explorer {
 
   // opts : { container, i18n, locale, now(), appName(id), typeLabel(file), lockOf(file), newTypes(), importTypes(), onOpen(file), onNew(entry),
   //   onImport(entry), onDrop(planned, folder) (des fichiers de l'ordinateur déposés : js/explorer/explorer-drop.js), imports (la liste d'import :
-  //   js/files/import-queue.js), onTemplates(), onClose(), onApps(), onAnnuaire(), onGuide(), canClose(), notice(text),
+  //   js/files/import-queue.js), onTemplates(), onClose(), onApps(), onAnnuaire(), onGuide(), onAtelier(file | null) (le fichier choisi dans la liste, ou
+  //   rien), canClose(), notice(text),
   //          settings() → les articles du menu « Réglages » (js/shell/settings-menu.js : langue, thème, position de la barre, « À propos »),
   //          alerts({ detail }) → [élément] (le bandeau d'erreur du poids du document, rien sous la limite ; `detail()` ouvre le poids exact),
   //          onWeight({ list, pj }) (le total du pied ouvre la fenêtre « Poids du document » : la liste en octets et, case cochée et lue, les pièces jointes),
@@ -526,6 +527,7 @@ export class Explorer {
     appsBtn.addEventListener('click', () => this.#opts.onApps());
     this.#refs.annuaireBtn.addEventListener('click', () => this.#opts.onAnnuaire());
     this.#refs.guideBtn.addEventListener('click', () => this.#opts.onGuide());
+    this.#refs.atelierBtn.addEventListener('click', () => this.#opts.onAtelier(this.#files.find(item => item.key === this.state.sel) || null));
     settingsBtn.addEventListener('click', () => this.#settingsMenu());
     this.#refs.bellBtn.addEventListener('click', () => this.#bellMenu());
     this.#refs.total.addEventListener('click', () => this.#openWeight());

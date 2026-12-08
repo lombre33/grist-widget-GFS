@@ -1,0 +1,251 @@
+// Le module Atelier PDF de GFS (demande du porteur du 08/12) : un PDF du document, ou plusieurs, s'ouvrent en vignettes ; on déplace, tourne, copie d'une ligne
+// à l'autre, extrait et supprime des pages, puis on enregistre. Le module ne se charge qu'au premier clic sur son bouton (js/shell/atelier-entry.js) : GFS ne
+// paie rien tant que la personne n'ouvre pas l'atelier. Ce contrôle tient le travail (le plan : js/atelier/atelier-plan.js, jamais un PDF intermédiaire), le
+// moteur dans son cadre isolé (js/atelier/atelier-frame.js) et la fenêtre (js/atelier/atelier-window.js), et relie les gestes (js/atelier/atelier-gestures.js)
+// à l'écran. Fermer l'atelier garde le travail : le rouvrir le reprend, tant que GFS reste chargé. Lire ne crée rien ; seul l'enregistrement
+// (js/atelier/atelier-save.js) écrit dans le document.
+
+import { AtelierFrame, FRAME_PAGE } from './atelier-frame.js';
+import { Thumbs } from './atelier-thumbs.js';
+import { Grid } from './atelier-grid.js';
+import { PageDrag } from './atelier-drag.js';
+import { AtelierWindow } from './atelier-window.js';
+import { Sources } from './atelier-sources.js';
+import { AtelierSave } from './atelier-save.js';
+import { atelierKeys } from './atelier-keys.js';
+import * as plan from './atelier-plan.js';
+import * as gestures from './atelier-gestures.js';
+
+const FRAME_URL = new URL(FRAME_PAGE, import.meta.url).href;
+
+export class AtelierControl {
+  #o;
+  #S = null; // l'état du travail : { work, selection, selLine, active } (js/atelier/atelier-gestures.js)
+  #frame = null; // la promesse du moteur, gardée tant que le travail l'est
+  #engine = null; // le moteur lui-même (pour le fermer)
+  #parts = null; // ce qui n'existe que fenêtre ouverte : { thumbs, grid, drag, win }
+  #sources;
+  #saver;
+
+  // opts : { doc, container (la scène), t, locale(), inertTargets(), ask(opts), notice(texte), kept, files() -> les fichiers de l'explorateur, readonly(),
+  //   fullAccess(),
+  //   writeBlock() -> pourquoi rien ne s'écrit (ou null), folder() -> le dossier ouvert ('' : aucun), producer() -> le nom de la suite (écrit dans le PDF),
+  //   refresh() (l'explorateur relit sa liste) }
+  constructor(opts) {
+    this.#o = opts;
+    this.#sources = new Sources({ ...opts, work: () => this.#S.work, frame: () => this.#ensureFrame() });
+    this.#saver = new AtelierSave({ ...opts, S: () => this.#S, frame: () => this.#ensureFrame(), done: () => this.#saved(),
+      undo: () => this.#history('undo') });
+  }
+
+  get isOpen() { return Boolean(this.#parts); }
+  get hasWork() { return Boolean(this.#S && this.#S.work.lines.length); }
+
+  // Ouvre l'atelier ; `file` (un PDF de l'explorateur) y entre comme une ligne s'il n'y est pas déjà ; sans fichier, l'atelier reprend le travail gardé, ou
+  // s'ouvre vide (avec de quoi commencer).
+  async open(file = null) {
+    if (!this.#S) this.#S = gestures.newState(plan.newWork());
+    if (this.#parts) this.#parts.win.focusAdd();
+    else { this.#mount(); this.#paint(); }
+    if (file && !this.#has(file)) await this.#enter(await this.#sources.fromDocument(file));
+  }
+
+  // Le même PDF de l'explorateur n'entre pas deux fois comme ligne par ce chemin : l'atelier le montre déjà.
+  #has(file) {
+    return Object.values(this.#S.work.sources).some(source => source.origin.kind === 'kept' && source.origin.file.key === file.key);
+  }
+
+  // Le moteur, créé au premier besoin et gardé avec le travail ; un moteur qui n'a pas démarré se recrée à l'essai suivant.
+  #ensureFrame() {
+    if (!this.#frame) {
+      const frame = new AtelierFrame({ doc: this.#o.doc, url: FRAME_URL });
+      this.#engine = frame;
+      this.#o.container.append(frame.element);
+      this.#frame = frame.ready.then(() => frame, error => { this.#dropEngine(); throw error; });
+    }
+    return this.#frame;
+  }
+
+  #dropEngine() {
+    if (this.#engine) this.#engine.close();
+    this.#engine = null;
+    this.#frame = null;
+  }
+
+  // ---------- la fenêtre ----------
+
+  #mount() {
+    const { t, locale, container, inertTargets } = this.#o;
+    const win = new AtelierWindow({ container, t, inertTargets, on: this.#windowEvents() });
+    win.open();
+    const none = { promise: Promise.resolve(null), cancel() {} };
+    const thumbs = new Thumbs({ frame: { thumb: (...args) => (this.#engine ? this.#engine.thumb(...args) : none) }, root: win.body });
+    const grid = new Grid({ t, locale, thumbs, on: { final: id => this.#apply(gestures.makeFinal(this.#S, id)),
+      removeLine: id => this.#apply(gestures.dropLine(this.#S, id)),
+      act: (act, lineId, uid) => this.#pageAct(act, lineId, uid), blank: id => this.#blankIn(id) } });
+    win.mountGrid(grid.element);
+    const drag = new PageDrag({ root: grid.element, scroller: win.body, host: win.host, selection: () => this.#S.selection, t,
+      select: uid => this.#select(grid, uid), on: { drop: move => this.#apply(gestures.drop(this.#S, move)), cancel: () => this.#paint() } });
+    grid.element.addEventListener('click', event => this.#gridClick(event));
+    this.#parts = { thumbs, grid, drag, win };
+  }
+
+  #windowEvents() {
+    return { act: tool => this.#tool(tool), add: () => void this.addPdf(), addBlank: () => this.#addBlankLine(), undo: () => this.#history('undo'),
+      redo: () => this.#history('redo'),
+      save: () => void this.#saver.open(), close: () => this.close(), dragging: () => Boolean(this.#parts && this.#parts.drag.dragging),
+        key: event => atelierKeys(event, this.#keysContext()) };
+  }
+
+  #keysContext() {
+    return { S: this.#S, grid: this.#parts.grid, tool: tool => this.#tool(tool), nudge: delta => this.#apply(gestures.nudge(this.#S, delta)),
+      undo: () => this.#history('undo'),
+      redo: () => this.#history('redo'), paint: () => this.#paint(), copy: () => this.#copy(), paste: () => this.#paste() };
+  }
+
+  close() {
+    if (!this.#parts) return;
+    const { thumbs, drag, win } = this.#parts;
+    drag.close();
+    thumbs.close();
+    win.close();
+    this.#parts = null;
+    if (this.#kept()) this.#o.notice(this.#o.t('at.kept')); else this.#dispose();
+  }
+
+  // Du travail à garder : plus d'une ligne, ou un PDF que les gestes ont changé.
+  #kept() {
+    const { work } = this.#S;
+    return work.lines.length > 1 || (work.lines.length === 1 && !plan.isUnchanged(work));
+  }
+
+  #dispose() {
+    this.#S = null;
+    this.#dropEngine();
+  }
+
+  // Le travail est enregistré : l'atelier se ferme sans rien garder (le moteur est rendu) et l'explorateur relit sa liste.
+  #saved() {
+    this.#S = gestures.newState(plan.newWork());
+    this.close();
+    this.#o.refresh();
+  }
+
+  // La langue de GFS a changé : la fenêtre ouverte relit ses textes ; fermée, elle prendra les nouveaux à son ouverture.
+  relocalize() {
+    if (!this.#parts) return;
+    this.#parts.win.relabel(this.#o.t);
+    this.#parts.grid.relabel(this.#o.t);
+    this.#paint();
+  }
+
+  // ---------- ce que la personne demande ----------
+
+  async addPdf(only = null) {
+    await this.#enter(await this.#sources.choose(only));
+  }
+
+  async #enter(got) {
+    if (!got || !this.#S) return;
+    plan.addFileLine(this.#S.work, got.src);
+    plan.commit(this.#S.work, { key: 'at.step.addLine', vars: { name: got.name } });
+    this.#o.notice(this.#o.t('at.added', { name: got.name, n: got.pages }));
+    this.#paint();
+  }
+
+  #addBlankLine() {
+    const line = plan.addBlankLine(this.#S.work, this.#o.t('at.line.blankName'), { final: this.#S.work.lines.length === 0 });
+    plan.commit(this.#S.work, { key: 'at.step.blankLine', vars: {} });
+    gestures.select(this.#S, line.id, [], null);
+    this.#paint();
+  }
+
+  #blankIn(lineId) {
+    const uid = plan.insertBlank(this.#S.work, lineId, 0);
+    this.#apply(uid ? { label: { key: 'at.step.blank', vars: {} }, select: [uid], line: lineId } : null);
+  }
+
+  #tool(name) {
+    const tool = gestures.TOOLS[name];
+    if (!tool) return;
+    if (tool.needsPages && !this.#S.selection.size) { this.#o.notice(this.#o.t('at.needSel')); return; }
+    this.#apply(tool.run(this.#S, this.#o.t));
+  }
+
+  // Ctrl+C / Ctrl+V : les pages choisies sont retenues, puis collées après la page qui a le clavier (d'une ligne à l'autre sans glisser).
+  #copy() {
+    const n = gestures.copyToClip(this.#S);
+    if (n) this.#o.notice(this.#o.t('at.copied', { n }));
+  }
+
+  #paste() {
+    if (!this.#apply(gestures.paste(this.#S))) this.#o.notice(this.#o.t('at.pasteEmpty'));
+  }
+
+  // Un bouton posé sur une vignette : la page est choisie seule, puis l'outil agit.
+  #pageAct(act, lineId, uid) {
+    gestures.select(this.#S, lineId, [uid], uid);
+    this.#tool(act === 'rotate' ? 'rotateRight' : 'remove');
+  }
+
+  #select(grid, uid) {
+    const node = grid.pageNode(uid);
+    if (node) gestures.select(this.#S, node.dataset.line, [uid], uid);
+    this.#paint();
+  }
+
+  #gridClick(event) {
+    const tile = event.target.closest('.at-page');
+    if (!tile) { gestures.select(this.#S, null, [], null); this.#paint(); return; }
+    gestures.click(this.#S, tile.dataset.line, tile.dataset.uid, { toggle: event.ctrlKey || event.metaKey, range: event.shiftKey });
+    this.#paint();
+    this.#parts.grid.focusPage(tile.dataset.uid);
+  }
+
+  #history(which) {
+    const { t } = this.#o;
+    const label = which === 'undo' ? plan.undo(this.#S.work) : plan.redo(this.#S.work);
+    if (!label) { this.#o.notice(t(which === 'undo' ? 'at.nothing.undo' : 'at.nothing.redo')); return; }
+    gestures.pruneSelection(this.#S);
+    this.#paint();
+    this.#o.notice(t(which === 'undo' ? 'at.undone' : 'at.redone', { what: label.key ? t(label.key, label.vars) : '' }));
+  }
+
+  // Un geste rendu par js/atelier/atelier-gestures.js : point de retour, choix des pages, redessin, phrase du pied. Rend vrai quand le plan a changé.
+  #apply(result) {
+    if (!result) return false;
+    plan.commit(this.#S.work, result.label);
+    if (result.select) gestures.select(this.#S, result.line || this.#S.selLine, result.select);
+    this.#paint();
+    if (this.#parts) this.#parts.win.say(this.#o.t(result.label.key, result.label.vars));
+    return true;
+  }
+
+  // ---------- ce qui se voit ----------
+
+  #paint() {
+    const parts = this.#parts;
+    if (!parts) return;
+    const S = this.#S;
+    const { work } = S;
+    parts.grid.render(work, { selection: S.selection, active: S.active || this.#firstPage() });
+    const final = plan.finalLine(work);
+    parts.win.paint({ canUndo: plan.canUndo(work), canRedo: plan.canRedo(work), selected: S.selection.size, final: final ? final.name : '',
+      hasLines: work.lines.length > 0 });
+    parts.win.paintEmpty({ onDocument: () => void this.addPdf('document'), onComputer: () => void this.addPdf('computer') });
+  }
+
+  #firstPage() {
+    for (const line of this.#S.work.lines) if (line.pages.length) return line.pages[0].uid;
+    return null;
+  }
+}
+
+export function createAtelier(c) {
+  return new AtelierControl({ doc: c.doc, container: c.$('stage'), t: c.t, locale: () => c.locale, inertTargets: c.inertTargets, ask: opts => c.ask(opts),
+    notice: text => c.notice(text),
+    kept: c.kept, files: () => (c.explorer ? c.explorer.files : []), readonly: () => c.readonly, fullAccess: () => c.fullAccess,
+      writeBlock: () => c.writeBlock(),
+    folder: () => (c.explorer && c.explorer.state.view === 'folder' ? c.explorer.state.path : ''), producer: () => c.t('at.producer'),
+      refresh: () => c.refreshFiles() });
+}

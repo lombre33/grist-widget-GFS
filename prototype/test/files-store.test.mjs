@@ -326,3 +326,16 @@ test('filesOf : un fichier est à la corbeille quand sa colonne de date porte un
   assert.deepEqual(filesOf(data).map(entry => entry.trashed), [{ ts: 1762000000, by: 'paul@exemple.fr' }, null, null, { ts: 5, by: '' }]);
   assert.deepEqual(filesOf({ id: [1], FileId: ['aa'] }).map(entry => entry.trashed), [null]);
 });
+
+test('rename : le fichier change de nom sur sa ligne, un nom pris par un autre fichier vivant n\'est pas écrasé, la corbeille et le fichier absent rendent null', async () => {
+  const grist = setup({ tables: tableWith([present('A.pdf', 'aa', 1), present('A (avant).pdf', 'bb', 2), trashedRow('Vieux.pdf', 'cc', 3)]) });
+  assert.deepEqual(await grist.store.rename({ id: 'aa' }, 'Rapport.pdf'), { name: 'Rapport.pdf' });
+  assert.equal(rowsOf(grist).find(row => row.FileId === 'aa').Name, 'Rapport.pdf');
+  const taken = await grist.store.rename({ id: 'aa' }, 'A (avant).pdf');
+  assert.notEqual(taken.name, 'A (avant).pdf', 'un nom pris par un autre fichier vivant n\'est pas repris');
+  assert.match(taken.name, /^A \(avant\) \(1\)\.pdf$/);
+  assert.equal(rowsOf(grist).find(row => row.FileId === 'bb').Name, 'A (avant).pdf', 'l\'autre fichier garde son nom');
+  assert.equal(await grist.store.rename({ id: 'cc' }, 'Neuf.pdf'), null, 'un fichier à la corbeille ne se renomme pas');
+  assert.equal(await grist.store.rename({ id: 'zz' }, 'Neuf.pdf'), null, 'un fichier absent non plus');
+  assert.equal(rowsOf(grist).find(row => row.FileId === 'cc').Name, 'Vieux.pdf');
+});

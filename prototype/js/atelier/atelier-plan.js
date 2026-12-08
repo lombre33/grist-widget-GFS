@@ -60,10 +60,14 @@ export function redo(work) {
 
 // ---------- les sources et les lignes ----------
 
+// Un numéro de source réservé avant la lecture du PDF : le moteur le connaît sous ce numéro (js/atelier/atelier-frame.js, `open`), et `addSource` le reprend
+// (`info.id`) quand la lecture a réussi ; une lecture qui échoue laisse un numéro inutilisé, sans conséquence.
+export const reserveSource = work => ++work.seq;
+
 // Un PDF que le moteur a lu : { name, pages, w, h, size, origin } (`origin` : { kind: 'kept', id } pour un PDF que GFS garde, { kind: 'computer' } sinon). Rend
 // son numéro.
 export function addSource(work, info) {
-  const id = ++work.seq;
+  const id = info.id || ++work.seq;
   work.sources[id] = { id, name: info.name, pages: info.pages, w: info.w, h: info.h, size: info.size || 0, origin: info.origin || { kind: 'computer' } };
   return id;
 }

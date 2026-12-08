@@ -1,0 +1,14 @@
+// Les icônes de l'atelier PDF (js/atelier/, demande du porteur du 08/12) : au trait, une icône = une fonction, jamais d'emoji (charte). `atelier` est celle du
+// bouton qui l'ouvre (des pages et un trait de travail) ; `page-blank` pose une page vierge, `extract` sort des pages vers une ligne neuve, `rotate-left` et
+// `rotate-right` tournent d'un quart de tour dans le sens de leur flèche. Le mot accompagne toujours l'icône d'un bouton qui n'a pas d'autre texte (titre et
+// nom accessible).
+
+export const ATELIER_ICONS = {
+  atelier: '<rect x="4" y="3" width="10.5" height="14" rx="1.5"/><path d="M8.5 20.5h9A1.5 1.5 0 0 0 19 19V8"/><path d="M7.5 7.5h4.5M7.5 11h4.5"/>',
+  'page-blank': '<path d="M7 2h7l4 4v16H7z"/><path d="M14 2v4h4"/><path d="M12.5 11v6M9.5 14h6"/>',
+  extract: '<path d="M5 3h8l3 3v4.5"/><path d="M5 3v18h8"/><path d="M12.5 16.5h8.5M17.5 13l3.5 3.5-3.5 3.5"/>',
+  'rotate-right': '<path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/>',
+  'rotate-left': '<path d="M4 12a8 8 0 1 0 2.7-6"/><path d="M4 4v5h5"/>',
+  'line-plus': '<path d="M4 6h16M4 12h9"/><path d="M18 13.5v6M15 16.5h6"/>',
+  reverse: '<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/>',
+};

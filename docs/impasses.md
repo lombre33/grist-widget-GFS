@@ -53,3 +53,18 @@ Chaque app tient sa propre liste « Impasses » dans son `GFS-ETAT.md` (état, b
 | **Exceptions voulues** | niveau d'accès du widget ; « n'est disponible que dans {nom.gfs} » hors de GFS | toutes | dit où cliquer, avec les mots du panneau de Grist |
 
 Les phrases « faites-le dans Grist » restent des phrases, **sans bouton « Ouvrir dans Grist »** (décidé par le porteur le 04/12 : elles expliquent pourquoi un élément est vide, la table est à côté du widget, un lien n'apporterait rien). **Mesuré le 04/12 (fait vérifié 263, rien codé)**, au cas où un vrai besoin apparaîtrait : GFS peut ouvrir, dans un nouvel onglet et avec la session de la personne, le document, une page, les données brutes, la table brute d'une table (`#a1.s<section>`) ou un widget ; une app peut le lui demander par un clic dans son propre cadre. Le bouton ne ferait pas le geste lui-même (déplacer, renommer, ajouter une colonne restent à la personne, dans Grist). Les consignes 019, 034, 039, 044 et 124 disent encore « liste-les sous geste manquant au kit » : sans danger (l'app ne code rien), et la phrase juste (guide 1.1 règle 17 point h, contrats 1.6 point 5) est reprise dans la prochaine consigne de chaque app.
+
+## Atelier PDF (08/12, lot 1) : chaque état bloquant a son bouton
+
+Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, à 700 × 400 (clair et sombre, français et anglais : `labo/run-atelier.mjs`) ; les autres sont couverts par `test/atelier-save.test.mjs` et `test/atelier-modules.test.mjs`.
+
+| État | Ce que dit la fenêtre | Bouton |
+|---|---|---|
+| Rien n'a changé depuis l'ouverture | « Rien à enregistrer » (`at.unchanged.*`) | « Continuer le travail » |
+| Plus aucune page dans le document final | « Un PDF a besoin d'au moins une page » (`at.zero.*`) | « Annuler le dernier geste » |
+| Accès au document sans écriture, ou sans accès complet | « Vous ne pouvez pas enregistrer ici » (`at.readonly.*`) | « Télécharger une copie » (fabriquée sans rien écrire dans le document) |
+| Nom déjà pris à l'enregistrement | fenêtre de conflit de GFS | « Remplacer », « Garder les deux », « Ignorer » |
+| Échec de fabrication ou d'envoi | « L'enregistrement n'a pas abouti… Votre travail reste dans l'atelier » (`at.save.failed`), dans la fenêtre qui reste ouverte | les boutons se réactivent ; si la fabrication échoue, rien n'est écrit |
+| Ligne vierge | « Ligne vierge : glissez-y des pages d'une autre ligne, ou posez une page vierge » (`at.line.empty`) | « Poser une page vierge » |
+| Aucun PDF dans l'atelier | « Aucun PDF dans l'atelier » (`at.empty.*`) | « Un PDF de ce document… », « Un PDF de mon ordinateur… » |
+| Atelier fermé avec du travail | « Votre travail est gardé » (`at.kept`) | rouvrir l'atelier le reprend ; « Abandonner ce travail » |

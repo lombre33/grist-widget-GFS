@@ -26,6 +26,7 @@ export function buildShell(i18n) {
           keep('appsBtn', h('button', { type: 'button', class: 'tb tb-lbl', 'aria-haspopup': 'dialog' })),
           keep('annuaireBtn', h('button', { type: 'button', class: 'tb tb-lbl', 'aria-haspopup': 'dialog' })),
           keep('guideBtn', h('button', { type: 'button', class: 'tb tb-lbl', 'aria-haspopup': 'dialog' })),
+          keep('atelierBtn', h('button', { type: 'button', class: 'tb tb-lbl', 'aria-haspopup': 'dialog', dataset: { fk: 'atelier' } })),
           keep('display', h('div', { class: 'tb-group', role: 'group' }, toggle('viewList', 'list'), toggle('viewTiles', 'tiles'))),
           keep('bellBtn', h('button', { type: 'button', class: 'tb tb-bell', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('bell'),
             keep('bellCount', h('span', { class: 'tb-badge', hidden: true })))),
@@ -67,6 +68,7 @@ export function relabel(refs, i18n) {
   labelled(refs.appsBtn, 'modules', t('gfs.apps'), t('gfs.appsTip'));
   labelled(refs.annuaireBtn, 'annuaire', t('an.tip'), t('an.tipLong'));
   labelled(refs.guideBtn, 'guide', t('gd.tip'), t('gd.tipLong'));
+  labelled(refs.atelierBtn, 'atelier', t('at.tip'), t('at.tipLong'));
   describe(refs.settingsBtn, t('set.tip'));
   describe(refs.bellBtn, t('nt.tip'));
   refs.display.setAttribute('aria-label', t('ex.display'));

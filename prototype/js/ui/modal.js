@@ -63,6 +63,14 @@ export function giveBackFocus(opener) {
   if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
 }
 
+// Une fenêtre posée au-dessus d'une autre (le réglage, une liste avec recherche) : le clavier est à elle, la fenêtre de dessous n'écoute pas (sans cela, Échap
+// dans la liste fermait aussi celle de dessous). `root` : le voile de la fenêtre qui se demande si elle est couverte.
+export function isCovered(root) {
+  const host = root.parentElement;
+  const later = node => node !== root && node.classList.contains('mod-scrim') && Boolean(root.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+  return Boolean(host) && [...host.children].some(later);
+}
+
 // Pose une fenêtre à classe (« Apps et extensions », « Table de travail ») : son fond `root`, déjà bâti, passe au-dessus de ce qui est ouvert (Layers), le fond
 // de la page devient inerte, et Échap et Tab s'écoutent sur le document, en capture (ils valent même quand le clavier est tombé sur le fond, et passent avant
 // ceux de l'explorateur). `onKey(événement)` est leur gestionnaire. Rend { opener, unmount } : `opener` est l'élément qui avait le clavier (à lui rendre par

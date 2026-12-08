@@ -22,3 +22,10 @@ export function chooseReader(readers, lockOf) {
 // fichier choisi. `fichier` reste `null` : le fichier n'est pas à l'app.
 export const readOpening = (kept, file, folder) => ({ fichier: null, type: kept.type, dossier: folder, raison: 'lire',
   lecture: { id: kept.id, fichier: file } });
+
+// La clé de lecture d'une pièce jointe de Grist (dossier « Pièces jointes de Grist », contrats 5.4, point 8) : l'identifiant de la pièce, en NÉGATIF, écrit
+// comme un texte (l'identifiant d'un fichier que GFS garde est un texte : `lecture.id` a toujours ce type). Une pièce n'a pas de ligne dans `GFS_Fichiers` : un
+// identifiant qui commence par « - » n'est jamais celui d'un fichier de GFS (ils sont faits de chiffres et de lettres), donc l'app qui accroche ses
+// commentaires à `lecture.id` ne mêle jamais une pièce et un PDF de GFS. Elle ne change ni au renommage ni au remplacement de la cellule : le numéro d'une
+// pièce est celui de son contenu chez Grist.
+export const pieceReadingId = attachment => `-${Math.abs(Number(attachment))}`;

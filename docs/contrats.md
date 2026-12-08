@@ -2245,6 +2245,20 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
      renommage ni au remplacement (6.6, point 3) ; « Garder les deux » donne un autre fichier, donc une autre clé. Quand GFS met un fichier à la
      corbeille ou le supprime pour de bon (6.6, points 7 et 10), il ne le dit à aucune app : ses fils restent dans la table de l'app, et l'app ne
      les efface pas d'elle-même ; restauré, le fichier garde son identifiant, donc sa clé, et ses fils reviennent avec lui. Les règles d'accès de ces lignes (sans `ModeleId`) attendent l'étape 5 (11.7, point 3). Le guide dit le reste (point 18).
+   - **Une pièce jointe de Grist se lit aussi** (demande du porteur du 08/12, « au double-clic, juste les ouvrir » ; réponse « le lire dans Publipostage+ » ;
+     dossier « Pièces jointes de Grist », 6.6) : dans ce dossier, le double-clic, Entrée et le bouton du pied sur un PDF (ou une pièce sans nom, que son contenu
+     juge : il doit commencer par `%PDF-`) font le même geste, avec la même app, le même grisé et les mêmes phrases ; « Télécharger » reste dans le menu de la
+     ligne, avec « Atelier PDF ». GFS télécharge la pièce lui-même (le jeton qui peut écrire si le serveur refuse l'autre, fait 266), en fait un `File` à son nom (`.pdf`
+     ajouté à une pièce sans nom) et ouvre l'app avec **la même ouverture**, sauf deux champs : `lecture.id` est le numéro de la pièce chez Grist **en négatif, écrit comme
+     un texte** (`"-12"` : un identifiant de fichier que GFS garde est fait de chiffres et de lettres, sans « - », donc une pièce ne se confond jamais avec un PDF de GFS ;
+     la clé ne change pas tant que la cellule garde la pièce) et `dossier` est la racine (`""`) : le dossier « Table/Colonne » de la vue n'est pas un dossier de GFS. Aucune
+     ligne n'est écrite, aucune table créée, et la pièce ne va pas dans « Ouverts ». **Une app qui accroche ses fils à `lecture.id` n'a rien à changer** tant qu'elle traite
+     la clé comme un texte opaque ; elle ne suppose pas qu'elle est celle d'une ligne de `GFS_Fichiers` (consigne 125). Une pièce qu'aucune app ne lit (une image, un
+     tableur) se télécharge comme avant, au double-clic. [M] Mesuré le 08/12 dans un vrai Grist 1.7.19, à 700 × 400, en français clair et en anglais sombre
+     (`prototype/labo/run-pj-lire.mjs`, 29 vérifications) avec la sonde Y : « Lire » grisé avant l'app (la barre dit ce qui manque, le double-clic ouvre « Apps et
+     extensions » sur sa ligne), puis le double-clic et Entrée ouvrent la sonde, qui reçoit un vrai `File` de même empreinte que la pièce du serveur, la clé `"-1"`
+     et la raison `lire` ; l'app déjà ouverte reçoit l'appel `ouvrir` avec une autre clé ; la même pièce rouverte garde la sienne ; rien n'est écrit ; un refus du
+     serveur est dit.
    - [M] **Mesuré le 03/11** dans un vrai serveur Grist 1.7.19 (Docker), à 700 × 400, à la vraie souris et au vrai clavier, en français
      clair et en anglais sombre (`prototype/labo/run-lire.mjs`, 43 vérifications dans chacune, aucune en échec), avec la sonde Y
      (`labo/sondes/y-lire-pdf/`), qui fait ce que fera Publipostage+ : le labo seul la range dans `ACCEPTS_OPEN`. Avant l'app, « Lire »

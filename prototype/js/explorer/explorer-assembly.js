@@ -44,12 +44,16 @@ const ownerOf = c => async () => (await c.transfer.isOwner()) === true;
 // geste.
 // Le dossier « Pièces jointes de Grist » (js/explorer/pj-folder.js) : il lit le schéma et les tables du document avec les interfaces de GFS, télécharge une
 // pièce par
-// le cadre d'envoi (le serveur refuse ce que la personne ne peut pas lire) et la remet à l'ordinateur ; l'explorateur redessine la vue à chaque lecture.
+// le cadre d'envoi (le serveur refuse ce que la personne ne peut pas lire), la remet à l'ordinateur ou la donne à l'app qui lit les PDF ; l'explorateur
+// redessine la vue à chaque lecture.
 function buildPj(c) {
   return new PjFolder({ t: c.t, schema: () => new DocTools(c.port).schema(), fetchTable: name => c.port.doc.fetchTable(name),
     download: id => c.transfer.download(id),
     deliver: (name, blob) => saveText(c.doc, name, blob, blob.type || 'application/octet-stream'), restricted: () => !c.fullAccess,
-    notice: text => c.notice(text), changed: () => { if (c.explorer) c.explorer.pjChanged(); } });
+    notice: text => c.notice(text), changed: () => { if (c.explorer) c.explorer.pjChanged(); },
+    // « Lire » : l'app qui lit les PDF (js/broker/entries.js), ce qui la débloque, et l'ouverture (js/broker/openings.js)
+    reader: () => c.readerOf({ type: 'pdf' }), unlock: lock => c.unlock(lock), readIn: (reader, attachment, file) =>
+      c.openings.readPiece(reader, attachment, file) });
 }
 
 export function buildFiling(c) {

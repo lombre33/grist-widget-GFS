@@ -10,7 +10,9 @@
 // Les fonctions pures (`kindOf`, `readEntries`) s'essaient sous Node ; `PjFolder` lit avec les interfaces que l'explorateur lui donne.
 //
 // deps : { t, schema() -> Promise<schéma> (js/files/doc-tools.js), fetchTable(nom) -> Promise<colonnes>, download(numéro) -> Promise<Blob>, deliver(nom, blob)
-//   (le fichier part sur l'ordinateur), restricted() (GFS n'a pas l'accès complet), notice(texte), changed() (la liste est à redessiner) }
+//   (le fichier part sur l'ordinateur), restricted() (GFS n'a pas l'accès complet), notice(texte), changed() (la liste est à redessiner),
+//   reader() ({ app, name, lock } : l'app qui lit les PDF, ou null : rien ne les lit), unlock(lock) (dit ce qui débloque l'app), readIn(reader, pièce, File)
+//   (l'app reçoit le PDF : js/broker/openings.js `readPiece`) }
 
 import { normalize } from '../ui/search.js';
 import { downloadReason } from '../files/download-reason.js';
@@ -41,6 +43,11 @@ export function kindOf(name) {
 
 // L'extension que dit le type d'un contenu, pour donner un nom complet à une pièce sans nom au téléchargement (rien quand on ne la connaît pas).
 export const extensionOf = type => EXTENSIONS[String(type || '').split(';')[0].trim().toLowerCase()] || '';
+
+// Un PDF commence par « %PDF » (les premiers octets suffisent : la visionneuse en tolère quelques-uns avant, jusqu'à 1 024).
+export async function looksLikePdf(blob) {
+  try { return (await blob.slice(0, 1024).text()).includes('%PDF-'); } catch { return false; }
+}
 
 // L'entrée de la liste pour une pièce, de la forme d'un fichier de l'explorateur (js/explorer/explorer-model.js) : elle ne se range, ne se déplace ni ne se
 // supprime (`pj` la marque). `info` : ce que dit `_grist_Attachments` de la pièce, ou null.
@@ -77,7 +84,8 @@ export function readEntries({ layout, definition, data, names, unnamed }) {
 // Sans le dossier (les essais de l'explorateur seul) : la vue n'existe pas, le volet n'en montre pas la ligne.
 export const NO_PJ = Object.freeze({ facts: () => ({ available: false, phase: 'idle', reason: '', none: false,
   of: () => ({ phase: 'unread', count: null, reason: '' }) }),
-  folders: () => [], files: () => [], enter: async () => {}, visit: async () => {}, retry: async () => {}, open: async () => false });
+  folders: () => [], files: () => [], enter: async () => {}, visit: async () => {}, retry: async () => {}, open: async () => false, download: async () => false,
+  reader: () => null });
 
 const reasonOf = error => String((error && error.message) || error || '');
 
@@ -177,9 +185,38 @@ export class PjFolder {
   // Relit ce qui a échoué : le schéma s'il ne s'est pas lu, sinon la table du dossier `path`.
   retry(path) { return this.#phase === 'failed' || this.#phase === 'restricted' ? this.enter() : this.visit(path); }
 
+  // Qui lit cette pièce : { app, name, lock } (l'app qui lit les PDF ; `lock` quand elle n'est pas prête), ou null (rien ne la lit : elle se télécharge). Une
+  // pièce dont le nom dit qu'elle n'est pas un PDF ne se lit pas ; une pièce sans nom est jugée sur son contenu, à l'ouverture.
+  reader(file) { return file.pj.pdf === false ? null : this.#o.reader(); }
+
+  // Le geste principal (Entrée, double-clic) : « Lire » dans l'app qui lit les PDF (demande du porteur du 08/12, contrats 5.4, point 8), sinon « Télécharger ».
+  // Une app pas prête dit ce qui la débloque, sans rien télécharger. Rend vrai quand la pièce est partie (vers l'app ou l'ordinateur).
+  async open(file) {
+    const reader = this.reader(file);
+    if (!reader) return this.download(file);
+    if (reader.lock) { await this.#o.unlock(reader.lock); return false; }
+    return this.#openInReader(file, reader);
+  }
+
+  // Lire : GFS télécharge lui-même la pièce (l'app ne reçoit aucun jeton), en fait un `File` à son nom et le donne à l'app. Un contenu qui n'est pas un PDF
+  // (une pièce sans nom) se télécharge, avec la phrase qui le dit. L'échec dit sa raison ; l'explorateur reste ouvert.
+  async #openInReader(file, reader) {
+    const { t, notice } = this.#o;
+    notice(t('files.reading', { name: file.name }));
+    let blob;
+    try { blob = await this.#o.download(file.pj.attachment); } catch (error) {
+      console.warn('GFS : la pièce jointe ne se lit pas', error);
+      notice(t('pj.readFailed', { name: file.name, reason: downloadReason(error, t) }));
+      return false;
+    }
+    if (!(await looksLikePdf(blob))) { notice(t('pj.notPdf', { name: file.name })); return this.#deliver(file, blob); }
+    const name = /\.pdf$/i.test(file.name) ? file.name : `${file.name}.pdf`;
+    return this.#o.readIn(reader, file.pj.attachment, new File([blob], name, { type: 'application/pdf' }));
+  }
+
   // « Télécharger » : la pièce part sur l'ordinateur sous son nom (une pièce sans nom reçoit l'extension que dit son contenu). Le serveur refuse ce que la
   // personne ne peut pas lire : la phrase le dit, rien n'est écrit.
-  async open(file) {
+  async download(file) {
     const { t, notice } = this.#o;
     notice(t('pj.downloading', { name: file.name }));
     let blob;
@@ -188,6 +225,10 @@ export class PjFolder {
       notice(t('pj.downloadFailed', { name: file.name, reason: downloadReason(error, t) }));
       return false;
     }
+    return this.#deliver(file, blob);
+  }
+
+  #deliver(file, blob) {
     const extension = file.pj.named ? '' : extensionOf(blob.type);
     this.#o.deliver(extension ? `${file.name}.${extension}` : file.name, blob);
     return true;

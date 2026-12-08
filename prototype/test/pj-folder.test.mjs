@@ -18,6 +18,8 @@ const { targetOf, treeTarget } = await import('../js/explorer/explorer-newtab.js
 const { createI18n } = await import('../js/i18n/i18n.js');
 const { TransferError } = await import('../js/broker/transfer.js');
 const { downloadReason } = await import('../js/files/download-reason.js');
+const { OpenAs } = await import('../js/explorer/explorer-open.js');
+const { readOpening, pieceReadingId } = await import('../js/broker/reading.js');
 
 const { t } = createI18n('fr');
 const { t: en } = createI18n('en');
@@ -86,7 +88,7 @@ test('sans la table des pièces (règle d\'accès, non propriétaire) : « Pièc
 // Un banc : un document avec ses lectures notées.
 function bench({ restricted = false, schema = SCHEMA, tables = { Contacts: CONTACTS, Factures: { id: [1], Scan: [['L', 30]] } }, meta = META, blob = new Blob(['x'], { type: 'application/pdf' }) } = {}) {
   const calls = [];
-  const out = { calls, notices: [], delivered: [], changes: 0, state: { restricted, fail: null, failDownload: false, meta } };
+  const out = { calls, notices: [], delivered: [], read: [], unlocked: [], changes: 0, state: { restricted, fail: null, failDownload: false, meta, reader: null } };
   const folder = new PjFolder({
     t,
     schema: async () => { calls.push('schema'); if (out.state.fail === 'schema') throw new Error('refusé'); return schema; },
@@ -98,6 +100,7 @@ function bench({ restricted = false, schema = SCHEMA, tables = { Contacts: CONTA
     },
     download: async id => { calls.push(`download:${id}`); if (out.state.failDownload) throw new TransferError('http', 'Cannot access attachment', 403); return blob; },
     deliver: (name, content) => out.delivered.push([name, content]),
+    reader: () => out.state.reader, unlock: async lock => { out.unlocked.push(lock); }, readIn: async (reader, attachment, file) => { out.read.push([reader.app, attachment, file]); return true; },
     restricted: () => out.state.restricted, notice: text => out.notices.push(text), changed: () => { out.changes += 1; },
   });
   return Object.assign(out, { folder });
@@ -276,7 +279,7 @@ test('le fil d\'Ariane, les légendes et les phrases de la vue : un tiret avant 
   assert.equal(bar[0].elements.at(-1).textContent, t('pj.retry'), 'avec « Réessayer »');
   assert.equal(pjBar(ctx({ path: '' }, facts())).length, 0);
   const file = b.folder.files()[0];
-  assert.equal(pjFacts({ t }, file)[0], 'Ligne « Dupont » de la table Contacts, colonne Docs');
+  assert.equal(pjFacts({ t, opensIn: () => t('pj.opensIn') }, file)[0], 'Ligne « Dupont » de la table Contacts, colonne Docs');
   assert.equal(en('pj.view'), 'Grist attachments');
 });
 
@@ -284,8 +287,13 @@ test('le fil d\'Ariane, les légendes et les phrases de la vue : un tiret avant 
 function menu(extra = {}) {
   const calls = [];
   const notices = [];
-  const x = { t, view: 'pj', opts: { notice: text => notices.push(text), onAtelier: file => calls.push(['atelier', file.key]) }, shown: [], act: { activate: key => calls.push(['activate', key]) }, ...extra };
-  return { x, calls, notices };
+  const pjReader = extra.pjReader || (() => null);
+  const opener = new OpenAs({ t, appName: id => id, view: () => 'pj', choice: () => false, kept: () => ({ has: () => false }), shared: () => ({ openAs: () => null }), pjReader,
+    targetOf: () => null });
+  const act = { activate: key => calls.push(['activate', key]), pjDownload: file => calls.push(['download', file.key]) };
+  const x = { t, view: 'pj', opts: { notice: text => notices.push(text), onAtelier: file => calls.push(['atelier', file.key]) }, shown: [], act, pjReader,
+    openAs: file => opener.openAs(file), ...extra };
+  return { x, calls, notices, opener };
 }
 const label = item => (item === '-' ? '-' : item.label);
 
@@ -337,4 +345,107 @@ test('un nouvel onglet : la vue et ses lignes disent qu\'elles se lisent ici', (
   assert.deepEqual(treeTarget({ view: 'pj' }), { why: 'pj' });
   assert.deepEqual(targetOf('dir:Contacts', { files: [], view: 'folder' }), { place: { view: 'folder', path: 'Contacts' } }, 'ailleurs, rien ne change');
   assert.match(t('otab.why.pj'), /ici/);
+});
+
+// ---------- « Lire » : le double-clic ouvre le PDF dans l'app qui lit les PDF (demande du porteur du 08/12, contrats 5.4, point 8) ----------
+
+const PDF_BLOB = new Blob(['%PDF-1.4\n%âãÏÓ'], { type: 'application/pdf' });
+const READER = { app: 'publipostage', name: 'Publipostage+', lock: null };
+
+test('la clé de lecture d\'une pièce est son identifiant en négatif : jamais celui d\'un fichier que GFS garde, stable, et l\'app la reçoit dans `lecture.id`', () => {
+  assert.equal(pieceReadingId(11), '-11', 'un texte, comme l\'identifiant d\'un fichier de GFS');
+  assert.equal(pieceReadingId('32'), '-32', 'le numéro vient aussi d\'un texte');
+  assert.equal(pieceReadingId(-11), '-11', 'jamais deux fois négatif : la clé ne change pas');
+  assert.match(pieceReadingId(7), /^-\d+$/, 'jamais ce que GFS écrit pour un fichier (chiffres et lettres, sans « - »)');
+  const file = new File([PDF_BLOB], 'Contrat.pdf', { type: 'application/pdf' });
+  const opening = readOpening({ id: pieceReadingId(11), type: 'pdf' }, file, '');
+  assert.equal(opening.lecture.id, '-11');
+  assert.equal(opening.raison, 'lire');
+  assert.equal(opening.fichier, null, 'le fichier n\'est pas à l\'app');
+  assert.equal(opening.lecture.fichier, file);
+});
+
+test('ouvrir une pièce PDF quand une app les lit : GFS la télécharge lui-même et la donne à l\'app sous son nom, rien ne part sur l\'ordinateur', async () => {
+  const b = bench({ blob: PDF_BLOB });
+  b.state.reader = READER;
+  await b.folder.enter();
+  await b.folder.visit('Contacts');
+  const pdf = b.folder.files()[0];
+  assert.deepEqual(b.folder.reader(pdf), READER);
+  assert.equal(await b.folder.open(pdf), true);
+  assert.deepEqual(b.calls.filter(call => call.startsWith('download')), ['download:11']);
+  assert.equal(b.delivered.length, 0, 'lire ne télécharge rien sur l\'ordinateur');
+  assert.equal(b.read.length, 1);
+  const [app, attachment, file] = b.read[0];
+  assert.deepEqual([app, attachment, file.name, file.type, file.size], ['publipostage', 11, 'Contrat.pdf', 'application/pdf', PDF_BLOB.size]);
+  assert.match(b.notices[0], /Ouverture de « Contrat\.pdf »/);
+});
+
+test('un nom qui n\'est pas un PDF ne se lit pas : il se télécharge ; sans nom, c\'est le contenu qui juge, avec la phrase quand ce n\'est pas un PDF', async () => {
+  const b = bench({ blob: PDF_BLOB });
+  b.state.reader = READER;
+  await b.folder.enter();
+  await b.folder.visit('Contacts');
+  const png = b.folder.files()[1];
+  assert.equal(b.folder.reader(png), null, 'Plan.PNG : rien ne le lit');
+  assert.equal(await b.folder.open(png), true);
+  assert.equal(b.read.length, 0);
+  assert.equal(b.delivered[0][0], 'Plan.PNG');
+  // sans nom : un PDF se lit, sous un nom qui finit par .pdf
+  const nameless = bench({ meta: { id: [] }, blob: PDF_BLOB });
+  nameless.state.reader = READER;
+  await nameless.folder.enter();
+  await nameless.folder.visit('Contacts');
+  assert.equal(await nameless.folder.open(nameless.folder.files()[0]), true);
+  assert.equal(nameless.read[0][2].name, 'Pièce jointe n° 11.pdf');
+  // sans nom et pas un PDF : il se télécharge, avec son extension, et la phrase le dit
+  const image = bench({ meta: { id: [] }, blob: new Blob(['\x89PNG\r\n'], { type: 'image/png' }) });
+  image.state.reader = READER;
+  await image.folder.enter();
+  await image.folder.visit('Contacts');
+  assert.equal(await image.folder.open(image.folder.files()[0]), true);
+  assert.equal(image.read.length, 0, 'un PNG n\'est pas donné à la lecture des PDF');
+  assert.equal(image.delivered[0][0], 'Pièce jointe n° 11.png');
+  assert.match(image.notices.at(-1), /n’est pas un PDF : il est téléchargé/);
+});
+
+test('une app qui ne lit pas encore : la phrase qui la débloque, rien n\'est téléchargé ; un refus du serveur est dit et l\'app n\'est pas touchée', async () => {
+  const b = bench({ blob: PDF_BLOB });
+  b.state.reader = { ...READER, lock: { text: 'Publipostage+ n\'est pas installée.', focus: 'app:publipostage' } };
+  await b.folder.enter();
+  await b.folder.visit('Contacts');
+  const pdf = b.folder.files()[0];
+  assert.equal(await b.folder.open(pdf), false);
+  assert.deepEqual(b.unlocked.map(lock => lock.focus), ['app:publipostage']);
+  assert.equal(b.calls.some(call => call.startsWith('download')), false, 'rien ne se télécharge pour une app qui ne peut pas lire');
+  b.state.reader = READER;
+  b.state.failDownload = true;
+  assert.equal(await b.folder.open(pdf), false);
+  assert.equal(b.read.length, 0);
+  assert.match(b.notices.at(-1), /« Contrat\.pdf » n’a pas pu être ouvert : Grist refuse cette pièce \(code 403\)/);
+  assert.match(createI18n('en').t('pj.readFailed', { name: 'A.pdf', reason: 'x' }), /could not be opened/);
+});
+
+test('« Lire » est le geste principal d\'un PDF quand une app le lit (grisé tant qu\'elle n\'est pas prête), « Télécharger » reste dans le menu, et la barre dit où il s\'ouvre', async () => {
+  const b = bench();
+  await b.folder.enter();
+  await b.folder.visit('Contacts');
+  const [pdf, png] = b.folder.files();
+  const none = menu({ shown: b.folder.files() });
+  assert.deepEqual([none.opener.openAs(pdf).label, none.opener.opensIn(pdf)], ['Télécharger', 'Se télécharge sur votre ordinateur'], 'aucune app : comme avant');
+  const ready = menu({ shown: b.folder.files(), pjReader: file => b.folder.reader(file) });
+  b.state.reader = READER;
+  assert.deepEqual(ready.opener.openAs(pdf), { label: 'Lire', icon: 'read', greyed: false });
+  assert.equal(ready.opener.opensIn(pdf), 'S’ouvre dans Publipostage+');
+  assert.equal(ready.opener.openAs(png).label, 'Télécharger', 'un PNG se télécharge');
+  const items = pjItems(ready.x, pdf.key);
+  assert.deepEqual(items.map(label), ['Lire', 'Télécharger', 'Atelier PDF', '-', 'Renommer', 'Déplacer vers…', 'Mettre à la corbeille']);
+  items[0].run();
+  items[1].run();
+  assert.deepEqual(ready.calls, [['activate', pdf.key], ['download', pdf.key]]);
+  assert.deepEqual(pjItems(ready.x, png.key).map(label).slice(0, 2), ['Télécharger', '-'], 'un PNG : un seul « Télécharger »');
+  b.state.reader = { ...READER, lock: { text: 'Activez l\'extension « Lecture de PDF ».' } };
+  assert.deepEqual(ready.opener.openAs(pdf), { label: 'Lire', icon: 'read', greyed: true });
+  assert.equal(ready.opener.opensIn(pdf), 'Activez l\'extension « Lecture de PDF ».');
+  assert.equal(pjItems(ready.x, pdf.key)[0].greyed, true, 'grisé, jamais masqué');
 });

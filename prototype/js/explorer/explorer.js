@@ -96,7 +96,8 @@ export class Explorer {
     isOpen: () => this.isOpen, select: (key, focus) => this.#select(key, focus), host: () => this.root });
   // Ce que « Ouvrir » fait de chaque ligne (js/explorer/explorer-open.js).
   #opener = new OpenAs({ t: (key, vars) => this.#opts.i18n.t(key, vars), appName: id => this.#opts.appName(id), view: () => this.state.view,
-    choice: () => this.#choice !== null, kept: () => this.#kept, shared: () => this.#shared, targetOf: file => this.#targetOf(file) });
+    choice: () => this.#choice !== null, kept: () => this.#kept, shared: () => this.#shared, pjReader: file => this.#pjf.reader(file),
+      targetOf: file => this.#targetOf(file) });
   #loading = false;
   #problems = [];
   #restricted = false;
@@ -771,8 +772,9 @@ export class Explorer {
     const items = rowItems({
       t: this.#opts.i18n.t, opts: this.#opts, view: this.state.view, choice: Boolean(this.#choice), rows: this.#rows, shown: this.#shown, kept: this.#kept,
         bin: this.#bin, copying: this.#copying, shared: this.#shared,
-      openAs: file => this.#opener.openAs(file),
-      act: { activate: at => this.#activate(at), deleteFolder: at => this.#removal.deleteFolder(at), restore: at => this.#removal.restore(at),
+      openAs: file => this.#opener.openAs(file), pjReader: file => this.#pjf.reader(file),
+      act: { pjDownload: file => void this.#pjf.download(file), activate: at => this.#activate(at), deleteFolder: at => this.#removal.deleteFolder(at),
+        restore: at => this.#removal.restore(at),
         purge: at => this.#removal.purge(at), trashKey: at => this.#removal.trash(at), duplicate: file => this.#clipboard.duplicate(file),
         dropOpened: at => this.#dropOpened(at), showOrigin: file => this.#showOrigin(file) },
       newTab: this.#newTab,

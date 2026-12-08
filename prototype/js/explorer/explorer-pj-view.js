@@ -38,7 +38,7 @@ export const pjUnread = (ctx, folder) => ctx.pjf.of(folder.path).count === null;
 export function pjFacts(ctx, file) {
   const { t } = ctx;
   const { table, column, label } = file.pj;
-  return [t('pj.where', { table, column, row: label }), t('pj.opensIn')];
+  return [t('pj.where', { table, column, row: label }), ctx.opensIn(file)];
 }
 
 // La barre sous le fil d'Ariane quand une lecture a échoué : la phrase, et « Réessayer » (jamais d'impasse).

@@ -6,6 +6,8 @@
 //   2. Dossier > colonne > fichiers : nom, type, poids, date ; l'information dit la ligne de la table ; pas d'étoile ni de glisser.
 //   3. Jamais un geste qui touche aux cellules : renommer, déplacer, supprimer, couper sont grisés ou refusés avec la phrase qui dit où ça se change.
 //   4. Télécharger rend les octets de la pièce ; « Atelier PDF » la lit sans la copier ; la liste est celle de Grist à chaque visite.
+//   Ici aucune app ne lit les PDF (le labo retire la ligne `lire` du manifeste de Publipostage+) : un PDF se télécharge, comme avant ; sa lecture dans une app est
+//   jouée par run-pj-lire.mjs.
 //   5. Dans un document à règle d'accès (colonne fermée aux non-propriétaires), Grist refuse la pièce au jeton en lecture seule : le téléchargement est refait
 //      avec le jeton qui peut écrire et rend les mêmes octets (retour du porteur du 08/12 : « impossible d'ouvrir les pdf » sur son Grist).
 import { createServer } from 'node:http';
@@ -19,24 +21,13 @@ import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { call, apply } from './lab-rest.mjs';
 import { PAGE_PORT, openGfs, pdfFile, contrastProblems, shot, waitFor, goTo, names, folders, toast, pressGreyed } from './lab-pdf.mjs';
 import { tiles, lineNames, painted, atelier, reloadGfs } from './lab-atelier.mjs';
+import { PNG, upload, rowsOf, row } from './lab-pj.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
 const fr = lang === 'fr';
+const NO_PUBLIPOSTAGE = { chemin: '/prototype/manifestes/publipostage.json', de: '"lire": [{ "type": "pdf", "extension": "lecture-pdf" }],', vers: '' };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-// Un PNG de 1 pixel : de vrais octets d'image, pour une pièce qui n'est pas un PDF.
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64');
-
-const upload = (page, docId, name, type, bytes) => page.evaluate(async ([id, fileName, mime, data]) => {
-  const body = new FormData();
-  body.append('upload', new File([Uint8Array.from(atob(data), char => char.charCodeAt(0))], fileName, { type: mime }));
-  const response = await fetch(`/api/docs/${id}/attachments`, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-  return (await response.json())[0];
-}, [docId, name, type, Buffer.from(bytes).toString('base64')]);
-
-// Les lignes de la liste, dossiers et fichiers : leur nom, dans l'ordre.
-const rowsOf = frame => frame.locator('.ex-list .ls-row .nm .t').allTextContents();
-const row = (frame, name) => frame.locator('.ex-list .ls-row').filter({ has: frame.locator('.nm .t', { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) });
 const crumbsOf = frame => frame.locator('.crumbs').innerText().then(text => text.replace(/\s+/g, ' ').trim());
 const captionOf = async (frame, name) => (await row(frame, name).locator('.ty .pill').textContent()).trim();
 
@@ -306,7 +297,7 @@ const browser = await chromium.launch({ args: ['--no-sandbox'] });
 let run = null;
 try {
   const context = await newContext(browser, server, { colorScheme: scheme, acceptDownloads: true });
-  run = await openGfs(context, { lang });
+  run = await openGfs(context, { lang, patches: [NO_PUBLIPOSTAGE] });
   check('GFS est à 700 × 400 dans le vrai Grist', Math.abs(run.box.width - 700) <= 1 && Math.abs(run.box.height - 400) <= 1, run.box);
   await prepare(run);
   await playTree(run);

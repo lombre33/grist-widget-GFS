@@ -4,7 +4,7 @@
 // `unlock` et `ask`, lit `session`, `opening` et `contextServed`, et n'écrit que `opening` (le fichier part une seule fois).
 
 import { importOpening, templateOpening, personOpening, openingKind, acceptsOpening, carriesFile, pickFile } from '../files/import-file.js';
-import { readOpening } from './reading.js';
+import { readOpening, pieceReadingId } from './reading.js';
 import { judgePicked, legacyText, pickerAccept } from '../files/legacy-formats.js';
 import { redirect } from '../ui/redirect.js';
 import { CreatedFiles } from './created-files.js';
@@ -194,6 +194,14 @@ export class Openings {
     const opened = Boolean(bytes) && (await this.openIn(reader.app, readOpening(file, bytes, c.explorer.state.path), 'ex.notice.read'));
     if (opened) c.opened.add(file.key, c.session);
     return opened;
+  }
+
+  // Une pièce jointe PDF de Grist (dossier « Pièces jointes de Grist ») lue dans l'app qui lit les PDF : même ouverture qu'un PDF que GFS garde (contrats 5.4,
+  // point 8), avec la clé de lecture négative de la pièce (js/broker/reading.js). `file` : le `File` des octets, que le dossier a téléchargé. Le dossier de
+  // l'ouverture est la racine : le dossier « Table/Colonne » de la vue n'est pas un dossier de GFS. Rien n'entre dans « Ouverts » : la pièce n'est pas une
+  // ligne.
+  readPiece(reader, attachment, file) {
+    return this.openIn(reader.app, readOpening({ id: pieceReadingId(attachment), type: 'pdf' }, file, ''), 'ex.notice.read');
   }
 
   // L'app ouvre le fichier elle-même, après sa propre question d'enregistrement : `{ ouvert: false }` veut dire que la personne a annulé, GFS n'ajoute rien.

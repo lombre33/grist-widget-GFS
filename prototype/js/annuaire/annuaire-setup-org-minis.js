@@ -1,0 +1,62 @@
+// Les vignettes du réglage de l'organigramme (module Annuaire, demande du porteur du 08/12) : un petit organigramme (un parent, deux enfants) dessiné en SVG,
+// dans le style, les couleurs ou les traits que la vignette propose. Les couleurs viennent de la feuille de style (css/annuaire-look.css : classes `om-*`,
+// teintes en
+// `data-tint`) : le SVG n'a ni `style` ni couleur en dur. Voir js/annuaire/annuaire-setup-org.js.
+
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, ...kids) => {
+  const node = document.createElementNS(NS, tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+  node.append(...kids);
+  return node;
+};
+
+const CARD = { w: 70, h: 24 };
+const SPOTS = Object.freeze([{ x: 55, y: 6 }, { x: 6, y: 54 }, { x: 104, y: 54 }]);
+
+// Une carte en petit, au style `style` ; `tint` : sa teinte (vide : l'accent).
+function card(style, { x, y }, tint) {
+  const { w, h } = CARD;
+  const bars = (left, top) => [el('rect', { class: 'om-bar', x: left, y: top, width: 30, height: 3.4, rx: 1.7 }),
+    el('rect', { class: 'om-bar is-soft', x: left, y: top + 6, width: 20, height: 3, rx: 1.5 })];
+  const pill = (cls, left) => el('rect', { class: cls, x: left, y: y + h / 2 - 3.5, width: 11, height: 7, rx: 3.5 });
+  const frame = el('rect', { class: style === 'band' ? 'om-card is-band' : 'om-card', x: x + 0.5, y: y + 0.5, width: w - 1, height: h - 1,
+    rx: style === 'band' ? 2.5 : 5 });
+  const parts = {
+    classic: [el('circle', { class: 'om-s', cx: x + 10, cy: y + h / 2, r: 5 }), ...bars(x + 19, y + h / 2 - 5), pill('om-s', x + w - 17)],
+    vitrine: [el('rect', { class: 'om-t', x: x + 0.5, y: y + 0.5, width: w - 1, height: 3, rx: 1.5 }),
+      el('circle', { class: 'om-i', cx: x + 10, cy: y + h / 2 + 1.5, r: 5 }),
+      ...bars(x + 19, y + h / 2 - 3.5), pill('om-i', x + w - 17)],
+    compact: [el('rect', { class: 'om-t', x: x + 0.5, y: y + 2, width: 4, height: h - 4, rx: 1.5 }),
+      el('rect', { class: 'om-bar', x: x + 10, y: y + h / 2 - 1.7, width: 34, height: 3.4, rx: 1.7 }),
+      pill('om-s', x + w - 17)],
+    band: [el('rect', { class: 'om-i', x: x + 1.5, y: y + 1.5, width: w - 3, height: 8, rx: 1.5 }),
+      el('rect', { class: 'om-on', x: x + w / 2 - 14, y: y + 4.4, width: 28, height: 2.2, rx: 1.1 }),
+      el('rect', { class: 'om-bar', x: x + w / 2 - 13, y: y + 14, width: 26, height: 3, rx: 1.5 })],
+  };
+  return el('g', tint ? { 'data-tint': tint } : {}, frame, ...(parts[style] || parts.classic));
+}
+
+// Les traits d'un parent à ses deux enfants, dans la forme `lines`.
+function lines(kind) {
+  const from = { x: SPOTS[0].x + CARD.w / 2, y: SPOTS[0].y + CARD.h };
+  const ends = SPOTS.slice(1).map(spot => ({ x: spot.x + CARD.w / 2, y: spot.y }));
+  const mid = (from.y + ends[0].y) / 2;
+  const draw = end => {
+    if (kind === 'curve') return `M${from.x} ${from.y}C${from.x} ${from.y + 14} ${end.x} ${end.y - 14} ${end.x} ${end.y}`;
+    if (kind === 'straight') return `M${from.x} ${from.y}L${end.x} ${end.y}`;
+    return `M${from.x} ${from.y}V${mid}H${end.x}V${end.y}`;
+  };
+  return ends.map(end => el('path', { class: 'om-line', d: draw(end) }));
+}
+
+// Une vignette : le petit organigramme, avec le style (`style`), la forme des traits (`kind`) et la teinte de chaque carte (`tints` : parent, enfant, enfant).
+function mini({ style = 'classic', kind = 'elbow', tints = ['', '', ''] }) {
+  return el('svg', { class: 'an-om', viewBox: '0 0 180 86', width: '100%', height: 86, 'aria-hidden': 'true' }, ...lines(kind),
+    ...SPOTS.map((spot, i) => card(style, spot, tints[i])));
+}
+
+export const styleMini = (style, tint) => mini({ style, tints: style === 'classic' ? ['', '', ''] : [tint, tint, tint] });
+export const colorMini = (color, tint, style) => mini({ style: style === 'compact' || style === 'band' ? 'classic' : style, tints: {
+  none: ['', '', ''], single: [tint, tint, tint], level: ['blue', 'purple', 'purple'], branch: ['', 'blue', 'orange'] }[color] });
+export const linesMini = kind => mini({ kind });

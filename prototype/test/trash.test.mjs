@@ -381,3 +381,14 @@ test('restaurer ou supprimer pour de bon ne touche pas aux partages (ils sont pa
   await bin.purge(file());
   assert.ok(!log.order.some(step => step.startsWith('partages')));
 });
+
+test('supprimer pour de bon quelques fichiers choisis : la question et la phrase sont celles du lot (leur nombre), pas celles de la corbeille entière', async () => {
+  const some = [file('a', 'A.pdf'), file('b', 'B.pdf')];
+  const { bin, log, managers } = setup();
+  const words = { title: 'Supprimer définitivement 2 fichiers ?', message: 'Cela ne se défait pas.', confirm: 'Supprimer', done: n => `${n} supprimés` };
+  assert.equal(await bin.empty(some, words), true);
+  const [asked] = log.asked;
+  assert.deepEqual([asked.title, asked.message, asked.items, asked.confirmLabel], [words.title, words.message, ['A.pdf', 'B.pdf'], words.confirm]);
+  assert.deepEqual(managers[0].calls, [['empty', ['a', 'b']]]);
+  assert.deepEqual(log.notices, ['2 supprimés']);
+});

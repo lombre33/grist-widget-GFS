@@ -31,6 +31,7 @@ import { ATELIER_EDIT_STRINGS } from './i18n-atelier-edit.js';
 import { PJ_STRINGS } from './i18n-pj.js';
 import { LAZY_STRINGS } from './i18n-lazy.js';
 import { NEWTAB_STRINGS } from './i18n-newtab.js';
+import { MULTI_STRINGS } from './i18n-multi.js';
 import { WHITE_LABEL_STRINGS } from './i18n-marque.js';
 import { FABRICATION_STRINGS } from './i18n-fabrication.js';
 import { IMPASSE_STRINGS } from './i18n-impasses.js';
@@ -55,6 +56,7 @@ const STRINGS = {
     ...PJ_STRINGS.fr,
     ...LAZY_STRINGS.fr,
     ...NEWTAB_STRINGS.fr,
+    ...MULTI_STRINGS.fr,
     ...RIGHTS_STRINGS.fr,
     ...SHARE_STRINGS.fr,
     ...SHARE_OTHER_STRINGS.fr,
@@ -267,6 +269,7 @@ const STRINGS = {
     ...PJ_STRINGS.en,
     ...LAZY_STRINGS.en,
     ...NEWTAB_STRINGS.en,
+    ...MULTI_STRINGS.en,
     ...RIGHTS_STRINGS.en,
     ...SHARE_STRINGS.en,
     ...SHARE_OTHER_STRINGS.en,

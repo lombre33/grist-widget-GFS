@@ -11,6 +11,7 @@
 // `window.__ambiance(id)` et `window.__theme.chooseAccess(on)` posent l'ambiance et l'accessibilité renforcée comme GFS (test/annuaire-ambiances-firefox.mjs).
 // `?none=1` : le document n'a encore aucun annuaire (test/annuaire-nouveau-firefox.mjs : « Nouveau > Annuaire » commence par le réglage du premier).
 // `?filters=bar` : l'annuaire principal montre ses filtres en barre (`filterMode`, test/annuaire-filtres-firefox.mjs), sinon en panneau.
+// `?orglook={"style":"band",…}` : l'apparence de l'organigramme de l'annuaire principal (`look.org`, test/annuaire-organigramme-firefox.mjs), sinon celle d'aujourd'hui.
 // `?rights=self,own,below,role` : qui modifie les fiches de l'annuaire principal en plus des administrateurs (`edit` : sa fiche, sa structure, avec celles en dessous, la colonne
 // « Gestion », cochée pour Louis Girard) ; avec `&admin=0&me=adresse`, une personne qui lit sans être administratrice.
 // `?lock=none|current|stale|foreign` : le verrou réel dans Grist (js/annuaire/annuaire-lock-control.js ; test/annuaire-verrou-firefox.mjs) : de fausses règles d'accès (aucune, celles du réglage,
@@ -20,6 +21,10 @@
 // la page (`fakeImages`), l'annuaire principal réglé sur elles (`avatar`, `logo`) ; `window.__annuaireUploaded` note ce que « Modifier » envoie, `window.__annuaireDownloads` ce qui est
 // téléchargé, `&uploadfail=texte` : l'envoi est refusé. Le vrai cadre d'envoi, les vrais refus et la lecture d'une vraie pièce jointe se mesurent dans le labo
 // (labo/run-annuaire-images-ui.mjs).
+// `?orglinks=1` (`doc` : le document seul, sans rien régler : l'essai du réglage) : les liens fonctionnels de l'organigramme (test/annuaire-organigramme-liens-firefox.mjs, 08/12) : la colonne « Site » dit ici la structure à laquelle chaque personne est
+// liée (un lien fonctionnel, en pointillés : Camille au pôle Numérique, Nathan à la direction des sports, Emma au pôle Vie de campus, Yanis au pôle Ressources, la personne au nom très
+// long au service Budget), une colonne « Appui » de plus en dit une autre (un appui, en trait plein : Inès au pôle Numérique, Louis à la direction des finances), et deux relations ont
+// leur trait (l'assistant·e en trait plein, les référents en pointillés).
 // `?links=1` : les apps du menu « Insérer dans… » (voir `FAKE_TARGETS`) ; sans lui aucune app n'accepte de personne.
 //
 // `?sub=1` : les sous-annuaires (test/annuaire-sub-firefox.mjs) : `GFS_Directories` porte les colonnes que le moteur de partage y pose (lecteurs, écrivains, administrateurs,
@@ -112,6 +117,16 @@ function imagesDocument() {
   }
   people.Photo = people.id.map(row => ({ 1: ['L', 11], 2: ['L', 99], 3: ['L', 12], 4: ['L', 13] })[row] || null);
   structures.Logo = structures.id.map(row => ({ 1: ['L', 20], 3: ['L', 21], 4: ['L', 22] })[row] || null);
+  return document;
+}
+
+// Le document de `?orglinks=1` : celui de `longDocument`, avec la colonne « Site » qui nomme des structures et une colonne « Appui » de plus.
+function linksDocument() {
+  const document = longDocument();
+  const { Personnes: people, _grist_Tables_column: columns } = document;
+  people.Site = ['Pôle Numérique', '', 'Direction des sports', '', 'Pôle Vie de campus', 'Pôle Ressources', 'Budget'];
+  people.Appui = ['', 'Pôle Numérique', '', 'Direction des finances', '', '', ''];
+  for (const [key, value] of Object.entries({ id: 70, parentId: 1, colId: 'Appui', type: 'Text', visibleCol: 0, widgetOptions: '', isFormula: false })) columns[key].push(value);
   return document;
 }
 
@@ -253,7 +268,9 @@ async function mount() {
   const tools = query.get('tools') === '1';
   const rights = (query.get('rights') || '').split(',');
   const images = query.get('images') === '1';
-  const grist = fakeGrist(tablesOf(tools ? toolsDocument() : (images ? imagesDocument() : (rights.includes('role') ? rightsDocument() : longDocument()))));
+  const orgLinks = query.get('orglinks') === '1';
+  const linksDoc = orgLinks || query.get('orglinks') === 'doc';
+  const grist = fakeGrist(tablesOf(tools ? toolsDocument() : (images ? imagesDocument() : (rights.includes('role') ? rightsDocument() : (linksDoc ? linksDocument() : longDocument())))));
   // Deux réglages pour les essais de « Modifier » : `window.__annuaireRefuse` (un texte : Grist refuse d'écrire la table des personnes, comme le ferait une règle d'accès)
   // et `window.__annuaireBlock` (un texte : le document ne s'écrit pas, ce que dit `writeBlock`).
   const applyUserActions = grist.port.doc.applyUserActions;
@@ -265,7 +282,9 @@ async function mount() {
   // L'annuaire principal met l'adresse et le télétravail (un oui/non) en colonnes de la liste (retour du porteur, 25/11) : toute la mesure de la liste les porte.
   const base = configFixture();
   const options = { ...(tools ? { checks: ['dup', 'mail', 'att', 'resp', 'dep'], leave: 'Depart', presence: { on: true, col: 'Masquee' }, mail: { per: 40, to: 'bcc' } } : {}),
-    ...(query.get('filters') === 'bar' ? { filterMode: 'bar' } : {}), ...(images ? { avatar: 'Photo', logo: 'Structure › Direction › Logo' } : {}),
+    ...(query.get('filters') === 'bar' ? { filterMode: 'bar' } : {}), ...(query.get('orglook') ? { look: { org: JSON.parse(query.get('orglook')) } } : {}), ...(images ? { avatar: 'Photo', logo: 'Structure › Direction › Logo' } : {}),
+    ...(orgLinks ? { relations: [{ ...base.relations[0], link: 'solid' }, { ...base.relations[1], link: 'dashed' }],
+      structLinks: [{ col: 'Site', label: 'Rattachement fonctionnel', line: 'dashed' }, { col: 'Appui', label: '', line: 'solid' }] } : {}),
     edit: { self: rights.includes('self'), level: rights.includes('below') ? 'below' : (rights.includes('own') ? 'own' : ''), role: rights.includes('role') ? 'Gestion' : '' } };
   if (query.get('none') !== '1') {
     await seed.create({ name: 'Annuaire principal', table: 'Personnes', config: { ...base, ...options, columns: ['email'],

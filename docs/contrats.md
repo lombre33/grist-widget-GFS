@@ -1549,7 +1549,7 @@ l'appel `contexte` dès son démarrage ; GFS rend :
    avoir trouvé le fichier : une app lancée à froid sur un numéro absent ou que les règles cachent ouvre une page blanche (« Nouveau modèle », mesuré le
    26/11), jamais rouvert à l'aveugle. L'app n'a rien à faire de plus ; elle applique, à cette ouverture, ce qu'elle applique à toute ouverture (le mode
    Lecture ou Édition de la vue pour Publipostage+, faits vérifiés 186).
-   **Dans un onglet du navigateur ouvert par un clic molette ou un Ctrl+clic (04/12, demande du porteur ; 6.4, point 18 ; faits vérifiés 249)**, c'est la
+   **Dans un onglet du navigateur ouvert par un clic molette, un Ctrl+clic dans le volet de gauche ou Ctrl+Entrée (04/12, demande du porteur ; 6.4, point 18 ; faits vérifiés 249)**, c'est la
    même ouverture, de la même raison `explorateur` : le contrat ne change pas, l'app ne sait pas qu'elle a été ouverte dans un autre onglet.
 4. [D] `bibliotheques` : GFS cherche dans son catalogue (2.6, point 6) les bibliothèques qu'exigent les extensions actives de
    l'app et donne, pour chacune, l'adresse du mode choisi (CDN ou vendorisé) et son empreinte. L'extension charge la
@@ -2987,10 +2987,12 @@ rangée d'un fichier, selon ce qui vient d'abord.
 
 18. [T] **Un fichier ou un dossier dans un onglet du navigateur : clic molette, Ctrl+clic (⌘ sur Mac), Ctrl+Entrée** (demande du porteur, 04/12 : « un clic
     molette dans l'explorateur et dans la barre flottante » ; choix « fichiers et dossiers » ; `js/broker/new-tab.js`, `js/explorer/explorer-newtab.js`). Rien
-    n'est écrit dans le document, aucune table de plus.
-    - **Où.** Sur une ligne de la liste de l'explorateur (liste et vignettes), sur une ligne du volet de gauche (un dossier, « Récents », « Favoris »,
-      « Partagés avec moi », la corbeille), sur un fichier du menu « Fichiers ouverts » de la barre (le fichier que l'app affiche aussi : un clic simple ne
-      le rouvrirait pas, un onglet à part le montre). Au clavier : Ctrl+Entrée (⌘+Entrée) sur la ligne choisie. Pour la souris sans molette, le toucher et
+    n'est écrit dans le document, aucune table de plus. **Changé le 08/12 (carte « Ctrl+clic choisit », point 20) : sur la liste de l'explorateur, Ctrl+clic
+    choisit plusieurs lignes et n'ouvre plus d'onglet ; l'onglet y reste au clic molette, à Ctrl+Entrée et à l'article du menu. Le Ctrl+clic ne vaut plus que
+    dans le volet de gauche et dans le menu « Fichiers ouverts ».**
+    - **Où.** Sur une ligne de la liste de l'explorateur (liste et vignettes : le clic molette, plus le Ctrl+clic), sur une ligne du volet de gauche (un dossier,
+      « Récents », « Favoris », « Partagés avec moi », la corbeille : clic molette ou Ctrl+clic), sur un fichier du menu « Fichiers ouverts » de la barre (le
+      fichier que l'app affiche aussi : un clic simple ne le rouvrirait pas, un onglet à part le montre). Au clavier : Ctrl+Entrée (⌘+Entrée) sur la ligne choisie. Pour la souris sans molette, le toucher et
       le clavier : l'article « Ouvrir dans un onglet du navigateur » du menu de la ligne, juste sous « Ouvrir ». Alt+clic et Maj+clic gardent leur sens (rien
       ne s'ouvre). Un bouton de la ligne (☆, ⋯, rétablir, la flèche d'un dossier) garde son clic. Le bouton du milieu enfoncé est retenu (`preventDefault`) pour
       que le navigateur n'y mette pas son défilement automatique (Windows). Dans le menu « Fichiers ouverts », le menu reste ouvert, comme après un clic
@@ -3017,7 +3019,8 @@ rangée d'un fichier, selon ce qui vient d'abord.
       vraie souris et au vrai clavier (`labo/run-nouvel-onglet.mjs`, **30 vérifications**, français clair et anglais sombre) : le clic molette, le Ctrl+clic, Ctrl+Entrée,
       l'article du menu, le volet de gauche et le menu « Fichiers ouverts » ouvrent le bon fichier ou le bon dossier ; l'onglet d'origine ne bouge pas ; le nouvel
       onglet est sans lien avec lui (`window.opener` vide) ; le souvenir est jeté ; le bandeau « modifié ailleurs » apparaît dans l'onglet d'origine quand l'autre
-      enregistre, et « Recharger la dernière version » rend le texte de l'autre. Faits vérifiés, 249.
+      enregistre, et « Recharger la dernière version » rend le texte de l'autre. Faits vérifiés, 249. **Depuis le 08/12, le script `run-nouvel-onglet.mjs` met le
+      clic molette là où il mettait le Ctrl+clic de la liste ; il n'a pas été rejoué depuis (vrai serveur Docker et vraie Publipostage+).**
 
 19. [D] **Les flèches « Précédent » et « Suivant »** (demande du porteur, 04/12 : « vu que l'on tourne dans grist on ne change pas d'url ca rends donc les aller/retour
     plus compliqué » ; choix « Oui, avec la liste des endroits » sur la carte du même jour ; faits vérifiés 253 ; `js/broker/place-history.js`, `place-moves.js`,
@@ -3036,6 +3039,37 @@ rangée d'un fichier, selon ce qui vient d'abord.
     jamais masquées** : sans endroit avant ou après, la flèche reste à sa place et un clic dit pourquoi. **L'historique du navigateur n'est pas touché** : GFS n'y ajoute
     aucune entrée (elles ne se retirent pas : mesuré, faits vérifiés 253). [M] Mesuré le 04/12 dans un vrai Grist, à 700 × 400, à la vraie souris et au vrai clavier, en clair et
     en sombre, en français et en anglais : faits vérifiés, section 253 (**Chromium seulement**).
+
+20. [T] **Choisir plusieurs lignes de l'explorateur et les ranger d'un geste** (demande du porteur, 08/12 : « Ctrl+clic et Maj+clic pour gérer les fichiers dans
+    l'explorateur », puis le rectangle tiré à la souris ; cartes du jour : « Ctrl+clic choisit », « Seulement dans le vide » (le rectangle : lot 2, pas encore codé),
+    « Ranger, plus Atelier PDF » ; lot 1 : `js/explorer/explorer-selection.js` (le modèle), `explorer-pick.js` (la souris, le clavier, la peinture), `explorer-batch.js`
+    (les gestes), `js/files/undo-stack.js` (`grouped`) ; étude : `docs/etude-selection-multiple.md`). Choisir n'écrit rien : un choix ne change aucun document.
+    - **Choisir.** Un clic choisit une ligne et elle seule. Ctrl+clic (⌘+clic sur Mac, où Ctrl+clic est le menu) ajoute une ligne au choix ou l'en retire ; Maj+clic choisit
+      de la ligne de départ à celle-ci (Ctrl+Maj+clic ajoute la plage) ; Maj+flèche, Maj+Début, Maj+Fin étendent ; Ctrl+A (⌘+A) choisit tout ce que la liste montre
+      (pas dans le champ de recherche) ; Échap vide le choix à partir de deux lignes (avec une seule, ou aucune, il ferme comme avant). Un choix vidé ne vise rien : Suppr,
+      Entrée, F2 et Ctrl+C n'agissent pas sur la ligne où le clavier est resté (avant tout choix, la ligne du clavier répond encore : Entrée dès l'ouverture). Les lignes sont
+      désignées par leur clé (fichier, `dir:chemin`, `grp:id`), jamais par le DOM : la liste fenêtrée (point 15) tient un choix de lignes non construites. Ce que la liste ne montre
+      plus (autre dossier, recherche, filtre, fichier parti) sort du choix. `state.sel` reste la ligne du clavier : ce qui le lisait continue de marcher. Pendant le choix d'un
+      fichier pour une app (5.4, point 2), une seule ligne : Ctrl+clic, Maj+clic, Ctrl+A choisissent la ligne et la phrase dit de n'en choisir qu'un. Le pied dit « n éléments
+      choisis · poids » (la somme des fichiers, dossiers compris ; une pièce jointe citée deux fois n'y compte qu'une fois) et le rappel des touches.
+    - **Gestes en lot.** Suppr : les fichiers vont à la corbeille (sans question : rien ne s'efface), un raccourci est retiré (le fichier n'est pas touché), un dossier se
+      supprime quand plus rien n'y est (après les fichiers du même lot), le reste reste en place et la phrase le dit (un dossier qui n'est pas vide, un fichier que seule son
+      app sait supprimer : 2.4 `suppression.appel`). À la corbeille : Entrée ou « Restaurer (n) » restaure tout ; Suppr supprime pour de bon après UNE question (le nombre,
+      les cinq premiers noms) ; rien de cela ne s'annule. Ctrl+X, Ctrl+C, Ctrl+V : ce qui peut l'être est retenu (un dossier se coupe, il ne se copie pas), la phrase dit combien ne
+      l'a pas été ; le collage range les lignes rangées dans le choix. Ctrl+D duplique chaque fichier dans son dossier. « Déplacer… » ouvre la fenêtre des dossiers UNE fois.
+      « Épingler en favori (n) » : si l'une des lignes ne l'est pas encore, toutes le deviennent, sinon plus aucune ; raccourcis et espaces sont laissés (une phrase le dit quand rien
+      ne peut l'être). Glisser une ligne du choix emmène tout le choix (une pastille « n éléments choisis » suit le curseur) ; un dossier du choix ne le reçoit pas ; une ligne hors du choix part
+      seule. Un dossier qui part avec des fichiers du même lot ne les déplace pas une seconde fois.
+    - **Un seul Ctrl+Z, un seul Ctrl+Y par geste en lot** (`UndoStack.grouped`) : tout ce que chaque fichier dépose pour se défaire, pendant le geste et jusqu'à ce que les
+      écritures parties soient finies (un geste affiché d'avance ne dépose qu'une fois écrit : `settle`), forme UNE entrée ; son annulation en dépose une seule pour le
+      rétablissement ; un fichier qui n'a rien déposé n'y est pas. Chaque geste dit UNE phrase de bilan (combien, et combien restent en place).
+    - **Grisé, jamais masqué.** Le menu d'une ligne du choix est celui de tout le choix : « Épingler (n) », « Dupliquer (n) », « Déplacer… (n) », « Mettre à la corbeille (n) » ; « Ouvrir »,
+      « Ouvrir dans un onglet », « Partager… » et « Renommer » y restent, grisés, et le clic dit de n'en choisir qu'un (Entrée, F2 et Ctrl+Entrée de même, sauf Entrée à la corbeille).
+      Dans « Partagés avec moi » et « Pièces jointes de Grist » (lectures seules), les gestes en lot sont grisés avec leur phrase.
+    - **Hors de ce lot** : partager plusieurs fichiers d'un coup (droits, Sync+), le rectangle tiré à la souris (lot 2 : il part du vide ; à 700 × 400 une liste pleine n'en a pas, il
+      faudra une bande réservée), l'Atelier PDF sur plusieurs PDF (lot 3).
+    - [M] vrai Grist (grist-static), Chromium, 700 × 400, à la vraie souris et au vrai clavier (`labo/run-selection-multiple.mjs`, français clair et anglais sombre) :
+      faits vérifiés, 269. **Firefox, Safari, ⌘+clic sur Mac, le toucher et la liste fenêtrée (plus de 200 lignes) ne sont pas mesurés dans un navigateur** (essais de modèle seulement).
 
 ### 6.5 Préserver l'inconnu
 

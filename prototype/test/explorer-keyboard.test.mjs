@@ -3,12 +3,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Keyboard } from '../js/explorer/explorer-keyboard.js';
+import { Picks } from '../js/explorer/explorer-selection.js';
 
 const KEYS = ['a', 'b', 'c', 'd'];
 
 function bench({ keys = KEYS, sel = null, display = 'list', choice = false, text = false, tops = null } = {}) {
   const log = [];
-  const state = { display, sel, q: '' };
+  // Comme l'explorateur : `state.sel` est la ligne du clavier du choix (js/explorer/explorer-pick.js)
+  const picks = new Picks();
+  if (sel) picks.choose(sel);
+  const state = { display, q: '' };
+  Object.defineProperty(state, 'sel', { get: () => picks.cursor, set: key => picks.choose(key), enumerable: true });
+  const pick = { picks, actors: fallback => picks.actors(keys, fallback), extend: to => log.push(`extend:${keys[to]}`), all: () => log.push('selectall'),
+    deselect: () => { if (picks.size < 2) return false; picks.deselect(); log.push('deselect'); return true; } };
+  const batch = { trash: async list => log.push(`batch.trash:${list}`), activate: async list => log.push(`batch.activate:${list}`),
+    menu: (list, anchor) => log.push(`batch.menu:${list}:${anchor.dataset ? 'ligne' : 'bouton'}`), take: async (list, action) => log.push(`batch.${action}:${list}`) };
   const rows = {};
   keys.forEach((key, index) => {
     rows[key] = { dataset: { key }, offsetTop: tops ? tops[index] : index * 20, button: null, closest: selector => (selector === '[data-key]' ? rows[key] : null),
@@ -28,13 +37,13 @@ function bench({ keys = KEYS, sel = null, display = 'list', choice = false, text
     filtering: () => false, keys: () => keys, choice: () => choice,
     opts: () => ({ notice: message => log.push(`notice:${message}`), i18n: { t: key => key } }),
     undo: () => ({ undo: async () => log.push('undo'), redo: async () => log.push('redo') }),
-    clipboard: () => ({ paste: async () => log.push('paste'), take: async (key, action) => log.push(`${action}:${key}`) }),
+    clipboard: () => ({ paste: async () => log.push('paste'), take: async (key, action) => log.push(`${action}:${key}`) }), pick: () => pick, batch: () => batch,
     removal: () => ({ trash: async key => log.push(`trash:${key}`) }),
     select: (key, focus) => log.push(`select:${key}:${focus}`), rowFor: key => rows[key], activate: key => log.push(`activate:${key}`),
     rename: key => log.push(`rename:${key}`), rowMenu: (key, anchor) => log.push(`menu:${key}:${anchor === rows[key] ? 'ligne' : 'bouton'}`),
     goParent: () => log.push('parent'), searched: () => log.push('searched'), requestClose: () => log.push('close'),
   });
-  return { keyboard, log, state, rows, search, inside, outside, body };
+  return { keyboard, log, state, rows, search, inside, outside, body, picks };
 }
 
 const press = (key, target, mods = {}) => ({
@@ -196,4 +205,73 @@ test('pendant un choix de fichier pour une app, le presse-papiers est grisé et 
   const b = bench({ sel: 'a', choice: true });
   for (const key of ['c', 'x', 'v', 'd', 'z']) b.keyboard.onDocument(press(key, b.inside, { ctrlKey: true }));
   assert.deepEqual(b.log, Array(5).fill('notice:ex.choose.newOff'));
+});
+
+// ---------- plusieurs lignes choisies (demande du porteur, 08/12) ----------
+
+test('Maj+flèche, Maj+Début, Maj+Fin étendent le choix depuis la ligne du clavier ; sur un bouton de la ligne, les flèches lui restent', () => {
+  const b = bench({ sel: 'b' });
+  for (const [key, expected] of [['ArrowDown', 'c'], ['ArrowUp', 'a'], ['Home', 'a'], ['End', 'd']]) {
+    b.log.length = 0;
+    const event = press(key, inRow(b, 'b'), { shiftKey: true });
+    b.keyboard.onList(event);
+    assert.deepEqual(b.log, [`extend:${expected}`], key);
+    assert.equal(event.prevented, true);
+  }
+  const button = { closest: selector => (selector === 'button' ? {} : null) };
+  b.log.length = 0;
+  b.keyboard.onList(press('ArrowDown', button, { shiftKey: true }));
+  assert.deepEqual(b.log, [], 'Maj+flèche sur un bouton ne change pas le choix');
+});
+
+test('Ctrl+A choisit tout (⌘+A aussi) ; dans le champ de recherche il garde son sens de texte', () => {
+  const b = bench({ sel: 'a' });
+  b.keyboard.onDocument(press('a', inRow(b, 'a'), { ctrlKey: true }));
+  b.keyboard.onDocument(press('a', inRow(b, 'b'), { metaKey: true }));
+  assert.deepEqual(b.log, ['selectall', 'selectall']);
+  const typing = bench({ sel: 'a' });
+  const field = { closest: () => null, tagName: 'INPUT', isContentEditable: false };
+  typing.keyboard.onDocument(press('a', field, { ctrlKey: true }));
+  assert.deepEqual(typing.log, []);
+});
+
+test('Échap vide un choix de plusieurs lignes ; avec une seule ligne ou aucune, il ferme comme avant', () => {
+  const b = bench({ sel: 'a' });
+  b.picks.toggle('c');
+  const first = press('Escape', inRow(b, 'a'));
+  b.keyboard.onDocument(first);
+  assert.deepEqual(b.log, ['deselect']);
+  assert.equal(first.prevented, true);
+  b.keyboard.onDocument(press('Escape', inRow(b, 'a')));
+  assert.deepEqual(b.log, ['deselect', 'close'], 'le second Échap ferme');
+  const single = bench({ sel: 'a' });
+  single.keyboard.onDocument(press('Escape', inRow(single, 'a')));
+  assert.deepEqual(single.log, ['close']);
+});
+
+test('plusieurs lignes choisies : Suppr, Entrée et la touche Menu agissent sur toutes ; F2 et Ctrl+Entrée disent d\'en choisir une', () => {
+  const b = bench({ sel: 'a' });
+  b.picks.toggle('c');
+  for (const key of ['Delete', 'Enter', 'ContextMenu', 'F2']) b.keyboard.onList(press(key, inRow(b, 'c')));
+  b.keyboard.onList(press('Enter', inRow(b, 'c'), { ctrlKey: true }));
+  assert.deepEqual(b.log, ['batch.trash:a,c', 'batch.activate:a,c', 'batch.menu:a,c:ligne', 'notice:multi.one', 'notice:multi.one']);
+});
+
+test('le choix vient d\'être vidé (Échap) : Suppr, Entrée et Ctrl+C ne visent pas la ligne où est resté le clavier', () => {
+  const b = bench({ sel: 'a' });
+  b.picks.toggle('c');
+  b.picks.deselect();
+  for (const key of ['Delete', 'Enter', 'F2']) b.keyboard.onList(press(key, inRow(b, 'a')));
+  b.keyboard.onDocument(press('c', inRow(b, 'a'), { ctrlKey: true }));
+  assert.deepEqual(b.log, []);
+});
+
+test('Ctrl+C, Ctrl+X et Ctrl+D sur plusieurs lignes vont au presse-papiers du choix ; sur une seule, ils gardent leur geste', () => {
+  const b = bench({ sel: 'a' });
+  b.picks.toggle('b');
+  for (const key of ['c', 'x', 'd']) b.keyboard.onDocument(press(key, inRow(b, 'a'), { ctrlKey: true }));
+  assert.deepEqual(b.log, ['batch.copy:a,b', 'batch.cut:a,b', 'batch.duplicate:a,b']);
+  const single = bench({ sel: 'c' });
+  single.keyboard.onDocument(press('x', inRow(single, 'c'), { ctrlKey: true }));
+  assert.deepEqual(single.log, ['cut:c']);
 });

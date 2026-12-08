@@ -23,19 +23,21 @@ const treeRow = (path, open = null) => element('tree', { path }, {
   querySelector: selector => (selector === '[data-toggle]' ? (open === null ? null : {}) : (selector === '.ic.open' ? (open ? {} : null) : null)),
 });
 
-function setup({ may = true } = {}) {
+function setup({ may = true, ...more } = {}) {
   const handlers = {};
-  const root = { addEventListener: (type, fn) => { handlers[type] = fn; }, querySelectorAll: () => [...dragging.rows] };
-  const log = { moves: [], expanded: [], timers: [], cancelled: [] };
+  const body = { children: [], append(node) { this.children.push(node); } };
+  const root = { addEventListener: (type, fn) => { handlers[type] = fn; }, querySelectorAll: () => [...dragging.rows],
+    ownerDocument: { body, createElement: () => ({ className: '', textContent: '', remove() { this.removed = true; } }) } };
+  const log = { moves: [], many: [], expanded: [], timers: [], cancelled: [] };
   const dragging = new Dragging({
     root, may: () => may, file, moveTo: (key, path) => log.moves.push([key, path]), expand: path => log.expanded.push(path),
-    later: (run, ms) => { log.timers.push({ run, ms }); return log.timers.length; }, cancel: id => log.cancelled.push(id),
+    later: (run, ms) => { log.timers.push({ run, ms }); return log.timers.length; }, cancel: id => log.cancelled.push(id), ...more.opts,
   });
   dragging.rows = [];
   const data = {};
   const dataTransfer = { types: [], setData(type, value) { data[type] = value; this.types = [type]; }, effectAllowed: '', dropEffect: '' };
   const event = (target, extra = {}) => ({ target, dataTransfer, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...extra });
-  return { handlers, log, dragging, dataTransfer, data, event };
+  return { handlers, log, dragging, dataTransfer, data, event, body };
 }
 
 test('on peut déposer dans un autre dossier, à la racine aussi ; pas dans le dossier où la ligne est déjà', () => {
@@ -192,4 +194,68 @@ test('un dossier fermé du volet qu\'on survole 700 ms s\'ouvre ; un dossier ouv
   const pending = log.timers.length;
   handlers.dragover(event({ closest: () => null }));
   assert.equal(log.cancelled.at(-1), pending, 'sorti de la cible : le minuteur est annulé');
+});
+
+// ---------- plusieurs lignes tenues (demande du porteur, 08/12) ----------
+
+// Un glissement de plusieurs lignes : `picked` dit lesquelles la ligne prise emmène.
+function many(picked = key => (['a:1', 'a:2'].includes(key) ? ['a:1', 'a:2'] : [key])) {
+  const base = setup({ opts: { picked, moveMany: (keys, path) => base.log.many.push([keys, path]), label: n => `${n} éléments` } });
+  return base;
+}
+
+test('une ligne du choix emmène tout le choix : le dépôt les déplace d\'un coup, une seule fois', () => {
+  const { handlers, log, event } = many();
+  const first = row('a:1');
+  const start = event(first);
+  handlers.dragstart(start);
+  const drop = event(treeRow('Autre'));
+  handlers.dragover(drop);
+  assert.equal(drop.defaultPrevented, true);
+  handlers.drop(drop);
+  assert.deepEqual([log.many, log.moves], [[[['a:1', 'a:2'], 'Autre']], []]);
+});
+
+test('une ligne qui n\'est pas du choix part seule, avec le geste d\'une ligne', () => {
+  const { handlers, log, event } = many(key => [key]);
+  handlers.dragstart(event(row('a:1')));
+  handlers.drop(event(treeRow('Autre')));
+  assert.deepEqual([log.many, log.moves], [[], [['a:1', 'Autre']]]);
+});
+
+test('plusieurs lignes tenues : la cible est refusée si aucune ne peut y aller (toutes y sont déjà) ou si elle est l\'une des lignes tenues ; il suffit qu\'une y aille', () => {
+  const { handlers, event } = many(() => ['a:1', 'dir:Autre', 'a:2']);
+  handlers.dragstart(event(row('a:1')));
+  const folder = treeRow('Autre');
+  const onItself = event(folder);
+  handlers.dragover(onItself);
+  assert.equal(onItself.defaultPrevented, false, 'un dossier du choix ne reçoit pas le choix');
+  const elsewhere = event(treeRow('Ailleurs'));
+  handlers.dragover(elsewhere);
+  assert.equal(elsewhere.defaultPrevented, true);
+  const both = many(() => ['a:1', 'a:2']);
+  both.handlers.dragstart(both.event(row('a:1')));
+  const none = both.event(treeRow(''));
+  both.handlers.dragover(none);
+  assert.equal(none.defaultPrevented, true, 'a:1 est dans « Factures » : la racine lui convient');
+  const same = both.event(treeRow('Factures'));
+  both.handlers.dragover(same);
+  assert.equal(same.defaultPrevented, true, 'a:2 est à la racine : « Factures » lui convient');
+});
+
+test('plusieurs lignes tenues : une pastille « n éléments » devient l\'image du glissement et est retirée aussitôt ; une ligne seule garde son image', () => {
+  const { handlers, dataTransfer, event, log, body } = many();
+  const images = [];
+  dataTransfer.setDragImage = (node, x, y) => images.push([node.textContent, node.className, x, y]);
+  handlers.dragstart(event(row('a:1')));
+  assert.deepEqual(images, [['2 éléments', 'ex-dragbadge', 12, 12]]);
+  assert.equal(body.children.length, 1);
+  log.timers.find(timer => timer.ms === 0).run();
+  const badge = body.children[0];
+  assert.equal(badge.removed, true, 'la pastille ne reste pas dans la page');
+  const alone = many();
+  const lone = [];
+  alone.dataTransfer.setDragImage = (...args) => lone.push(args);
+  alone.handlers.dragstart(alone.event(row('a:9')));
+  assert.deepEqual(lone, []);
 });

@@ -71,17 +71,19 @@ test('clic molette sur une ligne de fichier : l\'onglet s\'ouvre, le clic n\'est
   assert.deepEqual(aux.calls, ['prevent', 'stop'], 'le clic ne continue pas vers la ligne (ouvrir ici)');
 });
 
-test('Ctrl+clic sur une ligne de dossier : l\'onglet s\'ouvre sur ce dossier, avec son nom pour la phrase ; un clic simple, Maj+clic et Alt+clic ne font rien', () => {
+test('clic molette sur une ligne de dossier : l\'onglet s\'ouvre sur ce dossier, avec son nom pour la phrase ; Ctrl+clic, Maj+clic et clic simple n\'ouvrent plus rien (Ctrl+clic choisit plusieurs lignes, 08/12)', () => {
   const x = setup();
   const target = { closest: selector => (selector === '[data-key]' ? { dataset: { key: 'dir:Contrats/2026' } } : null) };
-  fire(x.list, 'click', ev(target));
-  fire(x.list, 'click', ev(target, { shiftKey: true, ctrlKey: true }));
-  fire(x.list, 'click', ev(target, { altKey: true, ctrlKey: true }));
+  for (const extra of [{}, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { shiftKey: true, ctrlKey: true }]) {
+    const click = ev(target, extra);
+    fire(x.list, 'click', click);
+    assert.deepEqual(click.calls, [], 'le clic continue vers la ligne, qui le lit (js/explorer/explorer-pick.js)');
+  }
   assert.deepEqual(x.log, []);
-  const click = ev(target, { ctrlKey: true });
-  fire(x.list, 'click', click);
+  const aux = ev(target, { type: 'auxclick', button: 1 });
+  fire(x.list, 'auxclick', aux);
   assert.deepEqual(x.log, [{ place: { view: 'folder', path: 'Contrats/2026' }, name: '2026' }]);
-  assert.deepEqual(click.calls, ['prevent', 'stop']);
+  assert.deepEqual(aux.calls, ['prevent', 'stop']);
 });
 
 test('un bouton de la ligne (☆, ⋯, rétablir) et la flèche d\'un dossier du volet gardent leur sens : le Ctrl+clic ne les détourne pas', () => {

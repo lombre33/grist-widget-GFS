@@ -289,3 +289,34 @@ test('Ctrl+Z d\'une restauration remet le fichier à la corbeille d\'avance : qu
   done[0]();
   assert.deepEqual([stack.size, stack.redoSize], [0, 1], 'Ctrl+Y le refera');
 });
+
+test('plusieurs fichiers à la corbeille dans UN geste groupé : un seul Ctrl+Z les restaure tous, un seul Ctrl+Y les remet ; `onDone` compte ceux qui y sont allés', async () => {
+  const h = harness();
+  h.live.push(entry(3, 'Trois'));
+  let done = 0;
+  await h.stack.grouped(async () => {
+    for (const file of [...h.live]) await h.bin.move(file, () => { done += 1; });
+  });
+  assert.equal(done, 3);
+  assert.deepEqual(h.live, []);
+  await h.stack.undo();
+  assert.deepEqual(h.live.map(item => item.name).sort(), ['Deux', 'Trois', 'Un'], 'un seul Ctrl+Z');
+  await h.stack.undo();
+  assert.equal(h.said.at(-1), 'undo.nothing', 'rien d\'autre à défaire');
+  await h.stack.redo();
+  assert.deepEqual(h.live, [], 'un seul Ctrl+Y les remet à la corbeille');
+});
+
+test('un fichier qui n\'est pas allé à la corbeille n\'appelle pas `onDone` et n\'entre pas dans le geste groupé', async () => {
+  const h = harness();
+  let done = 0;
+  await h.stack.grouped(async () => {
+    await h.bin.move(h.live[0], () => { done += 1; });
+    await h.bin.move({ ...entry(9, 'Absent') }, () => { done += 1; });
+  });
+  assert.equal(done, 1);
+  await h.stack.undo();
+  assert.deepEqual(h.live.map(item => item.name).sort(), ['Deux', 'Un']);
+  await h.stack.undo();
+  assert.equal(h.said.at(-1), 'undo.nothing');
+});

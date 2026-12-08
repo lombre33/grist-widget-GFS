@@ -939,3 +939,21 @@ test('couper-coller ou glisser un raccourci dans un espace : rien n\'est écrit,
   assert.equal(await filing.moveFileTo(link, 'A/B'), 'moved');
   assert.deepEqual(log.writes[0].entries, [{ app: 'gfs-shortcut', file: 's1', pinned: false, folder: 'A/B' }]);
 });
+
+test('déplacer plusieurs lignes : le dossier se choisit une fois, avec le nombre dans le titre ; la racine se rend « » et renoncer ne rend rien', async () => {
+  const { filing, log } = harness({ answers: ['A', '', null] });
+  assert.equal(await filing.chooseTargetFor([file(2, 'A/B'), file(4, 'X')]), 'A');
+  const [window] = log.windows;
+  assert.deepEqual([window.kind, window.title, window.current, window.base], ['folder', 'Déplacer 2 éléments', null, 'X']);
+  assert.equal(await filing.chooseTargetFor([file(2, 'A/B')]), '', 'la racine est le chemin vide');
+  assert.equal(log.windows[1].current, 'A/B', 'un seul dossier de départ : la fenêtre le montre');
+  assert.equal(await filing.chooseTargetFor([file(2, 'A/B')]), undefined, 'renoncer ne rend rien');
+  assert.deepEqual([log.writes, log.refreshes], [[], 0], 'choisir n\'écrit rien');
+});
+
+test('déplacer des dossiers avec des fichiers : ni eux ni leurs sous-dossiers ne sont proposés', async () => {
+  const { filing, log } = harness({ answers: ['X'] });
+  await filing.chooseTargetFor([file(4, 'X')], ['A/B']);
+  assert.deepEqual(log.windows[0].folders, ['A', 'X']);
+  assert.equal(log.windows[0].current, null, 'avec un dossier dans le lot, aucun dossier de départ n\'est montré');
+});

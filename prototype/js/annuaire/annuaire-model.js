@@ -111,7 +111,8 @@ const bySort = (a, b) => (a.sort ?? a.name).localeCompare(b.sort ?? b.name, 'fr'
 // par nom (de famille d'abord quand le prénom est une colonne à part).
 // `lead` : la personne est responsable de sa structure (la colonne `lead` de la configuration est un oui/non, ou n'est pas vide) ; `manager` : le numéro de la
 //   ligne de son responsable (la colonne `manager` est une référence à la même table), ou null ; `rel` : { colonne: [numéros de ligne] } pour chaque relation
-//   de la configuration (js/annuaire/annuaire-relations.js) ; `avatar` : le numéro de la pièce jointe de la photo (0 sans) ; `logo` : celui du logo, `logoAt` :
+//   de la configuration (js/annuaire/annuaire-relations.js) ; `links` : { colonne: [textes] } pour chaque lien à une structure (`structLinks`,
+//   js/annuaire/annuaire-links-config.js) ; `avatar` : le numéro de la pièce jointe de la photo (0 sans) ; `logo` : celui du logo, `logoAt` :
 //   { table, col, row } la cellule qui le porte (pour en poser un autre), `logoLevel` : le niveau qui le porte (-1 : la personne ou aucun niveau).
 export function buildPeople(config, tableId, data, schema) {
   const ctx = { ...lookup(data), schema };
@@ -129,6 +130,7 @@ export function buildPeople(config, tableId, data, schema) {
       levels: config.levels.map(level => followPath(ctx, tableId, i, level.path)[0] || ''),
       fields: Object.fromEntries(config.fields.map(field => [field.col, followPath(ctx, tableId, i, fieldPath(field))])),
       rel: Object.fromEntries((config.relations || []).map(rel => [rel.col, idsOf(Array.isArray(table[rel.col]) ? table[rel.col][i] : null)])),
+      links: Object.fromEntries((config.structLinks || []).map(link => [link.col, followPath(ctx, tableId, i, [link.col])])),
       lead: lead.length > 0 && lead[0] !== 'false', manager: typeof managerCell === 'number' && managerCell > 0 ? managerCell : null,
       avatar: photo ? photo.id : 0, logo: logo ? logo.id : 0, logoAt: logo ? { table: logo.table, col: logo.col, row: logo.row } : null, logoLevel };
   });

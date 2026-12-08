@@ -19,6 +19,7 @@ import { Sampler } from './annuaire-sample.js';
 import { peopleTab, peopleAct } from './annuaire-setup-people.js';
 import { hierarchyTab, hierarchyAct, levelInput, paintPreview } from './annuaire-setup-levels.js';
 import { relationsTab, relationsAct, relationInput } from './annuaire-setup-relations.js';
+import { linksAct, linkInput } from './annuaire-setup-links.js';
 import { fieldsTab, fieldsAct } from './annuaire-setup-fields.js';
 import { optionsTab, optionsAct } from './annuaire-setup-options.js';
 import { planTab, planAct } from './annuaire-setup-plan.js';
@@ -184,7 +185,8 @@ export class AnnuaireSetup {
     const { name, table, config } = this.#draft;
     const levels = config.levels.filter(level => level.path.length).map(level => ({ ...level, label: level.label.trim() || level.path.at(-1) }));
     const relations = config.relations.filter(rel => rel.col).map(rel => ({ ...rel, label: rel.label.trim(), inverse: rel.inverse.trim() }));
-    return { name: name.trim(), table, config: { ...config, levels, relations } };
+    const structLinks = (config.structLinks || []).filter(link => link.col).map(link => ({ ...link, label: link.label.trim() }));
+    return { name: name.trim(), table, config: { ...config, levels, relations, structLinks } };
   }
 
   #firstFocus() {
@@ -215,7 +217,9 @@ export class AnnuaireSetup {
       if (todo >= 0) return ['hier', 'an.set.errLevel', `lp:${todo}`];
     }
     const lacking = config.relations.findIndex(rel => !rel.col);
-    return lacking >= 0 ? ['relations', 'an.set.errRelation', `rp:${lacking}`] : null;
+    const lackingLink = (config.structLinks || []).findIndex(link => !link.col);
+    if (lacking >= 0) return ['relations', 'an.set.errRelation', `rp:${lacking}`];
+    return lackingLink >= 0 ? ['relations', 'an.set.errLink', `sp:${lackingLink}`] : null;
   }
 
   // Ce qui empêche d'enregistrer, dit dans le pied ; l'onglet concerné s'ouvre et le repère se montre. Rend true quand tout va.
@@ -245,7 +249,7 @@ export class AnnuaireSetup {
   // sa colonne.
   #needsAttention(id) {
     const { config } = this.#draft;
-    if (id === 'relations') return config.relations.some(rel => !rel.col);
+    if (id === 'relations') return config.relations.some(rel => !rel.col) || (config.structLinks || []).some(link => !link.col);
     if (id === 'plan') return Boolean(config.plan.table) && !config.plan.office; // la table des lieux est choisie, la colonne du bureau manque
     return id === 'hier' && config.hierarchy && (!config.levels.length || config.levels.some(level => !level.path.length));
   }
@@ -298,6 +302,7 @@ export class AnnuaireSetup {
     if (!input) return;
     if (input.dataset.input === 'name') this.#draft.name = input.value;
     else if (input.dataset.input === 'level') levelInput(this.#host, input);
+    else if (input.dataset.input === 'sl-label') linkInput(this.#host, input);
     else relationInput(this.#host, input);
   }
 
@@ -307,7 +312,7 @@ export class AnnuaireSetup {
     const { act } = button.dataset;
     if (act === 'tab') { this.#select(button.dataset.tab); return; }
     const host = this.#host;
-    [peopleAct, hierarchyAct, relationsAct, fieldsAct, planAct, optionsAct, lookAct].some(run => run(host, act, button.dataset));
+    [peopleAct, hierarchyAct, relationsAct, linksAct, fieldsAct, planAct, optionsAct, lookAct].some(run => run(host, act, button.dataset));
   }
 
   // ---------- l'aperçu ----------

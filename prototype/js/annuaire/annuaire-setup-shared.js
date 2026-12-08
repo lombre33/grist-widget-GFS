@@ -18,6 +18,7 @@ export function takenColumns(config) {
   const taken = new Set(['name', 'first', 'title', 'email', 'phone', 'lead', 'manager'].map(key => config[key]).filter(Boolean));
   for (const level of config.levels) if (level.path[0]) taken.add(level.path[0]);
   for (const rel of config.relations) if (rel.col) taken.add(rel.col);
+  for (const link of config.structLinks || []) if (link.col) taken.add(link.col);
   for (const field of config.fields) taken.add(field.col);
   // les colonnes des options (départ, présence, bureau) ne se proposent pas en champ
   for (const col of [config.leave, config.presence.col, (config.plan || {}).office]) if (col) taken.add(col);

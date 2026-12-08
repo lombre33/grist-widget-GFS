@@ -1,8 +1,9 @@
 // « Ouvrir dans un onglet du navigateur » (demande du porteur, 04/12 : un clic molette ou un Ctrl+clic sur un fichier ou un dossier de l'explorateur, ou sur un fichier du menu « Fichiers ouverts » de la
 // barre ; js/broker/new-tab.js, js/explorer/explorer-newtab.js ; faits vérifiés 249), dans un VRAI serveur Grist (`bash vrai-serveur.sh`), avec la vraie GFS et la vraie Publipostage+, à 700 × 400, à la
-// vraie souris et au vrai clavier (clic molette, Ctrl+clic, Ctrl+Entrée : aucun `dispatchEvent`) :
+// vraie souris et au vrai clavier (clic molette, Ctrl+clic, Ctrl+Entrée : aucun `dispatchEvent`). Depuis le 08/12 (carte « Ctrl+clic choisit », docs/etude-selection-multiple.md), Ctrl+clic sur la LISTE de l'explorateur
+// choisit plusieurs lignes au lieu d'ouvrir un onglet : l'onglet y reste au clic molette, à Ctrl+Entrée et au menu ; Ctrl+clic ne vaut plus que dans le volet de gauche et le menu « Fichiers ouverts » :
 //   1. un clic molette sur un fichier de la liste : un nouvel onglet s'ouvre sur la page de GFS, et l'app y montre CE fichier ; l'onglet d'origine ne change pas, et le nouvel onglet est sans lien avec lui (noopener) ;
-//   2. un Ctrl+clic sur un autre fichier, sur un dossier, sur une vue du volet de gauche ; l'article « Ouvrir dans un onglet du navigateur » du menu de la ligne ; Ctrl+Entrée sur la ligne choisie ;
+//   2. un clic molette sur un autre fichier et sur un dossier de la liste, un Ctrl+clic sur une vue du volet de gauche (et, sur la liste, un Ctrl+clic qui choisit sans ouvrir aucun onglet) ; l'article « Ouvrir dans un onglet du navigateur » du menu de la ligne ; Ctrl+Entrée sur la ligne choisie ;
 //   3. le menu « Fichiers ouverts » de la barre : clic molette et Ctrl+clic ouvrent le fichier dans un onglet, le menu reste là, le fichier que l'app montre ne gêne pas ; le nouvel onglet montre le fichier visé,
 //      pas celui de l'onglet d'origine (le souvenir de « Rouvrir au rechargement » ne passe pas d'un onglet à l'autre) ;
 //   4. « Rouvrir au rechargement » coupé : le nouvel onglet s'ouvre quand même sur le fichier demandé ; le souvenir laissé est jeté une fois lu ;
@@ -111,13 +112,15 @@ try {
   await first.tab.screenshot({ path: join(SHOTS, `nouvel-onglet-${lang}-${scheme}-fichier.png`) }).catch(() => {});
   await first.tab.close();
 
-  say('--- 2. Ctrl+clic, menu de la ligne, Ctrl+Entrée, volet de gauche ---');
-  const second = await gesture('Ctrl+clic fichier', () => withCtrl(rowOf(frame, RECEIPT.name)));
-  check('un Ctrl+clic sur « Quittance de loyer » : le nouvel onglet montre ce fichier', Boolean(second.tab) && (await fileIn(second.tab, RECEIPT)));
-  check('l\'onglet d\'origine ne l\'a pas ouvert (le Ctrl+clic ne sélectionne ni n\'ouvre la ligne)', (await where(frame)).session === null && (await where(frame)).open);
+  say('--- 2. clic molette sur un autre fichier et un dossier, Ctrl+clic qui choisit, menu de la ligne, Ctrl+Entrée, volet de gauche ---');
+  const second = await gesture('clic molette fichier', () => middle(rowOf(frame, RECEIPT.name)));
+  check('un clic molette sur « Quittance de loyer » : le nouvel onglet montre ce fichier', Boolean(second.tab) && (await fileIn(second.tab, RECEIPT)));
+  check('l\'onglet d\'origine ne l\'a pas ouvert (le clic molette ne sélectionne ni n\'ouvre la ligne)', (await where(frame)).session === null && (await where(frame)).open);
   await second.tab.close();
-  const folder = await gesture('Ctrl+clic dossier', () => withCtrl(folderRow('Formation')));
-  check('un Ctrl+clic sur le dossier « Formation » : un nouvel onglet', Boolean(folder.tab));
+  const chosen = await gesture('Ctrl+clic fichier (choisit)', () => withCtrl(rowOf(frame, RECEIPT.name)));
+  check('un Ctrl+clic sur la liste n\'ouvre aucun onglet : il choisit la ligne', !chosen.tab && (await frame.locator('.ls-row[aria-selected="true"]').count()) >= 1);
+  const folder = await gesture('clic molette dossier', () => middle(folderRow('Formation')));
+  check('un clic molette sur le dossier « Formation » : un nouvel onglet', Boolean(folder.tab));
   const folderWhere = await waitFor(folder.tab, 'l\'explorateur est dans Formation', async () => { const w = await where(folder.inside); return w.open && w.path === 'Formation'; }, 30000);
   check('… il s\'ouvre sur l\'explorateur placé dans « Formation »', folderWhere, await where(folder.inside));
   check('… et l\'onglet d\'origine est resté à la racine', (await where(frame)).path === '');

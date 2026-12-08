@@ -53,12 +53,13 @@ export function undoable({ stack, bin, copying, trashed, live, t, appName, revea
       handles: file => bin.handles(file),
       appLockOf: file => (bin.appLockOf ? bin.appLockOf(file) : null),
       purge: file => bin.purge(file),
-      empty: files => bin.empty(files),
+      empty: (files, words) => bin.empty(files, words),
       // la pile reçoit de quoi défaire quand le fichier est vraiment à la corbeille : une corbeille affichée d'avance rend true avant son écriture
       // (js/files/trash.js)
-      move(file) {
+      // `onDone` : rappelée quand le fichier est vraiment à la corbeille, après le dépôt (un geste sur plusieurs fichiers compte ainsi ceux qui y sont allés)
+      move(file, onDone = () => {}) {
         const deposit = later();
-        return bin.move(file, () => deposit({ run: fromBin(file, 'undo') }));
+        return bin.move(file, () => { deposit({ run: fromBin(file, 'undo') }); onDone(); });
       },
       async restore(file) {
         const before = new Set(live().map(item => item.key));

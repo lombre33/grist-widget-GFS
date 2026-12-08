@@ -2,7 +2,9 @@
 // leurs règles ; choix du porteur : un quatrième onglet, trois modèles prêts, une petite ligne sur la carte de l'organigramme). Une relation est une colonne de
 // la table des personnes qui en désigne une autre : la personne choisit une colonne qui existe, ou GFS la crée avec son accord
 // (js/annuaire/annuaire-setup-path.js). Une relation se crée en trois temps, comme un niveau : son nom, sa colonne (orange tant qu'elle manque), puis ses
-// règles (le sens inverse, la ligne sur la carte). Le responsable direct est la première relation, quand il y en a un : il donne l'organigramme des
+// règles (le sens inverse, la ligne sur la carte, le trait entre les cartes de l'organigramme : js/annuaire/annuaire-setup-links.js, qui tient aussi le bloc
+// « Liens à une
+// structure »). Le responsable direct est la première relation, quand il y en a un : il donne l'organigramme des
 // responsables. `host` : voir js/annuaire/annuaire-setup.js.
 
 import { h } from '../ui/dom.js';
@@ -12,6 +14,7 @@ import { TEMPLATES } from './annuaire-relations.js';
 import { columnOf } from './annuaire-schema.js';
 import { formRow, switchButton, iconButton, shift, typeLabel } from './annuaire-setup-shared.js';
 import { pickColumn } from './annuaire-setup-path.js';
+import { relationLink, linksBlock } from './annuaire-setup-links.js';
 
 // Les colonnes qui peuvent porter une relation : celles de la table des personnes qui désignent une personne (une référence, ou une liste de références, vers
 // cette même table), sauf celles que le responsable direct ou une autre relation lisent déjà (`keep` : la colonne qu'on est en train de changer).
@@ -60,7 +63,8 @@ function relationCard(host, rel, at) {
     h('label', { class: 'an-rel-inv' }, h('span', { class: 'an-set-hint' }, t('an.rel.inverse')),
       input(rel.inverse, 'rel-inverse', `ri:${at}`, t('an.rel.inverse'), t('an.rel.inversePlaceholder'), 'an-lv-name')),
     h('span', { class: 'an-rel-card' }, h('span', { class: 'an-set-hint' }, t('an.rel.card')),
-      switchButton({ on: rel.card, label: `${rel.label || rel.col} · ${t('an.rel.card')}`, fk: `rc:${at}`, data: { act: 'rel-card', index } })));
+      switchButton({ on: rel.card, label: `${rel.label || rel.col} · ${t('an.rel.card')}`, fk: `rc:${at}`, data: { act: 'rel-card', index } })),
+    relationLink(host, rel, at));
   return h('div', { class: `an-lvrow an-relrow${rel.col ? '' : ' is-todo'}` },
     h('div', { class: 'an-lv-top' }, input(rel.label, 'rel-label', `rl:${at}`, t('an.rel.nameLabel'), t('an.rel.namePlaceholder'), 'an-lv-name'), acts),
     h('div', { class: 'an-lv-src' }, source(host, rel.col, at, 'pick-relation')), rules);
@@ -81,7 +85,8 @@ export function relationsTab(host) {
   lonely ? h('p', { class: 'an-set-why' }, icon('info'), t('an.rel.cardNoManager')) : null,
   h('div', { class: 'an-sugs' }, h('span', { class: 'an-lab' }, t('an.rel.add')),
     h('div', { class: 'an-sug-row' }, ...(config.manager ? [] : [chip('manager', t('an.rel.manager'))]),
-      ...TEMPLATES.map(key => chip(key, t(`an.rel.tpl.${key}`))), chip('other', t('an.rel.other')))));
+      ...TEMPLATES.map(key => chip(key, t(`an.rel.tpl.${key}`))), chip('other', t('an.rel.other')))),
+  linksBlock(host));
 }
 
 // ---------- les gestes ----------

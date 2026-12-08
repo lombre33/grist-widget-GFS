@@ -11,7 +11,9 @@
 
 import { ANNUAIRES_TABLE } from '../files/annuaire-files.js';
 import { listOf } from '../sharing/direct-shares.js';
-import { readLook, TINTS } from './annuaire-look.js';
+import { TINTS } from './annuaire-look.js';
+import { readLookWithOrg } from './annuaire-org-look.js';
+import { lineOf, readLinks } from './annuaire-links-config.js';
 
 export { ANNUAIRES_TABLE };
 export const ANNUAIRES_COLUMNS = Object.freeze([
@@ -92,7 +94,7 @@ function readSub(input) {
 // La configuration lue d'un texte JSON (ou d'un objet) : toujours complète, jamais d'exception. Ce que GFS ne connaît pas (une clé d'une version plus récente)
 // est ignoré à la lecture et perdu à la réécriture : `writeConfig` ne garde que ce qu'elle connaît ; une version plus récente écrit donc sa propre ligne. { v,
 // name, first, order, upper, hierarchy, title, email, phone, lead, manager, avatar, logo, levels: [{ label, path: [colonnes] }], relations: [{ col, label,
-// inverse, card }],
+// inverse, card, link }], structLinks: [{ col, label, line }],
 //   columns: ['email', 'phone'], fields: [{ col, path, label, filter, list, column }] }
 // `columns` : les colonnes fixes que la personne met en colonne de la liste (retour du porteur, 25/11 : « des colonnes pour les attributs, réglables comme les
 // filtres ») ; les champs ont leur propre `column`. `label` d'un champ (choix du porteur, 27/11 : « le nom du champ et la colonne, ce n'est pas forcément les
@@ -101,7 +103,9 @@ function readSub(input) {
 // 25/11 :
 // « le poste est une référence, je veux choisir une autre colonne de la table des postes »), un chemin écrit « Poste › Intitulé » (`keyPath`).
 // `relations` (demande du porteur, 25/11 : assistant·e, référent·e, suppléant·e) : voir js/annuaire/annuaire-relations.js ; une colonne ne sert qu'une fois (au
-// responsable direct, à une relation ou à un champ).
+// responsable direct, à une relation ou à un champ). `link` d'une relation et `structLinks` (demande du porteur du 08/12, organigramme DIESE : lien fonctionnel
+// en
+// pointillés, appui en trait plein) : voir js/annuaire/annuaire-links-config.js, absents quand la personne n'en a pas voulu.
 // `checks` (demande du porteur du 25/11 : « À vérifier ») : les contrôles allumés ; `leave` : la colonne de la date de départ (pour « départ dépassé ») ;
 // `presence` (« Ma présence », une option de l'administrateur) : { on, col } : `col` est une colonne oui/non de la personne, « apparaître dans l'annuaire » ;
 // `mail` : { per, to } (« Écrire au groupe ») ; `filterMode` : « panel » ou « bar » (voir FILTER_MODES) ; `edit` : { self, level, role, group } (qui modifie
@@ -109,7 +113,9 @@ function readSub(input) {
 //   fiches, voir EDIT_LEVELS ; `role` est une colonne oui/non de la personne : les personnes dont la case est cochée modifient toutes les fiches ; `group` : un
 //   groupe
 //   de l'organigramme, voir `readEditGroup`).
-// `look` (demande du porteur du 04/12 : l'apparence des cartes, comme Grist-BI) : { style, colors, ribbon, pills } (voir js/annuaire/annuaire-look.js) ; `card`
+// `look` (demande du porteur du 04/12 : l'apparence des cartes, comme Grist-BI) : { style, colors, ribbon, pills, org } (voir js/annuaire/annuaire-look.js ;
+// `org` : l'apparence
+//   de l'organigramme, demande du 08/12, voir js/annuaire/annuaire-org-look.js) ; `card`
 // et `tint`
 //   d'un champ : sa place sur la carte « Vitrine » et sa teinte. Sans rien choisir, rien ne change.
 // `plan` (le plan des bâtiments, décision du porteur du 27/11 : « le plan comme base ») : { table, office, map } : `table` est la table des lieux
@@ -137,12 +143,12 @@ export function readConfig(source) {
   const relations = Array.isArray(input.relations) ? input.relations : [];
   const used = new Set([config.manager]);
   config.relations = relations.map(rel => ({ col: text(rel && rel.col), label: text(rel && rel.label), inverse: text(rel && rel.inverse),
-    card: !(rel && rel.card === false) }))
+    card: !(rel && rel.card === false), ...(lineOf(rel && rel.link) ? { link: rel.link } : {}) }))
     .filter(rel => rel.col && !used.has(rel.col) && used.add(rel.col));
-  Object.assign(config, readOptions(input));
+  Object.assign(config, readOptions(input), readLinks(input));
   const sub = readSub(input.sub);
   if (sub) config.sub = sub;
-  config.look = readLook(input.look);
+  config.look = readLookWithOrg(input.look);
   const fields = Array.isArray(input.fields) ? input.fields : [];
   const seen = new Set();
   config.fields = fields.map(readField).filter(field => field.col && !seen.has(field.col) && seen.add(field.col));

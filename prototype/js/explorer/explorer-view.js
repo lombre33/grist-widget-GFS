@@ -45,7 +45,7 @@ export function buildShell(i18n) {
     h('div', { class: 'ex-body' },
       keep('tree', h('nav', { class: 'ex-tree' })),
       keep('main', h('div', { class: 'ex-main' }, keep('scroll', h('div', { class: 'ex-scroll' },
-        keep('list', h('div', { class: 'ex-list', role: 'grid', tabindex: '-1' })),
+        keep('list', h('div', { class: 'ex-list', role: 'grid', tabindex: '-1', 'aria-multiselectable': 'true' })),
         keep('empty', h('div', { class: 'empty', hidden: true }))))))),
     h('footer', { class: 'ex-foot' },
       keep('info', h('div', { class: 'ex-info', 'aria-live': 'polite' })),
@@ -237,11 +237,15 @@ const restoreButton = (t, key) => h('button', { type: 'button', class: 'rb rs', 
 const moreButton = (t, key) => h('button', { type: 'button', class: 'rb mn', dataset: { menu: key }, title: t('ex.more'), 'aria-label': t('ex.more'),
   'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('more'));
 
+// La ligne `key` est-elle choisie ? Le choix peut compter plusieurs lignes (`ctx.picks`, js/explorer/explorer-selection.js) ; sans lui (les essais de la barre
+// d'information seule), c'est la ligne du clavier.
+const isPicked = (ctx, key) => (ctx.picks ? ctx.picks.has(key) : ctx.state.sel === key);
+
 export function fileRow(ctx, file, flat) {
   const lock = ctx.lockOf(file);
   return h('div', {
     class: `ls-row${lock ? ' lk' : ''}`, role: 'row', tabindex: ctx.state.sel === file.key ? '0' : '-1', dataset: { key: file.key },
-    'aria-selected': String(ctx.state.sel === file.key), 'data-fam': lock ? null : family(file), title: lock ? lock.text : null,
+    'aria-selected': String(isPicked(ctx, file.key)), 'data-fam': lock ? null : family(file), title: lock ? lock.text : null,
   }, ...fileCells(ctx, file, flat));
 }
 
@@ -262,7 +266,7 @@ export function folderRow(ctx, folder) {
   const key = rowKey(folder);
   const look = folder.shared ? null : lookIn(ctx, folder.path); // un dossier reçu d'un autre document garde son aspect d'origine
   return h('div', { class: `ls-row folder${folder.pending ? ' lk' : ''}`, role: 'row', tabindex: ctx.state.sel === key ? '0' : '-1', dataset: { key },
-    'aria-selected': String(ctx.state.sel === key), 'data-look': lookColor(look) },
+    'aria-selected': String(isPicked(ctx, key)), 'data-look': lookColor(look) },
     h('div', { class: 'nm', role: 'gridcell' }, folderIcon(look), h('span', { class: 't', title: folderLabel(t, folder.path, folder.name) },
       folderLabel(t, folder.path, folder.name)), whereHint(ctx, folder)),
     h('div', { class: 'ty', role: 'gridcell' }, h('span', { class: 'pill' }, folderCaption(ctx, folder))),
@@ -288,9 +292,9 @@ function tileFacts(ctx, row) {
 
 export function tile(ctx, row) {
   const { folder, key, lock, glyph, name, caption, weight, fam, grey, look } = tileFacts(ctx, row);
-  const selected = ctx.state.sel === key;
+  const selected = isPicked(ctx, key);
   return h('div', {
-    class: `th${folder ? ' folder' : ''}${lock || grey ? ' lk' : ''}`, role: 'row', tabindex: selected ? '0' : '-1', dataset: { key },
+    class: `th${folder ? ' folder' : ''}${lock || grey ? ' lk' : ''}`, role: 'row', tabindex: ctx.state.sel === key ? '0' : '-1', dataset: { key },
     'aria-selected': String(selected), 'data-fam': fam, 'data-look': lookColor(look), title: lock ? lock.text : null,
   },
   h('div', { class: 'th-pv' }, folder ? folderIcon(look) : icon(glyph)),
@@ -335,8 +339,17 @@ export function infoBar(ctx) {
 // Le rappel du rangement d'un dossier : rien quand il est à la personne ; le mot du rangement commun sinon.
 const filingHintOf = ctx => (ctx.personal ? '' : ctx.t('ex.hintShared'));
 
+// Plusieurs lignes choisies (demande du porteur, 08/12) : combien, et ce qu'elles pèsent ; en dessous, ce que le clavier en fait.
+function multiInfo(ctx) {
+  const { t } = ctx;
+  return h('div', { class: 'inf' }, infoLine1(icon('info'), h('b', null, t('multi.info', { n: ctx.multi.count })),
+    h('span', { class: 'mu' }, `· ${weightText(ctx, ctx.multi.bytes)}`)),
+    h('div', { class: 'l2' }, h('span', { class: 'lt' }, t('multi.hint'))));
+}
+
 function infoContent(ctx) {
   const { selected } = ctx;
+  if (ctx.multi) return multiInfo(ctx);
   if (!selected) return noSelectionInfo(ctx);
   return selected.kind === 'folder' ? folderInfo(ctx, selected) : fileInfo(ctx, selected.file);
 }

@@ -23,13 +23,13 @@ export function originalOf(work) {
 //     original: { blob, name, bytes } | null   l'original pris sur l'ordinateur : il n'est nulle part dans le document, « Tout conserver » le garde (celui
 //                                              d'une colonne
 //       « Pièces jointes » reste dans sa cellule : jamais copié),
-//     steps: [{ n, name, pages, label, bytes }]   les versions, dans l'ordre,
-//     final: { name, pages, bytes } }
+//     steps: [{ n, name, pages, decor, label, bytes }]   les versions, dans l'ordre (`decor` : les repères que la version porte),
+//     final: { name, pages, decor, bytes } }
 // Rien d'autre que « Tout conserver » n'écrit autre chose que la version finale.
 export function jobsOf(work, { name, keep, t }) {
   const line = plan.finalLine(work);
   const base = baseOf(name);
-  const final = { name: cleanName(name), pages: line.pages, bytes: plan.estimateBytes(work, line.pages) };
+  const final = { name: cleanName(name), pages: line.pages, decor: line.decor || null, bytes: plan.estimateBytes(work, line.pages) };
   const jobs = { rename: null, original: null, steps: [], final };
   if (keep !== KEEP.all) return jobs;
   const original = originalOf(work);
@@ -39,7 +39,7 @@ export function jobsOf(work, { name, keep, t }) {
   else if (original && original.origin.kind === 'computer' && original.origin.blob) jobs.original = { blob: original.origin.blob, name: before,
     bytes: original.size };
   jobs.steps = plan.versionsOf(work).map((version, i) => ({ n: i + 1, name: t('at.save.fileStep', { base, n: i + 1 }), pages: version.pages,
-    label: version.label,
+    decor: version.decor, label: version.label,
     bytes: plan.estimateBytes(work, version.pages) }));
   return jobs;
 }

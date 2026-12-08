@@ -8,6 +8,8 @@
 // `delete` et `keys` sur deux casiers, `plan` (un enregistrement par document) et `blobs` (un PDF par source). Un navigateur qui refuse de garder (cadre sans
 // stockage, navigation privée, quota) n'arrête rien : `state` le dit, et le contrôle prévient la personne (jamais un travail perdu sans qu'elle le sache).
 
+import { cleanDecor } from './atelier-marks.js';
+
 export const DRAFT_VERSION = 1;
 export const DRAFT_MAX_AGE_MS = 30 * 24 * 3600 * 1000;
 const WRITE_DELAY_MS = 400;
@@ -35,7 +37,14 @@ export function revive(record, blobs, files) {
     const origin = source.origin.kind === 'attachment' ? source.origin : (file ? { kind: 'kept', file } : { kind: 'computer', blob });
     sources[id] = { ...source, origin };
   }
-  return { work: { ...record.work, sources: { ...record.work.sources, ...sources } }, blobs, missing };
+  return { work: cleanedDecors({ ...record.work, sources: { ...record.work.sources, ...sources } }), blobs, missing };
+}
+
+// Les repères d'un brouillon sont ramenés dans leurs bornes (un brouillon abîmé ou d'une autre version ne casse pas la fabrication), dans les lignes et dans
+// chaque point de retour.
+function cleanedDecors(work) {
+  const clean = line => (line.decor ? { ...line, decor: cleanDecor(line.decor) } : line);
+  return { ...work, lines: work.lines.map(clean), history: work.history.map(point => ({ ...point, lines: point.lines.map(clean) })) };
 }
 
 const valid = record => Boolean(record) && record.v === DRAFT_VERSION && Number.isFinite(record.at) && Boolean(record.work) &&

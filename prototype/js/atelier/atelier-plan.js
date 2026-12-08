@@ -7,6 +7,8 @@
 // point de retour (annuler, rétablir, et les versions que « Tout conserver » garde). Une page copiée d'une ligne à l'autre est une page neuve (un autre
 // `uid`) : la ligne d'origine reste intacte.
 
+import { keyOf as decorKey } from './atelier-marks.js';
+
 export const ROTATIONS = Object.freeze([0, 90, 180, 270]);
 export const A4 = Object.freeze([595.28, 841.89]); // la taille d'une page vierge quand aucun voisin n'en donne une, en points
 export const BLANK_BYTES = 1024; // ce que pèse à peu près une page vierge, pour l'estimation du poids
@@ -31,6 +33,11 @@ export function commit(work, label) {
   work.history.splice(work.at + 1);
   work.history.push(snapshotOf(work, label));
   work.at = work.history.length - 1;
+}
+
+// Remplace le dernier point de retour par l'état d'ici (même texte) : une suite de réglages d'une même fenêtre ne fait qu'un geste à annuler.
+export function amend(work) {
+  work.history[work.at] = snapshotOf(work, work.history[work.at].label);
 }
 
 const restoreAt = (work, at) => {
@@ -122,6 +129,16 @@ export function dropSources(work, ids) {
   if (gone.size) [work, ...work.history].forEach(clean);
   gone.forEach(id => { delete work.sources[id]; });
   return names;
+}
+
+// Pose les repères et les informations d'une ligne (js/atelier/atelier-marks.js : numéros, en-tête, pied, filigrane, informations du PDF). Un `decor` est
+// remplacé, jamais changé sur place : les points de retour le partagent. Rend faux quand la ligne n'existe pas ou que rien ne change (même un texte tapé dans
+// une section éteinte est gardé : il compte comme un changement du `decor`, même si le PDF n'en change pas).
+export function setDecor(work, id, decor) {
+  const line = lineOf(work, id);
+  if (!line || JSON.stringify(line.decor || null) === JSON.stringify(decor)) return false;
+  line.decor = decor;
+  return true;
 }
 
 export function renameLine(work, id, name) {
@@ -233,6 +250,9 @@ export function reversePages(work, lineId) {
 // La signature d'une liste de pages : deux listes qui donnent le même PDF ont la même signature.
 export const signatureOf = pages => pages.map(page => (page.blank ? `b${page.w}x${page.h}:${page.rot}` : `${page.src}.${page.i}:${page.rot}`)).join('|');
 
+// La signature d'une ligne : ses pages et ce que ses repères écrivent (deux lignes qui donnent le même PDF ont la même).
+export const lineSignature = line => `${signatureOf(line.pages)}${decorKey(line.decor) ? `#${decorKey(line.decor)}` : ''}`;
+
 export const finalLine = work => lineOf(work, work.finalId);
 
 // Ce que le moteur fabrique : { src, page, rot } pour une page d'un PDF, { blank, w, h, rot } pour une page vierge.
@@ -244,7 +264,7 @@ export function isUnchanged(work) {
   const line = finalLine(work);
   if (!line || line.kind !== 'file') return false;
   const source = work.sources[line.src];
-  return line.pages.length === source.pages && line.pages.every((page, i) => page.src === line.src && page.i === i && page.rot === 0);
+  return line.pages.length === source.pages && line.pages.every((page, i) => page.src === line.src && page.i === i && page.rot === 0) && !decorKey(line.decor);
 }
 
 // Le poids estimé d'une liste de pages : la part du PDF d'origine que les pages gardées représentent (un PDF de dix pages dont on garde trois pèse environ
@@ -261,20 +281,21 @@ export function estimateBytes(work, pages) {
 const originalSignature = (work, src) => signatureOf(Array.from({ length: work.sources[src].pages }, (unused, i) => ({ src, i, rot: 0 })));
 
 // Les points de retour qui font une version du document final : un par geste qui a changé les pages de la ligne finale, dans l'ordre, sans le PDF d'origine tel
-// quel (il garde son nom, « (avant) »), sans une ligne encore vide, et sans le dernier état (c'est le document final lui-même). Chacun : { label, pages,
-// signature }.
+// quel (il garde son nom, « (avant) »), sans une ligne encore vide, et sans le dernier état (c'est le document final lui-même). Un geste qui ne change que les
+// repères ou les informations en est un aussi (ses pages sont les mêmes, son PDF non). Chacun : { label, pages, decor, signature }.
 export function versionsOf(work) {
   const out = [];
   let was = null;
   work.history.slice(0, work.at + 1).forEach((point, index) => {
     const line = point.lines.find(each => each.id === point.finalId);
-    const signature = line ? signatureOf(line.pages) : '';
+    const signature = line ? lineSignature(line) : '';
     const original = line && line.kind === 'file' && signature === originalSignature(work, line.src);
-    if (index > 0 && line && line.pages.length && !original && signature !== was) out.push({ label: point.label, pages: line.pages.map(clonePage), signature });
+    if (index > 0 && line && line.pages.length && !original && signature !== was) out.push({ label: point.label, pages: line.pages.map(clonePage),
+      decor: line.decor || null, signature });
     was = line ? signature : null;
   });
   const now = finalLine(work);
-  if (out.length && now && out[out.length - 1].signature === signatureOf(now.pages)) out.pop();
+  if (out.length && now && out[out.length - 1].signature === lineSignature(now)) out.pop();
   return out;
 }
 

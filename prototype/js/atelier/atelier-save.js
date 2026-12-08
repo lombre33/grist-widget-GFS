@@ -12,6 +12,7 @@ import { PDF_MIME, cleanName, sameName } from '../files/gfs-files.js';
 import { formatBytes } from '../weight/weight.js';
 import { openSaveWindow } from './atelier-save-window.js';
 import { jobsOf, summaryOf, baseOf, KEEP } from './atelier-save-jobs.js';
+import { marksOf, metaOf, tokensOf } from './atelier-marks.js';
 import * as plan from './atelier-plan.js';
 
 export const SAVE_ORIGIN = 'atelier'; // la valeur de la colonne « Origine » d'un PDF que l'atelier a fabriqué
@@ -102,10 +103,13 @@ export class AtelierSave {
     return t('at.save.failed', { reason });
   }
 
-  // Le PDF des `pages` ; `name` : son nom de fichier ; `title` : son titre (écrit dans le PDF avec le nom de la suite, sans rien d'autre sur la personne).
-  async #build(pages, name, title) {
+  // Le PDF des `pages` ; `name` : son nom de fichier ; `title` : son titre (écrit dans le PDF avec le nom de la suite, sans rien d'autre sur la personne, sauf
+  // ce que la personne a écrit dans « Informations ») ; `decor` : ses repères et ses informations (js/atelier/atelier-marks.js), ou null.
+  async #build(pages, name, title, decor = null) {
     const frame = await this.#o.frame();
-    const bytes = await frame.build(plan.specsOf(pages), { title, producer: this.#o.producer() });
+    const meta = { ...metaOf(decor, title), producer: this.#o.producer() };
+    const tokens = tokensOf(decor, { title, locale: this.#o.locale() });
+    const bytes = await frame.build(plan.specsOf(pages), meta, marksOf(decor), tokens);
     return new File([bytes], name, { type: PDF_MIME });
   }
 
@@ -115,7 +119,7 @@ export class AtelierSave {
     const line = plan.finalLine(this.#o.S().work);
     const final = cleanName(name);
     progress(t('at.save.progress', { k: 1, n: 1 }));
-    const file = await this.#build(line.pages, final, baseOf(final));
+    const file = await this.#build(line.pages, final, baseOf(final), line.decor || null);
     this.#o.saveFile(doc, file, final);
     this.#o.notice(t('at.save.downloaded', { name: final }));
     return { ok: true, text: '' };
@@ -130,7 +134,7 @@ export class AtelierSave {
     const base = baseOf(jobs.final.name);
     const total = 1 + jobs.steps.length;
     let done = 0;
-    const make = job => { progress(t('at.save.progress', { k: ++done, n: total })); return this.#build(job.pages, job.name, base); };
+    const make = job => { progress(t('at.save.progress', { k: ++done, n: total })); return this.#build(job.pages, job.name, base, job.decor); };
     const finalFile = await make(jobs.final);
     const stepFiles = [];
     for (const step of jobs.steps) stepFiles.push(await make(step));

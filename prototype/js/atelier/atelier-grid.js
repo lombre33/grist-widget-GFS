@@ -10,6 +10,7 @@ import { icon } from '../ui/icons.js';
 import { syncChildren } from '../ui/sync-children.js';
 import { formatBytes } from '../weight/weight.js';
 import { estimateBytes } from './atelier-plan.js';
+import { partsOf } from './atelier-marks.js';
 
 export const PAGE_CLASS = 'at-page';
 
@@ -70,15 +71,17 @@ export class Grid {
     const radio = h('input', { type: 'radio', name: 'at-final', value: line.id, dataset: { fk: `at-final-${line.id}` } });
     const name = h('span', { class: 'at-line-name' });
     const badge = h('span', { class: 'at-badge' }, t('at.line.final'));
+    const marks = h('span', { class: 'at-badge is-soft', hidden: true });
     const meta = h('span', { class: 'at-meta' });
     const remove = h('button', { type: 'button', class: 'at-ib', dataset: { fk: `at-line-x-${line.id}` } }, icon('x'));
     const pages = h('div', { class: 'at-pages', role: 'listbox', 'aria-multiselectable': 'true', dataset: { line: line.id } });
     const empty = h('div', { class: 'at-line-empty' });
     const root = h('section', { class: 'at-line', dataset: { line: line.id } },
-      h('div', { class: 'at-line-head' }, h('label', { class: 'at-final' }, radio, name), badge, h('span', { class: 'at-grow' }), meta, remove), pages, empty);
+      h('div', { class: 'at-line-head' }, h('label', { class: 'at-final' }, radio, name), badge, marks, h('span', { class: 'at-grow' }), meta, remove), pages,
+        empty);
     radio.addEventListener('change', () => on.final(line.id));
     remove.addEventListener('click', () => on.removeLine(line.id));
-    const one = { root, radio, name, badge, meta, remove, pages, empty, pageNodes: [] };
+    const one = { root, radio, name, badge, marks, meta, remove, pages, empty, pageNodes: [] };
     this.#lines.set(line.id, one);
     return one;
   }
@@ -91,6 +94,10 @@ export class Grid {
     one.radio.title = t('at.line.makeFinal');
     one.name.textContent = line.name;
     one.badge.hidden = !final;
+    const parts = partsOf(line.decor);
+    one.marks.hidden = parts.length === 0;
+    one.marks.textContent = t('at.line.marks');
+    one.marks.title = t('at.line.marksTip', { parts: parts.map(part => t(`at.mk.${part}`)).join(', ') });
     one.meta.textContent = metaOf(this.#o, work, line);
     one.remove.title = t('at.line.removeTip', { name: line.name });
     one.remove.setAttribute('aria-label', t('at.line.removeTip', { name: line.name }));

@@ -129,6 +129,47 @@ test('fabriquer : les octets reviennent ; une réponse vide ou un échec refuse 
   }
 });
 
+test('fabriquer avec des repères : ils partent avec le message, tels quels ; sans repère, `null`', async () => {
+  const { frame, engine, log } = start((message, send) => { if (message.type === 'build') send({ type: 'built', req: message.req, bytes: new Uint8Array([1]).buffer }); });
+  engine.postMessage({ type: 'ready' });
+  await frame.ready;
+  const marks = { items: [{ text: '{n}', h: 'c', v: 'b', size: 10, gray: 0.1, from: 0, first: 1, row: 0 }], watermark: null };
+  await frame.build([{ src: 1, page: 0, rot: 0 }], { title: 't', subject: 's' }, marks, { date: '8 décembre 2026', title: 't' });
+  await frame.build([{ src: 1, page: 0, rot: 0 }], { title: 't' });
+  const [withMarks, without] = log.posted.filter(message => message.type === 'build');
+  assert.deepEqual(withMarks.marks, marks);
+  assert.deepEqual(withMarks.tokens, { date: '8 décembre 2026', title: 't' });
+  assert.equal(withMarks.meta.subject, 's');
+  assert.equal(without.marks, null);
+  assert.equal(without.tokens, null);
+});
+
+test('l\'aperçu d\'une page avec ses repères : la page, son rang et le nombre de pages partent ; le bitmap revient ; annuler le fait savoir au moteur', async () => {
+  const closed = [];
+  const { frame, engine, log } = start((message, send) => {
+    if (message.type === 'preview' && message.at === 0) send({ type: 'preview', req: message.req, bitmap: { close() { closed.push('a'); } }, w: 380, h: 538 });
+    else if (message.type === 'preview' && message.at === 1) send({ type: 'preview', req: message.req, failed: true });
+  }, { plain: true });
+  engine.postMessage({ type: 'ready' });
+  await frame.ready;
+  const marks = { items: [], watermark: { text: 'COPIE', size: 80, opacity: 0.3, angle: 45, gray: 0.5 } };
+  const first = frame.preview({ src: 1, page: 2, rot: 90 }, marks, { date: 'd', title: 't' }, 0, 12, 380.2);
+  assert.deepEqual(await first.promise && { w: (await first.promise).w, h: (await first.promise).h }, { w: 380, h: 538 });
+  const sent = log.posted.find(message => message.type === 'preview');
+  assert.deepEqual([sent.pages, sent.at, sent.total, sent.width], [[{ src: 1, page: 2, rot: 90 }], 0, 12, 380]);
+  assert.deepEqual(sent.marks, marks);
+  assert.equal(await frame.preview({ src: 1, page: 0, rot: 0 }, null, null, 1, 12, 380).promise, null, 'un aperçu raté vaut null');
+  const late = frame.preview({ src: 1, page: 0, rot: 0 }, null, null, 2, 12, 380);
+  await tick();
+  late.cancel();
+  assert.equal(await late.promise, null);
+  await tick();
+  assert.ok(log.posted.some(message => message.type === 'cancel'));
+  engine.postMessage({ type: 'preview', req: 9999, bitmap: { close() { closed.push('b'); } }, w: 1, h: 1 });
+  await tick();
+  assert.deepEqual(closed, ['b'], 'un aperçu que personne n\'attend est fermé');
+});
+
 test('une bibliothèque qui ne vient pas : « prêt » refuse avec la bibliothèque nommée ; un cadre qui ne répond pas, avec « frame » ; fermer refuse ce qui attend', async () => {
   const one = start(() => {});
   one.engine.postMessage({ type: 'fail', reason: 'library', which: 'pdfjs' });

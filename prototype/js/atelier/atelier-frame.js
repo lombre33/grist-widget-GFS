@@ -4,7 +4,8 @@
 // Le cadre est invisible et ne parle qu'à GFS, par un canal privé (`MessageChannel`) remis à chaque chargement du cadre : aucun message de la page ne le
 // traverse, le routeur de GFS (js/broker/router.js) n'en voit aucun. Comme le cadre de la carte (js/annuaire/annuaire-geo-frame.js).
 //
-// Ce que GFS lui demande : lire un PDF (`open`), dessiner la vignette d'une page (`thumb`), fabriquer le PDF d'un plan (`build`), oublier un PDF (`forget`). Ce
+// Ce que GFS lui demande : lire un PDF (`open`), dessiner la vignette d'une page (`thumb`), dessiner une page avec ses repères (`preview`), fabriquer le PDF
+// d'un plan (`build`), oublier un PDF (`forget`). Ce
 // que le cadre rend est contrôlé ici, jamais pris tel quel. Les octets passent par transfert : aucune copie de plus.
 
 export const FRAME_PAGE = '../../atelier/index.html';
@@ -76,34 +77,46 @@ export class AtelierFrame {
   // La vignette de la page `page` (à partir de 0) du PDF `src`, tournée de `rot` en plus de la sienne, large de `width` pixels. Rend { promise, cancel } : la
   // promesse vaut { bitmap, w, h } (l'appelant ferme le bitmap), ou null quand la vignette n'a pas pu être dessinée ou qu'elle a été annulée.
   thumb(src, page, rot, width) {
+    return this.#picture('thumb', req => ({ type: 'thumb', req, src, page, rot, width: Math.round(width) }));
+  }
+
+  // Une image que le moteur dessine : `ask(req)` est le message à lui envoyer. Rend { promise, cancel } (la demande annulée avant son tour ne se dessine pas).
+  #picture(kind, ask) {
     const req = ++this.#serial;
     let cancelled = false;
     const promise = this.#ready.then(() => new Promise(resolve => {
       if (cancelled || !this.#port) { resolve(null); return; }
-      this.#waiting.set(`thumb:${req}`, { resolve, reject: () => resolve(null) });
-      this.#port.postMessage({ type: 'thumb', req, src, page, rot, width: Math.round(width) });
+      this.#waiting.set(`${kind}:${req}`, { resolve, reject: () => resolve(null) });
+      this.#port.postMessage(ask(req));
     }), () => null);
     const cancel = () => {
       cancelled = true;
-      const one = this.#waiting.get(`thumb:${req}`);
+      const one = this.#waiting.get(`${kind}:${req}`);
       if (!one) return;
-      this.#waiting.delete(`thumb:${req}`);
+      this.#waiting.delete(`${kind}:${req}`);
       if (this.#port) this.#port.postMessage({ type: 'cancel', req });
       one.resolve(null);
     };
     return { promise, cancel };
   }
 
-  // Fabrique le PDF de `pages` (js/atelier/atelier-plan.js, `specsOf`) ; `meta` : { title, author, producer }. Rend un ArrayBuffer ; refuse avec un
-  // `AtelierError('build')`.
-  async build(pages, meta = {}) {
+  // Fabrique le PDF de `pages` (js/atelier/atelier-plan.js, `specsOf`) ; `meta` : { title, author, subject, keywords, producer } ; `marks` : les repères à
+  // écrire (js/atelier/atelier-marks.js, `marksOf`), ou null ; `tokens` : { date, title } (les mots entre accolades des repères). Rend un ArrayBuffer ; refuse
+  // avec un `AtelierError('build')`.
+  async build(pages, meta = {}, marks = null, tokens = null) {
     await this.#ready;
     if (!this.#port) throw new AtelierError('closed');
     const req = ++this.#serial;
     return new Promise((resolve, reject) => {
       this.#waiting.set(`build:${req}`, { resolve, reject });
-      this.#port.postMessage({ type: 'build', req, pages, meta });
+      this.#port.postMessage({ type: 'build', req, pages, meta, marks, tokens });
     });
+  }
+
+  // L'aperçu d'UNE page avec ses repères : `page` est sa fiche (`specsOf` d'une seule page), `at` son rang dans le document (depuis 0), `total` le nombre de
+  // pages du document. Rend { promise, cancel } comme `thumb`.
+  preview(page, marks, tokens, at, total, width) {
+    return this.#picture('preview', req => ({ type: 'preview', req, pages: [page], marks, tokens, at, total, width: Math.round(width) }));
   }
 
   forget(src) {
@@ -148,7 +161,8 @@ export class AtelierFrame {
     else if (message.type === 'fail') this.#fail(new AtelierError('library', typeof message.which === 'string' ? message.which : ''));
     else if (message.type === 'opened') this.#opened(message);
     else if (message.type === 'refused') this.#refused(message);
-    else if (message.type === 'thumb') this.#thumbed(message);
+    else if (message.type === 'thumb') this.#thumbed(message, 'thumb');
+    else if (message.type === 'preview') this.#thumbed(message, 'preview');
     else if (message.type === 'built') this.#built(message);
   }
 
@@ -163,8 +177,9 @@ export class AtelierFrame {
     if (one) one.reject(new AtelierError(REFUSALS.has(message.reason) ? message.reason : 'damaged'));
   }
 
-  #thumbed(message) {
-    const one = this.#take(`thumb:${message.req}`);
+  // Une vignette ou un aperçu : le même bitmap, contrôlé de la même façon.
+  #thumbed(message, kind) {
+    const one = this.#take(`${kind}:${message.req}`);
     if (!one) { if (message.bitmap && typeof message.bitmap.close === 'function') message.bitmap.close(); return; }
     const bitmap = message.bitmap;
     const ok = !message.failed && bitmap && typeof bitmap.close === 'function' && message.w > 0 && message.h > 0;

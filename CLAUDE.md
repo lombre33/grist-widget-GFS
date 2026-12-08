@@ -47,7 +47,7 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
 - `prototype/js/` est rangé par sujet (11/11, `annuaire/` ajouté le 25/11) : `broker/` (courtier, session, contexte, ouvertures), `apps/`
   (catalogue, manifestes, bibliothèques, fenêtres des apps), `explorer/` (la liste et le rangement), `files/` (fichiers que GFS garde,
   corbeille, copie), `sharing/` (partage, réception, moteur de Sync+), `rights/`, `weight/`, `theme/`, `shell/` (barre, réglages,
-  langue), `annuaire/` (le module Annuaire, chargé au premier clic), `atelier/` (l'Atelier PDF, chargé au premier clic ; ses bibliothèques tournent dans le cadre isolé `prototype/atelier/`, jamais dans la page), `ui/` (fenêtres, menus, icônes) et `i18n/`. Seuls `gfs.js` et
+  langue), `annuaire/` (le module Annuaire, chargé au premier clic), `atelier/` (l'Atelier PDF, chargé au premier clic ; ses bibliothèques tournent dans le cadre isolé `prototype/atelier/`, jamais dans la page ; numéros, filigrane, en-tête, pied et informations : `atelier-marks.js` pour ce qui s'écrit, le moteur l'écrit et dessine l'aperçu), `ui/` (fenêtres, menus, icônes) et `i18n/`. Seuls `gfs.js` et
   `controller.js` restent à la racine ; un module nouveau va dans le dossier de son sujet (`test/hygiene.test.mjs` le garde).
 - Le courtier relaie le protocole de l'API des widgets (`grain-rpc`, `mtype` 1 à 5), renumérote les appels, filtre d'après
   le manifeste `gfs.json` de l'app (tables lues, tables écrites, clés de réglages, `_grist_*` refusé sauf déclaration),

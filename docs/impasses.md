@@ -67,9 +67,9 @@ Chaque app tient sa propre liste « Impasses » dans son `GFS-ETAT.md` (état, b
 
 Les phrases « faites-le dans Grist » restent des phrases, **sans bouton « Ouvrir dans Grist »** (décidé par le porteur le 04/12 : elles expliquent pourquoi un élément est vide, la table est à côté du widget, un lien n'apporterait rien). **Mesuré le 04/12 (fait vérifié 263, rien codé)**, au cas où un vrai besoin apparaîtrait : GFS peut ouvrir, dans un nouvel onglet et avec la session de la personne, le document, une page, les données brutes, la table brute d'une table (`#a1.s<section>`) ou un widget ; une app peut le lui demander par un clic dans son propre cadre. Le bouton ne ferait pas le geste lui-même (déplacer, renommer, ajouter une colonne restent à la personne, dans Grist). Les consignes 019, 034, 039, 044 et 124 disent encore « liste-les sous geste manquant au kit » : sans danger (l'app ne code rien), et la phrase juste (guide 1.1 règle 17 point h, contrats 1.6 point 5) est reprise dans la prochaine consigne de chaque app.
 
-## Atelier PDF (08/12, lot 1) : chaque état bloquant a son bouton
+## Atelier PDF (08/12, lots 1 et 2) : chaque état bloquant a son bouton
 
-Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, à 700 × 400 (clair et sombre, français et anglais : `labo/run-atelier.mjs`) ; les autres sont couverts par `test/atelier-save.test.mjs` et `test/atelier-modules.test.mjs`.
+Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, à 700 × 400 (clair et sombre, français et anglais : `labo/run-atelier.mjs`, et `labo/run-atelier-decor.mjs` pour les repères) ; les autres sont couverts par `test/atelier-save.test.mjs` et `test/atelier-modules.test.mjs`.
 
 | État | Ce que dit la fenêtre | Bouton |
 |---|---|---|
@@ -83,4 +83,8 @@ Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, �
 | Atelier fermé avec du travail | « Votre travail est gardé » (`at.kept`) | rouvrir l'atelier le reprend ; « Abandonner ce travail » |
 | Aucun PDF dans les colonnes « Pièces jointes » (ou Grist refuse de les lire) | « Aucun PDF dans les colonnes Pièces jointes » (`at.pj.none`, `at.pj.failed`) | « Un PDF de mon ordinateur… » |
 | Pièce d'une colonne qui ne se télécharge plus (règle d'accès, réseau) | « … n'a pas pu être téléchargé : Grist ne le donne pas, ou le réseau a coupé » (`at.pj.downloadFailed`) | « Ajouter un PDF » reste là pour en prendre un autre |
+| « Numéros, filigrane, infos » sans document final (lot 2) | « Il n'y a pas de document final : ajoutez un PDF ou une ligne vierge d'abord » (`at.decor.none`) | l'écran vide de l'atelier a ses deux boutons « Un PDF de ce document… » et « Un PDF de mon ordinateur… » |
+| Document final sans page, dans la fenêtre des repères | « Aucune page à montrer : ajoutez des pages à ce document » (`at.decor.previewNone`) | la fenêtre reste utilisable (les réglages se gardent) ; « Terminé » ramène à l'atelier |
+| Aperçu qui ne se dessine pas (moteur indisponible) | « L'aperçu ne s'est pas dessiné. Les réglages sont gardés ; l'enregistrement fabrique le PDF » (`at.decor.previewFailed`) | « Terminé » ; le moteur se relance à l'enregistrement (fenêtre « Réessayer ») |
+| Caractère que le PDF ne sait pas écrire (repères) | « Ces caractères ne s'impriment pas dans le PDF, ils y deviennent « ? » : … » (`at.decor.chars`), dit pendant la saisie | la saisie continue ; rien n'échoue |
 

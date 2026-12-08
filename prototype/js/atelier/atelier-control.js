@@ -17,11 +17,14 @@ import { Sources } from './atelier-sources.js';
 import { AttachmentPdfs } from './atelier-attachments.js';
 import { DocTools } from '../files/doc-tools.js';
 import { AtelierSave } from './atelier-save.js';
+import { openDecorWindow } from './atelier-decor.js';
+import { marksOf, tokensOf } from './atelier-marks.js';
 import { atelierKeys } from './atelier-keys.js';
 import * as plan from './atelier-plan.js';
 import * as gestures from './atelier-gestures.js';
 
 const FRAME_URL = new URL(FRAME_PAGE, import.meta.url).href;
+const PREVIEW_WIDTH = 380; // des pixels : le double de la place de l'aperçu, pour une écriture nette sur un écran dense
 
 export class AtelierControl {
   #o;
@@ -37,7 +40,8 @@ export class AtelierControl {
   // opts : { doc, container (la scène), t, locale(), inertTargets(), ask(opts), notice(texte), kept, files() -> les fichiers de l'explorateur, readonly(),
   //   fullAccess(),
   //   writeBlock() -> pourquoi rien ne s'écrit (ou null), folder() -> le dossier ouvert ('' : aucun), producer() -> le nom de la suite (écrit dans le PDF),
-  //   refresh() (l'explorateur relit sa liste), docId() -> Promise<string> (le brouillon se garde par document), draft (une doublure du brouillon, pour les
+  //   refresh() (l'explorateur relit sa liste), askDecor?(opts) (la fenêtre des repères : les essais la remplacent), docId() -> Promise<string> (le brouillon
+  //   se garde par document), draft (une doublure du brouillon, pour les
   //   essais) }
   constructor(opts) {
     this.#o = opts;
@@ -272,10 +276,38 @@ export class AtelierControl {
   }
 
   #tool(name) {
+    if (name === 'decor') { void this.#decor(); return; }
     const tool = gestures.TOOLS[name];
     if (!tool) return;
     if (tool.needsPages && !this.#S.selection.size) { this.#o.notice(this.#o.t('at.needSel')); return; }
     this.#apply(tool.run(this.#S, this.#o.t));
+  }
+
+  // « Numéros, filigrane, infos » : la fenêtre des repères du document final (js/atelier/atelier-decor.js). Chaque réglage se garde tout de suite (brouillon du
+  // navigateur compris) ; toute la séance ne fait qu'un point de retour, « Annuler » la défait d'un coup.
+  async #decor() {
+    const { t, locale, container, inertTargets, askDecor = openDecorWindow } = this.#o;
+    const { work } = this.#S;
+    const line = plan.finalLine(work);
+    if (!line) { this.#o.notice(t('at.decor.none')); return; }
+    let committed = false;
+    const none = { promise: Promise.resolve(null), cancel() {} };
+    const now = () => plan.lineOf(work, line.id);
+    await askDecor({ container, inertTargets, t, name: line.name, decor: line.decor || null, count: () => (now() ? now().pages.length : 0),
+      change: decor => {
+        if (!plan.setDecor(work, line.id, decor)) return;
+        if (committed) plan.amend(work); else { plan.commit(work, { key: 'at.step.decor', vars: {} }); committed = true; }
+        this.#persist();
+        this.#paint();
+      },
+      preview: (decor, at) => {
+        const page = now() && now().pages[at];
+        if (!page || !this.#engine) return none;
+        return this.#engine.preview(plan.specsOf([page])[0], marksOf(decor), tokensOf(decor, { title: now().name.replace(/\.pdf$/i, ''), locale: locale() }),
+          at,
+          now().pages.length, PREVIEW_WIDTH);
+      } });
+    if (committed && this.#parts) this.#parts.win.say(t('at.step.decor'));
   }
 
   // Ctrl+C / Ctrl+V : les pages choisies sont retenues, puis collées après la page qui a le clavier (d'une ligne à l'autre sans glisser).

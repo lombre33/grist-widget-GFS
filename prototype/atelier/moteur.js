@@ -7,14 +7,18 @@
 //   { type: 'open', src, bytes }                       un PDF (`src` : son numéro chez GFS, `bytes` : un ArrayBuffer transféré)
 //   { type: 'thumb', req, src, page, rot, width }       la vignette de la page `page` (à partir de 0) du PDF `src`, tournée de `rot` degrés en plus de la sienne, large de `width` pixels
 //   { type: 'cancel', req }                             une vignette qui n'est plus demandée (rien si elle est déjà partie)
-//   { type: 'build', req, pages, meta }                 le PDF fait de `pages` : [{ src, page, rot }] ou [{ blank: true, w, h, rot }] ; `meta` : { title, author, producer }
+//   { type: 'build', req, pages, meta, marks, tokens }  le PDF fait de `pages` : [{ src, page, rot }] ou [{ blank: true, w, h, rot }] ; `meta` : { title, author, subject, keywords,
+//                                                       producer } ; `marks` (facultatif) : { items: [{ text, h, v, size, gray, from, first, row }], watermark: { text, size, opacity,
+//                                                       angle, gray } } (numéros, en-tête, pied, filigrane : js/atelier/atelier-marks.js) ; `tokens` : { date, title }
+//   { type: 'preview', req, pages, marks, tokens, at, total, width }   l'aperçu d'UNE page avec ses repères : `at` est son rang dans le document, `total` le nombre de pages
 //   { type: 'close', src }                              oublier un PDF
 // Ce que le moteur rend :
 //   { type: 'ready' }                                   pdf-lib et pdf.js sont chargés ; { type: 'fail', reason: 'library', which }  l'un des deux n'est pas venu ;
 //   { type: 'opened', src, pages, w, h }                le PDF est lu : son nombre de pages, la taille (en points) de la première ;
 //   { type: 'refused', src, reason }                    'password' (PDF protégé), 'damaged' (illisible), 'big' (au-delà de ce que le navigateur porte) ;
 //   { type: 'thumb', req, bitmap, w, h }                la vignette (ImageBitmap transféré), ou { type: 'thumb', req, failed: true } ;
-//   { type: 'built', req, bytes }                       le PDF fabriqué (ArrayBuffer transféré), ou { type: 'built', req, failed: reason }.
+//   { type: 'built', req, bytes }                       le PDF fabriqué (ArrayBuffer transféré), ou { type: 'built', req, failed: reason } ;
+//   { type: 'preview', req, bitmap, w, h }              l'aperçu (ImageBitmap transféré), ou { type: 'preview', req, failed: true }.
 // Rien de ce qui arrive n'est du HTML : le cadre n'écrit rien dans sa page.
 (function () {
   'use strict';
@@ -23,6 +27,7 @@
   var MAX_PAGES = 5000;
   var MAX_WIDTH = 2400;
   var MAX_TEXT = 300;
+  var MARGIN = 28;
   var ROTATIONS = [0, 90, 180, 270];
   var state = { port: null, status: 'loading', pdfjs: null, sources: {}, queue: [], running: false, outbox: [], which: '', pending: {} };
   var lib = readLibrary();
@@ -100,7 +105,7 @@
       var doc = await task.promise;
       var first = await doc.getPage(1);
       var view = first.getViewport({ scale: 1 });
-      state.sources[src] = { doc: doc, bytes: message.bytes, built: null, pages: doc.numPages };
+      state.sources[src] = { doc: doc, task: task, bytes: message.bytes, built: null, pages: doc.numPages };
       send({ type: 'opened', src: src, pages: doc.numPages, w: Math.round(view.width * 100) / 100, h: Math.round(view.height * 100) / 100 });
     } catch (error) {
       send({ type: 'refused', src: src, reason: reasonOf(error) });
@@ -111,7 +116,7 @@
     var one = state.sources[src];
     if (!one) return;
     delete state.sources[src];
-    try { one.doc.destroy(); } catch (error) { /* déjà détruit */ }
+    try { one.task.destroy(); } catch (error) { /* déjà détruit */ }
   }
 
   // ---------- les vignettes ----------
@@ -159,6 +164,14 @@
     enqueue(function () {
       delete state.pending[message.req];
       return message.cancelled ? Promise.resolve() : thumb(message);
+    });
+  }
+
+  function askPreview(message) {
+    state.pending[message.req] = message;
+    enqueue(function () {
+      delete state.pending[message.req];
+      return message.cancelled ? Promise.resolve() : preview(message);
     });
   }
 
@@ -215,28 +228,151 @@
     return copied;
   }
 
+  // ---------- les repères : numéros, en-tête, pied, filigrane ----------
+
+  var num = function (value, min, max) { return typeof value === 'number' && isFinite(value) && value >= min && value <= max; };
+
+  // Les repères demandés, contrôlés un à un : { items, watermark }, null quand il n'y en a pas, false quand l'un n'est pas valable.
+  function marksOf(raw) {
+    if (raw === undefined || raw === null) return null;
+    if (typeof raw !== 'object' || !Array.isArray(raw.items || []) || (raw.items || []).length > 12) return false;
+    var out = { items: [], watermark: null };
+    var list = raw.items || [];
+    for (var i = 0; i < list.length; i++) {
+      var each = list[i];
+      if (!each || typeof each.text !== 'string' || ['l', 'c', 'r'].indexOf(each.h) < 0 || ['t', 'b'].indexOf(each.v) < 0 || !num(each.size, 4, 100) || !num(each.gray, 0, 1) ||
+          !whole(each.from, 0, MAX_PAGES) || !whole(each.first, 0, 1e6) || !whole(each.row, 0, 3)) return false;
+      out.items.push({ text: text(each.text), h: each.h, v: each.v, size: each.size, gray: each.gray, from: each.from, first: each.first, row: each.row });
+    }
+    var mark = raw.watermark;
+    if (mark) {
+      if (typeof mark.text !== 'string' || !num(mark.size, 8, 300) || !num(mark.opacity, 0.02, 1) || [0, 45].indexOf(mark.angle) < 0 || !num(mark.gray, 0, 1)) return false;
+      out.watermark = { text: text(mark.text), size: mark.size, opacity: mark.opacity, angle: mark.angle, gray: mark.gray };
+    }
+    return out;
+  }
+
+  // La page telle qu'on la voit : sa taille tournée, et de quoi passer d'un point vu (origine en bas à gauche de la page tournée) au point du PDF.
+  function viewOf(page) {
+    var box = page.getCropBox ? page.getCropBox() : page.getMediaBox();
+    var turn = ((page.getRotation().angle % 360) + 360) % 360;
+    var sideways = turn % 180 !== 0;
+    return { x: box.x, y: box.y, W: box.width, H: box.height, r: turn, w: sideways ? box.height : box.width, h: sideways ? box.width : box.height };
+  }
+
+  function toUser(view, vx, vy) {
+    if (view.r === 90) return [view.x + view.W - vy, view.y + vx];
+    if (view.r === 180) return [view.x + view.W - vx, view.y + view.H - vy];
+    if (view.r === 270) return [view.x + vy, view.y + view.H - vx];
+    return [view.x + vx, view.y + vy];
+  }
+
+  var fill = function (value, tokens) {
+    return String(value).replace(/\{(n|total|date|title)\}/g, function (all, name) { return String(tokens[name] === undefined ? '' : tokens[name]); });
+  };
+
+  // Écrit les repères sur chaque page de `out`. Les caractères que la police ne sait pas écrire deviennent « ? » (rien ne casse). `context` : { offset (le rang de la
+  // première page dans le document), total }.
+  async function drawMarks(PDFLib, out, marks, tokens, context) {
+    var font = await out.embedFont(PDFLib.StandardFonts.Helvetica);
+    var allowed = {};
+    font.getCharacterSet().forEach(function (code) { allowed[code] = true; });
+    var safe = function (value) { var made = ''; Array.from(String(value)).forEach(function (ch) { made += allowed[ch.codePointAt(0)] ? ch : '?'; }); return made; };
+    out.getPages().forEach(function (page, index) {
+      var at = context.offset + index;
+      var view = viewOf(page);
+      var put = function (value, size, vx, vy, turn, gray, opacity) {
+        var point = toUser(view, vx, vy);
+        page.drawText(value, { x: point[0], y: point[1], size: size, font: font, color: PDFLib.rgb(gray, gray, gray), opacity: opacity, rotate: PDFLib.degrees(turn + view.r) });
+      };
+      marks.items.forEach(function (item) {
+        if (at < item.from) return;
+        var value = safe(fill(item.text, { n: item.first + (at - item.from), total: context.total, date: tokens.date, title: tokens.title }));
+        if (!value.trim()) return;
+        var width = font.widthOfTextAtSize(value, item.size);
+        var step = item.row * (item.size + 4);
+        var vx = item.h === 'l' ? MARGIN : (item.h === 'r' ? view.w - MARGIN - width : (view.w - width) / 2);
+        var vy = item.v === 'b' ? MARGIN + step : view.h - MARGIN - item.size - step;
+        put(value, item.size, vx, vy, 0, item.gray, 1);
+      });
+      var mark = marks.watermark;
+      if (!mark) return;
+      var label = safe(mark.text);
+      if (!label.trim()) return;
+      var angle = mark.angle * Math.PI / 180;
+      var size = mark.size;
+      var long = font.widthOfTextAtSize(label, size);
+      var room = mark.angle ? Math.min(view.w, view.h) * 1.2 : view.w * 0.85;
+      if (long > room) { size = size * room / long; long = room; }
+      var cx = view.w / 2;
+      var cy = view.h / 2;
+      put(label, size, cx - (long / 2) * Math.cos(angle) + 0.35 * size * Math.sin(angle), cy - (long / 2) * Math.sin(angle) - 0.35 * size * Math.cos(angle), mark.angle, mark.gray, mark.opacity);
+    });
+  }
+
+  // Le PDF de `pages`, avec ses repères et ses informations : un Uint8Array.
+  async function makePdf(pages, meta, marks, tokens, context) {
+    var PDFLib = window.PDFLib;
+    var out = await PDFLib.PDFDocument.create({ updateMetadata: false });
+    var copied = await copyRounds(out, pages);
+    pages.forEach(function (each, index) {
+      var page = each.blank ? out.addPage([each.w, each.h]) : out.addPage(copied[index]);
+      if (each.rot) page.setRotation(PDFLib.degrees((page.getRotation().angle + each.rot) % 360));
+    });
+    if (marks && (marks.items.length || marks.watermark)) await drawMarks(PDFLib, out, marks, tokens, context);
+    if (meta.title) out.setTitle(text(meta.title));
+    if (meta.author) out.setAuthor(text(meta.author));
+    if (meta.subject) out.setSubject(text(meta.subject));
+    if (meta.keywords) out.setKeywords(text(meta.keywords).split(',').map(function (word) { return word.trim(); }).filter(Boolean));
+    if (meta.producer) out.setProducer(text(meta.producer));
+    out.setCreationDate(new Date());
+    out.setModificationDate(new Date());
+    return out.save();
+  }
+
+  var tokensOf = function (raw) { return raw && typeof raw === 'object' ? { date: text(raw.date), title: text(raw.title) } : { date: '', title: '' }; };
+
   async function build(message) {
     var pages = pagesOf(message.pages);
-    if (!pages) { send({ type: 'built', req: message.req, failed: 'pages' }); return; }
+    var marks = marksOf(message.marks);
+    if (!pages || marks === false) { send({ type: 'built', req: message.req, failed: pages ? 'marks' : 'pages' }); return; }
     try {
-      var PDFLib = window.PDFLib;
-      var out = await PDFLib.PDFDocument.create({ updateMetadata: false });
-      var copied = await copyRounds(out, pages);
-      pages.forEach(function (each, index) {
-        var page = each.blank ? out.addPage([each.w, each.h]) : out.addPage(copied[index]);
-        if (each.rot) page.setRotation(PDFLib.degrees((page.getRotation().angle + each.rot) % 360));
-      });
       var meta = message.meta && typeof message.meta === 'object' ? message.meta : {};
-      if (meta.title) out.setTitle(text(meta.title));
-      if (meta.author) out.setAuthor(text(meta.author));
-      if (meta.producer) out.setProducer(text(meta.producer));
-      out.setCreationDate(new Date());
-      out.setModificationDate(new Date());
-      var bytes = await out.save();
+      var bytes = await makePdf(pages, meta, marks, tokensOf(message.tokens), { offset: 0, total: pages.length });
       var buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
       send({ type: 'built', req: message.req, bytes: buffer }, [buffer]);
     } catch (error) {
       send({ type: 'built', req: message.req, failed: String(error && error.name || 'build') });
+    }
+  }
+
+  // L'aperçu d'une page avec ses repères : la page est fabriquée seule (avec son rang et le nombre de pages du document), puis dessinée.
+  async function preview(message) {
+    var task = null;
+    var failed = function () { send({ type: 'preview', req: message.req, failed: true }); };
+    var pages = pagesOf(message.pages);
+    var marks = marksOf(message.marks);
+    if (!pages || pages.length !== 1 || marks === false || !whole(message.at, 0, MAX_PAGES) || !whole(message.total, 1, MAX_PAGES)) { failed(); return; }
+    try {
+      var bytes = await makePdf(pages, {}, marks, tokensOf(message.tokens), { offset: message.at, total: message.total });
+      task = state.pdfjs.getDocument({ data: bytes, verbosity: 0, isEvalSupported: false });
+      var doc = await task.promise;
+      var page = await doc.getPage(1);
+      var base = page.getViewport({ scale: 1 });
+      var viewport = page.getViewport({ scale: message.width / base.width });
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      var context = canvas.getContext('2d');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvas: canvas, canvasContext: context, viewport: viewport }).promise;
+      task.destroy();
+      var bitmap = await createImageBitmap(canvas);
+      send({ type: 'preview', req: message.req, bitmap: bitmap, w: canvas.width, h: canvas.height }, [bitmap]);
+    } catch (error) {
+      console.warn('GFS atelier : l\'aperçu a échoué', error && error.name, error && error.message);
+      failed();
     }
   }
 
@@ -248,6 +384,7 @@
     else if (message.type === 'thumb') askThumb(message);
     else if (message.type === 'cancel') cancel(message);
     else if (message.type === 'build' && whole(message.req, 1, 1e12)) enqueue(function () { return build(message); });
+    else if (message.type === 'preview' && whole(message.req, 1, 1e12) && whole(message.width, 16, MAX_WIDTH)) askPreview(message);
     else if (message.type === 'close' && whole(message.src, 1, 1e9)) forget(message.src);
   }
 

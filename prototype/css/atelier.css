@@ -187,3 +187,17 @@
 .at-img-cols { display: flex; flex-wrap: wrap; gap: 14px 28px; }
 .at-img-cols .at-dc-stack { flex: none; }
 .at-dc-hint { color: var(--text-muted); }
+
+/* La fenêtre « Compresser le PDF » (lot 3) : les niveaux sont des cartes du même dessin que celles de l'enregistrement, avec le poids mesuré à droite. */
+.mod.at-cp { width: min(var(--win-m), 100%); }
+.at-cp-body { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
+.at-cp-text { margin: 0; }
+.at-cp-levels { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.at-cp-legend { margin-bottom: 4px; padding: 0; font-size: max(12px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
+.at-cp-row { align-items: center; padding: 6px 10px; }
+.at-cp-row .at-opt-b { flex: 1 1 auto; }
+.at-cp-row .at-opt input { margin: 0; }
+.at-cp-size { flex: none; max-width: 40%; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.at-cp-status { flex: none; margin: 0; }
+.at-cp-status:empty { display: none; }
+.at-cp-status.is-error { color: var(--danger-ink); }

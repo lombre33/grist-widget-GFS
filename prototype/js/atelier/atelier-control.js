@@ -19,6 +19,7 @@ import { DocTools } from '../files/doc-tools.js';
 import { AtelierSave } from './atelier-save.js';
 import { openDecorWindow } from './atelier-decor.js';
 import { ImageExport } from './atelier-export.js';
+import { Compression } from './atelier-compress.js';
 import { isImageFile } from './atelier-images.js';
 import { marksOf, tokensOf } from './atelier-marks.js';
 import { atelierKeys } from './atelier-keys.js';
@@ -37,6 +38,7 @@ export class AtelierControl {
   #sources;
   #saver;
   #exporter; // « Enregistrer en images » (js/atelier/atelier-export.js)
+  #compression; // « Compresser » (js/atelier/atelier-compress.js)
   #draft; // le brouillon gardé sur le navigateur (js/atelier/atelier-draft.js)
   #loading = null; // la reprise du brouillon, tant qu'elle dure
 
@@ -52,6 +54,8 @@ export class AtelierControl {
     if (!opts.draft) this.#draft.watch(opts.doc);
     this.#sources = new Sources({ ...opts, work: () => this.#S.work, frame: () => this.#ensureFrame(), onRead: (id, blob) => this.#draft.hold(id, blob) });
     this.#exporter = new ImageExport({ ...opts, S: () => this.#S, engine: () => this.#engine });
+    this.#compression = new Compression({ ...opts, S: () => this.#S, engine: () => this.#engine,
+      apply: (line, decor, level) => this.#compress(line, decor, level) });
     this.#saver = new AtelierSave({ ...opts, S: () => this.#S, frame: () => this.#ensureFrame(), done: () => this.#saved(),
       undo: () => this.#history('undo') });
   }
@@ -290,10 +294,20 @@ export class AtelierControl {
   #tool(name) {
     if (name === 'decor') { void this.#decor(); return; }
     if (name === 'toImages') { void this.#exporter.run(); return; }
+    if (name === 'compress') { void this.#compression.run(); return; }
     const tool = gestures.TOOLS[name];
     if (!tool) return;
     if (tool.needsPages && !this.#S.selection.size) { this.#o.notice(this.#o.t('at.needSel')); return; }
     this.#apply(tool.run(this.#S, this.#o.t));
+  }
+
+  // Le niveau de compression choisi se pose sur la ligne finale, avec un point de retour (js/atelier/atelier-compress.js).
+  #compress(line, decor, level) {
+    const { work } = this.#S;
+    if (!plan.setDecor(work, line.id, decor)) return;
+    plan.commit(work, { key: level ? 'at.step.compress' : 'at.step.compressOff', vars: {} });
+    this.#persist();
+    this.#paint();
   }
 
   // « Numéros, filigrane, infos » : la fenêtre des repères du document final (js/atelier/atelier-decor.js). Chaque réglage se garde tout de suite (brouillon du

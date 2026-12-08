@@ -16,6 +16,8 @@ const { Removal } = await import('../js/explorer/explorer-removal.js');
 const { Clipboard } = await import('../js/explorer/explorer-clipboard.js');
 const { targetOf, treeTarget } = await import('../js/explorer/explorer-newtab.js');
 const { createI18n } = await import('../js/i18n/i18n.js');
+const { TransferError } = await import('../js/broker/transfer.js');
+const { downloadReason } = await import('../js/files/download-reason.js');
 
 const { t } = createI18n('fr');
 const { t: en } = createI18n('en');
@@ -94,7 +96,7 @@ function bench({ restricted = false, schema = SCHEMA, tables = { Contacts: CONTA
       if (out.state.fail === name) throw new Error(`table ${name} refusée`);
       return tables[name];
     },
-    download: async id => { calls.push(`download:${id}`); if (out.state.failDownload) throw new Error('403'); return blob; },
+    download: async id => { calls.push(`download:${id}`); if (out.state.failDownload) throw new TransferError('http', 'Cannot access attachment', 403); return blob; },
     deliver: (name, content) => out.delivered.push([name, content]),
     restricted: () => out.state.restricted, notice: text => out.notices.push(text), changed: () => { out.changes += 1; },
   });
@@ -204,7 +206,24 @@ test('télécharger : la pièce part sur l\'ordinateur sous son nom ; sans nom e
   b.state.failDownload = true;
   assert.equal(await b.folder.open(named), false);
   assert.equal(b.delivered.length, 1, 'rien de plus n\'est parti');
-  assert.match(b.notices.at(-1), /n’a pas pu être téléchargé/);
+  assert.match(b.notices.at(-1), /n’a pas pu être téléchargé : Grist refuse cette pièce \(code 403\)/, 'la phrase dit le code que le serveur a répondu');
+});
+
+test('un téléchargement qui échoue dit pourquoi, avec le code du serveur, en français et en anglais', () => {
+  const cases = [
+    [new TransferError('http', 'Cannot access attachment', 403), /refuse cette pièce \(code 403\)/, /refuses this attachment \(code 403\)/],
+    [new TransferError('http', 'Not found', 404), /n’a plus cette pièce \(code 404\)/, /no longer has this attachment \(code 404\)/],
+    [new TransferError('http', 'oops', 502), /répond 502/, /answers 502/],
+    [new TransferError('network', 'x'), /n’a pas répondu \(réseau ou pare-feu\)/, /did not answer \(network or firewall\)/],
+    [new TransferError('token', 'x'), /jeton/, /token/],
+    [new TransferError('timeout', 'x'), /trop long/, /too long/],
+    [new Error('Grist a coupé'), /Grist a coupé/, /Grist a coupé/],
+  ];
+  for (const [error, fr, english] of cases) {
+    assert.match(downloadReason(error, t), fr);
+    assert.match(downloadReason(error, en), english);
+  }
+  assert.doesNotMatch(downloadReason(new TransferError('frame', 'x'), t), /\{|undefined/, 'aucune variable laissée');
 });
 
 test('sans le dossier (explorateur seul) : la vue n\'existe pas et rien n\'est lu', async () => {

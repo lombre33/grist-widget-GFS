@@ -5,7 +5,7 @@ import { say, check } from './lab-common.mjs';
 import { pdfFile, waitForNames, waitForToast } from './lab-pdf.mjs';
 
 // pdf-lib (la copie que GFS sert) est un fichier UMD : le dossier est en modules (`type: module`), il se charge donc à la main.
-export const { PDFDocument, PDFName, PDFArray, PDFDict, PDFRawStream, decodePDFRawStream } = (() => {
+export const { PDFDocument, PDFName, PDFArray, PDFDict, PDFRawStream, StandardFonts, decodePDFRawStream } = (() => {
   const module = { exports: {} };
   new Function('module', 'exports', 'self', readFileSync(new URL('../vendor/pdf-lib/1.17.1/dist/pdf-lib.min.js', import.meta.url), 'utf8'))(module, module.exports, globalThis);
   return module.exports;

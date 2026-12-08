@@ -6,6 +6,8 @@
 //   2. Dossier > colonne > fichiers : nom, type, poids, date ; l'information dit la ligne de la table ; pas d'étoile ni de glisser.
 //   3. Jamais un geste qui touche aux cellules : renommer, déplacer, supprimer, couper sont grisés ou refusés avec la phrase qui dit où ça se change.
 //   4. Télécharger rend les octets de la pièce ; « Atelier PDF » la lit sans la copier ; la liste est celle de Grist à chaque visite.
+//   5. Dans un document à règle d'accès (colonne fermée aux non-propriétaires), Grist refuse la pièce au jeton en lecture seule : le téléchargement est refait
+//      avec le jeton qui peut écrire et rend les mêmes octets (retour du porteur du 08/12 : « impossible d'ouvrir les pdf » sur son Grist).
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFileSync, mkdtempSync } from 'node:fs';
@@ -16,7 +18,7 @@ import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { call, apply } from './lab-rest.mjs';
 import { PAGE_PORT, openGfs, pdfFile, contrastProblems, shot, waitFor, goTo, names, folders, toast, pressGreyed } from './lab-pdf.mjs';
-import { tiles, lineNames, painted, atelier } from './lab-atelier.mjs';
+import { tiles, lineNames, painted, atelier, reloadGfs } from './lab-atelier.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -263,6 +265,41 @@ async function playUse(run) {
   void folders;
 }
 
+// ----- 5. Un document à règle d'accès : Grist refuse la pièce au jeton en lecture seule
+async function playRule(run) {
+  const { page } = run;
+  say('--- 5. un document à règle d\'accès : la pièce se télécharge quand même ---');
+  await apply(run, [['AddRecord', '_grist_ACLResources', -1, { tableId: 'Dossiers', colIds: 'Piece' }],
+    ['AddRecord', '_grist_ACLRules', null, { resource: -1, aclFormula: 'user.Access != OWNER', permissionsText: '-R', rulePos: 1, memo: 'Piece fermée aux non-propriétaires' }]]);
+  await page.waitForTimeout(1000);
+  const frame = await reloadGfs(run);
+  await goTo(frame, /Pièces jointes de Grist|Grist attachments/);
+  await row(frame, 'Dossiers').dblclick();
+  await row(frame, 'Piece').dblclick();
+  await waitFor(page, 'les fichiers de la colonne fermée', async () => (await names(frame)).length === 3);
+  check('le propriétaire voit toujours la colonne fermée aux autres : trois fichiers, leurs noms', (await names(frame)).join() === 'budget.xlsx,contrat.pdf,devis.pdf', await names(frame));
+  await row(frame, 'contrat.pdf').click();
+  const [download] = await Promise.all([page.waitForEvent('download'), frame.locator('.ex-foot .btn').first().click()]);
+  const file = join(mkdtempSync(join(tmpdir(), 'gfs-pj-')), download.suggestedFilename());
+  await download.saveAs(file);
+  const got = readFileSync(file);
+  const sent = Buffer.from(run.contrat.file.buffer);
+  check('« Télécharger » rend « contrat.pdf » octet pour octet malgré la règle (jeton refait avec la clé qui peut écrire)', download.suggestedFilename() === 'contrat.pdf' && sha(got) === sha(sent), [download.suggestedFilename(), got.length, sent.length]);
+  const [again] = await Promise.all([page.waitForEvent('download'), row(frame, 'budget.xlsx').dblclick()]);
+  check('la pièce suivante se télécharge aussi (le jeton qui a marché est retenu)', again.suggestedFilename() === 'budget.xlsx', again.suggestedFilename());
+  await row(frame, 'contrat.pdf').click();
+  await frame.locator('.ex-head .tb-lbl[data-fk="atelier"]').click();
+  await atelier(frame).waitFor();
+  await waitFor(page, 'la ligne du contrat', async () => (await lineNames(frame)).includes('contrat.pdf'));
+  check('l\'Atelier PDF prend aussi la pièce d\'une colonne fermée : une ligne, deux pages', (await lineNames(frame)).join() === 'contrat.pdf' && await tiles(frame).count() === 2, await lineNames(frame));
+  await frame.locator('[data-fk="at-discard"]').click();
+  await frame.locator('.ask').waitFor();
+  await frame.locator('[data-fk="ask-yes"]').click();
+  await frame.locator('.ask').waitFor({ state: 'detached' });
+  await page.keyboard.press('Escape');
+  await atelier(frame).waitFor({ state: 'detached' });
+}
+
 const server = await requireServer();
 const pages = createServer(serve(process.env.REPO_DIR, undefined, openConnectIn(/prototype[/\\]transfer[/\\]index\.html$/))).listen(PAGE_PORT, '127.0.0.1');
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -276,6 +313,7 @@ try {
   await playFiles(run);
   await playReadOnly(run);
   await playUse(run);
+  await playRule(run);
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)));
   check('aucune erreur ni avertissement de GFS dans la console', unexpected.length === 0, unexpected);
 } catch (error) {

@@ -12,6 +12,7 @@ export const OPACITIES = Object.freeze({ light: 0.15, medium: 0.3, strong: 0.5 }
 export const ANGLES = Object.freeze([45, 0]);
 export const MAX_FIELD = 120;
 export const MAX_INFO = 300;
+export const COMPRESS_LEVELS = Object.freeze(['light', 'medium', 'strong']); // la compression du PDF final (atelier/compress.js) : du plus doux au plus fort
 
 const INK = 0.1; // le gris des numéros et des en-têtes (un noir doux, lisible à l'impression)
 const MARK_GRAY = 0.5;
@@ -24,6 +25,8 @@ export const defaultDecor = () => ({
   footer: { on: false, left: '', center: '', right: '', skipFirst: false },
   watermark: { on: false, text: '', opacity: OPACITIES.medium, angle: 45 },
   info: { title: '', author: '', subject: '', keywords: '' },
+  compress: '',
+  compressRatio: 0,
 });
 
 const str = (value, max) => (typeof value === 'string' ? value : '').replace(/[\r\n\t]+/g, ' ').slice(0, max);
@@ -49,6 +52,8 @@ export function cleanDecor(raw) {
     watermark: { on: flag(w.on), text: str(w.text, MAX_FIELD), opacity: Math.max(0.05, Math.min(1, Number(w.opacity) || base.watermark.opacity)),
       angle: ANGLES.includes(w.angle) ? w.angle : base.watermark.angle },
     info: { title: str(i.title, MAX_INFO), author: str(i.author, MAX_INFO), subject: str(i.subject, MAX_INFO), keywords: str(i.keywords, MAX_INFO) },
+    compress: COMPRESS_LEVELS.includes(source.compress) ? source.compress : '',
+    compressRatio: COMPRESS_LEVELS.includes(source.compress) ? Math.min(1, Math.max(0, Number(source.compressRatio) || 0)) : 0,
   };
 }
 
@@ -61,8 +66,16 @@ export function hasMarks(decor) {
 
 export const hasInfo = decor => Boolean(decor) && Object.values(decor.info).some(value => value.trim() !== '');
 
-// Rien à écrire : ni repère, ni information (le document ne change pas pour cela).
-export const isEmpty = decor => !decor || (!hasMarks(decor) && !hasInfo(decor));
+// Rien à écrire : ni repère, ni information, ni compression (le document ne change pas pour cela).
+export const isEmpty = decor => !decor || (!hasMarks(decor) && !hasInfo(decor) && !decor.compress);
+
+// Le poids du PDF compressé rapporté à celui du PDF sans compression, tel que la fenêtre « Compresser » l'a mesuré (0 : pas mesuré). Il ne sert qu'à
+// l'estimation des poids que dit la fenêtre d'enregistrement ; le moteur, lui, ne s'en sert jamais.
+export const weightFactor = decor => (compressOf(decor) && decor.compressRatio > 0 ? Math.max(0.02, Math.min(1, decor.compressRatio)) : 1);
+
+// Le niveau de compression du `decor` : 'light', 'medium', 'strong', ou '' (aucune). Le `decor` réunit tout ce que la ligne finale ajoute ou change à la
+// fabrication.
+export const compressOf = decor => (decor && COMPRESS_LEVELS.includes(decor.compress) ? decor.compress : '');
 
 // Ce qui s'écrit vraiment : ce qui est allumé et dit quelque chose. Deux `decor` qui s'écrivent pareil ont la même clé ; sans rien à écrire, la clé est vide.
 export function keyOf(decor) {
@@ -74,6 +87,7 @@ export function keyOf(decor) {
     frameOn(footer) ? [footer.left, footer.center, footer.right, footer.skipFirst] : null,
     watermark.on && watermark.text.trim() ? [watermark.text, watermark.opacity, watermark.angle] : null,
     [info.title, info.author, info.subject, info.keywords].map(value => value.trim()),
+    ...(compressOf(decor) ? [compressOf(decor)] : []),
   ]);
 }
 
@@ -111,7 +125,8 @@ export function marksOf(decor) {
 export function partsOf(decor) {
   if (!decor) return [];
   return [['numbers', decor.numbers.on], ['header', frameOn(decor.header)], ['footer', frameOn(decor.footer)],
-    ['watermark', decor.watermark.on && decor.watermark.text.trim() !== ''], ['info', hasInfo(decor)]].filter(([, on]) => on).map(([key]) => key);
+    ['watermark', decor.watermark.on && decor.watermark.text.trim() !== ''], ['info', hasInfo(decor)], ['compress', Boolean(compressOf(decor))]]
+    .filter(([, on]) => on).map(([key]) => key);
 }
 
 // Les informations du PDF (`meta` du message `build`) : seulement ce que la personne a écrit. Le titre prend `fallbackTitle` (le nom du fichier) quand il est

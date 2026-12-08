@@ -13,6 +13,7 @@
 //   (le fichier part sur l'ordinateur), restricted() (GFS n'a pas l'accès complet), notice(texte), changed() (la liste est à redessiner) }
 
 import { normalize } from '../ui/search.js';
+import { downloadReason } from '../files/download-reason.js';
 import { idsOf, rowName, fileColumns, namesOf } from '../files/attachment-cells.js';
 
 export const PJ_APP = 'gfs.pj';
@@ -182,7 +183,11 @@ export class PjFolder {
     const { t, notice } = this.#o;
     notice(t('pj.downloading', { name: file.name }));
     let blob;
-    try { blob = await this.#o.download(file.pj.attachment); } catch (error) { notice(t('pj.downloadFailed', { name: file.name })); return false; }
+    try { blob = await this.#o.download(file.pj.attachment); } catch (error) {
+      console.warn('GFS : la pièce jointe ne se télécharge pas', error);
+      notice(t('pj.downloadFailed', { name: file.name, reason: downloadReason(error, t) }));
+      return false;
+    }
     const extension = file.pj.named ? '' : extensionOf(blob.type);
     this.#o.deliver(extension ? `${file.name}.${extension}` : file.name, blob);
     return true;

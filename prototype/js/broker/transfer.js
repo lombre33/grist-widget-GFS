@@ -60,6 +60,7 @@ export class Transfer {
   #base = '';
   #calls = new Map();
   #next = 1;
+  #writableDownloads = false; // un téléchargement a été refusé en lecture seule puis accepté avec un jeton qui peut écrire : les suivants commencent par lui
 
   // opts : { doc (les interfaces de Grist : getAccessToken), base (l'adresse de GFS), createFrame(url) -> { window, loaded, remove }, channel() ->
   //   MessageChannel }
@@ -74,9 +75,26 @@ export class Transfer {
     return reply.value;
   }
 
-  // Télécharge la pièce jointe `attachment` ; rend un Blob (le type que le serveur dit).
+  // Télécharge la pièce jointe `attachment` ; rend un Blob (le type que le serveur dit). Dans un document à règles d'accès, Grist refuse la pièce à un jeton en
+  // lecture seule (403 « Cannot access attachment »), même au propriétaire qui la voit dans sa cellule : le même jeton, qui peut écrire, la donne (mesuré le
+  // 08/12 sur Grist 1.7.19, faits vérifiés 266 ; les règles tiennent toujours : la pièce d'une colonne fermée à la personne reste refusée aux deux). Un refus
+  // (403) est donc refait une fois avec un jeton qui peut écrire, comme `/sql` (js/weight/weight-reader.js, `escalating`) ; ce qui a marché est retenu pour les
+  // pièces suivantes de cette séance. Le premier refus est celui qui remonte quand le second échoue aussi (pas de droit d'écriture, vraie règle).
   async download(attachment) {
-    const { token, baseUrl } = await this.#token(true);
+    const writable = this.#writableDownloads;
+    try {
+      return await this.#download(attachment, !writable);
+    } catch (error) {
+      if (writable || !(error instanceof TransferError && error.kind === 'http' && error.status === 403)) throw error;
+      let blob;
+      try { blob = await this.#download(attachment, false); } catch (retry) { throw error; }
+      this.#writableDownloads = true;
+      return blob;
+    }
+  }
+
+  async #download(attachment, readOnly) {
+    const { token, baseUrl } = await this.#token(readOnly);
     const reply = await this.#call('download', { url: this.#url(baseUrl, `/attachments/${encodeURIComponent(attachment)}/download`, token) },
       DOWNLOAD_TIMEOUT_MS);
     return reply.value;

@@ -2,13 +2,14 @@
 // lot 1) : deux vignettes de style (« Classique » : la carte d'aujourd'hui, « Vitrine » : liseré, avatar plein, un champ par section) puis des cases (une
 // couleur par champ, le liseré, une pastille qui filtre d'un clic). Une vignette est un dessin en petit de la carte, un nom et une phrase ; celle qui est
 // choisie est cernée de l'accent. Les cases qui ne servent qu'au style Vitrine restent là, grisées, avec leur raison, tant que ce style n'est pas choisi
-// (grisé, jamais masqué). Le choix se garde dans le brouillon du réglage et ne s'écrit qu'au clic sur « Enregistrer » (js/annuaire/annuaire-look.js). `host` :
-// voir js/annuaire/annuaire-setup.js.
+// (grisé, jamais masqué). Le groupe « Organigramme » est à js/annuaire/annuaire-setup-org.js. Le choix se garde dans le brouillon du réglage et ne s'écrit
+// qu'au clic sur « Enregistrer » (js/annuaire/annuaire-look.js). `host` : voir js/annuaire/annuaire-setup.js.
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { LOOK_STYLES } from './annuaire-look.js';
 import { switchRow, block } from './annuaire-setup-shared.js';
+import { orgBlocks, orgAct, groupTitle } from './annuaire-setup-org.js';
 
 const FLAGS = Object.freeze(['colors', 'ribbon', 'pills']);
 
@@ -45,10 +46,10 @@ export function lookTab(host) {
   const row = key => switchRow({ on: look[key], label: t(`an.look.${key}`), sub: vitrine ? t(`an.look.${key}Sub`) : why, fk: `lo:${key}`,
     data: { act: 'look-flag', key },
     disabled: !vitrine, title: vitrine ? '' : why });
-  return h('div', { class: 'an-tabpanel an-obs' }, h('p', { class: 'an-set-help' }, t('an.look.help')),
+  return h('div', { class: 'an-tabpanel an-obs' }, h('p', { class: 'an-set-help' }, t('an.look.help')), groupTitle(t('an.org.set.groupCards')),
     block(t('an.look.style'), t('an.look.styleSub'), h('div', { class: 'an-look-grid', role: 'group', 'aria-label': t('an.look.style') },
       ...LOOK_STYLES.map(style => vignette(style, { t, look })))),
-    block(t('an.look.card'), t('an.look.cardSub'), ...FLAGS.map(row)));
+    block(t('an.look.card'), t('an.look.cardSub'), ...FLAGS.map(row)), ...orgBlocks(host));
 }
 
 // ---------- les gestes ----------
@@ -78,5 +79,5 @@ const ACTS = Object.freeze({
 export function lookAct(host, act, data) {
   const run = ACTS[act];
   if (run) run(host, data);
-  return Boolean(run);
+  return Boolean(run) || orgAct(host, act, data);
 }

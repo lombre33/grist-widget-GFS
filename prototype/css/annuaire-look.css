@@ -88,3 +88,92 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 .an-tint-b[data-tint="red"] .an-tint-dot { background: var(--t-pdf); }
 .an-fld-need { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 0; }
 .an-fld-need .an-set-hint { flex: 1 1 220px; }
+
+/* L'apparence de l'organigramme (js/annuaire/annuaire-org-look.js, annuaire-org-view.js ; demande du porteur du 08/12). Le dessin porte son style en classe (`is-classic`, `is-vitrine`,
+   `is-compact`, `is-band`), ses cases (`has-lc`, `has-ink`, `is-ctr`, `no-count`, `no-av`, `no-sub`) et l'épaisseur du trait (`w-thin`, `w-thick`) ; une teinte (`data-tint`, sur le
+   dessin quand tout est d'une seule teinte, sur chaque carte et chaque trait sinon) donne trois variables : `--tc` (la teinte), `--ti` (son encre : le texte, le fond d'une pastille,
+   4,5:1 sur le fond de la carte en clair et en sombre) et `--ts` (son fond doux) ; `--to` est le texte sur l'encre. Sans teinte, l'accent. Aucune couleur en dur. */
+.an-org-canvas[data-tint="blue"], .an-ocw[data-tint="blue"], .an-lines path[data-tint="blue"], .an-om g[data-tint="blue"], .an-ot[data-tint="blue"] { --tc: var(--t-doc); --ti: var(--t-doc-ink); --ts: var(--t-doc-soft); --to: var(--surface); }
+.an-org-canvas[data-tint="purple"], .an-ocw[data-tint="purple"], .an-lines path[data-tint="purple"], .an-om g[data-tint="purple"], .an-ot[data-tint="purple"] { --tc: var(--t-email); --ti: var(--t-email-ink); --ts: var(--t-email-soft); --to: var(--surface); }
+.an-org-canvas[data-tint="orange"], .an-ocw[data-tint="orange"], .an-lines path[data-tint="orange"], .an-om g[data-tint="orange"], .an-ot[data-tint="orange"] { --tc: var(--t-slides); --ti: var(--t-slides-ink); --ts: var(--t-slides-soft); --to: var(--surface); }
+.an-org-canvas[data-tint="green"], .an-ocw[data-tint="green"], .an-lines path[data-tint="green"], .an-om g[data-tint="green"], .an-ot[data-tint="green"] { --tc: var(--t-grid); --ti: var(--t-grid-ink); --ts: var(--t-grid-soft); --to: var(--surface); }
+.an-org-canvas[data-tint="teal"], .an-ocw[data-tint="teal"], .an-lines path[data-tint="teal"], .an-om g[data-tint="teal"], .an-ot[data-tint="teal"] { --tc: var(--t-annuaire); --ti: var(--t-annuaire-ink); --ts: var(--t-annuaire-soft); --to: var(--surface); }
+.an-org-canvas[data-tint="red"], .an-ocw[data-tint="red"], .an-lines path[data-tint="red"], .an-om g[data-tint="red"], .an-ot[data-tint="red"] { --tc: var(--t-pdf); --ti: var(--t-pdf-ink); --ts: var(--t-pdf-soft); --to: var(--surface); }
+.an-org-canvas[data-tint="gray"], .an-ocw[data-tint="gray"], .an-lines path[data-tint="gray"], .an-om g[data-tint="gray"], .an-ot[data-tint="gray"] { --tc: var(--text-muted); --ti: var(--text-muted); --ts: var(--surface-sunken); --to: var(--surface); }
+
+.an-org-canvas.w-thin .an-lines path { stroke-width: 1; }
+.an-org-canvas.w-thick .an-lines path { stroke-width: 2.5; }
+.an-org-canvas.has-lc .an-lines path { stroke: var(--tc, var(--border-strong)); }
+.an-org-scroll.is-dots { background-image: radial-gradient(var(--border-strong) 1px, transparent 1.2px); background-size: 18px 18px; }
+.an-org-canvas.no-count .an-oc:not(.is-person) .an-pill { display: none; }
+.an-org-canvas.no-av .an-oc:not(.is-person) .an-av { display: none; }
+.an-org-canvas.no-sub .an-oc:not(.is-person) .an-oc-sub, .an-org-canvas.no-sub .an-oc:not(.is-person) .an-oc-head { display: none; }
+.an-org-canvas.has-ink:not(.is-band) .an-oc:not([aria-pressed="true"]) .an-oc-title { color: var(--ti, var(--accent-ink)); }
+
+/* Teintée, la carte « Classique » teinte son avatar et sa pastille. */
+.an-org-canvas.is-tinted .an-oc:not([aria-pressed="true"]) .an-av:not(.has-img), .an-org-canvas.is-tinted .an-oc:not([aria-pressed="true"]) .an-pill { background: var(--ts, var(--accent-soft)); color: var(--ti, var(--accent-ink)); }
+
+/* « Vitrine » : un liseré en tête, l'avatar et la pastille pleins, le poste à l'encre. */
+.an-org-canvas.is-vitrine .an-oc:not(.is-person) { padding-top: 5px; overflow: hidden; }
+.an-org-canvas.is-vitrine .an-oc:not(.is-person)::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--tc, var(--accent)); }
+.an-org-canvas.is-vitrine .an-oc:not(.is-person):not([aria-pressed="true"]) .an-av:not(.has-img), .an-org-canvas.is-vitrine .an-oc:not(.is-person):not([aria-pressed="true"]) .an-pill { background: var(--ti, var(--accent-solid)); color: var(--to, var(--on-accent)); }
+.an-org-canvas.is-vitrine .an-oc:not(.is-person) .an-oc-sub, .an-org-canvas.is-vitrine .an-oc:not(.is-person) .an-oc-head { color: var(--ti, var(--accent-ink)); font-weight: 600; }
+
+/* « Compacte » : le nom (deux lignes au plus) et le nombre, une barre de teinte à gauche. */
+.an-org-canvas.is-compact .an-oc:not(.is-person) { padding: 0 10px 0 14px; gap: 6px; overflow: hidden; border-radius: var(--radius-lg); }
+.an-org-canvas.is-compact .an-oc:not(.is-person)::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--tc, var(--accent)); }
+.an-org-canvas.is-compact .an-oc:not(.is-person) .an-oc-title { font-size: max(12px, var(--fs-min)); }
+.an-org-canvas.is-compact .an-oc:not(.is-person) :is(.an-av, .an-logo, .an-oc-sub, .an-oc-head, .an-oc-line) { display: none; }
+
+/* « Bandeau » : un bandeau plein à l'encre de la teinte, un contour épais ; quand la structure montre ses personnes, son cadre les entoure (`has-crew`, le cadre est le
+   `::before` de la carte, sous elle ; les personnes passent au-dessus). Centré par la case « Texte centré ». */
+.an-org-canvas.is-band .an-ocw:not(.is-person) { --bi: var(--ti, var(--accent-solid)); --bo: var(--to, var(--on-accent)); }
+.an-org-canvas.is-band .an-ocw.has-crew::before { content: ''; position: absolute; inset: 0; border: 2px solid var(--bi); border-radius: 4px; background: var(--surface); }
+.an-org-canvas.is-band .an-ocw.is-person { z-index: 1; margin-left: 0; width: var(--ow); }
+.an-org-canvas.is-band .an-oc:not(.is-person) { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; padding: 0; overflow: hidden; border: 2px solid var(--bi); border-radius: 4px; }
+.an-org-canvas.is-band .an-ocw.is-short .an-oc:not(.is-person) { height: var(--bh); }
+.an-org-canvas.is-band .an-ocw.has-crew .an-oc:not(.is-person) { border-bottom-width: 0; border-radius: 4px 4px 0 0; box-shadow: none; }
+.an-org-canvas.is-band .an-oc:not(.is-person):hover { border-color: var(--bi); }
+.an-org-canvas.is-band .an-oc:not(.is-person) :is(.an-av, .an-logo) { display: none; }
+.an-org-canvas.is-band .an-oc:not(.is-person) .an-oc-text { flex: 1 1 auto; gap: 0; }
+.an-org-canvas.is-band .an-oc:not(.is-person) .an-oc-title { display: block; padding: 5px 34px 5px 8px; background: var(--bi); color: var(--bo); font-size: max(13px, var(--fs-min)); white-space: nowrap; text-overflow: ellipsis; }
+.an-org-canvas.is-band .an-oc:not(.is-person)[aria-pressed="true"] .an-oc-title { background: var(--accent-solid); color: var(--on-accent); }
+.an-org-canvas.is-band .an-oc:not(.is-person) :is(.an-oc-sub, .an-oc-head, .an-oc-line) { padding: 5px 8px 0; }
+.an-org-canvas.is-band .an-ocw.has-crew :is(.an-oc-sub, .an-oc-head, .an-oc-line) { display: none; }
+.an-org-canvas.is-band .an-oc:not(.is-person) .an-oc-sub, .an-org-canvas.is-band .an-oc:not(.is-person) .an-oc-head { color: var(--bi); font-weight: 700; }
+.an-org-canvas.is-band .an-oc:not(.is-person) .an-pill { position: absolute; top: 4px; right: 6px; background: var(--bo); color: var(--bi); }
+.an-org-canvas.is-band .an-oc.is-person { padding: 0 8px; border-color: transparent; background: transparent; box-shadow: none; }
+.an-org-canvas.is-band .an-oc.is-person:hover { background: var(--ts, var(--surface-sunken)); }
+.an-org-canvas.is-band .an-oc.is-person[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.an-org-canvas.is-band .an-oc.is-person .an-av { display: none; }
+.an-org-canvas.is-band.has-ink .an-oc.is-person:not([aria-pressed="true"]) .an-oc-title, .an-org-canvas.is-band.has-ink .an-oc:not(.is-person) .an-oc-sub { color: var(--ti, var(--accent-ink)); }
+.an-org-canvas.is-band.is-ctr .an-oc-text { text-align: center; }
+.an-org-canvas.is-band .an-oc.is-person .an-oc-title, .an-org-canvas.is-band .an-oc.is-person .an-oc-sub { text-overflow: ellipsis; white-space: nowrap; }
+
+/* Le groupe « Organigramme » de l'onglet « Apparence » (js/annuaire/annuaire-setup-org.js) : un titre de groupe, des vignettes à quatre ou trois colonnes, des petits
+   organigrammes en SVG (classes `om-*`, teintes en `data-tint`) et sept ronds de teinte. */
+.an-set-group { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; font-size: max(12px, var(--fs-min)); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
+.an-set-rule { flex: 1; height: 1px; background: var(--border); }
+.an-look-grid.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.an-look-grid.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container anset (max-width: 560px) {
+  .an-look-grid.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.an-om { display: block; }
+.an-om .om-card { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; }
+.an-om .om-card.is-band { stroke: var(--ti, var(--accent-solid)); stroke-width: 1.6; }
+.an-om .om-bar { fill: var(--text); opacity: .55; }
+.an-om .om-bar.is-soft { opacity: .3; }
+.an-om .om-s { fill: var(--ts, var(--accent-soft)); }
+.an-om .om-i { fill: var(--ti, var(--accent-solid)); }
+.an-om .om-t { fill: var(--tc, var(--accent)); }
+.an-om .om-on { fill: var(--to, var(--on-accent)); }
+.an-om .om-line { fill: none; stroke: var(--border-strong); stroke-width: 1.4; }
+.an-ot-row { align-items: center; justify-content: space-between; padding: 6px 0; }
+.an-ot-row .an-ob-t { flex: 1 1 auto; }
+.an-ot-row.is-off .an-ob-t b { color: var(--text-muted); }
+.an-ot-dots { display: inline-flex; flex: none; gap: 8px; padding: 4px; }
+.an-ot { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--tc); cursor: pointer; }
+.an-ot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+.an-ot[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.an-ot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

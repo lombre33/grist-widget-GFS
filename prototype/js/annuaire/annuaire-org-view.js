@@ -7,10 +7,10 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { layoutOrg, defaultOpen, allOpen, step, fitZoom } from './annuaire-org.js';
 import { avatarNode, logoNode } from './annuaire-images.js';
+import { ORG_DEFAULT, ORG_BOXES, orgGeometry, tintOf } from './annuaire-org-look.js';
+import { needsEdges, edgePaths } from './annuaire-org-edges.js';
 
-// La carte (largeur, hauteur) et l'espace entre deux cartes d'un étage (gx) et entre deux étages (gy) ; chaque petite ligne de relation ajoute LINE à la
-// hauteur.
-export const BOX = Object.freeze({ w: 196, h: 66, gx: 12, gy: 34 });
+// Chaque petite ligne de relation ajoute LINE à la hauteur de la carte (sa taille de départ : js/annuaire/annuaire-org-look.js, `ORG_BOXES`).
 export const LINE = 15;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -27,6 +27,8 @@ export class OrgView {
   #mode = '';
   #size = { width: 0, height: 0 };
   #layout = null;
+  #geo = orgGeometry(ORG_DEFAULT);
+  #look = ORG_DEFAULT;
   #lines = 0;
   #expand = '';
   #emptyText = '';
@@ -51,8 +53,8 @@ export class OrgView {
       h('div', { class: 'an-org-bar' }, this.#refs.modes, this.#refs.tools, h('span', { class: 'an-grow' }),
         h('div', { class: 'an-zoombar', role: 'group' }, this.#refs.out, this.#refs.zoom, this.#refs.in, this.#refs.fit, this.#refs.all)),
       this.#refs.filters, this.#refs.scroll);
-    this.#refs.canvas.style.setProperty('--ow', `${BOX.w}px`);
-    this.#refs.canvas.style.setProperty('--oh', `${BOX.h}px`);
+    this.#refs.canvas.style.setProperty('--ow', `${ORG_BOXES.classic.w}px`);
+    this.#refs.canvas.style.setProperty('--oh', `${ORG_BOXES.classic.h}px`);
     this.element.addEventListener('click', event => this.#click(event));
     this.#refs.scroll.addEventListener('pointerdown', event => this.#pan(event));
   }
@@ -73,11 +75,13 @@ export class OrgView {
   // filtres, la recherche, les personnes) : tout se déplie de nouveau (jusqu'au niveau le plus bas) et le dessin se recentre. `modes` : [{ id, label, greyed,
   // why }] ;
   // `selected` : l'identifiant de l'élément choisi ; `lines` : combien de petites lignes de relation les cartes peuvent porter (elles gardent toutes la même
-  // hauteur) ; `empty` : ce que le dessin dit quand il n'a rien à montrer (le texte par défaut : l'annuaire est vide).
-  show(roots, { key, expand = '', selected = '', modes = [], mode = '', lines = 0, empty = '' }) {
+  //   hauteur) ; `empty` : ce que le dessin dit quand il n'a rien à montrer (le texte par défaut : l'annuaire est vide) ; `look` : l'apparence
+  //   (js/annuaire/annuaire-org-look.js, `readOrgLook` ; sans elle, la carte d'aujourd'hui).
+  show(roots, { key, expand = '', selected = '', modes = [], mode = '', lines = 0, empty = '', look = ORG_DEFAULT }) {
     const fresh = key !== this.#key;
     const changed = !fresh && expand !== this.#expand;
     this.#lines = lines;
+    this.#look = look;
     this.#roots = roots;
     this.#selected = selected;
     this.#modes = modes;
@@ -96,7 +100,7 @@ export class OrgView {
     const wanted = fitZoom(this.#size, { width: scroll.clientWidth - 28, height: scroll.clientHeight - 28 });
     this.#setZoom(Math.max(wanted, 0.8));
     const first = this.#layout && this.#layout.entries.find(entry => entry.depth === 0);
-    scroll.scrollLeft = first ? Math.max(0, (first.x + BOX.w / 2) * this.#zoom + 14 - scroll.clientWidth / 2) : 0;
+    scroll.scrollLeft = first ? Math.max(0, (first.x + this.#geo.box.w / 2) * this.#zoom + 14 - scroll.clientWidth / 2) : 0;
     scroll.scrollTop = 0;
   }
 
@@ -126,29 +130,41 @@ export class OrgView {
   }
 
   #render() {
-    const { canvas, empty } = this.#refs;
-    const box = { ...BOX, h: BOX.h + this.#lines * LINE };
+    const { canvas, empty, scroll } = this.#refs;
+    const look = this.#look;
+    this.#geo = orgGeometry(look, this.#lines, LINE);
+    const { box, crew, head } = this.#geo;
+    canvas.style.setProperty('--ow', `${box.w}px`);
     canvas.style.setProperty('--oh', `${box.h}px`);
-    const layout = layoutOrg(this.#roots, { box, open: this.#open });
+    const layout = layoutOrg(this.#roots, { box, open: this.#open, crew, head });
     this.#layout = layout;
     this.#size = { width: layout.width, height: layout.height };
     empty.hidden = layout.entries.length > 0;
-    const lines = document.createElementNS(SVG_NS, 'svg');
-    lines.setAttribute('class', 'an-lines');
-    lines.setAttribute('width', String(layout.width));
-    lines.setAttribute('height', String(layout.height));
-    lines.setAttribute('aria-hidden', 'true');
-    for (const d of layout.paths) {
-      const path = document.createElementNS(SVG_NS, 'path');
-      path.setAttribute('d', d);
-      lines.append(path);
-    }
-    canvas.replaceChildren(lines, ...[...layout.entries].reverse().map(entry => this.#card(entry)));
+    paintLook(canvas, scroll, look);
+    canvas.replaceChildren(this.#linesNode(layout), ...[...layout.entries].reverse().map(entry => this.#card(entry)));
     canvas.style.setProperty('--cw', `${layout.width}px`);
     canvas.style.setProperty('--ch', `${layout.height}px`);
     this.#paintModes();
     this.#paintZoom();
     this.#labels();
+  }
+
+  // Les traits : ceux de la mise en page (en équerre, un trait commun et une barre), ou un chemin par lien quand l'apparence les veut courbes, droits ou
+  // teintés.
+  #linesNode(layout) {
+    const lines = document.createElementNS(SVG_NS, 'svg');
+    lines.setAttribute('class', 'an-lines');
+    lines.setAttribute('width', String(layout.width));
+    lines.setAttribute('height', String(layout.height));
+    lines.setAttribute('aria-hidden', 'true');
+    const drawn = needsEdges(this.#look) ? edgePaths(layout.edges, this.#geo.box, this.#look) : layout.paths.map(d => ({ d, tint: '' }));
+    for (const { d, tint } of drawn) {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', d);
+      if (tint) path.setAttribute('data-tint', tint);
+      lines.append(path);
+    }
+    return lines;
   }
 
   #card(entry) {
@@ -169,7 +185,21 @@ export class OrgView {
         title: t(opened ? 'an.org.fold' : 'an.org.unfold', { n: item.ch.length }),
         'aria-label': t(opened ? 'an.org.fold' : 'an.org.unfold', { n: item.ch.length }), dataset: { act: 'org-fold', id: item.id, fk: `of:${item.id}` } },
       opened ? icon('chev-up') : `+${item.ch.length}`) : null;
-    return h('div', { class: 'an-ocw', vars: { '--x': `${entry.x}px`, '--y': `${entry.y}px` } }, body, fold);
+    return h('div', { class: `an-ocw${entry.stack ? ' has-crew' : ''}${entry.h < this.#geo.box.h ? ' is-short' : ''}`, dataset: this.#tint(entry),
+      vars: { '--x': `${entry.x}px`, '--y': `${entry.y}px`, ...this.#frame(entry) } }, body, fold);
+  }
+
+  // La teinte de la carte (un attribut `data-tint`, que la feuille de style lit) quand les couleurs sont « par étage » ou « par branche ».
+  #tint(entry) {
+    const look = this.#look;
+    const tint = look.color === 'level' || look.color === 'branch' ? tintOf(look, entry) : '';
+    return tint ? { tint } : {};
+  }
+
+  // Le style « Bandeau » : la carte d'une structure qui montre ses personnes est leur cadre (`--oh`) et son propre bandeau garde sa hauteur (`--bh`) ; sans
+  // personne ni rien sous son nom, elle n'est que son bandeau.
+  #frame(entry) {
+    return this.#look.style === 'band' && (entry.stack || entry.h < this.#geo.box.h) ? { '--oh': `${entry.h + entry.stack}px`, '--bh': `${entry.h}px` } : {};
   }
 
   // Une personne sous sa structure (le bouton « Personnes ») : une petite carte d'une ligne, le nom et le poste.
@@ -179,7 +209,8 @@ export class OrgView {
       title: [card.title, card.sub].filter(Boolean).join(' · '),
       dataset: { act: 'org-pick', id: entry.item.id, fk: `oc:${entry.item.id}` } }, avatarNode({ id: card.avatar, text: card.initials, cls: 'an-av-s' }),
     h('span', { class: 'an-oc-text' }, h('span', { class: 'an-oc-title' }, card.title), card.sub ? h('span', { class: 'an-oc-sub' }, card.sub) : null));
-    return h('div', { class: 'an-ocw is-person', vars: { '--x': `${entry.x}px`, '--y': `${entry.y}px`, '--oh': `${entry.h}px` } }, body);
+    return h('div', { class: 'an-ocw is-person', dataset: this.#tint(entry), vars: { '--x': `${entry.x}px`, '--y': `${entry.y}px`, '--oh': `${entry.h}px` } },
+      body);
   }
 
   #paintModes() {
@@ -262,4 +293,17 @@ export class OrgView {
     scroll.addEventListener('pointerup', end);
     scroll.addEventListener('pointercancel', end);
   }
+}
+
+// L'apparence sur le dessin : le style, les cases et l'épaisseur du trait en classes de la feuille de style, la teinte unique en attribut (aucun attribut
+// `style` : la politique de sécurité le refuse), le fond en points sur la zone qui défile.
+function paintLook(canvas, scroll, look) {
+  const colored = look.color !== 'none';
+  const classes = ['an-org-canvas', `is-${look.style}`, `w-${look.weight}`, colored && 'is-tinted', colored && look.lineColor && 'has-lc', colored &&
+    look.nameInk && 'has-ink',
+    look.center && 'is-ctr', !look.count && 'no-count', !look.avatar && 'no-av', !look.sub && 'no-sub'];
+  canvas.className = classes.filter(Boolean).join(' ');
+  if (look.color === 'single') canvas.dataset.tint = look.tint;
+  else delete canvas.dataset.tint;
+  scroll.classList.toggle('is-dots', look.dots);
 }

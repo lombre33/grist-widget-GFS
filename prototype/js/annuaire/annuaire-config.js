@@ -11,7 +11,8 @@
 
 import { ANNUAIRES_TABLE } from '../files/annuaire-files.js';
 import { listOf } from '../sharing/direct-shares.js';
-import { readLook, TINTS } from './annuaire-look.js';
+import { TINTS } from './annuaire-look.js';
+import { readLookWithOrg } from './annuaire-org-look.js';
 
 export { ANNUAIRES_TABLE };
 export const ANNUAIRES_COLUMNS = Object.freeze([
@@ -109,7 +110,9 @@ function readSub(input) {
 //   fiches, voir EDIT_LEVELS ; `role` est une colonne oui/non de la personne : les personnes dont la case est cochée modifient toutes les fiches ; `group` : un
 //   groupe
 //   de l'organigramme, voir `readEditGroup`).
-// `look` (demande du porteur du 04/12 : l'apparence des cartes, comme Grist-BI) : { style, colors, ribbon, pills } (voir js/annuaire/annuaire-look.js) ; `card`
+// `look` (demande du porteur du 04/12 : l'apparence des cartes, comme Grist-BI) : { style, colors, ribbon, pills, org } (voir js/annuaire/annuaire-look.js ;
+// `org` : l'apparence
+//   de l'organigramme, demande du 08/12, voir js/annuaire/annuaire-org-look.js) ; `card`
 // et `tint`
 //   d'un champ : sa place sur la carte « Vitrine » et sa teinte. Sans rien choisir, rien ne change.
 // `plan` (le plan des bâtiments, décision du porteur du 27/11 : « le plan comme base ») : { table, office, map } : `table` est la table des lieux
@@ -142,7 +145,7 @@ export function readConfig(source) {
   Object.assign(config, readOptions(input));
   const sub = readSub(input.sub);
   if (sub) config.sub = sub;
-  config.look = readLook(input.look);
+  config.look = readLookWithOrg(input.look);
   const fields = Array.isArray(input.fields) ? input.fields : [];
   const seen = new Set();
   config.fields = fields.map(readField).filter(field => field.col && !seen.has(field.col) && seen.add(field.col));

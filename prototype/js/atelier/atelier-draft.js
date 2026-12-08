@@ -17,7 +17,8 @@ export function toRecord(work, now) {
   const sources = {};
   for (const [id, source] of Object.entries(work.sources)) {
     const { origin } = source;
-    sources[id] = { ...source, origin: origin.kind === 'kept' ? { kind: 'kept', key: origin.file.key } : { kind: 'computer' } };
+    const stored = origin.kind === 'kept' ? { kind: 'kept', key: origin.file.key } : (origin.kind === 'attachment' ? { ...origin } : { kind: 'computer' });
+    sources[id] = { ...source, origin: stored };
   }
   return { v: DRAFT_VERSION, at: now, work: { ...work, sources } };
 }
@@ -31,7 +32,8 @@ export function revive(record, blobs, files) {
     const blob = blobs[id];
     if (!blob) { missing.push(Number(id)); continue; }
     const file = source.origin.kind === 'kept' ? files.find(each => each.key === source.origin.key && !each.trashed) : null;
-    sources[id] = { ...source, origin: file ? { kind: 'kept', file } : { kind: 'computer', blob } };
+    const origin = source.origin.kind === 'attachment' ? source.origin : (file ? { kind: 'kept', file } : { kind: 'computer', blob });
+    sources[id] = { ...source, origin };
   }
   return { work: { ...record.work, sources: { ...record.work.sources, ...sources } }, blobs, missing };
 }

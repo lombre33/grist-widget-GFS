@@ -20,7 +20,9 @@ export function originalOf(work) {
 
 // Les écritures du choix `keep` pour le nom `name` :
 //   { rename: { file, name } | null   le PDF d'origine du document, s'il porte le nom de la version finale : il prend « Nom (avant).pdf » pour libérer son nom,
-//     original: { blob, name, bytes } | null   l'original pris sur l'ordinateur : il n'est nulle part dans le document, « Tout conserver » le garde,
+//     original: { blob, name, bytes } | null   l'original pris sur l'ordinateur : il n'est nulle part dans le document, « Tout conserver » le garde (celui
+//                                              d'une colonne
+//       « Pièces jointes » reste dans sa cellule : jamais copié),
 //     steps: [{ n, name, pages, label, bytes }]   les versions, dans l'ordre,
 //     final: { name, pages, bytes } }
 // Rien d'autre que « Tout conserver » n'écrit autre chose que la version finale.
@@ -48,7 +50,8 @@ export function summaryOf(work, jobs, t) {
   const rows = [];
   const original = originalOf(work);
   if (jobs.original) rows.push({ kind: 'original', label: t('at.save.detailOriginal'), bytes: jobs.original.bytes, here: false });
-  else if (original && original.origin.kind === 'kept') rows.push({ kind: 'original', label: t('at.save.detailOriginal'), bytes: original.size, here: true });
+  else if (original && ['kept', 'attachment'].includes(original.origin.kind)) rows.push(
+    { kind: 'original', label: t('at.save.detailOriginal'), bytes: original.size, here: true });
   jobs.steps.forEach(step => rows.push({ kind: 'step', label: t('at.save.detailStep',
     { n: step.n, label: step.label && step.label.key ? t(step.label.key, step.label.vars) : '' }),
     bytes: step.bytes, here: false }));

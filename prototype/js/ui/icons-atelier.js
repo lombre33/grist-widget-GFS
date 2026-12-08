@@ -9,6 +9,7 @@ export const ATELIER_ICONS = {
   extract: '<path d="M5 3h8l3 3v4.5"/><path d="M5 3v18h8"/><path d="M12.5 16.5h8.5M17.5 13l3.5 3.5-3.5 3.5"/>',
   'rotate-right': '<path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/>',
   'rotate-left': '<path d="M4 12a8 8 0 1 0 2.7-6"/><path d="M4 4v5h5"/>',
+  paperclip: '<path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.3-8.3a3.4 3.4 0 0 1 4.8 4.8l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5"/>',
   'line-plus': '<path d="M4 6h16M4 12h9"/><path d="M18 13.5v6M15 16.5h6"/>',
   reverse: '<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/>',
 };

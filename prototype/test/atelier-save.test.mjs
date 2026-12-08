@@ -238,3 +238,14 @@ test('la fenêtre sait quels noms sont pris, sauf celui de l\'original que « To
   assert.equal(state.window.taken('Neuf', KEEP.temp), false);
   assert.equal(state.window.summary('A.pdf', KEEP.all).count, 2);
 });
+
+test('« Tout conserver » d\'un PDF pris dans une colonne « Pièces jointes » : l\'original reste dans sa cellule (jamais copié, jamais renommé), les étapes et la finale s\'écrivent', () => {
+  const origin = { kind: 'attachment', table: 'Dossiers', column: 'Piece', row: 1, attachment: 7 };
+  const { work } = worked({ origin });
+  const jobs = jobsOf(work, { name: 'A.pdf', keep: KEEP.all, t });
+  assert.deepEqual([jobs.rename, jobs.original], [null, null]);
+  assert.deepEqual(jobs.steps.map(step => step.name), ['A - étape 1.pdf']);
+  const summary = summaryOf(work, jobs, t);
+  assert.deepEqual(summary.rows.map(row => [row.kind, row.here]), [['original', true], ['step', false], ['final', false]], 'l\'original dit son poids sans le compter');
+  assert.equal(summary.count, 2);
+});

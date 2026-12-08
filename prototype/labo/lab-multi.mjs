@@ -18,7 +18,24 @@ export async function login(email) {
     try { json = JSON.parse(text); } catch (error) { /* texte */ }
     return { status: response.status, json, text: text.slice(0, 600) };
   };
-  return { email, call };
+  // Envoie un fichier comme pièce jointe du document (`POST /attachments`, champ `upload`) ; rend { status, json }.
+  const upload = async (docId, name, type, bytes) => {
+    const body = new FormData();
+    body.append('upload', new File([bytes], name, { type }));
+    const response = await fetch(`${GRIST}/api/docs/${docId}/attachments`, { method: 'POST', headers: { Cookie: cookie(), 'X-Requested-With': 'XMLHttpRequest' }, body });
+    keep(response);
+    const text = await response.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch (error) { /* texte */ }
+    return { status: response.status, json };
+  };
+  // Télécharge une pièce jointe, avec la cellule qui la cite si on la donne ({ tableId, colId, rowId }) ; rend { status, size }.
+  const download = async (docId, id, cell = null) => {
+    const query = cell ? `?tableId=${cell.tableId}&colId=${cell.colId}&rowId=${cell.rowId}` : '';
+    const response = await fetch(`${GRIST}/api/docs/${docId}/attachments/${id}/download${query}`, { headers: { Cookie: cookie() }, redirect: 'manual' });
+    return { status: response.status, size: (await response.arrayBuffer()).byteLength };
+  };
+  return { email, call, upload, download };
 }
 
 // Un document neuf du propriétaire (`owner`, une session) ; rend son identifiant.

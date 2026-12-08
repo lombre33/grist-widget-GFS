@@ -81,3 +81,6 @@ Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, �
 | Ligne vierge | « Ligne vierge : glissez-y des pages d'une autre ligne, ou posez une page vierge » (`at.line.empty`) | « Poser une page vierge » |
 | Aucun PDF dans l'atelier | « Aucun PDF dans l'atelier » (`at.empty.*`) | « Un PDF de ce document… », « Un PDF de mon ordinateur… » |
 | Atelier fermé avec du travail | « Votre travail est gardé » (`at.kept`) | rouvrir l'atelier le reprend ; « Abandonner ce travail » |
+| Aucun PDF dans les colonnes « Pièces jointes » (ou Grist refuse de les lire) | « Aucun PDF dans les colonnes Pièces jointes » (`at.pj.none`, `at.pj.failed`) | « Un PDF de mon ordinateur… » |
+| Pièce d'une colonne qui ne se télécharge plus (règle d'accès, réseau) | « … n'a pas pu être téléchargé : Grist ne le donne pas, ou le réseau a coupé » (`at.pj.downloadFailed`) | « Ajouter un PDF » reste là pour en prendre un autre |
+

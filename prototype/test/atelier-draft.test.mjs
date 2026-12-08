@@ -225,3 +225,15 @@ test('un brouillon repris tient ses octets : s\'il s\'efface puis revient, il se
   await second.fire();
   assert.deepEqual((await store(backend).load([KEPT_FILE])).missing, []);
 });
+
+test('l\'origine « colonne Pièces jointes » se garde telle quelle et se reprend sans copie : l\'original ne devient pas un PDF de l\'ordinateur', () => {
+  const work = plan.newWork();
+  const origin = { kind: 'attachment', table: 'Dossiers', column: 'Piece', row: 1, attachment: 7 };
+  const src = plan.addSource(work, { id: plan.reserveSource(work), name: 'contrat.pdf', pages: 2, w: 600, h: 800, size: 900, origin });
+  plan.addFileLine(work, src);
+  plan.commit(work, null);
+  const record = toRecord(work, NOW);
+  assert.deepEqual(record.work.sources[src].origin, origin);
+  const back = revive(record, { [src]: new Blob(['a']) }, []);
+  assert.deepEqual(back.work.sources[src].origin, origin);
+});

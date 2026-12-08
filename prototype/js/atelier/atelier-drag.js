@@ -29,6 +29,18 @@ export function gapIndex(rects, x, y) {
   return x > (rect.left + rect.right) / 2 ? best + 1 : best;
 }
 
+// Le trait qui montre l'intervalle `at` d'une ligne (`pages` : sa zone des pages, `rects` : les rectangles de ses pages telles qu'elles seraient).
+export function placeBar(bar, pages, rects, at) {
+  const box = pages.getBoundingClientRect();
+  const edge = at < rects.length ? { x: rects[at].left - 4, rect: rects[at] } : (rects.length ?
+    { x: rects[rects.length - 1].right + 4, rect: rects[rects.length - 1] } : { x: box.left + 6, rect: { top: box.top + 4, bottom: box.top + 80 } });
+  if (bar.parentNode !== pages) pages.append(bar);
+  bar.hidden = false;
+  bar.style.left = `${edge.x - box.left + pages.scrollLeft}px`;
+  bar.style.top = `${edge.rect.top - box.top}px`;
+  bar.style.height = `${edge.rect.bottom - edge.rect.top}px`;
+}
+
 export class PageDrag {
   #o;
   #drag = null;
@@ -153,15 +165,7 @@ export class PageDrag {
     if (!target) { bar.hidden = true; hint.textContent = ''; return; }
     const { t } = this.#o;
     hint.textContent = t(target.copy ? 'at.copyHint' : 'at.moveHint', { n: drag.uids.length });
-    const box = target.pages.getBoundingClientRect();
-    const rects = target.shown.map(tile => tile.getBoundingClientRect());
-    const edge = target.at < rects.length ? { x: rects[target.at].left - 4, rect: rects[target.at] } : (rects.length ?
-      { x: rects[rects.length - 1].right + 4, rect: rects[rects.length - 1] } : { x: box.left + 6, rect: { top: box.top + 4, bottom: box.top + 80 } });
-    if (bar.parentNode !== target.pages) target.pages.append(bar);
-    bar.hidden = false;
-    bar.style.left = `${edge.x - box.left + target.pages.scrollLeft}px`;
-    bar.style.top = `${edge.rect.top - box.top}px`;
-    bar.style.height = `${edge.rect.bottom - edge.rect.top}px`;
+    placeBar(bar, target.pages, target.shown.map(tile => tile.getBoundingClientRect()), target.at);
   }
 
   // La grille défile quand le pointeur est près de son bord haut ou bas.

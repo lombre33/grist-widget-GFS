@@ -11,6 +11,7 @@ import { AtelierError } from './atelier-frame.js';
 import { reserveSource, addSource } from './atelier-plan.js';
 
 const COMPUTER = '__computer__';
+const ATTACHMENTS = '__attachments__';
 const REFUSED = Object.freeze({ password: 'at.refused.password', damaged: 'at.refused.damaged', big: 'at.refused.big' });
 
 export class Sources {
@@ -18,7 +19,8 @@ export class Sources {
 
   // opts : { work() -> le plan, frame() -> Promise<AtelierFrame> (le moteur, prêt), kept (js/files/kept-files.js), files() -> les fichiers de l'explorateur, t,
   //   locale(), container,
-  //   inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), doc, onRead(id, blob) (un PDF lu : le brouillon en garde les octets) }
+  //   inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), doc, onRead(id, blob) (un PDF lu : le brouillon en garde les octets),
+  //   attachments (js/atelier/atelier-attachments.js : les PDF des colonnes « Pièces jointes » ; sans lui, l'article n'est pas offert) }
   constructor(opts) { this.#o = opts; }
 
   // Les PDF du document que l'atelier peut lire : ceux que GFS garde, hors corbeille, par nom.
@@ -36,11 +38,14 @@ export class Sources {
     const pdfs = this.documentPdfs();
     if (only === 'document' && !pdfs.length) return this.#computer();
     const items = [...pdfs.map(file => ({ value: file.key, label: file.name, glyph: 'pdf', hint: formatBytes(file.weight, locale(), t) })),
+      ...(this.#o.attachments ? [{ value: ATTACHMENTS, label: t('at.pick.attachments'), glyph: 'paperclip', hint: t('at.pick.attachmentsHint'),
+        pinned: true }] : []),
       { value: COMPUTER, label: t('at.pick.computer'), glyph: 'import', hint: t('at.pick.computerHint'), pinned: true }];
     const chosen = await pickFrom({ container, inertTargets, t, title: t('at.pick.title'), text: pdfs.length ? t('at.pick.text') : t('at.pick.noPdf'), items,
       none: t('at.pick.none'), quick: false });
     if (chosen === null) return null;
     if (chosen === COMPUTER) return this.#computer();
+    if (chosen === ATTACHMENTS) return this.#fromColumns();
     const file = pdfs.find(each => each.key === chosen);
     return file ? this.fromDocument(file) : null;
   }
@@ -49,6 +54,40 @@ export class Sources {
     const blob = await this.#o.kept.load(file);
     if (!blob) return null;
     return this.#read(blob, file.name, { kind: 'kept', file });
+  }
+
+  // Les PDF des colonnes « Pièces jointes » du document : la liste vient des cellules que la personne peut lire, rien n'est copié avant le choix. Une liste
+  // vide, ou une lecture que Grist refuse, dit pourquoi et propose le PDF de l'ordinateur (jamais d'impasse).
+  async #fromColumns() {
+    const { t, ask, notice, container, inertTargets, attachments } = this.#o;
+    let list = [];
+    let failure = false;
+    notice(t('at.pj.reading'));
+    try { list = await attachments.list(); } catch (error) { failure = true; console.warn('GFS : les pièces jointes du document ne se lisent pas', error); }
+    if (!list.length) {
+      const other = await ask({ title: t('at.pj.noneTitle'), message: t(failure ? 'at.pj.failed' : 'at.pj.none'), confirmLabel: t('at.pick.computer'),
+        cancelLabel: t('at.close') });
+      return other ? this.#computer() : null;
+    }
+    const named = item => item.name || t('at.pj.unnamedFile', { n: item.attachment });
+    const items = list.map(item => ({ value: item.key, label: named(item), glyph: 'pdf',
+      hint: `${item.table} › ${item.column} · ${item.rowName}${item.size ? ` · ${formatBytes(item.size, this.#o.locale(), t)}` : ''}` }));
+    const chosen = await pickFrom({ container, inertTargets, t, title: t('at.pj.title'), text: t('at.pj.text'), items, none: t('at.pick.none'), quick: false });
+    const item = list.find(each => each.key === chosen);
+    return item ? this.fromAttachment(item, named(item)) : null;
+  }
+
+  // Un PDF d'une colonne « Pièces jointes » : téléchargé (le serveur refuse ce que la personne ne peut pas lire), jugé sur son contenu, puis lu. L'original
+  // reste dans sa cellule : « Tout conserver » ne le copie pas.
+  async fromAttachment(item, name) {
+    const { t, notice, attachments } = this.#o;
+    notice(t('at.reading', { name }));
+    let blob;
+    try { blob = await attachments.download(item); } catch (error) { notice(t('at.pj.downloadFailed', { name })); return null; }
+    const head = new Uint8Array(await blob.slice(0, 1024).arrayBuffer());
+    if (blob.size === 0 || !looksLikePdf(head)) { notice(t('at.notPdf', { name })); return null; }
+    const fileName = /\.pdf$/i.test(name) ? name : `${name}${PDF_EXTENSION}`;
+    return this.#read(blob, fileName, { kind: 'attachment', table: item.table, column: item.column, row: item.row, attachment: item.attachment });
   }
 
   async #computer() {

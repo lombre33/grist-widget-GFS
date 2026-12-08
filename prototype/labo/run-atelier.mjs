@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { serve } from './lab-server.mjs';
 import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
+import { call, apply } from './lab-rest.mjs';
 import { PAGE_PORT, openGfs, waitForNames, waitForToast, rowOf, pdfFile, contrastProblems, shot, waitFor } from './lab-pdf.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
@@ -378,6 +379,131 @@ async function playResume(run) {
   await atelier(frame).waitFor({ state: 'detached' });
 }
 
+// ----- 6. Déposer des PDF de l'ordinateur dans la fenêtre (retour du porteur sur le lot 1). Un glisser de fichiers du système ne se fait pas à la souris dans un
+// navigateur piloté : les événements de dépôt sont envoyés au cadre avec un vrai `DataTransfer` et de vrais `File` (les coordonnées sont celles de l'écran).
+async function dragFiles(frame, { files, at, drop = false, leave = false }) {
+  return frame.evaluate(async ({ files: list, at: where, drop: dropped, leave: left }) => {
+    const transfer = new DataTransfer();
+    for (const file of list) transfer.items.add(new File([Uint8Array.from(atob(file.base64), char => char.charCodeAt(0))], file.name, { type: file.type }));
+    const point = typeof where === 'string' ? (() => { const box = document.querySelector(where).getBoundingClientRect(); return [box.left + 3, box.top + box.height / 2]; })() : where;
+    const fire = (type, extra = {}) => document.elementFromPoint(...point).dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true,
+      clientX: point[0], clientY: point[1], dataTransfer: transfer, ...extra }));
+    fire('dragenter');
+    if (where === '.at-drop-new') fire('dragover');
+    fire('dragover');
+    const strip = document.querySelector('.at-drop-new');
+    const seen = { strip: Boolean(strip) && !strip.hidden, bar: Boolean(document.querySelector('.at-pages .at-ins:not([hidden])')), hint: document.querySelector('.at-foot-note').textContent };
+    if (left) document.elementFromPoint(...point).dispatchEvent(new DragEvent('dragleave', { bubbles: true, relatedTarget: document.body, dataTransfer: transfer }));
+    if (dropped) fire('drop');
+    return seen;
+  }, { files, at, drop, leave });
+}
+
+async function playDrop(run) {
+  const { page } = run;
+  const frame = run.frame;
+  say('--- 6. déposer des PDF dans la fenêtre ---');
+  const pdf = pdfFile('C.pdf', 2, 'Gamma');
+  const asFile = one => ({ name: one.file.name, type: one.file.mimeType, base64: one.file.buffer.toString('base64') });
+  const text = { name: 'liste.txt', type: 'text/plain', base64: Buffer.from('pas un PDF').toString('base64') };
+  await rowOf(frame, 'A.pdf').click();
+  await openFromToolbar(frame);
+  await waitFor(page, 'les 4 pages', async () => await tiles(frame).count() === 4);
+
+  const over = await dragFiles(frame, { files: [asFile(pdf)], at: '.at-line:first-child .at-page', leave: true });
+  check('survoler une ligne avec un PDF : le trait d\'insertion, la bande « nouvelle ligne » et la phrase du pied', over.strip && over.bar && /début|start/i.test(over.hint), over);
+  check('quand le fichier sort, plus rien n\'est éclairé', await frame.locator('.at-drop-new').isHidden() && await frame.locator('.at-ins:not([hidden])').count() === 0);
+
+  await dragFiles(frame, { files: [asFile(pdf)], at: '.at-line:first-child .at-page', drop: true });
+  await waitFor(page, 'les pages déposées', async () => await tiles(frame).count() === 6);
+  check('un PDF déposé avant la première page s\'insère au début de la ligne : 2 + 4 pages', await tiles(frame).count() === 6 && (await lineNames(frame)).length === 1, await lineNames(frame));
+  await waitFor(page, 'les vignettes', async () => (await painted(frame)).every(count => count > 0));
+  check('les pages insérées sont dessinées, et choisies', (await painted(frame)).every(count => count > 0) && await frame.locator('.at-page.is-selected').count() === 2, await painted(frame));
+
+  const over2 = await dragFiles(frame, { files: [asFile(pdf)], at: '.at-drop-new', drop: true });
+  await waitFor(page, 'la nouvelle ligne', async () => (await lineNames(frame)).length === 2);
+  check('déposé sur la bande, un PDF fait une nouvelle ligne', (await lineNames(frame)).length === 2 && /nouvelle ligne|new line/i.test(over2.hint), [await lineNames(frame), over2]);
+
+  await dragFiles(frame, { files: [text], at: '.at-drop-new', drop: true });
+  await page.waitForTimeout(400);
+  check('un fichier qui n\'est pas un PDF est dit, et rien ne change', (await lineNames(frame)).length === 2 && await tiles(frame).count() === 6, await lineNames(frame));
+
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  check('Ctrl+Z défait les deux dépôts (la ligne, puis l\'insertion)', (await lineNames(frame)).length === 1 && await tiles(frame).count() === 4, await lineNames(frame));
+  await frame.locator('[data-fk="at-discard"]').click();
+  await frame.locator('.ask').waitFor();
+  await frame.locator('[data-fk="ask-yes"]').click();
+  await frame.locator('.ask').waitFor({ state: 'detached' });
+  await page.keyboard.press('Escape');
+  await atelier(frame).waitFor({ state: 'detached' });
+}
+
+// ----- 7. Un PDF d'une colonne « Pièces jointes » (retour du porteur sur le lot 1) : lu là où il est, jamais copié
+async function playColumns(run) {
+  const { page, docId } = run;
+  const frame = run.frame;
+  say('--- 7. un PDF d\'une colonne « Pièces jointes » ---');
+  const upload = (name, type, base64) => page.evaluate(async ([id, fileName, mime, data]) => {
+    const body = new FormData();
+    body.append('upload', new File([Uint8Array.from(atob(data), char => char.charCodeAt(0))], fileName, { type: mime }));
+    const response = await fetch(`/api/docs/${id}/attachments`, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    return response.json();
+  }, [docId, name, type, base64]);
+  const pdf = (name, count) => upload(name, 'application/pdf', pdfFile(name, count, name).file.buffer.toString('base64'));
+  await call(page, 'POST', `/api/docs/${docId}/tables`, { tables: [{ id: 'Dossiers', columns: [{ id: 'Nom', fields: { type: 'Text' } }, { id: 'Piece', fields: { type: 'Attachments' } }] }] });
+  await call(page, 'POST', `/api/docs/${docId}/tables/Dossiers/records`, { records: [{ fields: { Nom: 'Dossier un' } }, { fields: { Nom: 'Dossier deux' } }] });
+  const [[contrat]] = [await pdf('contrat.pdf', 2)];
+  const [[devis]] = [await pdf('devis.pdf', 1)];
+  const [[logo]] = [await upload('logo.png', 'image/png', Buffer.from('pas un PDF').toString('base64'))];
+  await apply(run, [['UpdateRecord', 'Dossiers', 1, { Piece: ['L', contrat, logo] }], ['UpdateRecord', 'Dossiers', 2, { Piece: ['L', devis] }]]);
+  const before = (await call(page, 'GET', `/api/docs/${docId}/attachments`)).json.records.length;
+  await page.waitForTimeout(1500);
+
+  await openFromToolbar(frame);
+  await page.waitForTimeout(1500); // le PDF choisi dans l'explorateur (A) entre comme une ligne : on le laisse arriver, puis on repart d'un atelier vide
+  if ((await lineNames(frame)).length) {
+    await frame.locator('[data-fk="at-discard"]').click();
+    await frame.locator('.ask').waitFor();
+    await frame.locator('[data-fk="ask-yes"]').click();
+    await frame.locator('.ask').waitFor({ state: 'detached' });
+  }
+  await frame.locator('[data-fk="at-add"]').click();
+  await frame.locator('.wk-item').first().waitFor();
+  const entries = await frame.locator('.wk-item').allTextContents();
+  check('« Ajouter un PDF » offre « Un PDF d\'une colonne Pièces jointes… » à côté de l\'ordinateur', entries.some(text => /colonne Pièces jointes|Attachments column/.test(text)), entries);
+  await frame.locator('.wk-item', { hasText: /colonne Pièces jointes|Attachments column/ }).click();
+  await frame.locator('.wk-item', { hasText: 'contrat.pdf' }).waitFor();
+  const found = await frame.locator('.wk-item').allTextContents();
+  check('la liste montre les PDF des cellules, avec table, colonne et ligne ; pas l\'image', found.length === 2 && found.some(text => /contrat\.pdf/.test(text) && /Dossiers/.test(text) && /Dossier un/.test(text)) &&
+    found.some(text => /devis\.pdf/.test(text)) && !found.some(text => /logo/.test(text)), found);
+  await frame.locator('.wk-item', { hasText: 'contrat.pdf' }).click();
+  await waitFor(page, 'la ligne du PDF', async () => (await lineNames(frame)).includes('contrat.pdf'));
+  check('le PDF choisi devient une ligne : 2 pages', await tiles(frame).count() === 2 && (await lineNames(frame)).join() === 'contrat.pdf', await lineNames(frame));
+  await waitFor(page, 'les vignettes', async () => (await painted(frame)).every(count => count > 0));
+  check('ses pages sont dessinées par le moteur', (await painted(frame)).length === 2 && (await painted(frame)).every(count => count > 0));
+  const same = (await call(page, 'GET', `/api/docs/${docId}/attachments`)).json.records.length;
+  check('lire un PDF d\'une colonne ne copie rien : le nombre de pièces du document n\'a pas bougé', same === before, [before, same]);
+
+  await tiles(frame).first().click();
+  await tool(frame, 'rotateRight').click();
+  await frame.locator('[data-fk="at-save"]').click();
+  await frame.locator('[data-fk="at-save-name"]').waitFor();
+  await frame.locator('[data-fk="at-keep-all"]').check();
+  const detail = await frame.locator('.at-detail-list li').allTextContents();
+  check('« Tout conserver » : l\'original d\'une colonne est dit sans être ajouté (il reste dans sa cellule), la version finale s\'ajoute', detail.length === 2, detail);
+  await frame.locator('[data-fk="at-save-confirm"]').click();
+  await waitForNames(frame, ['A.pdf', 'B.pdf', 'contrat.pdf']).catch(() => {});
+  await page.waitForTimeout(1500);
+  const kept = await waitForNames(frame, ['A.pdf', 'B.pdf', 'contrat.pdf'], 8000).catch(() => null);
+  const names = await frame.locator('.ls-row:not(.folder) .nm .t').allTextContents();
+  check('la version finale est enregistrée dans GFS, sans copie « (avant) » de l\'original', names.includes('contrat.pdf') && !names.some(name => /contrat.*(avant|before)/.test(name)), names);
+  await page.waitForTimeout(500);
+  void kept;
+  const rows = await run.rest.rows('Dossiers');
+  check('la cellule d\'origine n\'a pas changé', JSON.stringify(rows[0].Piece) === JSON.stringify(['L', contrat, logo]), rows[0].Piece);
+}
+
 async function playLook(run, label) {
   const { page, frame } = run;
   await rowOf(frame, 'A.pdf').click();
@@ -407,6 +533,8 @@ try {
   await playTemporary(run);
   await playNoDeadEnd(run);
   await playResume(run);
+  await playDrop(run);
+  await playColumns(run);
   await playLook(run, `${lang} ${scheme}`);
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)));
   check('aucune erreur ni avertissement de GFS dans la console', unexpected.length === 0, unexpected);

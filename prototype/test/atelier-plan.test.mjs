@@ -146,3 +146,21 @@ test('une ligne vierge comme document final : sa version vide n\'est pas gardée
   assert.equal(plan.versionsOf(work).length, 1, 'une seule version avant le document final : la première copie');
   assert.equal(plan.isUnchanged(work), false);
 });
+
+test('insertSource : toutes les pages d\'un PDF ouvert se posent dans une ligne, avant la première, entre deux ou à la fin ; la ligne inconnue ne reçoit rien', () => {
+  const work = plan.newWork();
+  const a = plan.addSource(work, { id: plan.reserveSource(work), name: 'A.pdf', pages: 3, w: 600, h: 800, size: 3000 });
+  const b = plan.addSource(work, { id: plan.reserveSource(work), name: 'B.pdf', pages: 2, w: 600, h: 800, size: 2000 });
+  const line = plan.addFileLine(work, a);
+  const keys = () => line.pages.map(page => `${page.src}.${page.i}`);
+  const first = plan.insertSource(work, line.id, b, 0);
+  assert.deepEqual(keys(), ['2.0', '2.1', '1.0', '1.1', '1.2']);
+  assert.equal(first.length, 2);
+  assert.equal(new Set(line.pages.map(page => page.uid)).size, 5, 'chaque page posée est une page neuve');
+  plan.insertSource(work, line.id, b, 3);
+  assert.deepEqual(keys(), ['2.0', '2.1', '1.0', '2.0', '2.1', '1.1', '1.2']);
+  plan.insertSource(work, line.id, b, 99);
+  assert.equal(keys().slice(-2).join(), '2.0,2.1', 'un intervalle au-delà de la fin pose à la fin');
+  assert.deepEqual(plan.insertSource(work, 'inconnue', b, 0), []);
+  assert.deepEqual(plan.insertSource(work, line.id, 99, 0), [], 'un PDF que le plan ne connaît pas ne pose rien');
+});

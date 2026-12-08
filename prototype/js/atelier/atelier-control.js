@@ -11,8 +11,11 @@ import { idbBackend } from './atelier-draft-idb.js';
 import { Thumbs } from './atelier-thumbs.js';
 import { Grid } from './atelier-grid.js';
 import { PageDrag } from './atelier-drag.js';
+import { FileDrop } from './atelier-drop.js';
 import { AtelierWindow } from './atelier-window.js';
 import { Sources } from './atelier-sources.js';
+import { AttachmentPdfs } from './atelier-attachments.js';
+import { DocTools } from '../files/doc-tools.js';
 import { AtelierSave } from './atelier-save.js';
 import { atelierKeys } from './atelier-keys.js';
 import * as plan from './atelier-plan.js';
@@ -146,7 +149,9 @@ export class AtelierControl {
     const drag = new PageDrag({ root: grid.element, scroller: win.body, host: win.host, selection: () => this.#S.selection, t,
       select: uid => this.#select(grid, uid), on: { drop: move => this.#apply(gestures.drop(this.#S, move)), cancel: () => this.#paint() } });
     grid.element.addEventListener('click', event => this.#gridClick(event));
-    this.#parts = { thumbs, grid, drag, win };
+    const drop = new FileDrop({ root: win.element, body: win.body, grid: grid.element, t, say: text => win.say(text),
+      lineName: id => (plan.lineOf(this.#S.work, id) || { name: '' }).name, on: { files: (files, target) => void this.#dropFiles(files, target) } });
+    this.#parts = { thumbs, grid, drag, win, drop };
   }
 
   #windowEvents() {
@@ -165,8 +170,9 @@ export class AtelierControl {
 
   close() {
     if (!this.#parts) return;
-    const { thumbs, drag, win } = this.#parts;
+    const { thumbs, drag, win, drop } = this.#parts;
     drag.close();
+    drop.close();
     thumbs.close();
     win.close();
     this.#parts = null;
@@ -198,6 +204,7 @@ export class AtelierControl {
     if (!this.#parts) return;
     this.#parts.win.relabel(this.#o.t);
     this.#parts.grid.relabel(this.#o.t);
+    this.#parts.drop.relabel(this.#o.t);
     this.#paint();
   }
 
@@ -227,6 +234,27 @@ export class AtelierControl {
     plan.commit(this.#S.work, { key: 'at.step.addLine', vars: { name: got.name } });
     this.#persist();
     this.#o.notice(this.#o.t('at.added', { name: got.name, n: got.pages }));
+    this.#paint();
+  }
+
+  // Des PDF déposés dans la fenêtre : sur une ligne ils s'insèrent à l'intervalle visé (l'un après l'autre), ailleurs ils font chacun une ligne de plus.
+  async #dropFiles(files, target) {
+    let at = target.at;
+    for (const file of files) {
+      const got = await this.#sources.fromComputer(file);
+      if (!got || !this.#S) continue;
+      if (target.kind === 'line' && plan.lineOf(this.#S.work, target.line)) { this.#insertInto(got, target.line, at); at += got.pages; }
+        else await this.#enter(got);
+    }
+  }
+
+  #insertInto(got, lineId, at) {
+    const { work } = this.#S;
+    const uids = plan.insertSource(work, lineId, got.src, at);
+    plan.commit(work, { key: 'at.step.insertPdf', vars: { name: got.name } });
+    this.#persist();
+    gestures.select(this.#S, lineId, uids);
+    this.#o.notice(this.#o.t('at.inserted', { name: got.name, line: plan.lineOf(work, lineId).name, n: got.pages }));
     this.#paint();
   }
 
@@ -324,7 +352,9 @@ export class AtelierControl {
 export function createAtelier(c) {
   return new AtelierControl({ doc: c.doc, container: c.$('stage'), t: c.t, locale: () => c.locale, inertTargets: c.inertTargets, ask: opts => c.ask(opts),
     notice: text => c.notice(text),
-    kept: c.kept, docId: () => c.docId(), files: () => (c.explorer ? c.explorer.files : []), readonly: () => c.readonly, fullAccess: () => c.fullAccess,
+    kept: c.kept, docId: () => c.docId(),
+    attachments: new AttachmentPdfs({ schema: () => new DocTools(c.port).schema(), fetchTable: name => c.port.doc.fetchTable(name),
+      download: id => c.transfer.download(id) }), files: () => (c.explorer ? c.explorer.files : []), readonly: () => c.readonly, fullAccess: () => c.fullAccess,
       writeBlock: () => c.writeBlock(),
     folder: () => (c.explorer && c.explorer.state.view === 'folder' ? c.explorer.state.path : ''), producer: () => c.t('at.producer'),
       refresh: () => c.refreshFiles() });

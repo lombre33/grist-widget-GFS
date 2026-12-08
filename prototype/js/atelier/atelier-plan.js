@@ -183,6 +183,16 @@ export function copyPages(work, fromId, uids, toId, to) {
   return made.map(page => page.uid);
 }
 
+// Pose toutes les pages d'un PDF ouvert dans une ligne, à l'intervalle `at` (un PDF déposé dans la fenêtre, avant la première page, entre deux, ou à la fin).
+// Rend les `uid` des pages posées.
+export function insertSource(work, lineId, src, at) {
+  const line = lineOf(work, lineId);
+  if (!line || !work.sources[src]) return [];
+  const made = pagesOfSource(work, src);
+  line.pages.splice(Math.max(0, Math.min(line.pages.length, at)), 0, ...made);
+  return made.map(page => page.uid);
+}
+
 // Dédouble des pages : chaque copie se pose juste après la dernière page choisie. Rend les `uid` des copies.
 export function duplicatePages(work, lineId, uids) {
   const line = lineOf(work, lineId);

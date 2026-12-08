@@ -11,6 +11,7 @@ que GFS a déjà, les limites connues, l'avis donné et la suite possible.
 | 2 | Une app d'archivage, type Archifiltre et ReSIP | 01/12/2026 | notée, rien lancé |
 | 3 | Un tableau blanc, façon Miro | 01/12/2026 | notée, rien lancé |
 | 4 | Le menu « Nouveau » au clic droit dans une zone vide de l'explorateur | 02/12/2026 | **livrée le 03/12/2026** (go du porteur) |
+| 5 | Des listes de diffusion dans l'annuaire (formats d'adresses, listes sur mesure) | 08/12/2026 | étude et maquette rendues, trois cartes posées, rien codé |
 
 ## 1. Un chat dans GFS
 
@@ -91,6 +92,28 @@ le même menu « Nouveau », **sous le pointeur**, au dossier ouvert. Ce qui a �
 
 **Pas fait, à proposer sur une carte si le porteur le veut** : d'autres articles dans ce menu du vide (« Coller », « Actualiser »…), un menu
 au clic droit sur le volet des dossiers (« Nouveau dossier ici »), le menu du vide dans les autres fenêtres de GFS.
+
+## 5. Des listes de diffusion dans l'annuaire
+
+**Idée donnée par Antoine le 08/12/2026 :** que l'annuaire serve à gérer des listes de diffusion : afficher vite l'adresse e-mail de toutes les
+personnes d'une liste dans plusieurs formats (une par ligne, avec séparateur, CSV…), et créer des listes sur mesure en reprenant la hiérarchie
+ou les tags, chaque ligne reliée à un poste ou à une personne. L'envoi d'e-mails reste en pause : il s'agit de listes et d'export, pas d'envoi.
+
+Ce que le code a déjà (lu le 08/12/2026) :
+
+- **La fenêtre « Écrire »** (`prototype/js/annuaire/annuaire-mail.js`, `annuaire-mail-window.js`) : les adresses des personnes **affichées** (nœud, recherche
+  et filtres), la jauge du lien « mailto: » (1 800 caractères), copier toutes les adresses, des messages de 40 adresses, un seul message, CSV.
+  **Rien ne s'enregistre** : fermer la fenêtre, c'est perdre la sélection.
+- **La définition d'un annuaire** vit dans la colonne `Config` (JSON) d'une ligne de `GFS_Directories` : des clés additives, une clé inconnue est
+  perdue à la réécriture par une version plus ancienne (`annuaire-config.js`, `readConfig`).
+- **Les groupes de l'organigramme** (`GFS_Groups`) servent aux droits de Grist : autre usage, plus lourd, à ne pas réutiliser ici.
+- **« Ma présence »** masque des fiches aux non-administrateurs : elles sortent des listes qu'ils voient.
+
+**Proposé, sur une maquette de sept écrans (rien codé) :** la fenêtre devient « Listes de diffusion » (« Personnes affichées » = l'existant, puis les
+listes enregistrées) ; formats : une par ligne, séparateur au choix, avec les noms (« Nom <adresse> »), tableau à coller, CSV à colonnes au choix ;
+une liste = des lignes structure, tag, poste (suit celui qui l'occupe) ou personne (reste), plus « sauf » ; un poste vacant ou une personne sans
+adresse reste visible, en gris, avec un bouton. Trois cartes posées au porteur : comment une liste désigne ses personnes, qui crée et qui voit,
+par quoi commencer. Mémoire du projet : `annuaire-listes-diffusion-etude-08-12`.
 
 ## Ajouter une idée
 

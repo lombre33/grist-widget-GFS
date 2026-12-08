@@ -18,7 +18,7 @@ export const LOOKS = Object.freeze([
 ]);
 
 // Ce que l'organigramme montre, mesuré dans la page.
-function snapshot() {
+export function snapshot() {
   const canvas = document.querySelector('.an-org-canvas');
   if (!canvas) return null;
   const box = node => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
@@ -68,7 +68,7 @@ function snapshot() {
 const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
 const inside = (inner, outer, slack = 1) => inner.left >= outer.left - slack && inner.right <= outer.right + slack && inner.top >= outer.top - slack && inner.bottom <= outer.bottom + slack;
 
-async function centre(page, selector) {
+export async function centre(page, selector) {
   return page.run(sel => { const node = document.querySelector(sel); if (!node) return null; node.scrollIntoView({ block: 'nearest' }); const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, selector);
 }
 

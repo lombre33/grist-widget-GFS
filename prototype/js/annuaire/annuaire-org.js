@@ -34,12 +34,31 @@ export const CREW = Object.freeze({ h: 36, gap: 4, top: 14 }); // `top` : la pla
 //   feuille (`folded` : combien d'enfants il cache) ; ses personnes se cachent avec lui. Une structure sans sous-structure montre toujours ses personnes.
 //   L'étage d'en dessous commence sous la pile des personnes. `branch` : l'indice, parmi les enfants de la racine, de la branche de la carte (-1 pour la
 //   racine) ; `edges` : chaque lien d'un parent à un enfant, pour les traits que le style dessine autrement (courbes, droits, teinte de la branche).
+//   `item.sides` ([{ item, group, line }], js/annuaire/annuaire-org-links.js) : les cartes de personnes posées à côté de la structure (leur lien fonctionnel ou
+//   leur
+//   appui) : une colonne de plus à droite de tout ce que la structure porte, une carte sous l'autre à partir de la hauteur de la structure ; `sideLinks` : {
+//   from, to,
+//   group, line } pour le trait de chacune (une carte posée garde son `group` et son `line`, `side: true`).
 export function layoutOrg(roots, { box, open, crew: pile = CREW, head = () => box.h }) {
   const entries = [];
   const paths = [];
   const edges = [];
+  const sideLinks = [];
   let leaf = 0;
   let bottom = 0;
+  const side = (entry, sides, depth, branch) => {
+    const x = leaf * (box.w + box.gx);
+    const first = Math.max(0, (entry.h - pile.h) / 2);
+    leaf++;
+    sides.forEach((one, i) => {
+      const card = { item: one.item, depth: depth + 1, branch, x, y: entry.y + first + i * (pile.h + pile.gap), h: pile.h, stack: 0, folded: 0, person: true,
+        side: true,
+        group: one.group, line: one.line };
+      entries.push(card);
+      sideLinks.push({ from: entry, to: card, group: one.group, line: one.line });
+      bottom = Math.max(bottom, card.y + card.h);
+    });
+  };
   const place = (item, depth, top, branch) => {
     const unfolded = open.has(item.id);
     const crew = unfolded || item.ch.length === 0 ? (item.people || []) : [];
@@ -56,6 +75,7 @@ export function layoutOrg(roots, { box, open, crew: pile = CREW, head = () => bo
       stack: 0,
       folded: 0, person: true }));
     bottom = Math.max(bottom, top + high + stack);
+    if (item.sides && item.sides.length) side(entry, item.sides, depth, branch);
     if (placed.length) {
       paths.push(...links(entry, placed, box));
       edges.push(...placed.map(kid => ({ parent: entry, kid })));
@@ -63,7 +83,7 @@ export function layoutOrg(roots, { box, open, crew: pile = CREW, head = () => bo
     return entry;
   };
   roots.forEach(root => place(root, 0, 0, -1));
-  return { entries, paths, edges, width: Math.max(0, leaf * (box.w + box.gx) - box.gx), height: bottom };
+  return { entries, paths, edges, sideLinks, width: Math.max(0, leaf * (box.w + box.gx) - box.gx), height: bottom };
 }
 
 // Les traits d'un parent à ses enfants : un trait vers le bas, une barre au-dessus des enfants, un trait vers le bas pour chacun.

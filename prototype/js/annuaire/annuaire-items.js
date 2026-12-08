@@ -38,7 +38,8 @@ export function listColumns(config, t) {
 export const headsOf = node => node.own.filter(person => person.lead);
 
 // L'élément d'une personne dans un organigramme : sa petite carte (nom, poste) et ce que le clic désigne (la personne).
-const personItem = person => ({ id: `p${person.row}`, ch: [], pick: { person: person.row }, card: { title: person.name, sub: person.title, count: 0, head: '',
+export const personItem = person => ({ id: `p${person.row}`, ch: [], pick: { person: person.row },
+  card: { title: person.name, sub: person.title, count: 0, head: '',
   initials: person.initials ?? initials(person.name), avatar: person.avatar || 0, lines: [] } });
 
 // L'organigramme des structures : { id, ch, card, pick, people } pour chaque nœud de l'arbre des niveaux. `card` : ce que la carte écrit (le nom, le libellé du

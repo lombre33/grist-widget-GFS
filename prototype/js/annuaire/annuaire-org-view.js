@@ -9,6 +9,7 @@ import { layoutOrg, defaultOpen, allOpen, step, fitZoom } from './annuaire-org.j
 import { avatarNode, logoNode } from './annuaire-images.js';
 import { ORG_DEFAULT, ORG_BOXES, orgGeometry, tintOf } from './annuaire-org-look.js';
 import { needsEdges, edgePaths } from './annuaire-org-edges.js';
+import { linkPaths } from './annuaire-org-link-paths.js';
 
 // Chaque petite ligne de relation ajoute LINE à la hauteur de la carte (sa taille de départ : js/annuaire/annuaire-org-look.js, `ORG_BOXES`).
 export const LINE = 15;
@@ -30,6 +31,8 @@ export class OrgView {
   #geo = orgGeometry(ORG_DEFAULT);
   #look = ORG_DEFAULT;
   #lines = 0;
+  #links = [];
+  #groups = [];
   #expand = '';
   #emptyText = '';
 
@@ -46,13 +49,14 @@ export class OrgView {
       tools: h('div', { class: 'an-org-tools' }), filters: h('div', { class: 'an-org-fbar' }),
       canvas: h('div', { class: 'an-org-canvas' }),
       empty: h('p', { class: 'an-org-none', hidden: true }),
+      legend: h('div', { class: 'an-org-legend', hidden: true, role: 'group' }),
     };
     this.#refs.sheet = h('div', { class: 'an-org-sheet' }, this.#refs.canvas);
     this.#refs.scroll = h('div', { class: 'an-org-scroll', tabindex: '0', role: 'group' }, this.#refs.sheet, this.#refs.empty);
     this.element = h('div', { class: 'an-org' },
       h('div', { class: 'an-org-bar' }, this.#refs.modes, this.#refs.tools, h('span', { class: 'an-grow' }),
         h('div', { class: 'an-zoombar', role: 'group' }, this.#refs.out, this.#refs.zoom, this.#refs.in, this.#refs.fit, this.#refs.all)),
-      this.#refs.filters, this.#refs.scroll);
+      this.#refs.filters, this.#refs.scroll, this.#refs.legend);
     this.#refs.canvas.style.setProperty('--ow', `${ORG_BOXES.classic.w}px`);
     this.#refs.canvas.style.setProperty('--oh', `${ORG_BOXES.classic.h}px`);
     this.element.addEventListener('click', event => this.#click(event));
@@ -76,12 +80,16 @@ export class OrgView {
   // why }] ;
   // `selected` : l'identifiant de l'élément choisi ; `lines` : combien de petites lignes de relation les cartes peuvent porter (elles gardent toutes la même
   //   hauteur) ; `empty` : ce que le dessin dit quand il n'a rien à montrer (le texte par défaut : l'annuaire est vide) ; `look` : l'apparence
-  //   (js/annuaire/annuaire-org-look.js, `readOrgLook` ; sans elle, la carte d'aujourd'hui).
-  show(roots, { key, expand = '', selected = '', modes = [], mode = '', lines = 0, empty = '', look = ORG_DEFAULT }) {
+  //   (js/annuaire/annuaire-org-look.js, `readOrgLook` ; sans elle, la carte d'aujourd'hui) ; `groups` et `links` : les liens fonctionnels
+  //   (js/annuaire/annuaire-org-links.js :
+  //   les groupes, avec leur trait et leur nom, et les traits entre cartes de personnes) ; la légende dit ceux qui se voient.
+  show(roots, { key, expand = '', selected = '', modes = [], mode = '', lines = 0, empty = '', look = ORG_DEFAULT, groups = [], links = [] }) {
     const fresh = key !== this.#key;
     const changed = !fresh && expand !== this.#expand;
     this.#lines = lines;
     this.#look = look;
+    this.#groups = groups;
+    this.#links = links;
     this.#roots = roots;
     this.#selected = selected;
     this.#modes = modes;
@@ -141,7 +149,9 @@ export class OrgView {
     this.#size = { width: layout.width, height: layout.height };
     empty.hidden = layout.entries.length > 0;
     paintLook(canvas, scroll, look);
-    canvas.replaceChildren(this.#linesNode(layout), ...[...layout.entries].reverse().map(entry => this.#card(entry)));
+    const drawn = linkPaths(layout, this.#links, box);
+    canvas.replaceChildren(this.#linesNode(layout, drawn), ...[...layout.entries].reverse().map(entry => this.#card(entry)));
+    this.#paintLegend(drawn);
     canvas.style.setProperty('--cw', `${layout.width}px`);
     canvas.style.setProperty('--ch', `${layout.height}px`);
     this.#paintModes();
@@ -151,7 +161,7 @@ export class OrgView {
 
   // Les traits : ceux de la mise en page (en équerre, un trait commun et une barre), ou un chemin par lien quand l'apparence les veut courbes, droits ou
   // teintés.
-  #linesNode(layout) {
+  #linesNode(layout, links) {
     const lines = document.createElementNS(SVG_NS, 'svg');
     lines.setAttribute('class', 'an-lines');
     lines.setAttribute('width', String(layout.width));
@@ -164,7 +174,37 @@ export class OrgView {
       if (tint) path.setAttribute('data-tint', tint);
       lines.append(path);
     }
+    for (const link of links) {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', link.d);
+      path.setAttribute('class', 'an-fl');
+      path.setAttribute('data-line', link.line);
+      lines.append(path);
+    }
     return lines;
+  }
+
+  // La légende des liens qui se voient : un petit trait (pointillés ou plein) et le nom du lien, dans l'ordre des liens du réglage ; rien quand aucun ne se
+  // voit.
+  #paintLegend(drawn) {
+    const used = new Set(drawn.map(link => link.group));
+    const shown = this.#groups.filter(group => used.has(group.id));
+    const sample = line => {
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      const path = document.createElementNS(SVG_NS, 'path');
+      svg.setAttribute('class', 'an-lg-s');
+      svg.setAttribute('width', '30');
+      svg.setAttribute('height', '8');
+      svg.setAttribute('aria-hidden', 'true');
+      path.setAttribute('d', 'M1 4H29');
+      path.setAttribute('class', 'an-fl');
+      path.setAttribute('data-line', line);
+      svg.append(path);
+      return svg;
+    };
+    this.#refs.legend.replaceChildren(...shown.map(group => h('span', { class: 'an-lg', dataset: { group: group.id } }, sample(group.line), group.label)));
+    this.#refs.legend.hidden = shown.length === 0;
+    this.#refs.legend.setAttribute('aria-label', this.#t('an.org.link.legend'));
   }
 
   #card(entry) {
@@ -207,10 +247,11 @@ export class OrgView {
     const { card } = entry.item;
     const body = h('button', { type: 'button', class: 'an-oc is-person', 'aria-pressed': String(entry.item.id === this.#selected),
       title: [card.title, card.sub].filter(Boolean).join(' · '),
-      dataset: { act: 'org-pick', id: entry.item.id, fk: `oc:${entry.item.id}` } }, avatarNode({ id: card.avatar, text: card.initials, cls: 'an-av-s' }),
+      dataset: { act: 'org-pick', id: entry.item.id, fk: entry.side ? `ol:${entry.group}:${entry.item.id}` : `oc:${entry.item.id}` } },
+    avatarNode({ id: card.avatar, text: card.initials, cls: 'an-av-s' }),
     h('span', { class: 'an-oc-text' }, h('span', { class: 'an-oc-title' }, card.title), card.sub ? h('span', { class: 'an-oc-sub' }, card.sub) : null));
-    return h('div', { class: 'an-ocw is-person', dataset: this.#tint(entry), vars: { '--x': `${entry.x}px`, '--y': `${entry.y}px`, '--oh': `${entry.h}px` } },
-      body);
+    return h('div', { class: `an-ocw is-person${entry.side ? ' is-side' : ''}`, dataset: { ...this.#tint(entry), ...(entry.side ? { line: entry.line } : {}) },
+      vars: { '--x': `${entry.x}px`, '--y': `${entry.y}px`, '--oh': `${entry.h}px` } }, body);
   }
 
   #paintModes() {
@@ -255,7 +296,11 @@ export class OrgView {
 
   #find(id) {
     let found = null;
-    const walk = item => { if (item.id === id) found = item; else { item.ch.forEach(walk); if (!found) (item.people || []).forEach(walk); } };
+    const walk = item => {
+      if (item.id === id) { found = item; return; }
+      item.ch.forEach(walk);
+      for (const each of [...(item.people || []), ...(item.sides || []).map(side => side.item)]) if (!found) walk(each);
+    };
     this.#roots.forEach(walk);
     return found;
   }

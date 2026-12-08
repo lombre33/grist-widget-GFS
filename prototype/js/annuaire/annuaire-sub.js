@@ -73,7 +73,8 @@ export function miniSchema(config, tableId, schema) {
   return out;
 }
 
-const PERSON_KEYS = ['row', 'name', 'sort', 'initials', 'title', 'email', 'phone', 'levels', 'fields', 'rel', 'lead', 'manager', 'avatar', 'logo', 'logoAt',
+const PERSON_KEYS = ['row', 'name', 'sort', 'initials', 'title', 'email', 'phone', 'levels', 'fields', 'rel', 'links', 'lead', 'manager', 'avatar', 'logo',
+  'logoAt',
   'logoLevel'];
 
 // Le texte d'une copie : les personnes telles que la lecture les a construites, le schéma minimal et le moment (`at`, un texte ISO).
@@ -92,12 +93,15 @@ function personOf(raw, depth) {
   const object = raw && typeof raw === 'object' ? raw : {};
   const fields = object.fields && typeof object.fields === 'object' && !Array.isArray(object.fields) ? object.fields : {};
   const rel = object.rel && typeof object.rel === 'object' && !Array.isArray(object.rel) ? object.rel : {};
+  const links = object.links && typeof object.links === 'object' && !Array.isArray(object.links) ? object.links : {};
   const levels = list(object.levels);
   return { row: Number(object.row), name: text(object.name), sort: text(object.sort) || text(object.name), initials: text(object.initials),
     title: text(object.title),
     email: text(object.email), phone: text(object.phone), levels: Array.from({ length: depth }, (_, at) => levels[at] || ''),
     fields: Object.fromEntries(Object.entries(fields).map(([col, values]) => [col, list(values)])),
     rel: Object.fromEntries(Object.entries(rel).map(([col, rows]) => [col, Array.isArray(rows) ? rows.map(Number).filter(Number.isFinite) : []])),
+    // une copie d'avant les liens à une structure n'en a pas : aucun lien
+    links: Object.fromEntries(Object.entries(links).map(([col, values]) => [col, list(values)])),
     lead: object.lead === true, manager: Number.isFinite(object.manager) && object.manager > 0 ? object.manager : null,
     avatar: number(object.avatar, 0), logo: number(object.logo, 0), logoAt: cellOf(object.logoAt), logoLevel: number(object.logoLevel, -1) };
 }

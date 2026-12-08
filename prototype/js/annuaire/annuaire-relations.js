@@ -17,12 +17,14 @@ export function idsOf(cell) {
 }
 
 // Les relations que les écrans montrent, dans l'ordre : le responsable direct (quand la configuration en a un), puis les relations. Chacune : { key, col,
-// label, inverse, card, manager }. Une relation sans nom prend celui de sa colonne. `t` dit le nom du responsable direct et son sens inverse (l'équipe).
+// label, inverse, card, manager, link (le trait du lien dans l'organigramme : « dashed », « solid » ou '' : js/annuaire/annuaire-links-config.js) }. Une
+// relation sans nom prend celui de sa colonne. `t` dit le nom du responsable direct et son sens inverse (l'équipe).
 export function relationsOf(config, t) {
   const list = [];
-  if (config.manager) list.push({ key: 'manager', col: config.manager, label: t('an.rel.manager'), inverse: t('an.rel.team'), card: false, manager: true });
+  if (config.manager) list.push({ key: 'manager', col: config.manager, label: t('an.rel.manager'), inverse: t('an.rel.team'), card: false, manager: true,
+    link: '' });
   for (const rel of config.relations || []) list.push({ key: `rel:${rel.col}`, col: rel.col, label: rel.label || rel.col, inverse: rel.inverse, card: rel.card,
-    manager: false });
+    manager: false, link: rel.link || '' });
   return list;
 }
 

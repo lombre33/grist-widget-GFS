@@ -177,3 +177,27 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 .an-ot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
 .an-ot[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .an-ot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Les liens fonctionnels de l'organigramme (js/annuaire/annuaire-org-links.js ; demande du porteur du 08/12, d'après l'organigramme DIESE) : en pointillés, un lien fonctionnel ; en
+   trait plein, un appui. Une personne liée à une structure a sa carte posée à côté d'elle (`is-side`, `data-line`), reliée par un trait ; deux personnes liées par une relation sont
+   reliées par un trait entre leurs cartes (`an-fl` : trait de lien, ni `an-link` ni `an-lines` d'une structure). Un cadre en pointillés dit aussi « estompé » (`is-dim`) : la carte
+   posée à côté garde, elle, son fond et son texte, et la légende (une ligne sous le dessin, jamais posée dessus : elle cacherait la dernière rangée) dit le trait. */
+.an-org { position: relative; }
+.an-org-canvas .an-lines path.an-fl { stroke: var(--tc, var(--text-muted)); }
+.an-org-canvas .an-lines path.an-fl[data-line="dashed"], .an-lg-s .an-fl[data-line="dashed"] { stroke-dasharray: 6 4; }
+.an-ocw.is-side { margin-left: 0; width: var(--ow); }
+.an-org-canvas .an-ocw.is-side .an-oc.is-person { border-width: 1.5px; border-color: var(--tc, var(--text-muted)); background: var(--surface); box-shadow: none; }
+.an-org-canvas .an-ocw.is-side[data-line="dashed"] .an-oc.is-person { border-style: dashed; }
+.an-org-canvas .an-ocw.is-side[data-line="solid"] .an-oc.is-person { border-style: solid; }
+.an-org-canvas .an-ocw.is-side .an-oc.is-person:hover { background: var(--surface-sunken); }
+.an-org-canvas .an-ocw.is-side .an-oc.is-person[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.an-org-legend { flex: none; display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 3px 12px; border-top: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
+  font-size: max(12px, var(--fs-min)); }
+.an-org-legend[hidden] { display: none; }
+.an-lg { display: inline-flex; align-items: center; gap: 6px; }
+.an-lg-s { flex: none; }
+.an-lg-s .an-fl { fill: none; stroke: var(--text-muted); stroke-width: 2; }
+
+/* Dans l'onglet « Relations » : le trait d'une relation et celui d'un lien à une structure (js/annuaire/annuaire-setup-links.js), sous le titre « Trait entre les cartes ». */
+.an-rel-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.an-sl { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }

@@ -1,0 +1,51 @@
+// Les textes des liens fonctionnels de l'organigramme de l'annuaire (demande du porteur du 08/12, d'après l'organigramme DIESE : « lien fonctionnel » en
+// pointillés, carte d'appui en trait plein ; choix du porteur : le lien relie une personne à une structure ET à une autre personne), en français (vouvoiement)
+// et en anglais dans le même lot : le réglage (onglet « Relations »), la légende de l'organigramme et le nom des deux traits. Ils rejoignent ceux du module par
+// js/i18n/i18n-annuaire.js.
+
+export const ANNUAIRE_ORG_LINKS_STRINGS = Object.freeze({
+  fr: {
+    'an.org.link.functional': 'Lien fonctionnel',
+    'an.org.link.support': 'Appui',
+    'an.org.link.legend': 'Légende des liens',
+    'an.rel.link': 'Trait entre les cartes',
+    'an.rel.link.none': 'Aucun',
+    'an.rel.link.dashed': 'Pointillés',
+    'an.rel.link.solid': 'Trait plein',
+    'an.rel.link.hint': 'Dans l’organigramme, la carte de la personne est reliée à celle qu’elle désigne : en pointillés pour un lien fonctionnel, en trait plein pour un appui.',
+    'an.sl.title': 'Liens à une structure',
+    'an.sl.count': '{n} {n|lien|liens}',
+    'an.sl.help': 'Un lien fonctionnel relie une personne à une structure qui n’est pas la sienne : un conseil, un comité, un autre service… Il vient d’une colonne de votre table dont les valeurs sont des noms de structures. Dans l’organigramme des structures, la carte de la personne se pose à côté de cette structure : en pointillés pour un lien fonctionnel, en trait plein pour un appui.',
+    'an.sl.empty': 'Aucun lien à une structure.',
+    'an.sl.add': 'Ajouter un lien à une structure',
+    'an.sl.needLevels': 'Disponible quand l’annuaire a une hiérarchie : ses structures sont celles de l’onglet « Hiérarchie ».',
+    'an.sl.nameLabel': 'Nom du lien',
+    'an.sl.namePlaceholder': 'Nom du lien (par défaut : {name})',
+    'an.sl.line': 'Trait',
+    'an.sl.pickTitle': 'Colonne de « {name} »',
+    'an.sl.pickText': 'Choisissez la colonne dont les valeurs sont des noms de structures.',
+    'an.set.errLink': 'Un lien à une structure n’a pas de colonne : choisissez-la, ou retirez le lien.',
+  },
+  en: {
+    'an.org.link.functional': 'Functional link',
+    'an.org.link.support': 'Support',
+    'an.org.link.legend': 'Link legend',
+    'an.rel.link': 'Line between cards',
+    'an.rel.link.none': 'None',
+    'an.rel.link.dashed': 'Dashed',
+    'an.rel.link.solid': 'Solid',
+    'an.rel.link.hint': 'In the org chart, the person’s card is joined to the one they point to: dashed for a functional link, solid for support.',
+    'an.sl.title': 'Links to a structure',
+    'an.sl.count': '{n} {n|link|links}',
+    'an.sl.help': 'A functional link joins a person to a structure that is not their own: a board, a committee, another department… It comes from a column of your table whose values are structure names. In the structures org chart, the person’s card is placed next to that structure: dashed for a functional link, solid for support.',
+    'an.sl.empty': 'No link to a structure.',
+    'an.sl.add': 'Add a link to a structure',
+    'an.sl.needLevels': 'Available when the directory has a hierarchy: its structures are those of the “Hierarchy” tab.',
+    'an.sl.nameLabel': 'Link name',
+    'an.sl.namePlaceholder': 'Link name (default: {name})',
+    'an.sl.line': 'Line',
+    'an.sl.pickTitle': 'Column of “{name}”',
+    'an.sl.pickText': 'Choose the column whose values are structure names.',
+    'an.set.errLink': 'A link to a structure has no column: choose it, or remove the link.',
+  },
+});

@@ -58,6 +58,7 @@ import { vitrineProblems } from './vitrine-firefox.mjs';
 import { modelesProblems } from './modeles-firefox.mjs';
 import { annuaireProblems } from './annuaire-firefox.mjs';
 import { organigrammeProblems } from './annuaire-organigramme-firefox.mjs';
+import { liensProblems } from './annuaire-organigramme-liens-firefox.mjs';
 import { fenetresProblems } from './fenetres-firefox.mjs';
 import { bulleProblems } from './bulle-firefox.mjs';
 import { lecteurPages, lecteurProblems, stubProviders } from './lecteur-firefox.mjs';
@@ -773,7 +774,7 @@ describe('l\'interface sous Firefox', () => {
     });
 
     // L'apparence de l'organigramme (test/annuaire-organigramme-firefox.mjs, 08/12) : cinq apparences à 700 × 400, en clair et en sombre, puis le réglage et l'enregistrement.
-    test(`l'apparence de l'organigramme en ${language === 'fr' ? 'français' : 'anglais'}, en clair et en sombre à 700 px : styles, teintes, traits, cadre du Bandeau, contraste, réglage`, { skip: SKIP, timeout: 240000 }, async () => {
+    test(`l'apparence de l'organigramme en ${language === 'fr' ? 'français' : 'anglais'}, en clair et en sombre à 700 px : styles, teintes, traits, cadre du Bandeau, liens fonctionnels, légende, contraste, réglage`, { skip: SKIP, timeout: 240000 }, async () => {
       const { page } = browser;
       const problems = [];
       const since = page.logs.length;
@@ -782,6 +783,7 @@ describe('l\'interface sous Firefox', () => {
         await page.run(() => window.__ready);
         await page.view({ width: 700, scale: 1, mode });
         problems.push(...await organigrammeProblems(page, language, caption(language, 700, 1, mode), { width: 700, mode }));
+        problems.push(...await liensProblems(page, language, caption(language, 700, 1, mode), { width: 700, mode }));
       }
       const logged = page.logs.slice(since).filter(entry => (entry.level === 'error' && entry.type === 'javascript') || /GFS/.test(entry.text || ''));
       for (const entry of logged) problems.push({ kind: 'la page écrit dans la console', text: `la page a écrit « ${String(entry.text).slice(0, 120)} »` });

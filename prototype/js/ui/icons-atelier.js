@@ -1,8 +1,9 @@
 // Les icônes de l'atelier PDF (js/atelier/, demande du porteur du 08/12) : au trait, une icône = une fonction, jamais d'emoji (charte). `atelier` est celle du
 // bouton qui l'ouvre (des pages et un trait de travail) ; `page-blank` pose une page vierge, `marks` ouvre les numéros, le filigrane et les informations,
 // `picture` fait des images des pages choisies, `compress` allège le PDF final (lot 3), `page-edit`, `text`, `ellipse`, `stroke`, `arrow`, `highlight`, `bold`
-// et `italic` sont ceux de « Modifier la page » (lot 4), `extract` sort des pages vers une ligne neuve, `rotate-left` et `rotate-right` tournent d'un quart de
-// tour dans le sens de leur flèche. Le mot accompagne toujours l'icône d'un bouton qui n'a pas d'autre texte (titre et nom accessible).
+// et `italic` sont ceux de « Modifier la page » (lot 4), `text-edit` (un A et le curseur de texte) ouvre « Modifier le texte » (lot 4d) et `align-left`,
+// `align-center` et `align-right` en sont les alignements, `extract` sort des pages vers une ligne neuve, `rotate-left` et `rotate-right` tournent d'un quart
+// de tour dans le sens de leur flèche. Le mot accompagne toujours l'icône d'un bouton qui n'a pas d'autre texte (titre et nom accessible).
 
 export const ATELIER_ICONS = {
   atelier: '<rect x="4" y="3" width="10.5" height="14" rx="1.5"/><path d="M8.5 20.5h9A1.5 1.5 0 0 0 19 19V8"/><path d="M7.5 7.5h4.5M7.5 11h4.5"/>',
@@ -24,4 +25,8 @@ export const ATELIER_ICONS = {
   highlight: '<path d="M9 18l-4 1 1-4 9.5-9.5 3 3z"/><path d="M13.5 6.5l3 3"/><path d="M4 21.5h16"/>',
   bold: '<path d="M7 4.5h6a3.5 3.5 0 0 1 0 7H7z"/><path d="M7 11.5h7a3.5 3.5 0 0 1 0 8H7z"/>',
   italic: '<path d="M10 4.5h8M6 19.5h8M14.5 4.5l-5 15"/>',
+  'text-edit': '<path d="M3.5 19l4.5-12 4.5 12"/><path d="M5.3 14.5h5.4"/><path d="M18 5v14"/><path d="M15.5 5h5"/><path d="M15.5 19h5"/>',
+  'align-left': '<path d="M4 6h16M4 10.5h10M4 15h16M4 19.5h10"/>',
+  'align-center': '<path d="M4 6h16M7 10.5h10M4 15h16M7 19.5h10"/>',
+  'align-right': '<path d="M4 6h16M10 10.5h10M4 15h16M10 19.5h10"/>',
 };

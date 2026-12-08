@@ -16,7 +16,7 @@ import { serve } from './lab-server.mjs';
 import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { PAGE_PORT, openGfs, waitForNames, rowOf, contrastProblems, shot, waitFor, pressGreyed } from './lab-pdf.mjs';
-import { PDFDocument, StandardFonts, attachmentBytes, rowsByName, atelier, chromeFits, tiles, tool, openFromToolbar, importPdf, drawnTexts, reloadGfs, draftCounts } from './lab-atelier.mjs';
+import { PDFDocument, StandardFonts, attachmentBytes, rowsByName, atelier, chromeFits, tiles, tool, openFromToolbar, importPdf, drawnTexts, reloadGfs, draftCounts, draftText, drawPdf } from './lab-atelier.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -90,15 +90,6 @@ const draftModel = frame => frame.evaluate(() => new Promise(resolve => {
   };
 }));
 
-const draftText = frame => frame.evaluate(() => new Promise(resolve => {
-  const request = indexedDB.open('gfs-atelier', 1);
-  request.onerror = () => resolve('');
-  request.onsuccess = () => {
-    const db = request.result;
-    const all = db.transaction('plan').objectStore('plan').getAll();
-    all.onsuccess = () => { db.close(); resolve(JSON.stringify(all.result)); };
-  };
-}));
 
 // ---------- les pixels : la fenêtre contre le PDF fabriqué ----------
 
@@ -123,15 +114,6 @@ print(json.dumps({'n': int(mask.sum()), 'w': int(image.shape[1]), 'h': int(image
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-// La page 1 d'un PDF dessinée par pdftoppm à 72 points par pouce (un pixel = un point).
-function drawPdf(bytes, pageNumber = 1) {
-  const dir = mkdtempSync(join(tmpdir(), 'gfs-edit-'));
-  try {
-    writeFileSync(join(dir, 'a.pdf'), bytes);
-    spawnSync('pdftoppm', ['-r', '72', '-f', String(pageNumber), '-l', String(pageNumber), '-png', '-singlefile', join(dir, 'a.pdf'), join(dir, 'a')]);
-    return readFileSync(join(dir, 'a.png'));
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-}
 
 const hex = value => [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
 // Une capture de la page de la fenêtre, à la taille de l'écran.

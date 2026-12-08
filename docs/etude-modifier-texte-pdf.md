@@ -1,6 +1,6 @@
 # Modifier le texte déjà écrit dans un PDF (Atelier PDF)
 
-**Étude du 08/12/2026. Rien n'est codé dans GFS : la sonde (scripts jetables) est dans les fichiers du projet, `gfs/etudes/modifier-texte-pdf-08-12/`.** Demande du porteur
+**Étude du 08/12/2026. Suite : le lot 4d-1 (réécrire le texte d'une ligne) est livré le 08/12, faits vérifiés 275, contrats 6.4 point 22 ; le lot 4d-2 (le paragraphe qui se réorganise) reste à faire. La sonde (scripts jetables) est dans les fichiers du projet, `gfs/etudes/modifier-texte-pdf-08-12/`.** Demande du porteur
 (15:59 et 16:00) : « j'attendais la modification des pdf au sens modifier le texte déjà écrit, pas que en rajouter » ; « la killer feature, ce sera vraiment de pouvoir
 modifier un pdf, le contenu déjà présent ». Le lot 4a (ajouter du texte, des formes, un surlignage) est livré (faits vérifiés 270) ; cette étude porte sur le texte qui existe.
 

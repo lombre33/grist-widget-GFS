@@ -1,11 +1,14 @@
 // Ce que les essais de l'atelier PDF (run-atelier.mjs, run-atelier-decor.mjs) ont en commun : lire un PDF enregistré avec pdf-lib, les nœuds de la fenêtre, ce que le
 // navigateur garde du brouillon, recharger GFS, ouvrir l'atelier, importer un PDF, et les deux PDF de départ (`seed`).
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { say, check } from './lab-common.mjs';
 import { pdfFile, waitForNames, waitForToast } from './lab-pdf.mjs';
 
 // pdf-lib (la copie que GFS sert) est un fichier UMD : le dossier est en modules (`type: module`), il se charge donc à la main.
-export const { PDFDocument, PDFName, PDFArray, PDFDict, PDFRawStream, StandardFonts, decodePDFRawStream } = (() => {
+export const { PDFDocument, PDFName, PDFArray, PDFDict, PDFRawStream, StandardFonts, decodePDFRawStream, rgb } = (() => {
   const module = { exports: {} };
   new Function('module', 'exports', 'self', readFileSync(new URL('../vendor/pdf-lib/1.17.1/dist/pdf-lib.min.js', import.meta.url), 'utf8'))(module, module.exports, globalThis);
   return module.exports;
@@ -157,3 +160,23 @@ export async function dragFiles(frame, { files, at, drop = false, leave = false 
   }, { files, at, drop, leave });
 }
 
+// Tout ce que le brouillon garde (le plan, en texte) : pour y chercher ce que la personne vient de taper.
+export const draftText = frame => frame.evaluate(() => new Promise(resolve => {
+  const request = indexedDB.open('gfs-atelier', 1);
+  request.onerror = () => resolve('');
+  request.onsuccess = () => {
+    const db = request.result;
+    const all = db.transaction('plan').objectStore('plan').getAll();
+    all.onsuccess = () => { db.close(); resolve(JSON.stringify(all.result)); };
+  };
+}));
+
+// La page 1 d'un PDF dessinée par pdftoppm à 72 points par pouce (un pixel = un point).
+export function drawPdf(bytes, pageNumber = 1) {
+  const dir = mkdtempSync(join(tmpdir(), 'gfs-edit-'));
+  try {
+    writeFileSync(join(dir, 'a.pdf'), bytes);
+    spawnSync('pdftoppm', ['-r', '72', '-f', String(pageNumber), '-l', String(pageNumber), '-png', '-singlefile', join(dir, 'a.pdf'), join(dir, 'a')]);
+    return readFileSync(join(dir, 'a.png'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}

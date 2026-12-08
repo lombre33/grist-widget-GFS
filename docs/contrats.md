@@ -3103,6 +3103,25 @@ rangée d'un fichier, selon ce qui vient d'abord.
     le fait entrer, le second clic le retire ; la barre tient à 700 × 400 (le bouton, le champ et « Nouveau » entiers) ; la phrase d'une liste vide nomme le dossier ; un autre dossier et la
     racine se comportent comme dit ; les pièces jointes lisent « Factures » à « Partout ».
 
+22. [T] **Modifier le texte déjà écrit d'un PDF (Atelier PDF, lot 4d-1, demande du porteur du 08/12 : « la killer feature, ce sera de pouvoir modifier le contenu déjà présent »)**.
+    Aucune action de plus ni de capacité : tout se passe dans l'Atelier, dans son cadre isolé (`prototype/atelier/`, sans `allow-same-origin`), et rien n'est écrit dans le document Grist
+    avant « Enregistrer ». Une retouche est une entrée de `page.edits` (la liste des ajouts du lot 4a), de genre `retext` : `{ k: 'retext', id, key, was, now, align }`, où `key` désigne
+    la ligne (sa place dans le PDF, donnée par le moteur), `was` son texte d'origine (la retouche est refusée si la ligne n'est plus celle-là), `now` le texte tapé et `align`
+    (`left`, `center`, `right`) ce qui reste en place quand la ligne change de longueur (centre et droite : une ligne d'un seul morceau seulement). Une retouche dont le texte est redevenu
+    celui d'origine disparaît. Le texte tapé est dans le plan et le brouillon durable **dès le premier caractère** ; la page se redessine 350 ms plus tard.
+    - **Lecture** (`atelier/retext-*.js`) : le flux de contenu de la page est rejoué (état de texte, matrices, `Tj` `TJ` `'` `"`), chaque opération « montrer du texte » est rapprochée, dans
+      l'ordre, de celle que donne pdf.js ; si les deux listes n'ont pas la même longueur (texte rangé dans un objet formulaire, par exemple), la page est dite illisible et la fenêtre propose
+      « Modifier la page ». Les largeurs viennent du dictionnaire de police du PDF, jamais de pdf.js. Les lignes sont rangées par la géométrie du texte, penché ou non.
+    - **Écriture** : le mot retiré disparaît du fichier (il n'est ni caché dessous, ni cherchable) ; le texte neuf s'écrit dans la police du document quand toutes ses lettres y sont déjà
+      (un sous-ensemble ne garde que les lettres utilisées), sinon dans la police standard voisine (Helvetica, Times, Courier) avec l'avertissement `font` ; hors de cette police, « ? »
+      (`chars`) ; une ligne qui dépasse de la page (`edge`). Une ligne écrite en plusieurs morceaux se réécrit, et les morceaux qui la suivent sont décalés de la différence de largeur
+      (elle ne se centre pas). Une ligne grisée dit pourquoi : invisible (texte caché sous un scan), police dessinée lettre par lettre (Type 3), écriture verticale, codes non lisibles, texte
+      écrit deux fois l'un sur l'autre (gras simulé), texte penché.
+    - **Ordre** : la retouche du texte est faite avant les ajouts du lot 4a et avant la rotation de la page ; les coordonnées sont celles de la page droite, en points, origine en haut à gauche.
+    - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-retext.mjs`, 63 vérifications, français et anglais, clair et sombre) : faits vérifiés, 275.
+      **Pas mesurés** : Firefox, un PDF chiffré, un vrai PDF de Word ou de PowerPoint, le texte vertical, les polices Type 3, un texte rangé dans un objet formulaire (illisible, dit), les
+      scans (aucun texte : pas de reconnaissance de caractères), un PDF de plusieurs pages à pages de tailles différentes.
+
 ### 6.5 Préserver l'inconnu
 
 1. [T] Le socle de chaque app connaît la forme de tous ses objets, même ceux d'une extension absente. Un graphique dans un

@@ -13,6 +13,9 @@ export const MAX_TEXT = 3000;
 export const LINE_HEIGHT = 1.2;
 export const BASELINE = 0.9465; // la ligne de base sous le bord haut d'une ligne, en fois la taille : la même que celle du moteur (atelier/edits.js)
 export const KINDS = Object.freeze(['text', 'rect', 'ellipse', 'line', 'hilite']);
+// Un autre genre de modification n'est pas posé SUR la page : « retext » réécrit un texte DÉJÀ écrit dans le PDF (lot 4d, js/atelier/atelier-retext-model.js).
+// Il vit dans la même liste (`page.edits`), mais la fenêtre « Modifier la page » ne le voit pas.
+export const RETEXT = 'retext';
 
 // Les couleurs proposées : jamais en dur dans l'interface (charte), mais ce sont des couleurs DU PDF, pas de l'interface ; chacune a son nom pour les lecteurs
 // d'écran.
@@ -72,6 +75,11 @@ const CLEANERS = Object.freeze({
     const color = tint(raw.color);
     if (!color || !fine([raw.x, raw.y]) || !finite(raw.w, 0.5, 14400) || !finite(raw.h, 0.5, 14400)) return null;
     return { x: raw.x, y: raw.y, w: raw.w, h: raw.h, color };
+  },
+  retext(raw) {
+    if (typeof raw.key !== 'string' || raw.key.length > 40 || typeof raw.was !== 'string' || typeof raw.now !== 'string') return null;
+    return { key: raw.key, was: raw.was.slice(0, MAX_TEXT), now: raw.now.slice(0, MAX_TEXT),
+      align: ['left', 'center', 'right'].includes(raw.align) ? raw.align : 'left' };
   },
 });
 

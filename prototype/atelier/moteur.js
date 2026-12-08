@@ -8,7 +8,8 @@
 //   { type: 'thumb', req, src, page, rot, width }       la vignette de la page `page` (à partir de 0) du PDF `src`, tournée de `rot` degrés en plus de la sienne, large de `width` pixels
 //   { type: 'cancel', req }                             une vignette qui n'est plus demandée (rien si elle est déjà partie)
 //   { type: 'build', req, pages, meta, marks, tokens, compress }  le PDF fait de `pages` : [{ src, page, rot, edits }] ou [{ blank: true, w, h, rot, edits }] (`edits` : ce que la
-//                                                       personne a posé sur la page, texte, formes, surlignage : atelier/edits.js) ; `meta` : { title, author, subject, keywords,
+//                                                       personne a posé sur la page, texte, formes, surlignage : atelier/edits.js, et les retouches du texte déjà écrit
+//                                                       { k: 'retext', key, was, now, align } : atelier/retext-write.js) ; `meta` : { title, author, subject, keywords,
 //                                                       producer } ; `marks` (facultatif) : { items: [{ text, h, v, size, gray, from, first, row }], watermark: { text, size, opacity,
 //                                                       angle, gray } } (numéros, en-tête, pied, filigrane : js/atelier/atelier-marks.js) ; `tokens` : { date, title } ; `compress` (facultatif) :
 //                                                       'light' | 'medium' | 'strong' (atelier/compress.js)
@@ -16,6 +17,7 @@
 //   { type: 'preview', req, pages, marks, tokens, at, total, width }   l'aperçu d'UNE page avec ses repères : `at` est son rang dans le document, `total` le nombre de pages
 //   { type: 'render', req, pages, marks, tokens, at, total, dpi, format }   une page (comme `preview`) rendue en image : `dpi` (36 à 300), `format` 'png' | 'jpeg'
 //   { type: 'images', req, images }                     des images (ArrayBuffer transférés, `[{ bytes }]`) mises en PDF, une page chacune (atelier/images.js)
+//   { type: 'lines', req, src, page }                   les lignes de texte de la page `page` du PDF `src` (lot 4d : modifier le texte déjà écrit, atelier/retext-lines.js)
 //   { type: 'close', src }                              oublier un PDF
 // Ce que le moteur rend :
 //   { type: 'ready' }                                   pdf-lib et pdf.js sont chargés ; { type: 'fail', reason: 'library', which }  l'un des deux n'est pas venu ;
@@ -25,7 +27,10 @@
 //   { type: 'built', req, bytes }                       le PDF fabriqué (ArrayBuffer transféré), ou { type: 'built', req, failed: reason } ;
 //   { type: 'measured', req, level, size, images, reduced }  le poids (en octets) au niveau 'none', 'light', 'medium' ou 'strong', et le nombre d'images du PDF et de celles qui sont refaites ; un
 //                                                       message par niveau, dans cet ordre, puis { type: 'measured', req, done: true } (ou `failed: true`, ou `cancelled: true`) ;
-//   { type: 'preview', req, bitmap, w, h, pw, ph }      l'aperçu (ImageBitmap transféré ; pw et ph : la taille de la page en points), ou { type: 'preview', req, failed: true } ;
+//   { type: 'preview', req, bitmap, w, h, pw, ph, retexts }  l'aperçu (ImageBitmap transféré ; pw et ph : la taille de la page en points ; `retexts` : pour chaque retouche du texte
+//                                                       déjà écrit, { key, status: 'ok' | 'skipped', reason, warns }), ou { type: 'preview', req, failed: true } ;
+//   { type: 'lines', req, w, h, mismatch, lines }       les lignes de la page : [{ key, text, size, color, editable, reason, oneOp, box: { x, y, w, h } | null }] dans la page vue
+//                                                       (points, origine en haut à gauche), ou { type: 'lines', req, failed: true } ;
 //   { type: 'rendered', req, bytes, mime, w, h }        l'image de la page (ArrayBuffer transféré), ou { type: 'rendered', req, failed: true } ;
 //   { type: 'imaged', req, bytes }                      le PDF des images (ArrayBuffer transféré), ou { type: 'imaged', req, failed: true, index } (le rang de l'image refusée).
 // Rien de ce qui arrive n'est du HTML : le cadre n'écrit rien dans sa page.
@@ -200,15 +205,16 @@
     for (var i = 0; i < list.length; i++) {
       var each = list[i];
       if (!each || typeof each !== 'object' || ROTATIONS.indexOf(each.rot) < 0) return null;
-      var edits = window.GfsEdits ? window.GfsEdits.clean(each.edits) : (each.edits ? null : []);
-      if (edits === null) return null;
+      var parts = window.GfsRetext.split(each.edits); // les retouches du texte déjà écrit (lot 4d) d'un côté, les ajouts (lot 4a) de l'autre
+      var edits = window.GfsEdits ? window.GfsEdits.clean(parts.others) : (parts.others ? null : []);
+      if (edits === null || parts.retexts === null) return null;
       if (each.blank === true) {
         if (!(each.w >= 10 && each.w <= 14400 && each.h >= 10 && each.h <= 14400)) return null;
-        out.push({ blank: true, w: each.w, h: each.h, rot: each.rot, edits: edits });
+        out.push({ blank: true, w: each.w, h: each.h, rot: each.rot, edits: edits, retexts: [] });
       } else {
         var one = state.sources[each.src];
         if (!one || !whole(each.page, 0, one.pages - 1)) return null;
-        out.push({ src: each.src, page: each.page, rot: each.rot, edits: edits });
+        out.push({ src: each.src, page: each.page, rot: each.rot, edits: edits, retexts: parts.retexts });
       }
     }
     return out;
@@ -323,8 +329,16 @@
     });
   }
 
+  // Les retouches du texte déjà écrit d'une page (atelier/retext-write.js), faites sur la page copiée AVANT les ajouts et la rotation ; le rapport (rien n'est refusé en silence :
+  // chaque retouche dit si elle est passée, et ce que la personne doit savoir) va dans `report`.
+  async function retextPage(PDFLib, out, page, each, fonts, report) {
+    var glyphs = await window.GfsRetext.glyphLists(state.pdfjs, state.sources[each.src].doc, each.page + 1);
+    var done = await window.GfsRetext.apply({ PDFLib: PDFLib, view: viewOf(page) }, out, page, glyphs, each.retexts, fonts);
+    if (report) done.forEach(function (item) { report.push(item); });
+  }
+
   // Le PDF de `pages`, avec ses repères et ses informations : un Uint8Array. `options` (facultatif) : { compress ('light' | 'medium' | 'strong'), stats (un objet que la
-  // compression remplit : { images, reduced, streams }), cancelled() }.
+  // compression remplit : { images, reduced, streams }), report (la liste que les retouches du texte remplissent), cancelled() }.
   async function makePdf(pages, meta, marks, tokens, context, options) {
     var PDFLib = window.PDFLib;
     var out = await PDFLib.PDFDocument.create({ updateMetadata: false });
@@ -333,6 +347,7 @@
     for (var index = 0; index < pages.length; index++) {
       var each = pages[index];
       var page = each.blank ? out.addPage([each.w, each.h]) : out.addPage(copied[index]);
+      if (each.retexts.length) await retextPage(PDFLib, out, page, each, fonts, options && options.report);
       // Ce que la personne a posé s'écrit avant la rotation de l'atelier : ses points sont ceux de la page telle qu'elle s'affichait sans elle (atelier/edits.js).
       if (each.edits.length) await window.GfsEdits.draw(PDFLib, out, page, each.edits, viewOf(page), toUser, fonts);
       if (each.rot) page.setRotation(PDFLib.degrees((page.getRotation().angle + each.rot) % 360));
@@ -398,7 +413,8 @@
     var pages = pagesOf(message.pages);
     var marks = marksOf(message.marks);
     if (!pages || pages.length !== 1 || marks === false || !whole(message.at, 0, MAX_PAGES) || !whole(message.total, 1, MAX_PAGES)) return null;
-    var bytes = await makePdf(pages, {}, marks, tokensOf(message.tokens), { offset: message.at, total: message.total });
+    var report = [];
+    var bytes = await makePdf(pages, {}, marks, tokensOf(message.tokens), { offset: message.at, total: message.total }, { report: report });
     var task = state.pdfjs.getDocument({ data: bytes, verbosity: 0, isEvalSupported: false });
     try {
       var page = await (await task.promise).getPage(1);
@@ -406,6 +422,7 @@
       var viewport = page.getViewport({ scale: scaleOf(base) });
       var canvas = document.createElement('canvas');
       canvas.gfsPoints = { w: base.width, h: base.height }; // la taille de la page en points : l'éditeur d'ajouts en a besoin (lot 4)
+      canvas.gfsReport = report; // ce que les retouches du texte ont donné (atelier/retext-write.js)
       canvas.width = Math.max(1, Math.round(viewport.width));
       canvas.height = Math.max(1, Math.round(viewport.height));
       var context = canvas.getContext('2d');
@@ -425,7 +442,7 @@
       var canvas = await drawPage(message, function (base) { return message.width / base.width; });
       if (!canvas) { failed(); return; }
       var bitmap = await createImageBitmap(canvas);
-      send({ type: 'preview', req: message.req, bitmap: bitmap, w: canvas.width, h: canvas.height, pw: canvas.gfsPoints.w, ph: canvas.gfsPoints.h }, [bitmap]);
+      send({ type: 'preview', req: message.req, bitmap: bitmap, w: canvas.width, h: canvas.height, pw: canvas.gfsPoints.w, ph: canvas.gfsPoints.h, retexts: canvas.gfsReport }, [bitmap]);
     } catch (error) {
       console.warn('GFS atelier : l\'aperçu a échoué', error && error.name, error && error.message);
       failed();
@@ -470,6 +487,25 @@
     }
   }
 
+  // ---------- les lignes de texte d'une page (lot 4d) ----------
+
+  // Les lignes de texte de la page `page` du PDF `src`, telles qu'on peut les choisir (atelier/retext-lines.js) : leur texte, leur boîte dans la page vue, si on peut les
+  // réécrire (sinon pourquoi). Rien n'est modifié : la page est lue dans le PDF d'origine.
+  async function lines(message) {
+    var one = state.sources[message.src];
+    var failed = function () { send({ type: 'lines', req: message.req, failed: true }); };
+    if (!one || !whole(message.page, 0, one.pages - 1)) { failed(); return; }
+    try {
+      var page = (await libraryDocument(one)).getPage(message.page);
+      var view = viewOf(page);
+      var read = window.GfsRetext.read(window.PDFLib, page, await window.GfsRetext.glyphLists(state.pdfjs, one.doc, message.page + 1));
+      send({ type: 'lines', req: message.req, w: view.w, h: view.h, mismatch: read.mismatch, lines: read.lines.map(function (line) { return window.GfsRetext.describe(line, read.recs, view); }) });
+    } catch (error) {
+      console.warn('GFS atelier : la lecture du texte de la page a échoué', error && error.name, error && error.message);
+      failed();
+    }
+  }
+
   // ---------- le canal ----------
 
   function receive(message) {
@@ -483,6 +519,7 @@
     else if (message.type === 'render' && whole(message.req, 1, 1e12) && whole(message.dpi, 36, 300) && ['png', 'jpeg'].indexOf(message.format) >= 0) {
       enqueue(function () { return render(message); });
     } else if (message.type === 'images' && whole(message.req, 1, 1e12)) enqueue(function () { return imagesToPdf(message); });
+    else if (message.type === 'lines' && whole(message.req, 1, 1e12)) enqueue(function () { return lines(message); });
     else if (message.type === 'close' && whole(message.src, 1, 1e9)) forget(message.src);
   }
 

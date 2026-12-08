@@ -5,12 +5,40 @@
 // traverse, le routeur de GFS (js/broker/router.js) n'en voit aucun. Comme le cadre de la carte (js/annuaire/annuaire-geo-frame.js).
 //
 // Ce que GFS lui demande : lire un PDF (`open`), dessiner la vignette d'une page (`thumb`), dessiner une page avec ses repères (`preview`), fabriquer le PDF
-// d'un plan (`build`), mesurer le poids de ce PDF compressé (`measure`), rendre une page en image (`render`), mettre des images en PDF (`images`), oublier un
-// PDF (`forget`). Ce que le cadre rend est contrôlé ici, jamais pris tel quel. Les octets passent par transfert : aucune copie de plus.
+// d'un plan (`build`), mesurer le poids de ce PDF compressé (`measure`), rendre une page en image (`render`), mettre des images en PDF (`images`), lire les
+// lignes de texte d'une page (`lines`, lot 4d), oublier un PDF (`forget`). Ce que le cadre rend est contrôlé ici, jamais pris tel quel. Les octets passent par
+// transfert : aucune copie de plus.
 
 export const FRAME_PAGE = '../../atelier/index.html';
 const READY_TIMEOUT_MS = 30 * 1000; // pdf-lib se charge d'un CDN (ou de la copie) et pdf.js de la copie : au-delà, ils ne viendront pas
 const REFUSALS = new Set(['password', 'damaged', 'big']);
+// pourquoi une ligne ne se réécrit pas (atelier/retext-lines.js)
+const REASONS = new Set(['empty', 'invisible', 'type3', 'vertical', 'codes', 'overlap', 'angle']);
+const STATUSES = new Set(['ok', 'skipped']);
+const WARNS = new Set(['font', 'chars', 'edge']);
+const SKIPS = new Set(['changed', 'shared', 'empty', 'nothing', 'codes', 'invisible', 'type3', 'vertical', 'overlap', 'angle']);
+const finite = value => typeof value === 'number' && Number.isFinite(value);
+
+// La boîte d'une ligne rendue par le moteur, contrôlée : { x, y, w, h } en points, ou null.
+const boxOf = raw => (raw && [raw.x, raw.y, raw.w, raw.h].every(finite) && raw.w >= 0 && raw.h >= 0 ? { x: raw.x, y: raw.y, w: raw.w, h: raw.h } : null);
+
+// Une ligne de texte rendue par le moteur, contrôlée : { key, text, size, color, editable, reason, oneOp, box: { x, y, w, h } | null }, ou null.
+function lineOf(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.key !== 'string' || raw.key.length > 40 || typeof raw.text !== 'string' ||
+    raw.text.length > 3000) return null;
+  const box = boxOf(raw.box);
+  const editable = raw.editable === true && Boolean(box);
+  const reason = editable ? '' : (REASONS.has(raw.reason) ? raw.reason : 'codes');
+  return { key: raw.key, text: raw.text, size: finite(raw.size) ? raw.size : 12, color: /^#[0-9a-f]{6}$/.test(raw.color) ? raw.color : '#000000', editable,
+    reason, oneOp: raw.oneOp === true, box };
+}
+
+// Le rapport du moteur sur les retouches du texte d'une page : [{ key, status, reason, warns }], ce qui n'est pas valable est écarté.
+function reportOf(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 300).filter(each => each && typeof each.key === 'string' && STATUSES.has(each.status)).map(each => ({ key: each.key, status: each.status,
+    reason: SKIPS.has(each.reason) ? each.reason : '', warns: Array.isArray(each.warns) ? each.warns.filter(name => WARNS.has(name)) : [] }));
+}
 
 // Une demande que le moteur n'a pas pu servir : `kind` dit pourquoi ('library' : une bibliothèque ne se charge pas, `which` laquelle ; 'frame' : le cadre ne
 // répond pas ; 'password', 'damaged', 'big' : le PDF est refusé ; 'build' : la fabrication a échoué ;
@@ -142,7 +170,8 @@ export class AtelierFrame {
   }
 
   // L'aperçu d'UNE page avec ses repères : `page` est sa fiche (`specsOf` d'une seule page), `at` son rang dans le document (depuis 0), `total` le nombre de
-  // pages du document. Rend { promise, cancel } comme `thumb` ; la promesse vaut { bitmap, w, h, pw, ph } (pw et ph : la taille de la page en points).
+  // pages du document. Rend { promise, cancel } comme `thumb` ; la promesse vaut { bitmap, w, h, pw, ph } (pw et ph : la taille de la page en points ;
+  // retexts : le rapport des retouches du texte).
   preview(page, marks, tokens, at, total, width) {
     return this.#picture('preview', req => ({ type: 'preview', req, pages: [page], marks, tokens, at, total, width: Math.round(width) }));
   }
@@ -169,6 +198,18 @@ export class AtelierFrame {
     return new Promise((resolve, reject) => {
       this.#waiting.set(`images:${req}`, { resolve, reject });
       this.#port.postMessage({ type: 'images', req, images: buffers.map(bytes => ({ bytes })) }, buffers);
+    });
+  }
+
+  // Les lignes de texte de la page `page` (depuis 0) du PDF `src`, comme on peut les choisir (lot 4d, atelier/retext-lines.js). Rend { w, h, mismatch, lines }
+  // (la page vue, en points ; `mismatch` : le texte de la page est rangé d'une façon que le moteur ne sait pas lire), ou null quand la lecture a échoué.
+  async lines(src, page) {
+    await this.#ready;
+    if (!this.#port) throw new AtelierError('closed');
+    const req = ++this.#serial;
+    return new Promise((resolve, reject) => {
+      this.#waiting.set(`lines:${req}`, { resolve, reject });
+      this.#port.postMessage({ type: 'lines', req, src, page });
     });
   }
 
@@ -220,6 +261,14 @@ export class AtelierFrame {
     else if (message.type === 'rendered') this.#rendered(message);
     else if (message.type === 'imaged') this.#imaged(message);
     else if (message.type === 'measured') this.#measured(message);
+    else if (message.type === 'lines') this.#lined(message);
+  }
+
+  #lined(message) {
+    const one = this.#take(`lines:${message.req}`);
+    if (!one) return;
+    const lines = Array.isArray(message.lines) ? message.lines.slice(0, 5000).map(lineOf).filter(Boolean) : null;
+    one.resolve(!message.failed && lines && message.w > 0 && message.h > 0 ? { w: message.w, h: message.h, mismatch: message.mismatch === true, lines } : null);
   }
 
   // Un poids mesuré (le niveau, puis la fin de la mesure) : la demande reste attendue jusqu'à sa fin.
@@ -256,7 +305,7 @@ export class AtelierFrame {
     const bitmap = message.bitmap;
     const ok = !message.failed && bitmap && typeof bitmap.close === 'function' && message.w > 0 && message.h > 0;
     // `pw` et `ph` : la taille de la page en points (un aperçu seulement), pour poser les ajouts du lot 4 dans son repère.
-    const points = kind === 'preview' && message.pw > 0 && message.ph > 0 ? { pw: message.pw, ph: message.ph } : {};
+    const points = kind === 'preview' && message.pw > 0 && message.ph > 0 ? { pw: message.pw, ph: message.ph, retexts: reportOf(message.retexts) } : {};
     one.resolve(ok ? { bitmap, w: message.w, h: message.h, ...points } : null);
   }
 

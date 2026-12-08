@@ -21,6 +21,7 @@ import { openDecorWindow } from './atelier-decor.js';
 import { ImageExport } from './atelier-export.js';
 import { Compression } from './atelier-compress.js';
 import { PageEditing } from './atelier-edit.js';
+import { PageRetext } from './atelier-retext.js';
 import { isImageFile } from './atelier-images.js';
 import { marksOf, tokensOf } from './atelier-marks.js';
 import { atelierKeys } from './atelier-keys.js';
@@ -41,6 +42,7 @@ export class AtelierControl {
   #exporter; // « Enregistrer en images » (js/atelier/atelier-export.js)
   #compression; // « Compresser » (js/atelier/atelier-compress.js)
   #editing; // « Modifier la page » (js/atelier/atelier-edit.js)
+  #retexting; // « Modifier le texte » (js/atelier/atelier-retext.js)
   #draft; // le brouillon gardé sur le navigateur (js/atelier/atelier-draft.js)
   #loading = null; // la reprise du brouillon, tant qu'elle dure
 
@@ -60,6 +62,8 @@ export class AtelierControl {
       apply: (line, decor, level) => this.#compress(line, decor, level) });
     this.#editing = new PageEditing({ ...opts, S: () => this.#S, engine: () => this.#engine, repaint: () => this.#paint(),
       apply: (line, uid, edits, first) => this.#editApply(line, uid, edits, first) });
+    this.#retexting = new PageRetext({ ...opts, S: () => this.#S, engine: () => this.#engine, repaint: () => this.#paint(),
+      apply: (line, uid, edits, first) => this.#editApply(line, uid, edits, first, 'at.step.retext') });
     this.#saver = new AtelierSave({ ...opts, S: () => this.#S, frame: () => this.#ensureFrame(), done: () => this.#saved(),
       undo: () => this.#history('undo') });
   }
@@ -302,6 +306,7 @@ export class AtelierControl {
     if (name === 'toImages') { void this.#exporter.run(); return; }
     if (name === 'compress') { void this.#compression.run(); return; }
     if (name === 'edit') { this.#edit(); return; }
+    if (name === 'retext') { void this.#retext(); return; }
     const tool = gestures.TOOLS[name];
     if (!tool) return;
     if (tool.needsPages && !this.#S.selection.size) { this.#o.notice(this.#o.t('at.needSel')); return; }
@@ -314,12 +319,19 @@ export class AtelierControl {
     void this.#editing.run();
   }
 
+  // « Modifier le texte » : le texte déjà écrit dans la page choisie se réécrit dans sa fenêtre (js/atelier/atelier-retext.js) ; sur une page sans texte, la
+  // fenêtre propose d'ajouter du texte à la place (« Modifier la page »).
+  async #retext() {
+    if (!this.#S.selection.size) { this.#o.notice(this.#o.t('at.needSel')); return; }
+    if (await this.#retexting.run() === 'edit') this.#edit();
+  }
+
   // Les ajouts de la fenêtre se gardent à chaque geste : le plan, avec un seul point de retour pour la séance (le premier geste le pose, les suivants le
   // mettent à jour), et le brouillon du navigateur. Rend vrai quand le plan a changé.
-  #editApply(line, uid, edits, first) {
+  #editApply(line, uid, edits, first, step = 'at.step.edit') {
     const { work } = this.#S;
     if (!plan.setEdits(work, line.id, uid, edits)) return false;
-    if (first) plan.commit(work, { key: 'at.step.edit', vars: {} }); else plan.amend(work);
+    if (first) plan.commit(work, { key: step, vars: {} }); else plan.amend(work);
     this.#persist();
     return true;
   }

@@ -6,6 +6,7 @@
 
 import { openEditWindow, PREVIEW_WIDTH } from './atelier-edit-window.js';
 import { EditSession } from './atelier-edit-session.js';
+import { retextsOf, joined } from './atelier-retext-model.js';
 import * as plan from './atelier-plan.js';
 
 const REPAINT_MS = 300; // la grille derrière ne se redessine pas à chaque lettre
@@ -40,7 +41,9 @@ export class PageEditing {
     const pages = () => { const now = plan.lineOf(S().work, line.id); return now ? now.pages : []; };
     let committed = false;
     const session = new EditSession({ pages, change: (uid, edits) => {
-      if (this.#o.apply(line, uid, edits, !committed)) committed = true;
+      const page = pages().find(one => one.uid === uid);
+      // les retouches du texte déjà écrit passent intactes
+      if (this.#o.apply(line, uid, joined(retextsOf(page && page.edits), edits), !committed)) committed = true;
       this.#later();
     } });
     const first = this.#firstPage(state, line);
@@ -51,8 +54,9 @@ export class PageEditing {
         const page = pages()[at];
         const frame = engine();
         if (!page || !frame) return none;
-        const spec = { ...plan.specsOf([page])[0], rot: 0 }; // la page droite et SANS ses ajouts : ils se dessinent par-dessus, dans la fenêtre
-        delete spec.edits;
+        // la page droite, ses retouches du texte faites, SANS ses ajouts : ils se dessinent par-dessus
+        const spec = { ...plan.specsOf([page])[0], rot: 0, edits: retextsOf(page.edits) };
+        if (!spec.edits.length) delete spec.edits;
         return frame.preview(spec, null, null, 0, 1, PREVIEW_WIDTH);
       } });
     this.#now();

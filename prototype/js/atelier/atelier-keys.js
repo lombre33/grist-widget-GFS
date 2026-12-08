@@ -54,6 +54,7 @@ const SHORTCUTS = Object.freeze([
   [(k, ctx) => k.key === 'Delete' && ctx.S.selection.size > 0, (k, ctx) => ctx.tool('remove')],
   [(k, ctx) => k.key === 'r' && !k.mod && ctx.S.selection.size > 0, (k, ctx) => ctx.tool(k.shift ? 'rotateLeft' : 'rotateRight')],
   [(k, ctx) => k.key === 'e' && !k.mod && ctx.S.selection.size > 0, (k, ctx) => ctx.tool('edit')],
+  [(k, ctx) => k.key === 't' && !k.mod && ctx.S.selection.size > 0, (k, ctx) => ctx.tool('retext')],
   [k => k.key === ' ' && Boolean(k.node), (k, ctx) => choose(k, ctx, { toggle: true })],
   [k => k.key === 'Enter' && Boolean(k.node), (k, ctx) => choose(k, ctx, {})],
 ]);

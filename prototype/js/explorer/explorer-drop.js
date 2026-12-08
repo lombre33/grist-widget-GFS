@@ -8,7 +8,8 @@
 // lisible qu'au dépôt, pas pendant le survol, qui s'éclaire donc pour tout fichier.
 
 import { targetOf } from './explorer-drag.js';
-import { acceptsFile } from '../files/import-file.js';
+import { acceptsFile, pickFile } from '../files/import-file.js';
+import { legacyOf } from '../files/legacy-formats.js';
 import { FILES_APP } from '../files/gfs-files.js';
 import { folderLabel } from '../sharing/spaces-filing.js';
 import { ImportList } from './import-list.js';
@@ -31,6 +32,16 @@ export function droppedOf(dataTransfer) {
     return { file, directory: Boolean(entry && entry.isDirectory) };
   });
 }
+
+// Parmi les articles qui reçoivent un fichier, celui qui le prend : GFS d'abord (un PDF), puis une app qui sait importer en coulisse (de préférence celle qui
+// n'est pas grisée) ; `null` quand aucun ne le fait sans ouvrir l'app.
+const takerOf = pool => {
+  const quiet = pool.filter(entry => entry.quiet);
+  return pool.find(entry => entry.app === FILES_APP) || quiet.find(entry => !entry.greyed) || quiet[0] || null;
+};
+
+// Toutes les extensions que « Importer » reçoit, pour le sélecteur d'un autre fichier : `.xlsx,.xlsm,.md,.pdf…`.
+const acceptedBy = entries => [...new Set(entries.flatMap(entry => (Array.isArray(entry.extensions) ? entry.extensions : [])))].join(',');
 
 export class FileDrop {
   #opts;
@@ -92,19 +103,39 @@ export class FileDrop {
   }
 
   // Ce que chaque fichier deviendra dans la liste : un article d'import qui le reçoit (grisé : la même phrase qu'au clic dans le menu « Importer »), ou la
-  // phrase qui dit pourquoi il est refusé : un dossier, un format que personne ne reçoit, un format d'app que la liste ne garde pas encore.
+  // phrase qui dit pourquoi il est refusé : un dossier, un format que personne ne reçoit, un format d'app que la liste ne garde pas encore. Un refus porte son
+  // bouton (`help`, « Jamais d'impasse », js/explorer/import-list.js) : choisir un autre fichier, ou passer par le menu « Importer ». Un ancien format d'Office
+  // (`.doc`, `.xls`, `.ppt`) part vers l'article du format qui lui succède, marqué `legacy` : la liste lit ses premiers octets avant de l'envoyer (js/files/
+  // legacy-formats.js), car un `.doc` qui est un `.docx` mal nommé se lit très bien.
   #plan(dropped) {
     const { t, entries } = this.#opts;
     const all = entries();
+    const other = { label: 'ex.imp.pickOther', accept: acceptedBy(all) };
     return dropped.map(({ file, directory }) => {
-      if (directory) return { file, reason: t('ex.drop.folder', { name: file.name }) };
+      if (directory) return { file, reason: t('ex.drop.folder', { name: file.name }), help: other };
       const found = importersOf(all, file.name);
-      if (!found.length) return { file, reason: t('ex.drop.unknown', { name: file.name }) };
-      const quiet = found.filter(entry => entry.quiet);
-      const taker = found.find(entry => entry.app === FILES_APP) || quiet.find(entry => !entry.greyed) || quiet[0];
-      if (!taker) return { file, reason: t('ex.drop.later', { name: file.name }) };
-      return taker.greyed ? { file, reason: taker.reason || taker.hint } : { file, entry: taker };
+      const legacy = found.length ? null : legacyOf(file.name);
+      const pool = legacy ? all.filter(entry => entry.valeur === legacy.valeur && Array.isArray(entry.extensions)) : found;
+      if (!pool.length) return { file, reason: t('ex.drop.unknown', { name: file.name }), help: other };
+      const taker = takerOf(pool);
+      if (!taker) return { file, reason: t('ex.drop.later', { name: file.name }), help: { label: 'ex.imp.viaMenu', entry: pool[0] } };
+      if (taker.greyed) return { file, reason: taker.reason || taker.hint };
+      return legacy ? { file, entry: taker, legacy } : { file, entry: taker };
     });
+  }
+
+  // La personne choisit un autre fichier pour une ligne qui a échoué : le même sélecteur que « Nouveau > Importer », sur les extensions que la ligne a données,
+  // et le fichier suit la voie d'un dépôt dans le même dossier. Le clic de la ligne est le geste qui ouvre le sélecteur : rien ne s'attend avant.
+  async pick(folder, accept) {
+    const file = await pickFile(this.#opts.zone.ownerDocument, accept);
+    if (file) this.#opts.onDrop(this.#plan([{ file, directory: false }]), folder);
+  }
+
+  // Le bouton d'une ligne échouée (`item.help`, js/files/import-queue.js) : le menu « Importer » d'un article, ou le sélecteur d'un autre fichier.
+  help(item) {
+    const { help } = item;
+    if (help.entry) this.#opts.onImport(help.entry);
+    else void this.pick(item.folder, help.accept);
   }
 
   // Le dossier éclairé : le même cadre bleu que pour une ligne tenue (`.is-drop`).
@@ -122,7 +153,7 @@ export class FileDrop {
 // clavier lui revient quand le panneau se ferme). Rend le `FileDrop`, que l'explorateur remet à zéro quand il se ferme.
 export function mountImports({ root, refs, opts, may, here, list }) {
   const drop = new FileDrop({ root, zone: refs.main, may, here, entries: () => opts.importTypes(), t: opts.i18n.t,
-    onDrop: (planned, folder) => opts.onDrop(planned, folder) });
-  if (opts.imports) void new ImportList({ host: refs.main, queue: opts.imports, t: opts.i18n.t, focus: () => list.focus() });
+    onDrop: (planned, folder) => opts.onDrop(planned, folder), onImport: entry => opts.onImport(entry) });
+  if (opts.imports) void new ImportList({ host: refs.main, queue: opts.imports, t: opts.i18n.t, focus: () => list.focus(), onHelp: item => drop.help(item) });
   return drop;
 }

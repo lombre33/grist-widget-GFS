@@ -104,6 +104,20 @@ test('une app qui ne connaît pas l\'appel, qui plante ou qui ne répond pas : t
   assert.equal(mute.created.waiting, false, 'même sans réponse, l\'attente est oubliée');
 });
 
+test('chaque échec porte son bouton « Importer par le menu… » (l\'app dit alors à l\'écran ce qu\'elle taisait) ; refuser les tables est un choix de la personne : pas de bouton', async () => {
+  const MENU = { label: 'ex.imp.viaMenu', entry: ENTRY };
+  const refused = setup({ answer: { ouvert: false }, writes: false });
+  assert.deepEqual((await refused.quiet.run(ENTRY, FILE, '')).help, MENU);
+  const broken = setup({ writes: false, answer: async () => { throw new Error('classeur illisible'); } });
+  assert.deepEqual((await broken.quiet.run(ENTRY, FILE, '')).help, MENU);
+  const stay = setup({ open: false, served: false, leave: async () => false });
+  assert.deepEqual((await stay.quiet.run(ENTRY, FILE, '')).help, MENU);
+  const noAnswer = setup({ writes: false, answer: () => new Promise(() => {}) });
+  assert.deepEqual((await noAnswer.quiet.run(ENTRY, FILE, '')).help, MENU);
+  const done = await setup().quiet.run(ENTRY, FILE, '');
+  assert.equal(done.help, undefined, 'un import réussi n\'a pas de bouton');
+});
+
 test('deux fichiers à la suite : chacun son appel, chacun son rangement, dans l\'ordre', async () => {
   const { quiet, log } = setup();
   await quiet.run(ENTRY, { name: 'a.md' }, 'Un');
@@ -128,6 +142,7 @@ test('la personne refuse la création : la table n\'est pas créée, la ligne di
     creates: async (q, session) => [await q.agreeTables(session, ['Publipostage_Liens']), await q.agreeTables(session, ['Publipostage_Autre'])] });
   const done = await quiet.run(ENTRY, FILE, '');
   assert.deepEqual([done.state, done.text], ['failed', t('ex.imp.noTables', { name: 'Notes.md', app: 'Publipostage+' })]);
+  assert.equal(done.help, undefined, 'la personne a refusé les tables : pas de bouton qui les lui redemande');
   assert.deepEqual(log.creating, [[false, false]]);
   assert.equal(log.asked.length, 1, 'refusé une fois, refusé pour tout l\'import');
 });

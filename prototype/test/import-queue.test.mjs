@@ -150,3 +150,19 @@ test('la liste prévient à chaque changement ; celui qui l\'écoute peut cesser
   assert.equal(seen, after);
   assert.equal(Object.hasOwn(queue.items[0] || {}, 'file'), false, 'la copie rendue ne porte pas le fichier');
 });
+
+test('un refus d\'avance garde son bouton, un échec du travail aussi ; le marqueur d\'ancien format et le fichier ne sont jamais montrés', async () => {
+  const { run, release } = gates();
+  const queue = new ImportQueue({ run });
+  const help = { label: 'ex.imp.pickOther', accept: '.pdf' };
+  const legacy = { format: 'Word' };
+  queue.add([{ file: file('a.csv'), reason: 'format inconnu', help }, { file: file('b.doc'), entry: { label: 'Word' }, legacy }, { file: file('c.pdf'), entry: { label: 'PDF' } }], '');
+  assert.deepEqual(queue.items[0], { id: 1, name: 'a.csv', folder: '', state: 'failed', text: 'format inconnu', help });
+  assert.equal('legacy' in queue.items[1], false);
+  assert.equal('file' in queue.items[1], false);
+  const converted = { label: 'ex.imp.pickConverted', accept: '.docx' };
+  await release('b.doc', { state: 'failed', text: 'ancien format', help: converted });
+  assert.deepEqual(queue.items[1].help, converted);
+  await release('c.pdf');
+  assert.equal('help' in queue.items[2], false, 'un fichier importé n\'a pas de bouton');
+});

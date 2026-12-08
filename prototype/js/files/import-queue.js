@@ -17,8 +17,10 @@ export class ImportQueue {
   constructor({ run }) { this.#run = run; }
 
   // La liste, copiée : { id, name, folder, state: 'waiting' | 'sending' | 'done' | 'skipped' | 'failed', how ('added', 'replaced', 'copied' ; 'cancelled' pour
-  // un fichier qui n'est pas parti), finalName (le nom gardé), text (pourquoi un fichier a échoué), warning (le rangement qui a échoué) } pour chaque fichier.
-  get items() { return this.#items.map(({ file, entry, ...shown }) => shown); }
+  // un fichier qui n'est pas parti), finalName (le nom gardé), text (pourquoi un fichier a échoué), help (le bouton d'un échec : { label (la clé du mot),
+  // accept (les extensions d'un autre fichier) ou entry (l'article « Importer » à ouvrir) }, « Jamais d'impasse »), warning (le rangement qui a échoué) } pour
+  // chaque fichier.
+  get items() { return this.#items.map(({ file, entry, legacy, ...shown }) => shown); }
 
   // Un fichier est en attente ou part.
   get busy() { return this.#items.some(item => item.state === 'waiting' || item.state === 'sending'); }
@@ -29,12 +31,14 @@ export class ImportQueue {
     return () => this.#listeners.delete(listener);
   }
 
-  // Des fichiers déposés dans `folder` : `planned` : [{ file, entry, reason }], `reason` quand le fichier est refusé d'avance. Une nouvelle liste commence
-  // quand la précédente est finie (les fichiers finis disparaissent) ; sinon les fichiers s'ajoutent à la suite.
+  // Des fichiers déposés dans `folder` : `planned` : [{ file, entry, reason, help, legacy }], `reason` (et son bouton `help`) quand le fichier est refusé
+  // d'avance, `legacy` quand son nom annonce un ancien format d'Office dont `run` lit les premiers octets (js/files/legacy-formats.js). Une nouvelle liste
+  // commence quand la précédente est finie (les fichiers finis disparaissent) ; sinon les fichiers s'ajoutent à la suite.
   add(planned, folder) {
     if (!this.busy) this.#items = [];
-    for (const { file, entry, reason } of planned) {
-      this.#items.push({ id: this.#next++, name: file.name, folder, file, entry, state: reason ? 'failed' : 'waiting', text: reason || '' });
+    for (const { file, entry, reason, help, legacy } of planned) {
+      this.#items.push({ id: this.#next++, name: file.name, folder, file, entry, legacy, state: reason ? 'failed' : 'waiting', text: reason || '',
+        ...(help ? { help } : {}) });
     }
     this.#emit();
     void this.#pump();
@@ -78,7 +82,7 @@ export class ImportQueue {
     try {
       const done = await this.#run(item, this.#batch);
       Object.assign(item, { state: done.state, how: done.how, finalName: done.name, text: done.state === 'failed' ? done.text : '', warning: done.warning ||
-        '' });
+        '', ...(done.state === 'failed' && done.help ? { help: done.help } : {}) });
     } catch (error) {
       console.warn('GFS : un fichier de la liste d’import n’a pas pu être traité', error);
       Object.assign(item, { state: 'failed', text: String((error && error.message) || error).slice(0, 120) });

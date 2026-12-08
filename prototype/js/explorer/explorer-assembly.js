@@ -27,6 +27,7 @@ import { openAnnuaire } from '../shell/annuaire-entry.js';
 import { openAtelier } from '../shell/atelier-entry.js';
 import { openGuide } from '../shell/guide-entry.js';
 import { redirect } from '../ui/redirect.js';
+import { legacyRefusal } from '../files/legacy-formats.js';
 
 // Dupliquer ou mettre à la corbeille, quand seule l'app sait le faire (jamais d'impasse) : la phrase, et le bouton « Ouvrir le fichier » qui ouvre le fichier
 // dans son app.
@@ -109,6 +110,9 @@ export function buildExplorer(c) {
   c.appFiles = buildAppFiles(c, { ask: askFor });
   // la liste d'import : les fichiers déposés dans l'explorateur partent un par un (js/files/import-queue.js), la liste se relit après chacun
   c.imports = new ImportQueue({ run: async (item, batch) => {
+    // un nom d'ancien format d'Office (`.doc`) : ses premiers octets disent s'il se lit ; sinon la phrase et le bouton, sans rien envoyer à l'app
+    const refused = item.legacy ? await legacyRefusal(item, c.t) : null;
+    if (refused) return refused;
     // un PDF, GFS le garde lui-même ; un fichier d'app, l'app en fait un modèle en coulisse (js/broker/quiet-import.js)
     const kept = item.entry.app === FILES_APP;
     const done = kept ? await c.kept.receive(item.entry, item.file, item.folder, batch) : await c.openings.quiet.run(item.entry, item.file, item.folder);

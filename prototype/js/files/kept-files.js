@@ -120,10 +120,11 @@ export class KeptFiles {
   async receive(entry, file, folder, batch = {}, onUpload = () => {}) {
     const { t } = this.#opts;
     const name = cleanName(file.name);
-    const failed = (text, sent = false) => ({ state: 'failed', text, sent });
+    const failed = (text, sent = false, help = null) => ({ state: 'failed', text, sent, ...(help ? { help } : {}) });
     try {
       const problem = await this.#check(file, entry);
-      if (problem) return failed(problem);
+      // un fichier qui n'est pas un PDF, ou vide : la ligne propose d'en choisir un autre (« Jamais d'impasse »)
+      if (problem) return failed(problem, false, { label: 'ex.imp.pickOther', accept: entry.extensions.join(',') });
       if (batch.declined) return failed(t('files.declined', { table: filesNames().table }));
       const result = await this.#store.add({ file, name, onUpload, decide: (existing, copy) =>
         this.#decideFor(existing, copy, { appName: '', repeat: Boolean(batch.more), batch }) });

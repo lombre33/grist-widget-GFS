@@ -6,7 +6,7 @@
 //   bash vrai-serveur.sh && bash build-mirror.sh && REPO_DIR="$(realpath ../..)" node run-depot-fichier.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
 //   1. Le survol : la liste est cernée et dit où le fichier ira ; un dossier de la liste ou du volet s'éclaire seul ; sortir éteint tout ; à la corbeille rien ne s'éclaire (curseur « interdit »,
 //      le navigateur n'ouvre pas le fichier) ; le contraste de la phrase.
-//   2. Ce qui n'est pas importé : un format que personne ne reçoit, un dossier, un format d'app (Markdown) : une ligne en échec dans la liste d'import avec sa phrase, rien d'écrit dans le
+//   2. Ce qui n'est pas importé : un format que personne ne reçoit, un dossier : une ligne en échec dans la liste d'import avec sa phrase, rien d'écrit dans le
 //      document, AUCUNE app ne s'ouvre, l'explorateur reste là.
 //   3. Un PDF (que GFS garde lui-même) : la table naît avec l'accord de la personne, le fichier est celui du dépôt (mêmes octets), dans le dossier de la liste, la ligne passe à « Importé » ;
 //      un second sur un dossier du volet va dans ce dossier.
@@ -171,15 +171,16 @@ try {
   const target = await centerOf(rowOf(frame, 'Quittance de loyer'));
   const from = { x: target.x, y: target.y - 60 };
   const drop = async paths => { await dropper.hover(paths, target, { from }); await dropper.drop(paths, target); };
-  await drop([files.csv, files.folder, files.markdown]);
-  await frame.locator('.imp-row').nth(2).waitFor({ timeout: 10000 });
+  await drop([files.csv, files.folder]);
+  await frame.locator('.imp-row').nth(1).waitFor({ timeout: 10000 });
   const refusals = await listed();
-  check('trois lignes, dans l\'ordre du dépôt, toutes en échec avec leur phrase (format inconnu, dossier, format d\'app)',
-    same(refusals, [['donnees.csv', 'failed', t('ex.drop.unknown', { name: 'donnees.csv' })], ['Photos', 'failed', t('ex.drop.folder', { name: 'Photos' })],
-      ['note.md', 'failed', t('ex.drop.later', { name: 'note.md' })]]), refusals);
-  check('le titre dit « 3 fichiers traités » : plus rien ne tourne', (await frame.locator('.imp-title').innerText()) === t('ex.imp.finished', { n: 3 }), await frame.locator('.imp-title').innerText());
+  // Markdown n'est plus un refus depuis le 01/12 (`enCoulisse`, run-depot-coulisse.mjs) : `ex.drop.later` n'arrive plus qu'à une app qui déclare un import sans le coulisse (test/explorer-drop.test.mjs).
+  check('deux lignes, dans l\'ordre du dépôt, toutes en échec avec leur phrase (format inconnu, dossier)',
+    same(refusals, [['donnees.csv', 'failed', t('ex.drop.unknown', { name: 'donnees.csv' })], ['Photos', 'failed', t('ex.drop.folder', { name: 'Photos' })]]), refusals);
+  check('chaque ligne en échec porte son bouton (« Jamais d\'impasse » : choisir un autre fichier)', (await frame.locator('.imp-row[data-state="failed"] .imp-help').count()) === 2);
+  check('le titre dit « 2 fichiers traités » : plus rien ne tourne', (await frame.locator('.imp-title').innerText()) === t('ex.imp.finished', { n: 2 }), await frame.locator('.imp-title').innerText());
   await sleep(600);
-  check('rien n\'est écrit dans le document, AUCUNE app ne s\'ouvre (le Markdown non plus), l\'explorateur reste là', (await states(lab)) === before && !appFrame(page) && (await frame.locator('.ex').isVisible()), { avant: before, apres: await states(lab) });
+  check('rien n\'est écrit dans le document, AUCUNE app ne s\'ouvre, l\'explorateur reste là', (await states(lab)) === before && !appFrame(page) && (await frame.locator('.ex').isVisible()), { avant: before, apres: await states(lab) });
   check('GFS ne dit rien en bandeau : la liste dit tout', (await said()) === '', await said());
   check('rien ne reste éclairé après un dépôt', same(await lit(), []) && (await label()) === null);
   await shot('3-liste-refus');

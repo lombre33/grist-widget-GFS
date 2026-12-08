@@ -8,6 +8,7 @@ import { pickFile, pickFiles } from '../files/import-file.js';
 import { looksLikePdf, PDF_EXTENSION, PDF_MIME } from '../files/gfs-files.js';
 import { formatBytes } from '../weight/weight.js';
 import { AtelierError } from './atelier-frame.js';
+import { downloadReason } from '../files/download-reason.js';
 import { reserveSource, addSource } from './atelier-plan.js';
 import { IMAGE_ACCEPT, pdfNameOf } from './atelier-images.js';
 
@@ -88,7 +89,11 @@ export class Sources {
     const { t, notice, attachments } = this.#o;
     notice(t('at.reading', { name }));
     let blob;
-    try { blob = await attachments.download(item); } catch (error) { notice(t('at.pj.downloadFailed', { name })); return null; }
+    try { blob = await attachments.download(item); } catch (error) {
+      console.warn('GFS : la pièce jointe ne se télécharge pas', error);
+      notice(t('at.pj.downloadFailed', { name, reason: downloadReason(error, t) }));
+      return null;
+    }
     const head = new Uint8Array(await blob.slice(0, 1024).arrayBuffer());
     if (blob.size === 0 || !looksLikePdf(head)) { notice(t('at.notPdf', { name })); return null; }
     const fileName = /\.pdf$/i.test(name) ? name : `${name}${PDF_EXTENSION}`;

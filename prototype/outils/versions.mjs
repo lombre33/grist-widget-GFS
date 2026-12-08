@@ -6,7 +6,7 @@
 //   - dans la politique de sécurité du contenu, l'empreinte (sha256) du script en ligne qui porte cette carte ;
 //   - le préchargement : un <link rel="modulepreload"> par module du chemin de démarrage (les imports statiques du script d'entrée, de proche en proche), à son adresse de la carte, juste après la carte.
 //     Sans lui, le navigateur ne découvre les modules qu'un niveau d'imports à la fois (9 niveaux, donc 9 allers-retours de réseau : audit vitesse du 10/11, faits vérifiés 82).
-// Les pages qui n'ont qu'un script ou une feuille à côté d'elles (le cadre d'envoi, `transfer/` ; le cadre de carte, `carte/`) portent aussi la `?v=` de ces fichiers.
+// Les pages qui n'ont qu'un script ou une feuille à côté d'elles (le cadre d'envoi, `transfer/` ; le cadre de carte, `carte/` ; le moteur de l'atelier PDF, `atelier/`) portent aussi la `?v=` de ces fichiers.
 // Le kit (sous-module `kit/`, dépôt lombre33/grist-factory-kit) est versionné comme le reste : ses feuilles (`kit/css/`) et ses modules (`kit/js/`) sont dans la carte et les balises. Son dossier vient
 // avec `git submodule update --init kit` ; l'outil le récupère lui-même quand il manque.
 // Le résultat est commité : aucune étape de construction pour servir.
@@ -26,7 +26,7 @@ const FOLDERS = ['css', 'kit/css', 'kit/js'];
 // Les dossiers que GFS charge avec tous leurs sous-dossiers : ses propres modules (js/, rangés par sujet : broker/, explorer/…) et le moteur de partage du kit (kit/js/synchro/, logic/, source/, target/). Les autres modules du kit (le calendrier…) ne sont pas ceux de GFS.
 const NESTED = ['js', 'kit/js/synchro'];
 // Les pages qui citent un script de leur propre dossier : { page, dossier }.
-const SIDE_PAGES = [{ page: 'transfer/index.html', folder: 'transfer' }, { page: 'carte/index.html', folder: 'carte' }];
+const SIDE_PAGES = [{ page: 'transfer/index.html', folder: 'transfer' }, { page: 'carte/index.html', folder: 'carte' }, { page: 'atelier/index.html', folder: 'atelier' }];
 const SIDE_TAG_RE = /(<script\b[^>]*?\bsrc="|<link\b[^>]*?\bhref=")([^"?:/]+\.(?:js|css))(?:\?v=([^"]*))?(")/g;
 
 // Les balises locales de la page : <link ... href="css/x.css?v=…"> et <script ... src="js/x.js?v=…">.

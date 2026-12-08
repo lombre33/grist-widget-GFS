@@ -1,0 +1,180 @@
+// Le moteur de l'atelier PDF dans la page (demande du porteur du 08/12) : pdf-lib et pdf.js ne se chargent jamais dans la page de GFS (sa politique de sécurité
+// n'accepte aucune adresse de bibliothèque : le courtier reste sans bibliothèque), ils tournent dans un cadre de GFS (atelier/index.html), isolé : `sandbox`
+// sans `allow-same-origin`, donc une origine opaque, et sa propre politique (la page de GFS n'en impose aucune à un sous-cadre : elle est écrite dans sa page).
+// Le cadre est invisible et ne parle qu'à GFS, par un canal privé (`MessageChannel`) remis à chaque chargement du cadre : aucun message de la page ne le
+// traverse, le routeur de GFS (js/broker/router.js) n'en voit aucun. Comme le cadre de la carte (js/annuaire/annuaire-geo-frame.js).
+//
+// Ce que GFS lui demande : lire un PDF (`open`), dessiner la vignette d'une page (`thumb`), fabriquer le PDF d'un plan (`build`), oublier un PDF (`forget`). Ce
+// que le cadre rend est contrôlé ici, jamais pris tel quel. Les octets passent par transfert : aucune copie de plus.
+
+export const FRAME_PAGE = '../../atelier/index.html';
+const READY_TIMEOUT_MS = 30 * 1000; // pdf-lib se charge d'un CDN (ou de la copie) et pdf.js de la copie : au-delà, ils ne viendront pas
+const REFUSALS = new Set(['password', 'damaged', 'big']);
+
+// Une demande que le moteur n'a pas pu servir : `kind` dit pourquoi ('library' : une bibliothèque ne se charge pas, `which` laquelle ; 'frame' : le cadre ne
+// répond pas ; 'password', 'damaged', 'big' : le PDF est refusé ; 'build' : la fabrication a échoué ; 'closed' : l'atelier s'est fermé entre-temps).
+export class AtelierError extends Error {
+  constructor(kind, which = '') {
+    super(`atelier : ${kind}${which ? ` (${which})` : ''}`);
+    this.name = 'AtelierError';
+    this.kind = kind;
+    this.which = which;
+  }
+}
+
+// Le cadre dans la page : un `iframe` hors de vue, isolé, sans rien d'autre que `allow-scripts`. `title` : son nom pour les lecteurs d'écran (il n'a rien à
+// dire, il est caché).
+export function buildFrame(doc, url) {
+  const frame = doc.createElement('iframe');
+  frame.className = 'at-frame';
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.tabIndex = -1;
+  frame.src = url;
+  return frame;
+}
+
+const isBuffer = value => Boolean(value) && Object.prototype.toString.call(value) === '[object ArrayBuffer]';
+
+export class AtelierFrame {
+  #frame;
+  #channel;
+  #port = null;
+  #open = false;
+  #serial = 0;
+  #waiting = new Map(); // les demandes en cours : clé → { resolve, reject }
+  #ready;
+  #settle = null;
+  #timer = null;
+
+  // opts : { doc, url (l'adresse de la page du cadre), channel() -> MessageChannel, timeout (ms) }
+  constructor({ doc = globalThis.document, url, channel = () => new MessageChannel(), timeout = READY_TIMEOUT_MS }) {
+    this.#channel = channel;
+    this.#ready = new Promise((resolve, reject) => { this.#settle = { resolve, reject }; });
+    this.#ready.catch(() => {}); // une promesse que personne n'attend (encore) ne doit pas se plaindre
+    this.#frame = buildFrame(doc, url);
+    this.#frame.addEventListener('load', () => this.#connect());
+    this.#timer = setTimeout(() => this.#fail(new AtelierError('frame')), timeout);
+  }
+
+  get element() { return this.#frame; }
+
+  // Le moteur est prêt (ses deux bibliothèques sont chargées), ou la promesse refuse avec un `AtelierError`.
+  get ready() { return this.#ready; }
+
+  // Lit un PDF (`buffer` : un ArrayBuffer, transféré : l'appelant n'en dispose plus). Rend { pages, w, h } ; refuse avec un `AtelierError` ('password',
+  // 'damaged', 'big').
+  async open(src, buffer) {
+    await this.#ready;
+    if (!this.#port) throw new AtelierError('closed');
+    return new Promise((resolve, reject) => {
+      this.#waiting.set(`open:${src}`, { resolve, reject });
+      this.#port.postMessage({ type: 'open', src, bytes: buffer }, [buffer]);
+    });
+  }
+
+  // La vignette de la page `page` (à partir de 0) du PDF `src`, tournée de `rot` en plus de la sienne, large de `width` pixels. Rend { promise, cancel } : la
+  // promesse vaut { bitmap, w, h } (l'appelant ferme le bitmap), ou null quand la vignette n'a pas pu être dessinée ou qu'elle a été annulée.
+  thumb(src, page, rot, width) {
+    const req = ++this.#serial;
+    let cancelled = false;
+    const promise = this.#ready.then(() => new Promise(resolve => {
+      if (cancelled || !this.#port) { resolve(null); return; }
+      this.#waiting.set(`thumb:${req}`, { resolve, reject: () => resolve(null) });
+      this.#port.postMessage({ type: 'thumb', req, src, page, rot, width: Math.round(width) });
+    }), () => null);
+    const cancel = () => {
+      cancelled = true;
+      const one = this.#waiting.get(`thumb:${req}`);
+      if (!one) return;
+      this.#waiting.delete(`thumb:${req}`);
+      if (this.#port) this.#port.postMessage({ type: 'cancel', req });
+      one.resolve(null);
+    };
+    return { promise, cancel };
+  }
+
+  // Fabrique le PDF de `pages` (js/atelier/atelier-plan.js, `specsOf`) ; `meta` : { title, author, producer }. Rend un ArrayBuffer ; refuse avec un
+  // `AtelierError('build')`.
+  async build(pages, meta = {}) {
+    await this.#ready;
+    if (!this.#port) throw new AtelierError('closed');
+    const req = ++this.#serial;
+    return new Promise((resolve, reject) => {
+      this.#waiting.set(`build:${req}`, { resolve, reject });
+      this.#port.postMessage({ type: 'build', req, pages, meta });
+    });
+  }
+
+  forget(src) {
+    if (this.#port && this.#open) this.#port.postMessage({ type: 'close', src });
+  }
+
+  close() {
+    clearTimeout(this.#timer);
+    this.#fail(new AtelierError('closed'));
+    if (this.#port) { this.#port.onmessage = null; try { this.#port.close(); } catch (error) { /* déjà fermé */ } }
+    this.#port = null;
+    this.#frame.remove();
+  }
+
+  // Le cadre vient de se charger : un canal neuf. La cible est '*' : le cadre est un `sandbox` sans `allow-same-origin`, son origine est opaque, aucune adresse
+  // ne peut la désigner. Le message ne dit rien ; ce qui compte est le port transféré, et le cadre est celui que GFS vient de créer.
+  #connect() {
+    const { port1, port2 } = this.#channel();
+    port1.onmessage = event => this.#receive(event.data);
+    this.#port = port1;
+    try { this.#frame.contentWindow.postMessage({ gfs: 'atelier' }, '*', [port2]); } catch (error) { this.#fail(new AtelierError('frame')); }
+  }
+
+  // Tout ce qui attend est refusé (le cadre ne viendra pas, ou l'atelier se ferme).
+  #fail(error) {
+    clearTimeout(this.#timer);
+    if (!this.#open) this.#settle.reject(error);
+    this.#open = false;
+    for (const one of this.#waiting.values()) one.reject(error);
+    this.#waiting.clear();
+  }
+
+  #take(key) {
+    const one = this.#waiting.get(key);
+    if (one) this.#waiting.delete(key);
+    return one || null;
+  }
+
+  #receive(data) {
+    const message = data && typeof data === 'object' ? data : {};
+    if (message.type === 'ready') { clearTimeout(this.#timer); this.#open = true; this.#settle.resolve(); }
+    else if (message.type === 'fail') this.#fail(new AtelierError('library', typeof message.which === 'string' ? message.which : ''));
+    else if (message.type === 'opened') this.#opened(message);
+    else if (message.type === 'refused') this.#refused(message);
+    else if (message.type === 'thumb') this.#thumbed(message);
+    else if (message.type === 'built') this.#built(message);
+  }
+
+  #opened(message) {
+    const one = this.#take(`open:${message.src}`);
+    const ok = Number.isInteger(message.pages) && message.pages > 0 && message.w > 0 && message.h > 0;
+    if (one) ok ? one.resolve({ pages: message.pages, w: message.w, h: message.h }) : one.reject(new AtelierError('damaged'));
+  }
+
+  #refused(message) {
+    const one = this.#take(`open:${message.src}`);
+    if (one) one.reject(new AtelierError(REFUSALS.has(message.reason) ? message.reason : 'damaged'));
+  }
+
+  #thumbed(message) {
+    const one = this.#take(`thumb:${message.req}`);
+    if (!one) { if (message.bitmap && typeof message.bitmap.close === 'function') message.bitmap.close(); return; }
+    const bitmap = message.bitmap;
+    const ok = !message.failed && bitmap && typeof bitmap.close === 'function' && message.w > 0 && message.h > 0;
+    one.resolve(ok ? { bitmap, w: message.w, h: message.h } : null);
+  }
+
+  #built(message) {
+    const one = this.#take(`build:${message.req}`);
+    if (!one) return;
+    if (isBuffer(message.bytes) && message.bytes.byteLength > 0) one.resolve(message.bytes);
+    else one.reject(new AtelierError('build'));
+  }
+}

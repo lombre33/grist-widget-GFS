@@ -4269,3 +4269,13 @@ Le moteur de l'atelier (`prototype/atelier/compress.js`, cadre isolé, pdf-lib 1
 - **Pas mesuré** : de vrais scans (ceux du porteur), des PDF chiffrés, des centaines de pages, Firefox. Les PDF de test sont fabriqués par le labo.
 - **Limite connue** : « Fort » floute une capture d'écran ou une image au trait fin (JPEG à 100 points par pouce) ; c'est dit dans le texte du niveau.
 
+## 268. Une pièce ouverte dans un onglet par une adresse « blob: » créée dans la page de GFS ne s'ouvre pas, à cause de la politique de sécurité de GFS (08/12, mesuré dans un vrai Firefox)
+
+Le porteur voulait que le double-clic sur une pièce jointe de Grist « l'ouvre » au lieu de la télécharger. Le plus court aurait été un onglet du navigateur : `window.open('', '_blank')` dans le geste, puis l'adresse `blob:` du PDF (ou de l'image) créée par GFS ; le navigateur affiche alors le fichier avec sa propre visionneuse. Mesuré (`labo/sonde-onglet-blob.mjs`, Firefox 159 sans écran posé par `labo/installer-firefox.sh`, une page de 200 octets qui fait ce geste au vrai clic) :
+
+- **Avec la politique de sécurité de GFS** (`default-src 'none'`, `img-src 'self' data:`, `object-src 'none'`, copiée de `prototype/index.html`) : **aucun onglet ne s'ouvre** (un seul contexte reste), ni pour un PDF ni pour un PNG.
+- **Sans politique** : l'onglet s'ouvre sur l'adresse `blob:`, et Firefox y montre le PDF avec sa visionneuse (capture dans `/tmp/exp`) ou l'image (« PNG Image, 1 × 1 pixels »).
+- **Pourquoi** : une adresse `blob:` hérite de la politique de la page qui l'a créée ; la nôtre n'accepte ni objets ni images `blob:`. Autoriser `blob:` dans `img-src` et `object-src` desserrerait la politique de tout GFS pour ce seul geste : écarté (`CLAUDE.md` : « toute adresse ajoutée l'est consciemment »). Chromium sans écran télécharge les PDF au lieu de les afficher : il ne dit rien de plus.
+- **Pas mesuré** : Chromium avec visionneuse, Safari. Le résultat dans Firefox suffit à écarter la voie : c'est le navigateur du porteur.
+- **Voies qui restent** : lire le PDF dans une app qui sait le lire (le geste « Lire » d'un PDF de GFS, contrats 5.4 point 8 : l'app reçoit le fichier par GFS, sans jeton), ou l'ouvrir dans l'Atelier PDF. Les deux sont à choisir par le porteur.
+

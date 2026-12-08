@@ -22,7 +22,7 @@ export class AtelierWindow {
   #refs = null;
   #mounted = null;
 
-  // opts : { container, t, inertTargets(), on: { act(geste), add(), addBlank(), undo(), redo(), save(), close(), key(event) -> vrai quand servi,
+  // opts : { container, t, inertTargets(), on: { act(geste), add(), addBlank(), undo(), redo(), save(), discard(), close(), key(event) -> vrai quand servi,
   //   dragging() -> vrai pendant un glissement de pages (Échap l'abandonne alors) } }
   constructor(opts) { this.#o = opts; }
 
@@ -70,6 +70,7 @@ export class AtelierWindow {
       addBlank: button('addBlank', 'line-plus', 'at.addBlankLine'), count: h('span', { class: 'at-count', 'aria-live': 'polite' }),
       note: h('p', { class: 'mod-note at-foot-note', 'aria-live': 'polite' }), empty: h('div', { class: 'at-empty', hidden: true }),
       body: h('div', { class: 'mod-body at-body' }),
+      discard: button('discard', 'trash', 'at.discard'),
       close: h('button', { type: 'button', class: 'btn', dataset: { fk: 'at-close' } }, t('at.close')),
       save: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-save' } }, icon('check'), t('at.save')),
     };
@@ -82,7 +83,7 @@ export class AtelierWindow {
         h('div', { class: 'at-tools', role: 'toolbar', 'aria-label': t('at.title') }, refs.add, refs.addBlank, h('span', { class: 'at-sep' }, ''),
           ...refs.tools,
           h('span', { class: 'at-grow' }), refs.count)),
-      refs.body, h('footer', { class: 'mod-foot' }, refs.note, refs.close, refs.save));
+      refs.body, h('footer', { class: 'mod-foot' }, refs.note, refs.discard, refs.close, refs.save));
     this.#root = h('div', { class: 'mod-scrim at-scrim' }, section, refs.host);
     this.#refs = refs;
     this.#root.addEventListener('click', event => this.#click(event));
@@ -98,6 +99,7 @@ export class AtelierWindow {
     else if (button === refs.add) on.add();
     else if (button === refs.addBlank) on.addBlank();
     else if (button === refs.save) on.save();
+    else if (button === refs.discard) on.discard();
     else if (button === refs.close) on.close();
     else if (button.dataset.tool) on.act(button.dataset.tool);
   }
@@ -129,6 +131,7 @@ export class AtelierWindow {
       grey(node, needsPages ? s.selected === 0 : !s.hasLines);
     }
     grey(refs.addBlank, false);
+    grey(refs.discard, !s.hasLines);
     refs.count.textContent = s.selected ? t('at.sel', { n: s.selected }) : t('at.selNone');
     refs.final.textContent = s.final ? `· ${s.final}` : '';
     refs.final.title = s.final ? t('at.line.final') : t('at.final.none');
@@ -160,8 +163,8 @@ export class AtelierWindow {
     refs.close.textContent = t('at.close');
     refs.save.replaceChildren(icon('check'), t('at.save'));
     for (const [node, text] of [[refs.undo, 'at.undo'], [refs.redo, 'at.redo']]) { node.title = t(text); node.setAttribute('aria-label', t(text)); }
-    for (const node of [refs.add, refs.addBlank, ...refs.tools]) {
-      const text = { add: 'at.addPdf', addBlank: 'at.addBlankLine' }[node.dataset.fk && node.dataset.fk.slice(3)] ||
+    for (const node of [refs.add, refs.addBlank, refs.discard, ...refs.tools]) {
+      const text = { add: 'at.addPdf', addBlank: 'at.addBlankLine', discard: 'at.discard' }[node.dataset.fk && node.dataset.fk.slice(3)] ||
         ([...PAGE_TOOLS, ...LINE_TOOLS].find(tool => tool[0] === node.dataset.tool) || [])[2];
       if (!text) continue;
       node.title = t(text);

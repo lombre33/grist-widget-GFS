@@ -5,7 +5,9 @@
 // à l'écran. Fermer l'atelier garde le travail : le rouvrir le reprend, tant que GFS reste chargé. Lire ne crée rien ; seul l'enregistrement
 // (js/atelier/atelier-save.js) écrit dans le document.
 
-import { AtelierFrame, FRAME_PAGE } from './atelier-frame.js';
+import { AtelierFrame, AtelierError, FRAME_PAGE } from './atelier-frame.js';
+import { DraftStore } from './atelier-draft.js';
+import { idbBackend } from './atelier-draft-idb.js';
 import { Thumbs } from './atelier-thumbs.js';
 import { Grid } from './atelier-grid.js';
 import { PageDrag } from './atelier-drag.js';
@@ -26,14 +28,19 @@ export class AtelierControl {
   #parts = null; // ce qui n'existe que fenêtre ouverte : { thumbs, grid, drag, win }
   #sources;
   #saver;
+  #draft; // le brouillon gardé sur le navigateur (js/atelier/atelier-draft.js)
+  #loading = null; // la reprise du brouillon, tant qu'elle dure
 
   // opts : { doc, container (la scène), t, locale(), inertTargets(), ask(opts), notice(texte), kept, files() -> les fichiers de l'explorateur, readonly(),
   //   fullAccess(),
   //   writeBlock() -> pourquoi rien ne s'écrit (ou null), folder() -> le dossier ouvert ('' : aucun), producer() -> le nom de la suite (écrit dans le PDF),
-  //   refresh() (l'explorateur relit sa liste) }
+  //   refresh() (l'explorateur relit sa liste), docId() -> Promise<string> (le brouillon se garde par document), draft (une doublure du brouillon, pour les
+  //   essais) }
   constructor(opts) {
     this.#o = opts;
-    this.#sources = new Sources({ ...opts, work: () => this.#S.work, frame: () => this.#ensureFrame() });
+    this.#draft = opts.draft || new DraftStore({ backend: idbBackend(opts.doc.defaultView), docKey: opts.docId, onState: state => this.#draftState(state) });
+    if (!opts.draft) this.#draft.watch(opts.doc);
+    this.#sources = new Sources({ ...opts, work: () => this.#S.work, frame: () => this.#ensureFrame(), onRead: (id, blob) => this.#draft.hold(id, blob) });
     this.#saver = new AtelierSave({ ...opts, S: () => this.#S, frame: () => this.#ensureFrame(), done: () => this.#saved(),
       undo: () => this.#history('undo') });
   }
@@ -44,10 +51,62 @@ export class AtelierControl {
   // Ouvre l'atelier ; `file` (un PDF de l'explorateur) y entre comme une ligne s'il n'y est pas déjà ; sans fichier, l'atelier reprend le travail gardé, ou
   // s'ouvre vide (avec de quoi commencer).
   async open(file = null) {
+    if (!this.#S) {
+      this.#loading ??= this.#resume().finally(() => { this.#loading = null; });
+      if (!(await this.#loading)) return;
+    }
     if (!this.#S) this.#S = gestures.newState(plan.newWork());
     if (this.#parts) this.#parts.win.focusAdd();
     else { this.#mount(); this.#paint(); }
     if (file && !this.#has(file)) await this.#enter(await this.#sources.fromDocument(file));
+  }
+
+  // Le travail gardé sur le navigateur, repris quand GFS vient de se recharger : les PDF rouverts dans le moteur, le plan remis comme il était. Rend faux quand
+  // la personne renonce après un échec (le brouillon reste gardé : rien n'est écrit sur lui tant qu'il n'est pas repris).
+  async #resume() {
+    const { t, notice, ask, files } = this.#o;
+    const saved = await this.#draft.load(files());
+    if (!saved) return true;
+    notice(t('at.resuming'));
+    let lost = [];
+    for (;;) {
+      try { lost = await this.#reopen(saved); break; } catch (error) {
+        this.#dropEngine();
+        const again = await ask({ title: t('at.resume.failTitle'), message: t('at.resume.failText'), confirmLabel: t('at.engine.retry'),
+          cancelLabel: t('at.close') });
+        if (!again) return false;
+      }
+    }
+    const names = plan.dropSources(saved.work, [...saved.missing, ...lost]);
+    this.#S = gestures.newState(saved.work);
+    if (names.length) { plan.commit(saved.work, null); this.#persist(); }
+    notice(names.length ? t('at.resume.lost', { names: names.join(', ') }) : t('at.resumed'));
+    return true;
+  }
+
+  // Rouvre dans le moteur les PDF du brouillon, sous leur numéro. Rend les numéros que le moteur refuse (un PDF qui ne s'ouvre plus) ; un moteur qui ne démarre
+  // pas fait échouer l'appel (on réessaie).
+  async #reopen(saved) {
+    const frame = await this.#ensureFrame();
+    const lost = [];
+    for (const source of Object.values(saved.work.sources)) {
+      if (saved.missing.includes(source.id)) continue;
+      try { await frame.open(source.id, await saved.blobs[source.id].arrayBuffer()); } catch (error) {
+        if (!(error instanceof AtelierError) || ['library', 'frame', 'closed'].includes(error.kind)) throw error;
+        lost.push(source.id);
+      }
+    }
+    return lost;
+  }
+
+  // Le brouillon s'écrit à chaque geste ; quand il n'y a plus rien à garder (le PDF d'origine tel quel, ou rien), il s'efface.
+  #persist() {
+    if (this.#kept()) this.#draft.save(this.#S.work); else void this.#draft.clear();
+  }
+
+  // Le navigateur ne garde pas le brouillon : la personne le sait tout de suite (jamais un travail perdu sans qu'elle le sache).
+  #draftState(state) {
+    if (state !== 'ok') this.#o.notice(this.#o.t('at.draft.off'));
   }
 
   // Le même PDF de l'explorateur n'entre pas deux fois comme ligne par ce chemin : l'atelier le montre déjà.
@@ -93,7 +152,8 @@ export class AtelierControl {
   #windowEvents() {
     return { act: tool => this.#tool(tool), add: () => void this.addPdf(), addBlank: () => this.#addBlankLine(), undo: () => this.#history('undo'),
       redo: () => this.#history('redo'),
-      save: () => void this.#saver.open(), close: () => this.close(), dragging: () => Boolean(this.#parts && this.#parts.drag.dragging),
+      save: () => void this.#saver.open(), discard: () => void this.#discard(), close: () => this.close(),
+        dragging: () => Boolean(this.#parts && this.#parts.drag.dragging),
         key: event => atelierKeys(event, this.#keysContext()) };
   }
 
@@ -110,7 +170,7 @@ export class AtelierControl {
     thumbs.close();
     win.close();
     this.#parts = null;
-    if (this.#kept()) this.#o.notice(this.#o.t('at.kept')); else this.#dispose();
+    if (this.#kept()) { this.#o.notice(this.#o.t(this.#draft.state === 'ok' ? 'at.kept' : 'at.keptTemp')); void this.#draft.flush(); } else this.#dispose();
   }
 
   // Du travail à garder : plus d'une ligne, ou un PDF que les gestes ont changé.
@@ -122,6 +182,8 @@ export class AtelierControl {
   #dispose() {
     this.#S = null;
     this.#dropEngine();
+    void this.#draft.clear();
+    this.#draft.release();
   }
 
   // Le travail est enregistré : l'atelier se ferme sans rien garder (le moteur est rendu) et l'explorateur relit sa liste.
@@ -141,6 +203,20 @@ export class AtelierControl {
 
   // ---------- ce que la personne demande ----------
 
+  // « Abandonner ce travail » : après accord, les lignes, l'historique et le brouillon du navigateur s'effacent (les PDF du document ne sont pas touchés).
+  async #discard() {
+    const { t, ask, notice } = this.#o;
+    if (!this.#S.work.lines.length) { notice(t('at.discard.none')); return; }
+    if (!await ask({ title: t('at.discard.title'), message: t('at.discard.text'), confirmLabel: t('at.discard.confirm'), cancelLabel: t('at.cancel'),
+      safeFirst: true })) return;
+    this.#S = gestures.newState(plan.newWork());
+    this.#dropEngine();
+    void this.#draft.clear();
+    this.#draft.release();
+    this.#paint();
+    notice(t('at.discard.done'));
+  }
+
   async addPdf(only = null) {
     await this.#enter(await this.#sources.choose(only));
   }
@@ -149,6 +225,7 @@ export class AtelierControl {
     if (!got || !this.#S) return;
     plan.addFileLine(this.#S.work, got.src);
     plan.commit(this.#S.work, { key: 'at.step.addLine', vars: { name: got.name } });
+    this.#persist();
     this.#o.notice(this.#o.t('at.added', { name: got.name, n: got.pages }));
     this.#paint();
   }
@@ -156,6 +233,7 @@ export class AtelierControl {
   #addBlankLine() {
     const line = plan.addBlankLine(this.#S.work, this.#o.t('at.line.blankName'), { final: this.#S.work.lines.length === 0 });
     plan.commit(this.#S.work, { key: 'at.step.blankLine', vars: {} });
+    this.#persist();
     gestures.select(this.#S, line.id, [], null);
     this.#paint();
   }
@@ -207,6 +285,7 @@ export class AtelierControl {
     const label = which === 'undo' ? plan.undo(this.#S.work) : plan.redo(this.#S.work);
     if (!label) { this.#o.notice(t(which === 'undo' ? 'at.nothing.undo' : 'at.nothing.redo')); return; }
     gestures.pruneSelection(this.#S);
+    this.#persist();
     this.#paint();
     this.#o.notice(t(which === 'undo' ? 'at.undone' : 'at.redone', { what: label.key ? t(label.key, label.vars) : '' }));
   }
@@ -216,6 +295,7 @@ export class AtelierControl {
     if (!result) return false;
     plan.commit(this.#S.work, result.label);
     if (result.select) gestures.select(this.#S, result.line || this.#S.selLine, result.select);
+    this.#persist();
     this.#paint();
     if (this.#parts) this.#parts.win.say(this.#o.t(result.label.key, result.label.vars));
     return true;
@@ -244,7 +324,7 @@ export class AtelierControl {
 export function createAtelier(c) {
   return new AtelierControl({ doc: c.doc, container: c.$('stage'), t: c.t, locale: () => c.locale, inertTargets: c.inertTargets, ask: opts => c.ask(opts),
     notice: text => c.notice(text),
-    kept: c.kept, files: () => (c.explorer ? c.explorer.files : []), readonly: () => c.readonly, fullAccess: () => c.fullAccess,
+    kept: c.kept, docId: () => c.docId(), files: () => (c.explorer ? c.explorer.files : []), readonly: () => c.readonly, fullAccess: () => c.fullAccess,
       writeBlock: () => c.writeBlock(),
     folder: () => (c.explorer && c.explorer.state.view === 'folder' ? c.explorer.state.path : ''), producer: () => c.t('at.producer'),
       refresh: () => c.refreshFiles() });

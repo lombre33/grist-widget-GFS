@@ -17,6 +17,11 @@ const LISTENED_ELSEWHERE = {
   'annuaire/annuaire-trace-window.js:cancel': 'la fenêtre de tracé écoute tous ses boutons par délégation (`section.addEventListener(\'click\')` -> `#click`, d\'après `data-fk`) ; essayé à la vraie souris dans le vrai Grist (labo/run-annuaire-plan.mjs, section 9)',
   'annuaire/annuaire-trace-window.js:save': 'idem : « Enregistrer le tracé » passe par `#click` (`trace-save`), mesuré dans le vrai Grist : une seule écriture',
   'annuaire/annuaire-trace-window.js:fresh': 'idem : « Nouveau local… » passe par `#click` (`trace-new`), mesuré dans le vrai Grist',
+  'atelier/atelier-window.js:undo': 'la fenêtre de l\'atelier écoute tous ses boutons par délégation (`root.addEventListener(\'click\')` -> `#click`, d\'après la référence du bouton) ; mesuré à la vraie souris dans le vrai Grist (labo/run-atelier.mjs)',
+  'atelier/atelier-window.js:redo': 'idem : « Rétablir » passe par `#click`',
+  'atelier/atelier-window.js:add': 'idem : « Ajouter un PDF » passe par `#click`',
+  'atelier/atelier-window.js:close': 'idem : « Fermer » passe par `#click`',
+  'atelier/atelier-window.js:save': 'idem : « Enregistrer » passe par `#click`',
   'annuaire/annuaire-trace-window.js:main': 'le bouton d\'une ligne de la liste des locaux : le clic est écouté une fois sur la fenêtre (`#click`, `data-key`), délégation',
 };
 

@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-mfTBalD3h1npgrvvb7UUFlVY6JqnYOWN/yBoGBxR8cQ='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-2UEeQKrCeJ3DWUz+ELj9Kf1+Wwl4KqAqVa9ulPKW+cQ='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=435a25530b">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -175,19 +175,21 @@
     "./js/apps/work-control.js": "./js/apps/work-control.js?v=3a43a1dac2",
     "./js/apps/work-row.js": "./js/apps/work-row.js?v=d41fd514ae",
     "./js/apps/work-window.js": "./js/apps/work-window.js?v=7e55716161",
-    "./js/atelier/atelier-control.js": "./js/atelier/atelier-control.js?v=b56a9b0821",
+    "./js/atelier/atelier-control.js": "./js/atelier/atelier-control.js?v=92c2834d15",
+    "./js/atelier/atelier-draft-idb.js": "./js/atelier/atelier-draft-idb.js?v=cad0eaae67",
+    "./js/atelier/atelier-draft.js": "./js/atelier/atelier-draft.js?v=07a678f59f",
     "./js/atelier/atelier-drag.js": "./js/atelier/atelier-drag.js?v=5fc5aaac3e",
     "./js/atelier/atelier-frame.js": "./js/atelier/atelier-frame.js?v=ce86510905",
     "./js/atelier/atelier-gestures.js": "./js/atelier/atelier-gestures.js?v=378578c489",
     "./js/atelier/atelier-grid.js": "./js/atelier/atelier-grid.js?v=3c75ed710d",
     "./js/atelier/atelier-keys.js": "./js/atelier/atelier-keys.js?v=6495e3c3d0",
-    "./js/atelier/atelier-plan.js": "./js/atelier/atelier-plan.js?v=2482fd1dda",
+    "./js/atelier/atelier-plan.js": "./js/atelier/atelier-plan.js?v=8a714c717c",
     "./js/atelier/atelier-save-jobs.js": "./js/atelier/atelier-save-jobs.js?v=5a1da6f48a",
     "./js/atelier/atelier-save-window.js": "./js/atelier/atelier-save-window.js?v=dc7110b4ba",
     "./js/atelier/atelier-save.js": "./js/atelier/atelier-save.js?v=697f241805",
-    "./js/atelier/atelier-sources.js": "./js/atelier/atelier-sources.js?v=d39062b777",
+    "./js/atelier/atelier-sources.js": "./js/atelier/atelier-sources.js?v=e868ee8580",
     "./js/atelier/atelier-thumbs.js": "./js/atelier/atelier-thumbs.js?v=bce9421b11",
-    "./js/atelier/atelier-window.js": "./js/atelier/atelier-window.js?v=53f2623945",
+    "./js/atelier/atelier-window.js": "./js/atelier/atelier-window.js?v=641f8edb1a",
     "./js/broker/app-calls.js": "./js/broker/app-calls.js?v=b78fa262c3",
     "./js/broker/app-context.js": "./js/broker/app-context.js?v=6ac3ffa270",
     "./js/broker/app-status.js": "./js/broker/app-status.js?v=651007029f",
@@ -347,7 +349,7 @@
     "./js/i18n/i18n-annuaire-tools.js": "./js/i18n/i18n-annuaire-tools.js?v=dbf0ebe91d",
     "./js/i18n/i18n-annuaire-trace.js": "./js/i18n/i18n-annuaire-trace.js?v=8ceba4cb73",
     "./js/i18n/i18n-annuaire.js": "./js/i18n/i18n-annuaire.js?v=61abc13f47",
-    "./js/i18n/i18n-atelier.js": "./js/i18n/i18n-atelier.js?v=010f257275",
+    "./js/i18n/i18n-atelier.js": "./js/i18n/i18n-atelier.js?v=c73eb2a2d1",
     "./js/i18n/i18n-dependencies.js": "./js/i18n/i18n-dependencies.js?v=7f1e908e60",
     "./js/i18n/i18n-explorer.js": "./js/i18n/i18n-explorer.js?v=4556f053c1",
     "./js/i18n/i18n-fabrication.js": "./js/i18n/i18n-fabrication.js?v=773507897d",
@@ -722,7 +724,7 @@
 <link rel="modulepreload" href="./js/i18n/i18n-security.js?v=cdb1ef6e0b">
 <link rel="modulepreload" href="./js/i18n/i18n-annuaire.js?v=61abc13f47">
 <link rel="modulepreload" href="./js/i18n/i18n-guide.js?v=8d5dec68ad">
-<link rel="modulepreload" href="./js/i18n/i18n-atelier.js?v=010f257275">
+<link rel="modulepreload" href="./js/i18n/i18n-atelier.js?v=c73eb2a2d1">
 <link rel="modulepreload" href="./js/i18n/i18n-lazy.js?v=ae652caeaa">
 <link rel="modulepreload" href="./js/i18n/i18n-newtab.js?v=ed50a4c486">
 <link rel="modulepreload" href="./js/i18n/i18n-marque.js?v=760dceefd0">

@@ -109,6 +109,21 @@ export function removeLine(work, id) {
   return true;
 }
 
+// Retire du plan des PDF qu'on ne sait plus lire (un brouillon dont le navigateur a perdu les octets) : leurs lignes et leurs pages, aussi dans les points de
+// retour (annuler ne ramène pas ce qu'on ne peut plus ouvrir). Rend les noms retirés.
+export function dropSources(work, ids) {
+  const gone = new Set(ids.map(Number));
+  const names = [...gone].map(id => (work.sources[id] ? work.sources[id].name : '')).filter(Boolean);
+  const clean = holder => {
+    holder.lines = holder.lines.filter(line => !(line.kind === 'file' && gone.has(line.src)))
+      .map(line => ({ ...line, pages: line.pages.filter(page => !gone.has(page.src)) }));
+    if (!holder.lines.some(line => line.id === holder.finalId)) holder.finalId = holder.lines.length ? holder.lines[0].id : null;
+  };
+  if (gone.size) [work, ...work.history].forEach(clean);
+  gone.forEach(id => { delete work.sources[id]; });
+  return names;
+}
+
 export function renameLine(work, id, name) {
   const line = lineOf(work, id);
   if (!line) return false;

@@ -18,7 +18,7 @@ export class Sources {
 
   // opts : { work() -> le plan, frame() -> Promise<AtelierFrame> (le moteur, prêt), kept (js/files/kept-files.js), files() -> les fichiers de l'explorateur, t,
   //   locale(), container,
-  //   inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), doc }
+  //   inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), doc, onRead(id, blob) (un PDF lu : le brouillon en garde les octets) }
   constructor(opts) { this.#o = opts; }
 
   // Les PDF du document que l'atelier peut lire : ceux que GFS garde, hors corbeille, par nom.
@@ -74,6 +74,7 @@ export class Sources {
       const frame = await this.#o.frame();
       const info = await frame.open(id, await blob.arrayBuffer());
       addSource(plan, { id, name, pages: info.pages, w: info.w, h: info.h, size: blob.size, origin });
+      if (this.#o.onRead) this.#o.onRead(id, blob);
       return { src: id, name, pages: info.pages };
     } catch (error) {
       return this.#failed(error, name, () => this.#read(blob, name, origin));

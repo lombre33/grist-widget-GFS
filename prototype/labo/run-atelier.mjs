@@ -66,6 +66,33 @@ const painted = frame => frame.evaluate(() => [...document.querySelectorAll('.at
   return count;
 }));
 
+// Ce que le navigateur de GFS garde du brouillon : le nombre de plans et de PDF dans sa base (js/atelier/atelier-draft-idb.js).
+const draftCounts = frame => frame.evaluate(() => new Promise(resolve => {
+  const request = indexedDB.open('gfs-atelier', 1);
+  request.onerror = () => resolve({ error: String(request.error) });
+  request.onsuccess = () => {
+    const db = request.result;
+    const count = store => new Promise(done => { const one = db.transaction(store).objectStore(store).count(); one.onsuccess = () => done(one.result); });
+    Promise.all([count('plan'), count('blobs')]).then(([plan, blobs]) => { db.close(); resolve({ plan, blobs }); });
+  };
+}));
+
+// La page de Grist se recharge : Grist reconstruit le cadre de GFS, qui repart de zéro (seul le navigateur a gardé quelque chose).
+async function reloadGfs(run) {
+  await run.page.reload({ waitUntil: 'load' });
+  await run.page.waitForTimeout(1500);
+  let frame = null;
+  for (let i = 0; i < 80 && !frame; i++) {
+    frame = run.page.frames().find(each => /prototype\/index\.html/.test(each.url()) && /access=full/.test(each.url())) || null;
+    if (!frame) await run.page.waitForTimeout(250);
+  }
+  await frame.waitForFunction(() => document.body && document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body.dataset.gfsFirstRun === 'done', null, { timeout: 30000 }).catch(() => {});
+  await run.page.waitForTimeout(1200);
+  run.frame = frame;
+  return frame;
+}
+
 async function openFromToolbar(frame) {
   await frame.locator('[data-fk="atelier"]').click();
   await atelier(frame).waitFor();
@@ -274,6 +301,9 @@ async function playTemporary(run) {
 async function playNoDeadEnd(run) {
   const { page, frame } = run;
   say('--- 4. jamais d\'impasse ---');
+  await page.waitForTimeout(900);
+  const afterSave = await draftCounts(frame);
+  check('le travail enregistré n\'a plus de brouillon sur le navigateur', afterSave.plan === 0 && afterSave.blobs === 0, afterSave);
   await rowOf(frame, 'A.pdf').click();
   await openFromToolbar(frame);
   await frame.locator('.at-page').first().waitFor();
@@ -306,6 +336,48 @@ async function playNoDeadEnd(run) {
 }
 
 // ----- 5. Clair / sombre, français / anglais : contrastes
+// ----- 5. Le brouillon survit au rechargement (règle absolue : aucun travail perdu)
+async function playResume(run) {
+  const { page } = run;
+  say('--- 5. le brouillon survit au rechargement ---');
+  await page.waitForTimeout(900);
+  const kept = await draftCounts(run.frame);
+  check('l\'atelier fermé avec du travail : un plan et le PDF qu\'il nomme sont dans la base du navigateur', kept.plan === 1 && kept.blobs >= 1, kept);
+  const frame = await reloadGfs(run);
+  check('GFS rechargé n\'a plus rien en mémoire : la reprise vient du navigateur', await frame.locator('.at-scrim').count() === 0);
+  await openFromToolbar(frame);
+  await waitFor(page, 'les 4 pages reprises', async () => await tiles(frame).count() === 4);
+  check('le travail est repris : les 4 pages de A', await tiles(frame).count() === 4 && await frame.locator('[data-fk="at-save"]').count() === 1, await lineNames(frame));
+  const shape = () => frame.evaluate(() => [...document.querySelectorAll('.at-page')].map(tile => { const box = tile.getBoundingClientRect(); return box.width / box.height; }));
+  const ratios = await shape();
+  check('la 2e page est restée tournée (plus large que haute), les autres non', ratios[1] > 1 && ratios[0] < 1 && ratios[2] < 1, ratios);
+  await waitFor(page, 'les vignettes reprises', async () => (await painted(frame)).every(count => count > 0));
+  check('le moteur a rouvert le PDF gardé : les vignettes se redessinent', (await painted(frame)).every(count => count > 0), await painted(frame));
+  await page.keyboard.press('Control+z');
+  await waitFor(page, 'le geste annulé', async () => (await shape())[1] < 1);
+  check('l\'historique est repris aussi : Ctrl+Z défait la rotation', (await shape())[1] < 1, await shape());
+  await page.keyboard.press('Control+y');
+
+  await frame.locator('[data-fk="at-discard"]').click();
+  await frame.locator('.ask').waitFor();
+  check('« Abandonner ce travail » demande d\'abord : rien n\'est effacé sur un clic', await tiles(frame).count() === 4);
+  await frame.locator('[data-fk="ask-no"]').click();
+  await frame.locator('.ask').waitFor({ state: 'detached' });
+  check('« Annuler » garde le travail', await tiles(frame).count() === 4);
+  await frame.locator('[data-fk="at-discard"]').click();
+  await frame.locator('.ask').waitFor();
+  await frame.locator('[data-fk="ask-yes"]').click();
+  await frame.locator('.ask').waitFor({ state: 'detached' });
+  check('abandonné : l\'atelier est vide et dit comment recommencer (deux boutons)', await tiles(frame).count() === 0 && await frame.locator('.at-empty').isVisible() &&
+    await frame.locator('[data-fk="at-from-doc"]').isVisible());
+  check('« Abandonner » est grisé quand il n\'y a rien à abandonner (jamais masqué)', await frame.locator('[data-fk="at-discard"]').getAttribute('aria-disabled') === 'true');
+  await page.waitForTimeout(900);
+  const gone = await draftCounts(frame);
+  check('le brouillon est effacé du navigateur', gone.plan === 0 && gone.blobs === 0, gone);
+  await page.keyboard.press('Escape');
+  await atelier(frame).waitFor({ state: 'detached' });
+}
+
 async function playLook(run, label) {
   const { page, frame } = run;
   await rowOf(frame, 'A.pdf').click();
@@ -334,6 +406,7 @@ try {
   await playSaveAll(run);
   await playTemporary(run);
   await playNoDeadEnd(run);
+  await playResume(run);
   await playLook(run, `${lang} ${scheme}`);
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)));
   check('aucune erreur ni avertissement de GFS dans la console', unexpected.length === 0, unexpected);

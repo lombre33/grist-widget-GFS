@@ -14,6 +14,7 @@ import { listOf } from '../sharing/direct-shares.js';
 import { TINTS } from './annuaire-look.js';
 import { readLookWithOrg } from './annuaire-org-look.js';
 import { lineOf, readLinks } from './annuaire-links-config.js';
+import { readLists } from './annuaire-lists.js';
 
 export { ANNUAIRES_TABLE };
 export const ANNUAIRES_COLUMNS = Object.freeze([
@@ -118,6 +119,8 @@ function readSub(input) {
 //   de l'organigramme, demande du 08/12, voir js/annuaire/annuaire-org-look.js) ; `card`
 // et `tint`
 //   d'un champ : sa place sur la carte « Vitrine » et sa teinte. Sans rien choisir, rien ne change.
+// `lists` (demande du porteur du 08/12 : les listes de diffusion, gérées par les administrateurs, lues par tous) : [{ id, name, include, except }], voir
+// js/annuaire/annuaire-lists.js ; `[]` quand il n'y en a pas.
 // `plan` (le plan des bâtiments, décision du porteur du 27/11 : « le plan comme base ») : { table, office, map } : `table` est la table des lieux
 // (`PLAN_TABLE`, plus bas : celle que GFS crée avec l'accord de la personne), `office` la colonne « référence » de la table des personnes qui désigne le bureau
 // de chacun ; vides, il n'y a pas de plan (la vue « Plan » reste grisée, avec sa raison). `map` (choix du porteur, 01/12 : « une case dans le réglage de
@@ -149,6 +152,7 @@ export function readConfig(source) {
   const sub = readSub(input.sub);
   if (sub) config.sub = sub;
   config.look = readLookWithOrg(input.look);
+  config.lists = readLists(input.lists);
   const fields = Array.isArray(input.fields) ? input.fields : [];
   const seen = new Set();
   config.fields = fields.map(readField).filter(field => field.col && !seen.has(field.col) && seen.add(field.col));

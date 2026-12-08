@@ -17,7 +17,8 @@ export class MailWindow {
   #opened = 0; // combien de messages de la série sont déjà ouverts (le suivant se dégrise)
   #refs = {};
 
-  // opts : { container, inertTargets(), t, locale (la langue des nombres), name (l'annuaire), people (les personnes affichées), options ({ per, to }), columns
+  // opts : { container, inertTargets(), t, locale (la langue des nombres), name (l'annuaire), people (les personnes affichées), title (le titre d'une liste ;
+  //   sinon « Écrire aux n personnes affichées »), options ({ per, to }), columns
   //   (celles de l'export : voir csvColumns),
   //   copy(texte) -> Promise<vrai si copié>, save(nom, texte, type) (offre le fichier au navigateur), day() -> « AAAA-MM-JJ » }
   constructor(opts) {
@@ -33,7 +34,7 @@ export class MailWindow {
       note: h('p', { class: 'mod-note an-set-note', 'aria-live': 'polite' }),
       close: h('button', { type: 'button', class: 'btn', dataset: { fk: 'mail-close' } }, t('an.close')) };
     const section = h('section', { class: 'mod an-set an-mail', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'an-mail-title' },
-      h('header', { class: 'mod-head an-ed-head' }, h('h2', { id: 'an-mail-title' }, t('an.mail.title', { n }))), refs.body,
+      h('header', { class: 'mod-head an-ed-head' }, h('h2', { id: 'an-mail-title' }, this.#o.title || t('an.mail.title', { n }))), refs.body,
       h('footer', { class: 'mod-foot' }, refs.note, refs.close));
     this.#paint();
     refs.note.textContent = t('an.mail.foot');

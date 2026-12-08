@@ -22,6 +22,7 @@ import { ANNUAIRE_GROUPS_STRINGS } from './i18n-annuaire-groups.js';
 import { ANNUAIRE_LOOK_STRINGS } from './i18n-annuaire-look.js';
 import { ANNUAIRE_ORG_LOOK_STRINGS } from './i18n-annuaire-org-look.js';
 import { ANNUAIRE_ORG_LINKS_STRINGS } from './i18n-annuaire-org-links.js';
+import { ANNUAIRE_LISTS_STRINGS } from './i18n-annuaire-lists.js';
 
 export const ANNUAIRE_STRINGS = Object.freeze({
   fr: {
@@ -45,6 +46,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     ...ANNUAIRE_LOOK_STRINGS.fr,
     ...ANNUAIRE_ORG_LOOK_STRINGS.fr,
     ...ANNUAIRE_ORG_LINKS_STRINGS.fr,
+    ...ANNUAIRE_LISTS_STRINGS.fr,
     'an.tip': 'Annuaire',
     'an.tipLong': 'Annuaire des personnes du document',
     'an.title': 'Annuaire',
@@ -328,6 +330,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     ...ANNUAIRE_LOOK_STRINGS.en,
     ...ANNUAIRE_ORG_LOOK_STRINGS.en,
     ...ANNUAIRE_ORG_LINKS_STRINGS.en,
+    ...ANNUAIRE_LISTS_STRINGS.en,
     'an.tip': 'Directory',
     'an.tipLong': 'Directory of the people in the document',
     'an.title': 'Directory',

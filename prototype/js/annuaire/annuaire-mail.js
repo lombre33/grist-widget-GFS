@@ -57,12 +57,16 @@ export function mailPlan(addresses, options = {}) {
   return { count: addresses.length, length, limit, fits: addresses.length > 0 && length <= limit, batches: mailBatches(addresses, options) };
 }
 
-// Un champ de CSV : entre guillemets quand il en a besoin ; un début « = », « + », « - » ou « @ » est précédé d'une apostrophe (un tableur le prendrait pour
-// une
-// formule : l'injection de formule d'un fichier exporté).
+// Un texte que le tableur prendrait pour une formule (un début « = », « + », « - », « @ » ou une tabulation : l'injection de formule d'un fichier exporté ou
+// d'un tableau collé) est précédé d'une apostrophe ; les retours à la ligne y deviennent des espaces.
+export function formulaSafe(value) {
+  const text = String(value ?? '').replace(/\r?\n/g, ' ');
+  return /^[=+\-@\t]/.test(text) ? `'${text}` : text;
+}
+
+// Un champ de CSV : entre guillemets quand il en a besoin.
 function csvField(value) {
-  let text = String(value ?? '').replace(/\r?\n/g, ' ');
-  if (/^[=+\-@\t]/.test(text)) text = `'${text}`;
+  const text = formulaSafe(value);
   return /[";\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
@@ -72,21 +76,25 @@ export function csvOf(people, columns) {
   return `﻿${rows.map(row => row.map(csvField).join(';')).join('\r\n')}\r\n`;
 }
 
-// Le nom d'un fichier d'export : celui de l'annuaire, sans ce qu'un nom de fichier refuse, et le jour.
-export function csvName(name, day) {
+// Le nom d'un fichier d'export : celui de l'annuaire (ou de la liste), sans ce qu'un nom de fichier refuse, le jour, et `ext` (« csv » par défaut).
+export function fileName(name, day, ext = 'csv') {
   const base = normalize(name).replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '') || 'annuaire';
-  return `${base}-${day}.csv`;
+  return `${base}-${day}.${ext}`;
 }
+export const csvName = (name, day) => fileName(name, day, 'csv');
 
-// Les colonnes de l'export : le nom, l'adresse, le téléphone quand l'annuaire en a un, chaque niveau de la hiérarchie, puis les champs que la liste ou la fiche
-// montre (« Liste » ou « Colonne » du réglage). `labels` : { name, email, phone } ; `genres` : { colonne: genre } ; `show(valeur, genre)` écrit une valeur dans
-// la langue de la personne (js/annuaire/annuaire-panes.js, `shown`).
+// Les colonnes de l'export : le nom, l'adresse, le poste et le téléphone quand l'annuaire en a un, chaque niveau de la hiérarchie, puis les champs que la liste
+// ou la fiche montre (« Liste » ou « Colonne » du réglage). `labels` : { name, email, phone, title } ; `genres` : { colonne: genre } ; `show(valeur, genre)`
+// écrit une valeur dans la langue de la personne (js/annuaire/annuaire-panes.js, `shown`). Chaque colonne a sa `key` (celle qu'une fenêtre retient quand on en
+// coche ou décoche une : « name », « email », « title », « phone », « level:0 », « field:Contrat »).
 export function csvColumns(config, { labels, genres, show }) {
-  const columns = [{ label: labels.name, of: person => person.name }, { label: labels.email, of: person => person.email }];
-  if (config.phone) columns.push({ label: labels.phone, of: person => person.phone });
-  config.levels.forEach((level, i) => columns.push({ label: level.label || level.path.at(-1), of: person => person.levels[i] }));
+  const columns = [{ key: 'name', label: labels.name, of: person => person.name }, { key: 'email', label: labels.email, of: person => person.email }];
+  if (config.title && labels.title) columns.push({ key: 'title', label: labels.title, of: person => person.title });
+  if (config.phone) columns.push({ key: 'phone', label: labels.phone, of: person => person.phone });
+  config.levels.forEach((level, i) => columns.push({ key: `level:${i}`, label: level.label || level.path.at(-1), of: person => person.levels[i] }));
   for (const field of config.fields.filter(each => each.list || each.column)) {
-    columns.push({ label: fieldLabel(field), of: person => (person.fields[field.col] || []).map(value => show(value, genres[field.col])).join(', ') });
+    columns.push({ key: `field:${field.col}`, label: fieldLabel(field),
+      of: person => (person.fields[field.col] || []).map(value => show(value, genres[field.col])).join(', ') });
   }
   return columns;
 }

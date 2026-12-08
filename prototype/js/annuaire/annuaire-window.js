@@ -23,7 +23,6 @@ import { addBlock } from './annuaire-add.js';
 import { openInsertMenu } from './annuaire-insert-menu.js';
 import { listKeys, treeKeys, searchKeys, isCovered } from './annuaire-keys.js';
 import { rowFactory, listClass } from './annuaire-vitrine.js';
-import { addressesOf } from './annuaire-mail.js';
 import { presenceState } from './annuaire-presence.js';
 import { editBlock } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
@@ -65,7 +64,7 @@ export class AnnuaireWindow {
   //   coché> (la vue fusionnée),
   //   onNew(), onEdit(ligne) (la fenêtre « Modifier »), onAdd() (la fenêtre « Ajouter »), onPlan({ image(lieu, fichier | null), trace(lieu) }) (l'image d'un
   //   plan, le tracé de ses locaux), onCheck() (« À
-  //   vérifier »), onMail(personnes) (« Écrire au groupe »),
+  //   vérifier »), onMail(personnes, vue) (« Listes de diffusion » : voir `mailTool`),
   //   onPresence(ligne, apparaît) (« Ma
   //   présence »), onFilterMore(colonne, option) -> Promise<valeur ou null>, onSortPick(clés, tri), onClose() }
   constructor(opts) {
@@ -523,8 +522,8 @@ export class AnnuaireWindow {
     if (person && anchor) openInsertMenu({ anchor, host: this.#root, t: this.#o.t, person, current, hooks: this.#o, say: text => this.#say(text) });
   }
 
-  // Ce que « Écrire » sait des personnes affichées : combien, et si l'une au moins a une adresse.
-  #mailState(people) { return { count: people.length, addresses: addressesOf(people).length > 0 }; }
+  // Ce que « Écrire » sait des personnes affichées : combien.
+  #mailState(people) { return { count: people.length }; }
 
   // La ligne « Apparaître dans l'annuaire » d'une fiche : rien quand l'option « Ma présence » est éteinte.
   #presenceOf(person) { return presenceState(this.#show.data, person, this.#o.writeBlock ? this.#o.writeBlock() : null); }
@@ -547,11 +546,13 @@ export class AnnuaireWindow {
     void this.#o.onCheck();
   }
 
-  // Le bouton « Écrire » : les personnes affichées (celles du nœud, de la recherche et des filtres ; dans l'organigramme, tout l'annuaire filtré).
+  // Le bouton « Écrire » : « Listes de diffusion », sur les personnes affichées (celles du nœud, de la recherche et des filtres ; dans l'organigramme, tout
+  // l'annuaire filtré). `view` : ce que « Enregistrer comme liste » garde, la structure vue et les filtres (jamais la recherche tapée : une recherche regarde
+  // tout l'annuaire, la liste commence alors à la racine).
   mailTool() {
     const people = this.#wide() ? this.#matching() : this.#scope().found;
-    if (!addressesOf(people).length) { this.#say(this.#o.t('an.mail.noAddress')); return; }
-    void this.#o.onMail(people);
+    const whole = this.#wide() || this.#query.trim() !== '';
+    void this.#o.onMail(people, { node: whole ? '' : this.#scope().node.id, filters: this.#filters });
   }
 
   // Une fiche qu'un autre écran demande (le bouton « Ouvrir la fiche » de « À vérifier ») : la fiche s'ouvre sur la liste, la recherche et le nœud remis à

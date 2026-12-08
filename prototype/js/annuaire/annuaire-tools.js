@@ -1,7 +1,8 @@
 // Les boutons et les repères que « À vérifier », « Écrire au groupe » et « Ma présence » posent dans la fenêtre de l'annuaire (module Annuaire, demande du
 // porteur du
 // 25/11) : des fonctions qui construisent des nœuds (js/annuaire/annuaire-window.js les place et lit les clics par `data-act`). Grisé, jamais masqué : « À
-// vérifier » reste dans la barre pour tout le monde (réservé aux administrateurs : grisé, avec sa raison) ; « Écrire » se grise sans adresse.
+//   vérifier » reste dans la barre pour tout le monde (réservé aux administrateurs : grisé, avec sa raison) ; « Écrire » ouvre les listes de diffusion
+//   (js/annuaire/annuaire-lists-window.js).
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -40,12 +41,13 @@ export function groupButton(data, writeBlock, t) {
     dataset: { act: 'group', fk: 'group' } }, icon('users'), h('span', { class: 'an-tb-t' }, t('an.grp.button')));
 }
 
-// Le bouton « Écrire » de la barre de la liste et de l'organigramme : écrire aux personnes affichées. Grisé quand aucune n'a d'adresse (le survol dit
-// pourquoi).
-export function mailButton({ count, addresses }, t) {
-  const label = addresses ? t('an.mail.tip', { n: count }) : t('an.mail.noAddress');
-  return h('button', { type: 'button', class: 'btn sm an-tbtn an-mailbtn', title: label, 'aria-label': label, 'aria-disabled': addresses ? null : 'true',
-    dataset: { act: 'mail', fk: 'mail' } }, icon('mail'), h('span', { class: 'an-tb-t' }, t('an.write')));
+// Le bouton « Écrire » de la barre de la liste et de l'organigramme : ouvre « Listes de diffusion » (les adresses des personnes affichées et les listes de
+// l'annuaire). Jamais grisé : même sans adresse, la fenêtre sert à créer une liste.
+export function mailButton({ count }, t) {
+  const label = t('an.mail.tip', { n: count });
+  return h('button', { type: 'button', class: 'btn sm an-tbtn an-mailbtn', title: label, 'aria-label': label, dataset: { act: 'mail', fk: 'mail' } },
+    icon('mail'),
+    h('span', { class: 'an-tb-t' }, t('an.write')));
 }
 
 // Le pied de la fenêtre : combien de personnes passent la recherche et les filtres et, quand des valeurs sont choisies, lesquelles, avec le moyen de les

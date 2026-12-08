@@ -72,7 +72,7 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.opt.toPlain': 'À',
     'an.opt.toNote': 'En Cci, les personnes ne voient pas les adresses des autres.',
     // écrire au groupe
-    'an.mail.tip': 'Écrire aux {n} {n|personne affichée|personnes affichées}',
+    'an.mail.tip': 'Listes de diffusion et adresses des {n} {n|personne affichée|personnes affichées}',
     'an.mail.noAddress': 'Aucune des personnes affichées n’a d’adresse e-mail.',
     'an.mail.title': 'Écrire aux {n} {n|personne affichée|personnes affichées}',
     'an.mail.count': '{n} {n|adresse|adresses} · {length} caractères',
@@ -177,7 +177,7 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.opt.bcc': 'Bcc',
     'an.opt.toPlain': 'To',
     'an.opt.toNote': 'In Bcc, people cannot see each other’s addresses.',
-    'an.mail.tip': 'Write to the {n} {n|person shown|people shown}',
+    'an.mail.tip': 'Mailing lists and addresses of the {n} {n|person shown|people shown}',
     'an.mail.noAddress': 'None of the people shown has an email address.',
     'an.mail.title': 'Write to the {n} {n|person shown|people shown}',
     'an.mail.count': '{n} {n|address|addresses} · {length} characters',

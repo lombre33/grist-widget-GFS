@@ -16,6 +16,7 @@ import { tablesNeeded } from './annuaire-schema.js';
 import { aliased } from '../sharing/helper-names.js';
 import { buildPeople, buildTree } from './annuaire-model.js';
 import { isSub, unpackFiches, subRecord, refreshRecord } from './annuaire-sub.js';
+import { readLists } from './annuaire-lists.js';
 
 export { TableDeclined };
 
@@ -204,6 +205,20 @@ export class AnnuaireStore {
       const gone = (table, rows) => (rows.length ? [['BulkRemoveRecord', table, rows]] : []);
       await this.#port.doc.applyUserActions([...gone(SHARES_TABLE, shares), ...gone(PLACE_TABLE, places), ...gone(FILING_TABLE, filing),
         ['RemoveRecord', this.#own.id, annuaire.row]]);
+    });
+  }
+
+  // Change les listes de diffusion d'un annuaire : `change` est une fonction des listes (js/annuaire/annuaire-lists.js : `upsertList`, `removeList`). La ligne
+  // est relue juste avant d'écrire, et seule la colonne `Config` est réécrite avec les listes changées : deux administrateurs qui changent chacun une liste ne
+  // s'écrasent pas (un réglage du même annuaire écrit entre-temps se garde). Rend les listes écrites ; ne crée jamais la table `GFS_Directories`.
+  updateLists(annuaire, change) {
+    return this.#then(async () => {
+      const state = await this.#own.existing();
+      const found = state ? annuairesOf(state.data).find(each => each.row === annuaire.row) : null;
+      if (!found) throw new MissingTable(ANNUAIRES_TABLE);
+      const lists = readLists(change(found.config.lists));
+      await this.#port.doc.applyUserActions([updateAction(this.#own.id, annuaire.row, { Config: writeConfig({ ...found.config, lists }) })]);
+      return lists;
     });
   }
 

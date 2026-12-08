@@ -361,11 +361,26 @@ async function copyAndExportProblems(page, t, note, click, where) {
   if (!exported.note.includes('annuaire-principal-')) note('écrire', `${where} : le pied ne dit pas le nom du fichier (« ${exported.note} »)`);
 }
 
+// « Écrire » ouvre les listes de diffusion ; « Écrire… » de la liste « Personnes affichées » ouvre la fenêtre d'envoi.
+async function openMail(page, note, click) {
+  await click('[data-fk="mail"]');
+  await delay(300);
+  if (!await page.run(() => document.querySelector('.mod.an-ls') !== null)) { note('écrire', 'le bouton « Écrire » n\'ouvre pas les listes de diffusion'); return false; }
+  await clickOn(page, note, '[data-fk="ls-write"]');
+  await delay(300);
+  return true;
+}
+
+async function closeLists(page, note, click, where) {
+  if (!await page.run(() => document.querySelector('.mod.an-ls') !== null)) { note('écrire', `${where} : on ne revient pas aux listes de diffusion`); return; }
+  await clickOn(page, note, '[data-fk="ls-close"]');
+  await delay(200);
+}
+
 async function mailWindowProblems(page, t, note, click, { width, mode }) {
   const where = `« Écrire au groupe » à ${width} px`;
   await page.run(guardLinks);
-  await click('[data-fk="mail"]');
-  await delay(300);
+  if (!await openMail(page, note, click)) return;
   const start = await page.run(mailSnap);
   if (!start) { note('écrire', 'le bouton « Écrire » n\'ouvre pas la fenêtre'); return; }
   mailProblems(start, t, note, where, { people: DOC.people, addresses: DOC.addresses, over: true });
@@ -377,13 +392,13 @@ async function mailWindowProblems(page, t, note, click, { width, mode }) {
   const left = await page.run(() => ({ mail: document.querySelector('.mod.an-mail') !== null, annuaire: document.querySelector('.mod.an') !== null }));
   if (left.mail) note('écrire', `${where} : Échap ne ferme pas la fenêtre`);
   if (!left.annuaire) note('écrire', `${where} : Échap ferme l'annuaire avec la fenêtre`);
+  await closeLists(page, note, click, where);
 }
 
 async function shortListProblems(page, t, note, click, { width }) {
   const where = `« Écrire au groupe » sur une personne, à ${width} px`;
   await search(page, click, 'camille durand');
-  await click('[data-fk="mail"]');
-  await delay(300);
+  if (!await openMail(page, note, click)) return;
   const snap = await page.run(mailSnap);
   if (!snap) { note('écrire', `${where} : la fenêtre ne s'ouvre pas`); return; }
   mailProblems(snap, t, note, where, { people: 1, addresses: 1, over: false });
@@ -393,18 +408,23 @@ async function shortListProblems(page, t, note, click, { width }) {
   if (copy.title !== t('an.mail.copy', { n: 1 })) note('écrire', `${where} : « ${copy.title} » (« ${t('an.mail.copy', { n: 1 })} » attendu)`);
   await click('[data-fk="mail-close"]');
   await delay(200);
+  await closeLists(page, note, click, where);
 }
 
 async function noAddressProblems(page, t, note, click, { width }) {
   const where = `« Écrire » sans adresse, à ${width} px`;
   await search(page, click, 'yanis morel');
   const bar = await page.run(barSnap);
-  if (!bar.mail || !bar.mail.disabled || bar.mail.label !== t('an.mail.noAddress')) note('écrire', `${where} : le bouton devrait être grisé avec « ${t('an.mail.noAddress')} » (${JSON.stringify(bar.mail && { disabled: bar.mail.disabled, label: bar.mail.label })})`);
+  if (!bar.mail || bar.mail.disabled) note('écrire', `${where} : « Écrire » ne doit jamais être grisé (il ouvre les listes de diffusion)`);
   await click('[data-fk="mail"]');
+  await delay(300);
+  if (!await page.run(() => document.querySelector('.mod.an-ls') !== null)) { note('écrire', `${where} : « Écrire » n'ouvre pas les listes de diffusion`); return; }
+  await clickOn(page, note, '[data-fk="ls-write"]');
   await delay(200);
-  const foot = await page.run(peopleSnap);
-  if (foot.foot !== t('an.mail.noAddress')) note('écrire', `${where} : le clic ne dit pas pourquoi dans le pied (« ${foot.foot} »)`);
+  const why = await page.run(() => ({ note: window.__lib.text(document.querySelector('.mod.an-ls .mod-note')), off: document.querySelector('[data-fk="ls-write"]').getAttribute('aria-disabled') }));
+  if (why.off !== 'true' || why.note !== t('an.mail.noAddress')) note('écrire', `${where} : « Écrire… » devrait être grisé et dire « ${t('an.mail.noAddress')} » (« ${why.note} »)`);
   if (await page.run(() => document.querySelector('.mod.an-mail') !== null)) note('écrire', `${where} : une fenêtre s'ouvre sans adresse`);
+  await closeLists(page, note, click, where);
   await search(page, click, '');
 }
 

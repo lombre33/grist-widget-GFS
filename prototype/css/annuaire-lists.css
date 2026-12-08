@@ -1,0 +1,108 @@
+/* Les listes de diffusion de l'annuaire (demande du porteur du 08/12, maquette en 7 écrans : formats, membres, modification, poste ou personne) : la fenêtre
+   « Listes de diffusion » (js/annuaire/annuaire-lists-window.js), « Modifier la liste » (annuaire-lists-edit.js) et la question « relier à un poste ou à une
+   personne » (annuaire-lists-pick.js). Elles réutilisent la base du réglage (`.an-set`) et celle de « À vérifier » (`.an-chk-body`, `.an-chk-k`). Couleurs par
+   jetons seulement ; ambre = les jetons `warn` ; rien n'est retiré, ce qui ne désigne personne est grisé. */
+
+/* La fenêtre : la liste des sources à gauche, la source choisie à droite. */
+.mod-body.an-chk-body.an-ls-body { grid-template-columns: minmax(140px, 188px) minmax(0, 1fr); gap: 12px; }
+.an-ls-left { gap: 4px; }
+.an-ls-search { flex: none; width: 100%; height: 28px; padding: 0 8px; box-sizing: border-box; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-input);
+  background: var(--surface); color: var(--text); font: inherit; font-size: max(12.5px, var(--fs-min)); }
+.an-ls-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.an-ls-search[hidden] { display: none; }
+.an-ls-items { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.an-ls-lb { margin: 8px 4px 2px; font-size: max(11px, var(--fs-min)); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.an-ls-flag { display: inline-flex; flex: none; margin-left: auto; color: var(--warn-ink); }
+.an-ls-items .an-pill { flex: none; }
+.an-ls-flag .ic { width: 13px; height: 13px; }
+.an-ls-new { align-self: flex-start; margin-top: 6px; }
+.an-ls-new[aria-disabled="true"], .an-ls-act .btn[aria-disabled="true"], .an-ls-head .btn[aria-disabled="true"], .an-ls-tbl .btn[aria-disabled="true"],
+.an-ls-add .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
+.an-ls-right { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
+.an-ls-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: max(13px, var(--fs-min)); }
+.an-ls-hname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-ls-flagtext { padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text-muted); font-size: max(11.5px, var(--fs-min)); white-space: nowrap; }
+
+/* Les boutons groupés (formats, adresses/membres) : un seul est pressé. */
+.an-ls-seg { display: inline-flex; flex: none; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.an-ls-seg button { height: 26px; padding: 0 10px; border: 0; border-left: 1px solid var(--border-strong); background: var(--surface); color: var(--text-muted); font: inherit;
+  font-size: max(12.5px, var(--fs-min)); white-space: nowrap; cursor: pointer; }
+.an-ls-seg button:first-child { border-left: 0; }
+.an-ls-seg button:hover { background: var(--surface-sunken); }
+.an-ls-seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.an-ls-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.an-ls-formats { display: flex; }
+.an-ls-formats button { flex: 1; }
+
+/* Les options du format : « avec les noms », le séparateur, les colonnes. */
+.an-ls-opts { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 24px; font-size: max(12.5px, var(--fs-min)); color: var(--text-muted); }
+.an-ls-ck { display: inline-flex; align-items: center; gap: 5px; color: var(--text); }
+.an-ls-ck input { margin: 0; width: 14px; height: 14px; }
+.an-ls-hint { font-size: max(11.5px, var(--fs-min)); color: var(--text-muted); }
+.an-ls-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface);
+  color: var(--text); font: inherit; font-size: max(12px, var(--fs-min)); cursor: pointer; }
+.an-ls-chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.an-ls-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.an-ls-chip .ic { width: 11px; height: 11px; }
+.an-ls-custom { width: 64px; height: 24px; }
+.an-ls-cols { max-height: 52px; overflow-y: auto; }
+
+/* L'aperçu : le texte tel qu'il sera copié. */
+.an-ls-pvw { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+.an-ls-pv { flex: 1 1 auto; min-height: 44px; overflow: auto; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken);
+  color: var(--text); font: max(12px, var(--fs-min)) / 1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.an-ls-pv.is-table, .an-ls-pv.is-csv { white-space: pre; overflow-wrap: normal; }
+.an-ls-pv:focus-visible, .an-ls-members:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Les membres : une ligne par personne, et les lignes qui ne désignent personne, en gris avec leur raison. */
+.an-ls-members { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.an-ls-tbl { width: 100%; border-collapse: collapse; font-size: max(12px, var(--fs-min)); }
+.an-ls-tbl th { position: sticky; top: 0; padding: 3px 8px; border-bottom: 1px solid var(--border); background: var(--surface-sunken); color: var(--text-muted); font-weight: 600; text-align: left; white-space: nowrap; }
+.an-ls-tbl td { padding: 2px 8px; height: 28px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.an-ls-tbl tr.is-off td { color: var(--text-muted); }
+.an-ls-via { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); white-space: nowrap; }
+.an-ls-via .ic { width: 13px; height: 13px; }
+.an-ls-warn { display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 999px; background: var(--warn-soft); color: var(--warn-ink); font-size: max(11.5px, var(--fs-min));
+  font-weight: 600; white-space: nowrap; }
+
+/* La barre des gestes : le compte à gauche, copier, télécharger, écrire à droite. */
+.an-ls-act { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
+.an-ls-btns { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+/* « Modifier la liste » : le nom, une ligne par chose qui y entre, une ligne par chose écartée. */
+.mod-body.an-ls-ebody { display: flex; flex-direction: column; gap: 6px; padding: 10px 16px; }
+.an-ls-field { display: flex; flex-direction: column; gap: 3px; font-size: max(12.5px, var(--fs-min)); }
+.an-ls-sec { margin-top: 4px; font-size: max(12.5px, var(--fs-min)); font-weight: 600; }
+.an-ls-none { margin: 0; }
+.an-ls-kd { flex: none; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 3px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: max(12.5px, var(--fs-min)); }
+.an-ls-kd.is-off { background: var(--surface-sunken); }
+.an-ls-kd.is-off .an-ls-vt { color: var(--text-muted); }
+.an-ls-i { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); }
+.an-ls-i .ic { width: 13px; height: 13px; }
+.an-ls-k { flex: none; width: 66px; color: var(--text-muted); font-size: max(11px, var(--fs-min)); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.an-ls-v { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; overflow-wrap: anywhere; }
+.an-ls-v small { flex: 1 1 100%; color: var(--text-muted); font-size: max(12px, var(--fs-min)); }
+.an-ls-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: max(12.5px, var(--fs-min)); }
+.an-ls-addl { color: var(--text-muted); }
+.an-ls-edit .btn.danger { margin-right: auto; color: var(--danger-ink); }
+
+/* « Relier à un poste ou à une personne » : deux cartes, la choisie porte l'accent. */
+.mod.an-ls-linkwin { width: min(560px, 100%); height: auto; }
+.mod-body.an-ls-link { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
+.an-ls-who { display: flex; align-items: center; gap: 10px; }
+.an-ls-who small { display: block; color: var(--text-muted); font-size: max(12px, var(--fs-min)); }
+.an-ls-av { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-solid); color: var(--on-accent); }
+.an-ls-card { display: flex; gap: 10px; padding: 9px 11px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font-size: max(12.5px, var(--fs-min)); cursor: pointer; }
+.an-ls-card.is-on { border: 2px solid var(--accent); background: var(--accent-soft); padding: 8px 10px; }
+.an-ls-card input { margin: 2px 0 0; flex: none; }
+.an-ls-card small { display: block; color: var(--text-muted); font-size: max(12px, var(--fs-min)); }
+.an-ls-card.is-on small { color: var(--text); }
+
+/* Étroit, la liste des sources reste à gauche (plus étroite) : l'aperçu a besoin de la largeur. */
+@container anset (max-width: 560px) {
+  .mod-body.an-chk-body.an-ls-body { grid-template-columns: minmax(96px, 128px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 8px; }
+  .an-chk-kinds.an-ls-left { flex-direction: column; flex-wrap: nowrap; overflow-x: hidden; overflow-y: auto; }
+  .an-ls-left .an-chk-k { width: 100%; }
+  .an-ls-k { width: 52px; }
+}

@@ -14,21 +14,18 @@ import { openAdd } from './annuaire-add-window.js';
 import { addBlock } from './annuaire-add.js';
 import { editableFields, personValues } from './annuaire-edit.js';
 import { CheckWindow } from './annuaire-check-window.js';
-import { MailWindow } from './annuaire-mail-window.js';
 import { runChecks, checkNeeds } from './annuaire-check.js';
 import { presenceView, presenceCol } from './annuaire-presence.js';
 import { isPlacesTable, placesPlan, occupantsOf, placesWording } from './annuaire-places.js';
 import { occupationSource, eventsOf } from './annuaire-occupation.js';
 import { editRight, editorRows, editWhy } from './annuaire-edit-rights.js';
-import { csvColumns } from './annuaire-mail.js';
 import { CHECK_KINDS, updateAction } from './annuaire-config.js';
 import { columnOf } from './annuaire-schema.js';
 import { fieldGenres } from './annuaire-model.js';
-import { copyText } from './annuaire-copy.js';
-import { saveText } from '../apps/dependencies-export.js';
 import { SubControl } from './annuaire-sub-control.js';
 import { LockControl } from './annuaire-lock-control.js';
 import { GroupsControl } from './annuaire-groups-control.js';
+import { ListsControl } from './annuaire-lists-control.js';
 import { redirect } from '../ui/redirect.js';
 import { isSub, parentOf, orderAnnuaires } from './annuaire-sub.js';
 import { MergedView, canMerge } from './annuaire-merge-view.js';
@@ -56,6 +53,7 @@ export class AnnuaireControl {
   #sub; // les gestes d'un sous-annuaire (js/annuaire/annuaire-sub-control.js)
   #lock; // le verrou réel dans Grist, sur demande (js/annuaire/annuaire-lock-control.js)
   #groups; // les groupes de l'organigramme (js/annuaire/annuaire-groups-control.js)
+  #lists; // les listes de diffusion (js/annuaire/annuaire-lists-control.js)
   #merge = new MergedView(); // la vue « Tous mes annuaires » (js/annuaire/annuaire-merge-view.js)
   #picker = null; // la fenêtre « Choisir une personne » qu'une app a demandée (js/annuaire/annuaire-pick.js)
   #abandoned = false; // l'app qui demandait le choix n'est plus là : le choix ne revient pas après un geste de la fenêtre
@@ -82,6 +80,8 @@ export class AnnuaireControl {
       port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(), annuaires: () => this.#plainList(),
       read: annuaire => this.#readFor(annuaire), createAnnuaire: () => this.#createFromGroups(),
       levels: (annuaire, message) => this.#offerLevels(message, annuaire) });
+    this.#lists = new ListsControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
+      writeBlock: () => opts.writeBlock(), store: this.#store });
     this.#lock = new LockControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
       notice: text => opts.notice(text), port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(),
       orgGroups: table => this.#groups.onTable(table) });
@@ -89,7 +89,7 @@ export class AnnuaireControl {
       onSwitch: () => void this.#switch(), onConfigure: () => void this.#configure(), onNew: () => void this.#create(), onEdit: row => this.#edit(row),
         onAdd: () => this.#addPeople(), onGroup: node => void this.#group(node), onLevels: message => void this.#levelsFromOrg(message),
           onPlan: { image: (id, file) => void this.#planImage(id, file), trace: id => void this.#planTrace(id), places: () => void this.#planPlaces() },
-      onCheck: () => this.#check(), onMail: people => this.#mail(people), onPresence: (row, on) => this.#setPresence(row, on),
+      onCheck: () => this.#check(), onMail: (people, view) => this.#mail(people, view), onPresence: (row, on) => this.#setPresence(row, on),
         onSub: key => this.#subGesture(key), onMergePick: row => this.#mergePick(row), targets: () => (opts.targets ? opts.targets() : []),
       onInsert: (id, person) => this.#insert(id, person), onUnlock: target => (opts.unlock ? opts.unlock(target) : undefined),
       onApps: () => (opts.apps ? opts.apps() : undefined), onGuide: opts.guide ? row => void this.#guide(row) : null,
@@ -440,20 +440,17 @@ export class AnnuaireControl {
       recheck: async () => { await this.#read(true); return this.#data.found; } }).run();
   }
 
-  // « Écrire au groupe » : la fenêtre des adresses des personnes affichées (copier, ouvrir des messages qui tiennent, exporter).
-  async #mail(people) {
+  // « Écrire » : la fenêtre « Listes de diffusion » (js/annuaire/annuaire-lists-control.js) sur les personnes affichées ; une liste écrite ou supprimée relit
+  // l'annuaire (la définition a changé), une fiche demandée s'ouvre sur la liste.
+  async #mail(people, view) {
     const read = this.#data;
     if (!read) return;
-    const { t } = this.#o;
-    const locale = this.#o.locale();
-    const doc = this.#o.container.ownerDocument;
-    const genres = fieldGenres(read.config, read.annuaire.table, read.schema);
-    const columns = csvColumns(read.config, { labels: { name: t('an.col.name'), email: t('an.mail'), phone: t('an.phone') }, genres,
-      show: (value, genre) => shown(value, genre, { t, locale }) });
-    await new MailWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, locale, name: read.annuaire.name, people,
-      options: read.config.mail,
-      columns, copy: text => copyText(text, doc), save: (name, text, type) => saveText(doc, name, text, type),
-        day: () => new Date().toISOString().slice(0, 10) }).run();
+    const { changed, open, lists } = await this.#lists.open({ read, shown: people, view });
+    // Les listes écrites valent tout de suite pour une ouverture qui suit ; la relecture complète vient après.
+    if (changed && this.#data === read) this.#data = { ...read, config: { ...read.config, lists } };
+    if (changed) this.#list = this.#list.map(each => (each.row === read.annuaire.row ? { ...each, config: { ...each.config, lists } } : each));
+    if (changed) await this.#read(true);
+    if (open) this.#window.showPerson(open);
   }
 
   // « Ma présence » : la personne (ou un administrateur) choisit d'apparaître ou non ; une seule case de la table des personnes s'écrit, sur le geste. Grist

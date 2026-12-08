@@ -11,6 +11,7 @@
 // `window.__ambiance(id)` et `window.__theme.chooseAccess(on)` posent l'ambiance et l'accessibilité renforcée comme GFS (test/annuaire-ambiances-firefox.mjs).
 // `?none=1` : le document n'a encore aucun annuaire (test/annuaire-nouveau-firefox.mjs : « Nouveau > Annuaire » commence par le réglage du premier).
 // `?filters=bar` : l'annuaire principal montre ses filtres en barre (`filterMode`, test/annuaire-filtres-firefox.mjs), sinon en panneau.
+// `?orglook={"style":"band",…}` : l'apparence de l'organigramme de l'annuaire principal (`look.org`, test/annuaire-organigramme-firefox.mjs), sinon celle d'aujourd'hui.
 // `?rights=self,own,below,role` : qui modifie les fiches de l'annuaire principal en plus des administrateurs (`edit` : sa fiche, sa structure, avec celles en dessous, la colonne
 // « Gestion », cochée pour Louis Girard) ; avec `&admin=0&me=adresse`, une personne qui lit sans être administratrice.
 // `?lock=none|current|stale|foreign` : le verrou réel dans Grist (js/annuaire/annuaire-lock-control.js ; test/annuaire-verrou-firefox.mjs) : de fausses règles d'accès (aucune, celles du réglage,
@@ -265,7 +266,7 @@ async function mount() {
   // L'annuaire principal met l'adresse et le télétravail (un oui/non) en colonnes de la liste (retour du porteur, 25/11) : toute la mesure de la liste les porte.
   const base = configFixture();
   const options = { ...(tools ? { checks: ['dup', 'mail', 'att', 'resp', 'dep'], leave: 'Depart', presence: { on: true, col: 'Masquee' }, mail: { per: 40, to: 'bcc' } } : {}),
-    ...(query.get('filters') === 'bar' ? { filterMode: 'bar' } : {}), ...(images ? { avatar: 'Photo', logo: 'Structure › Direction › Logo' } : {}),
+    ...(query.get('filters') === 'bar' ? { filterMode: 'bar' } : {}), ...(query.get('orglook') ? { look: { org: JSON.parse(query.get('orglook')) } } : {}), ...(images ? { avatar: 'Photo', logo: 'Structure › Direction › Logo' } : {}),
     edit: { self: rights.includes('self'), level: rights.includes('below') ? 'below' : (rights.includes('own') ? 'own' : ''), role: rights.includes('role') ? 'Gestion' : '' } };
   if (query.get('none') !== '1') {
     await seed.create({ name: 'Annuaire principal', table: 'Personnes', config: { ...base, ...options, columns: ['email'],

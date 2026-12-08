@@ -112,7 +112,8 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   qui décrit un geste à la 3e personne (« Retire les règles… ») va dans la liste de ce test, avec sa raison.
 - Couleurs par type dans l'explorateur seulement : document bleu, grille vert, présentation orange ; l'icône et le mot du
   type toujours ensemble. Seule exception, décidée par le porteur le 04/12 : la carte « Vitrine » de l'annuaire, sur option éteinte au départ
-  (« une couleur par champ »), reprend les sept teintes des dossiers par leurs jetons (`annuaire/annuaire-look.js`).
+  (« une couleur par champ »), reprend les sept teintes des dossiers par leurs jetons (`annuaire/annuaire-look.js`). Même esprit, décidé le 08/12 : l'organigramme de l'annuaire (`look.org`,
+  `annuaire/annuaire-org-look.js`), où la couleur (une seule teinte, par étage, par branche) reste éteinte au départ et prend les mêmes sept teintes par leurs jetons.
 
 ## Tests et vérification
 

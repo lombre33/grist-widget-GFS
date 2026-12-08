@@ -380,7 +380,7 @@ export class AnnuaireWindow {
     const selected = mode === 'managers' || (withPeople && person) ? person : this.#structId();
     this.#paintOrgTools(model, mode, found.length);
     this.#org.show(roots, { key: `${current.row}:${mode}`, expand: `${signature}|${withPeople}`, selected, mode,
-      lines: mode === 'managers' ? cardLineCount(relations) : 0,
+      lines: mode === 'managers' ? cardLineCount(relations) : 0, look: (data.config.look || {}).org,
       empty: data.people.length ? t('an.list.none') : '', modes });
   }
 

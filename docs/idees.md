@@ -12,6 +12,7 @@ que GFS a déjà, les limites connues, l'avis donné et la suite possible.
 | 3 | Un tableau blanc, façon Miro | 01/12/2026 | notée, rien lancé |
 | 4 | Le menu « Nouveau » au clic droit dans une zone vide de l'explorateur | 02/12/2026 | **livrée le 03/12/2026** (go du porteur) |
 | 5 | Des listes de diffusion dans l'annuaire (formats d'adresses, listes sur mesure) | 08/12/2026 | étude et maquette rendues, trois cartes posées, rien codé |
+| 6 | Choisir plusieurs fichiers dans l'explorateur (Ctrl+clic, Maj+clic, rectangle tiré à la souris) | 08/12/2026 | étude et maquette rendues, trois cartes posées, rien codé |
 
 ## 1. Un chat dans GFS
 
@@ -114,6 +115,16 @@ listes enregistrées) ; formats : une par ligne, séparateur au choix, avec les 
 une liste = des lignes structure, tag, poste (suit celui qui l'occupe) ou personne (reste), plus « sauf » ; un poste vacant ou une personne sans
 adresse reste visible, en gris, avec un bouton. Trois cartes posées au porteur : comment une liste désigne ses personnes, qui crée et qui voit,
 par quoi commencer. Mémoire du projet : `annuaire-listes-diffusion-etude-08-12`.
+
+## 6. Choisir plusieurs fichiers dans l'explorateur
+
+**Demande d'Antoine, le 08/12/2026**, avec la même demande qui remonte de Publipostage+ (pas encore lue) : Ctrl+clic et Maj+clic pour gérer plusieurs
+fichiers dans l'explorateur, et le choix par un rectangle tiré à la souris. Étude : `docs/etude-selection-multiple.md`.
+
+Ce que GFS a déjà : une seule ligne choisie à la fois, des gestes qui visent un fichier chacun, et un **Ctrl+clic déjà pris** depuis le 04/12 (ouvrir dans
+un onglet du navigateur). Mesuré sous Firefox : Ctrl+clic et Maj+clic arrivent bien ; une ligne tirée lance le glissement du fichier, donc le rectangle doit
+démarrer hors du nom ; à 700 × 400, la liste ne laisse aucun vide. Proposé : choisir (Ctrl/⌘+clic, Maj+clic, Maj+flèches, Ctrl+A), ranger en lot (corbeille,
+déplacer, copier, épingler, restaurer) avec un seul Ctrl+Z, puis le rectangle, puis l'Atelier PDF sur plusieurs PDF. Trois cartes posées ; rien codé.
 
 ## Ajouter une idée
 

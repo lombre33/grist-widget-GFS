@@ -90,6 +90,9 @@ test('receive : renoncer au nom pris est « ignoré » ; un fichier qui n\'est p
   assert.deepEqual([notPdf.state, wrong.log.adds.length], ['failed', 0]);
   assert.match(notPdf.text, /notes\.md/);
   assert.equal((await wrong.kept.receive(entryOf(wrong.kept), pdf('vide.pdf', ''), '')).state, 'failed');
+  // « Jamais d'impasse » : la ligne en échec propose de choisir un autre PDF (le sélecteur de la liste, sur les extensions du PDF)
+  assert.deepEqual(notPdf.help, { label: 'ex.imp.pickOther', accept: '.pdf' });
+  assert.deepEqual((await wrong.kept.receive(entryOf(wrong.kept), pdf('vide.pdf', ''), '')).help, { label: 'ex.imp.pickOther', accept: '.pdf' });
 
   const refused = setup({ add: async () => { throw new TransferError('http', 'Forbidden', 403); } });
   const forbidden = await refused.kept.receive(entryOf(refused.kept), pdf(), '');

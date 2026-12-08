@@ -240,3 +240,76 @@ test('deux apps lisent le même format : celle que GFS garde (PDF) passe d\'abor
   assert.deepEqual(dropOnto([{ app: FILES_APP, label: 'PDF', extensions: ['.pdf'], quiet: true }, { app: 'deux', label: 'Deux', extensions: ['.pdf'], quiet: true }], ['a.pdf']),
     [['a.pdf', `${FILES_APP}:PDF`, null]]);
 });
+
+// Le dépôt avec Word (en coulisse) et Excel (menu seulement), comme Publipostage+ les déclare, et ce que `onDrop`, `onImport` et le sélecteur reçoivent.
+const EXCEL_MENU = { ...EXCEL, valeur: 'excel' }; // l'article d'un manifeste porte sa `valeur` : c'est elle qui relie un ancien nom au format d'aujourd'hui
+function withWord({ entries } = {}) {
+  const WORD = { app: 'publipostage', valeur: 'word', label: 'Word', extensions: ['.docx', '.docm', '.dotx', '.dotm'], quiet: true, greyed: false };
+  const handlers = {};
+  const log = { drops: [], imports: [], pickers: [] };
+  const doc = { appended: [], body: { append: node => doc.appended.push(node) } };
+  doc.createElement = () => Object.assign(new EventTarget(), { remove() {}, click() { log.pickers.push(this.accept); } });
+  const zone = Object.assign(element('zone'), { ownerDocument: doc });
+  const drop = new FileDrop({ root: { addEventListener: (type, fn) => { handlers[type] = fn; }, contains: () => false }, zone, may: () => true, here: () => 'Contrats',
+    entries: () => entries || [WORD, EXCEL_MENU, PDF, RECEIVE], t, onDrop: (planned, folder) => log.drops.push([planned, folder]), onImport: entry => log.imports.push(entry) });
+  const dropNames = names => handlers.drop({ target: plain(), dataTransfer: { types: ['Files'], files: names.map(name => ({ name })), items: [] }, preventDefault() {} });
+  return { WORD, drop, log, doc, dropNames };
+}
+
+test('un `.doc` déposé part vers l\'article Word, marqué ancien format (la liste lit ses premiers octets) : plus de « n\'est pas un format que GFS sait importer »', () => {
+  const { WORD, log, dropNames } = withWord();
+  dropNames(['Avenant.doc', 'modele.DOT', 'a.docx']);
+  const [planned] = log.drops[0];
+  assert.deepEqual(planned.map(item => [item.file.name, item.entry && item.entry.label, item.legacy ? item.legacy.format : null, item.reason || null]),
+    [['Avenant.doc', 'Word', 'Word', null], ['modele.DOT', 'Word', 'Word', null], ['a.docx', 'Word', null, null]]);
+  assert.equal(planned[0].entry, WORD);
+});
+
+test('un ancien format dont le logiciel n\'a aucun article (pas de Publipostage+ pour Excel) garde la phrase « format inconnu » et un bouton, jamais une phrase seule', () => {
+  const { log, dropNames } = withWord({ entries: [{ app: 'publipostage', valeur: 'word', label: 'Word', extensions: ['.docx'], quiet: true }, PDF] });
+  dropNames(['Budget.xls']);
+  const [item] = log.drops[0][0];
+  assert.equal(item.reason, t('ex.drop.unknown', { name: 'Budget.xls' }));
+  assert.deepEqual(item.help, { label: 'ex.imp.pickOther', accept: '.docx,.pdf' });
+  assert.equal(item.entry, undefined);
+});
+
+test('un format d\'app que la liste ne garde pas (Excel sans import en coulisse) renvoie au menu « Importer » par un bouton ; l\'ancien .xls qui le précède fait de même', () => {
+  const { log, dropNames } = withWord();
+  dropNames(['Budget.xlsx', 'Vieux.xls']);
+  const [first, second] = log.drops[0][0];
+  assert.equal(first.reason, t('ex.drop.later', { name: 'Budget.xlsx' }));
+  assert.deepEqual(first.help, { label: 'ex.imp.viaMenu', entry: EXCEL_MENU });
+  assert.equal(second.reason, t('ex.drop.later', { name: 'Vieux.xls' }));
+  assert.deepEqual(second.help, { label: 'ex.imp.viaMenu', entry: EXCEL_MENU });
+});
+
+test('un format inconnu et un dossier portent le bouton « Choisir un autre fichier… » sur toutes les extensions que « Importer » reçoit', () => {
+  const { log, dropNames } = withWord();
+  dropNames(['donnees.csv']);
+  const [item] = log.drops[0][0];
+  assert.equal(item.reason, t('ex.drop.unknown', { name: 'donnees.csv' }));
+  assert.deepEqual(item.help, { label: 'ex.imp.pickOther', accept: '.docx,.docm,.dotx,.dotm,.xlsx,.xlsm,.pdf' });
+});
+
+test('le bouton d\'une ligne échouée : un autre fichier passe par le sélecteur (cliqué dans le geste) puis suit la voie d\'un dépôt dans le même dossier ; un article du menu s\'ouvre', async () => {
+  const { drop, log, doc } = withWord();
+  const picking = drop.pick('Archives', '.docx,.pdf');
+  assert.deepEqual(log.pickers, ['.docx,.pdf'], 'le sélecteur s\'ouvre dans l\'appel même, avec les extensions de la ligne');
+  doc.appended[0].files = [{ name: 'Avenant.docx' }];
+  doc.appended[0].dispatchEvent(new Event('change'));
+  await picking;
+  assert.deepEqual(log.drops.map(([planned, folder]) => [planned.map(item => [item.file.name, item.entry.label]), folder]), [[[['Avenant.docx', 'Word']], 'Archives']]);
+  drop.help({ folder: 'Archives', help: { label: 'ex.imp.viaMenu', entry: EXCEL_MENU } });
+  assert.deepEqual(log.imports, [EXCEL_MENU]);
+  drop.help({ folder: 'Contrats', help: { label: 'ex.imp.pickOther', accept: '.pdf' } });
+  assert.equal(log.pickers.length, 2);
+});
+
+test('annuler le sélecteur d\'un autre fichier ne dépose rien', async () => {
+  const { drop, log, doc } = withWord();
+  const picking = drop.pick('', '.pdf');
+  doc.appended[0].dispatchEvent(new Event('cancel'));
+  await picking;
+  assert.deepEqual(log.drops, []);
+});

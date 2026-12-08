@@ -25,6 +25,12 @@ vraiment pas** prendre (document en lecture), ni ce que seul Grist peut faire.
 | Tracé des locaux d'un lieu sans local (`an.tr.noRooms`) | « Nouveau local… » à côté de la phrase | idem |
 | Liste vide de l'explorateur (`ex.emptyAll`) | le bouton « Nouveau » à côté de « Aucun fichier », même menu que celui de la barre | idem |
 | Annuaire sans niveau : « réglez d'abord son organigramme » (`an.grp.noLevels`, `an.org.noLevels`, `an.opt.reNoLevels`) | « Régler l'organigramme… » dans la vue Organigramme, avec « Groupe » et dans le réglage (« Qui modifie les fiches ») : le réglage de l'annuaire s'ouvre sur « Hiérarchie » ; les niveaux posés, la vue ou le groupe reprend | `labo/run-impasses-gfs.mjs` (document 4), fait vérifié 262 |
+| Un `.doc`, `.xls`, `.ppt` (ancien Office) glissé dans l'explorateur : « n'est pas un format que {nom.gfs} sait importer », sans geste (`ex.drop.unknown`, relevé du 08/12) | la phrase dit que c'est un ancien format Word, Excel ou PowerPoint (avant 2007), qu'aucune app ne le lit, et à quelle extension l'enregistrer ; « Choisir le fichier converti… » ouvre le sélecteur sur les extensions du format ; un `.doc` qui est un `.docx` passe | `labo/run-depot-ancien-format.mjs`, fait vérifié 264 |
+| Le même fichier choisi par « Nouveau > Importer > Word » (le sélecteur ne montrait que `.docx`, un « Tous les fichiers » finissait en bandeau, `ex.import.wrong`) | le sélecteur propose aussi `.doc` et `.dot` ; un ancien format ou un mauvais format ouvre une fenêtre qui le dit, avec « Annuler » et « Choisir le fichier converti… » ou « Choisir un autre fichier… » | idem |
+| Un dossier ou un format que personne ne reçoit glissé dans l'explorateur (`ex.drop.folder`, `ex.drop.unknown`) | « Choisir un autre fichier… » : le sélecteur propose toutes les extensions de « Importer », le fichier suit la voie d'un dépôt dans le même dossier | idem |
+| Un format d'app que la liste ne garde pas encore (`ex.drop.later`) | « Importer par le menu… » (le même sélecteur que « Nouveau > Importer ») ; aucune app de la suite n'y est encore, atteint seulement par une app qui déclare un import sans `enCoulisse` | test `test/explorer-drop.test.mjs` |
+| L'import en coulisse échoue : l'app « n'a pas pu lire ce fichier », « n'a pas répondu », « ne s'est pas ouverte », « n'a pas voulu se fermer », « ne sait pas encore recevoir ce fichier » (`ex.imp.refused`, `ex.imp.silent`, `ex.imp.noStart`, `ex.imp.stay`, `ex.imp.unknown`, `ex.imp.error`) | « Importer par le menu… » : l'app s'ouvre à l'écran et dit elle-même ce que la coulisse taisait (un `.docx` protégé par un mot de passe : « Format .doc d'avant 2007 ou fichier protégé : enregistrez-le en .docx sans mot de passe ») | `labo/run-depot-ancien-format.mjs` section 6 |
+| Un PDF vide, ou qui n'en est pas un, déposé (`files.empty`, `files.notPdf`) | « Choisir un autre fichier… » (le sélecteur sur `.pdf`) | test `test/kept-files.test.mjs` |
 
 ## Exceptions voulues (seul Grist peut agir)
 
@@ -40,6 +46,13 @@ vraiment pas** prendre (document en lecture), ni ce que seul Grist peut faire.
 | Raccourci vers un fichier reçu pas encore accepté (`sc.why.pending`) | **Pas une impasse atteignable** : le menu d'une arrivée en attente n'offre que « Répondre à l'arrivée… » (`rx.answer.menu`), jamais « Créer un raccourci… » ; la phrase est un garde-fou du geste, qu'aucun menu n'atteint. Rien n'a été ajouté. | `explorer/explorer-menus.js` (`sharedItems`), `sharing/received-control.js` |
 
 *Les neuf phrases que le porteur a choisi de régler d'affilée (« Toutes, d'affilée », 04/12) : huit sont réglées ci-dessus, une n'était pas atteignable. Une dixième, vue en les mesurant (l'annuaire sans niveau), est réglée aussi (« Oui, les trois », 04/12).*
+
+## Reste dans l'import de fichiers (relevé du 08/12, rien de codé)
+
+| État | Pourquoi il reste | Ce qui le réglerait |
+|---|---|---|
+| « Nouveau > Importer > PDF » : un fichier qui n'est pas un PDF, ou vide, choisi par « Tous les fichiers » : un bandeau (`files.notPdf`, `files.empty`, `ex.import.wrong` dans `kept-files.js`), sans bouton | la voie du PDF (`kept.importFile`) n'a pas la fenêtre que les formats d'app ont reçue ; le même fichier **déposé** a son bouton | la même fenêtre `redirect` que `openings.importFile` (un lot à part, une carte si on le veut) |
+| Un `.docx` protégé par un mot de passe glissé : la ligne dit « n'a pas pu lire ce fichier » (l'app se tait en coulisse, `if (quiet) return null`) | GFS ne peut pas lire le contenu d'un fichier d'app ; **la ligne porte « Importer par le menu… »**, où l'app dit pourquoi | que Publipostage+ réponde `{ ouvert: false }` avec une raison lisible par GFS (une consigne, si le porteur la veut) |
 
 ## À régler dans les apps (lu dans leur code le 04/12 ; une consigne posée à chacune)
 

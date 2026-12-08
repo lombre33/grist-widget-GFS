@@ -65,7 +65,10 @@ export class QuietImport {
   async #run(entry, file, folder) {
     const { c, created } = this.#opts;
     const say = (key, vars = {}) => c.t(key, { name: file.name, app: c.appName(entry.app), ...vars });
-    const failed = text => ({ state: 'failed', text: this.#declined ? say('ex.imp.noTables') : text });
+    // Un échec porte son bouton (« Jamais d'impasse ») : « Importer par le menu… » ouvre l'app à l'écran, où elle dit elle-même ce qui ne va pas (en coulisse,
+    // elle se tait). Sauf quand la personne a refusé que l'app crée ses tables : c'est son choix, le fichier n'est pas importé.
+    const failed = text => (this.#declined ? { state: 'failed', text: say('ex.imp.noTables') } :
+      { state: 'failed', text, help: { label: 'ex.imp.viaMenu', entry } });
     const started = await this.#start(entry.app);
     if (started !== true) return failed(say(started));
     const session = c.session;

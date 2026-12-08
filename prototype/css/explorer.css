@@ -353,5 +353,6 @@ button { cursor: pointer; }
 .imp-row[data-state="done"] .imp-mark { color: var(--accent-ink); }
 .imp-row[data-state="failed"] :is(.imp-state, .imp-mark) { color: var(--danger-ink); }
 .imp-warn { color: var(--warn-ink); }
+.imp-help { align-self: flex-start; margin-top: 4px; }
 .imp-mark.is-sending { color: var(--accent-ink); animation: imp-spin 1s linear infinite; }
 @keyframes imp-spin { to { transform: rotate(360deg); } }

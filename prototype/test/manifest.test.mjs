@@ -564,7 +564,8 @@ test('contrats 2.7, point 4 : Publipostage+ déclare Excel, Markdown, PowerPoint
     assert.ok(ouvrir.includes(item.type), `${item.valeur} : ${item.type} est un type que l'app ouvre`);
     assert.ok(item.extensions.every(extension => /^\.[a-z0-9]{1,8}$/i.test(extension)), `${item.valeur} : des extensions « .ext »`);
   }
-  assert.deepEqual(importer[0].extensions, ['.xlsx', '.xlsm'], 'ce que le sélecteur de l\'app propose déjà pour un classeur');
+  assert.deepEqual(importer[0].extensions, ['.xlsx', '.xlsm', '.xltx', '.xltm'], 'le sélecteur de l\'app (`.xlsx .xlsm`) et les modèles que son dépôt sur la page reçoit aussi (drop-import.js : `.xltx .xltm`), lus par l\'app (08/12)');
+  assert.deepEqual(importer[2].extensions, ['.pptx', '.pptm', '.ppsx', '.potx', '.potm'], 'le sélecteur de l\'app (`.pptx .ppsx .potx`) et les macros que son dépôt sur la page reçoit aussi (`.pptm .potm`), lus par l\'app (08/12)');
   assert.deepEqual(importer[3].extensions, ['.docx', '.docm', '.dotx', '.dotm'], 'les quatre extensions que la ligne « Importer un Word… » du menu « + » de l\'app propose déjà');
   assert.deepEqual(importer[4].extensions, ['.html', '.htm', '.xhtml', '.zip'], 'la page web, et son archive qui garde les images et les feuilles de style (b0dec60, 4a335f7)');
   assert.deepEqual(importer[5].extensions, ['.odt', '.ott', '.fodt', '.ods', '.ots', '.fods', '.odp', '.otp', '.fodp'], 'une seule valeur : l\'app choisit son moteur d\'après le contenu (54176f8, 155c4e2)');

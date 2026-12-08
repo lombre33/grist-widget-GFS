@@ -17,8 +17,7 @@ export class ImportList {
   #collapsed = false;
 
   // opts : { host (l'élément qui la porte, positionné), queue (js/files/import-queue.js), t(clé, variables), focus() (rend le clavier à la liste quand le
-  //   panneau
-  //   se ferme) }
+  //   panneau se ferme), onHelp(item) (le bouton d'une ligne échouée : « Jamais d'impasse », js/explorer/explorer-drop.js) }
   constructor(opts) {
     this.#opts = opts;
     this.#root = h('section', { class: 'imp', hidden: true, dataset: { fk: 'import-list' } });
@@ -43,8 +42,16 @@ export class ImportList {
       h('span', { class: 'imp-text' },
         h('span', { class: 'imp-name' }, item.name),
         h('span', { class: 'imp-state' }, this.#status(item)),
-        item.warning ? h('span', { class: 'imp-state imp-warn' }, item.warning) : null),
+        item.warning ? h('span', { class: 'imp-state imp-warn' }, item.warning) : null,
+        this.#help(item)),
       icon(STATE_ICON[item.state], `imp-mark${item.state === 'sending' ? ' is-sending' : ''}`));
+  }
+
+  // Un échec qui a un geste à proposer (choisir le fichier converti, un autre fichier, ou passer par le menu « Importer ») le porte : jamais une phrase seule.
+  #help(item) {
+    const { t, onHelp } = this.#opts;
+    if (item.state !== 'failed' || !item.help || !onHelp) return null;
+    return h('button', { type: 'button', class: 'btn sm imp-help', dataset: { fk: 'import-help' }, on: { click: () => onHelp(item) } }, t(item.help.label));
   }
 
   #head(items, busy) {

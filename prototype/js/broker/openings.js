@@ -3,8 +3,10 @@
 // les 600 lignes de code de l'outil d'audit. Le contrôleur (`c`) garde l'app active et ses cadres : ce module lui demande `activate`, `isOpen`, `openable`,
 // `unlock` et `ask`, lit `session`, `opening` et `contextServed`, et n'écrit que `opening` (le fichier part une seule fois).
 
-import { acceptsFile, importOpening, templateOpening, personOpening, openingKind, acceptsOpening, carriesFile, pickFile } from '../files/import-file.js';
+import { importOpening, templateOpening, personOpening, openingKind, acceptsOpening, carriesFile, pickFile } from '../files/import-file.js';
 import { readOpening } from './reading.js';
+import { judgePicked, legacyText, pickerAccept } from '../files/legacy-formats.js';
+import { redirect } from '../ui/redirect.js';
 import { CreatedFiles } from './created-files.js';
 import { QuietImport } from './quiet-import.js';
 import { leaveApp, leaveQuestion } from './leave.js';
@@ -91,11 +93,24 @@ export class Openings {
     if (entry.action === 'receive') { await c.otherDocuments.receive(); return; } // « D'un autre document Grist… » : recevoir un partage
     if (entry.app === FILES_APP) { await c.kept.importFile(entry); return; } // GFS garde ce format lui-même : aucune app n'est ouverte
     if (entry.greyed) { void c.unlock({ text: entry.reason || entry.hint, focus: entry.focus }); return; }
-    const file = await pickFile(c.doc, entry.extensions.join(','));
+    // les anciens formats du même logiciel y figurent : la personne voit son `.doc` et sa fenêtre lui dit quoi faire
+    const file = await pickFile(c.doc, pickerAccept(entry));
     if (!file) return;
-    if (!acceptsFile(file.name, entry.extensions)) {
-      c.notice(c.t('ex.import.wrong', { name: file.name, format: entry.label, extensions: entry.extensions.join(', ') })); return; }
+    const verdict = await judgePicked(file, entry);
+    if (verdict.kind !== 'ok') { await this.#refusePicked(entry, file, verdict); return; }
     void this.openIn(entry.app, importOpening(entry, file, this.#here()), 'ex.notice.import');
+  }
+
+  // Un fichier choisi qui n'est pas du format (« Tous les fichiers » du sélecteur), ou un ancien format d'Office (`.doc`) : « jamais d'impasse » (décision du
+  // porteur du 04/12) : la fenêtre dit pourquoi et son bouton rouvre le sélecteur ; « Annuler » laisse la personne où elle était.
+  async #refusePicked(entry, file, verdict) {
+    const { c } = this;
+    const legacy = verdict.kind === 'legacy';
+    await redirect({ ask: opts => c.ask(opts), t: c.t, go: () => this.importFile(entry),
+      title: c.t(legacy ? 'ex.import.legacyTitle' : 'ex.import.wrongTitle'),
+      message: legacy ? legacyText(c.t, file.name, verdict.legacy) : c.t('ex.import.wrong',
+        { name: file.name, format: entry.label, extensions: entry.extensions.join(', ') }),
+      label: c.t(legacy ? 'ex.imp.pickConverted' : 'ex.imp.pickOther') });
   }
 
   // Rend `true` quand l'ouverture est partie vers l'app (ou qu'elle l'a faite), `false` quand l'app n'a pu être activée ou que la personne a annulé dans l'app

@@ -724,6 +724,14 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
    (`type`, un type de `actions.ouvrir`) et l'app quand il y en a plusieurs. `valeur` nomme le format auprès de l'app (une chaîne
    qui ne se répète pas dans la liste) ; `extensions` sont les terminaisons que le sélecteur de fichier propose et que GFS contrôle
    avant d'ouvrir l'app. Sans `importer`, l'app n'a pas d'article. Le déroulement est en 5.4, point 1.
+   [D] **`extensions` est la liste de ce que le lecteur de l'app lit vraiment, pas celle de son sélecteur** (08/12 : GFS avait recopié la liste du seul bouton « + » de Publipostage+ ;
+   `.xltx`, `.xltm`, `.pptm` et `.potm`, que ses lecteurs lisent, étaient refusés par GFS ; ils sont déclarés depuis). Une app qui lit une extension de plus la déclare ;
+   une extension déclarée que son lecteur ne lit pas ferait échouer un import annoncé. **Un ancien format d'Office** (`.doc`, `.dot`, `.xls`, `.xlt`, `.ppt`, `.pps`, `.pot` : le
+   conteneur OLE d'avant 2007) **n'est déclaré par aucune app** (Publipostage+ le refuse exprès : « enregistrez-le en .docx ») ; GFS le reconnaît à son nom
+   (`js/files/legacy-formats.js`), lit les quatre premiers octets et, si c'est bien un conteneur OLE, le dit avec le format et l'extension où l'enregistrer, et propose « Choisir le fichier converti… »
+   (le sélecteur des extensions du format) ; **un `.doc` qui est en fait un `.docx` (un zip) passe**, l'app lit le contenu et non le nom. Le sélecteur de « Nouveau > Importer »
+   propose aussi ces anciens noms, pour que la personne voie son fichier et reçoive la même explication au lieu d'un fichier grisé. Un ancien format n'est donc jamais
+   envoyé à une app. `labo/run-formats-reels.mjs` compare, sur des fichiers réels (`labo/formats-reels/`), ce que GFS décide et ce que les lecteurs de Publipostage+ en font.
    [D] `enCoulisse` (facultatif, un booléen ; décision du porteur du 01/12, « Un modèle déjà fait ») : l'app sait fabriquer, de ce format, un
    modèle **enregistré** sans rien afficher ni demander. C'est ce que GFS lui demande quand la personne glisse un fichier de ce format de son ordinateur
    dans l'explorateur (la liste d'import) : rien ne s'ouvre au dépôt, le modèle apparaît dans la liste et s'ouvre au clic. Sans `enCoulisse` (ou à
@@ -2099,6 +2107,17 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
    aux noms d'avant : l'app ouvre sa fenêtre « Mise à jour des noms de vos tables » dans son cadre caché** (contraire à « ne montre rien ») et GFS dit « n'a pas répondu » au bout de
    121 s : consigne 117. Un PowerPoint déposé sans l'extension « Diapositives » est refusé avec la phrase de l'extension. Pas rejoué avec la vraie app : un PowerPoint avec l'extension
    active.
+   [D] **Jamais d'impasse dans la liste d'import** (08/12, règle du 04/12 ; le relevé d'un `.doc` glissé, refusé sans geste) : toute ligne en échec porte son bouton. Un refus d'avance
+   (un dossier, un format que personne ne reçoit) : « Choisir un autre fichier… » (le sélecteur sur toutes les extensions que « Importer » reçoit, un seul fichier, qui suit
+   la voie d'un dépôt dans le même dossier) ; un format d'app que la liste ne garde pas encore : « Importer par le menu… » ; un ancien format d'Office : « Choisir le fichier converti… » ;
+   un échec de l'import en coulisse (l'app a refusé le fichier, n'a pas répondu, ne s'est pas ouverte) : « Importer par le menu… », qui ouvre l'app à l'écran, où elle dit elle-même
+   ce que l'import en coulisse taisait (un `.docx` protégé par un mot de passe est un conteneur OLE sous un nom moderne : GFS le laisse partir, l'app le refuse) ; un PDF vide ou qui n'en est
+   pas un : « Choisir un autre fichier… ». **Seule exception** : la personne a refusé que l'app crée ses tables, c'est son choix, la ligne le dit sans bouton. Choisi par « Nouveau > Importer »
+   (le sélecteur de l'ordinateur laisse choisir « Tous les fichiers »), un mauvais format ou un ancien format ouvre une fenêtre qui le dit, avec « Annuler » et le même bouton (js/ui/redirect.js).
+   [M] **Mesuré le 08/12** (`labo/run-depot-ancien-format.mjs`, vrai serveur Grist 1.7.19, vraie Publipostage+, Chromium 700 × 400 à la vraie souris, français clair et anglais sombre ; fait vérifié 264, 33 vérifications par passe) : un `.doc` et un `.xls` déposés donnent deux lignes en échec, chacune avec sa phrase et son bouton, rien d'écrit ni d'ouvert ;
+   le bouton ouvre le sélecteur du format de sa ligne ; le `.docx` choisi devient un modèle en coulisse ; un `.docx` nommé `.doc` est importé ; `.csv` : « Choisir un autre fichier… » ; « Nouveau > Importer > Word » :
+   `.doc .dot` proposés, fenêtre « Ancien format de fichier » ; un `.docx` protégé (conteneur OLE simulé) : « Importer par le menu… », puis l'app dit elle-même « Format .doc d'avant 2007 ou fichier protégé… ».
+   [M] **Mesuré le 08/12 sur des fichiers réels** (`labo/run-formats-reels.mjs`) : les lecteurs de Publipostage+ lisent `.xltx .xltm .pptm .potm .ppsm` et refusent `.doc .dot .xls .xlt .ppt .pps .pot` (« ancien format »).
    [M] **Mesuré le 23/10 avec la vraie Publipostage+** (`0c37c4b`, `run-importer-pp.mjs`, 33 vérifications dans chacune des quatre
    combinaisons langue × thème, à 700 × 400, à la vraie souris et au vrai clavier) : Excel et Markdown ne sont plus grisés (le type de
    chacun en mention, sa couleur), PowerPoint attend l'extension « Diapositives » puis se dégrise ; **au démarrage**, l'app ouvre le ★ puis

@@ -278,9 +278,9 @@
     "ouvrir": ["document", "grille", "presentation", "email", "macro"],
     "choisir": ["document", "grille", "presentation"],
     "importer": [
-      { "valeur": "excel", "enCoulisse": true, "type": "grille", "nom": { "fr": "Excel", "en": "Excel" }, "extensions": [".xlsx", ".xlsm"] },
+      { "valeur": "excel", "enCoulisse": true, "type": "grille", "nom": { "fr": "Excel", "en": "Excel" }, "extensions": [".xlsx", ".xlsm", ".xltx", ".xltm"] },
       { "valeur": "markdown", "enCoulisse": true, "type": "document", "nom": { "fr": "Markdown", "en": "Markdown" }, "extensions": [".md", ".markdown", ".mdown", ".mkd", ".txt"] },
-      { "valeur": "powerpoint", "enCoulisse": true, "type": "presentation", "nom": { "fr": "PowerPoint", "en": "PowerPoint" }, "extensions": [".pptx", ".ppsx", ".potx"] },
+      { "valeur": "powerpoint", "enCoulisse": true, "type": "presentation", "nom": { "fr": "PowerPoint", "en": "PowerPoint" }, "extensions": [".pptx", ".pptm", ".ppsx", ".potx", ".potm"] },
       { "valeur": "word", "enCoulisse": true, "type": "document", "nom": { "fr": "Word", "en": "Word" }, "extensions": [".docx", ".docm", ".dotx", ".dotm"] },
       { "valeur": "html", "enCoulisse": true, "type": "document", "nom": { "fr": "HTML", "en": "HTML" }, "extensions": [".html", ".htm", ".xhtml", ".zip"] },
       { "valeur": "opendocument", "enCoulisse": true, "type": "document", "nom": { "fr": "OpenDocument", "en": "OpenDocument" },

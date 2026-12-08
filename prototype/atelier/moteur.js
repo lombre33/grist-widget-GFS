@@ -1,0 +1,266 @@
+// Le moteur de l'atelier PDF de GFS (voir js/atelier/atelier-frame.js) : il attend de GFS un port privé, charge pdf-lib (le CDN d'abord, avec son empreinte ; la copie de GFS quand
+// le CDN ne répond pas ou que le fichier n'est pas celui du catalogue) et pdf.js (la copie de GFS seule : contrats 2.6, point 12), puis travaille pour GFS. Script classique : un
+// module de ce cadre isolé demanderait une autorisation d'origine (CORS) à la page qui le sert (pdf.js, lui, se charge par une balise `type="module"` avec son empreinte, comme dans
+// les cadres des apps).
+//
+// Ce que GFS envoie, par le port (chaque message est contrôlé ici, jamais pris tel quel) :
+//   { type: 'open', src, bytes }                       un PDF (`src` : son numéro chez GFS, `bytes` : un ArrayBuffer transféré)
+//   { type: 'thumb', req, src, page, rot, width }       la vignette de la page `page` (à partir de 0) du PDF `src`, tournée de `rot` degrés en plus de la sienne, large de `width` pixels
+//   { type: 'cancel', req }                             une vignette qui n'est plus demandée (rien si elle est déjà partie)
+//   { type: 'build', req, pages, meta }                 le PDF fait de `pages` : [{ src, page, rot }] ou [{ blank: true, w, h, rot }] ; `meta` : { title, author, producer }
+//   { type: 'close', src }                              oublier un PDF
+// Ce que le moteur rend :
+//   { type: 'ready' }                                   pdf-lib et pdf.js sont chargés ; { type: 'fail', reason: 'library', which }  l'un des deux n'est pas venu ;
+//   { type: 'opened', src, pages, w, h }                le PDF est lu : son nombre de pages, la taille (en points) de la première ;
+//   { type: 'refused', src, reason }                    'password' (PDF protégé), 'damaged' (illisible), 'big' (au-delà de ce que le navigateur porte) ;
+//   { type: 'thumb', req, bitmap, w, h }                la vignette (ImageBitmap transféré), ou { type: 'thumb', req, failed: true } ;
+//   { type: 'built', req, bytes }                       le PDF fabriqué (ArrayBuffer transféré), ou { type: 'built', req, failed: reason }.
+// Rien de ce qui arrive n'est du HTML : le cadre n'écrit rien dans sa page.
+(function () {
+  'use strict';
+
+  var MAX_BYTES = 400 * 1024 * 1024;
+  var MAX_PAGES = 5000;
+  var MAX_WIDTH = 2400;
+  var MAX_TEXT = 300;
+  var ROTATIONS = [0, 90, 180, 270];
+  var state = { port: null, status: 'loading', pdfjs: null, sources: {}, queue: [], running: false, outbox: [], which: '', pending: {} };
+  var lib = readLibrary();
+
+  function readLibrary() {
+    try { return JSON.parse(document.getElementById('atelier-lib').textContent); } catch (error) { return null; }
+  }
+
+  function send(message, transfer) {
+    if (state.port) state.port.postMessage(message, transfer || []);
+    else state.outbox.push([message, transfer || []]);
+  }
+
+  var text = function (value) { return String(value === undefined || value === null ? '' : value).slice(0, MAX_TEXT); };
+  var whole = function (value, min, max) { return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max; };
+
+  // ---------- les bibliothèques ----------
+
+  function load(source, asModule) {
+    return new Promise(function (resolve, reject) {
+      var node = document.createElement('script');
+      if (asModule) node.type = 'module';
+      node.src = source.src;
+      node.integrity = source.integrite;
+      node.crossOrigin = 'anonymous';
+      node.onload = resolve;
+      node.onerror = function () { node.remove(); reject(new Error(source.src)); };
+      document.head.appendChild(node);
+    });
+  }
+
+  function loadPdfLib(entry) {
+    return load({ src: entry.cdn.src, integrite: entry.cdn.integrite }).catch(function () {
+      return load({ src: entry.copie.chemin, integrite: entry.copie.integrite });
+    }).then(function () {
+      if (!window.PDFLib || typeof window.PDFLib.PDFDocument !== 'function') throw new Error('pdf-lib');
+    });
+  }
+
+  function loadPdfjs(entry) {
+    return load({ src: entry.copie.chemin, integrite: entry.copie.integrite }, true).then(function () {
+      var packages = window.GfsPaquets && window.GfsPaquets.pdfjs;
+      state.pdfjs = packages && packages.modules ? packages.modules['pdfjs-dist/build/pdf.min.mjs'] : null;
+      if (!state.pdfjs || typeof state.pdfjs.getDocument !== 'function') throw new Error('pdf.js');
+    });
+  }
+
+  function announce(status) {
+    state.status = status;
+    send(status === 'ready' ? { type: 'ready' } : { type: 'fail', reason: 'library', which: state.which });
+  }
+
+  function start() {
+    if (!lib || !lib.pdflib || !lib.pdfjs) { announce('fail'); return; }
+    var steps = [['pdflib', loadPdfLib(lib.pdflib)], ['pdfjs', loadPdfjs(lib.pdfjs)]];
+    Promise.all(steps.map(function (step) {
+      return step[1].catch(function (error) { state.which = state.which || step[0]; throw error; });
+    })).then(function () { announce('ready'); }, function () { announce('fail'); });
+  }
+
+  // ---------- ouvrir ----------
+
+  function reasonOf(error) {
+    var name = error && error.name;
+    return name === 'PasswordException' ? 'password' : 'damaged';
+  }
+
+  async function open(message) {
+    var src = message.src;
+    if (!whole(src, 1, 1e9) || !(message.bytes instanceof ArrayBuffer) || message.bytes.byteLength === 0) return;
+    if (message.bytes.byteLength > MAX_BYTES) { send({ type: 'refused', src: src, reason: 'big' }); return; }
+    forget(src);
+    try {
+      var task = state.pdfjs.getDocument({ data: new Uint8Array(message.bytes.slice(0)), verbosity: 0, isEvalSupported: false });
+      var doc = await task.promise;
+      var first = await doc.getPage(1);
+      var view = first.getViewport({ scale: 1 });
+      state.sources[src] = { doc: doc, bytes: message.bytes, built: null, pages: doc.numPages };
+      send({ type: 'opened', src: src, pages: doc.numPages, w: Math.round(view.width * 100) / 100, h: Math.round(view.height * 100) / 100 });
+    } catch (error) {
+      send({ type: 'refused', src: src, reason: reasonOf(error) });
+    }
+  }
+
+  function forget(src) {
+    var one = state.sources[src];
+    if (!one) return;
+    delete state.sources[src];
+    try { one.doc.destroy(); } catch (error) { /* déjà détruit */ }
+  }
+
+  // ---------- les vignettes ----------
+
+  // Une vignette à la fois : pdf.js tourne dans la page (faux Worker), des pages dessinées ensemble ne gagneraient rien.
+  function enqueue(job) {
+    state.queue.push(job);
+    if (!state.running) drain();
+  }
+
+  async function drain() {
+    state.running = true;
+    while (state.queue.length) await state.queue.shift()();
+    state.running = false;
+  }
+
+  async function thumb(message) {
+    var one = state.sources[message.src];
+    var failed = function () { send({ type: 'thumb', req: message.req, failed: true }); };
+    if (!one || !whole(message.page, 0, one.pages - 1)) { failed(); return; }
+    try {
+      var page = await one.doc.getPage(message.page + 1);
+      var rotation = (page.rotate + message.rot) % 360;
+      var base = page.getViewport({ scale: 1, rotation: rotation });
+      var viewport = page.getViewport({ scale: message.width / base.width, rotation: rotation });
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      var context = canvas.getContext('2d');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvas: canvas, canvasContext: context, viewport: viewport }).promise;
+      page.cleanup();
+      var bitmap = await createImageBitmap(canvas);
+      send({ type: 'thumb', req: message.req, bitmap: bitmap, w: canvas.width, h: canvas.height }, [bitmap]);
+    } catch (error) {
+      failed();
+    }
+  }
+
+  function askThumb(message) {
+    if (!whole(message.req, 1, 1e12) || !whole(message.src, 1, 1e9) || !whole(message.page, 0, 1e6) || ROTATIONS.indexOf(message.rot) < 0 ||
+        !whole(message.width, 16, MAX_WIDTH)) return;
+    state.pending[message.req] = message;
+    enqueue(function () {
+      delete state.pending[message.req];
+      return message.cancelled ? Promise.resolve() : thumb(message);
+    });
+  }
+
+  function cancel(message) {
+    var job = state.pending[message.req];
+    if (job) job.cancelled = true;
+  }
+
+  // ---------- fabriquer ----------
+
+  // Les pages demandées, contrôlées une à une : { src, page, rot } d'un PDF ouvert, ou une page vierge { blank, w, h, rot }. Rend la liste, ou null quand l'une n'est pas valable.
+  function pagesOf(list) {
+    if (!Array.isArray(list) || list.length === 0 || list.length > MAX_PAGES) return null;
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var each = list[i];
+      if (!each || typeof each !== 'object' || ROTATIONS.indexOf(each.rot) < 0) return null;
+      if (each.blank === true) {
+        if (!(each.w >= 10 && each.w <= 14400 && each.h >= 10 && each.h <= 14400)) return null;
+        out.push({ blank: true, w: each.w, h: each.h, rot: each.rot });
+      } else {
+        var one = state.sources[each.src];
+        if (!one || !whole(each.page, 0, one.pages - 1)) return null;
+        out.push({ src: each.src, page: each.page, rot: each.rot });
+      }
+    }
+    return out;
+  }
+
+  async function libraryDocument(one) {
+    if (!one.built) one.built = await window.PDFLib.PDFDocument.load(one.bytes, { updateMetadata: false, throwOnInvalidObject: false });
+    return one.built;
+  }
+
+  // Les pages d'un même PDF se copient ensemble, par tour : une page voulue deux fois est copiée au tour suivant (pdf-lib ne pose pas deux fois la même page), et les ressources
+  // partagées (polices, images) ne sont copiées qu'une fois par tour : le PDF fabriqué ne pèse pas une copie de plus par page.
+  async function copyRounds(out, pages) {
+    var seen = {};
+    var rounds = {};
+    pages.forEach(function (each, index) {
+      if (each.blank) return;
+      var key = each.src + ':' + each.page;
+      var round = seen[key] = (seen[key] || 0) + 1;
+      var groupKey = each.src + '/' + round;
+      (rounds[groupKey] = rounds[groupKey] || { src: each.src, wanted: [] }).wanted.push({ index: index, page: each.page });
+    });
+    var copied = [];
+    var keys = Object.keys(rounds);
+    for (var k = 0; k < keys.length; k++) {
+      var group = rounds[keys[k]];
+      var made = await out.copyPages(await libraryDocument(state.sources[group.src]), group.wanted.map(function (item) { return item.page; }));
+      group.wanted.forEach(function (item, at) { copied[item.index] = made[at]; });
+    }
+    return copied;
+  }
+
+  async function build(message) {
+    var pages = pagesOf(message.pages);
+    if (!pages) { send({ type: 'built', req: message.req, failed: 'pages' }); return; }
+    try {
+      var PDFLib = window.PDFLib;
+      var out = await PDFLib.PDFDocument.create({ updateMetadata: false });
+      var copied = await copyRounds(out, pages);
+      pages.forEach(function (each, index) {
+        var page = each.blank ? out.addPage([each.w, each.h]) : out.addPage(copied[index]);
+        if (each.rot) page.setRotation(PDFLib.degrees((page.getRotation().angle + each.rot) % 360));
+      });
+      var meta = message.meta && typeof message.meta === 'object' ? message.meta : {};
+      if (meta.title) out.setTitle(text(meta.title));
+      if (meta.author) out.setAuthor(text(meta.author));
+      if (meta.producer) out.setProducer(text(meta.producer));
+      out.setCreationDate(new Date());
+      out.setModificationDate(new Date());
+      var bytes = await out.save();
+      var buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      send({ type: 'built', req: message.req, bytes: buffer }, [buffer]);
+    } catch (error) {
+      send({ type: 'built', req: message.req, failed: String(error && error.name || 'build') });
+    }
+  }
+
+  // ---------- le canal ----------
+
+  function receive(message) {
+    if (!message || typeof message !== 'object' || state.status !== 'ready') return;
+    if (message.type === 'open') void open(message);
+    else if (message.type === 'thumb') askThumb(message);
+    else if (message.type === 'cancel') cancel(message);
+    else if (message.type === 'build' && whole(message.req, 1, 1e12)) enqueue(function () { return build(message); });
+    else if (message.type === 'close' && whole(message.src, 1, 1e9)) forget(message.src);
+  }
+
+  // Seule la page qui contient ce cadre peut lui donner le port ; une fois reçu, plus rien d'autre n'est écouté. Le port est remis à chaque chargement du cadre : le cadre qu'on retire
+  // de la page puis qu'on y remet repart de zéro.
+  window.addEventListener('message', function onMessage(event) {
+    if (event.source !== window.parent || !event.data || event.data.gfs !== 'atelier' || !event.ports || !event.ports[0]) return;
+    window.removeEventListener('message', onMessage);
+    state.port = event.ports[0];
+    state.port.onmessage = function (reply) { receive(reply.data); };
+    state.outbox.splice(0).forEach(function (entry) { state.port.postMessage(entry[0], entry[1]); });
+    if (state.status !== 'loading') announce(state.status);
+  });
+
+  start();
+}());

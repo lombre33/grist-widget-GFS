@@ -1,0 +1,148 @@
+// Le plan de l'atelier PDF (js/atelier/atelier-plan.js ; demande du porteur du 08/12) : les gestes sur les pages, la copie d'une ligne à l'autre (la ligne d'origine reste
+// intacte), la page retirée qui sort de la grille, l'historique (annuler, rétablir) et les versions que « Tout conserver » garde. Du code sans écran : essayé tel quel.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as plan from '../js/atelier/atelier-plan.js';
+
+const SIZE = { w: 300, h: 400 };
+function twoFiles() {
+  const work = plan.newWork();
+  const a = plan.addSource(work, { name: 'A.pdf', pages: 4, size: 4000, ...SIZE, origin: { kind: 'kept', id: 'f1' } });
+  const b = plan.addSource(work, { name: 'B.pdf', pages: 2, size: 600, ...SIZE });
+  const lineA = plan.addFileLine(work, a);
+  const lineB = plan.addFileLine(work, b);
+  plan.commit(work, { key: 'at.step.open', vars: {} });
+  return { work, a, b, lineA, lineB };
+}
+const ids = (work, lineId) => plan.lineOf(work, lineId).pages.map(page => `${page.src}.${page.i}`);
+
+test('la première ligne ajoutée est le document final ; une autre le devient sur demande ; la ligne finale retirée laisse la place à la première', () => {
+  const { work, lineA, lineB } = twoFiles();
+  assert.equal(work.finalId, lineA.id);
+  assert.equal(plan.setFinal(work, lineB.id), true);
+  assert.equal(work.finalId, lineB.id);
+  assert.equal(plan.setFinal(work, 'inconnue'), false);
+  plan.removeLine(work, lineB.id);
+  assert.equal(work.finalId, lineA.id);
+  plan.removeLine(work, lineA.id);
+  assert.equal(work.finalId, null);
+});
+
+test('une page retirée sort de la ligne (elle n\'y reste pas grisée) ; annuler la rend', () => {
+  const { work, a, lineA } = twoFiles();
+  const first = lineA.pages[0].uid;
+  assert.equal(plan.removePages(work, lineA.id, [first]), 1);
+  assert.deepEqual(ids(work, lineA.id), [`${a}.1`, `${a}.2`, `${a}.3`]);
+  plan.commit(work, { key: 'at.step.remove', vars: { n: 1 } });
+  assert.deepEqual(plan.undo(work), { key: 'at.step.remove', vars: { n: 1 } });
+  assert.deepEqual(ids(work, lineA.id), [`${a}.0`, `${a}.1`, `${a}.2`, `${a}.3`]);
+  assert.deepEqual(plan.redo(work), { key: 'at.step.remove', vars: { n: 1 } });
+  assert.equal(plan.lineOf(work, lineA.id).pages.length, 3);
+});
+
+test('le cas du porteur : retirer la page 1 d\'un PDF et y mettre la page 1 d\'un autre (copie : l\'autre ligne reste intacte)', () => {
+  const { work, a, b, lineA, lineB } = twoFiles();
+  plan.removePages(work, lineA.id, [lineA.pages[0].uid]);
+  const made = plan.copyPages(work, lineB.id, [lineB.pages[0].uid], lineA.id, 0);
+  assert.equal(made.length, 1);
+  assert.deepEqual(ids(work, lineA.id), [`${b}.0`, `${a}.1`, `${a}.2`, `${a}.3`]);
+  assert.deepEqual(ids(work, lineB.id), [`${b}.0`, `${b}.1`], 'la ligne d\'origine est intacte');
+  assert.notEqual(made[0], lineB.pages[0].uid, 'une page copiée est une page neuve');
+});
+
+test('déplacer : l\'intervalle se compte avant le geste, les pages déplacées gardent leur ordre, rien ne bouge quand la place est la même', () => {
+  const { work, a, lineA } = twoFiles();
+  const [p0, p1, p2, p3] = lineA.pages.map(page => page.uid);
+  assert.equal(plan.movePages(work, lineA.id, [p0], 3), 1);
+  assert.deepEqual(ids(work, lineA.id), [`${a}.1`, `${a}.2`, `${a}.0`, `${a}.3`]);
+  assert.equal(plan.movePages(work, lineA.id, [p3, p1], 0), 2, 'deux pages ensemble : elles gardent leur ordre dans la ligne');
+  assert.deepEqual(ids(work, lineA.id), [`${a}.1`, `${a}.3`, `${a}.2`, `${a}.0`]);
+  assert.equal(plan.movePages(work, lineA.id, [p1], 0), 0, 'la même place : rien ne change');
+  assert.equal(plan.movePages(work, lineA.id, [p1], 1), 0, 'juste après soi : la même place aussi');
+  assert.equal(plan.movePages(work, lineA.id, [p2], 99), 1, 'au-delà de la fin : à la fin');
+  assert.equal(ids(work, lineA.id).at(-1), `${a}.2`);
+  void p0;
+});
+
+test('pivoter : 90 puis -90 se compensent, 4 quarts de tour font le tour ; une page vierge se pose près d\'une voisine et prend sa taille', () => {
+  const { work, a, lineA } = twoFiles();
+  const first = lineA.pages[0].uid;
+  assert.equal(plan.rotatePages(work, lineA.id, [first], 90), 1);
+  assert.equal(lineA.pages[0].rot, 90);
+  plan.rotatePages(work, lineA.id, [first], -90);
+  plan.rotatePages(work, lineA.id, [first], -90);
+  assert.equal(lineA.pages[0].rot, 270);
+  const blank = plan.insertBlank(work, lineA.id, 2);
+  assert.equal(lineA.pages[2].uid, blank);
+  assert.deepEqual([lineA.pages[2].w, lineA.pages[2].h, lineA.pages[2].blank], [300, 400, true]);
+  const empty = plan.addBlankLine(work, 'Nouveau');
+  plan.insertBlank(work, empty.id, 0);
+  assert.deepEqual([empty.pages[0].w, empty.pages[0].h], plan.A4);
+  void a;
+});
+
+test('dédoubler : la copie se pose juste après la dernière page choisie ; inverser renverse la ligne', () => {
+  const { work, a, lineA } = twoFiles();
+  const made = plan.duplicatePages(work, lineA.id, [lineA.pages[0].uid, lineA.pages[1].uid]);
+  assert.equal(made.length, 2);
+  assert.deepEqual(ids(work, lineA.id), [`${a}.0`, `${a}.1`, `${a}.0`, `${a}.1`, `${a}.2`, `${a}.3`]);
+  plan.reversePages(work, lineA.id);
+  assert.deepEqual(ids(work, lineA.id), [`${a}.3`, `${a}.2`, `${a}.1`, `${a}.0`, `${a}.1`, `${a}.0`]);
+});
+
+test('un geste sur des pages qui ne sont pas dans la ligne ne change rien', () => {
+  const { work, lineA, lineB } = twoFiles();
+  const before = JSON.stringify(work.lines);
+  assert.equal(plan.removePages(work, lineA.id, [lineB.pages[0].uid, 'zzz']), 0);
+  assert.equal(plan.rotatePages(work, lineA.id, ['zzz'], 90), 0);
+  assert.deepEqual(plan.copyPages(work, lineA.id, ['zzz'], lineB.id, 0), []);
+  assert.equal(plan.removePages(work, 'inconnue', ['x']), 0);
+  assert.equal(JSON.stringify(work.lines), before);
+});
+
+test('l\'historique : un nouveau geste après « Annuler » efface ce qu\'on pouvait rétablir ; rien à défaire au départ', () => {
+  const { work, lineA } = twoFiles();
+  plan.rotatePages(work, lineA.id, [lineA.pages[0].uid], 90);
+  plan.commit(work, { key: 'at.step.rotate', vars: { n: 1 } });
+  assert.equal(plan.canRedo(work), false);
+  plan.undo(work);
+  assert.equal(plan.canRedo(work), true);
+  plan.removePages(work, lineA.id, [lineA.pages[1].uid]);
+  plan.commit(work, { key: 'at.step.remove', vars: { n: 1 } });
+  assert.equal(plan.canRedo(work), false);
+  assert.equal(plan.redo(work), null);
+  while (plan.undo(work)) { /* jusqu'au départ */ }
+  assert.equal(plan.canUndo(work), false);
+  assert.equal(work.lines.length, 0, 'le point de départ n\'a aucune ligne');
+});
+
+test('document inchangé, poids estimé, versions gardées', () => {
+  const { work, a, b, lineA, lineB } = twoFiles();
+  assert.equal(plan.isUnchanged(work), true);
+  assert.equal(plan.estimateBytes(work, lineA.pages), 4000);
+  plan.removePages(work, lineA.id, [lineA.pages[0].uid]);
+  plan.commit(work, { key: 'at.step.remove', vars: { n: 1 } });
+  assert.equal(plan.isUnchanged(work), false);
+  assert.equal(plan.estimateBytes(work, plan.finalLine(work).pages), 3000);
+  plan.copyPages(work, lineB.id, [lineB.pages[0].uid], lineA.id, 0);
+  plan.commit(work, { key: 'at.step.copy', vars: { n: 1 } });
+  const versions = plan.versionsOf(work);
+  assert.deepEqual(versions.map(version => version.label.key), ['at.step.remove'], 'le départ (le PDF d\'origine) et le dernier état (le document final) ne sont pas des versions');
+  assert.equal(versions[0].pages.length, 3);
+  assert.deepEqual(plan.specsOf(plan.finalLine(work).pages).map(spec => `${spec.src}.${spec.page}`), [`${b}.0`, `${a}.1`, `${a}.2`, `${a}.3`]);
+  assert.equal(plan.estimateBytes(work, [{ blank: true }]), plan.BLANK_BYTES);
+});
+
+test('une ligne vierge comme document final : sa version vide n\'est pas gardée', () => {
+  const work = plan.newWork();
+  const a = plan.addSource(work, { name: 'A.pdf', pages: 3, size: 300, ...SIZE });
+  const lineA = plan.addFileLine(work, a);
+  const fresh = plan.addBlankLine(work, 'Nouveau', { final: true });
+  plan.commit(work, { key: 'at.step.open', vars: {} });
+  plan.copyPages(work, lineA.id, [lineA.pages[2].uid], fresh.id, 0);
+  plan.commit(work, { key: 'at.step.copy', vars: { n: 1 } });
+  plan.copyPages(work, lineA.id, [lineA.pages[0].uid], fresh.id, 1);
+  plan.commit(work, { key: 'at.step.copy', vars: { n: 1 } });
+  assert.equal(plan.versionsOf(work).length, 1, 'une seule version avant le document final : la première copie');
+  assert.equal(plan.isUnchanged(work), false);
+});

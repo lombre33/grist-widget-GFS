@@ -1,0 +1,121 @@
+/* L'atelier PDF (demande du porteur du 08/12, charte Grist Factory) : tout par les jetons de gfs.css, jamais une couleur en dur. Une seule base de fenêtre (modules.css) : le titre,
+   les outils et le pied restent en place, seules les lignes de PDF défilent. Prévu pour 700 × 400 : les outils perdent leur mot (jamais leur titre ni leur nom pour les lecteurs
+   d'écran) quand la place manque. Grisé, jamais masqué : un outil sans page choisie garde son texte lisible (4,5:1 : pas d'opacité), en pointillé, et dit pourquoi au clic. */
+
+/* Le moteur (js/atelier/atelier-frame.js) : un cadre isolé sans rien à voir, laissé dans la page pour que ses scripts tournent. */
+.at-frame { position: fixed; left: 0; top: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+
+.mod.at { width: min(var(--win-l), 100%); height: 100%; }
+.at-head { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; }
+.at-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.at-top h2 { flex: none; }
+.at-final-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
+.at-grow { flex: 1 1 auto; }
+.at-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.at-tool, .at-ib2 { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.at-ib2 { width: 28px; padding: 0; }
+.at-tool .ic, .at-ib2 .ic { flex: none; width: 14px; height: 14px; }
+.at-sep { flex: none; width: 1px; height: 18px; margin: 0 4px; background: var(--border-strong); }
+.at-count { flex: none; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; }
+.mod.at .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
+.mod.at .btn[aria-disabled="true"]:hover { background: var(--surface); }
+@media (max-width: 899px) { .at-tool:not(.primary) .at-tool-t { display: none; } .at-tool:not(.primary) { width: 30px; padding: 0; } }
+
+.at-body { position: relative; padding: 0; background: var(--surface-sunken); }
+.at-host { position: absolute; inset: 0; pointer-events: none; }
+.at-lines { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.at-body.is-empty { display: flex; flex-direction: column; }
+.at-body.is-empty .at-lines { display: none; }
+.at-line { border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface); }
+.at-line.is-final { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.at-line-head { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 3px 8px; border-bottom: 1px solid var(--border); }
+.at-final { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; cursor: pointer; }
+.at-final input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent-solid); cursor: pointer; }
+.at-line-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.at-badge { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border: 1px solid var(--accent-soft-border); border-radius: calc(var(--radius-pill) - 1px);
+  background: var(--accent-soft); font-size: max(10.5px, var(--fs-min)); font-weight: 700; letter-spacing: .02em; color: var(--accent-ink); white-space: nowrap; }
+.at-badge[hidden] { display: none; }
+.at-meta { flex: none; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; }
+.at-ib { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-xs);
+  background: transparent; color: var(--text-muted); cursor: pointer; }
+.at-ib:hover { background: var(--surface-sunken); color: var(--text); }
+.at-ib:focus-visible, .at-pb:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.at-ib .ic { width: 14px; height: 14px; }
+
+.at-pages { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; min-height: 36px; padding: 8px; }
+.at-line-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px 10px; color: var(--text-muted); }
+.at-line-empty[hidden] { display: none; }
+.at-page { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 92px; padding: 4px; border: 2px solid transparent;
+  border-radius: var(--radius-sm); cursor: grab; user-select: none; touch-action: none; }
+.at-page:hover { background: var(--surface-sunken); }
+.at-page:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.at-page.is-selected { border-color: var(--accent); background: var(--accent-soft); }
+.at-th-box { display: flex; width: 100%; aspect-ratio: var(--ar, 0.707); overflow: hidden; border: 1px solid var(--border-strong); background: var(--image-ground); box-shadow: var(--shadow-card); }
+.at-th { display: block; width: 100%; height: 100%; object-fit: contain; }
+.at-page.is-blank .at-th-box { border-style: dashed; background: var(--surface); }
+.at-n { font-size: max(11px, var(--fs-min)); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.at-page.is-selected .at-n { color: var(--accent-ink); font-weight: 700; }
+.at-acts { position: absolute; top: 7px; right: 7px; display: flex; gap: 2px; opacity: 0; }
+.at-page:hover .at-acts, .at-page:focus-within .at-acts, .at-page.is-selected .at-acts { opacity: 1; }
+.at-pb { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs); background: var(--surface); color: var(--text); cursor: pointer; }
+.at-pb:hover { background: var(--surface-sunken); }
+.at-pb .ic { width: 13px; height: 13px; }
+
+/* Le glissement (js/atelier/atelier-drag.js) : dans sa ligne, les pages saisies sortent de la grille (la place se referme) ; vers une autre ligne elles restent, atténuées (copier
+   ne retire rien) ; le trait dit où la page tomberait. */
+.at-lines.is-dragging, .at-lines.is-dragging .at-page { cursor: grabbing; }
+.at-page.is-lifted { display: none; }
+.at-page.is-grabbed { opacity: .45; }
+.at-ins { position: absolute; width: 3px; border-radius: 2px; background: var(--accent-solid); pointer-events: none; z-index: 2; }
+.at-ins[hidden] { display: none; }
+.at-ghost { position: fixed; left: 0; top: 0; z-index: 3; width: 64px; padding: 3px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--surface);
+  box-shadow: var(--shadow-float); pointer-events: none; }
+.at-ghost-th { display: block; width: 100%; height: auto; }
+.at-ghost-n { position: absolute; top: -9px; right: -9px; display: flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: var(--radius-pill); background: var(--accent-solid); color: var(--on-accent); font-size: max(12px, var(--fs-min)); font-weight: 700; }
+.at-ghost-hint { position: absolute; left: 100%; top: 100%; margin: 2px 0 0 6px; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--solid-neutral);
+  color: var(--on-neutral); font-size: max(12px, var(--fs-min)); white-space: nowrap; }
+
+/* Aucun PDF : de quoi commencer, par deux boutons. */
+.at-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex: 1 1 auto; padding: 24px 16px; text-align: center; background: var(--surface); }
+.at-empty[hidden] { display: none; }
+.at-empty h3 { margin: 0; font-size: max(15px, var(--fs-min)); }
+.at-empty p { max-width: 48ch; margin: 0; color: var(--text-muted); }
+.at-empty-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.at-foot-note { overflow: hidden; text-overflow: ellipsis; }
+
+/* « Enregistrer le PDF » : la largeur de formulaire de la charte ; le titre et les boutons restent en place, le corps défile. */
+.mod.at-save { width: min(var(--win-m), 100%); }
+.at-save-body { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; }
+.at-save-label { font-size: max(12px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
+.at-save-name { display: block; width: 100%; height: 30px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface);
+  color: var(--text); font: inherit; }
+.at-save-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.at-save-hint { flex: none; margin: 0; }
+.at-save-hint:empty { display: none; }
+.at-keeps { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 4px 0 0; padding: 0; border: 0; }
+.at-keeps legend { margin-bottom: 6px; padding: 0; font-size: max(12px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
+.at-opt { display: flex; gap: 10px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface); cursor: pointer; }
+.at-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.at-opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.at-opt input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent-solid); cursor: pointer; }
+.at-opt-b { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.at-opt-h { display: flex; align-items: center; gap: 8px; }
+.at-opt-t { color: var(--text-muted); }
+.at-opt-w { font-weight: 600; font-variant-numeric: tabular-nums; }
+.at-detail { margin-top: 2px; }
+.at-detail summary { cursor: pointer; color: var(--text-muted); }
+.at-detail-list { margin: 6px 0 0; padding: 0; list-style: none; }
+.at-detail-list li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+.at-detail-w { color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.at-detail-note { margin-top: 6px; }
+.at-save-status { flex: none; margin: 0; }
+.at-save-status:empty { display: none; }
+.at-save-status.is-error { color: var(--danger-ink); }
+.at-save-body input:disabled, .at-save .btn:disabled { cursor: progress; }
+.at-save .btn:disabled { opacity: 1; border-style: dashed; color: var(--text-muted); }
+.at-save .btn.primary:disabled { background: var(--surface); border-color: var(--border-strong); }
+
+:root[data-ambiance="renforcee"] :is(.at-pb, .at-ib, .at-ib2) { min-width: var(--target); min-height: var(--target); }
+:root[data-ambiance="renforcee"] .at-opt input { width: 22px; height: 22px; }

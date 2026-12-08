@@ -188,7 +188,7 @@ function sharedItems(x, file) {
   if (file.direct) return fileItems(x, file);
   const open = x.openAs(file);
   return x.shared.menu(file) || [{ label: open.label, icon: open.icon, hint: x.t('key.enter'), greyed: open.greyed, run: () => x.act.activate(file.key) },
-    ...x.kept.extras(file), ...shortcutCreateItem(x, file)];
+    ...x.kept.extras(file), ...atelierItem(x, file), ...shortcutCreateItem(x, file)];
 }
 
 // Pourquoi un geste (la corbeille ou la copie) est grisé pour ce fichier : { text, offer } (la phrase, et vrai quand elle renvoie à l'app : le clic propose
@@ -209,6 +209,14 @@ function linkFileItem(x, file, whyShare) {
   // se dit.
   return { label: t('slink.menu'), icon: 'link', greyed: why !== null, run: () => (whyShare ? opts.notice(whyShare) :
     void opts.links.open({ target: file.key, name: file.name, kind: 'file' })) };
+}
+
+// « Atelier PDF » (js/atelier/) : sur un PDF que GFS garde, juste après ses gestes d'ouverture ; pas pendant un choix, ni sans la porte de l'atelier (les
+// essais de l'explorateur seul).
+function atelierItem(x, file) {
+  const { t, opts } = x;
+  if (!opts.onAtelier || x.choice || !x.kept.has(file)) return [];
+  return [{ label: t('at.menu'), icon: 'atelier', run: () => opts.onAtelier(file) }];
 }
 
 function fileItems(x, file) {
@@ -236,6 +244,7 @@ function fileItems(x, file) {
   const drop = x.view === 'opened' ? [item(t('ex.openedDrop'), 'x', () => void act.dropOpened(file.key))] : [];
   const linkTo = opts.links ? [linkFileItem(x, file, whyShare)] : [];
   return [{ ...item(open.label, open.icon, () => act.activate(file.key), t('key.enter')), greyed: open.greyed }, ...newTabItem(x, file.key), ...drop, ...extras,
+    ...atelierItem(x, file),
     share,
     ...linkTo,
     ...watchItem(x, file), ...shortcutCreateItem(x, file),

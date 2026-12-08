@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Moteur de l'atelier PDF de GFS</title>
+<!-- Le moteur de l'atelier PDF de GFS (js/atelier/atelier-frame.js) : un cadre isolé (sandbox sans allow-same-origin, origine opaque), sans écran. GFS lui donne les octets des PDF par un
+     canal privé ; il rend des vignettes (pdf.js dessine une page sur un canevas) et fabrique le PDF final (pdf-lib assemble les pages). GFS ne peut imposer aucune politique à un
+     sous-cadre : celle-ci est la sienne, et elle ne nomme que ce qu'il sert à faire, ligne par ligne :
+     script-src : son script (moteur.js, à côté de cette page), la seule adresse de pdf-lib que donne le catalogue de GFS (CDN, avec l'empreinte du fichier) ; les copies de GFS
+     (vendor/ : pdf-lib en repli, pdf.js seul) sont de même origine que la page ; le reste est fermé par default-src 'none' ;
+     le reste (styles, images, connexions, cadres, formulaires) : fermé. Les images rendues quittent le cadre décodées (ImageBitmap), jamais par une adresse.
+     Le bloc entre « atelier:debut » et « atelier:fin » est écrit par outils/atelier.mjs d'après bibliotheques/catalogue.json : ne pas le modifier à la main. -->
+<!-- atelier:debut -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js; base-uri 'none'; form-action 'none'">
+<script type="application/json" id="atelier-lib">{"pdflib":{"cdn":{"src":"https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js","integrite":"sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"},"copie":{"chemin":"../vendor/pdf-lib/1.17.1/dist/pdf-lib.min.js","integrite":"sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"}},"pdfjs":{"copie":{"chemin":"../vendor/pdfjs/1.0.0/pdfjs.js","integrite":"sha384-c85h+cJ0v9hcBB/KCAKi9ks9OT6CpuFYABNu80MwnzkXHFq5rfH2sWL9CAMzFJ1L"}}}</script>
+<!-- atelier:fin -->
+</head>
+<body>
+<script src="moteur.js?v=b1a654f77f"></script>
+</body>
+</html>

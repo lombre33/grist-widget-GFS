@@ -280,6 +280,10 @@ export class KeptFiles {
 
   empty = files => this.#store.empty(files);
 
+  // Le nom d'un fichier que GFS garde change (le geste seul, sans phrase) : js/atelier/atelier-save.js range l'original sous « Nom (avant).pdf ». Rendu : voir
+  // `rename` de js/files/files-store.js.
+  rename = (file, name) => this.#store.rename(file, name);
+
   // La copie (js/files/copying.js) : un PDF que GFS garde se copie ; le geste seul, comme les précédents (rendu : voir `copy` de js/files/files-store.js).
   copies = file => file.app === FILES_APP;
 

@@ -12,34 +12,17 @@
 // `collectPdfs` est du code sans navigateur (essayé sous Node) ; la lecture est à `AttachmentPdfs`, que le contrôle de l'atelier crée avec les interfaces de
 // GFS.
 
+import { idsOf, rowName, skipTable, namesOf } from '../files/attachment-cells.js';
+
+export { idsOf };
+
 const isPdfName = name => /\.pdf$/i.test(String(name || ''));
-const skipTable = id => /^(_grist_|GFS_)/i.test(id);
-
-// Les numéros de pièces qu'une cellule cite : `['L', 3, 5]` (ou `[3, 5]`), rien pour une cellule vide ou qui n'en est pas une.
-export function idsOf(cell) {
-  if (!Array.isArray(cell)) return [];
-  return cell.filter(item => Number.isInteger(item) && item > 0);
-}
-
-// Un nom lisible pour la ligne d'une table : la première colonne de texte (non calculée) qui dit quelque chose, sinon son numéro.
-function rowName(columns, data, index, id) {
-  for (const column of columns) {
-    if (column.genre !== 'text' || column.formula) continue;
-    const value = data[column.id] && data[column.id][index];
-    if (typeof value === 'string' && value.trim()) return value.trim().slice(0, 60);
-  }
-  return String(id);
-}
 
 // Les PDF possibles : [{ key, table, column, row, rowName, attachment, name (ou ''), size (ou 0) }], dans l'ordre des tables, des colonnes et des lignes.
 // `schema` : { Table: { columns: [{ id, genre, formula }] } } (js/annuaire/annuaire-schema.js), `tables` : { Table: { id: [...], Colonne: [...] } } (ce que
 // `fetchTable` rend), `meta` : la table des pièces en colonnes, ou null quand elle ne se lit pas.
 export function collectPdfs({ schema, tables, meta }) {
-  const named = new Map();
-  if (meta && Array.isArray(meta.id)) {
-    meta.id.forEach((id, i) => named.set(id, { name: String(meta.fileName[i] ?? ''), size: Number(meta.fileSize ? meta.fileSize[i] : 0) || 0,
-      gone: Boolean(meta.timeDeleted && meta.timeDeleted[i]) }));
-  }
+  const named = namesOf(meta);
   const found = [];
   for (const [table, definition] of Object.entries(schema)) {
     const data = tables[table];

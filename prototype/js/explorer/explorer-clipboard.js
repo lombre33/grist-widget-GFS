@@ -10,6 +10,9 @@ import { offerOpen, offerWhenWaiting } from './explorer-offer.js';
 
 const lastPart = path => path.split('/').pop();
 
+// Pourquoi rien ne se copie ni ne se coupe dans cette vue : la corbeille, ou les cellules de Grist (« Pièces jointes de Grist » : ces fichiers s'y changent).
+const whyNotHeld = (view, key) => (view === 'trash' ? 'clip.inTrash' : (view === 'pj' ? (key.startsWith('dir:') ? 'pj.folderReadOnly' : 'pj.readOnly') : null));
+
 export class Clipboard {
   #opts;
   #held = null; // { mode: 'copy' | 'cut', key, name } : le fichier ou le dossier copié ou coupé, ou null
@@ -36,7 +39,8 @@ export class Clipboard {
   // `duplicate`).
   take(key, mode) {
     const { t, notice, appName, copying, file, where } = this.#opts;
-    if (where().view === 'trash') { notice(t('clip.inTrash')); return undefined; }
+    const why = whyNotHeld(where().view, key);
+    if (why) { notice(t(why)); return undefined; }
     if (key.startsWith('dir:')) {
       if (mode !== 'cut') { notice(t('clip.folderCopy')); return undefined; }
       this.#held = { mode, key, name: lastPart(key.slice(4)) };

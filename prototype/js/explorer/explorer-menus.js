@@ -11,6 +11,7 @@
 import { rowKey } from './explorer-model.js';
 import { offerOpen } from './explorer-offer.js';
 import { isSpacePath } from '../sharing/spaces-filing.js';
+import { pjItems } from './explorer-pj-menus.js';
 
 const item = (label, glyph, run, hint) => ({ label, icon: glyph, run, hint });
 
@@ -42,6 +43,7 @@ function newTabItem(x, key) {
 // Les articles de la ligne `key` (« dir:<chemin> » pour un dossier), ou `null` quand le fichier n'est plus dans la vue.
 export function rowItems(x, key) {
   const { t, opts, choice, act } = x;
+  if (x.view === 'pj') return pjItems(x, key);
   if (key.startsWith('grp:')) return groupItems(x, key);
   if (key.startsWith('dir:')) {
     const path = key.slice(4);

@@ -5,6 +5,9 @@
 
 import { Explorer } from './explorer.js';
 import { loadAttachments } from './explorer-data.js';
+import { PjFolder } from './pj-folder.js';
+import { DocTools } from '../files/doc-tools.js';
+import { saveText } from '../apps/dependencies-export.js';
 import { Filing } from './filing.js';
 import { ShortcutGestures } from './shortcut-gestures.js';
 import { WatchGestures } from './watch-gestures.js';
@@ -39,6 +42,16 @@ const ownerOf = c => async () => (await c.transfer.isOwner()) === true;
 
 // Épingler, renommer, déplacer depuis l'explorateur (js/explorer/filing.js) : les fenêtres du widget par-dessus l'explorateur, et la liste relue après chaque
 // geste.
+// Le dossier « Pièces jointes de Grist » (js/explorer/pj-folder.js) : il lit le schéma et les tables du document avec les interfaces de GFS, télécharge une
+// pièce par
+// le cadre d'envoi (le serveur refuse ce que la personne ne peut pas lire) et la remet à l'ordinateur ; l'explorateur redessine la vue à chaque lecture.
+function buildPj(c) {
+  return new PjFolder({ t: c.t, schema: () => new DocTools(c.port).schema(), fetchTable: name => c.port.doc.fetchTable(name),
+    download: id => c.transfer.download(id),
+    deliver: (name, blob) => saveText(c.doc, name, blob, blob.type || 'application/octet-stream'), restricted: () => !c.fullAccess,
+    notice: text => c.notice(text), changed: () => { if (c.explorer) c.explorer.pjChanged(); } });
+}
+
 export function buildFiling(c) {
   const layer = opts => ({ ...opts, t: c.t, container: c.$('stage'), inertTargets: c.inertTargets });
   return new Filing({
@@ -141,7 +154,7 @@ export function buildExplorer(c) {
   c.explorer = new Explorer({
     container: c.$('stage'), i18n: c.i18n, locale: c.locale, now: () => new Date(), appName: c.appName, received: c.received, notices: c.notices,
     typeLabel: file => (file.shortcut ? c.shortcuts.typeLabel(file, labelOf) : labelOf(file)),
-      lockOf: file => (file.shortcut ? c.shortcuts.lockOf(file) : (file.received ? c.received.lockOf(file) : c.lockOf(file))),
+      lockOf: file => (file.pj ? null : (file.shortcut ? c.shortcuts.lockOf(file) : (file.received ? c.received.lockOf(file) : c.lockOf(file)))),
     newTypes: c.newTypes, importTypes: c.importTypes, canClose: () => Boolean(c.session), notice: text => c.notice(text),
     opened: { keys: () => c.opened.keys(), shown: () => c.opened.shown(c.session), remove: key => c.opened.remove(key) },
     settings: settingsOf(c), onPlace: () => c.resume.sync(),
@@ -153,7 +166,7 @@ export function buildExplorer(c) {
       onClose: () => c.hideExplorer(), onApps: () => void c.openModules(), onAnnuaire: () => void openAnnuaire(c), onGuide: () => void openGuide(c),
       onAtelier: file => void openAtelier(c, file),
     personal: () => Boolean(c.identity), filing, shortcuts: c.shortcuts, watching: c.watching, lookGestures: c.lookGestures, pending: c.pending, kept: c.kept,
-      attachments: () => loadAttachments(c.port),
+      attachments: () => loadAttachments(c.port), pj: buildPj(c),
     trash: new Trash({ managers, ask: opts => c.ask(opts), keepFolders: file => filing.keepFoldersOf(file),
       forgetShares: file => removeShares({ port: c.port, key: file.key }), later, ...gestures }),
     copying: new Copying({ managers, file: (app, id, folder) => filing.rangeNew([{ app, file: id, pinned: false, folder }]), ...gestures }),

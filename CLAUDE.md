@@ -77,7 +77,10 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   fonction, complexité 15 au plus. `explorer/explorer.js` et `controller.js` sont ceux qui grossissent le plus vite (18/11, après
   découpe : 518 et 451 lignes de code) : une fonction nouvelle va dans un module voisin (`explorer-keyboard.js` pour les touches,
   `files-reading.js` pour la lecture des fichiers, `explorer-assembly.js` et `shell/dock-assembly.js` pour le montage), pas dans
-  le fichier quand il dépasse 540.
+  le fichier quand il dépasse 540. Le 08/12, `explorer.js` a frôlé les 600 lignes avec le dossier « Pièces jointes de Grist » : son menu de
+  cloche, son menu de type et son raccourci d'origine sont partis dans `explorer-bell.js`, `explorer-type-menu.js` et `explorer-origin.js` ;
+  le dossier lui-même vit dans `pj-folder.js` (lecture), `explorer-pj-view.js` (barre, fil d'Ariane, légendes) et `explorer-pj-menus.js`
+  (menu), les lectures de cellules « Pièces jointes » communes avec l'Atelier PDF dans `files/attachment-cells.js`.
 - Lignes de 160 caractères au plus dans `prototype/js/` et `prototype/transfer/` (11/11) : `node prototype/outils/couper-lignes.mjs`
   les coupe sans changer le programme (vérifié sur l'arbre) ; `test/hygiene.test.mjs` refuse celles qu'il sait couper. Les phrases
   des tables `i18n*.js` et les chaînes longues restent permises. Couper ajoute des lignes : une fonction proche de 80 lignes peut

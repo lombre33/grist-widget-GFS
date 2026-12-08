@@ -7,6 +7,7 @@ import { person, formatDate, pathParts, stampOf, authorOf, rowKey, FAMILY_NAMES 
 import { SPACES_ROOT, folderLabel, isSpacePath } from '../sharing/spaces-filing.js';
 import { formatBytes } from '../weight/weight.js';
 import { folderIcon, lookColor, lookIn } from './folder-look-view.js';
+import { pjCrumbs, pjCaption, pjUnread, pjFacts, pjEmpty } from './explorer-pj-view.js';
 
 export const SORT_HEADERS = [['name', 'ex.name'], ['type', 'ex.type'], ['poids', 'ex.weight'], ['mod', 'ex.modified'], ['by', 'ex.by']];
 
@@ -108,7 +109,8 @@ const family = file => (FAMILY_NAMES.includes(file.family) ? file.family : null)
 // Le poids d'une ligne, dans la langue de la personne (js/weight/weight.js).
 const weightText = (ctx, bytes) => formatBytes(bytes, ctx.locale, ctx.t);
 // Le poids d'un fichier ; un raccourci ne pèse rien (sa cible pèse déjà) : un tiret, pas « 0 o ».
-const fileWeight = (ctx, file) => (file.shortcut ? '—' : weightText(ctx, file.weight));
+// Une pièce jointe dont Grist ne donne pas le nom (règle d'accès) ne donne pas son poids non plus : un tiret.
+const fileWeight = (ctx, file) => (file.shortcut || (file.pj && !file.pj.named) ? '—' : weightText(ctx, file.weight));
 
 // Le fil d'Ariane : la racine (« Moi »), puis les dossiers ; « Résultats » quand une recherche ou un filtre est en cours.
 export function crumbs(ctx) {
@@ -120,6 +122,7 @@ export function crumbs(ctx) {
   if (state.view === 'recent') return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, icon('clock'), t('ex.recent'))];
   if (state.view === 'fav') return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, icon('pin'), t('ex.fav'))];
   if (state.view === 'trash') return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, icon('trash'), t('trash.view'))];
+  if (state.view === 'pj') return pjCrumbs(ctx);
   if (state.view === 'shared' && state.group) return [link('', t('ex.me')), sep(), h('button', { type: 'button', dataset: { view: 'shared' } }, t('rx.view')),
     sep(), h('span', { class: 'here' }, icon('folder'), state.group.slice(state.group.indexOf(':') + 1))];
   if (state.view === 'shared') return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, icon('users'), t('rx.view'))];
@@ -158,6 +161,9 @@ export function tree(ctx) {
     // La corbeille garde son rang pendant le choix d'un fichier, grisée : un fichier supprimé ne se choisit pas.
     treeRow({ label: t('trash.view'), glyph: 'trash', data: { view: 'trash' }, current: state.view === 'trash', count: ctx.trashCount || null,
       grey: ctx.choosing }),
+    // Les fichiers des colonnes « Pièces jointes » de Grist, à lire sans les ranger (js/explorer/pj-folder.js) ; grisé pendant un choix, comme la corbeille.
+    ...(ctx.pjf && ctx.pjf.available ? [treeRow({ label: t('pj.view'), glyph: 'paperclip', data: { view: 'pj' }, current: state.view === 'pj',
+      grey: ctx.choosing })] : []),
     h('hr', { class: 'tr-sep' }));
   // « Espaces » est une racine à côté de « Moi » : ses lignes viennent après celles de « Moi », au même niveau que lui.
   const row = (item, shift) => h('div', { class: 'tr-folder' }, treeRow({
@@ -220,7 +226,7 @@ const pinButton = (t, key, pinned) => h('button', { type: 'button', class: `rb p
 function actionsCell(ctx, file) {
   const { t } = ctx;
   return h('div', { class: 'acts', role: 'gridcell' }, ctx.state.view === 'trash' ? restoreButton(t, file.key)
-    : (ctx.state.view === 'shared' || file.shortcut ? null : pinButton(t, file.key, file.pinned)), moreButton(t, file.key));
+    : (ctx.state.view === 'shared' || file.shortcut || file.pj ? null : pinButton(t, file.key, file.pinned)), moreButton(t, file.key));
 }
 
 // « Restaurer » d'une ligne de la corbeille : il prend la place de l'étoile (un fichier à la corbeille ne s'épingle pas).
@@ -241,7 +247,8 @@ export function fileRow(ctx, file, flat) {
 
 // Ce que dit un dossier en plus de son nom : le nombre de fichiers, ou, pour un dossier reçu d'un autre document avec des fichiers à accepter, le mot « À
 // accepter » avec leur nombre (le mot et la couleur vont ensemble).
-const folderCaption = (t, folder) => (folder.pending ? t('rx.folder.pending', { n: folder.pending }) : t('ex.fileCount', { n: folder.count }));
+const folderCaption = (ctx, folder) => (ctx.state.view === 'pj' ? pjCaption(ctx, folder) : (folder.pending ? ctx.t('rx.folder.pending', { n: folder.pending }) :
+  ctx.t('ex.fileCount', { n: folder.count })));
 
 // Un dossier de « Moi » s'épingle ; un dossier reçu d'un autre document et ceux des espaces, pas encore (l'article du menu reste grisé et le dit).
 const pinnable = folder => !folder.shared && !isSpacePath(folder.path);
@@ -258,18 +265,19 @@ export function folderRow(ctx, folder) {
     'aria-selected': String(ctx.state.sel === key), 'data-look': lookColor(look) },
     h('div', { class: 'nm', role: 'gridcell' }, folderIcon(look), h('span', { class: 't', title: folderLabel(t, folder.path, folder.name) },
       folderLabel(t, folder.path, folder.name)), whereHint(ctx, folder)),
-    h('div', { class: 'ty', role: 'gridcell' }, h('span', { class: 'pill' }, folderCaption(t, folder))),
-    h('div', { class: 'wt', role: 'gridcell' }, weightText(ctx, folder.weight)),
+    h('div', { class: 'ty', role: 'gridcell' }, h('span', { class: 'pill' }, folderCaption(ctx, folder))),
+    h('div', { class: 'wt', role: 'gridcell' }, ctx.state.view === 'pj' && pjUnread(ctx, folder) ? '—' : weightText(ctx, folder.weight)),
     h('div', { class: 'md', role: 'gridcell' }, formatDate(folder.ts, ctx.now, ctx.locale, t)),
     h('div', { class: 'by', role: 'gridcell' }),
-    h('div', { class: 'acts', role: 'gridcell' }, pinnable(folder) ? pinButton(t, key, Boolean(folder.pinned)) : null, moreButton(t, key)));
+    h('div', { class: 'acts', role: 'gridcell' }, pinnable(folder) && ctx.state.view !== 'pj' ? pinButton(t, key, Boolean(folder.pinned)) : null,
+      moreButton(t, key)));
 }
 
 // Ce qu'une vignette montre : un dossier ou un fichier (grisé ou non).
 function tileFacts(ctx, row) {
   const { t } = ctx;
   if (row.kind === 'folder') {
-    return { folder: true, key: rowKey(row), lock: null, glyph: 'folder', name: row.name, caption: folderCaption(t, row), weight: weightText(ctx, row.weight),
+    return { folder: true, key: rowKey(row), lock: null, glyph: 'folder', name: row.name, caption: folderCaption(ctx, row), weight: weightText(ctx, row.weight),
       fam: null, grey: row.pending > 0, look: row.shared ? null : lookIn(ctx, row.path) };
   }
   const file = row.file;
@@ -297,6 +305,7 @@ export function emptyMessage(ctx) {
   if (ctx.filtering) return t('ex.emptySearch');
   if (ctx.choosing && ctx.totalFiles === 0) return t('ex.choose.empty');
   if (state.view === 'trash') return t('trash.emptyList');
+  if (state.view === 'pj') return pjEmpty(ctx);
   if (state.view === 'shared') return t('rx.empty');
   if (state.view === 'fav') return t('ex.emptyFav');
   if (state.view === 'opened') return t('ex.emptyOpened');
@@ -336,6 +345,7 @@ function infoContent(ctx) {
 function viewHint(ctx) {
   if (ctx.choosing) return ctx.t('ex.choose.hint');
   if (ctx.state.view === 'trash') return ctx.t('trash.hint');
+  if (ctx.state.view === 'pj') return ctx.t('pj.hint');
   return ctx.state.view === 'folder' ? filingHintOf(ctx) : ctx.t('ex.hintSelect');
 }
 
@@ -345,7 +355,7 @@ function noSelectionInfo(ctx) {
   const { t } = ctx;
   const hint = viewHint(ctx);
   return h('div', { class: 'inf' }, hint ? infoLine1(icon('info'), h('span', { class: 'mu' }, hint)) : null,
-    ctx.personal ? null : h('div', { class: 'l2' }, icon('pin'), h('span', { class: 'lt' }, t('ex.hintFavShared'))));
+    ctx.personal || ctx.state.view === 'pj' ? null : h('div', { class: 'l2' }, icon('pin'), h('span', { class: 'lt' }, t('ex.hintFavShared'))));
 }
 
 function folderInfo(ctx, selected) {
@@ -374,6 +384,7 @@ function fileFacts(ctx, file) {
   const who = person(authorOf(file));
   const date = formatDate(stampOf(file), ctx.now, ctx.locale, t);
   const by = who.name ? t('ex.modifiedBy', { by: who.name }) : '';
+  if (file.pj) return pjFacts(ctx, file);
   if (file.trashed) return [t('trash.deletedOn', { date }), by, file.folder ? t('trash.backTo', { folder: file.folder }) : ''];
   return [ctx.opensIn(file), file.ts === null ? '' : t('ex.modifiedOn', { date }), by];
 }

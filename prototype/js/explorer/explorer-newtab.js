@@ -14,6 +14,7 @@ import { PLACE_VIEWS } from './explorer-place.js';
 // ctx : { files, view, targetOf(file) (le fichier que vise un raccourci, ou null) }.
 export function targetOf(key, ctx) {
   if (key.startsWith('grp:')) return { why: 'received' };
+  if (ctx.view === 'pj') return { why: 'pj' }; // les pièces jointes de Grist se lisent ici
   if (key.startsWith('dir:')) return { place: { view: 'folder', path: key.slice(4) } };
   if (ctx.view === 'trash') return { why: 'trash' };
   const file = ctx.files.find(item => item.key === key);
@@ -25,6 +26,7 @@ export function targetOf(key, ctx) {
 
 // Ce que la ligne du volet de gauche ouvre : `data-view` (une vue), sinon `data-path` (un dossier) ; « Ouverts » n'existe que dans cet onglet.
 export function treeTarget(dataset) {
+  if (dataset.view === 'pj') return { why: 'pj' };
   if (dataset.view) return PLACE_VIEWS.includes(dataset.view) ? { place: { view: dataset.view, path: '' } } : { why: 'opened' };
   return { place: { view: 'folder', path: dataset.path || '' } };
 }

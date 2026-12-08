@@ -92,3 +92,20 @@ Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, �
 | Les images n'ont pas pu être faites (moteur sans réponse, page trop lourde) (lot 2b) | « Les images n'ont pas pu être faites… Rien n'a été téléchargé » (`at.img.failTitle`, `at.img.failText`) | « Réessayer » ou « Fermer » ; les pages restent dans l'atelier |
 | PDF fait d'images, tel que fabriqué (lot 2b) | n'est jamais « Rien à enregistrer » : il n'existe nulle part ailleurs | « Enregistrer… » propose son nom (« Images.pdf » ou le nom de l'image) ; « Tout conserver » ne garde pas d'« original » |
 
+
+## Dossier « Pièces jointes de Grist » de l'explorateur (08/12) : lecture seule, chaque refus dit où se change la chose
+
+Le dossier lit les cellules « Pièces jointes » du document en direct (rien n'est copié, aucune table créée). Mesuré dans un vrai Grist, à la vraie souris, à 700 × 400, en français clair et en anglais sombre : `labo/run-pj-folder.mjs` (44 contrôles) ; le reste est couvert par `test/pj-folder.test.mjs`.
+
+| État | Ce que la personne lit | Le bouton ou la sortie |
+|---|---|---|
+| Aucune colonne « Pièces jointes » dans le document | « Aucune colonne « Pièces jointes » dans ce document. Ajoutez-en une dans Grist : ses fichiers apparaîtront ici. » (`pj.none`) | le fil d'Ariane et le volet ramènent à l'explorateur ; la ligne du volet reste là (jamais retirée) ; on ajoute la colonne dans Grist, puis on rouvre le dossier par le volet |
+| Colonne sans fichier | « Aucun fichier dans cette colonne. » (`pj.emptyColumn`) | « Retour arrière » ou le fil d'Ariane montent d'un dossier |
+| Grist refuse de lire les colonnes du document, ou une table | « Les colonnes « Pièces jointes » du document ne se lisent pas. … » (`pj.failed`) ou « La table « X » ne se lit pas. … » (`pj.tableFailed`), dans une barre | « Réessayer » (`pj.retry`) relit ; les autres tables restent lisibles |
+| Comptes pas encore lus | un tiret (« — »), jamais « 0 fichier » | la table se lit à son ouverture ; « Lecture… » pendant ce temps |
+| GFS n'a pas l'accès complet au document | la phrase d'accès complet de GFS (`gfs.needsFullAccess`), qui dit quoi régler dans le panneau de droite de Grist | une fois l'accès donné, rouvrir le dossier relit |
+| Pièce jointe qu'on ne peut pas nommer (règle d'accès : `_grist_Attachments` vide pour un non-propriétaire) | « Pièce jointe n° N », poids « — » | « Télécharger » la donne tout de même, si Grist l'accorde |
+| Téléchargement refusé (règle d'accès, réseau) | « « X » n'a pas pu être téléchargé : Grist ne le donne pas, ou le réseau a coupé. » (`pj.downloadFailed`) | on peut recommencer ; rien n'est écrit dans le document |
+| Renommer, déplacer, mettre à la corbeille, couper une pièce ou un dossier de ce volet | « Ce fichier est dans une cellule de Grist : … il se renomme, se déplace et se supprime dans Grist. » (`pj.readOnly`, `pj.folderReadOnly`) | les articles du menu sont grisés, jamais masqués ; F2, Suppr et Ctrl+X disent la même phrase ; un clic sur un article grisé la redit |
+| « Ouvrir dans un nouvel onglet » une pièce | « Les pièces jointes de Grist se lisent ici : elles ne s'ouvrent pas dans un onglet à part. » (`otab.why.pj`) | « Télécharger » ou « Atelier PDF » |
+| Une pièce ajoutée ou retirée dans Grist pendant que le dossier est ouvert | rien d'ancien ne reste affiché | chaque visite d'un dossier relit la table (mesuré) |

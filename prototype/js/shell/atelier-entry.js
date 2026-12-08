@@ -13,12 +13,14 @@ async function control(c) {
 }
 
 // Ouvre l'atelier ; `file` (le fichier choisi dans l'explorateur) y entre comme une ligne quand c'est un PDF que GFS garde et sait lire (un autre fichier, un
-// raccourci, un fichier à la corbeille : l'atelier s'ouvre sans lui). Un module qui ne se charge pas (le réseau, un fichier absent) se dit à la personne, sans
+// raccourci, un fichier à la corbeille : l'atelier s'ouvre sans lui). Une pièce jointe de Grist (`file.pj`, js/explorer/pj-folder.js) y entre aussi : elle est
+// téléchargée, jugée sur son contenu, et reste dans sa cellule. Un module qui ne se charge pas (le réseau, un fichier absent) se dit à la personne, sans
 // rien casser.
 export async function openAtelier(c, file = null) {
-  const pdf = file && !file.shortcut && !file.trashed && c.kept.has(file) ? file : null;
+  const piece = file && file.pj ? file : null;
+  const pdf = !piece && file && !file.shortcut && !file.trashed && c.kept.has(file) ? file : null;
   try {
-    await (await control(c)).open(pdf);
+    await (await control(c)).open(pdf, piece);
   } catch (error) {
     console.error('GFS : l\'atelier PDF ne s\'ouvre pas', error);
     await reportLoadFailure(c, error, 'at.loadFailed');

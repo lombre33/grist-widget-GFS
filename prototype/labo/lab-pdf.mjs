@@ -190,7 +190,7 @@ export async function waitForToast(frame, pattern, timeout = 20000) {
 
 // « Nouveau > Importer > PDF » à la souris, puis le sélecteur de fichier (le seul geste que la souris ne fait pas : la boîte du système) reçoit `file` ({ name, mimeType, buffer }).
 export async function importPdf(page, frame, file) {
-  await frame.getByRole('button', { name: /^(Nouveau|New)$/ }).click();
+  await frame.locator('.ex-head .btn.primary').click(); // le bouton de l'en-tête : un document vide en montre un second
   await frame.getByRole('menuitem', { name: /^(Importer|Import)/ }).click();
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), frame.locator('.menu-sub').getByRole('menuitem', { name: /^PDF/ }).click()]);
   await chooser.setFiles(file);

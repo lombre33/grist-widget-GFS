@@ -20,6 +20,7 @@ export class Removal {
     const opts = x.opts();
     const { t } = opts.i18n;
     if (x.choice()) { opts.notice(t('ex.choose.newOff')); return; }
+    if (x.view() === 'pj') { opts.notice(t(key.startsWith('dir:') ? 'pj.folderReadOnly' : 'pj.readOnly')); return; } // dans les cellules de Grist
     if (x.view() === 'trash') { await this.purge(key); return; }
     if (key.startsWith('dir:')) { await this.deleteFolder(key); return; }
     const file = x.files().find(item => item.key === key);

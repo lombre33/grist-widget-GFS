@@ -61,7 +61,8 @@ export class AtelierControl {
 
   // Ouvre l'atelier ; `file` (un PDF de l'explorateur) y entre comme une ligne s'il n'y est pas déjà ; sans fichier, l'atelier reprend le travail gardé, ou
   // s'ouvre vide (avec de quoi commencer).
-  async open(file = null) {
+  // `piece` : une pièce jointe de Grist choisie dans l'explorateur (js/explorer/pj-folder.js), qui y entre comme celle qu'on choisit dans « Ajouter un PDF ».
+  async open(file = null, piece = null) {
     if (!this.#S) {
       this.#loading ??= this.#resume().finally(() => { this.#loading = null; });
       if (!(await this.#loading)) return;
@@ -70,6 +71,9 @@ export class AtelierControl {
     if (this.#parts) this.#parts.win.focusAdd();
     else { this.#mount(); this.#paint(); }
     if (file && !this.#has(file)) await this.#enter(await this.#sources.fromDocument(file));
+    if (piece) await this.#enter(await this.#sources.fromAttachment({ table: piece.pj.table, column: piece.pj.column, row: piece.pj.row,
+      attachment: piece.pj.attachment },
+      piece.name));
   }
 
   // Le travail gardé sur le navigateur, repris quand GFS vient de se recharger : les PDF rouverts dans le moteur, le plan remis comme il était. Rend faux quand

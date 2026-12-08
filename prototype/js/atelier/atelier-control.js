@@ -20,6 +20,7 @@ import { AtelierSave } from './atelier-save.js';
 import { openDecorWindow } from './atelier-decor.js';
 import { ImageExport } from './atelier-export.js';
 import { Compression } from './atelier-compress.js';
+import { PageEditing } from './atelier-edit.js';
 import { isImageFile } from './atelier-images.js';
 import { marksOf, tokensOf } from './atelier-marks.js';
 import { atelierKeys } from './atelier-keys.js';
@@ -39,6 +40,7 @@ export class AtelierControl {
   #saver;
   #exporter; // « Enregistrer en images » (js/atelier/atelier-export.js)
   #compression; // « Compresser » (js/atelier/atelier-compress.js)
+  #editing; // « Modifier la page » (js/atelier/atelier-edit.js)
   #draft; // le brouillon gardé sur le navigateur (js/atelier/atelier-draft.js)
   #loading = null; // la reprise du brouillon, tant qu'elle dure
 
@@ -56,6 +58,8 @@ export class AtelierControl {
     this.#exporter = new ImageExport({ ...opts, S: () => this.#S, engine: () => this.#engine });
     this.#compression = new Compression({ ...opts, S: () => this.#S, engine: () => this.#engine,
       apply: (line, decor, level) => this.#compress(line, decor, level) });
+    this.#editing = new PageEditing({ ...opts, S: () => this.#S, engine: () => this.#engine, repaint: () => this.#paint(),
+      apply: (line, uid, edits, first) => this.#editApply(line, uid, edits, first) });
     this.#saver = new AtelierSave({ ...opts, S: () => this.#S, frame: () => this.#ensureFrame(), done: () => this.#saved(),
       undo: () => this.#history('undo') });
   }
@@ -157,7 +161,8 @@ export class AtelierControl {
     const win = new AtelierWindow({ container, t, inertTargets, on: this.#windowEvents() });
     win.open();
     const none = { promise: Promise.resolve(null), cancel() {} };
-    const thumbs = new Thumbs({ frame: { thumb: (...args) => (this.#engine ? this.#engine.thumb(...args) : none) }, root: win.body });
+    const thumbs = new Thumbs({ frame: { thumb: (...args) => (this.#engine ? this.#engine.thumb(...args) : none),
+      preview: (...args) => (this.#engine ? this.#engine.preview(...args) : none) }, root: win.body });
     const grid = new Grid({ t, locale, thumbs, on: { final: id => this.#apply(gestures.makeFinal(this.#S, id)),
       removeLine: id => this.#apply(gestures.dropLine(this.#S, id)),
       act: (act, lineId, uid) => this.#pageAct(act, lineId, uid), blank: id => this.#blankIn(id) } });
@@ -165,6 +170,7 @@ export class AtelierControl {
     const drag = new PageDrag({ root: grid.element, scroller: win.body, host: win.host, selection: () => this.#S.selection, t,
       select: uid => this.#select(grid, uid), on: { drop: move => this.#apply(gestures.drop(this.#S, move)), cancel: () => this.#paint() } });
     grid.element.addEventListener('click', event => this.#gridClick(event));
+    grid.element.addEventListener('dblclick', event => this.#gridDouble(event));
     const drop = new FileDrop({ root: win.element, body: win.body, grid: grid.element, t, say: text => win.say(text),
       lineName: id => (plan.lineOf(this.#S.work, id) || { name: '' }).name, on: { files: (files, target) => void this.#dropFiles(files, target) } });
     this.#parts = { thumbs, grid, drag, win, drop };
@@ -295,10 +301,27 @@ export class AtelierControl {
     if (name === 'decor') { void this.#decor(); return; }
     if (name === 'toImages') { void this.#exporter.run(); return; }
     if (name === 'compress') { void this.#compression.run(); return; }
+    if (name === 'edit') { this.#edit(); return; }
     const tool = gestures.TOOLS[name];
     if (!tool) return;
     if (tool.needsPages && !this.#S.selection.size) { this.#o.notice(this.#o.t('at.needSel')); return; }
     this.#apply(tool.run(this.#S, this.#o.t));
+  }
+
+  // « Modifier la page » : la page choisie s'ouvre dans la fenêtre des ajouts (js/atelier/atelier-edit.js), sur celles de sa ligne.
+  #edit() {
+    if (!this.#S.selection.size) { this.#o.notice(this.#o.t('at.needSel')); return; }
+    void this.#editing.run();
+  }
+
+  // Les ajouts de la fenêtre se gardent à chaque geste : le plan, avec un seul point de retour pour la séance (le premier geste le pose, les suivants le
+  // mettent à jour), et le brouillon du navigateur. Rend vrai quand le plan a changé.
+  #editApply(line, uid, edits, first) {
+    const { work } = this.#S;
+    if (!plan.setEdits(work, line.id, uid, edits)) return false;
+    if (first) plan.commit(work, { key: 'at.step.edit', vars: {} }); else plan.amend(work);
+    this.#persist();
+    return true;
   }
 
   // Le niveau de compression choisi se pose sur la ligne finale, avec un point de retour (js/atelier/atelier-compress.js).
@@ -351,6 +374,15 @@ export class AtelierControl {
   #pageAct(act, lineId, uid) {
     gestures.select(this.#S, lineId, [uid], uid);
     this.#tool(act === 'rotate' ? 'rotateRight' : 'remove');
+  }
+
+  // Un double-clic sur une page l'ouvre dans « Modifier la page ».
+  #gridDouble(event) {
+    const tile = event.target.closest('.at-page');
+    if (!tile || event.target.closest('button')) return;
+    gestures.select(this.#S, tile.dataset.line, [tile.dataset.uid], tile.dataset.uid);
+    this.#paint();
+    this.#edit();
   }
 
   #select(grid, uid) {

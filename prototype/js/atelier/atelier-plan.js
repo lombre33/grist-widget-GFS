@@ -8,6 +8,7 @@
 // `uid`) : la ligne d'origine reste intacte.
 
 import { keyOf as decorKey } from './atelier-marks.js';
+import { editsKey } from './atelier-edits.js';
 
 export const ROTATIONS = Object.freeze([0, 90, 180, 270]);
 export const A4 = Object.freeze([595.28, 841.89]); // la taille d'une page vierge quand aucun voisin n'en donne une, en points
@@ -141,6 +142,16 @@ export function setDecor(work, id, decor) {
   return true;
 }
 
+// Pose ce que la personne a ajouté sur une page (js/atelier/atelier-edits.js : texte, formes, surlignage). La liste est remplacée, jamais changée sur place :
+// les points de retour la partagent. Rend faux quand la page n'existe pas ou que rien ne change.
+export function setEdits(work, lineId, uid, edits) {
+  const line = lineOf(work, lineId);
+  const page = line && line.pages.find(each => each.uid === uid);
+  if (!page || JSON.stringify(page.edits || []) === JSON.stringify(edits)) return false;
+  if (edits.length) page.edits = edits; else delete page.edits;
+  return true;
+}
+
 export function renameLine(work, id, name) {
   const line = lineOf(work, id);
   if (!line) return false;
@@ -248,16 +259,21 @@ export function reversePages(work, lineId) {
 // ---------- ce que l'enregistrement demande ----------
 
 // La signature d'une liste de pages : deux listes qui donnent le même PDF ont la même signature.
-export const signatureOf = pages => pages.map(page => (page.blank ? `b${page.w}x${page.h}:${page.rot}` : `${page.src}.${page.i}:${page.rot}`)).join('|');
+export const signatureOf = pages =>
+  pages.map(page =>
+  `${page.blank ? `b${page.w}x${page.h}:${page.rot}` : `${page.src}.${page.i}:${page.rot}`}${editsKey(page.edits) ? `+${editsKey(page.edits)}` : ''}`).join(
+  '|');
 
 // La signature d'une ligne : ses pages et ce que ses repères écrivent (deux lignes qui donnent le même PDF ont la même).
 export const lineSignature = line => `${signatureOf(line.pages)}${decorKey(line.decor) ? `#${decorKey(line.decor)}` : ''}`;
 
 export const finalLine = work => lineOf(work, work.finalId);
 
-// Ce que le moteur fabrique : { src, page, rot } pour une page d'un PDF, { blank, w, h, rot } pour une page vierge.
-export const specsOf = pages => pages.map(page => (page.blank ? { blank: true, w: page.w, h: page.h, rot: page.rot } :
-  { src: page.src, page: page.i, rot: page.rot }));
+// Ce que le moteur fabrique : { src, page, rot } pour une page d'un PDF, { blank, w, h, rot } pour une page vierge, et `edits` en plus quand la personne a posé
+// quelque chose sur la page.
+export const specsOf = pages => pages.map(page => ({ ...(page.blank ? { blank: true, w: page.w, h: page.h, rot: page.rot } :
+  { src: page.src, page: page.i, rot: page.rot }),
+  ...(page.edits && page.edits.length ? { edits: page.edits } : {}) }));
 
 // Le document final est-il le PDF d'origine tel quel (rien à enregistrer) ?
 export function isUnchanged(work) {
@@ -265,7 +281,9 @@ export function isUnchanged(work) {
   if (!line || line.kind !== 'file') return false;
   const source = work.sources[line.src];
   if (source.origin && source.origin.generated) return false; // un PDF fabriqué d'images n'a pas d'original : l'enregistrer est toujours un travail
-  return line.pages.length === source.pages && line.pages.every((page, i) => page.src === line.src && page.i === i && page.rot === 0) && !decorKey(line.decor);
+  return line.pages.length === source.pages && line.pages.every((page, i) => page.src === line.src && page.i === i && page.rot === 0 &&
+    !(page.edits && page.edits.length)) &&
+    !decorKey(line.decor);
 }
 
 // Le poids estimé d'une liste de pages : la part du PDF d'origine que les pages gardées représentent (un PDF de dix pages dont on garde trois pèse environ

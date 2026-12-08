@@ -128,7 +128,7 @@ export class Grid {
 
   #buildPage(page, lineId) {
     const { thumbs } = this.#o;
-    const canvas = page.blank ? null : h('canvas', { class: 'at-th' });
+    const canvas = page.blank && !(page.edits && page.edits.length) ? null : h('canvas', { class: 'at-th' });
     const box = h('div', { class: 'at-th-box' }, canvas);
     const number = h('span', { class: 'at-n' });
     const rotate = h('button', { type: 'button', class: 'at-pb', tabindex: '-1', dataset: { act: 'rotate' } }, icon('rotate-right'));
@@ -159,7 +159,16 @@ export class Grid {
     entry.rotate.setAttribute('aria-label', entry.rotate.title);
     entry.remove.setAttribute('aria-label', entry.remove.title);
     this.#paintBox(entry, work, page);
-    if (entry.canvas) thumbs.paint(entry.canvas, { src: page.src, i: page.i, rot: page.rot });
+    this.#paintCanvas(entry, page);
+  }
+
+  // Une page vierge n'a pas de vignette à dessiner, sauf quand la personne y a posé quelque chose (lot 4) ; la page qui perd tout ce qu'on y avait posé la perd
+  // aussi.
+  #paintCanvas(entry, page) {
+    const wanted = !page.blank || Boolean(page.edits && page.edits.length);
+    if (wanted && !entry.canvas) { entry.canvas = h('canvas', { class: 'at-th' }); entry.box.prepend(entry.canvas); }
+    if (!wanted && entry.canvas) { entry.thumbs.release(entry.canvas); entry.canvas.remove(); entry.canvas = null; }
+    if (entry.canvas) entry.thumbs.paint(entry.canvas, page);
   }
 
   // La boîte de la vignette a la proportion de la page avant même que la vignette soit dessinée (la grille ne saute pas quand elles arrivent) : celle du PDF

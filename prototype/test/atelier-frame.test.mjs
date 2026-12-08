@@ -147,7 +147,7 @@ test('fabriquer avec des repères : ils partent avec le message, tels quels ; sa
 test('l\'aperçu d\'une page avec ses repères : la page, son rang et le nombre de pages partent ; le bitmap revient ; annuler le fait savoir au moteur', async () => {
   const closed = [];
   const { frame, engine, log } = start((message, send) => {
-    if (message.type === 'preview' && message.at === 0) send({ type: 'preview', req: message.req, bitmap: { close() { closed.push('a'); } }, w: 380, h: 538 });
+    if (message.type === 'preview' && message.at === 0) send({ type: 'preview', req: message.req, bitmap: { close() { closed.push('a'); } }, w: 380, h: 538, pw: 595.28, ph: 841.89 });
     else if (message.type === 'preview' && message.at === 1) send({ type: 'preview', req: message.req, failed: true });
   }, { plain: true });
   engine.postMessage({ type: 'ready' });
@@ -155,6 +155,7 @@ test('l\'aperçu d\'une page avec ses repères : la page, son rang et le nombre 
   const marks = { items: [], watermark: { text: 'COPIE', size: 80, opacity: 0.3, angle: 45, gray: 0.5 } };
   const first = frame.preview({ src: 1, page: 2, rot: 90 }, marks, { date: 'd', title: 't' }, 0, 12, 380.2);
   assert.deepEqual(await first.promise && { w: (await first.promise).w, h: (await first.promise).h }, { w: 380, h: 538 });
+  assert.deepEqual([(await first.promise).pw, (await first.promise).ph], [595.28, 841.89], 'la taille de la page en points arrive avec l\'image (lot 4 : les ajouts se posent dans son repère)');
   const sent = log.posted.find(message => message.type === 'preview');
   assert.deepEqual([sent.pages, sent.at, sent.total, sent.width], [[{ src: 1, page: 2, rot: 90 }], 0, 12, 380]);
   assert.deepEqual(sent.marks, marks);

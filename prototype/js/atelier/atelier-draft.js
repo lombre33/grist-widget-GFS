@@ -9,6 +9,7 @@
 // stockage, navigation privée, quota) n'arrête rien : `state` le dit, et le contrôle prévient la personne (jamais un travail perdu sans qu'elle le sache).
 
 import { cleanDecor } from './atelier-marks.js';
+import { cleanEdits } from './atelier-edits.js';
 
 export const DRAFT_VERSION = 1;
 export const DRAFT_MAX_AGE_MS = 30 * 24 * 3600 * 1000;
@@ -43,10 +44,17 @@ export function revive(record, blobs, files) {
   return { work: cleanedDecors({ ...record.work, sources: { ...record.work.sources, ...sources } }), blobs, missing };
 }
 
-// Les repères d'un brouillon sont ramenés dans leurs bornes (un brouillon abîmé ou d'une autre version ne casse pas la fabrication), dans les lignes et dans
-// chaque point de retour.
+// Les repères et ce que la personne a posé sur les pages sont ramenés dans leurs bornes (un brouillon abîmé ou d'une autre version ne casse pas la
+// fabrication), dans les lignes et dans chaque point de retour.
 function cleanedDecors(work) {
-  const clean = line => (line.decor ? { ...line, decor: cleanDecor(line.decor) } : line);
+  const page = each => {
+    if (!each.edits) return each;
+    const kept = cleanEdits(each.edits);
+    const out = { ...each, edits: kept };
+    if (!kept.length) delete out.edits;
+    return out;
+  };
+  const clean = line => ({ ...line, ...(line.decor ? { decor: cleanDecor(line.decor) } : {}), pages: line.pages.map(page) });
   return { ...work, lines: work.lines.map(clean), history: work.history.map(point => ({ ...point, lines: point.lines.map(clean) })) };
 }
 

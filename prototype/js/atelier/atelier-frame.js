@@ -142,7 +142,7 @@ export class AtelierFrame {
   }
 
   // L'aperçu d'UNE page avec ses repères : `page` est sa fiche (`specsOf` d'une seule page), `at` son rang dans le document (depuis 0), `total` le nombre de
-  // pages du document. Rend { promise, cancel } comme `thumb`.
+  // pages du document. Rend { promise, cancel } comme `thumb` ; la promesse vaut { bitmap, w, h, pw, ph } (pw et ph : la taille de la page en points).
   preview(page, marks, tokens, at, total, width) {
     return this.#picture('preview', req => ({ type: 'preview', req, pages: [page], marks, tokens, at, total, width: Math.round(width) }));
   }
@@ -255,7 +255,9 @@ export class AtelierFrame {
     if (!one) { if (message.bitmap && typeof message.bitmap.close === 'function') message.bitmap.close(); return; }
     const bitmap = message.bitmap;
     const ok = !message.failed && bitmap && typeof bitmap.close === 'function' && message.w > 0 && message.h > 0;
-    one.resolve(ok ? { bitmap, w: message.w, h: message.h } : null);
+    // `pw` et `ph` : la taille de la page en points (un aperçu seulement), pour poser les ajouts du lot 4 dans son repère.
+    const points = kind === 'preview' && message.pw > 0 && message.ph > 0 ? { pw: message.pw, ph: message.ph } : {};
+    one.resolve(ok ? { bitmap, w: message.w, h: message.h, ...points } : null);
   }
 
   #built(message) {

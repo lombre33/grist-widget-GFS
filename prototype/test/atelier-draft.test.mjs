@@ -237,3 +237,31 @@ test('l\'origine « colonne Pièces jointes » se garde telle quelle et se repre
   const back = revive(record, { [src]: new Blob(['a']) }, []);
   assert.deepEqual(back.work.sources[src].origin, origin);
 });
+
+test('ce que la personne a posé sur une page se garde avec le brouillon, dans le plan et dans l\'historique, et un ajout abîmé est écarté à la reprise', async () => {
+  const backend = memoryBackend();
+  const draft = store(backend);
+  const work = sample();
+  const line = work.lines[0];
+  const uid = line.pages[1].uid;
+  const good = { k: 'text', id: 'a', x: 10, y: 20, w: 200, size: 14, color: '#000000', text: 'Bonjour, tapé dès le premier caractère', bold: false, italic: false };
+  plan.setEdits(work, line.id, uid, [good, { k: 'rect', id: 'b', x: 0, y: 0, w: 10, h: 10, stroke: '#d92d20', fill: '', width: 2 }]);
+  plan.commit(work, { key: 'at.step.edit', vars: {} });
+  draft.hold(1, new Blob(['pdf A']));
+  draft.hold(2, new Blob(['pdf B']));
+  draft.save(work);
+  await draft.fire();
+  const back = await store(backend).load([KEPT_FILE]);
+  const page = back.work.lines[0].pages[1];
+  assert.deepEqual(page.edits, plan.lineOf(work, line.id).pages[1].edits, 'les ajouts reviennent tels quels');
+  assert.deepEqual(back.work.history.at(-1).lines[0].pages[1].edits.map(each => each.id), ['a', 'b'], 'et le point de retour les a aussi');
+  assert.equal(back.work.history[0].lines[0] ? back.work.history[0].lines[0].pages[1].edits : undefined, undefined, 'un point de retour d\'avant n\'en a pas');
+  // un brouillon abîmé (écrit par une autre version, ou à la main) : l'ajout invalide est écarté, jamais deviné
+  const record = structuredClone(backend.stores.plan.get('doc1'));
+  record.work.lines[0].pages[1].edits = [good, { k: 'rect', x: 'loin', y: 0, w: 10, h: 10, stroke: '#000000', fill: '', width: 2 }, { k: 'dessin' }];
+  record.work.history.at(-1).lines[0].pages[1].edits = 'abîmé';
+  backend.stores.plan.set('doc1', record);
+  const damaged = await store(backend).load([KEPT_FILE]);
+  assert.deepEqual(damaged.work.lines[0].pages[1].edits.map(each => each.id), ['a']);
+  assert.equal(damaged.work.history.at(-1).lines[0].pages[1].edits, undefined, 'une liste qui n\'en est pas une disparaît, la page reste');
+});

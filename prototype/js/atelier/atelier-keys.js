@@ -1,9 +1,9 @@
 // Le clavier de l'atelier PDF (demande du porteur du 08/12) : tout ce que la souris fait se fait aussi au clavier (charte). Les flèches vont d'une vignette à
 // l'autre (celle du haut et du bas à la vignette la plus proche dans la ligne voisine), Maj étend le choix, Ctrl déplace le clavier sans toucher au choix,
-// Espace ajoute ou retire la vignette du choix, Alt + flèche déplace les pages choisies d'un cran, Suppr les retire, R les tourne (Maj + R à gauche), Ctrl + A
-// choisit toute la ligne, Ctrl + C et Ctrl + V copient des pages et les collent après celle qui a le clavier (d'une ligne à l'autre sans glisser), Ctrl + Z
-// annule, Ctrl + Y (ou Ctrl + Maj + Z) rétablit. Échap et Tab sont à la fenêtre (js/atelier/atelier-window.js). Ce module lit la touche et appelle les gestes
-// que lui donne le contrôle.
+// Espace ajoute ou retire la vignette du choix, Alt + flèche déplace les pages choisies d'un cran, Suppr les retire, R les tourne (Maj + R à gauche), E les
+// modifie (lot 4 : texte, formes, surlignage posés sur la page), Ctrl + A choisit toute la ligne, Ctrl + C et Ctrl + V copient des pages et les collent après
+// celle qui a le clavier (d'une ligne à l'autre sans glisser), Ctrl + Z annule, Ctrl + Y (ou Ctrl + Maj + Z) rétablit. Échap et Tab sont à la fenêtre
+// (js/atelier/atelier-window.js). Ce module lit la touche et appelle les gestes que lui donne le contrôle.
 
 import { PAGE_CLASS } from './atelier-grid.js';
 import * as gestures from './atelier-gestures.js';
@@ -53,6 +53,7 @@ const SHORTCUTS = Object.freeze([
   [(k, ctx) => k.mod && k.key === 'a' && Boolean(ctx.S.selLine), (k, ctx) => { gestures.selectAll(ctx.S, ctx.S.selLine); ctx.paint(); }],
   [(k, ctx) => k.key === 'Delete' && ctx.S.selection.size > 0, (k, ctx) => ctx.tool('remove')],
   [(k, ctx) => k.key === 'r' && !k.mod && ctx.S.selection.size > 0, (k, ctx) => ctx.tool(k.shift ? 'rotateLeft' : 'rotateRight')],
+  [(k, ctx) => k.key === 'e' && !k.mod && ctx.S.selection.size > 0, (k, ctx) => ctx.tool('edit')],
   [k => k.key === ' ' && Boolean(k.node), (k, ctx) => choose(k, ctx, { toggle: true })],
   [k => k.key === 'Enter' && Boolean(k.node), (k, ctx) => choose(k, ctx, {})],
 ]);

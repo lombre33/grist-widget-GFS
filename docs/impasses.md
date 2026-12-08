@@ -67,7 +67,7 @@ Chaque app tient sa propre liste « Impasses » dans son `GFS-ETAT.md` (état, b
 
 Les phrases « faites-le dans Grist » restent des phrases, **sans bouton « Ouvrir dans Grist »** (décidé par le porteur le 04/12 : elles expliquent pourquoi un élément est vide, la table est à côté du widget, un lien n'apporterait rien). **Mesuré le 04/12 (fait vérifié 263, rien codé)**, au cas où un vrai besoin apparaîtrait : GFS peut ouvrir, dans un nouvel onglet et avec la session de la personne, le document, une page, les données brutes, la table brute d'une table (`#a1.s<section>`) ou un widget ; une app peut le lui demander par un clic dans son propre cadre. Le bouton ne ferait pas le geste lui-même (déplacer, renommer, ajouter une colonne restent à la personne, dans Grist). Les consignes 019, 034, 039, 044 et 124 disent encore « liste-les sous geste manquant au kit » : sans danger (l'app ne code rien), et la phrase juste (guide 1.1 règle 17 point h, contrats 1.6 point 5) est reprise dans la prochaine consigne de chaque app.
 
-## Atelier PDF (08/12, lots 1, 2, 2b et 3) : chaque état bloquant a son bouton
+## Atelier PDF (08/12, lots 1, 2, 2b, 3 et 4a) : chaque état bloquant a son bouton
 
 Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, à 700 × 400 (clair et sombre, français et anglais : `labo/run-atelier.mjs`, `labo/run-atelier-decor.mjs` pour les repères, `labo/run-atelier-images.mjs` pour les images) ; les autres sont couverts par `test/atelier-save.test.mjs` et `test/atelier-modules.test.mjs`.
 
@@ -96,6 +96,13 @@ Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, �
 | Le poids d'un niveau ne se mesure pas (moteur sans réponse, PDF qu'il ne sait pas relire) (lot 3) | « Le poids n'a pas pu être mesuré. Réessayez, ou appliquez un niveau sans connaître son poids » (`at.cp.failed`), dans la fenêtre qui reste ouverte | « Réessayer » ; « Appliquer » reste possible : le PDF est fabriqué avec le niveau à l'enregistrement |
 | Un PDF sans image, ou dont aucune image ne peut être refaite (texte, dessins, JBIG2, CCITT, CMJN, images à masque) (lot 3) | « Ce PDF contient peu d'images : il n'y a presque rien à gagner » ou « aucune image dans ce PDF » (`at.cp.light-doc`, `at.cp.noImages`), chaque niveau dit « aucun gain » | la fenêtre reste utilisable : « Telle quelle » ou un niveau, sans effet à craindre ; rien n'est jamais rendu plus lourd |
 | Compression choisie, puis l'atelier fermé (lot 3) | le niveau est une marque de la ligne finale : il se garde dans le brouillon, rien ne s'applique en silence | « Compresser » rouvre la fenêtre sur le niveau choisi ; « Telle quelle » le retire |
+| « Modifier la page » sans page choisie (lot 4) | « Choisissez d'abord une ou plusieurs pages (un clic sur leur vignette). » (`at.needSel`) ; l'outil est grisé, jamais masqué | un clic sur une vignette, puis l'outil ; ou un double-clic sur la vignette |
+| Page qui ne se dessine pas dans la fenêtre « Modifier la page » (moteur indisponible) | « La page n'a pas pu être dessinée ; vos ajouts sont gardés. » (`at.ed.failed`) | « Réessayer » ; les autres pages restent atteignables (précédente, suivante) |
+| Page qui n'existe plus quand la fenêtre s'ouvre | « Cette page n'existe plus : rien à modifier. » (`at.ed.noPage`) | « Terminé » |
+| Caractère que le PDF ne sait pas écrire dans un texte posé (lot 4) | « Ces caractères ne s'écrivent pas dans un PDF et deviendront « ? » : … » (`at.ed.chars`), dit pendant la frappe | la frappe continue ; le texte est gardé tel quel dans le brouillon, seul le PDF écrit « ? » (mesuré) |
+| Texte posé resté vide | rien : il est retiré quand la frappe se termine (jamais un texte tapé : dès le premier caractère il est dans le brouillon) | Annuler / Rétablir |
+| Page tournée dans l'atelier (lot 4) | « Cette page est tournée dans l'atelier : elle est montrée droite ici, et tournée avec vos ajouts à l'enregistrement. » (`at.ed.rotated`) | les ajouts suivent la page (mesuré : coordonnées dans la page telle qu'elle s'affiche avant la rotation) |
+| Aucun ajout choisi, dans les réglages (lot 4) | « Choisissez un ajout pour régler sa couleur ou sa taille. » (`at.ed.propsNone`) | un clic sur un ajout, ou un outil de tracé : ses réglages se retiennent d'un ajout à l'autre |
 
 
 ## Dossier « Pièces jointes de Grist » de l'explorateur (08/12) : lecture seule, chaque refus dit où se change la chose

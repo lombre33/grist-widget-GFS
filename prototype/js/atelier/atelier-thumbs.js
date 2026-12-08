@@ -1,12 +1,16 @@
 // Les vignettes de l'atelier PDF (demande du porteur du 08/12) : chaque page de la grille est un canevas que ce module remplit avec ce que le moteur dessine
 // (js/atelier/atelier-frame.js, `thumb`). Une vignette ne se demande que quand elle approche de l'écran (une page de PDF de deux cents pages ne coûte rien tant
 // qu'on ne la voit pas), une page déjà dessinée (la même page, la même rotation) se redessine sans rien demander, et une vignette qui n'a plus à venir (la page
-// est partie, ou a tourné) est annulée. Le moteur dessine une vignette à la fois.
+// est partie, ou a tourné) est annulée. Le moteur dessine une vignette à la fois. Une page à laquelle la personne a ajouté du texte ou des formes (lot 4), ou
+// une page vierge qui en porte, est dessinée par le moteur avec ce qu'elle porte (`preview`) : sa vignette montre le résultat, pas la page d'origine.
+
+import { specsOf } from './atelier-plan.js';
+import { editsKey } from './atelier-edits.js';
 
 export const THUMB_WIDTH = 168; // la largeur de dessin, en pixels : assez pour une vignette de 72 pixels sur un écran dense
 const CACHE_MAX = 400; // les vignettes gardées (un bitmap de 168 pixels pèse une centaine de Ko)
 
-const keyOf = spec => `${spec.src}:${spec.i}:${spec.rot}`;
+const keyOf = spec => `${spec.blank ? `b${spec.w}x${spec.h}` : `${spec.src}:${spec.i}`}:${spec.rot}:${editsKey(spec.edits)}`;
 
 export class Thumbs {
   #frame;
@@ -26,7 +30,8 @@ export class Thumbs {
     }
   }
 
-  // La page `spec` ({ src, i, rot }) se dessine dans `canvas` : tout de suite quand elle est gardée, sinon quand elle approche de l'écran.
+  // La page `spec` ({ src, i, rot, edits? }, ou { blank, w, h, rot, edits } pour une page vierge) se dessine dans `canvas` : tout de suite quand elle est
+  // gardée, sinon quand elle approche de l'écran.
   paint(canvas, spec) {
     if (this.#closed) return;
     const state = this.#states.get(canvas) || this.#start(canvas);
@@ -75,7 +80,8 @@ export class Thumbs {
 
   #ask(canvas, state) {
     const { spec, key } = state;
-    const job = this.#frame.thumb(spec.src, spec.i, spec.rot, THUMB_WIDTH);
+    const edited = spec.blank || (spec.edits && spec.edits.length);
+    const job = edited ? this.#frame.preview(specsOf([spec])[0], null, null, 0, 1, THUMB_WIDTH) : this.#frame.thumb(spec.src, spec.i, spec.rot, THUMB_WIDTH);
     state.job = job;
     job.promise.then(result => {
       if (state.job === job) state.job = null;

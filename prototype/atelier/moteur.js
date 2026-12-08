@@ -7,7 +7,8 @@
 //   { type: 'open', src, bytes }                       un PDF (`src` : son numéro chez GFS, `bytes` : un ArrayBuffer transféré)
 //   { type: 'thumb', req, src, page, rot, width }       la vignette de la page `page` (à partir de 0) du PDF `src`, tournée de `rot` degrés en plus de la sienne, large de `width` pixels
 //   { type: 'cancel', req }                             une vignette qui n'est plus demandée (rien si elle est déjà partie)
-//   { type: 'build', req, pages, meta, marks, tokens, compress }  le PDF fait de `pages` : [{ src, page, rot }] ou [{ blank: true, w, h, rot }] ; `meta` : { title, author, subject, keywords,
+//   { type: 'build', req, pages, meta, marks, tokens, compress }  le PDF fait de `pages` : [{ src, page, rot, edits }] ou [{ blank: true, w, h, rot, edits }] (`edits` : ce que la
+//                                                       personne a posé sur la page, texte, formes, surlignage : atelier/edits.js) ; `meta` : { title, author, subject, keywords,
 //                                                       producer } ; `marks` (facultatif) : { items: [{ text, h, v, size, gray, from, first, row }], watermark: { text, size, opacity,
 //                                                       angle, gray } } (numéros, en-tête, pied, filigrane : js/atelier/atelier-marks.js) ; `tokens` : { date, title } ; `compress` (facultatif) :
 //                                                       'light' | 'medium' | 'strong' (atelier/compress.js)
@@ -24,7 +25,7 @@
 //   { type: 'built', req, bytes }                       le PDF fabriqué (ArrayBuffer transféré), ou { type: 'built', req, failed: reason } ;
 //   { type: 'measured', req, level, size, images, reduced }  le poids (en octets) au niveau 'none', 'light', 'medium' ou 'strong', et le nombre d'images du PDF et de celles qui sont refaites ; un
 //                                                       message par niveau, dans cet ordre, puis { type: 'measured', req, done: true } (ou `failed: true`, ou `cancelled: true`) ;
-//   { type: 'preview', req, bitmap, w, h }              l'aperçu (ImageBitmap transféré), ou { type: 'preview', req, failed: true } ;
+//   { type: 'preview', req, bitmap, w, h, pw, ph }      l'aperçu (ImageBitmap transféré ; pw et ph : la taille de la page en points), ou { type: 'preview', req, failed: true } ;
 //   { type: 'rendered', req, bytes, mime, w, h }        l'image de la page (ArrayBuffer transféré), ou { type: 'rendered', req, failed: true } ;
 //   { type: 'imaged', req, bytes }                      le PDF des images (ArrayBuffer transféré), ou { type: 'imaged', req, failed: true, index } (le rang de l'image refusée).
 // Rien de ce qui arrive n'est du HTML : le cadre n'écrit rien dans sa page.
@@ -199,13 +200,15 @@
     for (var i = 0; i < list.length; i++) {
       var each = list[i];
       if (!each || typeof each !== 'object' || ROTATIONS.indexOf(each.rot) < 0) return null;
+      var edits = window.GfsEdits ? window.GfsEdits.clean(each.edits) : (each.edits ? null : []);
+      if (edits === null) return null;
       if (each.blank === true) {
         if (!(each.w >= 10 && each.w <= 14400 && each.h >= 10 && each.h <= 14400)) return null;
-        out.push({ blank: true, w: each.w, h: each.h, rot: each.rot });
+        out.push({ blank: true, w: each.w, h: each.h, rot: each.rot, edits: edits });
       } else {
         var one = state.sources[each.src];
         if (!one || !whole(each.page, 0, one.pages - 1)) return null;
-        out.push({ src: each.src, page: each.page, rot: each.rot });
+        out.push({ src: each.src, page: each.page, rot: each.rot, edits: edits });
       }
     }
     return out;
@@ -326,10 +329,14 @@
     var PDFLib = window.PDFLib;
     var out = await PDFLib.PDFDocument.create({ updateMetadata: false });
     var copied = await copyRounds(out, pages);
-    pages.forEach(function (each, index) {
+    var fonts = {};
+    for (var index = 0; index < pages.length; index++) {
+      var each = pages[index];
       var page = each.blank ? out.addPage([each.w, each.h]) : out.addPage(copied[index]);
+      // Ce que la personne a posé s'écrit avant la rotation de l'atelier : ses points sont ceux de la page telle qu'elle s'affichait sans elle (atelier/edits.js).
+      if (each.edits.length) await window.GfsEdits.draw(PDFLib, out, page, each.edits, viewOf(page), toUser, fonts);
       if (each.rot) page.setRotation(PDFLib.degrees((page.getRotation().angle + each.rot) % 360));
-    });
+    }
     if (marks && (marks.items.length || marks.watermark)) await drawMarks(PDFLib, out, marks, tokens, context);
     if (meta.title) out.setTitle(text(meta.title));
     if (meta.author) out.setAuthor(text(meta.author));
@@ -395,8 +402,10 @@
     var task = state.pdfjs.getDocument({ data: bytes, verbosity: 0, isEvalSupported: false });
     try {
       var page = await (await task.promise).getPage(1);
-      var viewport = page.getViewport({ scale: scaleOf(page.getViewport({ scale: 1 })) });
+      var base = page.getViewport({ scale: 1 });
+      var viewport = page.getViewport({ scale: scaleOf(base) });
       var canvas = document.createElement('canvas');
+      canvas.gfsPoints = { w: base.width, h: base.height }; // la taille de la page en points : l'éditeur d'ajouts en a besoin (lot 4)
       canvas.width = Math.max(1, Math.round(viewport.width));
       canvas.height = Math.max(1, Math.round(viewport.height));
       var context = canvas.getContext('2d');
@@ -416,7 +425,7 @@
       var canvas = await drawPage(message, function (base) { return message.width / base.width; });
       if (!canvas) { failed(); return; }
       var bitmap = await createImageBitmap(canvas);
-      send({ type: 'preview', req: message.req, bitmap: bitmap, w: canvas.width, h: canvas.height }, [bitmap]);
+      send({ type: 'preview', req: message.req, bitmap: bitmap, w: canvas.width, h: canvas.height, pw: canvas.gfsPoints.w, ph: canvas.gfsPoints.h }, [bitmap]);
     } catch (error) {
       console.warn('GFS atelier : l\'aperçu a échoué', error && error.name, error && error.message);
       failed();

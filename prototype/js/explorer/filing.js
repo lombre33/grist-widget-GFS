@@ -117,6 +117,22 @@ export class Filing {
     });
   }
 
+  // « Déplacer… » de plusieurs lignes choisies (demande du porteur, 08/12) : le dossier se choisit une fois, dans la même fenêtre. Rend le chemin du dossier
+  // (« » pour la racine), ou rien quand la personne renonce. Le déplacement lui-même se fait ligne par ligne (`moveFileTo`, `moveFolderTo`). Un raccourci reste
+  // dans « Moi » : les dossiers d'un espace ne sont pas proposés s'il y en a un parmi les fichiers.
+  chooseTargetFor(files, folderPaths = []) {
+    return this.#gesture(async () => {
+      const nows = files.map(file => this.#now(file));
+      const keepsMe = nows.some(now => now.shortcut);
+      const folders = (keepsMe ? this.#folders().filter(path => !isSpacePath(path)) :
+        this.#folders()).filter(path => !folderPaths.some(moving => inside(path, moving)));
+      const same = nows.length && nows.every(now => now.folder === nows[0].folder) && !folderPaths.length ? nows[0].folder : null;
+      const target = await this.#chooseFolder({ title: this.#opts.t('multi.moveTitle', { n: files.length + folderPaths.length }), folders, current: same,
+        base: this.#opts.here() });
+      return target === null ? undefined : target;
+    });
+  }
+
   // Couper puis coller (Ctrl+X, Ctrl+V) : le fichier va dans le dossier `folder` (le dossier ouvert), sans fenêtre. Rend 'moved', 'same' (il y est déjà : rien
   // n'est écrit), ou rien quand le document ne peut rien enregistrer ou que l'écriture a échoué (la phrase est dite).
   moveFileTo(file, folder) {

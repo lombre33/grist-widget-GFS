@@ -137,7 +137,9 @@ export class Trash {
   }
 
   // Vide la corbeille : seuls les fichiers que la personne a sous les yeux (`files`) sont supprimés, pas ceux qu'une autre personne y a mis entre-temps.
-  async empty(files) {
+  // `words` : { title, message, confirm, done(n) } pour la même question posée sur quelques fichiers choisis (« Supprimer définitivement 3 fichiers ? »), au
+  //   lieu de celle de la corbeille entière.
+  async empty(files, words = null) {
     const { t, notice, refresh, ask } = this.#opts;
     const groups = new Map();
     for (const file of files) {
@@ -149,16 +151,16 @@ export class Trash {
     if (blocked) { notice(blocked.text); return false; }
     const names = files.map(file => nameOf(file, t));
     const yes = await ask({
-      title: t('trash.emptyAll.title'), message: t('trash.emptyAll.text', { n: files.length }),
+      title: words ? words.title : t('trash.emptyAll.title'), message: words ? words.message : t('trash.emptyAll.text', { n: files.length }),
         items: [...names.slice(0, NAMES_SHOWN), ...(names.length > NAMES_SHOWN ? ['…'] : [])],
-      confirmLabel: t('trash.emptyAll.confirm'), cancelLabel: t('table.cancel'), safeFirst: true,
+      confirmLabel: words ? words.confirm : t('trash.emptyAll.confirm'), cancelLabel: t('table.cancel'), safeFirst: true,
     });
     if (!yes) return false;
     let ok = false;
     try {
       let removed = 0;
       for (const [manager, group] of groups) removed += await manager.empty(group);
-      notice(t('trash.emptied', { n: removed }));
+      notice(words ? words.done(removed) : t('trash.emptied', { n: removed }));
       ok = true;
     } catch (error) {
       console.warn('GFS : la corbeille n’a pas pu être vidée', error);

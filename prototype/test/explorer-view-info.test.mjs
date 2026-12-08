@@ -83,3 +83,11 @@ test('un raccourci choisi (js/files/shortcuts.js) : son poids est un tiret (sa c
   const gone = read(infoBar(ctx({ selected: { kind: 'file', file: file({ weight: 0, shortcut: { target: 'x', state: 'missing' } }) }, lockOf: () => ({ text: 'Plus accessible' }), opensIn: () => '' })));
   assert.equal(gone.second, 'Plus accessible');
 });
+
+test('plusieurs lignes choisies : leur nombre et ce qu\'elles pèsent, et sous elles ce que le clavier en fait ; une seule ligne garde sa barre habituelle', () => {
+  const many = read(infoBar(ctx({ multi: { count: 3, bytes: 3072 }, selected: null })));
+  assert.equal(many.first, `${t('multi.info', { n: 3 })}· 3 Ko`);
+  assert.deepEqual([many.lines, many.second], [2, t('multi.hint')]);
+  const one = read(infoBar(ctx({ multi: null, selected: { kind: 'file', file: file() } })));
+  assert.equal(one.first, 'Convocation· document · 2 Ko');
+});

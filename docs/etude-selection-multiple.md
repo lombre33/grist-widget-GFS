@@ -1,6 +1,7 @@
 # Choisir plusieurs fichiers dans l'explorateur : Ctrl+clic, Maj+clic, rectangle tiré à la souris
 
-**Étude du 08/12/2026, rien codé.** Demande du porteur : le projet Publipostage+ va faire remonter le même souhait (Ctrl+clic et Maj+clic pour gérer
+**Étude du 08/12/2026. Lot 1 (choisir et ranger) codé le même jour, sur les choix du porteur : voir contrats 6.4 point 20 et faits vérifiés 269 ; les lots 2 (rectangle) et 3
+(Atelier PDF sur plusieurs PDF) ne sont pas codés.** Demande du porteur : le projet Publipostage+ va faire remonter le même souhait (Ctrl+clic et Maj+clic pour gérer
 plusieurs fichiers dans l'explorateur) ; le porteur y ajoute la sélection par un rectangle tiré à la souris. Sa demande à Publipostage+ n'est pas encore
 lue : cette étude part de la phrase du porteur et sera relue contre elle à son arrivée.
 
@@ -68,7 +69,11 @@ lue : cette étude part de la phrase du porteur et sera relue contre elle à son
 
 Partager plusieurs fichiers d'un coup reste hors de ce chantier : c'est un sujet de droits (Sync+), pas de sélection.
 
-## 6. Cartes posées au porteur (08/12)
+## 6. Cartes posées au porteur (08/12) : réponses
+
+Réponses du porteur le 08/12 : **« Ctrl+clic choisit »** (l'onglet reste au clic molette, à Ctrl+Entrée et au menu) ; le rectangle **« seulement dans le vide »** (pas l'option
+conseillée : à 700 × 400 une liste pleine n'a aucun vide, il faudra donc proposer une bande réservée sur une carte avant le lot 2) ; **« Ranger, plus Atelier PDF »** ; puis
+**« Oui, lot 1 maintenant »**. Les trois cartes d'origine :
 
 1. Ctrl+clic : choisir (conseillé : onglet au clic molette, Ctrl+Entrée et au menu) ou rester « onglet ».
 2. Le rectangle part-il d'une ligne, hors du nom (conseillé), ou seulement du vide ?

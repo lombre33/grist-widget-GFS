@@ -12,7 +12,7 @@ import { PDF_MIME, cleanName, sameName } from '../files/gfs-files.js';
 import { formatBytes } from '../weight/weight.js';
 import { openSaveWindow } from './atelier-save-window.js';
 import { jobsOf, summaryOf, baseOf, KEEP } from './atelier-save-jobs.js';
-import { marksOf, metaOf, tokensOf } from './atelier-marks.js';
+import { marksOf, metaOf, tokensOf, compressOf } from './atelier-marks.js';
 import * as plan from './atelier-plan.js';
 
 export const SAVE_ORIGIN = 'atelier'; // la valeur de la colonne « Origine » d'un PDF que l'atelier a fabriqué
@@ -104,12 +104,12 @@ export class AtelierSave {
   }
 
   // Le PDF des `pages` ; `name` : son nom de fichier ; `title` : son titre (écrit dans le PDF avec le nom de la suite, sans rien d'autre sur la personne, sauf
-  // ce que la personne a écrit dans « Informations ») ; `decor` : ses repères et ses informations (js/atelier/atelier-marks.js), ou null.
+  // ce que la personne a écrit dans « Informations ») ; `decor` : ses repères, ses informations et sa compression (js/atelier/atelier-marks.js), ou null.
   async #build(pages, name, title, decor = null) {
     const frame = await this.#o.frame();
     const meta = { ...metaOf(decor, title), producer: this.#o.producer() };
     const tokens = tokensOf(decor, { title, locale: this.#o.locale() });
-    const bytes = await frame.build(plan.specsOf(pages), meta, marksOf(decor), tokens);
+    const bytes = await frame.build(plan.specsOf(pages), meta, marksOf(decor), tokens, compressOf(decor));
     return new File([bytes], name, { type: PDF_MIME });
   }
 

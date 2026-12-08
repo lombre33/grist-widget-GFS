@@ -47,7 +47,7 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
 - `prototype/js/` est rangé par sujet (11/11, `annuaire/` ajouté le 25/11) : `broker/` (courtier, session, contexte, ouvertures), `apps/`
   (catalogue, manifestes, bibliothèques, fenêtres des apps), `explorer/` (la liste et le rangement), `files/` (fichiers que GFS garde,
   corbeille, copie), `sharing/` (partage, réception, moteur de Sync+), `rights/`, `weight/`, `theme/`, `shell/` (barre, réglages,
-  langue), `annuaire/` (le module Annuaire, chargé au premier clic), `atelier/` (l'Atelier PDF, chargé au premier clic ; ses bibliothèques tournent dans le cadre isolé `prototype/atelier/`, jamais dans la page ; numéros, filigrane, en-tête, pied et informations : `atelier-marks.js` pour ce qui s'écrit, le moteur l'écrit et dessine l'aperçu ; images vers PDF dans `prototype/atelier/images.js`, pages en images par `atelier-export.js` et `zip-store.js`), `ui/` (fenêtres, menus, icônes) et `i18n/`. Seuls `gfs.js` et
+  langue), `annuaire/` (le module Annuaire, chargé au premier clic), `atelier/` (l'Atelier PDF, chargé au premier clic ; ses bibliothèques tournent dans le cadre isolé `prototype/atelier/`, jamais dans la page ; numéros, filigrane, en-tête, pied et informations : `atelier-marks.js` pour ce qui s'écrit, le moteur l'écrit et dessine l'aperçu ; images vers PDF dans `prototype/atelier/images.js`, pages en images par `atelier-export.js` et `zip-store.js` ; compression des images dans `prototype/atelier/compress.js` (moteur : rien n'est remplacé qu'un flux plus léger), la fenêtre dans `atelier-compress.js` et `atelier-compress-window.js`, le niveau est une marque de la ligne finale, `decor.compress`), `ui/` (fenêtres, menus, icônes) et `i18n/`. Seuls `gfs.js` et
   `controller.js` restent à la racine ; un module nouveau va dans le dossier de son sujet (`test/hygiene.test.mjs` le garde).
 - Le courtier relaie le protocole de l'API des widgets (`grain-rpc`, `mtype` 1 à 5), renumérote les appels, filtre d'après
   le manifeste `gfs.json` de l'app (tables lues, tables écrites, clés de réglages, `_grist_*` refusé sauf déclaration),
@@ -80,7 +80,7 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   le fichier quand il dépasse 540. Le 08/12, `explorer.js` a frôlé les 600 lignes avec le dossier « Pièces jointes de Grist » : son menu de
   cloche, son menu de type et son raccourci d'origine sont partis dans `explorer-bell.js`, `explorer-type-menu.js` et `explorer-origin.js` ;
   le dossier lui-même vit dans `pj-folder.js` (lecture), `explorer-pj-view.js` (barre, fil d'Ariane, légendes) et `explorer-pj-menus.js`
-  (menu), les lectures de cellules « Pièces jointes » communes avec l'Atelier PDF dans `files/attachment-cells.js`.
+  (menu), les lectures de cellules « Pièces jointes » communes avec l'Atelier PDF dans `files/attachment-cells.js`. Le téléchargement d'une pièce refait un 403 une fois avec un jeton qui peut écrire (`broker/transfer.js`, fait 266 : un document à règle d'accès refuse la pièce au jeton en lecture seule, même au propriétaire) et dit le code du serveur (`files/download-reason.js`).
 - Lignes de 160 caractères au plus dans `prototype/js/` et `prototype/transfer/` (11/11) : `node prototype/outils/couper-lignes.mjs`
   les coupe sans changer le programme (vérifié sur l'arbre) ; `test/hygiene.test.mjs` refuse celles qu'il sait couper. Les phrases
   des tables `i18n*.js` et les chaînes longues restent permises. Couper ajoute des lignes : une fonction proche de 80 lignes peut

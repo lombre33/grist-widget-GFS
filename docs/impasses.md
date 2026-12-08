@@ -67,7 +67,7 @@ Chaque app tient sa propre liste « Impasses » dans son `GFS-ETAT.md` (état, b
 
 Les phrases « faites-le dans Grist » restent des phrases, **sans bouton « Ouvrir dans Grist »** (décidé par le porteur le 04/12 : elles expliquent pourquoi un élément est vide, la table est à côté du widget, un lien n'apporterait rien). **Mesuré le 04/12 (fait vérifié 263, rien codé)**, au cas où un vrai besoin apparaîtrait : GFS peut ouvrir, dans un nouvel onglet et avec la session de la personne, le document, une page, les données brutes, la table brute d'une table (`#a1.s<section>`) ou un widget ; une app peut le lui demander par un clic dans son propre cadre. Le bouton ne ferait pas le geste lui-même (déplacer, renommer, ajouter une colonne restent à la personne, dans Grist). Les consignes 019, 034, 039, 044 et 124 disent encore « liste-les sous geste manquant au kit » : sans danger (l'app ne code rien), et la phrase juste (guide 1.1 règle 17 point h, contrats 1.6 point 5) est reprise dans la prochaine consigne de chaque app.
 
-## Atelier PDF (08/12, lots 1, 2 et 2b) : chaque état bloquant a son bouton
+## Atelier PDF (08/12, lots 1, 2, 2b et 3) : chaque état bloquant a son bouton
 
 Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, à 700 × 400 (clair et sombre, français et anglais : `labo/run-atelier.mjs`, `labo/run-atelier-decor.mjs` pour les repères, `labo/run-atelier-images.mjs` pour les images) ; les autres sont couverts par `test/atelier-save.test.mjs` et `test/atelier-modules.test.mjs`.
 
@@ -82,7 +82,7 @@ Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, �
 | Aucun PDF dans l'atelier | « Aucun PDF dans l'atelier » (`at.empty.*`) | « Un PDF de ce document… », « Un PDF de mon ordinateur… » |
 | Atelier fermé avec du travail | « Votre travail est gardé » (`at.kept`) | rouvrir l'atelier le reprend ; « Abandonner ce travail » |
 | Aucun PDF dans les colonnes « Pièces jointes » (ou Grist refuse de les lire) | « Aucun PDF dans les colonnes Pièces jointes » (`at.pj.none`, `at.pj.failed`) | « Un PDF de mon ordinateur… » |
-| Pièce d'une colonne qui ne se télécharge plus (règle d'accès, réseau) | « … n'a pas pu être téléchargé : Grist ne le donne pas, ou le réseau a coupé » (`at.pj.downloadFailed`) | « Ajouter un PDF » reste là pour en prendre un autre |
+| Pièce d'une colonne qui ne se télécharge plus (règle d'accès, réseau) | « … n'a pas pu être téléchargé : » + la raison avec le code du serveur (`at.pj.downloadFailed`, `pj.err.*` ; un 403 est d'abord refait avec un jeton qui peut écrire, fait 266) | « Ajouter un PDF » reste là pour en prendre un autre |
 | « Numéros, filigrane, infos » sans document final (lot 2) | « Il n'y a pas de document final : ajoutez un PDF ou une ligne vierge d'abord » (`at.decor.none`) | l'écran vide de l'atelier a ses deux boutons « Un PDF de ce document… » et « Un PDF de mon ordinateur… » |
 | Document final sans page, dans la fenêtre des repères | « Aucune page à montrer : ajoutez des pages à ce document » (`at.decor.previewNone`) | la fenêtre reste utilisable (les réglages se gardent) ; « Terminé » ramène à l'atelier |
 | Aperçu qui ne se dessine pas (moteur indisponible) | « L'aperçu ne s'est pas dessiné. Les réglages sont gardés ; l'enregistrement fabrique le PDF » (`at.decor.previewFailed`) | « Terminé » ; le moteur se relance à l'enregistrement (fenêtre « Réessayer ») |
@@ -91,11 +91,16 @@ Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, �
 | « Pages en images » sans page choisie (lot 2b) | « Choisissez d'abord une ou plusieurs pages » (`at.needSel`) ; l'outil est grisé, jamais masqué | un clic sur une vignette, puis l'outil |
 | Les images n'ont pas pu être faites (moteur sans réponse, page trop lourde) (lot 2b) | « Les images n'ont pas pu être faites… Rien n'a été téléchargé » (`at.img.failTitle`, `at.img.failText`) | « Réessayer » ou « Fermer » ; les pages restent dans l'atelier |
 | PDF fait d'images, tel que fabriqué (lot 2b) | n'est jamais « Rien à enregistrer » : il n'existe nulle part ailleurs | « Enregistrer… » propose son nom (« Images.pdf » ou le nom de l'image) ; « Tout conserver » ne garde pas d'« original » |
+| « Compresser » sans document final (lot 3) | « Il n'y a pas de document final : ajoutez un PDF ou une ligne vierge d'abord » (`at.decor.none`) | l'écran vide de l'atelier a ses deux boutons « Un PDF de ce document… », « Un PDF de mon ordinateur… » |
+| « Compresser » sur un document final sans page (lot 3) | « Le document final n'a plus aucune page : il n'y a rien à compresser » (`at.cp.noPages`) | « Annuler le dernier geste » ou ajouter une page, puis l'outil |
+| Le poids d'un niveau ne se mesure pas (moteur sans réponse, PDF qu'il ne sait pas relire) (lot 3) | « Le poids n'a pas pu être mesuré. Réessayez, ou appliquez un niveau sans connaître son poids » (`at.cp.failed`), dans la fenêtre qui reste ouverte | « Réessayer » ; « Appliquer » reste possible : le PDF est fabriqué avec le niveau à l'enregistrement |
+| Un PDF sans image, ou dont aucune image ne peut être refaite (texte, dessins, JBIG2, CCITT, CMJN, images à masque) (lot 3) | « Ce PDF contient peu d'images : il n'y a presque rien à gagner » ou « aucune image dans ce PDF » (`at.cp.light-doc`, `at.cp.noImages`), chaque niveau dit « aucun gain » | la fenêtre reste utilisable : « Telle quelle » ou un niveau, sans effet à craindre ; rien n'est jamais rendu plus lourd |
+| Compression choisie, puis l'atelier fermé (lot 3) | le niveau est une marque de la ligne finale : il se garde dans le brouillon, rien ne s'applique en silence | « Compresser » rouvre la fenêtre sur le niveau choisi ; « Telle quelle » le retire |
 
 
 ## Dossier « Pièces jointes de Grist » de l'explorateur (08/12) : lecture seule, chaque refus dit où se change la chose
 
-Le dossier lit les cellules « Pièces jointes » du document en direct (rien n'est copié, aucune table créée). Mesuré dans un vrai Grist, à la vraie souris, à 700 × 400, en français clair et en anglais sombre : `labo/run-pj-folder.mjs` (44 contrôles) ; le reste est couvert par `test/pj-folder.test.mjs`.
+Le dossier lit les cellules « Pièces jointes » du document en direct (rien n'est copié, aucune table créée). Mesuré dans un vrai Grist, à la vraie souris, à 700 × 400, en français clair et en anglais sombre : `labo/run-pj-folder.mjs` (48 contrôles, dont la section 5 : un document à règle d'accès) ; le reste est couvert par `test/pj-folder.test.mjs`.
 
 | État | Ce que la personne lit | Le bouton ou la sortie |
 |---|---|---|
@@ -105,7 +110,7 @@ Le dossier lit les cellules « Pièces jointes » du document en direct (rien n'
 | Comptes pas encore lus | un tiret (« — »), jamais « 0 fichier » | la table se lit à son ouverture ; « Lecture… » pendant ce temps |
 | GFS n'a pas l'accès complet au document | la phrase d'accès complet de GFS (`gfs.needsFullAccess`), qui dit quoi régler dans le panneau de droite de Grist | une fois l'accès donné, rouvrir le dossier relit |
 | Pièce jointe qu'on ne peut pas nommer (règle d'accès : `_grist_Attachments` vide pour un non-propriétaire) | « Pièce jointe n° N », poids « — » | « Télécharger » la donne tout de même, si Grist l'accorde |
-| Téléchargement refusé (règle d'accès, réseau) | « « X » n'a pas pu être téléchargé : Grist ne le donne pas, ou le réseau a coupé. » (`pj.downloadFailed`) | on peut recommencer ; rien n'est écrit dans le document |
+| Téléchargement refusé (règle d'accès, réseau) | « « X » n'a pas pu être téléchargé : » + la raison avec le code du serveur : « Grist refuse cette pièce (code 403) : une règle d'accès la ferme peut-être à votre compte. », « n'a pas répondu (réseau ou pare-feu) »… (`pj.downloadFailed`, `pj.err.*`) ; GFS a déjà refait un refus 403 avec un jeton qui peut écrire (fait 266) | on peut recommencer ; rien n'est écrit dans le document |
 | Renommer, déplacer, mettre à la corbeille, couper une pièce ou un dossier de ce volet | « Ce fichier est dans une cellule de Grist : … il se renomme, se déplace et se supprime dans Grist. » (`pj.readOnly`, `pj.folderReadOnly`) | les articles du menu sont grisés, jamais masqués ; F2, Suppr et Ctrl+X disent la même phrase ; un clic sur un article grisé la redit |
 | « Ouvrir dans un nouvel onglet » une pièce | « Les pièces jointes de Grist se lisent ici : elles ne s'ouvrent pas dans un onglet à part. » (`otab.why.pj`) | « Télécharger » ou « Atelier PDF » |
 | Une pièce ajoutée ou retirée dans Grist pendant que le dossier est ouvert | rien d'ancien ne reste affiché | chaque visite d'un dossier relit la table (mesuré) |

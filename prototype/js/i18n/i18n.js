@@ -26,6 +26,7 @@ import { ANNUAIRE_STRINGS } from './i18n-annuaire.js';
 import { GUIDE_STRINGS } from './i18n-guide.js';
 import { ATELIER_STRINGS } from './i18n-atelier.js';
 import { ATELIER_DECOR_STRINGS } from './i18n-atelier-decor.js';
+import { ATELIER_COMPRESS_STRINGS } from './i18n-atelier-compress.js';
 import { PJ_STRINGS } from './i18n-pj.js';
 import { LAZY_STRINGS } from './i18n-lazy.js';
 import { NEWTAB_STRINGS } from './i18n-newtab.js';
@@ -48,6 +49,7 @@ const STRINGS = {
     ...GUIDE_STRINGS.fr,
     ...ATELIER_STRINGS.fr,
     ...ATELIER_DECOR_STRINGS.fr,
+    ...ATELIER_COMPRESS_STRINGS.fr,
     ...PJ_STRINGS.fr,
     ...LAZY_STRINGS.fr,
     ...NEWTAB_STRINGS.fr,
@@ -258,6 +260,7 @@ const STRINGS = {
     ...GUIDE_STRINGS.en,
     ...ATELIER_STRINGS.en,
     ...ATELIER_DECOR_STRINGS.en,
+    ...ATELIER_COMPRESS_STRINGS.en,
     ...PJ_STRINGS.en,
     ...LAZY_STRINGS.en,
     ...NEWTAB_STRINGS.en,

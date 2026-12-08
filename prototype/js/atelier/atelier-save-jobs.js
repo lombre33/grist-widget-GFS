@@ -6,6 +6,7 @@
 
 import { cleanName, sameName } from '../files/gfs-files.js';
 import * as plan from './atelier-plan.js';
+import { weightFactor } from './atelier-marks.js';
 
 export const KEEP = Object.freeze({ temp: 'temp', all: 'all' });
 
@@ -29,7 +30,8 @@ export function originalOf(work) {
 export function jobsOf(work, { name, keep, t }) {
   const line = plan.finalLine(work);
   const base = baseOf(name);
-  const final = { name: cleanName(name), pages: line.pages, decor: line.decor || null, bytes: plan.estimateBytes(work, line.pages) };
+  const final = { name: cleanName(name), pages: line.pages, decor: line.decor || null,
+    bytes: Math.round(plan.estimateBytes(work, line.pages) * weightFactor(line.decor)) };
   const jobs = { rename: null, original: null, steps: [], final };
   if (keep !== KEEP.all) return jobs;
   const original = originalOf(work);
@@ -41,7 +43,7 @@ export function jobsOf(work, { name, keep, t }) {
     bytes: original.size };
   jobs.steps = plan.versionsOf(work).map((version, i) => ({ n: i + 1, name: t('at.save.fileStep', { base, n: i + 1 }), pages: version.pages,
     decor: version.decor, label: version.label,
-    bytes: plan.estimateBytes(work, version.pages) }));
+    bytes: Math.round(plan.estimateBytes(work, version.pages) * weightFactor(version.decor)) }));
   return jobs;
 }
 

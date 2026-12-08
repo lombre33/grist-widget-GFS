@@ -96,7 +96,7 @@ export class Grid {
     one.badge.hidden = !final;
     const parts = partsOf(line.decor);
     one.marks.hidden = parts.length === 0;
-    one.marks.textContent = t('at.line.marks');
+    one.marks.textContent = t(parts.length === 1 && parts[0] === 'compress' ? 'at.line.compressed' : 'at.line.marks');
     one.marks.title = t('at.line.marksTip', { parts: parts.map(part => t(`at.mk.${part}`)).join(', ') });
     one.meta.textContent = metaOf(this.#o, work, line);
     one.remove.title = t('at.line.removeTip', { name: line.name });

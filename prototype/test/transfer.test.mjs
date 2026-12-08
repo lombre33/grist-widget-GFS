@@ -67,6 +67,35 @@ test('télécharger : un jeton en lecture seule, l\'adresse de la pièce jointe,
   finish(run);
 });
 
+test('télécharger : un 403 en lecture seule (document à règles d\'accès) est refait avec un jeton qui peut écrire, puis retenu pour les pièces suivantes', async () => {
+  const blob = new Blob(['%PDF-1.4']);
+  const run = setup({ frame: { answer: request => (request.url.includes('/attachments/7/') && run.asked.at(-1).readOnly ? { id: request.id, ok: false, status: 403, message: 'Cannot access attachment' } :
+    { id: request.id, ok: true, value: blob }) } });
+  assert.equal(await (await run.transfer.download(7)).text(), '%PDF-1.4');
+  assert.deepEqual(run.asked, [{ readOnly: true }, { readOnly: false }], 'refusé en lecture seule, refait avec un jeton qui peut écrire');
+  await run.transfer.download(8);
+  await run.transfer.download(7);
+  assert.deepEqual(run.asked.slice(2), [{ readOnly: false }, { readOnly: false }], 'les pièces suivantes commencent par le jeton qui a marché');
+  finish(run);
+});
+
+test('télécharger : si le jeton qui peut écrire est refusé aussi (une vraie règle), le premier refus remonte et rien n\'est retenu ; une panne réseau n\'est pas refaite', async () => {
+  const denied = setup({ frame: { answer: request => ({ id: request.id, ok: false, status: 403, message: 'Cannot access attachment' }) } });
+  await assert.rejects(denied.transfer.download(1), error => error.kind === 'http' && error.status === 403 && /Cannot access/.test(error.message));
+  assert.deepEqual(denied.asked, [{ readOnly: true }, { readOnly: false }]);
+  await assert.rejects(denied.transfer.download(2), error => error.status === 403);
+  assert.deepEqual(denied.asked.slice(2), [{ readOnly: true }, { readOnly: false }], 'rien n\'a été retenu : la lecture seule reste d\'abord');
+  finish(denied);
+  const silent = setup({ frame: { answer: request => ({ id: request.id, ok: false, network: true, message: 'réseau' }) } });
+  await assert.rejects(silent.transfer.download(1), error => error.kind === 'network');
+  assert.deepEqual(silent.asked, [{ readOnly: true }], 'une erreur réseau (pare-feu sans réponse lisible) n\'est pas refaite avec un autre jeton');
+  finish(silent);
+  const noWrite = new Transfer({ doc: { getAccessToken: async request => { if (!request.readOnly) throw new Error('No write access'); return GIVEN; } }, base: BASE,
+    createFrame: fakeFrames({ frame: undefined, answer: request => ({ id: request.id, ok: false, status: 403, message: 'Cannot access attachment' }) }).createFrame });
+  await assert.rejects(noWrite.download(1), error => error.kind === 'http' && error.status === 403, 'un lecteur n\'a pas de jeton qui écrit : le refus d\'origine remonte');
+  noWrite.close();
+});
+
 test('le cadre est celui de transfer/index.html, ouvert une fois et gardé ; le canal est remis par une poignée de main', async () => {
   const run = setup();
   await run.transfer.upload({}, 'a.pdf');

@@ -7,9 +7,11 @@
 //   { type: 'open', src, bytes }                       un PDF (`src` : son numéro chez GFS, `bytes` : un ArrayBuffer transféré)
 //   { type: 'thumb', req, src, page, rot, width }       la vignette de la page `page` (à partir de 0) du PDF `src`, tournée de `rot` degrés en plus de la sienne, large de `width` pixels
 //   { type: 'cancel', req }                             une vignette qui n'est plus demandée (rien si elle est déjà partie)
-//   { type: 'build', req, pages, meta, marks, tokens }  le PDF fait de `pages` : [{ src, page, rot }] ou [{ blank: true, w, h, rot }] ; `meta` : { title, author, subject, keywords,
+//   { type: 'build', req, pages, meta, marks, tokens, compress }  le PDF fait de `pages` : [{ src, page, rot }] ou [{ blank: true, w, h, rot }] ; `meta` : { title, author, subject, keywords,
 //                                                       producer } ; `marks` (facultatif) : { items: [{ text, h, v, size, gray, from, first, row }], watermark: { text, size, opacity,
-//                                                       angle, gray } } (numéros, en-tête, pied, filigrane : js/atelier/atelier-marks.js) ; `tokens` : { date, title }
+//                                                       angle, gray } } (numéros, en-tête, pied, filigrane : js/atelier/atelier-marks.js) ; `tokens` : { date, title } ; `compress` (facultatif) :
+//                                                       'light' | 'medium' | 'strong' (atelier/compress.js)
+//   { type: 'measure', req, pages, marks, tokens }      le poids que ferait ce PDF sans compression et à chacun des trois niveaux (il est fabriqué quatre fois, rien n'est rendu que les poids)
 //   { type: 'preview', req, pages, marks, tokens, at, total, width }   l'aperçu d'UNE page avec ses repères : `at` est son rang dans le document, `total` le nombre de pages
 //   { type: 'render', req, pages, marks, tokens, at, total, dpi, format }   une page (comme `preview`) rendue en image : `dpi` (36 à 300), `format` 'png' | 'jpeg'
 //   { type: 'images', req, images }                     des images (ArrayBuffer transférés, `[{ bytes }]`) mises en PDF, une page chacune (atelier/images.js)
@@ -20,6 +22,8 @@
 //   { type: 'refused', src, reason }                    'password' (PDF protégé), 'damaged' (illisible), 'big' (au-delà de ce que le navigateur porte) ;
 //   { type: 'thumb', req, bitmap, w, h }                la vignette (ImageBitmap transféré), ou { type: 'thumb', req, failed: true } ;
 //   { type: 'built', req, bytes }                       le PDF fabriqué (ArrayBuffer transféré), ou { type: 'built', req, failed: reason } ;
+//   { type: 'measured', req, level, size, images, reduced }  le poids (en octets) au niveau 'none', 'light', 'medium' ou 'strong', et le nombre d'images du PDF et de celles qui sont refaites ; un
+//                                                       message par niveau, dans cet ordre, puis { type: 'measured', req, done: true } (ou `failed: true`, ou `cancelled: true`) ;
 //   { type: 'preview', req, bitmap, w, h }              l'aperçu (ImageBitmap transféré), ou { type: 'preview', req, failed: true } ;
 //   { type: 'rendered', req, bytes, mime, w, h }        l'image de la page (ArrayBuffer transféré), ou { type: 'rendered', req, failed: true } ;
 //   { type: 'imaged', req, bytes }                      le PDF des images (ArrayBuffer transféré), ou { type: 'imaged', req, failed: true, index } (le rang de l'image refusée).
@@ -316,8 +320,9 @@
     });
   }
 
-  // Le PDF de `pages`, avec ses repères et ses informations : un Uint8Array.
-  async function makePdf(pages, meta, marks, tokens, context) {
+  // Le PDF de `pages`, avec ses repères et ses informations : un Uint8Array. `options` (facultatif) : { compress ('light' | 'medium' | 'strong'), stats (un objet que la
+  // compression remplit : { images, reduced, streams }), cancelled() }.
+  async function makePdf(pages, meta, marks, tokens, context, options) {
     var PDFLib = window.PDFLib;
     var out = await PDFLib.PDFDocument.create({ updateMetadata: false });
     var copied = await copyRounds(out, pages);
@@ -333,10 +338,16 @@
     if (meta.producer) out.setProducer(text(meta.producer));
     out.setCreationDate(new Date());
     out.setModificationDate(new Date());
+    if (options && options.compress && window.GfsCompress) {
+      Object.assign(options.stats || {}, await window.GfsCompress.squeeze(out, options.compress, { cancelled: options.cancelled }));
+    }
     return out.save();
   }
 
   var tokensOf = function (raw) { return raw && typeof raw === 'object' ? { date: text(raw.date), title: text(raw.title) } : { date: '', title: '' }; };
+
+  var LEVELS = ['light', 'medium', 'strong'];
+  var compressOf = function (value) { return LEVELS.indexOf(value) >= 0 ? value : ''; };
 
   async function build(message) {
     var pages = pagesOf(message.pages);
@@ -344,11 +355,33 @@
     if (!pages || marks === false) { send({ type: 'built', req: message.req, failed: pages ? 'marks' : 'pages' }); return; }
     try {
       var meta = message.meta && typeof message.meta === 'object' ? message.meta : {};
-      var bytes = await makePdf(pages, meta, marks, tokensOf(message.tokens), { offset: 0, total: pages.length });
+      var bytes = await makePdf(pages, meta, marks, tokensOf(message.tokens), { offset: 0, total: pages.length }, { compress: compressOf(message.compress) });
       var buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
       send({ type: 'built', req: message.req, bytes: buffer }, [buffer]);
     } catch (error) {
       send({ type: 'built', req: message.req, failed: String(error && error.name || 'build') });
+    }
+  }
+
+  // Le poids du PDF sans compression, puis à chaque niveau : le PDF est fabriqué pour de bon (le poids vrai, pas une estimation), un message par niveau. Une demande
+  // annulée s'arrête entre deux images.
+  async function measure(message) {
+    var finish = function (extra) { delete state.pending[message.req]; send(Object.assign({ type: 'measured', req: message.req }, extra)); };
+    var pages = pagesOf(message.pages);
+    var marks = marksOf(message.marks);
+    if (!pages || marks === false) { finish({ failed: true }); return; }
+    var levels = [''].concat(LEVELS);
+    try {
+      for (var i = 0; i < levels.length; i++) {
+        if (message.cancelled) { finish({ cancelled: true }); return; }
+        var stats = {};
+        var bytes = await makePdf(pages, {}, marks, tokensOf(message.tokens), { offset: 0, total: pages.length },
+          { compress: levels[i], stats: stats, cancelled: function () { return Boolean(message.cancelled); } });
+        send({ type: 'measured', req: message.req, level: levels[i] || 'none', size: bytes.byteLength, images: stats.images || 0, reduced: stats.reduced || 0 });
+      }
+      finish({ done: true });
+    } catch (error) {
+      finish(error && error.name === 'Cancelled' ? { cancelled: true } : { failed: true });
     }
   }
 
@@ -436,6 +469,7 @@
     else if (message.type === 'thumb') askThumb(message);
     else if (message.type === 'cancel') cancel(message);
     else if (message.type === 'build' && whole(message.req, 1, 1e12)) enqueue(function () { return build(message); });
+    else if (message.type === 'measure' && whole(message.req, 1, 1e12)) { state.pending[message.req] = message; enqueue(function () { return measure(message); }); }
     else if (message.type === 'preview' && whole(message.req, 1, 1e12) && whole(message.width, 16, MAX_WIDTH)) askPreview(message);
     else if (message.type === 'render' && whole(message.req, 1, 1e12) && whole(message.dpi, 36, 300) && ['png', 'jpeg'].indexOf(message.format) >= 0) {
       enqueue(function () { return render(message); });

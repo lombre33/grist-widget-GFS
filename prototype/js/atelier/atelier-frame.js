@@ -5,8 +5,8 @@
 // traverse, le routeur de GFS (js/broker/router.js) n'en voit aucun. Comme le cadre de la carte (js/annuaire/annuaire-geo-frame.js).
 //
 // Ce que GFS lui demande : lire un PDF (`open`), dessiner la vignette d'une page (`thumb`), dessiner une page avec ses repères (`preview`), fabriquer le PDF
-// d'un plan (`build`), rendre une page en image (`render`), mettre des images en PDF (`images`), oublier un PDF (`forget`). Ce
-// que le cadre rend est contrôlé ici, jamais pris tel quel. Les octets passent par transfert : aucune copie de plus.
+// d'un plan (`build`), mesurer le poids de ce PDF compressé (`measure`), rendre une page en image (`render`), mettre des images en PDF (`images`), oublier un
+// PDF (`forget`). Ce que le cadre rend est contrôlé ici, jamais pris tel quel. Les octets passent par transfert : aucune copie de plus.
 
 export const FRAME_PAGE = '../../atelier/index.html';
 const READY_TIMEOUT_MS = 30 * 1000; // pdf-lib se charge d'un CDN (ou de la copie) et pdf.js de la copie : au-delà, ils ne viendront pas
@@ -103,16 +103,42 @@ export class AtelierFrame {
   }
 
   // Fabrique le PDF de `pages` (js/atelier/atelier-plan.js, `specsOf`) ; `meta` : { title, author, subject, keywords, producer } ; `marks` : les repères à
-  // écrire (js/atelier/atelier-marks.js, `marksOf`), ou null ; `tokens` : { date, title } (les mots entre accolades des repères). Rend un ArrayBuffer ; refuse
-  // avec un `AtelierError('build')`.
-  async build(pages, meta = {}, marks = null, tokens = null) {
+  // écrire (js/atelier/atelier-marks.js, `marksOf`), ou null ; `tokens` : { date, title } (les mots entre accolades des repères) ; `compress` : '' (rien),
+  // 'light', 'medium' ou 'strong' (atelier/compress.js). Rend un ArrayBuffer ; refuse avec un `AtelierError('build')`.
+  async build(pages, meta = {}, marks = null, tokens = null, compress = '') {
     await this.#ready;
     if (!this.#port) throw new AtelierError('closed');
     const req = ++this.#serial;
     return new Promise((resolve, reject) => {
       this.#waiting.set(`build:${req}`, { resolve, reject });
-      this.#port.postMessage({ type: 'build', req, pages, meta, marks, tokens });
+      this.#port.postMessage({ type: 'build', req, pages, meta, marks, tokens, compress });
     });
+  }
+
+  // Le poids du PDF de `pages` sans compression puis à chaque niveau (le moteur le fabrique quatre fois : le poids vrai). `onLevel({ level ('none' | 'light' |
+  // 'medium' | 'strong'), size (octets), images, reduced })` est appelée à mesure. Rend { promise, cancel } : la promesse vaut 'done', 'cancelled' ou 'failed'
+  // (jamais un refus).
+  measure(pages, marks, tokens, onLevel) {
+    const req = ++this.#serial;
+    const key = `measure:${req}`;
+    let settle = () => {};
+    let stopped = false;
+    const promise = new Promise(resolve => { settle = resolve; });
+    this.#ready.then(() => {
+      if (stopped) return;
+      if (!this.#port) { settle('failed'); return; }
+      this.#waiting.set(key, { resolve: settle, reject: () => settle('failed'), onLevel });
+      this.#port.postMessage({ type: 'measure', req, pages, marks, tokens });
+    }, () => settle('failed'));
+    const cancel = () => {
+      stopped = true;
+      const one = this.#waiting.get(key);
+      if (!one) { settle('cancelled'); return; }
+      this.#waiting.delete(key);
+      if (this.#port) this.#port.postMessage({ type: 'cancel', req });
+      settle('cancelled');
+    };
+    return { promise, cancel };
   }
 
   // L'aperçu d'UNE page avec ses repères : `page` est sa fiche (`specsOf` d'une seule page), `at` son rang dans le document (depuis 0), `total` le nombre de
@@ -193,6 +219,23 @@ export class AtelierFrame {
     else if (message.type === 'built') this.#built(message);
     else if (message.type === 'rendered') this.#rendered(message);
     else if (message.type === 'imaged') this.#imaged(message);
+    else if (message.type === 'measured') this.#measured(message);
+  }
+
+  // Un poids mesuré (le niveau, puis la fin de la mesure) : la demande reste attendue jusqu'à sa fin.
+  #measured(message) {
+    const key = `measure:${message.req}`;
+    const one = this.#waiting.get(key);
+    if (!one) return;
+    if (message.done || message.failed || message.cancelled) {
+      this.#waiting.delete(key);
+      one.resolve(message.done ? 'done' : (message.cancelled ? 'cancelled' : 'failed'));
+      return;
+    }
+    const sound = ['none', 'light', 'medium', 'strong'].includes(message.level) && Number.isFinite(message.size) && message.size > 0;
+    if (sound && typeof one.onLevel === 'function') {
+      one.onLevel({ level: message.level, size: message.size, images: Number(message.images) || 0, reduced: Number(message.reduced) || 0 });
+    }
   }
 
   #opened(message) {

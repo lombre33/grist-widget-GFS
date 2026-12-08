@@ -16,7 +16,7 @@ const PAGE_TOOLS = Object.freeze([
 ]);
 // Les outils qui ne demandent pas de page choisie.
 const LINE_TOOLS = Object.freeze([['blankPage', 'page-blank', 'at.blankPage', 'blankPage'], ['reverse', 'reverse', 'at.reverse', 'reverse'],
-  ['decor', 'marks', 'at.decor', 'decor']]);
+  ['decor', 'marks', 'at.decor', 'decor'], ['compress', 'compress', 'at.compress', 'compress']]);
 
 export class AtelierWindow {
   #o;

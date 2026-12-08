@@ -3048,7 +3048,10 @@ rangée d'un fichier, selon ce qui vient d'abord.
     « Rouvrir au rechargement » (coupé : ce qui était gardé est effacé et la liste ne vit que dans la page) ; un texte d'une autre personne ne sert pas. **Aller à un
     endroit** : la flèche rouvre le fichier dans son app (au prix d'une ouverture par « Fichiers ouverts » : le temps de l'app) ou montre l'explorateur au même endroit ; un
     fichier disparu ou caché par une règle dit la phrase de la reprise (`resume.gone`, `resume.locked`) et la personne reste où elle était ; un dossier disparu ramène au
-    dossier du dessus. **Le clic droit** (ou Maj+F10) sur l'une ou l'autre flèche montre la liste des endroits (le plus récent en haut, celui où la personne est marqué par un
+    dossier du dessus. **Les pièces jointes de Grist** sont un endroit comme les autres (retour du porteur, 08/12 : « la flèche retour du panneau flottant ramène à la
+    racine et pas au bon endroit dans l'arbo, là où était le fichier » ; faits vérifiés 273 ; `js/explorer/explorer-place.js`, `explorer-pj-place.js`) : la vue
+    et son dossier « Table/Colonne » (`{ view: 'pj', path }`) ; depuis une pièce lue dans l'app, la flèche ramène à ce dossier et relit sa table, un dossier qui n'existe
+    plus ramène à sa table, puis à la racine de la vue ; un rechargement de la page le retient aussi (5.2, point 3). **Le clic droit** (ou Maj+F10) sur l'une ou l'autre flèche montre la liste des endroits (le plus récent en haut, celui où la personne est marqué par un
     trait, du gras et le mot « ici » pour un lecteur d'écran) ; un clic sur une ligne y va ; depuis la barre, la liste s'ouvre à côté d'elle sans la recouvrir. **Grisées,
     jamais masquées** : sans endroit avant ou après, la flèche reste à sa place et un clic dit pourquoi. **L'historique du navigateur n'est pas touché** : GFS n'y ajoute
     aucune entrée (elles ne se retirent pas : mesuré, faits vérifiés 253). [M] Mesuré le 04/12 dans un vrai Grist, à 700 × 400, à la vraie souris et au vrai clavier, en clair et

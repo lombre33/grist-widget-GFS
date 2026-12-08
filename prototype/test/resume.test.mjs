@@ -142,6 +142,17 @@ test('l\'explorateur revient au même dossier, puis se montre ; un dossier dispa
   assert.deepEqual(gone.calls.goTo, [{ view: 'folder', path: 'Formation/Archives 2025' }]);
 });
 
+test('« Pièces jointes de Grist » revient à son dossier « Table/Colonne » sans lire la liste des fichiers ; l\'adresse de la personne est attendue', async () => {
+  const win = fakeWindow({ session: { [SLOT]: JSON.stringify({ v: 1, who: WHO, lieu: 'explorateur', view: 'pj', path: 'Dossiers/Piece' }) } });
+  const c = fakeController();
+  assert.equal(await new Resume(c, win).arrive(Promise.resolve(WHO)), 'explorer');
+  assert.deepEqual(c.calls.goTo, [{ view: 'pj', path: 'Dossiers/Piece' }], 'le dossier, pas la racine de la vue');
+  assert.equal(c.calls.refresh, 0, 'aucune lecture de la liste de GFS');
+  const other = fakeController();
+  await new Resume(other, fakeWindow({ session: { [SLOT]: JSON.stringify({ v: 1, who: 'autre@exemple.org', lieu: 'explorateur', view: 'pj', path: 'Dossiers/Piece' }) } })).arrive(Promise.resolve(WHO));
+  assert.deepEqual(other.calls.goTo, [{ view: 'pj', path: '' }], 'un autre compte dans le même onglet : la racine de la vue');
+});
+
 test('la racine et les vues sans dossier reviennent sans lire la liste : la page n\'attend rien de plus qu\'avant', async () => {
   for (const [view, path] of [['folder', ''], ['recent', ''], ['fav', ''], ['trash', '']]) {
     const win = fakeWindow({ session: { [SLOT]: JSON.stringify({ v: 1, who: WHO, lieu: 'explorateur', view, path }) } });

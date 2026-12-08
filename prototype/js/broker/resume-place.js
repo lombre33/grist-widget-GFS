@@ -66,6 +66,8 @@ function nearestFolder(path, existing) {
 export function decide(memory, { who, files, folders, locale, lockOf }) {
   if (!memory || memory.lieu === 'app') return { kind: 'none' };
   if (memory.lieu === 'explorateur') {
+    // Les pièces jointes de Grist : le dossier « Table/Colonne » se garde tel quel (la vue le relit et remonte d'un étage s'il n'existe plus).
+    if (memory.view === 'pj') return { kind: 'place', place: { view: 'pj', path: memory.who === who ? memory.path : '' } };
     const sure = memory.view === 'folder' && memory.path !== '' && memory.who === who && files.length > 0;
     return { kind: 'place', place: { view: memory.view, path: sure ? nearestFolder(memory.path, folderPaths(files, locale, folders)) : '' } };
   }

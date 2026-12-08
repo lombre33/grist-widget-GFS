@@ -9,6 +9,8 @@
 //      pièce, la raison `lire` et aucun fichier d'app ; rien ne part sur l'ordinateur, rien n'est écrit dans le document.
 //   3. L'app déjà ouverte reçoit l'appel `ouvrir` (même cadre) pour une autre pièce, avec une autre clé ; la même pièce rouverte garde la même clé.
 //   4. « Télécharger » du menu rend la pièce octet pour octet ; une pièce refusée par le serveur dit pourquoi, l'app n'est pas touchée.
+//   5. La flèche « précédent » de la barre, depuis la pièce lue dans l'app, ramène au dossier d'où elle vient (Pièces jointes de Grist › Table › Colonne), pas à la
+//      racine (retour du porteur, 08/12) ; la liste du clic droit nomme ce dossier ; après un rechargement de la page, la vue rouvre le même dossier.
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { serve } from './lab-server.mjs';
@@ -29,6 +31,7 @@ const PIECES = /Pièces jointes de Grist|Grist attachments/;
 const PROBE_URL = `http://127.0.0.1:${PAGE_PORT}/prototype/labo/sondes/y-lire-pdf/`;
 const ACCEPTS = probeDeclares('sonde-y', { ouverture: { lire: true } });
 const NO_PUBLIPOSTAGE = { chemin: '/prototype/manifestes/publipostage.json', de: '"lire": [{ "type": "pdf", "extension": "lecture-pdf" }],', vers: '' };
+const EXPOSE = { fichier: 'gfs.js', de: 'controller.start().catch(', vers: 'window.__gfs = controller;\ncontroller.start().catch(' };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
 const probeFrame = page => page.frames().find(frame => frame.url().startsWith(PROBE_URL) && !frame.isDetached());
@@ -38,6 +41,8 @@ const buttonState = async frame => ({ label: (await openButton(frame).textConten
 const focusedRow = frame => frame.evaluate(() => (document.activeElement && document.activeElement.dataset.fk) || null);
 const menuItems = frame => frame.locator('.menu .menu-item').evaluateAll(nodes => nodes.map(node => ({ label: node.querySelector('.menu-label').textContent, greyed: node.getAttribute('aria-disabled') === 'true' })));
 const names = frame => frame.locator('.ex-list .ls-row .nm .t').allTextContents();
+const crumbsOf = frame => frame.locator('.crumbs').innerText().then(text => text.replace(/\s+/g, ' ').trim());
+const history = frame => frame.evaluate(() => window.__gfs.resume.places.list().map(({ record, current }) => `${current ? '*' : ''}${record.lieu === 'fichier' ? record.name : `${record.view}:${record.path || ''}`}`));
 
 async function openRowMenu(frame, name) {
   await row(frame, name).click();
@@ -145,6 +150,52 @@ async function playRead(run) {
   check('lire n\'écrit rien : mêmes lignes, mêmes pièces jointes, mêmes tables (aucune table GFS_ de plus)', JSON.stringify(after) === JSON.stringify(before), [before, after]);
 }
 
+// ----- 5. La flèche « précédent » de la barre ramène au dossier d'où vient la pièce
+async function playBackArrow(run) {
+  const { page, frame } = run;
+  say('--- 5. la flèche « précédent » ---');
+  await frame.locator('#floater-files').click();
+  await frame.locator('.ex').waitFor();
+  await row(frame, 'contrat.pdf').dblclick();
+  await waitFor(page, 'l\'app montre la pièce', async () => (await frame.locator('.ex').isHidden()) && Boolean(probeFrame(page)));
+  await page.waitForTimeout(300);
+  const trail = await history(frame);
+  check('l\'historique de la barre note le dossier des pièces (« Table/Colonne »), pas la racine', trail[0] === '*pj:Dossiers/Piece' || trail.includes('pj:Dossiers/Piece') || trail.includes('*pj:Dossiers/Piece'), trail);
+  check('la flèche « précédent » est armée dans la barre', (await frame.locator('#floater-back').getAttribute('aria-disabled')) === 'false', await frame.locator('#floater-back').getAttribute('aria-disabled'));
+  await frame.locator('#floater-back').hover();
+  await shot(frame, 'pj-lire-7-barre');
+  await frame.locator('#floater-back').click({ button: 'right' });
+  await frame.locator('.menu-opened').waitFor();
+  const entries = await frame.locator('.menu-opened .menu-item').allTextContents();
+  check('la liste du clic droit nomme le dossier « Piece », avec le chemin entier au survol',
+    entries.some(text => text.includes('Piece')) && (await frame.locator('.menu-opened .menu-item[title*="Dossiers"]').count()) > 0, entries);
+  await shot(frame, 'pj-lire-8-liste');
+  await page.keyboard.press('Escape');
+  await frame.locator('.menu-opened').waitFor({ state: 'detached' });
+  await frame.locator('#floater-back').click();
+  await frame.locator('.ex').waitFor();
+  await waitFor(page, 'le dossier des pièces', async () => (await names(frame)).join() === 'contrat.pdf,devis.pdf,logo.png');
+  const crumbs = await crumbsOf(frame);
+  check('la flèche ramène au dossier d\'où la pièce vient : Moi › Pièces jointes de Grist › Dossiers › Piece, avec ses trois pièces',
+    new RegExp(`^(Moi|Me) (${PIECES.source}) Dossiers Piece$`).test(crumbs) && (await names(frame)).join() === 'contrat.pdf,devis.pdf,logo.png', crumbs);
+  check('« suivant » est grisé : on est à l\'endroit le plus récent', (await frame.locator('#floater-forward').getAttribute('aria-disabled')) === 'true');
+  await shot(frame, 'pj-lire-9-retour');
+  // un rechargement de la page : la vue rouvre le même dossier (la reprise retient aussi « Pièces jointes de Grist »)
+  const gfsUrl = frame.url().split('?')[0];
+  await page.reload({ waitUntil: 'load' });
+  let again = null;
+  for (let i = 0; i < 120 && !again; i++) { again = page.frames().find(each => each.url().startsWith(gfsUrl) && /access=full/.test(each.url()) && !each.isDetached()) || null; if (!again) await page.waitForTimeout(250); }
+  await again.waitForFunction(() => Boolean(document.body) && document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await waitFor(page, 'la vue rouverte', async () => (await again.locator('.ex').isVisible()) && (await names(again)).join() === 'contrat.pdf,devis.pdf,logo.png');
+  const reopened = await crumbsOf(again);
+  check('après un rechargement, la vue rouvre le même dossier des pièces jointes et relit sa table',
+    new RegExp(`^(Moi|Me) (${PIECES.source}) Dossiers Piece$`).test(reopened), reopened);
+  run.frame = again;
+  // l'app montre de nouveau la pièce (l'état que la suite attend : explorateur fermé, app devant)
+  await row(again, 'contrat.pdf').dblclick();
+  await waitFor(page, 'l\'app de nouveau devant', async () => (await again.locator('.ex').isHidden()) && Boolean(probeFrame(page)));
+}
+
 // ----- 3. L'app déjà ouverte
 async function playAlreadyRunning(run) {
   const { page, frame } = run;
@@ -201,11 +252,12 @@ const pages = createServer(serve(process.env.REPO_DIR, undefined, openConnectIn(
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 try {
   const context = await newContext(browser, server, { colorScheme: scheme, acceptDownloads: true });
-  const run = await openGfs(context, { lang, probes: ['y'], patches: [ACCEPTS, NO_PUBLIPOSTAGE] });
+  const run = await openGfs(context, { lang, probes: ['y'], patches: [ACCEPTS, NO_PUBLIPOSTAGE, EXPOSE] });
   check(`GFS est à 700 × 400 dans le vrai Grist (${lang}, ${scheme})`, Math.abs(run.box.width - 700) <= 1 && Math.abs(run.box.height - 400) <= 1, run.box);
   await prepare(run);
   await playBeforeApp(run);
   await playRead(run);
+  await playBackArrow(run);
   await playAlreadyRunning(run);
   await playDownloadAndRefusal(run);
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)));

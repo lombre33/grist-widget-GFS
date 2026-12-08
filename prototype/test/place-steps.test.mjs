@@ -18,6 +18,15 @@ test('un fichier se nomme comme la liste le montre aujourd\'hui, sinon comme il 
   assert.equal(placeLook(file('publipostage:9', ''), ctx).label, 'ex.untitled');
 });
 
+test('un dossier des pièces jointes de Grist : le dernier étage nomme l\'endroit, le chemin entier est au survol', () => {
+  assert.deepEqual(placeLook(place('', 'pj'), ctx), { label: 'pj.view', icon: 'paperclip', hint: '' });
+  const deep = placeLook(place('Dossiers/Justificatif', 'pj'), ctx);
+  assert.equal(deep.label, 'Justificatif');
+  assert.equal(deep.icon, 'folder');
+  assert.equal(deep.title, 'pj.view › Dossiers › Justificatif');
+  assert.equal(placeLook(place('Dossiers', 'pj'), ctx).label, 'Dossiers');
+});
+
 test('un dossier, la racine et les vues : leur nom, leur icône ; un dossier profond dit son chemin entier au survol', () => {
   assert.deepEqual(placeLook(place(''), ctx), { label: 'ex.me', icon: 'user', hint: '' });
   assert.deepEqual(placeLook(place('', 'recent'), ctx), { label: 'ex.recent', icon: 'clock', hint: '' });

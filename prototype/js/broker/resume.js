@@ -98,10 +98,10 @@ export class Resume {
     const target = earlyTarget(memory);
     const early = target ? startEarly(c, target) : null; // l'app démarre pendant que la liste vérifie le fichier (js/broker/resume-early.js)
     let who = '';
-    if (needsList(memory)) {
-      who = await identified;
-      await c.refreshFiles({ quiet: true }); // la page n'a rien affiché de la liste : lue sans phrase, derrière l'arrivée
-    }
+    // Un dossier des pièces jointes de Grist se vérifie sur la personne (pas sur la liste de GFS : la vue relit son schéma à l'arrivée) ; sans l'adresse,
+    // le dossier « Table/Colonne » était perdu et le rechargement ramenait à la racine de la vue (mesuré dans un vrai Grist, 08/12).
+    if (needsList(memory) || memory.view === 'pj') who = await identified;
+    if (needsList(memory)) await c.refreshFiles({ quiet: true }); // la page n'a rien affiché de la liste : lue sans phrase, derrière l'arrivée
     const outcome = decide(memory, { who, files: c.explorer.files, folders: c.explorer.folders, locale: c.locale, lockOf: file => c.lockOf(file) });
     if (!early || !(await early)) return this.#carryOut(outcome);
     if (keeps(target, outcome)) return 'file'; // le même fichier, toujours ouvrable : l'app est déjà là

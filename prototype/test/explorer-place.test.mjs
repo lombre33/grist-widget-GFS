@@ -33,3 +33,20 @@ test('applyPlace : une autre vue se pose sans toucher au dossier où l\'on étai
   applyPlace(found, { view: '__proto__', path: 42 });
   assert.deepEqual({ view: found.view, path: found.path }, { view: 'folder', path: '' });
 });
+
+test('« Pièces jointes de Grist » : l\'endroit est la vue et son dossier « Table/Colonne », jamais la racine (retour du porteur, 08/12)', () => {
+  assert.ok(PLACE_VIEWS.includes('pj'));
+  assert.deepEqual(placeOf(state({ view: 'pj', path: 'Dossiers/Justificatif' })), { view: 'pj', path: 'Dossiers/Justificatif' });
+  assert.deepEqual(placeOf(state({ view: 'pj', path: '' })), { view: 'pj', path: '' }, 'la racine de la vue');
+  assert.deepEqual(placeOf(state({ view: 'pj', path: undefined })), { view: 'pj', path: '' });
+  assert.deepEqual(placeOf(state({ view: 'recent', path: 'Dossiers/Justificatif' })), { view: 'recent', path: '' });
+});
+
+test('applyPlace : « Pièces jointes de Grist » pose son dossier sans ouvrir l\'arbre de GFS ni toucher à son dossier', () => {
+  const found = state({ path: 'Stock', q: 'x', sel: 'dir:Dossiers' });
+  applyPlace(found, { view: 'pj', path: 'Dossiers/Justificatif' });
+  assert.deepEqual({ view: found.view, path: found.path, q: found.q, sel: found.sel }, { view: 'pj', path: 'Dossiers/Justificatif', q: '', sel: null });
+  assert.deepEqual([...found.open], [], 'l\'arbre ne s\'ouvre pas sur un chemin qui n\'est pas un de ses dossiers');
+  applyPlace(found, { view: 'pj', path: 7 });
+  assert.equal(found.path, '', 'un chemin qui n\'est pas un texte : la racine de la vue');
+});

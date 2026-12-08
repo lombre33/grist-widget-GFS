@@ -9,6 +9,14 @@ import { openMenu } from '../ui/menu.js';
 import { folderLabel } from '../sharing/spaces-filing.js';
 import { pathParts } from '../explorer/explorer-model.js';
 
+// Un endroit des pièces jointes de Grist : « Pièces jointes de Grist » ou son dossier « Table/Colonne » (le nom du dernier étage, le chemin entier en
+// infobulle).
+function pjLook(record, t) {
+  const names = String(record.path || '').split('/').filter(Boolean);
+  if (!names.length) return { label: t('pj.view'), icon: 'paperclip', hint: '' };
+  return { label: names[names.length - 1], icon: 'folder', hint: '', title: [t('pj.view'), ...names].join(' › ') };
+}
+
 // Le nom, l'icône et l'indice d'un endroit : le fichier tel que la liste le montre aujourd'hui (renommé, déplacé), sinon tel qu'on l'a noté.
 // opts : { t, files (les fichiers vivants), appName(id) }
 export function placeLook(record, { t, files, appName }) {
@@ -19,6 +27,7 @@ export function placeLook(record, { t, files, appName }) {
   }
   const views = { recent: ['ex.recent', 'clock'], fav: ['ex.fav', 'pin'], shared: ['rx.view', 'users'], trash: ['trash.view', 'trash'] };
   if (views[record.view]) return { label: t(views[record.view][0]), icon: views[record.view][1], hint: '' };
+  if (record.view === 'pj') return pjLook(record, t);
   const parts = pathParts(record.path);
   if (!parts.length) return { label: t('ex.me'), icon: 'user', hint: '' };
   const last = parts[parts.length - 1];

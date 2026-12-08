@@ -28,6 +28,7 @@ import { parentPath } from './explorer-keys.js';
 import { Keyboard } from './explorer-keyboard.js';
 import { NewTabGestures } from './explorer-newtab.js';
 import { applyPlace } from './explorer-place.js';
+import { arrivePj } from './explorer-pj-place.js';
 import { UndoStack } from '../files/undo-stack.js';
 import { undoable } from './explorer-undo.js';
 import { Clipboard } from './explorer-clipboard.js';
@@ -204,6 +205,7 @@ export class Explorer {
     applyPlace(this.state, place);
     this.#refs.search.value = '';
     this.render();
+    if (this.state.view === 'pj') void arrivePj({ pjf: this.#pjf, state: this.state, changed: () => this.pjChanged() });
   }
 
   get files() { return this.#files; }

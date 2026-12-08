@@ -72,6 +72,15 @@ test('l\'explorateur revient au même dossier ; un dossier qui n\'existe plus ra
   assert.deepEqual(decide(inExplorer('folder', 'Formation'), ctx({ files: [] })), { kind: 'place', place: { view: 'folder', path: '' } }, 'sans liste, la racine');
 });
 
+test('« Pièces jointes de Grist » revient à son dossier « Table/Colonne » ; un autre compte, ou aucune adresse commune, à la racine de la vue', () => {
+  assert.deepEqual(parseMemory(serializeMemory(inExplorer('pj', 'Dossiers/Justificatif'))), inExplorer('pj', 'Dossiers/Justificatif'));
+  assert.deepEqual(decide(inExplorer('pj', 'Dossiers/Justificatif'), ctx()), { kind: 'place', place: { view: 'pj', path: 'Dossiers/Justificatif' } });
+  assert.deepEqual(decide(inExplorer('pj', 'Dossiers/Justificatif'), ctx({ files: [] })), { kind: 'place', place: { view: 'pj', path: 'Dossiers/Justificatif' } },
+    'sans la liste des fichiers de GFS : le dossier se garde, la vue le relit');
+  assert.deepEqual(decide(inExplorer('pj', 'Dossiers/Justificatif', { who: 'autre@exemple.org' }), ctx()), { kind: 'place', place: { view: 'pj', path: '' } });
+  assert.equal(needsList(inExplorer('pj', 'Dossiers/Justificatif')), false, 'rien à vérifier dans la liste de GFS');
+});
+
 test('les autres vues reviennent telles quelles, sans chemin', () => {
   for (const view of ['recent', 'fav', 'shared', 'trash']) assert.deepEqual(decide(inExplorer(view), ctx({ files: [] })), { kind: 'place', place: { view, path: '' } }, view);
   assert.deepEqual(decide(inExplorer('folder', ''), ctx()), { kind: 'place', place: { view: 'folder', path: '' } });

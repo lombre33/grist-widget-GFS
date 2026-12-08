@@ -44,6 +44,9 @@ button { cursor: pointer; }
 .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .btn.primary { background: var(--fill); border-color: var(--fill-line); color: var(--on-accent); }
 .btn.primary:hover { background: var(--fill-hover); }
+/* « Partout » (js/explorer/explorer-scope.js) : à côté du fil d'Ariane pendant une recherche dans un dossier ; enfoncé = la recherche sort du dossier */
+.btn.scope { flex: none; }
+.btn.scope[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
 
 /* ---------- le cadre ---------- */
 .ex { position: absolute; inset: 0; z-index: var(--z-window); display: flex; flex-direction: column; background-color: var(--ex-bg); background-image: var(--wash); background-size: var(--wash-size); color: var(--text);

@@ -82,9 +82,10 @@ export function readEntries({ layout, definition, data, names, unnamed }) {
 }
 
 // Sans le dossier (les essais de l'explorateur seul) : la vue n'existe pas, le volet n'en montre pas la ligne.
-export const NO_PJ = Object.freeze({ facts: () => ({ available: false, phase: 'idle', reason: '', none: false,
+export const NO_PJ = Object.freeze({ facts: () => ({ available: false, phase: 'idle', reason: '', none: false, sweeping: false,
   of: () => ({ phase: 'unread', count: null, reason: '' }) }),
-  folders: () => [], files: () => [], enter: async () => {}, visit: async () => {}, retry: async () => {}, open: async () => false, download: async () => false,
+  folders: () => [], files: () => [], enter: async () => {}, visit: async () => {}, retry: async () => {}, readAll: async () => {}, open: async () => false,
+    download: async () => false,
   reader: () => null });
 
 const reasonOf = error => String((error && error.message) || error || '');
@@ -100,12 +101,13 @@ export class PjFolder {
   #files = []; // les fichiers de toutes les tables lues, à jour
   #run = 0; // le numéro de la dernière lecture du schéma : une réponse plus ancienne est ignorée
   #reads = new Map(); // table -> le numéro de sa dernière lecture
+  #sweeping = false; // « Partout » lit les tables qui ne l'étaient pas encore
 
   constructor(deps) { this.#o = deps; }
 
   // Ce que les dessins demandent : la phase, ce qui n'a pas pu se lire, « aucune colonne » (le schéma est lu et n'en a pas), et l'état d'un dossier.
   facts() {
-    return { available: true, phase: this.#phase, reason: this.#reason, none: this.#phase === 'ok' && this.#layout.length === 0,
+    return { available: true, phase: this.#phase, reason: this.#reason, none: this.#phase === 'ok' && this.#layout.length === 0, sweeping: this.#sweeping,
       of: path => this.statusOf(path) };
   }
 
@@ -179,6 +181,20 @@ export class PjFolder {
       this.#tables.set(table, { phase: 'failed', files: [], reason: reasonOf(error) });
     }
     this.#files = [...this.#tables.values()].flatMap(read => read.files);
+    this.#o.changed();
+  }
+
+  // « Partout » (la recherche sort du dossier, js/explorer/explorer-scope.js) : toutes les tables à pièces jointes se lisent, une à la fois, celles qui ne
+  // l'étaient pas encore ; la recherche couvre alors tout le document. Une table qui ne se lit pas est dite (la recherche ne la couvre pas).
+  async readAll() {
+    if (this.#phase !== 'ok' || this.#sweeping) return;
+    this.#sweeping = true;
+    this.#o.changed();
+    try {
+      for (const layout of this.#layout) if (!this.#tables.has(layout.table)) await this.#read(layout);
+    } finally { this.#sweeping = false; }
+    const failed = [...this.#tables.values()].filter(read => read.phase === 'failed').length;
+    if (failed) this.#o.notice(this.#o.t('pj.sweepFailed', { n: failed }));
     this.#o.changed();
   }
 

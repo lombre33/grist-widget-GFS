@@ -215,6 +215,13 @@ export function vacatedFolders(files, entries, spare = [], moved = {}) {
 // Le fichier est-il dans le dossier `path` (ou dans un de ses sous-dossiers) ? La racine '' contient tout.
 export const inside = (folder, path) => path === '' || folder === path || folder.startsWith(`${path}/`);
 
+// La recherche ne sort pas du dossier ouvert tant que la personne n'a pas dit « Partout » (demande du porteur du 08/12, « ce dossier d'abord ») : `wide` garde
+// l'endroit où elle l'a dit (la vue et le dossier), si bien qu'un autre dossier repart de « ce dossier ». À la racine rien ne change : elle est déjà partout.
+// Vrai dans un dossier de « Moi » et dans un dossier des pièces jointes de Grist ; les autres vues (Récents, Favoris, corbeille…) sont déjà des listes à plat.
+export const placeKey = state => `${state.view}|${state.path}`;
+export const hasScope = state => (state.view === 'folder' || state.view === 'pj') && Boolean(state.path);
+export const searchesHere = state => hasScope(state) && state.wide !== placeKey(state);
+
 // Le sous-dossier direct de `path` qui contient `folder` (ou qui l'est), ou null : `folder` n'est pas dans `path`.
 function childOf(folder, path) {
   if (folder === path || !inside(folder, path)) return null;
@@ -321,7 +328,8 @@ function levelOf(files, state, filtering, locale, { pinned, spare }) {
   if (state.view === 'recent') return { pool: [...real].sort((a, b) => (b.ts ?? -Infinity) - (a.ts ?? -Infinity)).slice(0, RECENT_LIMIT), flat: true,
     groups: [] };
   if (state.view === 'fav') return { pool: real.filter(file => file.pinned), flat: true, groups: favoriteFolders(files, pinned, spare) };
-  if (filtering || ['trash', 'shared', 'opened'].includes(state.view)) return { pool: real, flat: true, groups: [] };
+  if (filtering) return { pool: searchesHere(state) ? real.filter(file => inside(file.folder, state.path)) : real, flat: true, groups: [] };
+  if (['trash', 'shared', 'opened'].includes(state.view)) return { pool: real, flat: true, groups: [] };
   return { pool: files.filter(file => file.folder === state.path && keptInFolder(file)), flat: false, groups: [] };
 }
 

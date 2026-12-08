@@ -43,6 +43,11 @@ export const EXPLORER_STRINGS = {
     'ex.emptyFav': 'Aucun favori pour le moment.',
     'ex.emptyOpened': 'Aucun fichier ouvert pour le moment. Ceux que vous ouvrez s’ajoutent ici : un double-clic y revient.',
     'ex.emptySearch': 'Aucun fichier ne correspond.',
+    'ex.emptySearchHere': 'Aucun fichier de « {folder} » ne correspond.',
+    'ex.scope.all': 'Partout',
+    'ex.scope.allHint': 'Chercher aussi hors de « {folder} »',
+    'ex.scope.backHint': 'Chercher seulement dans ce dossier',
+    'ex.scope.searchAll': 'Chercher partout',
     'ex.emptyNoAccess': 'Les fichiers s’afficheront dès que l’accès complet sera accordé.',
     // La barre d'information du bas : le rangement commun au document (seul cas dit), puis le fichier choisi.
     'ex.hintShared': 'Rangement commun au document : chacun voit et change les mêmes dossiers.',
@@ -230,6 +235,11 @@ export const EXPLORER_STRINGS = {
     'ex.emptyFav': 'No favorites yet.',
     'ex.emptyOpened': 'No open files yet. The files you open are added here: double-click to go back to one.',
     'ex.emptySearch': 'No file matches.',
+    'ex.emptySearchHere': 'No file in “{folder}” matches.',
+    'ex.scope.all': 'Everywhere',
+    'ex.scope.allHint': 'Search outside “{folder}” too',
+    'ex.scope.backHint': 'Search only in this folder',
+    'ex.scope.searchAll': 'Search everywhere',
     'ex.emptyNoAccess': 'Your files will show up as soon as full access is granted.',
     // La barre d'information du bas : le rangement commun au document (seul cas dit), puis le fichier choisi.
     'ex.hintShared': 'Folders shared by the whole document: everyone sees and changes the same ones.',

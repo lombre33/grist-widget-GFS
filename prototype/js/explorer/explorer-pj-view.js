@@ -6,20 +6,24 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { searchesHere } from './explorer-model.js';
 
 const parts = path => String(path || '').split('/').filter(Boolean);
 
-// Le fil d'Ariane : « Moi › Pièces jointes de Grist › Table › Colonne » ; chaque étage ramène à son dossier.
+// Le fil d'Ariane : « Moi › Pièces jointes de Grist › Table › Colonne » ; chaque étage ramène à son dossier. Pendant une recherche, « Résultats » suit le
+// dossier cherché (js/explorer/explorer-scope.js) ; « Partout », il suit la vue entière.
 export function pjCrumbs(ctx) {
   const { t, state } = ctx;
-  const names = parts(state.path);
+  const results = ctx.filtering;
+  const names = results && !searchesHere(state) ? [] : parts(state.path);
   const sep = () => h('span', { class: 'sp' }, icon('chev-right'));
-  const root = names.length ? h('button', { type: 'button', dataset: { view: 'pj' } }, icon('paperclip'), t('pj.view'))
+  const root = names.length || results ? h('button', { type: 'button', dataset: { view: 'pj' } }, icon('paperclip'), t('pj.view'))
     : h('span', { class: 'here' }, icon('paperclip'), t('pj.view'));
   const last = names.length - 1;
-  const steps = names.map((name, i) => (i === last ? h('span', { class: 'here' }, icon('folder'), name)
+  const steps = names.map((name, i) => (i === last && !results ? h('span', { class: 'here' }, icon('folder'), name)
     : h('button', { type: 'button', dataset: { pj: names.slice(0, i + 1).join('/') } }, name)));
-  return [h('button', { type: 'button', dataset: { path: '' } }, t('ex.me')), sep(), root, ...steps.flatMap(step => [sep(), step])];
+  const tail = results ? [sep(), h('span', { class: 'here' }, t('ex.results'))] : [];
+  return [h('button', { type: 'button', dataset: { path: '' } }, t('ex.me')), sep(), root, ...steps.flatMap(step => [sep(), step]), ...tail];
 }
 
 // Ce que dit la ligne d'un dossier à la place de « n fichiers » : rien de faux tant que sa table n'est pas lue (un tiret), « Lecture… » pendant, « Illisible »

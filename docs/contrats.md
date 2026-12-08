@@ -2246,7 +2246,7 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
      corbeille ou le supprime pour de bon (6.6, points 7 et 10), il ne le dit à aucune app : ses fils restent dans la table de l'app, et l'app ne
      les efface pas d'elle-même ; restauré, le fichier garde son identifiant, donc sa clé, et ses fils reviennent avec lui. Les règles d'accès de ces lignes (sans `ModeleId`) attendent l'étape 5 (11.7, point 3). Le guide dit le reste (point 18).
    - **Une pièce jointe de Grist se lit aussi** (demande du porteur du 08/12, « au double-clic, juste les ouvrir » ; réponse « le lire dans Publipostage+ » ;
-     dossier « Pièces jointes de Grist », 6.6) : dans ce dossier, le double-clic, Entrée et le bouton du pied sur un PDF (ou une pièce sans nom, que son contenu
+     dossier « Pièces jointes de Grist », lecture seule : faits vérifiés 264 à 266) : dans ce dossier, le double-clic, Entrée et le bouton du pied sur un PDF (ou une pièce sans nom, que son contenu
      juge : il doit commencer par `%PDF-`) font le même geste, avec la même app, le même grisé et les mêmes phrases ; « Télécharger » reste dans le menu de la
      ligne, avec « Atelier PDF ». GFS télécharge la pièce lui-même (le jeton qui peut écrire si le serveur refuse l'autre, fait 266), en fait un `File` à son nom (`.pdf`
      ajouté à une pièce sans nom) et ouvre l'app avec **la même ouverture**, sauf deux champs : `lecture.id` est le numéro de la pièce chez Grist **en négatif, écrit comme
@@ -3084,6 +3084,21 @@ rangée d'un fichier, selon ce qui vient d'abord.
       faudra une bande réservée), l'Atelier PDF sur plusieurs PDF (lot 3).
     - [M] vrai Grist (grist-static), Chromium, 700 × 400, à la vraie souris et au vrai clavier (`labo/run-selection-multiple.mjs`, français clair et anglais sombre) :
       faits vérifiés, 269. **Firefox, Safari, ⌘+clic sur Mac, le toucher et la liste fenêtrée (plus de 200 lignes) ne sont pas mesurés dans un navigateur** (essais de modèle seulement).
+
+21. [T] **La recherche reste dans le dossier ouvert tant que la personne n'a pas dit « Partout »** (demande du porteur, 08/12 : « le bouton pour chercher par nom en haut ne tient pas
+    compte du dossier, il cherche dans tout Grist », carte « Ce dossier, avec "Partout" » : « ce dossier d'abord »). Dans un dossier de « Moi » (ou des Espaces), et dans un
+    dossier des pièces jointes de Grist, le champ « Rechercher » et le filtre de type ne cherchent que **ce dossier et ses sous-dossiers** (`searchesHere`,
+    `js/explorer/explorer-model.js`). Un bouton **« Partout »** sort du dossier (tous les dossiers du document), enfoncé tant que c'est le cas, et un second clic revient à « ce
+    dossier » ; il est entre le fil d'Ariane et le champ, caché sans recherche et à la racine (là, tout est déjà cherché, comme avant). Le fil d'Ariane dit où ça cherche
+    (« Moi › Contrats › Résultats », puis « Moi › Résultats » partout). Une recherche sans résultat dans le dossier le dit (« Aucun fichier de « Contrats » ne correspond. ») et
+    propose « Chercher partout » (jamais une impasse). **« Partout » est l'endroit où la personne l'a dit** (la vue et le dossier : `state.wide`) : un autre dossier repart de « ce
+    dossier », et la recherche finie (champ vide, aucun type) la suivante aussi ; effacer le champ en tapant par-dessus un autre mot garde « Partout ». Récents, Favoris, Ouverts,
+    la corbeille et « Partagés avec moi » sont déjà des listes à plat : rien ne change. **Dans les pièces jointes de Grist**, « Partout » lit d'abord les tables à pièces qui ne l'étaient
+    pas encore (une à la fois, la phrase « Lecture des pièces jointes de toutes les tables… » tient la place d'un « Aucun fichier » trompeur), puis la recherche les couvre ; une table qui ne se lit pas
+    est dite (« 1 table ne se lit pas : la recherche ne la couvre pas. »). [M] Mesuré le 08/12 dans un vrai Grist 1.7.19, à 700 × 400, en français clair et en anglais sombre
+    (`prototype/labo/run-recherche-dossier.mjs`, 27 vérifications) : « contrat » cherché dans « Contrats » trouve ses fichiers et ceux de « Archives », pas celui de la racine ; « Partout »
+    le fait entrer, le second clic le retire ; la barre tient à 700 × 400 (le bouton, le champ et « Nouveau » entiers) ; la phrase d'une liste vide nomme le dossier ; un autre dossier et la
+    racine se comportent comme dit ; les pièces jointes lisent « Factures » à « Partout ».
 
 ### 6.5 Préserver l'inconnu
 

@@ -3,7 +3,8 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { person, formatDate, pathParts, stampOf, authorOf, rowKey, FAMILY_NAMES } from './explorer-model.js';
+import { person, formatDate, pathParts, stampOf, authorOf, rowKey, searchesHere, FAMILY_NAMES } from './explorer-model.js';
+import { folderName } from './explorer-scope.js';
 import { SPACES_ROOT, folderLabel, isSpacePath } from '../sharing/spaces-filing.js';
 import { formatBytes } from '../weight/weight.js';
 import { folderIcon, lookColor, lookIn } from './folder-look-view.js';
@@ -38,6 +39,9 @@ export function buildShell(i18n) {
           keep('stepBack', h('button', { type: 'button', class: 'tb', 'data-empty': 'true', 'aria-disabled': 'true' }, icon('chev-left'))),
           keep('stepForward', h('button', { type: 'button', class: 'tb', 'data-empty': 'true', 'aria-disabled': 'true' }, icon('chev-right'))))),
         keep('crumbs', h('nav', { class: 'crumbs' })),
+        // « Partout » (js/explorer/explorer-scope.js) : la recherche reste dans le dossier ouvert tant qu'on ne l'a pas enfoncé ; caché sans recherche ou à la
+        // racine
+        keep('scope', h('button', { type: 'button', class: 'btn sm scope', 'aria-pressed': 'false', hidden: true, dataset: { fk: 'scope' } })),
         h('label', { class: 'inp-search' }, icon('search'), keep('search', h('input', { type: 'search', autocomplete: 'off' }))),
         keep('typeBtn', h('button', { type: 'button', class: 'btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false' })),
         keep('newBtn', h('button', { type: 'button', class: 'btn primary', 'aria-haspopup': 'menu', 'aria-expanded': 'false' })))),
@@ -126,15 +130,18 @@ export function crumbs(ctx) {
   if (state.view === 'shared' && state.group) return [link('', t('ex.me')), sep(), h('button', { type: 'button', dataset: { view: 'shared' } }, t('rx.view')),
     sep(), h('span', { class: 'here' }, icon('folder'), state.group.slice(state.group.indexOf(':') + 1))];
   if (state.view === 'shared') return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, icon('users'), t('rx.view'))];
-  if (ctx.filtering) return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, t('ex.results'))];
+  if (ctx.filtering && !searchesHere(state)) return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, t('ex.results'))];
+  // Une recherche dans un dossier garde le chemin du dossier (chaque étage y ramène), puis « Résultats » : on voit où elle cherche.
+  const results = ctx.filtering;
   const parts = pathParts(state.path);
   if (!parts.length) return [h('span', { class: 'here' }, icon('user'), t('ex.me'))];
   const last = parts.length - 1;
-  const crumb = (part, i) => (i === last ? h('span', { class: 'here' }, folderLabel(t, part.path, part.name)) :
+  const crumb = (part, i) => (i === last && !results ? h('span', { class: 'here' }, folderLabel(t, part.path, part.name)) :
     link(part.path, folderLabel(t, part.path, part.name)));
+  const tail = results ? [sep(), h('span', { class: 'here' }, t('ex.results'))] : [];
   // Les espaces partagés sont une racine à côté de « Moi » : leur fil d'Ariane ne passe pas par « Moi ».
-  if (isSpacePath(state.path)) return parts.flatMap((part, i) => (i ? [sep(), crumb(part, i)] : [crumb(part, i)]));
-  return [link('', t('ex.me')), ...parts.flatMap((part, i) => [sep(), crumb(part, i)])];
+  if (isSpacePath(state.path)) return [...parts.flatMap((part, i) => (i ? [sep(), crumb(part, i)] : [crumb(part, i)])), ...tail];
+  return [link('', t('ex.me')), ...parts.flatMap((part, i) => [sep(), crumb(part, i)]), ...tail];
 }
 
 function treeRow({ label, glyph, data, current, depth = 0, caret = null, toggle = null, count = null, grey = false, look = null }) {
@@ -303,10 +310,18 @@ export function tile(ctx, row) {
   h('div', { class: 'tw' }, weight));
 }
 
+// Rien ne correspond à la recherche : « Lecture… » tant que « Partout » lit les tables des pièces jointes, sinon la phrase de ce dossier ou de tout le
+// document.
+function emptySearch(ctx) {
+  const { t, state } = ctx;
+  if (ctx.pjf && ctx.pjf.sweeping) return t('pj.sweeping');
+  return searchesHere(state) ? t('ex.emptySearchHere', { folder: folderName(t, state.path) }) : t('ex.emptySearch');
+}
+
 // Le message d'une liste vide : jamais une page blanche.
 export function emptyMessage(ctx) {
   const { t, state } = ctx;
-  if (ctx.filtering) return t('ex.emptySearch');
+  if (ctx.filtering) return emptySearch(ctx);
   if (ctx.choosing && ctx.totalFiles === 0) return t('ex.choose.empty');
   if (state.view === 'trash') return t('trash.emptyList');
   if (state.view === 'pj') return pjEmpty(ctx);

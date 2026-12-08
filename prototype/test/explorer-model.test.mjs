@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFiles, readFiling, readGfsFiling, readGfsFolders, applyFiling, folderPaths, folderName, folderMoves, spareMoves, vacatedFolders, subfolders, treeRows, pathParts, listItems, typeChoices, person,
-  formatDate, normalizePath, inside, stampOf, authorOf, familyOf, rowKey, FAMILY_NAMES } from '../js/explorer/explorer-model.js';
+  formatDate, normalizePath, inside, placeKey, hasScope, stampOf, authorOf, familyOf, rowKey, FAMILY_NAMES } from '../js/explorer/explorer-model.js';
 import { filesManifest } from '../js/files/gfs-files.js';
 import { sumWeights } from '../js/weight/weight.js';
 import { createI18n } from '../js/i18n/i18n.js';
@@ -201,12 +201,32 @@ test('listItems : un dossier montre ses sous-dossiers d\'abord, puis ses fichier
   assert.deepEqual(sub.rows.map(r => (r.kind === 'folder' ? `dossier:${r.name}` : r.file.id)), ['dossier:Sessions', '1']);
 });
 
-test('listItems : la recherche parcourt tout l\'arbre, mots dans n\'importe quel ordre, accents et casse ignorés', () => {
+test('listItems : la recherche parcourt tout l\'arbre depuis la racine, mots dans n\'importe quel ordre, accents et casse ignorés', () => {
   const found = listItems(files(), state({ q: 'EMARGEMENT feuille' }), OPTIONS);
   assert.equal(found.flat, true);
   assert.deepEqual(found.rows.map(r => r.file.id), ['1']);
   assert.deepEqual(listItems(files(), state({ q: 'sessions convocation' }), OPTIONS).rows.map(r => r.file.id), ['2'], 'le dossier compte dans la recherche');
   assert.deepEqual(listItems(files(), state({ q: 'zzz' }), OPTIONS).rows, []);
+});
+
+test('listItems : dans un dossier, la recherche reste dans ce dossier et ses sous-dossiers ; « Partout » (`wide`) la sort, et un autre dossier repart de « ce dossier »', () => {
+  const ids = extra => listItems(files(), state(extra), OPTIONS).rows.map(r => r.file.id).sort();
+  assert.deepEqual(ids({ q: 'emargement' }), ['1', '6'], 'à la racine : partout, comme avant');
+  assert.deepEqual(ids({ path: 'Formation', q: 'emargement' }), ['1'], 'dans « Formation » : « Émargement (grille) » est à la racine, il n\'y est pas');
+  assert.deepEqual(ids({ path: 'Formation', q: 'convocation' }), ['2'], 'un sous-dossier compte');
+  assert.deepEqual(ids({ path: 'Formation/Sessions', q: 'feuille' }), [], 'dans le sous-dossier, le dossier du dessus n\'est pas cherché');
+  assert.equal(listItems(files(), state({ path: 'Formation', q: 'emargement' }), OPTIONS).flat, true, 'une liste à plat, sans dossier');
+  // « Partout » : l'endroit où la personne l'a dit, la vue et le dossier
+  assert.equal(placeKey(state({ path: 'Formation' })), 'folder|Formation');
+  assert.deepEqual(ids({ path: 'Formation', q: 'emargement', wide: 'folder|Formation' }), ['1', '6'], 'partout : tous les dossiers');
+  assert.deepEqual(ids({ path: 'Formation/Sessions', q: 'emargement', wide: 'folder|Formation' }), [], 'dit dans « Formation », pas dans « Sessions » : l\'autre dossier repart de « ce dossier »');
+  assert.deepEqual(ids({ path: 'Formation', q: 'support' }), []);
+  assert.deepEqual(ids({ path: 'Formation', q: 'support', wide: 'folder|Formation' }), ['4']);
+  // le filtre de type suit la même règle
+  assert.deepEqual(ids({ path: 'Formation', type: 'grille' }), [], 'la grille est hors du dossier');
+  assert.deepEqual(ids({ path: 'Formation', type: 'grille', wide: 'folder|Formation' }), ['6']);
+  assert.deepEqual([hasScope(state({ path: 'Formation' })), hasScope(state()), hasScope(state({ view: 'recent', path: 'Formation' })), hasScope(state({ view: 'pj', path: 'T/C' }))],
+    [true, false, false, true], 'la racine, Récents, Favoris et la corbeille n\'ont pas de « ce dossier »');
 });
 
 test('listItems : le filtre de type', () => {

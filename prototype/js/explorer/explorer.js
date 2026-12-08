@@ -19,6 +19,7 @@ import { sumWeights } from '../weight/weight.js';
 import { PiecesBox } from './explorer-pj.js';
 import { NO_PJ } from './pj-folder.js';
 import { pjBar } from './explorer-pj-view.js';
+import { paintScope, emptyAllButton, wantsAllButton, ScopeControl } from './explorer-scope.js';
 import { Removal } from './explorer-removal.js';
 import { PickControl } from './explorer-pick.js';
 import { Batch } from './explorer-batch.js';
@@ -98,6 +99,8 @@ export class Explorer {
   #opener = new OpenAs({ t: (key, vars) => this.#opts.i18n.t(key, vars), appName: id => this.#opts.appName(id), view: () => this.state.view,
     choice: () => this.#choice !== null, kept: () => this.#kept, shared: () => this.#shared, pjReader: file => this.#pjf.reader(file),
       targetOf: file => this.#targetOf(file) });
+  // « Ce dossier, ou partout » (js/explorer/explorer-scope.js)
+  #scope = new ScopeControl({ state: () => this.state, pj: () => this.#pjf, redraw: () => { this.#renderCrumbs(); this.#renderList(); } });
   #loading = false;
   #problems = [];
   #restricted = false;
@@ -410,7 +413,7 @@ export class Explorer {
     paintBell(this.#refs, t, this.#bellCount(), this.#choice !== null);
   }
 
-  #renderCrumbs() { this.#refs.crumbs.replaceChildren(...crumbs(this.#ctx())); }
+  #renderCrumbs() { const ctx = this.#ctx(); this.#refs.crumbs.replaceChildren(...crumbs(ctx)); paintScope(this.#refs.scope, ctx); }
 
   #renderTree() {
     const top = this.#refs.tree.scrollTop;
@@ -441,6 +444,7 @@ export class Explorer {
     empty.textContent = message;
     empty.hidden = !message;
     if (message && !this.#choice && message === this.#opts.i18n.t('ex.emptyAll')) empty.append(' ', emptyNewButton(this.#opts.i18n.t, () => this.#newMenu()));
+    else if (message && !this.#loading && !this.#restricted && wantsAllButton(ctx)) empty.append(' ', emptyAllButton(ctx, () => this.#scope.set(true)));
     scroll.scrollTop = top;
     this.#win.paint();
     this.#roving();
@@ -529,7 +533,8 @@ export class Explorer {
   #bind() {
     const { search, viewList, viewTiles, typeBtn, newBtn, openBtn, closeBtn, appsBtn, settingsBtn, pjInput, crumbs: crumbsNav, tree: treeNav, list,
       scroll, notices } = this.#refs;
-    search.addEventListener('input', () => { this.state.q = search.value; this.state.sel = null; this.#renderCrumbs(); this.#renderList(); });
+    search.addEventListener('input', () => this.#scope.typed(search.value));
+    this.#refs.scope.addEventListener('click', () => this.#scope.toggle());
     appsBtn.addEventListener('click', () => this.#opts.onApps());
     this.#refs.annuaireBtn.addEventListener('click', () => this.#opts.onAnnuaire());
     this.#refs.guideBtn.addEventListener('click', () => this.#opts.onGuide());

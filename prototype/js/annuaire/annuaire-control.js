@@ -7,6 +7,7 @@ import { AnnuaireStore, MissingTable, NameTaken, TableDeclined } from './annuair
 import { AnnuaireWindow } from './annuaire-window.js';
 import { AnnuaireSetup } from './annuaire-setup.js';
 import { pickFrom } from '../ui/pick-window.js';
+import { askSlot } from './annuaire-slot-window.js';
 import { openGuideForPerson } from '../shell/guide-entry.js';
 import { shown } from './annuaire-panes.js';
 import { EditWindow } from './annuaire-edit-window.js';
@@ -93,7 +94,8 @@ export class AnnuaireControl {
         onSub: key => this.#subGesture(key), onMergePick: row => this.#mergePick(row), targets: () => (opts.targets ? opts.targets() : []),
       onInsert: (id, person) => this.#insert(id, person), onUnlock: target => (opts.unlock ? opts.unlock(target) : undefined),
       onApps: () => (opts.apps ? opts.apps() : undefined), onGuide: opts.guide ? row => void this.#guide(row) : null,
-      onFilterMore: (col, option) => this.#more(col, option), onSortPick: (keys, sort) => this.#pickSort(keys, sort), onClose: () => {} });
+      onFilterMore: (col, option) => this.#more(col, option), onSlot: current => this.#slot(current), onSortPick: (keys, sort) => this.#pickSort(keys, sort),
+        onClose: () => {} });
   }
 
   get isOpen() { return this.#window.isOpen; }
@@ -712,6 +714,11 @@ export class AnnuaireControl {
   }
 
   // Les valeurs d'un filtre au-delà des pastilles : la liste avec recherche.
+  // La fenêtre du créneau précis du filtre « Libre … » (js/annuaire/annuaire-slot-window.js).
+  #slot(current) {
+    return askSlot({ container: this.#o.container, inertTargets: this.#o.inertTargets, t: this.#o.t, now: Date.now() / 1000, current });
+  }
+
   #more(col, option) {
     const t = this.#o.t;
     const ctx = { t, locale: this.#o.locale() };

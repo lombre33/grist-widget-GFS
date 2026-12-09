@@ -6,7 +6,8 @@
 // 4. « Enregistrer » ne réécrit que la ligne de l'annuaire (`GFS_Directories`) : `look`, `card` et `tint` y sont, rien d'autre ne bouge dans le document ;
 // 5. les cartes Vitrine : liseré, une section par champ « Carte », pastilles ; la couleur de chaque section est une teinte de la charte ; un clic de souris sur une pastille filtre et
 //    un deuxième défiltre ; le nom ouvre la fiche ; le clavier (↓ depuis la recherche, ← →, Tab dans la carte) ;
-// 6. la lisibilité (4,5:1) des cartes et des deux onglets.
+// 6. la lisibilité (4,5:1) des cartes et des deux onglets ;
+// 7. (lot 2) « Cartes larges » (la hiérarchie s'efface, la fiche prend la place de la liste, défilement et clavier gardés) et l'en-tête de la Vitrine (titre, sous-titre, slogan, nombre).
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-annuaire-vitrine.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
 import { createServer } from 'node:http';
 import { join } from 'node:path';
@@ -77,7 +78,7 @@ async function playLook(run) {
   await setup.locator('[data-fk="tab:look"]').click();
   await page.waitForTimeout(300);
   check('l’onglet « Apparence » tient dans la page de 700 × 400', await inside(frame, setup), await setup.boundingBox());
-  const vignettes = setup.locator('button.an-look');
+  const vignettes = setup.locator('button.an-look[data-fk^="ls:"]');
   check('deux vignettes de style : « Classique » choisie, « Vitrine » non', (await vignettes.count()) === 2 && (await setup.locator('[data-fk="ls:classic"]').getAttribute('aria-pressed')) === 'true'
     && (await setup.locator('[data-fk="ls:vitrine"]').getAttribute('aria-pressed')) === 'false', await vignettes.allInnerTexts());
   const keys = ['colors', 'ribbon', 'pills'];
@@ -244,6 +245,98 @@ async function playKeys(run) {
   check('↑ sur la première carte rend la recherche', await frame.evaluate(() => document.activeElement && document.activeElement.closest('.an-search') !== null));
 }
 
+// 7. « Cartes larges » et l'en-tête (lot 2).
+const HEAD = { title: 'Collectif Horizon', subtitle: 'Le réseau des acteurs du numérique responsable', slogan: '« Faire ensemble, c’est faire mieux »' };
+
+async function playWide(run) {
+  const { page, frame, rest } = run;
+  say('--- 7. « Cartes larges » et l’en-tête ---');
+  if (await frame.locator('.an-side').isVisible()) await frame.locator('.an-side-x').click(); // la fiche ouverte plus haut
+  await page.waitForTimeout(300);
+  await frame.locator('[data-fk="configure"]').click();
+  const setup = frame.locator('.mod.an-set');
+  await setup.waitFor({ state: 'visible' });
+  await setup.locator('[data-fk="tab:look"]').click();
+  await page.waitForTimeout(300);
+  const tile = value => setup.locator(`[data-fk="ly:${value}"]`);
+  check('deux vignettes de disposition : « Avec fiche » choisie, « Cartes larges » non', (await tile('side').getAttribute('aria-pressed')) === 'true'
+    && (await tile('wide').getAttribute('aria-pressed')) === 'false', await setup.locator('.an-look-grid').nth(1).innerText());
+  const field = key => setup.locator(`[data-fk="lt:${key}"]`);
+  check('l’en-tête : trois textes libres et la case du nombre, actifs (le style Vitrine est choisi)', (await field('title').isEnabled()) && (await field('subtitle').isEnabled())
+    && (await field('slogan').isEnabled()) && (await setup.locator('[data-fk="lo:count"]').getAttribute('aria-disabled')) === null);
+  await tile('wide').click();
+  await page.waitForTimeout(250);
+  check('« Cartes larges » choisie : la vignette est cochée et le focus y reste', (await tile('wide').getAttribute('aria-pressed')) === 'true'
+    && await frame.evaluate(() => document.activeElement && document.activeElement.dataset.fk) === 'ly:wide');
+  for (const [key, text] of Object.entries(HEAD)) {
+    await field(key).click();
+    await page.keyboard.type(text);
+  }
+  await setup.locator('[data-fk="lo:count"]').click();
+  await page.waitForTimeout(200);
+  check('les trois textes tapés sont dans les champs, la pastille du nombre est allumée', (await field('title').inputValue()) === HEAD.title && (await field('slogan').inputValue()) === HEAD.slogan
+    && (await setup.locator('[data-fk="lo:count"]').getAttribute('aria-checked')) === 'true');
+  await field('slogan').scrollIntoViewIfNeeded();
+  await shot(frame, '8-apparence-en-tete');
+  const before = await snap(rest);
+  await setup.locator('[data-fk="set-save"]').click();
+  await setup.waitFor({ state: 'detached', timeout: 15000 });
+  await page.waitForTimeout(1200);
+  const after = await snap(rest);
+  const config = JSON.parse(after.annuaires[0].Config);
+  check('« Enregistrer » ne réécrit que la ligne de l’annuaire : disposition « wide », les trois textes, la pastille', others(before, after).length === 0 && config.look.layout === 'wide'
+    && config.look.title === HEAD.title && config.look.subtitle === HEAD.subtitle && config.look.slogan === HEAD.slogan && config.look.count === true, config.look);
+  await frame.locator('.an-vcard').first().waitFor({ timeout: 15000 });
+  const body = frame.locator('.an-body');
+  check('la fenêtre est en « Cartes larges » : la hiérarchie n’est plus là, le volet du milieu a toute la largeur', (await body.getAttribute('data-layout')) === 'wide'
+    && (await frame.locator('.an-tree').evaluate(node => getComputedStyle(node).display)) === 'none'
+    && Math.abs((await frame.locator('.an-main').boundingBox()).width - ((await body.boundingBox()).width - 20)) <= 2, await body.getAttribute('data-layout'));
+  const head = frame.locator('.an-vh');
+  check('l’en-tête : le titre, le sous-titre, le slogan et le nombre de personnes en pastille', (await head.count()) === 1 && (await head.locator('.an-vh-title').innerText()) === HEAD.title
+    && (await head.locator('.an-vh-sub').innerText()) === HEAD.subtitle && (await head.locator('.an-vh-slogan').innerText()) === HEAD.slogan
+    && (await head.locator('.an-vh-count').innerText()) === t('an.count', { n: 18 }), await head.innerText());
+  const box = await head.boundingBox();
+  check('cadre de 400 px : l’en-tête tient sur une ligne (rien n’est retiré, rien ne déborde)', box.height <= 44 && await head.evaluate(node => node.scrollWidth <= node.clientWidth + 1), box);
+  const overlaps = await head.evaluate(node => {
+    const parts = ['.an-vh-title', '.an-vh-count', '.an-vh-sub', '.an-vh-slogan'].map(sel => node.querySelector(sel)).filter(Boolean).map(each => each.getBoundingClientRect());
+    return parts.slice(1).filter((box, i) => parts[i].right > box.left + 1).length;
+  });
+  check('cadre de 400 px : le titre, la pastille, le sous-titre et le slogan se suivent sans se recouvrir', overlaps === 0, overlaps);
+  await shot(frame, '9-cartes-larges');
+  const list = frame.locator('.an-list');
+  await list.evaluate(node => { node.scrollTop = 0; });
+  await list.evaluate(node => { node.scrollTop = 220; });
+  const scrolled = await list.evaluate(node => node.scrollTop);
+  check('l’en-tête défile avec les cartes (il ne prend pas de place à demeure)', scrolled > 100 && (await head.boundingBox()).y + (await head.boundingBox()).height < (await list.boundingBox()).y + 4, scrolled);
+  const open = frame.locator('.an-vcard').nth(6).locator('.an-vc-open');
+  await open.scrollIntoViewIfNeeded();
+  const keep = await list.evaluate(node => node.scrollTop);
+  await open.click();
+  await page.waitForTimeout(400);
+  const side = frame.locator('.an-side');
+  check('le nom ouvre la fiche à la place de la liste : toute la largeur, le volet du milieu invisible', (await side.isVisible()) && (await frame.locator('.an-main').evaluate(node => getComputedStyle(node).visibility)) === 'hidden'
+    && Math.abs((await side.boundingBox()).width - ((await body.boundingBox()).width - 20)) <= 2, await side.boundingBox());
+  await shot(frame, '10-fiche-large');
+  const stray = [];
+  for (let i = 0; i < 8; i += 1) {
+    await page.keyboard.press('Tab');
+    if (await frame.evaluate(() => Boolean(document.activeElement && document.activeElement.closest('.an-main')))) stray.push(i);
+  }
+  check('le clavier n’entre pas dans le volet caché (huit fois Tab)', stray.length === 0, stray);
+  await side.locator('.an-side-x').click();
+  await page.waitForTimeout(400);
+  check('« Fermer la fiche » rend la liste, au même endroit, et le clavier revient sur le nom de la carte', (await frame.locator('.an-main').evaluate(node => getComputedStyle(node).visibility)) === 'visible'
+    && Math.abs((await list.evaluate(node => node.scrollTop)) - keep) <= 2 && await frame.evaluate(() => Boolean(document.activeElement && document.activeElement.classList.contains('an-vc-open'))), [keep, await list.evaluate(node => node.scrollTop)]);
+  await frame.locator('[data-fk="v:list"]').click();
+  await page.waitForTimeout(400);
+  check('en vue Liste, la disposition large vaut aussi (pas de hiérarchie) mais l’en-tête reste aux cartes', (await frame.locator('.an-person').count()) > 0
+    && (await frame.locator('.an-tree').evaluate(node => getComputedStyle(node).display)) === 'none' && (await frame.locator('.an-vh').count()) === 0);
+  await frame.locator('[data-fk="v:cards"]').click();
+  await page.waitForTimeout(400);
+  const text = await contrastAudit(frame, '.an-list');
+  check('l’en-tête (titre, sous-titre, slogan, pastille) et les cartes se lisent (4,5:1)', text.failures.length === 0, text.failures.slice(0, 4));
+}
+
 // 6. La lisibilité.
 async function playContrast(run) {
   const { page, frame } = run;
@@ -278,6 +371,7 @@ try {
   await playSave(run);
   await playCards(run);
   await playKeys(run);
+  await playWide(run);
   await playContrast(run);
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)));
   check('aucune erreur ni avertissement de GFS dans la console', unexpected.length === 0, unexpected);

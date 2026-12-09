@@ -6,6 +6,7 @@
 // (js/annuaire/annuaire-keys.js). Aucune couleur en dur : les jetons seulement (css/annuaire.css).
 
 import { h } from '../ui/dom.js';
+import { LIST_SHOWN } from '../ui/modal.js';
 import { icon } from '../ui/icons.js';
 import { fieldLabel } from './annuaire-config.js';
 import { telHref } from './annuaire-items.js';
@@ -90,8 +91,16 @@ export function cardFactory(ctx) {
 // La fonction qui dessine une ligne (la liste) ou une carte (les cartes) : `ctx` comme `cardFactory`.
 export const rowFactory = (cards, ctx) => (cards ? cardFactory(ctx) : personRow);
 
-// La classe de la liste : la grille des cartes (celle de la Vitrine a ses colonnes), les colonnes réglées, la table des lieux.
-export function listClass({ cards, config, columns, places }) {
+// La forme de la liste : sa classe (la grille des cartes, celle de la Vitrine a ses colonnes, les colonnes réglées, la table des lieux) et le nombre de ses
+// colonnes réglées.
+export function frameList(list, { cards, config, columns, places }) {
   const parts = ['an-list', cards && 'an-grid', cards && isVitrine(config) && 'is-vitrine', columns.length && 'has-cols', places && 'is-places'];
-  return parts.filter(Boolean).join(' ');
+  list.className = parts.filter(Boolean).join(' ');
+  list.style.setProperty('--n', String(columns.length));
+}
+
+// Les phrases au pied de la liste : « il y en a d'autres » quand elle est tronquée, « rien ne correspond » ou « l'annuaire est vide » quand elle n'a personne.
+export function listNotes({ shown, found, people, t }) {
+  if (found > shown) return [h('p', { class: 'an-note' }, t('work.more', { n: LIST_SHOWN, total: found }))];
+  return found ? [] : [h('p', { class: 'an-note' }, t(people ? 'an.list.none' : 'an.list.empty'))];
 }

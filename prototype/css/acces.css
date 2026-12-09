@@ -90,6 +90,7 @@
 :root[data-ambiance="renforcee"] .sh .lvl { height: var(--target); }
 :root[data-ambiance="renforcee"] .sh .opt { min-height: var(--target); }
 :root[data-ambiance="renforcee"] .sh .chk input[type="date"] { height: var(--target); }
+:root[data-ambiance="renforcee"] .an-tslot-f input { height: var(--target); }
 :root[data-ambiance="renforcee"] .mg-tab { min-height: var(--target); }
 :root[data-ambiance="renforcee"] .th { scroll-margin: 8px; }
 :root[data-ambiance="renforcee"] .wk-item { min-height: var(--target); }

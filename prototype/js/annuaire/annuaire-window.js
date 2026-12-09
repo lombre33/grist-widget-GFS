@@ -18,15 +18,17 @@ import { FilterMenu, place } from './annuaire-filters.js';
 import { sortPeople, nextSort, sortKeys, sortButton } from './annuaire-sort.js';
 import { subButton, openSubMenu } from './annuaire-sub-menu.js';
 import { MergePanel } from './annuaire-merge-panel.js';
-import { checkButton, mailButton, addButton, groupButton, footNodes } from './annuaire-tools.js';
+import { checkButton, mailButton, addButton, groupButton, footNodes, peopleToggle, sideCloser } from './annuaire-tools.js';
 import { addBlock } from './annuaire-add.js';
 import { openInsertMenu } from './annuaire-insert-menu.js';
 import { listKeys, treeKeys, searchKeys, isCovered } from './annuaire-keys.js';
-import { rowFactory, listClass } from './annuaire-vitrine.js';
+import { rowFactory, frameList, listNotes } from './annuaire-vitrine.js';
+import { headNodes } from './annuaire-vitrine-head.js';
 import { presenceState } from './annuaire-presence.js';
 import { editBlock } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
 import { ACTIONS } from './annuaire-actions.js';
+import { AVAILABLE_KEY, slotsIn, withSlot } from './annuaire-occupation.js';
 import { placesWording, stampAvailability, placesExtra } from './annuaire-places.js';
 import { ficheCtx } from './annuaire-fiche-ctx.js';
 
@@ -66,7 +68,8 @@ export class AnnuaireWindow {
   //   plan, le tracé de ses locaux), onCheck() (« À
   //   vérifier »), onMail(personnes, vue) (« Listes de diffusion » : voir `mailTool`),
   //   onPresence(ligne, apparaît) (« Ma
-  //   présence »), onFilterMore(colonne, option) -> Promise<valeur ou null>, onSortPick(clés, tri), onClose() }
+  //   présence »), onFilterMore(colonne, option) -> Promise<valeur ou null>, onSlot(créneau choisi ou null) -> Promise<{ from, to } ou null>, onSortPick(clés,
+  //   tri), onClose() }
   constructor(opts) {
     this.#o = opts;
     this.#baseT = opts.t;
@@ -249,11 +252,12 @@ export class AnnuaireWindow {
     refs.tree.hidden = !ready || this.#view === 'org' || this.#view === 'plan' || data.config.levels.length === 0;
     refs.main.hidden = !ready;
     refs.side.hidden = !ready || (this.#person === null && this.#struct === null);
-    refs.body.dataset.side = String(!refs.side.hidden);
-    refs.body.dataset.view = this.#view;
-    refs.body.dataset.tree = String(!refs.tree.hidden); // sans hiérarchie (un annuaire des lieux n'a pas de niveau), la liste prend la place de la colonne vide
+    // `tree` : sans hiérarchie (un annuaire des lieux n'a pas de niveau), la liste prend la place de la colonne vide ; `layout` : « Cartes larges », la fiche
+    //   prend la place de la liste (css/annuaire-look.css)
+    Object.assign(refs.body.dataset, { side: String(!refs.side.hidden), view: this.#view, layout: ready ? data.config.look.layout : 'side',
+      tree: String(!refs.tree.hidden) });
     if (!ready) { this.#paintState(); return; }
-    stampAvailability(data, Date.now() / 1000); // la disponibilité des salles, d'après l'heure qu'il est
+    stampAvailability(data, Date.now() / 1000, slotsIn(this.#filters[AVAILABLE_KEY])); // la disponibilité des salles, d'après l'heure qu'il est
     this.#paintTree();
     this.#paintMain();
     this.#paintSide();
@@ -312,7 +316,7 @@ export class AnnuaireWindow {
   // de cases le sont.
   #filterModel(base) {
     const { current, data } = this.#show;
-    const options = optionsOf(base, data, current.table, this.#o.t);
+    const options = optionsOf(base, data, current.table, this.#o.t, this.#filters[AVAILABLE_KEY]);
     const active = Object.values(this.#filters).reduce((sum, set) => sum + (set ? set.size : 0), 0);
     return { options, active, mode: data.config.filterMode };
   }
@@ -335,18 +339,17 @@ export class AnnuaireWindow {
     const cards = this.#view === 'cards';
     const columns = cards ? [] : listColumns(data.config, t);
     const genres = fieldGenres(data.config, current.table, data.schema);
-    const extraOf = placesExtra(data, listedTexts(data.config, genres, ctx, columns), t, ctx.locale);
+    const extraOf = placesExtra(data, listedTexts(data.config, genres, ctx, columns), t, ctx.locale, slotsIn(this.#filters[AVAILABLE_KEY])[0] || null);
     const cellsOf = columnTexts(columns, genres, ctx);
     const at = Math.max(0, rows.findIndex(person => person.row === this.#person));
     const { list } = this.#refs;
     const make = rowFactory(cards, { t, locale: ctx.locale, config: data.config, genres, filters: this.#filters });
-    list.className = listClass({ cards, config: data.config, columns, places: data.places });
-    list.style.setProperty('--n', String(columns.length));
-    list.replaceChildren(...(columns.length ? [columnHead(columns, t, this.#sort)] : []), ...rows.map((person, i) => make(person,
+    frameList(list, { cards, config: data.config, columns, places: data.places });
+    list.replaceChildren(...(columns.length ? [columnHead(columns, t, this.#sort)] : []), ...headNodes({ cards, config: data.config, t, count: found.length }),
+      ...rows.map((person, i) => make(person,
       { selected: person.row === this.#person, tabStop: i === at, extra: extraOf(person), cells: columns.length ? cellsOf(person) : null,
       masked: data.masked.has(person.row), t })),
-    ...(found.length > rows.length ? [h('p', { class: 'an-note' }, t('work.more', { n: LIST_SHOWN, total: found.length }))] : []),
-    ...(found.length ? [] : [h('p', { class: 'an-note' }, t(data.people.length ? 'an.list.none' : 'an.list.empty'))]));
+    ...listNotes({ shown: rows.length, found: found.length, people: data.people.length, t }));
   }
 
   #orgSignature() { return orgSignature(this.#query, this.#filters); }
@@ -354,11 +357,7 @@ export class AnnuaireWindow {
   // Les outils que la barre de l'organigramme reçoit : « Filtres » (les mêmes que la liste), et « Personnes » quand c'est celui des structures.
   #paintOrgTools(model, mode, found) {
     const t = this.#o.t;
-    const many = found > PEOPLE_MAX;
-    const on = this.#orgPeople && !many;
-    const people = mode !== 'structures' ? null : h('button', { type: 'button', class: 'btn sm an-tbtn an-ptoggle', 'aria-pressed': String(on),
-      'aria-disabled': many ? 'true' : null, 'aria-label': t('an.org.people'), title: many ? t('an.org.peopleMany', { n: found }) : t('an.org.peopleTip'),
-      dataset: { act: 'org-people', fk: 'org-people' } }, icon('users'), h('span', { class: 'an-tb-t' }, t('an.org.people')));
+    const people = peopleToggle({ t, mode, found, max: PEOPLE_MAX, drawn: this.#orgPeople });
     this.#org.tools.replaceChildren(...[this.#menu.button(model, this.#filters), people, addButton(this.#addBlock(), t),
       mailButton(this.#mailState(this.#matching()), t)].filter(Boolean));
     place(this.#org.filters, this.#menu.bar(model, this.#filters));
@@ -397,9 +396,7 @@ export class AnnuaireWindow {
     const tree = this.#view === 'org' ? reducedTree(data, this.#matching(), this.#orgSignature()) : data.tree;
     const node = this.#struct === null ? null : findNode(tree, this.#struct) || findNode(data.tree, this.#struct);
     const body = person ? fiche(person, ctx) : (node ? nodeFiche(node, ctx) : null);
-    const closer = h('button', { type: 'button', class: 'an-ib an-side-x', title: t('an.fiche.close'), 'aria-label': t('an.fiche.close'),
-      dataset: { act: 'side-close', fk: 'side-x' } },
-      icon('x'));
+    const closer = sideCloser(t);
     this.#refs.side.replaceChildren(...(body ? [closer, body] : []));
   }
 
@@ -523,7 +520,7 @@ export class AnnuaireWindow {
   }
 
   // Ce que « Écrire » sait des personnes affichées : combien.
-  #mailState(people) { return { count: people.length }; }
+  #mailState(people) { return { count: people.length, why: this.#show.data && this.#show.data.places ? this.#o.t('an.mail.noAddress') : null }; }
 
   // La ligne « Apparaître dans l'annuaire » d'une fiche : rien quand l'option « Ma présence » est éteinte.
   #presenceOf(person) { return presenceState(this.#show.data, person, this.#o.writeBlock ? this.#o.writeBlock() : null); }
@@ -550,6 +547,7 @@ export class AnnuaireWindow {
   // l'annuaire filtré). `view` : ce que « Enregistrer comme liste » garde, la structure vue et les filtres (jamais la recherche tapée : une recherche regarde
   // tout l'annuaire, la liste commence alors à la racine).
   mailTool() {
+    if (this.#mailState([]).why) { this.#say(this.#mailState([]).why); return; } // un annuaire des lieux : rien à écrire
     const people = this.#wide() ? this.#matching() : this.#scope().found;
     const whole = this.#wide() || this.#query.trim() !== '';
     void this.#o.onMail(people, { node: whole ? '' : this.#scope().node.id, filters: this.#filters });
@@ -665,10 +663,8 @@ export class AnnuaireWindow {
   // Le bouton « Réinitialiser » du pied : plus aucune valeur choisie.
   resetFilters() {
     const open = this.#menu.isOpen; // un panneau ouvert garde le clavier
-    this.#filters = {};
     this.#note = '';
-    this.#paintBody();
-    this.#paintFoot();
+    this.#refilter({});
     if (!open) this.#focus('filters', 'search');
   }
 
@@ -688,16 +684,27 @@ export class AnnuaireWindow {
   toggleFilter(col, value) {
     const set = new Set(this.#filters[col] || []);
     if (!set.delete(value)) set.add(value);
-    this.#filters = { ...this.#filters, [col]: set };
+    this.#refilter({ ...this.#filters, [col]: set });
+    this.#focus(`fl:${col}:${value}`);
+  }
+
+  // De nouveaux filtres : la liste et le pied se redessinent.
+  #refilter(filters) {
+    this.#filters = filters;
     this.#paintBody();
     this.#paintFoot();
-    this.#focus(`fl:${col}:${value}`);
+  }
+
+  // « Un créneau précis… » du filtre « Libre … » : la fenêtre du créneau, puis le filtre (un créneau à la fois : le nouveau remplace l'ancien).
+  pickSlot() {
+    this.#menu.close();
+    void this.#o.onSlot(slotsIn(this.#filters[AVAILABLE_KEY])[0] || null).then(slot => { if (slot) this.#refilter(withSlot(this.#filters, slot)); });
   }
 
   // Les valeurs d'un filtre au-delà des pastilles : la liste avec recherche (js/ui/pick-window.js), ouverte par le contrôle.
   moreFilter(col) {
     const { current, data } = this.#show;
-    const option = optionsOf(this.#scope().base, data, current.table, this.#o.t).find(each => each.col === col);
+    const option = optionsOf(this.#scope().base, data, current.table, this.#o.t, this.#filters[AVAILABLE_KEY]).find(each => each.col === col);
     this.#menu.close();
     if (option) void this.#o.onFilterMore(col, option).then(value => { if (value !== null) this.toggleFilter(col, value); });
   }

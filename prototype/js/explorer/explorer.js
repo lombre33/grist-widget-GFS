@@ -544,6 +544,7 @@ export class Explorer {
     settingsBtn.addEventListener('click', () => this.#settingsMenu());
     this.#refs.bellBtn.addEventListener('click', () => this.#bellMenu());
     this.#refs.total.addEventListener('click', () => this.#openWeight());
+    this.#pick.bind(this.#refs.info);
     pjInput.addEventListener('click', event => this.#onPj(event));
     viewList.addEventListener('click', () => this.#setDisplay('list'));
     viewTiles.addEventListener('click', () => this.#setDisplay('tiles'));

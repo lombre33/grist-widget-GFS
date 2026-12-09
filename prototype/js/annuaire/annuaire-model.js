@@ -10,7 +10,7 @@ import { fieldPath, fieldLabel, keyPath, logoLevelOf } from './annuaire-config.j
 import { initials, levelLabel } from './annuaire-items.js';
 import { idsOf } from './annuaire-relations.js';
 import { WINDOW_IDS, AVAILABLE_KEY } from './annuaire-occupation.js';
-import { blankCapacity, isThreshold, placeGenre, isPlacesTable, thresholdCol, thresholdKey, thresholdsOf } from './annuaire-places.js';
+import { blankCapacity, isThreshold, placeGenre, isPlacesTable, thresholdCol, thresholdKey, thresholdsOf, sharedAt } from './annuaire-places.js';
 import { normalize, words, matchesWords } from '../ui/search.js';
 
 const MAX_DEPTH = 4; // les références qu'on suit pour montrer une valeur (une colonne visible qui est elle-même une référence)
@@ -239,9 +239,15 @@ export function countOption(people, key, label, genre) {
   return { col: key, label, genre, values };
 }
 
-// Le filtre « Libre … » d'une salle (maintenant, 1 h, 2 h) : seulement quand un agenda désigne les lieux (`data.places.occupation`).
-const availableOptions = (people, data, t) => (data.places && data.places.occupation ? [countOption(people, AVAILABLE_KEY, t('an.pl.f.avail'),
-  'avail')] : []);
+// Le filtre « Libre … » d'une salle (maintenant, 1 h, 2 h, puis le créneau précis choisi) : seulement quand un agenda désigne les lieux et que la liste a une
+// salle de réunion. Les trois fenêtres y sont toujours, même sans salle libre (« 0 » dit qu'aucune ne l'est) ; un créneau choisi y reste même si aucune salle
+// n'y est libre, pour pouvoir le décocher.
+const availableOptions = (people, data, t, chosen) => {
+  if (!data.places || !data.places.occupation || !people.some(sharedAt(data.places))) return [];
+  const option = countOption(people, AVAILABLE_KEY, t('an.pl.f.avail'), 'avail');
+  const ids = [...WINDOW_IDS, ...[...chosen].filter(value => !WINDOW_IDS.includes(value))];
+  return [{ ...option, values: ids.map(value => option.values.find(entry => entry.value === value) || { value, count: 0 }) }];
+};
 
 // Les genres de colonne qui donnent un filtre (une pastille de la carte « Vitrine » ne filtre que sur eux : js/annuaire/annuaire-vitrine.js).
 export const FILTER_GENRES = Object.freeze(['choice', 'choicelist', 'bool', 'ref', 'reflist']);
@@ -260,8 +266,8 @@ export function filterOptions(people, config, schema, tableId) {
 }
 
 // Tous les filtres d'une liste (ceux des champs, puis « Libre … » pour des salles) qui ont au moins une valeur.
-export const optionsOf = (people, data, tableId, t) => [...filterOptions(people, data.config, data.schema, tableId), ...availableOptions(people, data,
-  t)].filter(option => option.values.length);
+export const optionsOf = (people, data, tableId, t, chosen = new Set()) => [...filterOptions(people, data.config, data.schema, tableId),
+  ...availableOptions(people, data, t, chosen)].filter(option => option.values.length);
 
 // Les personnes de `found` et tous leurs responsables jusqu'au sommet (dans l'ordre de `people`) : de quoi dessiner l'organigramme des responsables d'une
 // recherche sans perdre le fil qui relie ; les responsables ajoutés n'y sont que pour relier.

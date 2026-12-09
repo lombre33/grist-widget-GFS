@@ -12,6 +12,8 @@
 //
 // Sûreté : l'outil ne lit, dans le code d'une app, que des adresses de CDN connus (CDN_HOSTS), en https, sans joker, et suit au plus trois redirections vers ces mêmes hôtes : une app n'a
 // aucun moyen de lui faire appeler une adresse de son choix. Il ne pousse rien dans le dépôt d'une app.
+// La seule autre adresse qu'il appelle est fixe : le script d'API de Grist de `docs.getgrist.com` (avec `--empreintes`, choix du porteur du 09/12 « garder l'appel, le surveiller »), dont il
+// note l'empreinte, la taille et s'il évalue du texte ; un changement se dit dans le fichier, il ne bloque rien.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -24,7 +26,7 @@ import { CATALOGUE } from '../js/apps/catalogue.js';
 import { readPage, scanCode, scanRelay, parseState, CDN_HOSTS } from '../js/apps/security-page.js';
 import { gradeApp, foundHosts, RULES } from '../js/apps/security-rules.js';
 import { gradeS1, gradeS2, gradeS3, gradeS4 } from '../js/apps/security-policy.js';
-import { controlCatalogue, checkCatalogue } from './controle-catalogue.mjs';
+import { controlCatalogue, checkCatalogue, GRIST_SCRIPT_URL } from './controle-catalogue.mjs';
 
 export const SECURITE_FILE = 'bibliotheques/securite.json';
 // Les CDN qui servent un fichier octet pour octet à une version exacte (une empreinte qui change y est un signal) et ceux qui peuvent le reconstruire sans changer de version.
@@ -48,6 +50,20 @@ export async function fingerprintOf(url, fetchFn = fetch, hops = 3) {
     if (!reply.ok) return null;
     const bytes = Buffer.from(await reply.arrayBuffer());
     return { sha384: integrity(bytes), octets: bytes.length };
+  } catch (error) { return null; }
+}
+
+// Le script d'API de Grist chez son éditeur (une seule adresse, jamais une autre) : { sha384, octets, evalue } ou null. Trois redirections au plus, toutes vers le même hôte, en https.
+export async function gristScriptOf(fetchFn = fetch, url = GRIST_SCRIPT_URL, hops = 3) {
+  try {
+    const reply = await fetchFn(url, { redirect: 'manual', headers: { 'user-agent': USER_AGENT }, signal: AbortSignal.timeout(20000) });
+    if (reply.status >= 300 && reply.status < 400 && hops > 0) {
+      const next = new URL(reply.headers.get('location'), url);
+      return next.protocol === 'https:' && next.hostname === new URL(GRIST_SCRIPT_URL).hostname ? gristScriptOf(fetchFn, next.href, hops - 1) : null;
+    }
+    if (!reply.ok) return null;
+    const bytes = Buffer.from(await reply.arrayBuffer());
+    return { sha384: integrity(bytes), octets: bytes.length, evalue: /(?:^|[^\w$.])eval\s*\(|new\s+Function\s*\(/.test(bytes.toString('utf8')) };
   } catch (error) { return null; }
 }
 
@@ -195,7 +211,7 @@ export function realEnv(options = {}, root = ROOT) {
   return {
     apps, now: new Date().toISOString(), origine: process.env.GITHUB_ACTIONS ? 'actions' : 'local',
     withFingerprints: Boolean(options.empreintes), withAdvisories: !options.sansAvis, withCode: apps.some(local), net: registryNet(),
-    fingerprint: url => fingerprintOf(url), served: servedByGfs(root), catalogue: catalogueEntries(root), releve: releveOf(root),
+    fingerprint: url => fingerprintOf(url), gristScript: () => gristScriptOf(), served: servedByGfs(root), catalogue: catalogueEntries(root), releve: releveOf(root),
     read: async (app, path, where) => {
       if (where === 'live') return getText(`https://${app.repo.split('/')[0]}.github.io/${app.repo.split('/')[1]}/${path}`);
       if (where === 'etat') return getText(rawUrl(app, 'main', path));

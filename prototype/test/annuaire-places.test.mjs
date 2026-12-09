@@ -135,7 +135,7 @@ test('chaque mot remplacé existe dans les deux langues, et aucun texte d\'un li
 test('sans hiérarchie (un annuaire des lieux n\'a pas de niveau), la grille de la fenêtre n\'a pas de colonne vide pour elle', () => {
   const css = readFileSync(new URL('../css/annuaire.css', import.meta.url), 'utf8');
   const code = readFileSync(new URL('../js/annuaire/annuaire-window.js', import.meta.url), 'utf8');
-  assert.match(code, /dataset\.tree = String\(!refs\.tree\.hidden\)/, 'la fenêtre dit si la hiérarchie est montrée');
+  assert.match(code, /Object\.assign\(refs\.body\.dataset, \{[^}]*tree: String\(!refs\.tree\.hidden\)/, 'la fenêtre dit si la hiérarchie est montrée');
   assert.match(css, /\.an-body\[data-tree="false"\] \{ grid-template-columns: minmax\(0, 1fr\); \}/);
   assert.match(css, /\.an-body\[data-tree="false"\]\[data-side="true"\] \{ grid-template-columns: minmax\(0, 1fr\) minmax\(190px, 230px\); \}/);
   assert.match(css, /@container an \(max-width: 540px\) \{\s*\.mod-body\.an-body, [^{]*\.an-body\[data-tree="false"\]\[data-side="true"\]/, 'et le très étroit garde sa colonne unique');

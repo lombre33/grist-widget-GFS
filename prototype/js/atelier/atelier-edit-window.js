@@ -16,7 +16,8 @@ import { Inserter } from './atelier-edit-insert.js';
 import { unsupportedIn } from './atelier-edits.js';
 
 const PREVIEW_WIDTH = 1100; // des pixels : de quoi rester net jusqu'au plus grand zoom de la scène
-const GLYPH = Object.freeze({ select: 'pointer', text: 'text', rect: 'shape-rect', ellipse: 'ellipse', line: 'stroke', arrow: 'arrow', hilite: 'highlight' });
+const GLYPH = Object.freeze({ select: 'pointer', text: 'text', rect: 'shape-rect', ellipse: 'ellipse', line: 'stroke', arrow: 'arrow', hilite: 'highlight',
+  redact: 'redact' });
 
 // Poser une image ou une signature n'est pas un outil qu'on garde en main : un geste qui pose, puis « Choisir » reprend la main.
 const ACTIONS = Object.freeze(['image', 'signature']);
@@ -24,7 +25,7 @@ const ACTION_GLYPH = Object.freeze({ image: 'image-add', signature: 'signature' 
 const ACTION_KEY = Object.freeze({ i: 'image', s: 'signature' });
 
 const NUDGE = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] });
-const SHORTCUT = Object.freeze({ v: 'select', t: 'text', r: 'rect', e: 'ellipse', l: 'line', a: 'arrow', h: 'hilite' });
+const SHORTCUT = Object.freeze({ v: 'select', t: 'text', r: 'rect', e: 'ellipse', l: 'line', a: 'arrow', h: 'hilite', c: 'redact' });
 
 class EditWindow {
   #o;
@@ -242,7 +243,9 @@ class EditWindow {
     grey(refs.next, session.at >= session.count - 1);
     refs.where.textContent = session.count ? t('at.ed.pageOf', { n: session.at + 1, total: session.count }) : '';
     const chars = unsupportedIn(session.edits);
-    refs.warn.textContent = chars.length ? t('at.ed.chars', { chars: chars.join(' ') }) : (this.#o.rotated(session.at) ? t('at.ed.rotated') : '');
+    const redacts = session.edits.some(edit => edit.k === 'redact');
+    refs.warn.textContent = chars.length ? t('at.ed.chars', { chars: chars.join(' ') }) : (redacts ? t('at.ed.rasterNote') :
+      (this.#o.rotated(session.at) ? t('at.ed.rotated') : ''));
     if (!this.#held) refs.info.textContent = t(`at.ed.hint.${session.tool}`);
     this.#props.refresh();
   }

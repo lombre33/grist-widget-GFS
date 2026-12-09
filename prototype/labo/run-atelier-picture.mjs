@@ -3,7 +3,7 @@
 // fichier passe par le vrai sélecteur du navigateur), avec le vrai moteur. Les images d'essai sont faites ici (PIL) : un PNG dont la moitié droite est transparente, une photo
 // de téléphone couchée (étiquette EXIF « tourner d'un quart de tour »), un WebP, un faux HEIC. Le PDF enregistré est relu (images, une seule fois chacune) et DESSINÉ par pdftoppm.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-atelier-picture.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark, LAB_UPTO=window|images|signature|draft)
-//   1. La fenêtre : sept outils et deux gestes (image, signature), tout tient à 700 × 400, contrastes.
+//   1. La fenêtre : huit outils (dont « Caviarder », lot 4b-2) et deux gestes (image, signature), tout tient à 700 × 400, contrastes.
 //   2. Les images : un PNG transparent, une photo droite après l'EXIF, un WebP, un fichier illisible (refusé avec sa raison) ; tirer un coin garde les proportions ; déplacer,
 //      flèches, Suppr, Annuler, raccourci « I ».
 //   3. La signature : le cadre (grisé tant qu'il est vide, un clic dit pourquoi), tracée à la souris, rognée sur son tracé, transparente ; reprise sans la redessiner.
@@ -165,7 +165,7 @@ async function playWindow(run) {
   await openFromToolbar(frame);
   await waitFor(page, 'les 2 pages', async () => await tiles(frame).count() === 2);
   await openEditor(run);
-  check('sept outils et deux gestes (poser une image, poser sa signature)', await frame.locator('.at-ed-tool').count() === 7 && await frame.locator('.at-ed-act').count() === 2);
+  check('huit outils et deux gestes (poser une image, poser sa signature)', await frame.locator('.at-ed-tool').count() === 8 && await frame.locator('.at-ed-act').count() === 2);
   const names = await frame.locator('.at-ed-act').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
   check('chaque geste a son nom accessible', names.every(name => name && name.length > 6), names);
   check('les deux icônes se voient (un dessin dans chaque bouton)', await frame.locator('.at-ed-act svg').count() === 2 && await frame.locator('.at-ed-act').evaluateAll(nodes => nodes.every(node => node.getBoundingClientRect().width >= 30)));
@@ -176,7 +176,7 @@ async function playWindow(run) {
     const overlaps = buttons.some((a, i) => buttons.some((b, j) => i < j && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
     return { inside: buttons.every(each => each.left >= box.left - 1 && each.right <= box.right + 1 && each.bottom <= body.bottom + 1 && each.top >= body.top - 1), overlaps, n: buttons.length, rows: new Set(buttons.map(each => Math.round(each.top))).size };
   });
-  check('neuf boutons sur deux colonnes, dans la fenêtre, sans se chevaucher', rail.n === 9 && rail.inside && !rail.overlaps && rail.rows === 5, rail);
+  check('dix boutons sur deux colonnes, dans la fenêtre, sans se chevaucher', rail.n === 10 && rail.inside && !rail.overlaps && rail.rows === 5, rail);
   const fits = await chromeFits(frame, '.mod.at-ed');
   check('la fenêtre tient dans le panneau, son cadre ne déborde pas', fits.inPanel && fits.overflowing.length === 0 && fits.cut.length === 0, fits);
   const g = await geometry(frame);

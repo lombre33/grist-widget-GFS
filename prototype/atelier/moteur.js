@@ -12,7 +12,8 @@
 //                                                       { k: 'retext', key, was, now, align } : atelier/retext-write.js) ; `meta` : { title, author, subject, keywords,
 //                                                       producer } ; `marks` (facultatif) : { items: [{ text, h, v, size, gray, from, first, row }], watermark: { text, size, opacity,
 //                                                       angle, gray } } (numéros, en-tête, pied, filigrane : js/atelier/atelier-marks.js) ; `tokens` : { date, title } ; `compress` (facultatif) :
-//                                                       'light' | 'medium' | 'strong' (atelier/compress.js)
+//                                                       'light' | 'medium' | 'strong' (atelier/compress.js). Une page qui porte une zone { k: 'redact' } est refaite en image dans le PDF fabriqué
+//                                                       (build et measure ; atelier/redact.js) : rien de ce qui est sous le noir n'y passe ; l'aperçu et les images de pages ne dessinent que le noir
 //   { type: 'measure', req, pages, marks, tokens }      le poids que ferait ce PDF sans compression et à chacun des trois niveaux (il est fabriqué quatre fois, rien n'est rendu que les poids)
 //   { type: 'preview', req, pages, marks, tokens, at, total, width }   l'aperçu d'UNE page avec ses repères : `at` est son rang dans le document, `total` le nombre de pages
 //   { type: 'render', req, pages, marks, tokens, at, total, dpi, format }   une page (comme `preview`) rendue en image : `dpi` (36 à 300), `format` 'png' | 'jpeg'
@@ -212,13 +213,14 @@
       var parts = window.GfsRetext.split(each.edits); // les retouches du texte déjà écrit (lot 4d) d'un côté, les ajouts (lot 4a) de l'autre
       var edits = window.GfsEdits ? window.GfsEdits.clean(parts.others) : (parts.others ? null : []);
       if (edits === null || parts.retexts === null) return null;
+      var zones = edits.filter(function (edit) { return edit.k === 'redact'; }); // les zones à caviarder (lot 4b-2)
       if (each.blank === true) {
         if (!(each.w >= 10 && each.w <= 14400 && each.h >= 10 && each.h <= 14400)) return null;
-        out.push({ blank: true, w: each.w, h: each.h, rot: each.rot, edits: edits, retexts: [] });
+        out.push({ blank: true, w: each.w, h: each.h, rot: each.rot, edits: edits, retexts: [], redacts: zones });
       } else {
         var one = state.sources[each.src];
         if (!one || !whole(each.page, 0, one.pages - 1)) return null;
-        out.push({ src: each.src, page: each.page, rot: each.rot, edits: edits, retexts: parts.retexts });
+        out.push({ src: each.src, page: each.page, rot: each.rot, edits: edits, retexts: parts.retexts, redacts: zones });
       }
     }
     return out;
@@ -235,7 +237,7 @@
     var seen = {};
     var rounds = {};
     pages.forEach(function (each, index) {
-      if (each.blank) return;
+      if (each.blank || each.refaite) return; // une page refaite en image n'est pas copiée : copiée puis laissée de côté, elle resterait dans le fichier
       var key = each.src + ':' + each.page;
       var round = seen[key] = (seen[key] || 0) + 1;
       var groupKey = each.src + '/' + round;
@@ -341,19 +343,31 @@
     if (report) done.forEach(function (item) { report.push(item); });
   }
 
+  // Une page caviardée : la page seule (ses ajouts et ses retouches, sans les zones, sans rotation) est fabriquée, dessinée, noircie aux zones et mise dans `out` en image
+  // (atelier/redact.js) ; la rotation de l'atelier s'ajoute ensuite comme pour les autres pages.
+  async function redactedPage(out, each, options) {
+    var plain = Object.assign({}, each, { rot: 0, refaite: false, redacts: [], edits: each.edits.filter(function (edit) { return edit.k !== 'redact'; }) });
+    var ctx = { pdfjs: state.pdfjs, maxSide: MAX_PIXELS_SIDE, cache: options.rasterCache, makeOne: function (one) {
+      return makePdf([one], {}, null, tokensOf(null), { offset: 0, total: 1 }, { report: [] });
+    } };
+    return window.GfsRedact.addPage(out, ctx, plain, each.redacts);
+  }
+
   // Le PDF de `pages`, avec ses repères et ses informations : un Uint8Array. `options` (facultatif) : { compress ('light' | 'medium' | 'strong'), stats (un objet que la
   // compression remplit : { images, reduced, streams }), report (la liste que les retouches du texte remplissent), cancelled() }.
   async function makePdf(pages, meta, marks, tokens, context, options) {
     var PDFLib = window.PDFLib;
     var out = await PDFLib.PDFDocument.create({ updateMetadata: false });
+    // Le PDF fabriqué (`options.redact`) refait en image toute page qui porte une zone à caviarder (atelier/redact.js) ; l'aperçu et les images de pages gardent la page et dessinent le noir.
+    pages.forEach(function (each) { each.refaite = Boolean(options && options.redact && each.redacts.length); });
     var copied = await copyRounds(out, pages);
     var fonts = {};
     for (var index = 0; index < pages.length; index++) {
       var each = pages[index];
-      var page = each.blank ? out.addPage([each.w, each.h]) : out.addPage(copied[index]);
-      if (each.retexts.length) await retextPage(PDFLib, out, page, each, fonts, options && options.report);
+      var page = each.refaite ? await redactedPage(out, each, options) : each.blank ? out.addPage([each.w, each.h]) : out.addPage(copied[index]);
+      if (each.retexts.length && !each.refaite) await retextPage(PDFLib, out, page, each, fonts, options && options.report);
       // Ce que la personne a posé s'écrit avant la rotation de l'atelier : ses points sont ceux de la page telle qu'elle s'affichait sans elle (atelier/edits.js).
-      if (each.edits.length) await window.GfsEdits.draw(PDFLib, out, page, each.edits, viewOf(page), toUser, fonts, state.pics);
+      if (each.edits.length && !each.refaite) await window.GfsEdits.draw(PDFLib, out, page, each.edits, viewOf(page), toUser, fonts, state.pics);
       if (each.rot) page.setRotation(PDFLib.degrees((page.getRotation().angle + each.rot) % 360));
     }
     if (marks && (marks.items.length || marks.watermark)) await drawMarks(PDFLib, out, marks, tokens, context);
@@ -365,6 +379,7 @@
     out.setCreationDate(new Date());
     out.setModificationDate(new Date());
     if (options && options.compress && window.GfsCompress) {
+      await out.flush(); // les images posées (`embedJpg`, `embedPng`) ne sont dans le PDF qu'une fois « vidées » : sans cela la compression ne les voit pas
       Object.assign(options.stats || {}, await window.GfsCompress.squeeze(out, options.compress, { cancelled: options.cancelled }));
     }
     return out.save();
@@ -381,7 +396,7 @@
     if (!pages || marks === false) { send({ type: 'built', req: message.req, failed: pages ? 'marks' : 'pages' }); return; }
     try {
       var meta = message.meta && typeof message.meta === 'object' ? message.meta : {};
-      var bytes = await makePdf(pages, meta, marks, tokensOf(message.tokens), { offset: 0, total: pages.length }, { compress: compressOf(message.compress) });
+      var bytes = await makePdf(pages, meta, marks, tokensOf(message.tokens), { offset: 0, total: pages.length }, { compress: compressOf(message.compress), redact: true });
       var buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
       send({ type: 'built', req: message.req, bytes: buffer }, [buffer]);
     } catch (error) {
@@ -397,12 +412,13 @@
     var marks = marksOf(message.marks);
     if (!pages || marks === false) { finish({ failed: true }); return; }
     var levels = [''].concat(LEVELS);
+    var rasterCache = { items: {}, bytes: 0 }; // une page caviardée n'est refaite qu'une fois pour les quatre poids
     try {
       for (var i = 0; i < levels.length; i++) {
         if (message.cancelled) { finish({ cancelled: true }); return; }
         var stats = {};
         var bytes = await makePdf(pages, {}, marks, tokensOf(message.tokens), { offset: 0, total: pages.length },
-          { compress: levels[i], stats: stats, cancelled: function () { return Boolean(message.cancelled); } });
+          { compress: levels[i], stats: stats, redact: true, rasterCache: rasterCache, cancelled: function () { return Boolean(message.cancelled); } });
         send({ type: 'measured', req: message.req, level: levels[i] || 'none', size: bytes.byteLength, images: stats.images || 0, reduced: stats.reduced || 0 });
       }
       finish({ done: true });

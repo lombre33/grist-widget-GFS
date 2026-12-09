@@ -14,6 +14,7 @@ import { openSaveWindow } from './atelier-save-window.js';
 import { jobsOf, summaryOf, baseOf, KEEP } from './atelier-save-jobs.js';
 import { marksOf, metaOf, tokensOf, compressOf } from './atelier-marks.js';
 import * as plan from './atelier-plan.js';
+import { redactedPages } from './atelier-edits.js';
 
 export const SAVE_ORIGIN = 'atelier'; // la valeur de la colonne « Origine » d'un PDF que l'atelier a fabriqué
 
@@ -82,7 +83,9 @@ export class AtelierSave {
         !(rename && rename.file.key === file.key));
     };
     const summary = (name, keep) => summaryOf(work, jobsOf(work, { name, keep, t }), t);
-    return this.#o.askSave({ container, inertTargets, t, locale: locale(), name: cleanName(line.name), taken, summary, run: request => this.#run(request) });
+    const redacted = redactedPages(plan.finalLine(work).pages); // les pages caviardées deviennent des images : la fenêtre le dit
+    return this.#o.askSave({ container, inertTargets, t, locale: locale(), name: cleanName(line.name), taken, summary, redacted,
+      run: request => this.#run(request) });
   }
 
   // Ce que la fenêtre demande : enregistrer (`copy` faux) ou télécharger une copie. Rend { ok, text, retry } ; un échec n'écrit pas de fichier de plus qu'il

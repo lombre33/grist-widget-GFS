@@ -3,7 +3,7 @@
 // Les formes et le texte suivent à la lettre ce que fait le moteur (atelier/edits.js : même ligne de base, même hauteur de ligne, même pointe de flèche), pour
 // que ce qu'on voit soit ce qui s'écrit dans le PDF ; les essais du labo le mesurent sur le PDF fabriqué.
 
-import { LINE_HEIGHT, BASELINE, linesOf, boundsOf } from './atelier-edits.js';
+import { LINE_HEIGHT, BASELINE, REDACT_FILL, linesOf, boundsOf } from './atelier-edits.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const FONT = 'Helvetica, Arial, "Liberation Sans", sans-serif';
@@ -63,6 +63,7 @@ function pictureNodes(doc, edit, url) {
 function visuals(doc, edit, measure, url) {
   if (edit.k === 'text') return textNodes(doc, edit, measure);
   if (edit.k === 'image') return pictureNodes(doc, edit, url);
+  if (edit.k === 'redact') return [node(doc, 'rect', { x: edit.x, y: edit.y, width: edit.w, height: edit.h, fill: REDACT_FILL, 'pointer-events': 'none' })];
   if (edit.k === 'hilite') return [node(doc, 'rect', { x: edit.x, y: edit.y, width: edit.w, height: edit.h, fill: edit.color, class: 'at-ed-hl',
     'pointer-events': 'none' })];
   if (edit.k === 'rect') {

@@ -112,7 +112,7 @@ function cardNeed(host) {
   const { look } = draft.config;
   if (isVitrine(draft.config) && look.colors) return null;
   const style = !isVitrine(draft.config);
-  const button = h('button', { type: 'button', class: 'btn sm', dataset: { act: style ? 'look-style' : 'look-colors-on', style: 'vitrine', fk: 'fld-need' } },
+  const button = h('button', { type: 'button', class: 'btn sm', dataset: { act: style ? 'look-style' : 'look-colors-on', value: 'vitrine', fk: 'fld-need' } },
     icon('palette'), t(style ? 'an.fld.cardNeedBtn' : 'an.fld.tintNeedBtn'));
   return h('div', { class: 'an-fld-need' }, h('span', { class: 'an-set-hint' }, t(style ? 'an.fld.cardNeed' : 'an.fld.tintNeed')), button);
 }

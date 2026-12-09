@@ -97,7 +97,10 @@
 
 /* Le volet du milieu : l'en-tête (le nœud, son niveau, le nombre), les filtres, la liste ou les cartes. */
 .an-main { display: flex; flex-direction: column; padding: 0; overflow: hidden; container: anmain / inline-size; }
-.an-main > [hidden] { display: none; }
+.an-main > [hidden], .an-main-head > [hidden] { display: none; }
+/* Le fil et la barre des filtres sont posés dans un seul bloc (`an-main-head`) : sans effet à large (ses deux rangées restent les rangées de la colonne), il reste en haut quand la
+   colonne défile d'un bloc (540 px et moins). */
+.an-main-head { display: contents; }
 .an-crumb { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px 6px; }
 .an-crumb h3 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-head); }
 /* Les boutons de la barre (« Filtres », « Personnes ») : les boutons communs, allumés d'un accent quand ils servent (retour du porteur, 25/11 : ils doivent ressembler
@@ -224,7 +227,7 @@
   /* Le volet du milieu défile d'un bloc (le nœud, la liste). */
   .an-main:not([data-view="org"]) { overflow: auto; }
   .an-main:not([data-view="org"]) .an-list { flex: none; overflow: visible; }
-  .an-main:not([data-view="org"]) .an-crumb { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+  .an-main:not([data-view="org"]) .an-main-head { display: block; position: sticky; top: 0; z-index: 1; background: var(--surface); }
 }
 
 /* La vue « Cartes » : une carte de contact par personne. */

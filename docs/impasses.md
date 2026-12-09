@@ -67,7 +67,7 @@ Chaque app tient sa propre liste « Impasses » dans son `GFS-ETAT.md` (état, b
 
 Les phrases « faites-le dans Grist » restent des phrases, **sans bouton « Ouvrir dans Grist »** (décidé par le porteur le 04/12 : elles expliquent pourquoi un élément est vide, la table est à côté du widget, un lien n'apporterait rien). **Mesuré le 04/12 (fait vérifié 263, rien codé)**, au cas où un vrai besoin apparaîtrait : GFS peut ouvrir, dans un nouvel onglet et avec la session de la personne, le document, une page, les données brutes, la table brute d'une table (`#a1.s<section>`) ou un widget ; une app peut le lui demander par un clic dans son propre cadre. Le bouton ne ferait pas le geste lui-même (déplacer, renommer, ajouter une colonne restent à la personne, dans Grist). Les consignes 019, 034, 039, 044 et 124 disent encore « liste-les sous geste manquant au kit » : sans danger (l'app ne code rien), et la phrase juste (guide 1.1 règle 17 point h, contrats 1.6 point 5) est reprise dans la prochaine consigne de chaque app.
 
-## Atelier PDF (08/12, lots 1, 2, 2b, 3, 4a et 4d-1) : chaque état bloquant a son bouton
+## Atelier PDF (08/12, lots 1, 2, 2b, 3, 4a, 4d et 4b-1) : chaque état bloquant a son bouton
 
 Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, à 700 × 400 (clair et sombre, français et anglais : `labo/run-atelier.mjs`, `labo/run-atelier-decor.mjs` pour les repères, `labo/run-atelier-images.mjs` pour les images) ; les autres sont couverts par `test/atelier-save.test.mjs` et `test/atelier-modules.test.mjs`.
 
@@ -114,7 +114,10 @@ Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, �
 | Lignes d'un paragraphe réécrit en entier, vues « Par ligne » (lot 4d-2) | elles restent sur la page, en pointillés ; un clic dit « Ce paragraphe a été réécrit en entier : ses lignes ne se modifient plus une à une. Passez à « Par paragraphe », ou remettez l'original. » (`at.rt.why.para`) | « Par paragraphe », ou « Remettre l'original » |
 | Centrer ou aligner à droite un paragraphe (lot 4d-2) | les deux boutons sont grisés ; la note dit « Aligné à gauche. Maj + Entrée coupe une ligne à la main. » (`at.rt.alignPara`) | « Par ligne » pour centrer une ligne d'un seul morceau |
 | Paragraphe réécrit plus long, qui passe sur le texte d'en dessous (lot 4d-2) | la note sous le champ le dit pendant la frappe : « Le paragraphe est plus long qu'avant : ses dernières lignes passent sur le texte qui suit. » (`at.rt.warn.below`) | raccourcir le texte, ou « Remettre l'original » ; rien n'est caché ni coupé |
-
+| Image que le navigateur ne lit pas, trop lourde, trop nombreuse, ou moteur de l'atelier muet, à la pose d'une image (lot 4b-1) | « Cette image ne peut pas être lue. Formats lus : JPEG, PNG, WebP, GIF, BMP et AVIF. » (`at.ed.image.read`) ; trop lourde, trop d'images ou moteur muet : `at.ed.image.size|many|engine` | la phrase est au pied de la fenêtre, rien n'est posé, le geste se relance (mesuré, `labo/run-atelier-picture.mjs`) |
+| « Placer sur la page » sans rien dessiné, ou « Reprendre » sans signature déjà dessinée dans ce travail (lot 4b-1) | boutons grisés, jamais masqués ; « Dessinez d'abord votre signature dans le cadre. » (`at.sg.empty`) ou « Vous n'avez pas encore dessiné de signature dans ce travail. » (`at.sg.noPrevious`) | dessiner dans le cadre, ou « Poser une image » avec une image de sa signature |
+| Signature prise pour une signature électronique (lot 4b-1) | le cadre dit « Ce dessin est une image, pas une signature électronique au sens légal (ni certificat, ni horodatage) » (`at.sg.law`) | « Poser une image » pour qui n'a ni souris ni stylet |
+| Brouillon rouvert alors que les octets d'une image ont disparu (lot 4b-1) | « 1 image posée n'a pas pu être reprise. » (`at.resume.lostPics`) ; le reste du travail revient | l'image se repose ; rien n'est perdu en silence (mesuré) |
 
 ## Dossier « Pièces jointes de Grist » de l'explorateur (08/12) : lecture seule, chaque refus dit où se change la chose
 

@@ -180,3 +180,64 @@ export function drawPdf(bytes, pageNumber = 1) {
     return readFileSync(join(dir, 'a.png'));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
+
+// ---------- la fenêtre « Modifier la page » contre le PDF fabriqué (partagé par run-atelier-edit.mjs et run-atelier-picture.mjs) ----------
+
+// ---------- la géométrie de la page dans la fenêtre ----------
+
+// La page telle qu'elle est à l'écran : sa boîte, sa taille en points, et le passage d'un point du PDF à un pixel de l'écran (et retour).
+export async function geometry(frame) {
+  const box = await frame.locator('.at-ed-sheet').boundingBox();
+  const [, , W, H] = (await frame.locator('.at-ed-layer').getAttribute('viewBox')).split(' ').map(Number);
+  return { box, W, H, at: (x, y) => [box.x + (x / W) * box.width, box.y + (y / H) * box.height], pt: (px, py) => [((px - box.x) / box.width) * W, ((py - box.y) / box.height) * H] };
+}
+
+// Un glisser à la vraie souris, d'un point de la page à un autre (en points).
+export async function drag(page, g, from, to) {
+  const [x0, y0] = g.at(...from);
+  const [x1, y1] = g.at(...to);
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  await page.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, { steps: 3 });
+  await page.mouse.move(x1, y1, { steps: 4 });
+  await page.mouse.up();
+}
+
+export const click = async (page, g, point) => { const [x, y] = g.at(...point); await page.mouse.click(x, y); };
+
+export const near = (a, b, tolerance = 1) => Math.abs(a - b) <= tolerance;
+
+// ---------- les pixels : la fenêtre contre le PDF fabriqué ----------
+
+// La boîte (en pixels de l'image) des pixels proches de `color` dans un PNG, et leur nombre : python avec PIL.
+export function colorBox(png, color, tolerance = 45, crop = null) {
+  const dir = mkdtempSync(join(tmpdir(), 'gfs-edit-'));
+  try {
+    writeFileSync(join(dir, 'a.png'), png);
+    const run = spawnSync('python3', ['-I', '-c', `
+import sys, json
+import numpy as np
+from PIL import Image
+image = np.asarray(Image.open(sys.argv[1]).convert('RGB'), dtype=np.int32)
+crop = json.loads(sys.argv[4]) or [0, 0, image.shape[1], image.shape[0]]
+part = image[crop[1]:crop[3], crop[0]:crop[2]]
+target = np.array(json.loads(sys.argv[2]))
+mask = (np.abs(part - target).max(axis=2) <= int(sys.argv[3]))
+ys, xs = np.nonzero(mask)
+print(json.dumps({'n': int(mask.sum()), 'w': int(image.shape[1]), 'h': int(image.shape[0]), 'box': [int(xs.min()) + crop[0], int(ys.min()) + crop[1], int(xs.max()) + 1 + crop[0], int(ys.max()) + 1 + crop[1]] if len(xs) else None}))
+`, join(dir, 'a.png'), JSON.stringify(color), String(tolerance), JSON.stringify(crop)], { encoding: 'utf8' });
+    return JSON.parse(run.stdout);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+
+export const hex = value => [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
+// Une capture de la page de la fenêtre, à la taille de l'écran.
+export const sheetPng = async (frame, page) => page.screenshot({ clip: await frame.locator('.at-ed-sheet').boundingBox() });
+// La boîte (en points) des pixels d'une couleur dans la capture de la fenêtre.
+export function boxInSheet(png, color, W, H) {
+  const found = colorBox(png, hex(color));
+  return found.box ? { n: found.n, box: [found.box[0] * W / found.w, found.box[1] * H / found.h, found.box[2] * W / found.w, found.box[3] * H / found.h] } : { n: 0, box: null };
+}
+export const boxInPdf = (png, color, crop = null) => { const found = colorBox(png, hex(color), 45, crop); return found.box ? { n: found.n, box: found.box } : { n: 0, box: null }; };
+export const sameBox = (a, b, tolerance) => Boolean(a && b) && a.every((value, i) => near(value, b[i], tolerance));

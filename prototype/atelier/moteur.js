@@ -18,6 +18,7 @@
 //   { type: 'render', req, pages, marks, tokens, at, total, dpi, format }   une page (comme `preview`) rendue en image : `dpi` (36 à 300), `format` 'png' | 'jpeg'
 //   { type: 'images', req, images }                     des images (ArrayBuffer transférés, `[{ bytes }]`) mises en PDF, une page chacune (atelier/images.js)
 //   { type: 'lines', req, src, page }                   les lignes de texte de la page `page` du PDF `src` (lot 4d : modifier le texte déjà écrit, atelier/retext-lines.js)
+//   { type: 'picture', req, bytes }                     une image à poser sur une page (lot 4b : ArrayBuffer transféré), préparée et rendue (atelier/pictures.js)
 //   { type: 'close', src }                              oublier un PDF
 // Ce que le moteur rend :
 //   { type: 'ready' }                                   pdf-lib et pdf.js sont chargés ; { type: 'fail', reason: 'library', which }  l'un des deux n'est pas venu ;
@@ -33,7 +34,9 @@
 //                                                       (points, origine en haut à gauche), et ses paragraphes (lot 4d-2, atelier/retext-para.js) : [{ key ('p/' + la clé de la première
 //                                                       ligne), text, lineKeys, box, size, color, justified, count }], ou { type: 'lines', req, failed: true } ;
 //   { type: 'rendered', req, bytes, mime, w, h }        l'image de la page (ArrayBuffer transféré), ou { type: 'rendered', req, failed: true } ;
-//   { type: 'imaged', req, bytes }                      le PDF des images (ArrayBuffer transféré), ou { type: 'imaged', req, failed: true, index } (le rang de l'image refusée).
+//   { type: 'imaged', req, bytes }                      le PDF des images (ArrayBuffer transféré), ou { type: 'imaged', req, failed: true, index } (le rang de l'image refusée) ;
+//   { type: 'pictured', req, bytes, mime, w, h, preview, previewMime }  une image à poser sur une page, prête (atelier/pictures.js ; ArrayBuffer transférés), ou { type: 'pictured', req, failed: true }.
+// Les images posées sur les pages (lot 4b) arrivent dans `pics` d'un message `preview`, `render`, `build` ou `measure` : [{ ref, mime, bytes }], une fois par image et par moteur.
 // Rien de ce qui arrive n'est du HTML : le cadre n'écrit rien dans sa page.
 (function () {
   'use strict';
@@ -46,7 +49,7 @@
   var MAX_IMAGES = 300;
   var MAX_PIXELS_SIDE = 9000; // une page rendue en image ne dépasse pas ce nombre de pixels de côté (une grande page est réduite)
   var ROTATIONS = [0, 90, 180, 270];
-  var state = { port: null, status: 'loading', pdfjs: null, sources: {}, queue: [], running: false, outbox: [], which: '', pending: {} };
+  var state = { port: null, status: 'loading', pdfjs: null, sources: {}, queue: [], running: false, outbox: [], which: '', pending: {}, pics: {}, picsCount: 0, picsBytes: 0 };
   var lib = readLibrary();
 
   function readLibrary() {
@@ -350,7 +353,7 @@
       var page = each.blank ? out.addPage([each.w, each.h]) : out.addPage(copied[index]);
       if (each.retexts.length) await retextPage(PDFLib, out, page, each, fonts, options && options.report);
       // Ce que la personne a posé s'écrit avant la rotation de l'atelier : ses points sont ceux de la page telle qu'elle s'affichait sans elle (atelier/edits.js).
-      if (each.edits.length) await window.GfsEdits.draw(PDFLib, out, page, each.edits, viewOf(page), toUser, fonts);
+      if (each.edits.length) await window.GfsEdits.draw(PDFLib, out, page, each.edits, viewOf(page), toUser, fonts, state.pics);
       if (each.rot) page.setRotation(PDFLib.degrees((page.getRotation().angle + each.rot) % 360));
     }
     if (marks && (marks.items.length || marks.watermark)) await drawMarks(PDFLib, out, marks, tokens, context);
@@ -488,6 +491,39 @@
     }
   }
 
+  // ---------- les images posées sur les pages (lot 4b) ----------
+
+  var MAX_PICS = 60;
+  var MAX_PICS_BYTES = 120 * 1024 * 1024;
+
+  // Les images que GFS donne avec une demande : chacune contrôlée (une référence courte, PNG ou JPEG, des octets) et gardée une fois sous sa référence ; ce qui ne passe pas
+  // est ignoré (l'image manquera au dessin, jamais un message refusé en entier).
+  function takePics(message) {
+    if (!Array.isArray(message.pics)) return;
+    message.pics.slice(0, MAX_PICS).forEach(function (each) {
+      var ok = each && typeof each.ref === 'string' && /^[a-z0-9]{1,24}$/.test(each.ref) && (each.mime === 'image/png' || each.mime === 'image/jpeg') && each.bytes instanceof ArrayBuffer;
+      if (!ok || state.pics[each.ref] || state.picsCount >= MAX_PICS || state.picsBytes + each.bytes.byteLength > MAX_PICS_BYTES) return;
+      state.pics[each.ref] = { bytes: new Uint8Array(each.bytes), mime: each.mime };
+      state.picsCount++;
+      state.picsBytes += each.bytes.byteLength;
+    });
+  }
+
+  // Une image à poser sur une page, préparée (atelier/pictures.js) : droite, pas trop grande, avec son aperçu.
+  async function preparePicture(message) {
+    var failed = function () { send({ type: 'pictured', req: message.req, failed: true }); };
+    if (!(message.bytes instanceof ArrayBuffer) || !window.GfsPictures) { failed(); return; }
+    try {
+      var done = await window.GfsPictures.prepare(new Uint8Array(message.bytes));
+      var buffer = function (bytes) { return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength); };
+      var full = buffer(done.bytes);
+      var small = buffer(done.preview);
+      send({ type: 'pictured', req: message.req, bytes: full, mime: done.mime, w: done.w, h: done.h, preview: small, previewMime: done.previewMime }, [full, small]);
+    } catch (error) {
+      failed();
+    }
+  }
+
   // ---------- les lignes de texte d'une page (lot 4d) ----------
 
   // Les lignes de texte de la page `page` du PDF `src`, telles qu'on peut les choisir (atelier/retext-lines.js) : leur texte, leur boîte dans la page vue, si on peut les
@@ -513,6 +549,7 @@
 
   function receive(message) {
     if (!message || typeof message !== 'object' || state.status !== 'ready') return;
+    takePics(message);
     if (message.type === 'open') void open(message);
     else if (message.type === 'thumb') askThumb(message);
     else if (message.type === 'cancel') cancel(message);
@@ -523,6 +560,7 @@
       enqueue(function () { return render(message); });
     } else if (message.type === 'images' && whole(message.req, 1, 1e12)) enqueue(function () { return imagesToPdf(message); });
     else if (message.type === 'lines' && whole(message.req, 1, 1e12)) enqueue(function () { return lines(message); });
+    else if (message.type === 'picture' && whole(message.req, 1, 1e12)) enqueue(function () { return preparePicture(message); });
     else if (message.type === 'close' && whole(message.src, 1, 1e9)) forget(message.src);
   }
 

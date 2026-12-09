@@ -2893,7 +2893,7 @@ rangée d'un fichier, selon ce qui vient d'abord.
       « Indisponible », « N'est plus reçu : l'envoyeur l'a renommé ou retiré, ou tous ses fichiers sont refusés »), jamais effacée toute seule, et se rallume si un dossier de même nom arrive de nouveau ;
       « Retirer des favoris » l'efface ; **Ctrl+Z la remet** (l'identifiant est connu, même grisée). Pendant le choix d'un fichier par une app, ces lignes ne sont pas montrées. **Limite** : un dossier
       renommé chez l'envoyeur ne garde pas son épingle (le nouveau nom est un autre dossier : il est à épingler de nouveau) ; l'ancienne reste, grisée, jusqu'à ce que la personne la retire.
-    [M] Mesuré le 09/12 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-recus.mjs`, français clair et anglais sombre, aucune vérification en échec) : faits vérifiés, section 282.
+    [M] Mesuré le 09/12 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-recus.mjs`, français clair et anglais sombre, aucune vérification en échec) : faits vérifiés, section 283.
     [M] Mesuré le 27/11 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-dossiers.mjs`, 21 vérifications dans chacune des quatre combinaisons, aucune en échec) et dans
     un vrai Firefox (`test/favoris-dossiers-firefox.mjs`) : faits vérifiés, section 193.
     [M] Mesuré le 04/11 dans un vrai serveur Grist 1.7.19 avec les modèles de Publipostage+ (`labo/run-dossiers.mjs`, 44 vérifications dans
@@ -3196,6 +3196,29 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-retext.mjs`, 109 vérifications, français et anglais, clair et sombre) : faits vérifiés, 277.
       **Pas mesurés** : Firefox, un PDF chiffré, un vrai PDF de Word ou de PowerPoint, un PDF à fond sombre (la couleur du fond est vérifiée sur des données, pas sur une page de ce genre), le toucher.
       **À savoir** : le champ s'écrit dans la police du système (Helvetica, Arial), pas dans celle du document : seule la page, redessinée à la sortie, montre la vraie police.
+
+25. [T] **Poser une image ou sa signature sur une page de l'Atelier PDF (lot 4b-1, demande du porteur du 09/12 : « images, signature simple »)**.
+    Aucune action de plus ni de capacité : tout se passe dans la fenêtre « Modifier la page » (lot 4a) et dans l'Atelier, dans son cadre isolé (`prototype/atelier/`, sans `allow-same-origin`) ; rien n'est
+    écrit dans le document Grist avant « Enregistrer ». Deux gestes de plus dans la colonne d'outils (des actions, pas des outils : ils n'ont pas d'état) : « Poser une image » (touche I) et « Poser ma signature » (touche S).
+    - **Le modèle** : une entrée de `page.edits`, de genre `image` : `{ k: 'image', id, ref, x, y, w, h }`, en points, origine en haut à gauche, dans le repère de la page droite avant la rotation du plan (comme les autres
+      ajouts). `ref` est une référence de la réserve (`^[a-z0-9]{1,24}$`) : **les octets de l'image ne sont jamais dans le plan**, ils vivent dans la réserve (`atelier-pictures.js`), une fois par image quel que soit
+      le nombre de pages qui la posent. Une référence abîmée refuse tout le plan ; une boîte sans taille est écartée.
+    - **La réserve** : le moteur prépare chaque image (`pictures.js` : l'orientation EXIF appliquée, 3000 pixels de côté au plus, PNG ou JPEG ; GIF, WebP, BMP, AVIF deviennent un PNG), la réserve garde les octets
+      pour le moteur, un aperçu en adresse `data:` pour la fenêtre (la politique de GFS n'accepte pas `blob:`) et les octets pour le brouillon. **Les mêmes octets (empreinte SHA-256) sont la même image**, même choisis
+      deux fois ; une signature dessinée n'est jamais prise pour une image choisie. Limites : 40 images par travail, 12 Mo par image préparée, 60 Mo en tout, 40 Mo par fichier ; au-delà, une phrase dit pourquoi
+      (`at.ed.image.many|size|read|engine`) et rien n'est posé.
+    - **Vers le moteur** : l'image part avec la **première** demande (aperçu, mesure, rendu, fabrication) qui la nomme, une seule fois par moteur (`pics: [{ ref, mime, bytes }]`, contrôlé à l'arrivée) ; le
+      PDF fabriqué l'embarque **une fois par document** (clé `image:<ref>`) même posée sur dix pages. Une image dont les octets manquent ne dessine rien et ne fait rien échouer.
+    - **La pose** : au milieu de la page, à la moitié de ses pixels (144 points par pouce), jamais plus de la moitié de la page de chaque côté, au moins 12 points. On la déplace, on la tire par un coin (ses proportions
+      restent, le coin opposé reste en place, le plus grand des deux gestes décide), on la retire, « Annuler » la défait.
+    - **La signature** : un cadre où l'on dessine (souris, stylet, doigt ; noir ou bleu), « Placer sur la page » rogne le tracé en un PNG transparent posé à la moitié de sa largeur d'écran, « Reprendre » repose la
+      dernière de ce travail sans la redessiner. **Ce n'est pas une signature électronique au sens légal** (ni certificat, ni horodatage) : le cadre le dit. Grisés, jamais masqués : « Effacer », « Placer » sans tracé,
+      « Reprendre » sans signature ; un clic dit pourquoi.
+    - **Brouillon durable** : les octets de chaque image posée sont écrits une fois, avant le plan qui la nomme (une clé par image dans la base `gfs-atelier`) ; les images qu'aucun point de retour ne pose plus
+      sont effacées. Au rechargement, une image dont les octets ont disparu n'est jamais reprise : ses modifications sont retirées et comptées, et la reprise le dit (`at.resume.lostPics`).
+    - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-picture.mjs`, 64 vérifications, français et anglais, clair et sombre ; PDF enregistré lu par `pdfimages` et `pdftoppm`) :
+      faits vérifiés, 282. **Pas mesurés** : Firefox, un PDF chiffré, une image CMJN ou à profil exotique, le toucher.
+    - [P] **Pas encore** : le caviardage (lot 4b-2, par rastérisation de la zone) ; les formulaires (lot 4c).
 
 ### 6.5 Préserver l'inconnu
 

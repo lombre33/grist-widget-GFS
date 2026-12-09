@@ -1,9 +1,10 @@
 // Les dossiers reçus d'un autre document en favori (lot 3 de l'étude des favoris, décidé par le porteur le 09/12 : « dossier et volet de gauche » ; contrats
 // 6.4, point 11). Comme l'épingle d'un espace (js/files/space-pins.js), c'est une ligne du rangement de la personne (`GFS_Filing`), lue et écrite par elle
-// seule, qui ne donne aucun droit : sous l'app `gfs-dossiers-recus` (pas `gfs-recus`, qui est celle des fichiers reçus : js/sharing/received-files.js), `File` est l'identifiant du dossier reçu (`<table d'arrivée>:<nom>`,
-// js/sharing/received-folders.js), `Value` le JSON { name }, `Favorite` vrai. **L'identité d'un dossier reçu est son nom** : l'envoyeur ne donne à ses fichiers
-// que le nom du dossier. S'il le renomme, ou si la personne refuse tous les fichiers, l'épingle ne désigne plus rien : elle est grisée dans « Favoris », jamais
-// effacée toute seule, et se rallume si un dossier de même nom arrive de nouveau. Ce module ne touche pas à
+// seule, qui ne donne aucun droit : sous l'app `gfs-dossiers-recus` (pas `gfs-recus`, qui est celle des fichiers reçus : js/sharing/received-files.js), `File`
+// est l'identifiant du dossier reçu (`<table d'arrivée>:<nom>`, js/sharing/received-folders.js), `Value` le JSON { name }, `Favorite` vrai. **L'identité d'un
+// dossier reçu est son nom** : l'envoyeur ne donne à ses fichiers que le nom du dossier. S'il le renomme, ou si la personne refuse tous les fichiers, l'épingle
+// ne désigne plus rien : elle est grisée dans « Favoris », jamais effacée toute seule, et se rallume si un dossier de même nom arrive de nouveau. Ce module ne
+// touche pas à
 // Grist : il lit les lignes et rend les actions à écrire.
 
 import { text, cell, nameOf } from './space-pins.js';

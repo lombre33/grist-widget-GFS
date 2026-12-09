@@ -32,8 +32,8 @@ export function applyPlace(state, place) {
   }
 }
 
-// Entrer dans un dossier reçu d'un autre document : la vue est « Partagés avec moi », d'où que l'on vienne (« Favoris » aussi, depuis que les dossiers reçus s'y
-// épinglent), la recherche et le filtre sont remis, aucune ligne n'est choisie.
+// Entrer dans un dossier reçu d'un autre document : la vue est « Partagés avec moi », d'où que l'on vienne (« Favoris » aussi, depuis que les dossiers reçus
+// s'y épinglent), la recherche et le filtre sont remis, aucune ligne n'est choisie.
 export function applyGroup(state, id) {
   Object.assign(state, { view: 'shared', group: id, q: '', type: 'all', sel: null });
 }

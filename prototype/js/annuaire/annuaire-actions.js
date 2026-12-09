@@ -33,6 +33,7 @@ export const ACTIONS = Object.freeze({
   group: window_ => window_.callout('onGroup', window_.nodeId),
   presence: (window_, data) => window_.togglePresence(Number(data.row)),
   insert: (window_, data, button) => window_.insertTool(Number(data.row), button),
+  reserve: (window_, data, button) => window_.reserveTool(Number(data.row), button),
   'plan-go': (window_, data) => window_.goPlace(Number(data.id)),
   'plan-note': (window_, data) => window_.say(data.why),
   'guide-open': (window_, data) => window_.callout('onGuide', Number(data.row)),

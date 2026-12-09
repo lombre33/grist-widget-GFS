@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { importFormats, acceptsFile, importOpening, templateOpening, personOpening, openingKind, acceptsOpening, carriesFile, pickFile } from '../js/files/import-file.js';
+import { importFormats, acceptsFile, importOpening, templateOpening, personOpening, reservationOpening, openingKind, acceptsOpening, carriesFile, pickFile } from '../js/files/import-file.js';
 import { publipostage, automation, form } from './helpers.mjs';
 
 test('les formats d\'une app : chacun avec le type qu\'il crée, dans l\'ordre du manifeste', () => {
@@ -66,6 +66,17 @@ test('l\'ouverture d\'une personne : « Insérer dans… » ; cinq textes, sans 
   assert.equal(acceptsOpening({ ouverture: { personne: true } }, 'personne'), true);
   assert.equal(carriesFile(opening), true, 'une réouverture de l\'app ne reprend pas la personne');
   assert.equal(carriesFile(templateOpening({ type: 'document', id: 'x' }, '')), false);
+});
+
+test('l\'ouverture d\'une réservation : « Réserver » ; la salle et le créneau, sans fichier ni type ; un genre à part, que l\'app doit déclarer, et qui part une seule fois (contrats 5.4, point 22)', () => {
+  const opening = reservationOpening({ lieu: { nom: 'Salle Atlas', table: 'Directory_Places', ligne: 4, usage: 'Meeting' }, debut: 1793192400, fin: 1793196000, extra: 1 });
+  assert.deepEqual(opening, { fichier: null, type: null, dossier: '', raison: 'reservation',
+    reservation: { lieu: { nom: 'Salle Atlas', table: 'Directory_Places', ligne: 4 }, debut: 1793192400, fin: 1793196000 } }, 'rien d\'autre que la salle et le créneau');
+  assert.deepEqual(reservationOpening({ lieu: { nom: 'Salle B' }, debut: 10, fin: 20 }).reservation.lieu, { nom: 'Salle B', table: null, ligne: null }, 'ce que GFS ne connaît pas vaut null');
+  assert.equal(openingKind(opening), 'reservation');
+  assert.equal(acceptsOpening({ ouverture: { nouveau: true, personne: true } }, 'reservation'), false, 'les autres genres ne valent pas `ouverture.reservation`');
+  assert.equal(acceptsOpening({ ouverture: { reservation: true } }, 'reservation'), true);
+  assert.equal(carriesFile(opening), true, 'une réouverture de l\'app ne reprend pas la réservation');
 });
 
 // Un document de faux : le champ `file` caché que `pickFile` pose, avec ce que `pickFile` en attend (des écouteurs, `remove`, `click`).

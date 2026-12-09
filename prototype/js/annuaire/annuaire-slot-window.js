@@ -6,8 +6,10 @@ import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
 import { dayText, timeText, defaultSlot, slotFromInputs } from './annuaire-slot.js';
 
-// opts : { container, inertTargets() -> [élément], t, now (secondes), current ({ from, to } ou null : le créneau déjà choisi) }
-export function askSlot({ container, inertTargets, t, now, current = null }) {
+// opts : { container, inertTargets() -> [élément], t, now (secondes), current ({ from, to } ou null : le créneau déjà choisi), labels ({ title, go, note } :
+//   les textes déjà dits, ceux du filtre sans eux : « Réserver » les change), check(créneau) -> le texte qui refuse ce créneau (la fenêtre reste ouverte et le
+//   dit), ou '' }
+export function askSlot({ container, inertTargets, t, now, current = null, labels = {}, check = null }) {
   const slot = defaultSlot(now, current);
   const field = (kind, key, value) => h('input', { type: kind, value, required: true, 'aria-label': t(`an.pl.slot.${key}`), dataset: { fk: `slot-${key}` } });
   const day = field('date', 'day', dayText(slot.from));
@@ -15,17 +17,18 @@ export function askSlot({ container, inertTargets, t, now, current = null }) {
   const to = field('time', 'to', timeText(slot.to));
   const error = h('p', { class: 'an-tslot-err', role: 'alert' });
   const label = (key, input) => h('label', { class: 'an-tslot-f' }, h('span', null, t(`an.pl.slot.${key}`)), input);
-  const yes = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'slot-go' } }, t('an.pl.slot.go'));
+  const yes = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'slot-go' } }, labels.go || t('an.pl.slot.go'));
   const no = h('button', { type: 'button', class: 'btn', dataset: { fk: 'slot-cancel' } }, t('table.cancel'));
   const section = h('section', { class: 'mod ask an-tslot', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'an-slot-title' },
-    h('header', { class: 'mod-head' }, h('h2', { id: 'an-slot-title' }, t('an.pl.slot.title'))),
+    h('header', { class: 'mod-head' }, h('h2', { id: 'an-slot-title' }, labels.title || t('an.pl.slot.title'))),
     h('div', { class: 'ask-body' }, h('div', { class: 'an-tslot-row' }, label('day', day), label('from', from), label('to', to)), error,
-      h('p', { class: 'ask-note' }, t('an.pl.slot.note'))),
+      h('p', { class: 'ask-note' }, labels.note || t('an.pl.slot.note'))),
     h('footer', { class: 'mod-foot ask-foot' }, no, yes));
   const { done, result } = openModal({ container, section, inertTargets, first: day, cancel: null });
   const go = () => {
     const found = slotFromInputs(day.value, from.value, to.value);
-    if (found.error) { error.textContent = t(found.error); return; }
+    const refused = found.error ? t(found.error) : check ? check(found) : '';
+    if (refused) { error.textContent = refused; return; }
     done(found);
   };
   yes.addEventListener('click', go);

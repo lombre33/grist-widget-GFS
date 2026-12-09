@@ -94,7 +94,9 @@ export class AnnuaireControl {
         onSub: key => this.#subGesture(key), onMergePick: row => this.#mergePick(row), targets: () => (opts.targets ? opts.targets() : []),
       onInsert: (id, person) => this.#insert(id, person), onUnlock: target => (opts.unlock ? opts.unlock(target) : undefined),
       onApps: () => (opts.apps ? opts.apps() : undefined), onGuide: opts.guide ? row => void this.#guide(row) : null,
-      onFilterMore: (col, option) => this.#more(col, option), onSlot: current => this.#slot(current), onSortPick: (keys, sort) => this.#pickSort(keys, sort),
+      onFilterMore: (col, option) => this.#more(col, option), onSlot: (current, extra) => this.#slot(current, extra),
+        onReserve: (id, reservation) => this.#reserve(id, reservation),
+      reserveTargets: () => (opts.reserveTargets ? opts.reserveTargets() : []), onSortPick: (keys, sort) => this.#pickSort(keys, sort),
         onClose: () => {} });
   }
 
@@ -188,6 +190,14 @@ export class AnnuaireControl {
   async #insert(appId, person) {
     if (!this.#o.insert) return false;
     const opened = await this.#o.insert(appId, person);
+    if (opened) this.#window.close();
+    return opened;
+  }
+
+  // « Réserver » : l'app s'ouvre avec la salle et le créneau ; la fenêtre de l'annuaire se referme quand l'ouverture est partie.
+  async #reserve(appId, reservation) {
+    if (!this.#o.reserve) return false;
+    const opened = await this.#o.reserve(appId, reservation);
     if (opened) this.#window.close();
     return opened;
   }
@@ -377,7 +387,7 @@ export class AnnuaireControl {
     const reads = await Promise.all(people.map(each => this.#store.read(each, read.schema).then(one => presenceView(one, { admin, identity }), () => null)));
     const source = occupationSource(read.schema, table);
     const rows = source && await this.#store.canRead(source.table) ? await this.#store.rows(source.table) : null;
-    return { plan: placesPlan(table, read.data), occupants: occupantsOf(reads), occupation: rows ?
+    return { table, plan: placesPlan(table, read.data), occupants: occupantsOf(reads), occupation: rows ?
       { source, events: eventsOf(rows, source, Date.now() / 1000) } : null };
   }
 
@@ -715,8 +725,9 @@ export class AnnuaireControl {
 
   // Les valeurs d'un filtre au-delà des pastilles : la liste avec recherche.
   // La fenêtre du créneau précis du filtre « Libre … » (js/annuaire/annuaire-slot-window.js).
-  #slot(current) {
-    return askSlot({ container: this.#o.container, inertTargets: this.#o.inertTargets, t: this.#o.t, now: Date.now() / 1000, current });
+  // `extra` : { labels, check } pour « Réserver » (js/annuaire/annuaire-reserve.js).
+  #slot(current, extra = {}) {
+    return askSlot({ container: this.#o.container, inertTargets: this.#o.inertTargets, t: this.#o.t, now: Date.now() / 1000, current, ...extra });
   }
 
   #more(col, option) {
@@ -733,6 +744,7 @@ export function createAnnuaire(c) {
     notice: text => c.notice(text), writeBlock: () => c.writeBlock(), fullAccess: () => c.fullAccess, isOwner: () => c.transfer.isOwner(),
     images: { download: id => c.transfer.download(id), upload: (file, name) => c.transfer.upload(file, name) },
     identity: () => c.identity || '', rights: c.rights, targets: () => c.personTargets(), insert: (id, person) => c.openings.openPerson(id, person),
+    reserveTargets: () => c.reserveTargets(), reserve: (id, reservation) => c.openings.openReservation(id, reservation),
     unlock: target => c.unlock({ text: target.lock, focus: target.focus }), apps: () => c.openModules(),
     guide: (directory, row, before) => openGuideForPerson(c, directory, row, before) });
 }

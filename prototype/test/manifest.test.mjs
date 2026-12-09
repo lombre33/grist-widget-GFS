@@ -447,6 +447,16 @@ test('contrats 2.7 point 10 : `actions.lieux.reference` se valide, et sans `form
   assert.equal(formula(makePolicy(only, catalogue())).ok, false, 'sans aucune des deux déclarations, la formule demande la capacité « formules »');
 });
 
+test('contrats 2.7 point 10 et 2.2 : `actions.lieux.reserver` est un texte en français et en anglais, `ouverture.reservation` un booléen', () => {
+  const check = (lieux, ouverture) => { const m = calendrier(); m.actions.lieux = lieux; m.ouverture = { ...m.ouverture, ...ouverture }; return validateManifest(m, [publipostage()]); };
+  const reserver = { fr: 'agenda de la salle', en: 'room calendar' };
+  assert.equal(check({ reference: true, reserver }, { reservation: true }).ok, true);
+  assert.equal(check({ reserver }, {}).ok, true, 'déclarer `reserver` sans `ouverture.reservation` est permis : GFS grise « pas encore »');
+  assert.match(check({ reserver: 'agenda' }, {}).errors.join(' | '), /actions\.lieux\.reserver : un texte en français et en anglais attendu/);
+  assert.match(check({ reserver: { fr: 'agenda' } }, {}).errors.join(' | '), /actions\.lieux\.reserver/);
+  assert.match(check({ reference: true }, { reservation: 'oui' }).errors.join(' | '), /ouverture\.reservation : true ou false attendu/);
+});
+
 test('contrats 2.1 point 3 : un manifeste illisible ou invalide reste dans la liste, grisé, avec le motif', async () => {
   const fetchJson = async path => {
     if (path.includes('automation')) throw new Error('404');

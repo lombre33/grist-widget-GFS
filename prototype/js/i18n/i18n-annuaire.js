@@ -16,6 +16,7 @@ import { ANNUAIRE_FIELD_STRINGS } from './i18n-annuaire-field.js';
 import { ANNUAIRE_IMAGES_STRINGS } from './i18n-annuaire-images.js';
 import { ANNUAIRE_PLAN_STRINGS } from './i18n-annuaire-plan.js';
 import { ANNUAIRE_PLACES_STRINGS } from './i18n-annuaire-places.js';
+import { ANNUAIRE_RESERVE_STRINGS } from './i18n-annuaire-reserve.js';
 import { ANNUAIRE_TRACE_STRINGS } from './i18n-annuaire-trace.js';
 import { ANNUAIRE_GEO_STRINGS } from './i18n-annuaire-geo.js';
 import { ANNUAIRE_GROUPS_STRINGS } from './i18n-annuaire-groups.js';
@@ -40,6 +41,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     ...ANNUAIRE_IMAGES_STRINGS.fr,
     ...ANNUAIRE_PLAN_STRINGS.fr,
     ...ANNUAIRE_PLACES_STRINGS.fr,
+    ...ANNUAIRE_RESERVE_STRINGS.fr,
     ...ANNUAIRE_TRACE_STRINGS.fr,
     ...ANNUAIRE_GEO_STRINGS.fr,
     ...ANNUAIRE_GROUPS_STRINGS.fr,
@@ -324,6 +326,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     ...ANNUAIRE_IMAGES_STRINGS.en,
     ...ANNUAIRE_PLAN_STRINGS.en,
     ...ANNUAIRE_PLACES_STRINGS.en,
+    ...ANNUAIRE_RESERVE_STRINGS.en,
     ...ANNUAIRE_TRACE_STRINGS.en,
     ...ANNUAIRE_GEO_STRINGS.en,
     ...ANNUAIRE_GROUPS_STRINGS.en,

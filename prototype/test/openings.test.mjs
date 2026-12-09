@@ -183,6 +183,26 @@ test('openPerson : « Insérer dans… » ouvre l\'app avec la personne (cinq te
   assert.equal(await absent.openings.openPerson('inconnue', person), false, 'une app qu\'on ne peut pas activer : rien ne part');
 });
 
+test('openReservation : « Réserver » ouvre l\'app avec la salle et le créneau ; une app qui ne sait pas la recevoir le dit ; la réservation part une seule fois', async () => {
+  const reservation = { lieu: { nom: 'Salle Atlas', table: 'Directory_Places', ligne: 4 }, debut: 1793192400, fin: 1793196000 };
+  const knows = host({ apps: { publipostage: { ouverture: { reservation: true } } } });
+  assert.equal(await knows.openings.openReservation('publipostage', reservation), true);
+  const [, , opening] = knows.c.calls.find(call => call[0] === 'activate');
+  assert.equal(opening.raison, 'reservation');
+  assert.deepEqual(opening.reservation, reservation);
+  assert.deepEqual(knows.c.notes, [], 'l\'app déclare `ouverture.reservation` : rien à dire');
+  const silent = host({ apps: { publipostage: { ouverture: { fichier: true, nouveau: true, personne: true } } } });
+  assert.equal(await silent.openings.openReservation('publipostage', reservation), true);
+  assert.deepEqual(silent.c.notes, ['ex.notice.reservation {"app":"PUBLIPOSTAGE"}'], 'sans `ouverture.reservation`, l\'app s\'ouvre sur son modèle habituel et GFS le dit');
+  const running = host({ apps: { publipostage: { ouverture: { reservation: true } } }, session: sessionOf('publipostage') });
+  const received = [];
+  running.c.session.openFile = async value => { received.push([value.raison, value.reservation.lieu.nom]); return { ouvert: true }; };
+  assert.equal(await running.openings.openReservation('publipostage', reservation), true);
+  assert.deepEqual(received, [['reservation', 'Salle Atlas']], 'l\'app déjà ouverte reçoit la réservation par l\'appel `ouvrir`');
+  assert.equal(running.c.opening, null, 'la réservation part une seule fois');
+  assert.equal(await host().openings.openReservation('inconnue', reservation), false, 'une app qu\'on ne peut pas activer : rien ne part');
+});
+
 test('importFile : l\'arrivée d\'un autre document, les formats que GFS garde et le grisé passent avant le sélecteur de fichier', async () => {
   const { c, openings } = host();
   await openings.importFile({ action: 'receive' });

@@ -4398,3 +4398,13 @@ Lot 4d-3 de l'Atelier PDF (retour du porteur du 09/12 : « juste avoir le curseu
 
 **Ce que cela ne dit pas** : `docs.getgrist.com` et la DINUM ; les répétitions dépliées (« À vérifier » : à venir, par la règle de Calendar+ mise dans le kit) ; Firefox ; un agenda de plusieurs milliers d'événements.
 
+
+## 279. « Réserver » une salle libre : deux sondes déclarent où elles posent une réservation, la fenêtre du créneau refuse un créneau passé ou pris, l'app reçoit la salle et le créneau exacts (09/12)
+
+**Mesuré** dans un vrai Grist (grist-static, `labo/run-annuaire-lieux.mjs`, 72 vérifications par ambiance, français et anglais, clair et sombre, 700 × 400, souris réelle) : le document de 259 et 278 (trois salles de réunion, un agenda `Calendrier_Events`), plus deux sondes du labo qui déclarent `actions.lieux.reserver` pour l'essai (le fichier publié n'est pas touché) : O sait recevoir une réservation (`ouverture.reservation`), P ne le sait pas encore.
+- Sans agenda qui désigne les lieux, « Réserver » est sur la fiche d'une salle, grisé, avec « Aucun agenda ne désigne encore les lieux… » ; un clic le redit au pied de la fenêtre et n'ouvre aucune fenêtre. Un bureau n'a pas le bouton ; avec l'agenda, il est utilisable (infobulle « Réserver cette salle : l'app s'ouvre avec la salle et le créneau »).
+- Aucune sonde installée : le clic ouvre le menu « Réserver Salle Atlas dans… » avec les deux sondes grisées, « à activer ». La sonde P installée : « pas encore » (et au clic, au pied de la fenêtre, « Sonde P ne sait pas encore recevoir une réservation de salle ») ; O reste « à activer ». La sonde O installée, une seule app prête : le clic ouvre la fenêtre du créneau (« Réserver Salle Atlas », bouton « Réserver », phrase « L'app s'ouvre avec cette salle et ce créneau… »), sans menu.
+- Dans la fenêtre : demain de 10 h 30 à 11 h 30 (la réunion de demain prend Atlas) et hier sont refusés, la fenêtre reste ouverte et l'annuaire dessous aussi. De 12 h à 13 h : la sonde O s'ouvre avec `raison: 'reservation'`, `reservation.lieu` = `{ nom: 'Salle Atlas', table: 'Directory_Places', ligne: <numéro> }`, `debut` et `fin` égaux aux secondes de 12:00 et 13:00 de demain dans l'heure de la machine ; l'annuaire se referme.
+- **Mesuré en code** : `test/annuaire-reserve.test.mjs` (6 essais : état du bouton, refus d'un créneau, réservation envoyée, gestes sans menu), `test/openings.test.mjs`, `test/entries.test.mjs`, `test/manifest.test.mjs`, `test/import-file.test.mjs` ; côté kit 0.48.0, `test/gfs-link.test.mjs` (l'ouverture `reservation` lue avec méfiance).
+
+**Ce que cela ne dit pas** : ce que fait la vraie Calendar+ de l'ouverture (elle ne la déclare pas encore : consigne 020) ; l'instance de la DINUM et `docs.getgrist.com` ; Firefox.

@@ -8,12 +8,15 @@
 //   7. « Libre / Occupée » (lot 3) : sans agenda la fiche dit comment en avoir un ; puis, un agenda (table `Calendrier_Events` : Start, End, Lieu, Repeat) posé sans rien déclarer, la pastille
 //      « Occupée jusqu'à… », « Libre jusqu'à… », « À vérifier », le filtre « Libre maintenant » et la ligne « Disponibilité » de la fiche ;
 //   8. le créneau précis (lot 3b) : « Un créneau précis… » dans le filtre, la fenêtre du jour et des heures (valeurs proposées, fin avant début refusée, Échap), le filtre qui garde
-//      les salles sûrement libres, la pastille, le pied, un seul créneau à la fois.
+//      les salles sûrement libres, la pastille, le pied, un seul créneau à la fois ;
+//   9. « Réserver » (décision du 09/12 : « Oui, avec la salle et le créneau ») : grisé sans agenda, absent d'un bureau ; le menu des apps (deux sondes qui déclarent `actions.lieux.reserver` :
+//      « à activer », « pas encore », puis prête) ; la fenêtre du créneau (passé et salle prise refusés dans la fenêtre) ; l'app reçoit `raison: 'reservation'`, la salle (nom, table, ligne)
+//      et le créneau en secondes.
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark. Non mesuré sous Firefox (consigne du porteur du 27/11 : pas d'essai Firefox sauf bug précis).
 import { startLab } from './lab-setup.mjs';
-import { say, check, contrastAudit } from './lab-common.mjs';
+import { say, check, contrastAudit, probeDeclares } from './lab-common.mjs';
 import { isGfsWarning } from './sondes-muettes.mjs';
-import { closeModules } from './lab-gestes.mjs';
+import { closeModules, installApp } from './lab-gestes.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 
 const lang = process.env.LAB_LANG || 'fr';
@@ -21,7 +24,9 @@ const scheme = process.env.LAB_SCHEME || 'light';
 const { t } = createI18n(lang);
 const TAG = `annuaire-lieux-${lang}-${scheme}`;
 
-const lab = await startLab({ lang, colorScheme: scheme });
+// Deux sondes déclarent `actions.lieux.reserver` pour cet essai (le labo seul) : O sait recevoir une réservation (`ouverture.reservation`), P ne le sait pas encore.
+const reserver = id => ({ chemin: `/prototype/labo/sondes/${id}.json`, de: '"actions": {', vers: '"actions": { "lieux": { "reserver": { "fr": "agenda de la salle", "en": "room calendar" } },' });
+const lab = await startLab({ lang, colorScheme: scheme, probes: true, patches: [probeDeclares('sonde-o', { ouverture: { reservation: true } }), reserver('sonde-o'), reserver('sonde-p')] });
 const { page } = lab;
 const warnings = [];
 page.on('console', m => { if (m.type() === 'warning' && isGfsWarning(m.text())) warnings.push(m.text()); });
@@ -153,6 +158,13 @@ const room = await textOf(side);
 check('une salle de réunion n\'installe personne : pas de ligne « Installé ici »', room.toLowerCase().includes(t('an.pl.in').toLowerCase()) && !room.toLowerCase().includes(t('an.pl.occupants').toLowerCase()), room);
 check('la fiche d\'une salle dit ses équipements dans la langue', room.includes(t('an.pl.eq.whiteboard')), room);
 check('sans agenda qui désigne les lieux, la fiche d\'une salle dit comment savoir si elle est libre', room.includes(t('an.pl.avail.none')), room);
+const reserveButton = frame.locator('.an-side [data-fk="reserve"]');
+check('sans agenda, « Réserver » reste sur la fiche d\'une salle, grisé, avec comment avoir un agenda', (await reserveButton.count()) === 1 && (await reserveButton.getAttribute('aria-disabled')) === 'true' &&
+  (await reserveButton.getAttribute('title')) === t('an.pl.avail.none'), [await reserveButton.count(), await reserveButton.getAttribute('title')]);
+await reserveButton.click({ force: true }); // grisé : aria-disabled, que Playwright tient pour « pas activé » ; la souris clique quand même
+await settle();
+check('un clic sur « Réserver » grisé redit pourquoi au pied de la fenêtre, sans ouvrir de fenêtre', (await textOf(win.locator('.mod-foot .mod-note'))).includes(t('an.pl.avail.none')) &&
+  (await frame.locator('.mod.an-tslot').count()) === 0, await textOf(win.locator('.mod-foot .mod-note')));
 check('la fiche d\'un lieu ne parle pas de personnes', !/personne|person\b|people/i.test(room.replace(t('an.pl.nobody'), '')), room);
 await frame.locator('.an-person', { hasText: 'Siège' }).click();
 await settle();
@@ -319,6 +331,95 @@ const afterLow = await contrastAudit(frame, '.mod.an');
 check('les pastilles et le filtre de disponibilité se lisent (4,5:1)', afterLow.failures.length === 0, afterLow.failures.slice(0, 4));
 const afterFits = await frame.evaluate(() => [...document.querySelectorAll('.an-person')].filter(each => each.scrollWidth > each.clientWidth + 1).length);
 check('avec la pastille, aucune ligne ne déborde', afterFits === 0, afterFits);
+
+say('--- 9. « Réserver » une salle libre : le menu des apps, la fenêtre du créneau, ce que l\'app reçoit ---');
+const epoch = (day, time) => frame.evaluate(([d, hm]) => new Date(`${d}T${hm}`).getTime() / 1000, [day, time]);
+const yesterdayDay = await frame.evaluate(() => { const day = new Date(); day.setDate(day.getDate() - 1); return [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-'); });
+const menuItems = frame.locator('.menu-item');
+const showRoom = async name => { await frame.locator('.an-person', { hasText: name }).click(); await settle(); };
+const reopenLieux = async () => { // l'annuaire des lieux, rouvert par le bouton de l'explorateur
+  if (!(await win.count())) {
+    await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+    await win.waitFor({ state: 'visible' });
+    await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
+    await settle();
+  }
+  await only('Lieux');
+};
+await reopenLieux();
+await showRoom('Bureau 101');
+check('un bureau n\'a pas de « Réserver » : seule une salle de réunion se réserve', (await frame.locator('.an-side [data-fk="reserve"]').count()) === 0, await frame.locator('.an-side [data-fk="reserve"]').count());
+await showRoom('Salle Atlas');
+check('avec un agenda, « Réserver » est utilisable sur une salle de réunion (ni grisé ni sans infobulle)', (await reserveButton.getAttribute('aria-disabled')) === null &&
+  (await reserveButton.getAttribute('title')) === t('an.pl.reserve.tip'), await reserveButton.getAttribute('title'));
+await lab.shotPanel(TAG, '9-reserver-bouton');
+await reserveButton.click();
+await menuItems.first().waitFor({ state: 'visible' });
+const lockedLines = await menuItems.evaluateAll(items => items.map(item => ({ text: item.innerText.replace(/\s+/g, ' '), greyed: item.getAttribute('aria-disabled') })));
+check('aucune app installée : le menu garde les deux sondes grisées, « à activer » (jamais une impasse)', lockedLines.length === 2 && lockedLines.every(line => line.greyed === 'true' &&
+  line.text.includes(t('an.link.locked'))) && lockedLines.some(line => /Sonde O|Probe O/.test(line.text)) && lockedLines.some(line => /Sonde P|Probe P/.test(line.text)), lockedLines);
+check('le menu a son titre « Réserver Salle Atlas dans… »', (await textOf(frame.locator('.menu'))).toLowerCase().includes(t('an.pl.reserve.menuTitle', { name: 'Salle Atlas' }).toLowerCase()), await textOf(frame.locator('.menu')));
+await lab.shotPanel(TAG, '9-reserver-menu-grise');
+await page.keyboard.press('Escape');
+await settle();
+// la sonde P est installée : elle déclare où elle poserait une réservation mais ne déclare pas `ouverture.reservation` : « pas encore »
+await page.keyboard.press('Escape');
+await settle();
+await lab.openModules(frame);
+await installApp(frame, 'sonde-p');
+await lab.settle(frame);
+await closeModules(page, frame);
+await reopenLieux();
+await showRoom('Salle Atlas');
+await reserveButton.click();
+await menuItems.first().waitFor({ state: 'visible' });
+const notYet = await menuItems.evaluateAll(items => items.map(item => ({ text: item.innerText.replace(/\s+/g, ' '), greyed: item.getAttribute('aria-disabled') })));
+const lineP = notYet.find(line => /Sonde P|Probe P/.test(line.text));
+check('la sonde P est installée mais ne sait pas encore : « pas encore », grisée ; la sonde O reste « à activer »', lineP && lineP.greyed === 'true' && lineP.text.includes(t('an.link.notYet')) &&
+  notYet.find(line => /Sonde O|Probe O/.test(line.text)).text.includes(t('an.link.locked')), notYet);
+await menuItems.filter({ hasText: /Sonde P|Probe P/ }).click({ force: true });
+await settle();
+check('un clic sur la ligne « pas encore » dit pourquoi au pied de la fenêtre et n\'ouvre ni app ni fenêtre de créneau', (await textOf(win.locator('.mod-foot .mod-note'))).includes(t('an.pl.reserve.notYetWhy', { app: lang === 'fr' ? 'Sonde P' : 'Probe P' })) &&
+  (await frame.locator('.mod.an-tslot').count()) === 0, await textOf(win.locator('.mod-foot .mod-note')));
+// la sonde O (prête) s'installe : le clic ouvre la fenêtre du créneau sans menu
+await page.keyboard.press('Escape');
+await settle();
+await lab.openModules(frame);
+await installApp(frame, 'sonde-o');
+await lab.settle(frame);
+await closeModules(page, frame);
+await reopenLieux();
+await showRoom('Salle Atlas');
+await reserveButton.click();
+await slot.waitFor({ state: 'visible' });
+check('une seule app prête : « Réserver » ouvre la fenêtre du créneau, sans menu, titrée du nom de la salle', (await textOf(slot)).includes(t('an.pl.reserve.title', { name: 'Salle Atlas' })) &&
+  (await frame.locator('.menu-item').count()) === 0, await textOf(slot));
+check('la fenêtre dit que l\'app s\'ouvre avec la salle et le créneau, et son bouton dit « Réserver »', (await textOf(slot)).includes(t('an.pl.reserve.note')) &&
+  (await textOf(frame.locator('[data-fk="slot-go"]'))) === t('an.pl.reserve'), await textOf(slot));
+await lab.shotPanel(TAG, '9-reserver-fenetre');
+await give('10:30', '11:30');
+await frame.locator('[data-fk="slot-go"]').click();
+await settle();
+check('demain de 10 h 30 à 11 h 30, Atlas est prise : la fenêtre reste ouverte et le dit (sans fermer l\'annuaire)', (await slot.isVisible()) &&
+  (await textOf(slot)).includes(t('an.pl.reserve.busy', { time: '@' }).split('@')[0].replace(/\(.*$/, '').trim()) && (await win.isVisible()), await textOf(slot));
+await give('10:30', '11:30', yesterdayDay);
+await frame.locator('[data-fk="slot-go"]').click();
+await settle();
+check('hier : la fenêtre refuse un créneau passé', (await slot.isVisible()) && (await textOf(slot)).includes(t('an.pl.reserve.past')), await textOf(slot));
+await give('12:00', '13:00');
+const from = await epoch(tomorrowDay, '12:00');
+const to = await epoch(tomorrowDay, '13:00');
+await frame.locator('[data-fk="slot-go"]').click();
+await slot.waitFor({ state: 'hidden' });
+const probe = await lab.appFrame(/o-ouvrir\//);
+await probe.waitForFunction(() => { try { return JSON.parse(document.body.dataset.sonde).contexte === true; } catch (error) { return false; } }, null, { timeout: 15000 });
+const received = await probe.evaluate(() => JSON.parse(document.body.dataset.sonde));
+const atlasRow = await frame.evaluate(async () => { const data = await grist.docApi.fetchTable('Directory_Places'); return data.id[data.Name.indexOf('Salle Atlas')]; });
+const opening = received.ouverture || {};
+check('l\'app s\'ouvre avec `raison: reservation`, la salle (nom, table, ligne) et le créneau en secondes', opening.raison === 'reservation' && opening.reservation && opening.reservation.lieu.nom === 'Salle Atlas' &&
+  opening.reservation.lieu.table === 'Directory_Places' && opening.reservation.lieu.ligne === atlasRow && opening.reservation.debut === from && opening.reservation.fin === to, opening);
+check('l\'annuaire s\'est refermé quand l\'app s\'est ouverte', (await frame.locator('.mod.an').count()) === 0, await frame.locator('.mod.an').count());
+await lab.shotPanel(TAG, '9-reserver-app-ouverte');
 
 check('aucun avertissement ni erreur de GFS dans la console', warnings.length === 0, warnings.slice(0, 4));
 await lab.close?.();

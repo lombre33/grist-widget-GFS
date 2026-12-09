@@ -22,7 +22,8 @@ import { checkButton, mailButton, addButton, groupButton, footNodes, peopleToggl
 import { addBlock } from './annuaire-add.js';
 import { openInsertMenu } from './annuaire-insert-menu.js';
 import { listKeys, treeKeys, searchKeys, isCovered } from './annuaire-keys.js';
-import { rowFactory, listClass } from './annuaire-vitrine.js';
+import { rowFactory, frameList, listNotes } from './annuaire-vitrine.js';
+import { headNodes } from './annuaire-vitrine-head.js';
 import { presenceState } from './annuaire-presence.js';
 import { editBlock } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
@@ -251,9 +252,10 @@ export class AnnuaireWindow {
     refs.tree.hidden = !ready || this.#view === 'org' || this.#view === 'plan' || data.config.levels.length === 0;
     refs.main.hidden = !ready;
     refs.side.hidden = !ready || (this.#person === null && this.#struct === null);
-    refs.body.dataset.side = String(!refs.side.hidden);
-    refs.body.dataset.view = this.#view;
-    refs.body.dataset.tree = String(!refs.tree.hidden); // sans hiérarchie (un annuaire des lieux n'a pas de niveau), la liste prend la place de la colonne vide
+    // `tree` : sans hiérarchie (un annuaire des lieux n'a pas de niveau), la liste prend la place de la colonne vide ; `layout` : « Cartes larges », la fiche
+    //   prend la place de la liste (css/annuaire-look.css)
+    Object.assign(refs.body.dataset, { side: String(!refs.side.hidden), view: this.#view, layout: ready ? data.config.look.layout : 'side',
+      tree: String(!refs.tree.hidden) });
     if (!ready) { this.#paintState(); return; }
     stampAvailability(data, Date.now() / 1000, slotsIn(this.#filters[AVAILABLE_KEY])); // la disponibilité des salles, d'après l'heure qu'il est
     this.#paintTree();
@@ -342,13 +344,12 @@ export class AnnuaireWindow {
     const at = Math.max(0, rows.findIndex(person => person.row === this.#person));
     const { list } = this.#refs;
     const make = rowFactory(cards, { t, locale: ctx.locale, config: data.config, genres, filters: this.#filters });
-    list.className = listClass({ cards, config: data.config, columns, places: data.places });
-    list.style.setProperty('--n', String(columns.length));
-    list.replaceChildren(...(columns.length ? [columnHead(columns, t, this.#sort)] : []), ...rows.map((person, i) => make(person,
+    frameList(list, { cards, config: data.config, columns, places: data.places });
+    list.replaceChildren(...(columns.length ? [columnHead(columns, t, this.#sort)] : []), ...headNodes({ cards, config: data.config, t, count: found.length }),
+      ...rows.map((person, i) => make(person,
       { selected: person.row === this.#person, tabStop: i === at, extra: extraOf(person), cells: columns.length ? cellsOf(person) : null,
       masked: data.masked.has(person.row), t })),
-    ...(found.length > rows.length ? [h('p', { class: 'an-note' }, t('work.more', { n: LIST_SHOWN, total: found.length }))] : []),
-    ...(found.length ? [] : [h('p', { class: 'an-note' }, t(data.people.length ? 'an.list.none' : 'an.list.empty'))]));
+    ...listNotes({ shown: rows.length, found: found.length, people: data.people.length, t }));
   }
 
   #orgSignature() { return orgSignature(this.#query, this.#filters); }

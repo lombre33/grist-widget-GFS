@@ -11,18 +11,30 @@ export const TINTS = Object.freeze(['blue', 'purple', 'orange', 'green', 'teal',
 // Le jeton de couleur de chaque teinte (css/gfs.css : `--t-<jeton>`, `--t-<jeton>-ink` pour le texte et le fond d'une pastille) ; le gris est le texte discret.
 export const TINT_TOKEN = Object.freeze({ blue: 't-doc', purple: 't-email', orange: 't-slides', green: 't-grid', teal: 't-annuaire', red: 't-pdf',
   gray: 'text-muted' });
-// Les cases : « colors » (une couleur par champ) éteinte, « ribbon » (le liseré de la carte) et « pills » (une pastille filtre d'un clic) allumées.
-export const LOOK_DEFAULT = Object.freeze({ style: LOOK_STYLES[0], colors: false, ribbon: true, pills: true });
+// La disposition : « side » (hiérarchie à gauche, liste ou cartes, fiche à droite : aujourd'hui) ou « wide » (« Cartes larges » : la liste ou les cartes
+// prennent toute la largeur, la fiche s'ouvre à leur place). Elle est indépendante du style : une Vitrine avec fiche et un Classique en cartes larges sont deux
+// combinaisons permises.
+export const LAYOUTS = Object.freeze(['side', 'wide']);
+// Les cases : « colors » (une couleur par champ) éteinte, « ribbon » (le liseré de la carte) et « pills » (une pastille filtre d'un clic) allumées ; l'en-tête
+// de la Vitrine : trois textes libres (titre, sous-titre, slogan, vides) et « count » (le nombre de personnes en pastille, éteinte).
+export const LOOK_DEFAULT = Object.freeze({ style: LOOK_STYLES[0], layout: LAYOUTS[0], colors: false, ribbon: true, pills: true, title: '', subtitle: '',
+  slogan: '', count: false });
+// Les textes libres : leur longueur au plus (le réglage les borne de même).
+export const HEAD_MAX = Object.freeze({ title: 80, subtitle: 160, slogan: 160 });
 
 // L'apparence lue de la configuration : toujours complète, jamais d'exception ; une valeur inconnue (une version plus récente) reprend le défaut.
 export function readLook(input) {
   const object = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
   const flag = key => (typeof object[key] === 'boolean' ? object[key] : LOOK_DEFAULT[key]);
-  return { style: LOOK_STYLES.includes(object.style) ? object.style : LOOK_DEFAULT.style, colors: flag('colors'), ribbon: flag('ribbon'),
-    pills: flag('pills') };
+  const text = key => (typeof object[key] === 'string' ? object[key].trim().slice(0, HEAD_MAX[key]) : '');
+  return { style: LOOK_STYLES.includes(object.style) ? object.style : LOOK_DEFAULT.style,
+    layout: LAYOUTS.includes(object.layout) ? object.layout : LOOK_DEFAULT.layout,
+    colors: flag('colors'), ribbon: flag('ribbon'), pills: flag('pills'), title: text('title'), subtitle: text('subtitle'), slogan: text('slogan'),
+      count: flag('count') };
 }
 
 export const isVitrine = config => Boolean(config && config.look && config.look.style === 'vitrine');
+export const isWide = config => Boolean(config && config.look && config.look.layout === 'wide');
 
 // La teinte de chaque champ « Carte » (clé du champ → teinte) : celle que la personne a choisie, sinon la suivante que les autres champs n'ont pas prise ; une
 // fois les sept prises, « Auto » reprend au début.

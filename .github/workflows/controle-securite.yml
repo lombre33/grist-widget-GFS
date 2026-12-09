@@ -5,6 +5,7 @@
 #     les adresses de CDN écrites dans son code, son `GFS-ETAT.md`, Dependabot et `SECURITY.md`, les avis sur les bibliothèques qu'elle déclare, et l'empreinte que chaque CDN sert ce jour-là ;
 #   - ce que GFS sert lui-même (même outil, partie `catalogue`, choix du porteur du 25/11) : chacune des adresses de CDN du catalogue relue chez le CDN et comparée à l'empreinte que GFS
 #     garde, et la signature du registre npm de chaque paquet (le relevé ci-dessus la vérifie).
+#   - le script d'API de Grist de `docs.getgrist.com` (choix du porteur du 09/12) : son empreinte, sa taille et s'il évalue du texte, relus ; un changement se dit dans le fichier, rien ne bloque.
 # Il ne pousse RIEN dans le dépôt d'une app ni chez grist-factory : seuls ces deux fichiers de GFS changent.
 #   - Rien d'autre que la date n'a changé : un commit direct sur `main` (la fenêtre « Dépendances » affiche « Dernier contrôle : <date> »).
 #   - Quelque chose a changé (un avis, une version, une politique, une empreinte) : une branche `controle-securite-AAAAMMJJ` qui porte le résultat, jamais un commit direct sur `main` et JAMAIS une

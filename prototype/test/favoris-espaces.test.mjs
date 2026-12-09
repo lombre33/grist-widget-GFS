@@ -1,4 +1,4 @@
-// Les espaces et leurs dossiers en favori (demande du porteur, 27/11 ; étude favoris-dossiers-espaces-27-11, lot 2 ; contrats 6.4, point 14) : une ligne du rangement de la
+// Les espaces et leurs dossiers en favori (demande du porteur, 27/11 ; étude favoris-dossiers-espaces-27-11, lot 2 ; contrats 6.4, point 11) : une ligne du rangement de la
 // personne (`App` = `gfs-espaces`, `File` = la clé de l'espace ou `<clé>//<dossier>`, `Value` = { name }) se lit, se range, s'écrit, se défait et se montre dans « Favoris »,
 // grisée quand l'espace n'est plus lu. Le faux Grist en mémoire (fake-grist.mjs) et des doublures remplacent Grist ; ce que Grist fait vraiment de ces écritures et ce que la
 // personne voit se mesurent dans un vrai Grist, à la vraie souris (labo/run-favoris-espaces.mjs).

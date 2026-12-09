@@ -12,6 +12,9 @@ export const FAVORITE_STRINGS = Object.freeze({
     'ex.lost.hintFolder': 'N’existe plus dans l’espace « {space} ».',
     'ex.lost.kindSpace': 'Espace',
     'ex.lost.kindFolder': 'Dossier d’un espace',
+    'ex.lost.received': 'Le dossier « {name} » n’est plus reçu : l’envoyeur l’a renommé ou retiré, ou tous ses fichiers sont refusés.',
+    'ex.lost.hintReceived': 'N’est plus reçu : renommé ou retiré par l’envoyeur, ou refusé.',
+    'ex.lost.kindReceived': 'Dossier reçu',
   },
   en: {
     'ex.favRoot': '“Spaces” can’t be added to favorites: pin a space, or one of its folders.',
@@ -22,5 +25,8 @@ export const FAVORITE_STRINGS = Object.freeze({
     'ex.lost.hintFolder': 'No longer exists in the space “{space}”.',
     'ex.lost.kindSpace': 'Space',
     'ex.lost.kindFolder': 'Space folder',
+    'ex.lost.received': 'The folder “{name}” is no longer received: the sender renamed or removed it, or all its files are refused.',
+    'ex.lost.hintReceived': 'No longer received: renamed or removed by the sender, or refused.',
+    'ex.lost.kindReceived': 'Received folder',
   },
 });

@@ -2863,9 +2863,8 @@ rangée d'un fichier, selon ce qui vient d'abord.
       (js/explorer/pending.js : `pinFolders`, `followPins`), et se défait si Grist refuse. **Favoris** montre les dossiers épinglés **avant** les fichiers épinglés,
       par nom, chacun avec son dossier du dessus à côté du nom ; la recherche les filtre comme les fichiers, un filtre de type les cache ; Entrée et le double clic
       ouvrent le dossier ; le compte du volet les ajoute aux fichiers. Un dossier épinglé qui n'existe plus (aucun fichier, aucune ligne : une autre personne l'a
-      supprimé) n'est pas listé, et n'est pas compté. L'épingle d'un dossier reçu d'un autre document **n'est pas encore
-      posée** : le bouton n'est pas sur sa ligne, l'article du menu est grisé et un clic dit pourquoi (lot 3 de l'étude). Celle d'un espace et d'un de ses dossiers est posée
-      (lot 2, paragraphe suivant). Le rangement propre d'une app (point 5) laisse la ligne d'état de GFS, et son épingle, en place.
+      supprimé) n'est pas listé, et n'est pas compté. Celle d'un espace et d'un de ses dossiers est posée (lot 2,
+      paragraphe suivant), celle d'un dossier reçu d'un autre document aussi (lot 3, après le lot 2). Le rangement propre d'une app (point 5) laisse la ligne d'état de GFS, et son épingle, en place.
     - **Mettre un espace, ou un de ses dossiers, en favori** (lot 2 de la même demande, 09/12 ; la même place : dans « Favoris », avant les fichiers). Un espace n'a pas de ligne
       d'état de « Moi » : l'épingle est **une ligne de plus du rangement de la personne**, sous l'app réservée `gfs-espaces` : `App = gfs-espaces`, `Fichier` = la **clé
       stable** de l'espace (`<clé>`) ou celle d'un de ses dossiers (`<clé>//<dossier>`, le chemin sous l'espace), `Favori` vrai, `Valeur` = `{"name": "<nom de l'espace au moment
@@ -2884,6 +2883,17 @@ rangée d'un fichier, selon ce qui vient d'abord.
       **Limites connues** : une épingle perdue dont l'ancien nom est celui d'un autre espace lu peut s'afficher comme lui (le nom ne lève pas l'ambiguïté d'une clé disparue) ; une épingle
       posée par une version de GFS d'avant le 09/12 n'existe pas (rien à lire, rien à migrer).
     [M] Mesuré le 09/12 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-espaces.mjs`, quatre passages : propriétaire, éditeur, retrait de l'accès, éditeur après le retrait) : faits vérifiés, section 281.
+    - **Mettre un dossier reçu d'un autre document en favori** (lot 3, 09/12 : « dossier et volet de gauche » ; le volet de gauche est décrit plus bas, quand il est posé). Un dossier reçu (« Partagés avec moi »,
+      point 17 de 6.6) n'a pas d'identité stable : l'envoyeur ne donne à ses fichiers que le **nom** du dossier. L'épingle est une ligne du rangement de la personne sous l'app
+      `gfs-dossiers-recus` (pas `gfs-recus`, qui est celle des fichiers reçus) : `Fichier` = l'identifiant du dossier reçu (`<table d'arrivée>:<nom>`), `Valeur` = `{"name": "<nom>"}`, `Favori`
+      vrai ; aucune table ni colonne de plus, aucun droit, la table des arrivées n'est pas touchée. Dans la liste des dossiers en favori, son chemin est `grp:<identifiant>` (la clé de sa
+      ligne) : `setFiling` l'aiguille (`pin`, `unpin`) vers cette ligne au lieu d'une ligne d'état. L'épingle est sur la ligne du dossier dans « Partagés avec moi » et dans son menu ;
+      « Favoris » le liste comme une ligne de « Partagés avec moi » (« Partagés avec moi » à côté du nom, « À accepter » tant que des fichiers attendent, Entrée et le double clic l'ouvrent dans
+      cette vue, d'où que l'on vienne). **S'il n'est plus reçu** (l'envoyeur l'a renommé, ou retiré ; tous ses fichiers sont refusés) l'épingle est **grisée** comme celle d'un espace perdu (cadenas,
+      « Indisponible », « N'est plus reçu : l'envoyeur l'a renommé ou retiré, ou tous ses fichiers sont refusés »), jamais effacée toute seule, et se rallume si un dossier de même nom arrive de nouveau ;
+      « Retirer des favoris » l'efface ; **Ctrl+Z la remet** (l'identifiant est connu, même grisée). Pendant le choix d'un fichier par une app, ces lignes ne sont pas montrées. **Limite** : un dossier
+      renommé chez l'envoyeur ne garde pas son épingle (le nouveau nom est un autre dossier : il est à épingler de nouveau) ; l'ancienne reste, grisée, jusqu'à ce que la personne la retire.
+    [M] Mesuré le 09/12 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-recus.mjs`, français clair et anglais sombre, aucune vérification en échec) : faits vérifiés, section 282.
     [M] Mesuré le 27/11 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-dossiers.mjs`, 21 vérifications dans chacune des quatre combinaisons, aucune en échec) et dans
     un vrai Firefox (`test/favoris-dossiers-firefox.mjs`) : faits vérifiés, section 193.
     [M] Mesuré le 04/11 dans un vrai serveur Grist 1.7.19 avec les modèles de Publipostage+ (`labo/run-dossiers.mjs`, 44 vérifications dans

@@ -7,7 +7,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { listItems, treeRows, typeChoices, rowKey, existingPinned } from './explorer-model.js';
+import { listItems, treeRows, typeChoices, rowKey, existingPinned, pinPathOfKey } from './explorer-model.js';
 import { shownReceived, pendingOf, NO_RECEIVED } from '../sharing/received-files.js';
 import { receivedFolders } from '../sharing/received-folders.js';
 import { directFiles } from '../sharing/direct-shares.js';
@@ -27,7 +27,7 @@ import { OpenAs } from './explorer-open.js';
 import { parentPath } from './explorer-keys.js';
 import { Keyboard } from './explorer-keyboard.js';
 import { NewTabGestures } from './explorer-newtab.js';
-import { applyPlace } from './explorer-place.js';
+import { applyGroup, applyPlace } from './explorer-place.js';
 import { lostSentence } from './explorer-lost.js';
 import { arrivePj } from './explorer-pj-place.js';
 import { UndoStack } from '../files/undo-stack.js';
@@ -379,7 +379,8 @@ export class Explorer {
       t: this.#opts.i18n.t, state, locale: this.#opts.locale, now: this.#opts.now(), appName: this.#opts.appName, typeLabel: this.#opts.typeLabel,
       lockOf: this.#opts.lockOf, lookOf: path => this.#looks.get(path) || null, opensIn: file => this.#opener.opensIn(file), sort: this.#sort(),
         filtering: this.#filtering,
-        favCount: this.#pool.filter(file => file.pinned && !file.shortcut).length + existingPinned(this.#pool, this.#pinned, this.#spare, !this.#choice).length,
+        favCount: this.#pool.filter(file => file.pinned && !file.shortcut).length + existingPinned(this.#pool, this.#pinned, this.#spare, !this.#choice,
+          this.#choice ? [] : this.#arrivals).length,
         totalFiles: this.#pool.filter(file => !file.shortcut).length,
       openedCount: this.#opened.length, shownKey: this.#openedSource.shown(), trashCount: this.#trashed.length, sharedPending: pendingOf(this.#arrivals).length,
         selected: this.#pick.soleRow(), picks: this.#pick.picks, multi: this.#pick.facts(), personal: this.#opts.personal(), choosing: this.#choice !== null,
@@ -430,7 +431,7 @@ export class Explorer {
     const focused = this.#focusedKey();
     const result = listItems(this.#shown, { ...this.state, sort: this.#sort() },
       { locale: this.#opts.locale, typeLabel: this.#opts.typeLabel, spare: this.state.view === 'pj' ? this.#pjf.folders() : this.#spare,
-        pinned: this.#pinned, lost: !this.#choice });
+        pinned: this.#pinned, lost: !this.#choice, arrivals: this.#choice ? [] : this.#arrivals });
     this.#rows = result.rows;
     this.#total = sumWeights(result.covered);
     this.#keys = this.#rows.map(rowKey);
@@ -594,7 +595,7 @@ export class Explorer {
 
   // Entrer dans un dossier reçu d'un autre document (« Partagés avec moi ») : ses fichiers seuls, le fil d'Ariane le dit.
   #goGroup(id) {
-    Object.assign(this.state, { group: id, q: '', type: 'all', sel: null });
+    applyGroup(this.state, id);
     this.#refs.search.value = '';
     this.render();
   }
@@ -729,7 +730,7 @@ export class Explorer {
 
   // L'épingle d'une ligne : un fichier, ou un dossier de « Moi » (la clé « dir:<chemin> »).
   #togglePin(key) {
-    if (/^(dir|lost):/.test(key)) { void this.#opts.filing.togglePinFolder(key.replace(/^\w+:/, '')); return; }
+    if (/^(dir|lost|grp):/.test(key)) { void this.#opts.filing.togglePinFolder(pinPathOfKey(key)); return; }
     const file = this.#files.find(item => item.key === key);
     if (file) void this.#opts.filing.togglePin(file);
   }

@@ -10,6 +10,8 @@ import { appActions, carryOver, usable } from './app-filing.js';
 import { readGfsFolderRows } from '../explorer/explorer-model.js';
 import { lookValue } from './folder-looks.js';
 import { spacePinActions } from './space-pins.js';
+import { receivedPinActions } from './received-pins.js';
+import { isReceivedPin, receivedPinId, receivedName } from '../sharing/received-folders.js';
 import { DocumentNewer, STRUCTURE, STRUCTURE_ROW, isNewer, stamped, structureFrom } from './structure.js';
 import { CHOICE_COLUMNS } from './app-choices.js';
 
@@ -123,10 +125,15 @@ function pinActions(tableId, data, identity, { pin, unpin, created, looks }) {
 function folderBatch(folders) {
   const looks = folders.looks || {};
   const once = kind => [...new Set(folders[kind] || [])];
+  // Un dossier reçu d'un autre document (« grp:<id> ») n'a pas de ligne d'état : son épingle est une ligne à part (js/files/received-pins.js).
+  const [pin, unpin] = [once('pin'), once('unpin')];
+  const recvPin = pin.filter(isReceivedPin).map(path => ({ id: receivedPinId(path), name: receivedName(receivedPinId(path)) }));
+  const recvUnpin = unpin.filter(isReceivedPin).map(receivedPinId);
   const spacePin = folders.spacePin || [];
-  return { add: once('add'), drop: once('drop'), pin: once('pin'), unpin: once('unpin'), moved: folders.moved || [], merged: folders.merged || [],
-    spacePin, spaceUnpin: folders.spaceUnpin || [], extra: folders.extra || [], looks,
-    columns: Object.keys(looks).length || spacePin.length ? [...FILING, 'Value'] : FILING };
+  return { add: once('add'), drop: once('drop'), pin: pin.filter(path => !isReceivedPin(path)), unpin: unpin.filter(path => !isReceivedPin(path)),
+    moved: folders.moved || [],
+    merged: folders.merged || [], spacePin, spaceUnpin: folders.spaceUnpin || [], recvPin, recvUnpin, extra: folders.extra || [], looks,
+    columns: Object.keys(looks).length || spacePin.length || recvPin.length ? [...FILING, 'Value'] : FILING };
 }
 
 // Les actions sur les lignes d'état des dossiers gardés (`add`, `drop`, `moved`, `merged`, `pin`, `unpin` : voir `setFiling`) : celles qu'on retire (le favori
@@ -440,13 +447,15 @@ export class Rangement {
   //   ceux du dossier qui arrive ne le suivent pas ; son favori, lui, passe au dossier d'arrivée) ;
   // - `pin`, `unpin` : les dossiers qui entrent dans les favoris ou en sortent (la colonne « Favori » de leur ligne d'état, créée au besoin) ;
   // - `spacePin`, `spaceUnpin` : un espace ou un de ses dossiers qui entre dans les favoris ou en sort (une ligne `gfs-espaces`, js/files/space-pins.js) ;
+  //   un chemin « grp:<id> » dans `pin` ou `unpin` est un dossier reçu d'un autre document : une ligne `gfs-dossiers-recus` (js/files/received-pins.js) ;
   // - `extra` : des actions de plus (les partages et les liens de ces dossiers) pour le même lot ;
   // - `quiet` : sans la table, rien n'est écrit et rien n'est demandé.
   // Relit d'abord ; fichiers et dossiers partent dans un seul lot, que Grist rejoue en entier ou pas du tout : un dossier déplacé n'est jamais rangé à moitié.
   // Rend true quand le lot est parti.
   async setFiling(entries, folders = {}) {
     const batch = folderBatch(folders);
-    if (!entries.length && ['add', 'drop', 'moved', 'merged', 'pin', 'unpin', 'spacePin', 'spaceUnpin'].every(kind => !batch[kind].length)) return false;
+    if (!entries.length && ['add', 'drop', 'moved', 'merged', 'pin', 'unpin', 'spacePin', 'spaceUnpin', 'recvPin',
+      'recvUnpin'].every(kind => !batch[kind].length)) return false;
     // La table du rangement et celles des apps se lisent en même temps. Quand la table du rangement vient de naître (la personne a été interrogée entre-temps),
     // ce que les apps ont rendu peut avoir vieilli : leurs tables se relisent.
     const [state, firstTargets] = await Promise.all([folders.quiet === true ? this.#loaded() : this.#ready(batch.columns), this.#appTargets()]);
@@ -461,7 +470,7 @@ export class Rangement {
 
   // Les actions d'un lot de rangement : les lignes des fichiers dans `GFS_Filing` (ceux des apps qui tiennent leur rangement vont chez elles), les lignes
   // d'état des dossiers, ce que les apps tiennent, puis les actions de plus (`extra`).
-  #actionsOf(data, targets, entries, { add, drop, moved, merged, pin, unpin, spacePin, spaceUnpin, extra, looks }) {
+  #actionsOf(data, targets, entries, { add, drop, moved, merged, pin, unpin, spacePin, spaceUnpin, recvPin, recvUnpin, extra, looks }) {
     const identity = this.identity;
     const tableId = this.#table.id;
     const actions = entries.filter(({ app }) => !targets.has(app)).map(({ app, file, pinned, folder }) => {
@@ -471,7 +480,8 @@ export class Rangement {
       return at >= 0 ? ['UpdateRecord', tableId, data.id[at], record] : ['AddRecord', tableId, null, { ...key, ...record }];
     });
     actions.push(...folderActions(tableId, data, identity, { add, drop, moved, merged, pin, unpin, looks }),
-      ...spacePinActions({ data, tableId, identity }, { pin: spacePin, unpin: spaceUnpin })); // les espaces en favori : leurs lignes, à elles (6.4 point 11)
+      ...spacePinActions({ data, tableId, identity }, { pin: spacePin, unpin: spaceUnpin }), // les espaces en favori : leurs lignes, à elles (6.4 point 11)
+      ...receivedPinActions({ data, tableId, identity }, { pin: recvPin, unpin: recvUnpin })); // les dossiers reçus de même
     // Chez une app, un dossier déplacé est une ligne d'état retirée puis ajoutée : son numéro ne désigne rien dans les partages.
     const batch = { entries, add: [...add, ...moved.map(([, to]) => to)], drop: [...drop, ...moved.map(([from]) => from), ...merged.map(([from]) => from)] };
     for (const [app, target] of targets) actions.push(...this.#appBatch(app, target, batch, { tableId, data }, identity));

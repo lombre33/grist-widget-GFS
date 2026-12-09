@@ -11,6 +11,15 @@ import { PENDING } from './received-state.js';
 // L'identifiant d'un dossier reçu : la table où il arrive et son nom (deux documents qui envoient chacun un dossier « Contrats » sont deux dossiers).
 export const folderId = (table, name) => `${table}:${name}`;
 
+// L'épingle d'un dossier reçu (« Favoris », contrats 6.4 point 11, lot 3) : le chemin qu'elle prend dans la liste des dossiers en favori est « grp:<id> » (la
+// clé de sa ligne), jamais un chemin de « Moi » ni d'un espace. Le nom d'un dossier reçu est ce qui suit le premier « : » de son identifiant (une table de
+// Grist n'en porte pas).
+export const RECEIVED_PREFIX = 'grp:';
+export const isReceivedPin = path => typeof path === 'string' && path.startsWith(RECEIVED_PREFIX);
+export const receivedPinPath = id => `${RECEIVED_PREFIX}${id}`;
+export const receivedPinId = path => path.slice(RECEIVED_PREFIX.length);
+export const receivedName = id => id.slice(id.indexOf(':') + 1);
+
 const sum = (files, field) => files.reduce((total, file) => total + (Number(file[field]) || 0), 0);
 
 // Les arrivées (celles de `shownReceived`, plus tout fichier d'ailleurs) rangées en { folders: [dossier], loose: [fichier] } : `loose` ce qui n'a pas de

@@ -20,6 +20,7 @@ export const ACTIONS = Object.freeze({
   'filters-reset': window_ => window_.resetFilters(),
   'org-people': window_ => window_.toggleOrgPeople(),
   filter: (window_, data) => window_.toggleFilter(data.col, data.value),
+  'filter-switch': (window_, data) => window_.switchFilter(data.col, data.value),
   'filter-more': (window_, data) => window_.moreFilter(data.col),
   'filter-slot': window_ => window_.pickSlot(),
   copy: (window_, data) => void window_.copy(data.value),

@@ -24,10 +24,12 @@ import { insertFrom, reserveFrom } from './annuaire-link-tools.js';
 import { listKeys, treeKeys, searchKeys, isCovered } from './annuaire-keys.js';
 import { rowFactory, frameList, listNotes } from './annuaire-vitrine.js';
 import { listDecor } from './annuaire-vitrine-head.js';
+import { barLook } from './annuaire-look.js';
 import { presenceState } from './annuaire-presence.js';
 import { editBlock } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
 import { ACTIONS } from './annuaire-actions.js';
+import { windowRefs } from './annuaire-window-refs.js';
 import { AVAILABLE_KEY, slotsIn, withSlot } from './annuaire-occupation.js';
 import { placesWording, stampAvailability, placesExtra } from './annuaire-places.js';
 import { ficheCtx } from './annuaire-fiche-ctx.js';
@@ -158,18 +160,7 @@ export class AnnuaireWindow {
 
   #build() {
     const t = (key, vars) => this.#o.t(key, vars);
-    const refs = {
-      title: h('h2', { id: 'an-title' }), name: h('button', { type: 'button', class: 'an-name', 'aria-haspopup': 'dialog',
-        dataset: { act: 'switch', fk: 'switch' } }), tag: h('span', { class: 'an-pill an-sub-tag' }),
-      search: h('input', { type: 'search', autocomplete: 'off', dataset: { fk: 'search' } }),
-      views: h('div', { class: 'an-seg', role: 'group' }), tools: h('span', { class: 'an-top-tools' }), config: h('button', { type: 'button', class: 'an-ib',
-        dataset: { act: 'configure', fk: 'configure' } }, icon('sliders')),
-      crumb: h('div', { class: 'an-crumb' }), fbar: h('div', { class: 'an-fbar-row' }), list: h('div', { class: 'an-list' }),
-      body: h('div', { class: 'mod-body an-body' }), state: h('div', { class: 'an-state' }), tree: h('nav', { class: 'an-card an-tree' }),
-        main: h('div', { class: 'an-card an-main' }), side: h('aside', { class: 'an-card an-side' }),
-      note: h('p', { class: 'mod-note an-foot', 'aria-live': 'polite' }), close: h('button',
-        { type: 'button', class: 'btn', dataset: { act: 'close', fk: 'close' } }),
-    };
+    const refs = windowRefs();
     this.#org = new OrgView({ t, onPick: item => this.#orgPick(item), onMode: id => this.orgMode(id),
       onTool: (act, data) => { const handler = ACTIONS[act]; if (handler) handler(this, data); } });
     refs.main.append(refs.crumb, refs.fbar, refs.list, this.#org.element, this.#plan.element);
@@ -318,7 +309,7 @@ export class AnnuaireWindow {
     const { current, data } = this.#show;
     const options = optionsOf(base, data, current.table, this.#o.t, this.#filters[AVAILABLE_KEY]);
     const active = Object.values(this.#filters).reduce((sum, set) => sum + (set ? set.size : 0), 0);
-    return { options, active, mode: data.config.filterMode };
+    return { options, active, mode: data.config.filterMode, ...barLook(data.config) };
   }
 
   #paintList() {
@@ -685,6 +676,13 @@ export class AnnuaireWindow {
     if (!set.delete(value)) set.add(value);
     this.#refilter({ ...this.#filters, [col]: set });
     this.#focus(`fl:${col}:${value}`);
+  }
+
+  // Un segment d'un interrupteur à deux valeurs (lot 3) : il choisit sa valeur et retire l'autre ; un clic sur le seul segment choisi le retire.
+  switchFilter(col, value) {
+    const only = this.#filters[col] && this.#filters[col].size === 1 && this.#filters[col].has(value);
+    this.#refilter({ ...this.#filters, [col]: only ? new Set() : new Set([value]) });
+    this.#focus(`fw:${col}:${value}`);
   }
 
   // De nouveaux filtres : la liste et le pied se redessinent.

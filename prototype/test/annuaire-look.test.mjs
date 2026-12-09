@@ -3,20 +3,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LOOK_DEFAULT, LOOK_STYLES, LAYOUTS, HEAD_MAX, TINTS, TINT_TOKEN, readLook, isVitrine, isWide, fieldTints, ribbonOf } from '../js/annuaire/annuaire-look.js';
+import { LOOK_DEFAULT, LOOK_STYLES, LAYOUTS, HEAD_MAX, TINTS, TINT_TOKEN, readLook, isVitrine, isWide, fieldTints, ribbonOf, barLook } from '../js/annuaire/annuaire-look.js';
 import { readConfig } from '../js/annuaire/annuaire-config.js';
 import { cardSections, cardFactory, rowFactory, frameList, asideText } from '../js/annuaire/annuaire-vitrine.js';
 import { personCard, personRow } from '../js/annuaire/annuaire-panes.js';
 import { searchKeys } from '../js/annuaire/annuaire-keys.js';
 import { hasHead } from '../js/annuaire/annuaire-vitrine-head.js';
 import { bandLogos, bandNodes, BAND_MAX } from '../js/annuaire/annuaire-vitrine-band.js';
+import { isSwitch } from '../js/annuaire/annuaire-filter-panel.js';
 import { createI18n, STRING_TABLES as STRINGS } from '../js/i18n/i18n.js';
 
 const t = createI18n('fr').t;
 const en = createI18n('en').t;
 
 test('sans rien choisi, l’apparence est « Classique » : la carte d’aujourd’hui, rien d’allumé que le liseré et la pastille', () => {
-  assert.deepEqual(readLook(undefined), { style: 'classic', layout: 'side', colors: false, ribbon: true, pills: true, title: '', subtitle: '', slogan: '', count: false, logos: false, aside: '' });
+  assert.deepEqual(readLook(undefined), { style: 'classic', layout: 'side', colors: false, ribbon: true, pills: true, title: '', subtitle: '', slogan: '', count: false, logos: false, aside: '', toggle: false });
   assert.deepEqual(readLook(null), readLook({}));
   assert.deepEqual(readLook([1, 2]), readLook({}), 'une liste n’est pas une apparence');
   assert.deepEqual(readLook('vitrine'), readLook({}));
@@ -279,6 +280,42 @@ test('la ligne libre s’écrit à côté de l’adresse, avec le nom du champ p
   assert.deepEqual(asideText({ ...person, fields: { Ville: ['true'] } }, booleans), { label: 'Site', text: 'Oui' }, 'les valeurs s’écrivent comme celles des pastilles');
   const source = readFileSync(new URL('../js/annuaire/annuaire-vitrine.js', import.meta.url), 'utf8');
   assert.match(source, /mail, aside, tel/, 'la ligne libre est juste à côté de l’adresse, avant le numéro');
+});
+
+test('la barre des filtres reprend l’apparence : l’interrupteur éteint au départ, les points seulement en Vitrine avec « une couleur par champ »', () => {
+  assert.equal(LOOK_DEFAULT.toggle, false);
+  assert.equal(readLook({ toggle: true }).toggle, true);
+  assert.equal(readLook({ toggle: 'oui' }).toggle, false, 'ce qui n’est pas un booléen reprend le défaut');
+  const fields = [{ col: 'Service', card: true }, { col: 'Ville', card: true }, { col: 'Notes' }];
+  const make = look => barLook(readConfig({ name: 'Nom', look, fields }));
+  assert.deepEqual(make({ style: 'vitrine', toggle: true, colors: true }), { toggle: true, tints: new Map([['Service', 'blue'], ['Ville', 'purple']]) }, 'la teinte de chaque champ de la carte, pas des autres');
+  assert.deepEqual([...make({ style: 'vitrine', toggle: true }).tints], [], 'sans « une couleur par champ » : pas de point');
+  assert.deepEqual(make({ style: 'classic', toggle: true, colors: true }), { toggle: false, tints: new Map() }, 'le style Classique ne change rien à la barre');
+  assert.equal(readConfig(JSON.stringify(readConfig({ name: 'Nom', look: { style: 'vitrine', toggle: true } }))).look.toggle, true, 'écrit, relu : la même chose');
+});
+
+test('un filtre est un interrupteur quand c’est un filtre de champ qui a exactement deux valeurs ; un niveau de la hiérarchie, un seuil ou trois valeurs : un menu', () => {
+  const option = (genre, values) => ({ col: 'x', label: 'x', genre, values: values.map(value => ({ value, count: 1 })) });
+  assert.equal(isSwitch(option('bool', ['true', 'false'])), true);
+  assert.equal(isSwitch(option('choice', ['Titulaire', 'Contractuel'])), true);
+  assert.equal(isSwitch(option('ref', ['A', 'B'])), true);
+  assert.equal(isSwitch(option('bool', ['true'])), false, 'une seule valeur : un menu');
+  assert.equal(isSwitch(option('choice', ['A', 'B', 'C'])), false, 'trois valeurs : un menu');
+  assert.equal(isSwitch(option('text', ['Pôle A', 'Pôle B'])), false, 'un niveau de la hiérarchie n’est pas un interrupteur');
+  assert.equal(isSwitch(option('min', ['5', '10'])), false, 'un seuil non plus');
+});
+
+test('l’interrupteur remplace l’autre valeur et se retire d’un second clic ; la case se grise avec sa raison et son bouton, comme les autres', () => {
+  const window_ = readFileSync(new URL('../js/annuaire/annuaire-window.js', import.meta.url), 'utf8');
+  assert.match(window_, /switchFilter\(col, value\) \{[\s\S]*?only \? new Set\(\) : new Set\(\[value\]\)/, 'un seul segment choisi à la fois, le même clic le retire');
+  assert.match(readFileSync(new URL('../js/annuaire/annuaire-actions.js', import.meta.url), 'utf8'), /'filter-switch': \(window_, data\) => window_\.switchFilter\(data\.col, data\.value\)/);
+  const source = readFileSync(new URL('../js/annuaire/annuaire-setup-look.js', import.meta.url), 'utf8');
+  assert.match(source, /an\.look\.toggleNeed/, 'sans barre, la phrase dit pourquoi');
+  assert.match(source, /an\.look\.toggleNeedBtn/, 'et porte le bouton qui met les filtres en barre (jamais d’impasse)');
+  const look = css('annuaire-look.css');
+  assert.match(rule(look, '.an-fseg-b[aria-pressed="true"]'), /background:\s*var\(--accent-soft\)/, 'le segment choisi prend l’accent');
+  assert.match(rule(look, '.an-fdot[data-tint="blue"]'), /var\(--t-doc\)/, 'les points reprennent les teintes de la charte par leurs jetons');
+  assert.match(css('acces.css'), /renforcee"\] :is\(\.an-ob-seg-b, \.an-fseg\) \{ height: var\(--target\)/, 'l’ambiance renforcée agrandit aussi l’interrupteur');
 });
 
 test('les textes de l’apparence existent dans les deux langues, avec les mêmes clés, et les noms des sept teintes', () => {

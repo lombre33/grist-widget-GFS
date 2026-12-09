@@ -3241,7 +3241,7 @@ rangée d'un fichier, selon ce qui vient d'abord.
       sont effacées. Au rechargement, une image dont les octets ont disparu n'est jamais reprise : ses modifications sont retirées et comptées, et la reprise le dit (`at.resume.lostPics`).
     - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-picture.mjs`, 64 vérifications, français et anglais, clair et sombre ; PDF enregistré lu par `pdfimages` et `pdftoppm`) :
       faits vérifiés, 282. **Pas mesurés** : Firefox, un PDF chiffré, une image CMJN ou à profil exotique, le toucher.
-    - [P] **Pas encore** : les formulaires (lot 4c). Le caviardage est le point 26.
+    - Le caviardage est le point 26, les formulaires le point 27.
 
 26. [T] **Caviarder une zone d'une page de l'Atelier PDF (lot 4b-2, demande du porteur du 09/12)**.
     Un outil de plus dans « Modifier la page » (touche C) ; rien n'est écrit dans le document Grist avant « Enregistrer ». Même cadre isolé que les points 22 à 25.
@@ -3257,6 +3257,24 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-redact.mjs`, 45 vérifications, français et anglais, clair et sombre ; PDF enregistré lu octet par octet, par `pdftotext`,
       `pdfimages` et `pdftoppm`) : faits vérifiés, 286. **Pas mesurés** : Firefox, un PDF chiffré, le toucher, une très grande page dans Grist.
       **À savoir** : la page caviardée n'est plus du texte et pèse plus (242 Ko pour deux pages d'un contrat de 2 Ko) ; pas de reconnaissance de texte.
+
+27. [T] **Remplir un formulaire PDF dans l'Atelier (lot 4c, demande du porteur du 09/12)**.
+    Un bouton de plus dans la barre de l'Atelier, « Remplir le formulaire » (touche F), qui ouvre sa propre fenêtre ; rien n'est écrit dans le document Grist avant « Enregistrer ». Même cadre isolé que les points 22 à 26.
+    - **Le modèle** : une entrée de `page.edits` de genre `field` : `{ k: 'field', id, name, value }` ; `name` est le nom complet du champ dans le PDF (200 caractères au plus), `value` un texte (4000 au plus),
+      un choix de la liste, le nom d'export du bouton radio choisi, ou vrai/faux pour une case. Une entrée par champ et par page ; remettre le champ comme le PDF le donnait retire l'entrée. Elle suit la page
+      (brouillon, « Annuler », copie de page) comme les autres modifications ; « Modifier la page » et « Modifier le texte » la gardent telle quelle sans la montrer.
+    - **Lire les champs** (message `fields` du moteur, `atelier/forms.js`) : pdf.js rend chaque champ de la page, dans la page vue (points, origine en haut à gauche), avec son genre (`text`, `check`, `radio`, `choice`,
+      `signature`), sa valeur, ses choix, sa taille de lettres, et ce qui l'empêche de se remplir (`readonly`, `signature`, `multiselect`). La page contrôle la réponse (`readFields`) et la range de haut en bas, de gauche
+      à droite : c'est l'ordre de Tab.
+    - **La fenêtre** : la page s'ouvre à la largeur de la scène, les champs sont posés sur leur place (un champ texte, une case, un bouton radio, une liste), le curseur dans le premier qu'on peut remplir ; on clique et
+      on tape, Tab et Entrée passent au champ suivant (Entrée coupe une ligne dans un champ à plusieurs lignes), la page s'agrandit sur un champ aux lettres trop petites. Un champ verrouillé est grisé (pointillés,
+      jamais caché) et un clic dit pourquoi ; une lettre que la police ne trace pas est signalée pendant la frappe. Chaque geste se garde tout de suite (règle absolue du porteur).
+    - **À l'enregistrement** : le PDF d'origine est **relu à part**, ses champs remplis, puis **tous ses champs sont aplatis** (leur dessin entre dans la page, ils ne se remplissent plus) ; les renvois cassés que pdf-lib
+      laisse dans `/Annots` sont retirés. Le PDF d'origine n'est jamais modifié. La fenêtre d'enregistrement compte les champs remplis et le dit (`at.save.filled`). Un texte s'écrit en Helvetica ; les lettres hors du
+      jeu Windows deviennent « ? ».
+    - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-form.mjs`, 53 vérifications, français et anglais, clair et sombre ; PDF enregistré lu par `pdftotext`, `pdfinfo`, pdf-lib et en
+      pixels) : faits vérifiés, 288. **Pas mesurés** : un vrai formulaire administratif (polices incorporées, scripts), Firefox, un PDF chiffré, le toucher.
+      **À savoir** : le formulaire est aplati en entier dès qu'un champ est rempli ; ni signature de champ, ni choix multiple, ni script, ni XFA ; on ne crée pas de champ.
 
 ### 6.5 Préserver l'inconnu
 

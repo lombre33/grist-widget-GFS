@@ -201,3 +201,7 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 /* Dans l'onglet « Relations » : le trait d'une relation et celui d'un lien à une structure (js/annuaire/annuaire-setup-links.js), sous le titre « Trait entre les cartes ». */
 .an-rel-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .an-sl { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+
+/* L'organigramme lu de gauche à droite (js/annuaire/annuaire-org-flow.js ; décidé le 09/12) : le bouton de repli sort à droite de la carte, à la hauteur de son bandeau, là où
+   partent les traits vers les enfants. */
+.an-org-canvas.flow-right .an-fold { left: auto; right: -12px; bottom: auto; top: calc(var(--bh, var(--oh)) / 2 - 10px); transform: none; }

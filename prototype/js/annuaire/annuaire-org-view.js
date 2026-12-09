@@ -108,6 +108,11 @@ export class OrgView {
     const wanted = fitZoom(this.#size, { width: scroll.clientWidth - 28, height: scroll.clientHeight - 28 });
     this.#setZoom(Math.max(wanted, 0.8));
     const first = this.#layout && this.#layout.entries.find(entry => entry.depth === 0);
+    if (this.#look.flow === 'right') { // de gauche à droite : la racine est à gauche, on la centre en hauteur
+      scroll.scrollLeft = 0;
+      scroll.scrollTop = first ? Math.max(0, (first.y + first.h / 2) * this.#zoom + 14 - scroll.clientHeight / 2) : 0;
+      return;
+    }
     scroll.scrollLeft = first ? Math.max(0, (first.x + this.#geo.box.w / 2) * this.#zoom + 14 - scroll.clientWidth / 2) : 0;
     scroll.scrollTop = 0;
   }
@@ -144,12 +149,12 @@ export class OrgView {
     const { box, crew, head } = this.#geo;
     canvas.style.setProperty('--ow', `${box.w}px`);
     canvas.style.setProperty('--oh', `${box.h}px`);
-    const layout = layoutOrg(this.#roots, { box, open: this.#open, crew, head });
+    const layout = layoutOrg(this.#roots, { box, open: this.#open, crew, head, flow: look.flow });
     this.#layout = layout;
     this.#size = { width: layout.width, height: layout.height };
     empty.hidden = layout.entries.length > 0;
     paintLook(canvas, scroll, look);
-    const drawn = linkPaths(layout, this.#links, box);
+    const drawn = linkPaths(layout, this.#links, box, look.flow);
     canvas.replaceChildren(this.#linesNode(layout, drawn), ...[...layout.entries].reverse().map(entry => this.#card(entry)));
     this.#paintLegend(drawn);
     canvas.style.setProperty('--cw', `${layout.width}px`);
@@ -167,7 +172,7 @@ export class OrgView {
     lines.setAttribute('width', String(layout.width));
     lines.setAttribute('height', String(layout.height));
     lines.setAttribute('aria-hidden', 'true');
-    const drawn = needsEdges(this.#look) ? edgePaths(layout.edges, this.#geo.box, this.#look) : layout.paths.map(d => ({ d, tint: '' }));
+    const drawn = needsEdges(this.#look) ? edgePaths(layout.edges, this.#geo.box, this.#look, this.#look.flow) : layout.paths.map(d => ({ d, tint: '' }));
     for (const { d, tint } of drawn) {
       const path = document.createElementNS(SVG_NS, 'path');
       path.setAttribute('d', d);
@@ -224,7 +229,7 @@ export class OrgView {
       ? h('button', { type: 'button', class: 'an-fold', 'aria-expanded': String(opened),
         title: t(opened ? 'an.org.fold' : 'an.org.unfold', { n: item.ch.length }),
         'aria-label': t(opened ? 'an.org.fold' : 'an.org.unfold', { n: item.ch.length }), dataset: { act: 'org-fold', id: item.id, fk: `of:${item.id}` } },
-      opened ? icon('chev-up') : `+${item.ch.length}`) : null;
+      foldLabel(opened, item.ch.length, this.#look.flow)) : null;
     return h('div', { class: `an-ocw${entry.stack ? ' has-crew' : ''}${entry.h < this.#geo.box.h ? ' is-short' : ''}`, dataset: this.#tint(entry),
       vars: { '--x': `${entry.x}px`, '--y': `${entry.y}px`, ...this.#frame(entry) } }, body, fold);
   }
@@ -340,13 +345,17 @@ export class OrgView {
   }
 }
 
+// Ce que le bouton de repli porte : la flèche qui replie une branche ouverte (vers le haut, ou vers la gauche quand l'organigramme se lit de gauche à droite),
+// ou combien d'enfants une branche repliée cache.
+const foldLabel = (opened, count, flow) => (opened ? icon(flow === 'right' ? 'chev-left' : 'chev-up') : `+${count}`);
+
 // L'apparence sur le dessin : le style, les cases et l'épaisseur du trait en classes de la feuille de style, la teinte unique en attribut (aucun attribut
 // `style` : la politique de sécurité le refuse), le fond en points sur la zone qui défile.
 function paintLook(canvas, scroll, look) {
   const colored = look.color !== 'none';
   const classes = ['an-org-canvas', `is-${look.style}`, `w-${look.weight}`, colored && 'is-tinted', colored && look.lineColor && 'has-lc', colored &&
     look.nameInk && 'has-ink',
-    look.center && 'is-ctr', !look.count && 'no-count', !look.avatar && 'no-av', !look.sub && 'no-sub'];
+    look.flow === 'right' && 'flow-right', look.center && 'is-ctr', !look.count && 'no-count', !look.avatar && 'no-av', !look.sub && 'no-sub'];
   canvas.className = classes.filter(Boolean).join(' ');
   if (look.color === 'single') canvas.dataset.tint = look.tint;
   else delete canvas.dataset.tint;

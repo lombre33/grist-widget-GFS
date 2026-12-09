@@ -1,7 +1,7 @@
 # Choisir plusieurs fichiers dans l'explorateur : Ctrl+clic, Maj+clic, rectangle tiré à la souris
 
 **Étude du 08/12/2026. Lot 1 (choisir et ranger) codé le même jour, lot 2 (le rectangle, depuis une marge de 18 px à droite des lignes) le 09/12, sur les choix du porteur : voir contrats
-6.4 point 20 et faits vérifiés 269 ; le lot 3 (Atelier PDF sur plusieurs PDF) n'est pas codé.** Demande du porteur : le projet Publipostage+ va faire remonter le même souhait (Ctrl+clic et Maj+clic pour gérer
+6.4 point 20 et faits vérifiés 269 ; le lot 3 (Atelier PDF sur plusieurs PDF : ils s'assemblent en une ligne) est codé le 09/12 : contrats 6.4 point 28 et faits vérifiés 289.** Demande du porteur : le projet Publipostage+ va faire remonter le même souhait (Ctrl+clic et Maj+clic pour gérer
 plusieurs fichiers dans l'explorateur) ; le porteur y ajoute la sélection par un rectangle tiré à la souris. Sa demande à Publipostage+ n'est pas encore
 lue : cette étude part de la phrase du porteur et sera relue contre elle à son arrivée.
 
@@ -42,7 +42,7 @@ lue : cette étude part de la phrase du porteur et sera relue contre elle à son
 - **Ce que la sélection sait faire** (si le geste vaut pour toutes les lignes choisies ; sinon grisé, avec la phrase, jamais masqué) :
   mettre à la corbeille (Suppr), couper-coller et glisser-déposer (une pastille « 4 » suit le pointeur), copier-coller et Ctrl+D, épingler en favori,
   restaurer et supprimer pour de bon (la fenêtre d'accord liste ce qui part). Grisés pour plusieurs : Ouvrir, Renommer, Partager, Lier dans un espace,
-  Créer un raccourci, Surveiller, Atelier PDF (jusqu'à ce qu'il sache plusieurs PDF), « Aller au fichier d'origine ».
+  Créer un raccourci, Surveiller, « Aller au fichier d'origine ». (« Atelier PDF (n) » est actif depuis le lot 3 : il assemble les PDF du choix.)
 - **Un lot ne s'arrête pas au premier refus** : un fichier que seule son app sait fermer (Form+, contrats 2.4 `appel`) reste en place et la phrase de fin le
   dit (« 3 fichiers sont à la corbeille ; 1 attend l'app »).
 - **Un seul Ctrl+Z défait tout le geste.** La pile d'annulation (`undo-stack.js`) n'a que des gestes d'un fichier : il faut lui apprendre le geste groupé.

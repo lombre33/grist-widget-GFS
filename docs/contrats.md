@@ -3276,6 +3276,22 @@ rangée d'un fichier, selon ce qui vient d'abord.
       pixels) : faits vérifiés, 288. **Pas mesurés** : un vrai formulaire administratif (polices incorporées, scripts), Firefox, un PDF chiffré, le toucher.
       **À savoir** : le formulaire est aplati en entier dès qu'un champ est rempli ; ni signature de champ, ni choix multiple, ni script, ni XFA ; on ne crée pas de champ.
 
+28. [T] **L'Atelier PDF sur plusieurs PDF choisis dans l'explorateur (lot 3 du choix de plusieurs fichiers, demande du porteur du 08/12 : « Ranger, plus Atelier PDF »)**.
+    - **Le geste** : avec deux fichiers ou plus choisis, le bouton « Atelier PDF » de la barre et l'article **« Atelier PDF (n) »** du menu du choix (clic droit sur une ligne du choix) ouvrent l'atelier sur **les PDF du
+      choix, assemblés** : toutes les pages du premier, puis du deuxième, **dans l'ordre de la liste de l'explorateur** (pas celui des clics). Un fichier seul choisi se comporte comme avant (une ligne à son nom).
+    - **Ce que l'atelier prend** (`explorer/explorer-atelier.js`, `atelierKind`) : un PDF que GFS garde (ni raccourci, ni à la corbeille) et une pièce jointe de Grist, sauf une pièce dont le nom dit déjà que ce n'est
+      pas un PDF ; une pièce sans extension se juge sur son contenu à la lecture. Un dossier du choix est mis de côté sans bruit ; un autre fichier est compté dans la phrase (`at.merged.skipped`) et reste où il est.
+    - **Une seule ligne** : l'assemblage est **une ligne de plus, sans original** (comme « Nouveau PDF » où l'on dépose des PDF), nommée « PDF assemblé » ; ses pages viennent des PDF lus, qui ne sont pas touchés. C'est
+      le document final quand l'atelier n'avait encore rien ; **sinon la ligne s'ajoute au travail sans lui prendre le document final** (un clic sur son bouton rond le change). Un seul geste d'historique (« Assemblage de n PDF » :
+      un seul Ctrl+Z retire toute la ligne) ; le brouillon la garde comme toute ligne. L'enregistrer écrit **un PDF neuf** : jamais par-dessus l'un des PDF assemblés.
+    - **La lecture** (`Sources.fromMany`) : les PDF se lisent l'un après l'autre, dans l'ordre ; un PDF déjà ouvert dans l'atelier n'est pas relu (c'est la même source). **Un PDF que le moteur refuse (protégé, abîmé) ne pose
+      pas sa question** (elle couperait le geste) : les autres entrent et la phrase nomme celui qui ne s'est pas lu (`at.merged.failed`). Une seule lecture réussie : une ligne à son nom, comme un ajout, avec la phrase.
+    - **Grisé, jamais masqué** : si aucun fichier du choix n'est un PDF, l'article du menu est grisé et le clic dit pourquoi (`at.merged.none`) ; le bouton de la barre s'ouvre quand même. Le geste lit seulement : il est permis
+      aussi dans une vue qui se lit seulement (les pièces jointes de Grist), et absent d'un choix de fichier pour une app.
+    - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris (`labo/run-atelier-merge.mjs`, 29 vérifications, français et anglais, clair et sombre) : faits vérifiés, 289. **Pas mesurés** : des pièces jointes choisies à plusieurs
+      (le code les prend, comme le bouton le fait pour une seule), Firefox, de très gros PDF (lecture l'un après l'autre : le temps croît avec leur nombre), le toucher.
+      **À savoir** : les PDF assemblés ne forment pas chacun leur ligne (pour retrouver un PDF seul, « Ajouter un PDF » le remet) ; pas de choix de l'ordre avant l'ouverture (on le change dans l'atelier).
+
 ### 6.5 Préserver l'inconnu
 
 1. [T] Le socle de chaque app connaît la forme de tous ses objets, même ceux d'une extension absente. Un graphique dans un

@@ -10,8 +10,8 @@ const file = (id, extra = {}) => ({ key: `gfs-fichiers:${id}`, app: 'gfs-fichier
 const folderRow = (path, extra = {}) => ({ kind: 'folder', path, count: 0, pinned: false, ...extra });
 
 function setup({ view = 'folder', choice = false, files = [file('a'), file('b'), file('c'), file('d')], trashed = [], rows = [], manage = () => true, lock = () => null,
-  chosenFolder = 'Archives', emptied = true } = {}) {
-  const log = { notices: [], groups: 0, trashed: [], restored: [], removed: [], deleted: [], pinned: [], selected: [], words: null, calls: [] };
+  chosenFolder = 'Archives', emptied = true, atelier = false } = {}) {
+  const log = { notices: [], groups: 0, trashed: [], restored: [], removed: [], deleted: [], pinned: [], selected: [], words: null, calls: [], atelier: [] };
   const all = [...files.map(item => item.key), ...rows.map(row => `dir:${row.path}`)];
   const filing = {
     settled: async () => log.calls.push('settled'), deleteFolder: async path => { log.deleted.push(path); return !path.startsWith('Plein'); },
@@ -19,7 +19,9 @@ function setup({ view = 'folder', choice = false, files = [file('a'), file('b'),
     chooseTargetFor: async (list, folders) => { log.calls.push(['choose', list.map(item => item.key), folders]); return chosenFolder === null ? undefined : chosenFolder; },
   };
   const x = {
-    opts: () => ({ i18n: FR, notice: text => log.notices.push(text), shortcuts: { remove: async item => { log.removed.push(item.key); return true; } }, filing }),
+    opts: () => ({ i18n: FR, notice: text => log.notices.push(text), shortcuts: { remove: async item => { log.removed.push(item.key); return true; } }, filing,
+      ...(atelier ? { onAtelier: list => log.atelier.push(list.map(item => item.key)) } : {}) }),
+    fileFor: key => files.find(item => item.key === key) || null, kept: () => ({ has: item => item.app === 'gfs-fichiers' }),
     view: () => view, choice: () => choice, files: () => files, trashed: () => trashed, rows: () => rows, keys: () => all,
     bin: () => ({
       handles: manage, appLockOf: lock,
@@ -165,4 +167,24 @@ test('le menu du choix dans la corbeille : restaurer et supprimer pour de bon, a
   items.at(-1).run();
   items[0].run();
   assert.deepEqual(shared.log.notices, [FR.t('multi.viewOne'), FR.t('multi.viewOne')]);
+});
+
+test('le menu du choix propose « Atelier PDF (n) » : il rend les fichiers dans l\'ordre, grisé quand aucun n\'est un PDF (le clic le dit), absent sans la porte de l\'atelier', () => {
+  const sheet = file('f', { app: 'publipostage', key: 'publipostage:f' });
+  const { batch, log } = setup({ atelier: true, files: [file('a'), file('b'), sheet] });
+  const label = FR.t('multi.counted', { label: FR.t('at.menu'), n: 2 });
+  const item = batch.items([B, A]).find(each => each !== '-' && each.label === label);
+  assert.ok(item, 'l\'article est là, avec son nombre');
+  assert.equal(item.greyed, false);
+  item.run();
+  assert.deepEqual(log.atelier, [[B, A]], 'les fichiers partent dans l\'ordre donné, l\'atelier fait le tri');
+  const none = setup({ atelier: true, files: [file('x', { app: 'publipostage', key: 'publipostage:x' }), sheet] });
+  const grey = none.batch.items(['publipostage:x', 'publipostage:f']).find(each => each !== '-' && each.label === label);
+  assert.equal(grey.greyed, true);
+  grey.run();
+  assert.deepEqual([none.log.atelier, none.log.notices], [[], [FR.t('at.merged.none')]]);
+  assert.ok(!setup().batch.items([A, B]).some(each => each !== '-' && each.label === label), 'sans la porte de l\'atelier, rien n\'est offert');
+  assert.ok(!setup({ atelier: true, choice: true }).batch.items([A, B]).some(each => each !== '-' && each.label === label));
+  const reading = setup({ atelier: true, view: 'pj' });
+  assert.equal(reading.batch.items([A, B]).find(each => each !== '-' && each.label === label).greyed, false, 'lire ne change rien : permis dans une vue qui se lit seulement');
 });

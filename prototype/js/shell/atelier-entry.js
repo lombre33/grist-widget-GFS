@@ -3,6 +3,7 @@
 // garde le contrôle monté (`c.atelier`) pour que la langue le suive et pour que le travail qu'on a fermé se reprenne à l'ouverture suivante.
 
 import { reportLoadFailure } from './lazy-failure.js';
+import { atelierItems, atelierKind } from '../explorer/explorer-atelier.js';
 
 async function control(c) {
   if (!c.atelier) {
@@ -14,13 +15,16 @@ async function control(c) {
 
 // Ouvre l'atelier ; `file` (le fichier choisi dans l'explorateur) y entre comme une ligne quand c'est un PDF que GFS garde et sait lire (un autre fichier, un
 // raccourci, un fichier à la corbeille : l'atelier s'ouvre sans lui). Une pièce jointe de Grist (`file.pj`, js/explorer/pj-folder.js) y entre aussi : elle est
-// téléchargée, jugée sur son contenu, et reste dans sa cellule. Un module qui ne se charge pas (le réseau, un fichier absent) se dit à la personne, sans
-// rien casser.
+// téléchargée, jugée sur son contenu, et reste dans sa cellule. Plusieurs fichiers choisis (`file` est alors une liste, dans l'ordre de la liste de
+// l'explorateur) : les PDF s'y assemblent en une ligne, ce qui n'est pas un PDF reste de côté et se dit. Un module qui ne se charge pas (le réseau, un fichier
+// absent) se dit à la personne, sans rien casser.
 export async function openAtelier(c, file = null) {
-  const piece = file && file.pj ? file : null;
-  const pdf = !piece && file && !file.shortcut && !file.trashed && c.kept.has(file) ? file : null;
   try {
-    await (await control(c)).open(pdf, piece);
+    const atelier = await control(c);
+    if (Array.isArray(file)) { const { items, skipped } = atelierItems(c.kept, file); await atelier.assemble(items, skipped); return; }
+    const piece = file && file.pj ? file : null;
+    const pdf = atelierKind(c.kept, file) === 'pdf' ? file : null;
+    await atelier.open(pdf, piece);
   } catch (error) {
     console.error('GFS : l\'atelier PDF ne s\'ouvre pas', error);
     await reportLoadFailure(c, error, 'at.loadFailed');

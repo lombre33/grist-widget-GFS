@@ -56,10 +56,32 @@ export class Sources {
     return file ? this.fromDocument(file) : null;
   }
 
-  async fromDocument(file) {
+  async fromDocument(file, lenient = false) {
     const blob = await this.#o.kept.load(file);
     if (!blob) return null;
-    return this.#read(blob, file.name, { kind: 'kept', file });
+    return this.#read(blob, file.name, { kind: 'kept', file }, lenient);
+  }
+
+  // Plusieurs PDF choisis dans l'explorateur, lus l'un après l'autre dans l'ordre de la liste (`items` : { pdf } pour un PDF que GFS garde, { piece } pour une
+  // pièce jointe de Grist). Rend { got: [{ src, name, pages }], failed: [noms] }. Un PDF que le moteur refuse (protégé, abîmé) ne pose pas sa question ici :
+  // elle arrêterait les autres ; son nom est rendu et le geste continue. Un PDF déjà ouvert dans l'atelier n'est pas relu : c'est le même.
+  async fromMany(items) {
+    const got = [];
+    const failed = [];
+    for (const item of items) {
+      const file = item.pdf || item.piece;
+      const { table, column, row, attachment } = item.piece ? item.piece.pj : {};
+      const one = (item.pdf && this.#opened(item.pdf)) || await (item.pdf ? this.fromDocument(item.pdf, true) :
+        this.fromAttachment({ table, column, row, attachment }, file.name, true));
+      if (one) got.push(one); else failed.push(file.name);
+    }
+    return { got, failed };
+  }
+
+  // Le PDF que GFS garde, s'il est déjà une source du plan : { src, name, pages }, sinon null.
+  #opened(file) {
+    const source = Object.values(this.#o.work().sources).find(each => each.origin.kind === 'kept' && each.origin.file.key === file.key);
+    return source ? { src: source.id, name: source.name, pages: source.pages } : null;
   }
 
   // Les PDF des colonnes « Pièces jointes » du document : la liste vient des cellules que la personne peut lire, rien n'est copié avant le choix. Une liste
@@ -85,7 +107,7 @@ export class Sources {
 
   // Un PDF d'une colonne « Pièces jointes » : téléchargé (le serveur refuse ce que la personne ne peut pas lire), jugé sur son contenu, puis lu. L'original
   // reste dans sa cellule : « Tout conserver » ne le copie pas.
-  async fromAttachment(item, name) {
+  async fromAttachment(item, name, lenient = false) {
     const { t, notice, attachments } = this.#o;
     notice(t('at.reading', { name }));
     let blob;
@@ -97,7 +119,7 @@ export class Sources {
     const head = new Uint8Array(await blob.slice(0, 1024).arrayBuffer());
     if (blob.size === 0 || !looksLikePdf(head)) { notice(t('at.notPdf', { name })); return null; }
     const fileName = /\.pdf$/i.test(name) ? name : `${name}${PDF_EXTENSION}`;
-    return this.#read(blob, fileName, { kind: 'attachment', table: item.table, column: item.column, row: item.row, attachment: item.attachment });
+    return this.#read(blob, fileName, { kind: 'attachment', table: item.table, column: item.column, row: item.row, attachment: item.attachment }, lenient);
   }
 
   async #computer() {
@@ -145,7 +167,7 @@ export class Sources {
   }
 
   // Le PDF au moteur ; le plan l'apprend (`addSource`). Rend { src, name, pages } ou null.
-  async #read(blob, name, origin) {
+  async #read(blob, name, origin, lenient = false) {
     const { t, notice, work } = this.#o;
     const plan = work();
     const id = reserveSource(plan);
@@ -157,18 +179,20 @@ export class Sources {
       if (this.#o.onRead) this.#o.onRead(id, blob);
       return { src: id, name, pages: info.pages };
     } catch (error) {
-      return this.#failed(error, name, () => this.#read(blob, name, origin));
+      return this.#failed(error, name, () => this.#read(blob, name, origin, lenient), lenient);
     }
   }
 
   // Ce qui n'a pas marché, dit avec son bouton : un PDF refusé propose d'en choisir un autre ; un moteur qui ne démarre pas, de réessayer.
-  async #failed(error, name, retry) {
+  // `lenient` : un PDF parmi d'autres choisis ensemble : un PDF refusé se rend sans question (le geste continue avec les autres).
+  async #failed(error, name, retry, lenient = false) {
     const { t, ask } = this.#o;
     if (!(error instanceof AtelierError)) {
       console.warn('GFS : l’atelier n’a pas pu lire le PDF', error);
       this.#o.notice(t('at.readFailed', { name, reason: String((error && error.message) || error).slice(0, 120) }));
       return null;
     }
+    if (REFUSED[error.kind] && lenient) return null;
     if (REFUSED[error.kind]) {
       const other = await ask({ title: t('at.refused.title'), message: t(REFUSED[error.kind], { name }), confirmLabel: t('at.refused.other'),
         cancelLabel: t('at.close') });

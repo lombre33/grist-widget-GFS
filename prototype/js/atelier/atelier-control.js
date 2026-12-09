@@ -25,6 +25,7 @@ import { Compression } from './atelier-compress.js';
 import { PageEditing } from './atelier-edit.js';
 import { PageRetext } from './atelier-retext.js';
 import { PageForm } from './atelier-form.js';
+import { mergeNote } from './atelier-merge.js';
 import { isImageFile } from './atelier-images.js';
 import { marksOf, tokensOf } from './atelier-marks.js';
 import { atelierKeys } from './atelier-keys.js';
@@ -83,17 +84,46 @@ export class AtelierControl {
   // s'ouvre vide (avec de quoi commencer).
   // `piece` : une pièce jointe de Grist choisie dans l'explorateur (js/explorer/pj-folder.js), qui y entre comme celle qu'on choisit dans « Ajouter un PDF ».
   async open(file = null, piece = null) {
-    if (!this.#S) {
-      this.#loading ??= this.#resume().finally(() => { this.#loading = null; });
-      if (!(await this.#loading)) return;
-    }
-    if (!this.#S) this.#S = gestures.newState(plan.newWork());
-    if (this.#parts) this.#parts.win.focusAdd();
-    else { this.#mount(); this.#paint(); }
+    if (!(await this.#ready())) return;
     if (file && !this.#has(file)) await this.#enter(await this.#sources.fromDocument(file));
     if (piece) await this.#enter(await this.#sources.fromAttachment({ table: piece.pj.table, column: piece.pj.column, row: piece.pj.row,
       attachment: piece.pj.attachment },
       piece.name));
+  }
+
+  // La fenêtre est montée et le travail prêt (repris du brouillon, ou vide). Rend faux quand la personne renonce à reprendre son travail.
+  async #ready() {
+    if (!this.#S) {
+      this.#loading ??= this.#resume().finally(() => { this.#loading = null; });
+      if (!(await this.#loading)) return false;
+    }
+    if (!this.#S) this.#S = gestures.newState(plan.newWork());
+    if (this.#parts) this.#parts.win.focusAdd();
+    else { this.#mount(); this.#paint(); }
+    return true;
+  }
+
+  // Plusieurs PDF choisis dans l'explorateur (`items` : { pdf } ou { piece }, dans l'ordre de la liste ; `skipped` : ceux qui ne sont pas des PDF et restent de
+  // côté) : ils s'assemblent en UNE ligne, toutes les pages du premier puis du deuxième…, un seul geste à annuler. Le document final est cette ligne quand
+  // l'atelier n'avait encore rien ; sinon la ligne s'ajoute à son travail sans lui prendre le document final. Les PDF d'origine ne sont pas touchés.
+  async assemble(items, skipped = 0) {
+    if (!(await this.#ready())) return;
+    const { t, notice } = this.#o;
+    const { got, failed } = await this.#sources.fromMany(items);
+    if (!this.#S) return;
+    const { work } = this.#S;
+    let said = '';
+    if (got.length === 1) { await this.#enter(got[0], false); said = t('at.added', { name: got[0].name, n: got[0].pages }); }
+    if (got.length > 1) {
+      const line = plan.addMergedLine(work, t('at.line.mergedName'), got.map(one => one.src), { final: work.finalId === null });
+      plan.commit(work, { key: 'at.step.merge', vars: { n: got.length } });
+      gestures.select(this.#S, line.id, [], null);
+      this.#persist();
+      said = t('at.merged', { n: got.length, pages: line.pages.length, line: line.name });
+    }
+    const text = mergeNote(t, said, skipped, failed);
+    if (text) notice(text);
+    this.#paint();
   }
 
   // Le travail gardé sur le navigateur, repris quand GFS vient de se recharger : les PDF rouverts dans le moteur, le plan remis comme il était. Rend faux quand
@@ -281,12 +311,12 @@ export class AtelierControl {
     await this.#enter(await this.#sources.choose(only));
   }
 
-  async #enter(got) {
+  async #enter(got, say = true) {
     if (!got || !this.#S) return;
     plan.addFileLine(this.#S.work, got.src);
     plan.commit(this.#S.work, { key: 'at.step.addLine', vars: { name: got.name } });
     this.#persist();
-    this.#o.notice(this.#o.t('at.added', { name: got.name, n: got.pages }));
+    if (say) this.#o.notice(this.#o.t('at.added', { name: got.name, n: got.pages }));
     this.#paint();
   }
 

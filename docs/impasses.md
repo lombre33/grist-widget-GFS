@@ -67,7 +67,7 @@ Chaque app tient sa propre liste « Impasses » dans son `GFS-ETAT.md` (état, b
 
 Les phrases « faites-le dans Grist » restent des phrases, **sans bouton « Ouvrir dans Grist »** (décidé par le porteur le 04/12 : elles expliquent pourquoi un élément est vide, la table est à côté du widget, un lien n'apporterait rien). **Mesuré le 04/12 (fait vérifié 263, rien codé)**, au cas où un vrai besoin apparaîtrait : GFS peut ouvrir, dans un nouvel onglet et avec la session de la personne, le document, une page, les données brutes, la table brute d'une table (`#a1.s<section>`) ou un widget ; une app peut le lui demander par un clic dans son propre cadre. Le bouton ne ferait pas le geste lui-même (déplacer, renommer, ajouter une colonne restent à la personne, dans Grist). Les consignes 019, 034, 039, 044 et 124 disent encore « liste-les sous geste manquant au kit » : sans danger (l'app ne code rien), et la phrase juste (guide 1.1 règle 17 point h, contrats 1.6 point 5) est reprise dans la prochaine consigne de chaque app.
 
-## Atelier PDF (08/12, lots 1, 2, 2b, 3, 4a, 4d et 4b-1) : chaque état bloquant a son bouton
+## Atelier PDF (08/12, lots 1, 2, 2b, 3, 4a, 4d, 4b, 4c et plusieurs PDF choisis) : chaque état bloquant a son bouton
 
 Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, à 700 × 400 (clair et sombre, français et anglais : `labo/run-atelier.mjs`, `labo/run-atelier-decor.mjs` pour les repères, `labo/run-atelier-images.mjs` pour les images) ; les autres sont couverts par `test/atelier-save.test.mjs` et `test/atelier-modules.test.mjs`.
 
@@ -123,6 +123,9 @@ Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, �
 | « Placer sur la page » sans rien dessiné, ou « Reprendre » sans signature déjà dessinée dans ce travail (lot 4b-1) | boutons grisés, jamais masqués ; « Dessinez d'abord votre signature dans le cadre. » (`at.sg.empty`) ou « Vous n'avez pas encore dessiné de signature dans ce travail. » (`at.sg.noPrevious`) | dessiner dans le cadre, ou « Poser une image » avec une image de sa signature |
 | Signature prise pour une signature électronique (lot 4b-1) | le cadre dit « Ce dessin est une image, pas une signature électronique au sens légal (ni certificat, ni horodatage) » (`at.sg.law`) | « Poser une image » pour qui n'a ni souris ni stylet |
 | Brouillon rouvert alors que les octets d'une image ont disparu (lot 4b-1) | « 1 image posée n'a pas pu être reprise. » (`at.resume.lostPics`) ; le reste du travail revient | l'image se repose ; rien n'est perdu en silence (mesuré) |
+| Plusieurs fichiers choisis, aucun n'est un PDF que l'atelier lit (lot 3 du choix de plusieurs fichiers) | « Atelier PDF (n) » du menu du choix est grisé, jamais masqué ; le clic dit « Aucun des fichiers choisis n'est un PDF que l'atelier sait lire. » (`at.merged.none`) | choisir au moins un PDF ; le bouton « Atelier PDF » de la barre s'ouvre quand même, avec la même phrase |
+| Plusieurs fichiers choisis dont certains ne sont pas des PDF (lot 3 du choix de plusieurs fichiers) | les PDF s'assemblent, la phrase compte les autres (« 2 fichiers choisis ne sont pas des PDF et restent de côté », `at.merged.skipped`) | rien ne s'efface : les fichiers restent dans l'explorateur |
+| Un PDF protégé ou abîmé parmi des PDF choisis ensemble (lot 3 du choix de plusieurs fichiers) | aucune fenêtre ne coupe le geste : les autres s'assemblent, la phrase nomme celui qui ne s'est pas lu (« Non lu : X. Ajoutez-le seul à l'atelier pour voir pourquoi. », `at.merged.failed`) | « Ajouter un PDF » le prend seul et dit la raison (mot de passe, fichier abîmé, trop lourd) |
 
 ## Dossier « Pièces jointes de Grist » de l'explorateur (08/12) : lecture seule, chaque refus dit où se change la chose
 

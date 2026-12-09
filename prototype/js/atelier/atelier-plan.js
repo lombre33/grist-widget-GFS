@@ -99,6 +99,14 @@ export function addBlankLine(work, name, { final = false } = {}) {
   return line;
 }
 
+// Une ligne qui assemble des PDF déjà ouverts (`srcs`, dans l'ordre : toutes les pages du premier, puis du deuxième…), sous le nom `name`. C'est une ligne sans
+// original (comme « Nouveau PDF » où l'on dépose des PDF) : l'enregistrer écrit un PDF neuf, jamais par-dessus l'un des PDF assemblés. Rend la ligne.
+export function addMergedLine(work, name, srcs, { final = false } = {}) {
+  const line = addBlankLine(work, name, { final });
+  for (const src of srcs) insertSource(work, line.id, src, line.pages.length);
+  return line;
+}
+
 export const lineOf = (work, id) => work.lines.find(line => line.id === id) || null;
 
 // Choisit la ligne qui devient le document final. Rend false quand elle n'existe pas.

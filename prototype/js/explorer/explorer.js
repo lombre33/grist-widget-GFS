@@ -94,7 +94,7 @@ export class Explorer {
     choice: () => this.#choice !== null, notice: text => this.#opts.notice(text), t: (key, vars) => this.#opts.i18n.t(key, vars),
       info: () => this.#renderInfo() });
   #batch = new Batch({ opts: () => this.#opts, view: () => this.state.view, choice: () => this.#choice !== null, files: () => this.#files,
-    trashed: () => this.#trashed,
+    trashed: () => this.#trashed, fileFor: key => this.#fileFor(key), kept: () => this.#kept,
     rows: () => this.#rows, keys: () => this.#keys, bin: () => this.#bin, copying: () => this.#copying, undo: () => this.#undo,
       clipboard: () => this.#clipboard,
     isOpen: () => this.isOpen, select: (key, focus) => this.#select(key, focus), host: () => this.root });
@@ -546,7 +546,7 @@ export class Explorer {
     appsBtn.addEventListener('click', () => this.#opts.onApps());
     this.#refs.annuaireBtn.addEventListener('click', () => this.#opts.onAnnuaire());
     this.#refs.guideBtn.addEventListener('click', () => this.#opts.onGuide());
-    this.#refs.atelierBtn.addEventListener('click', () => this.#opts.onAtelier(this.#chosen()));
+    this.#refs.atelierBtn.addEventListener('click', () => this.#opts.onAtelier(this.#pick.atelierFiles(key => this.#fileFor(key))));
     settingsBtn.addEventListener('click', () => this.#settingsMenu());
     this.#refs.bellBtn.addEventListener('click', () => this.#bellMenu());
     this.#refs.total.addEventListener('click', () => this.#openWeight());
@@ -625,9 +625,8 @@ export class Explorer {
   // Une lecture du dossier « Pièces jointes de Grist » a fini : la vue se redessine, si c'est elle qu'on regarde.
   pjChanged() { if (this.isOpen && this.state.view === 'pj') this.render(); }
 
-  // Le fichier choisi dans la liste (un fichier vivant, ou une pièce jointe de Grist), pour le bouton « Atelier PDF ».
-  #chosen() {
-    const key = this.#pick.picks.only;
+  // Le fichier d'une ligne (un fichier vivant, ou une pièce jointe de Grist), pour « Atelier PDF » ; null pour un dossier.
+  #fileFor(key) {
     return this.#files.find(item => item.key === key) || (this.state.view === 'pj' ? this.#pjf.files().find(item => item.key === key) : null) || null;
   }
 

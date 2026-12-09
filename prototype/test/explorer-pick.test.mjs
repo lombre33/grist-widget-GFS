@@ -186,3 +186,18 @@ test('Échap puis un geste du clavier : le choix vidé ne vise plus la ligne où
   b.pick.click(click(), 'c');
   assert.deepEqual(b.pick.actors('a'), ['c']);
 });
+
+test('« Atelier PDF » prend le fichier seul, ou la liste des fichiers choisis dans l\'ordre de la liste (un dossier n\'en est pas un) ; rien de choisi, rien', () => {
+  const b = bench();
+  const fileFor = key => (key === 'c' ? null : { key });
+  assert.equal(b.pick.atelierFiles(fileFor), null);
+  b.pick.click(click(), 'd');
+  assert.deepEqual(b.pick.atelierFiles(fileFor), { key: 'd' }, 'un seul fichier : lui-même, pas une liste');
+  b.pick.click(click({ ctrlKey: true }), 'b');
+  b.pick.click(click({ ctrlKey: true }), 'a');
+  assert.deepEqual(b.pick.atelierFiles(fileFor), [{ key: 'a' }, { key: 'b' }, { key: 'd' }], 'l\'ordre de la liste, pas celui des clics');
+  b.pick.click(click(), 'c');
+  assert.equal(b.pick.atelierFiles(fileFor), null, 'une ligne qui n\'est pas un fichier (un dossier) ne donne rien');
+  b.pick.click(click({ ctrlKey: true }), 'e');
+  assert.deepEqual(b.pick.atelierFiles(fileFor), { key: 'e' }, 'le dossier est mis de côté, il reste un fichier');
+});

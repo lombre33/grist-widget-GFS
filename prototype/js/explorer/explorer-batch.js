@@ -8,10 +8,12 @@
 //
 // x : { opts() (i18n, notice, filing, shortcuts), view(), choice(), files(), trashed(), rows() (les lignes de la liste), keys() (leurs clés, dans l'ordre),
 //   bin()
-//   (la corbeille avec sa pile : js/explorer/explorer-undo.js), undo() (la pile), clipboard(), isOpen(), select(clé, focus), host() (le cadre des menus) }
+//   (la corbeille avec sa pile : js/explorer/explorer-undo.js), undo() (la pile), clipboard(), isOpen(), select(clé, focus), host() (le cadre des menus),
+//   fileFor(clé) (le fichier d'une ligne, ou null), kept() (les fichiers que GFS garde : de quoi savoir lesquels sont des PDF) }
 
 import { openMenu } from '../ui/menu.js';
 import { SPACES_ROOT } from '../sharing/spaces-filing.js';
+import { atelierItems } from './explorer-atelier.js';
 
 const isFolder = key => key.startsWith('dir:');
 
@@ -184,6 +186,19 @@ export class Batch {
     openMenu(anchor, this.items(keys), { host: x.host(), align: 'right', label: this.#t('ex.more') });
   }
 
+  // « Atelier PDF (n) » : les PDF du choix s'assemblent dans l'atelier (js/shell/atelier-entry.js). Il se fait aussi dans une vue qui se lit seulement (les
+  // pièces jointes de Grist) : lire ne change rien. Grisé quand aucun fichier du choix n'est un PDF, et le clic le dit ; absent des essais de l'explorateur
+  // seul (sans la porte de l'atelier).
+  #atelierItem(keys) {
+    const x = this.#x;
+    const { onAtelier } = x.opts();
+    if (!onAtelier || x.choice()) return [];
+    const files = keys.map(key => x.fileFor(key)).filter(Boolean);
+    const none = atelierItems(x.kept(), files).items.length === 0;
+    return [{ label: this.#t('multi.counted', { label: this.#t('at.menu'), n: keys.length }), icon: 'atelier', greyed: none,
+      run: () => (none ? this.#say(this.#t('at.merged.none')) : void onAtelier(files)) }];
+  }
+
   // Les articles du menu (des objets simples, dessinés par js/ui/menu.js).
   items(keys) {
     const x = this.#x;
@@ -196,7 +211,8 @@ export class Batch {
         gesture(t('trash.purge'), 'trash', () => this.purge(keys), t('key.delete'))];
     }
     const single = (label, glyph) => ({ label, icon: glyph, greyed: true, run: () => this.#say(why || t('multi.one')) });
-    return [single(t('ex.open'), 'open'), single(t('otab.menu'), 'tab-open'), single(t('share.menu'), 'user'), single(t('ex.rename'), 'edit'),
+    return [single(t('ex.open'), 'open'), single(t('otab.menu'), 'tab-open'), ...this.#atelierItem(keys), single(t('share.menu'), 'user'),
+      single(t('ex.rename'), 'edit'),
       gesture(this.#pinPlan(keys).on ? t('ex.pin') : t('ex.unpin'), 'pin', () => this.pin(keys)),
         gesture(t('ex.duplicate'), 'copy', () => this.take(keys, 'duplicate'), 'Ctrl+D'),
       gesture(t('ex.move'), 'move', () => this.move(keys), 'Ctrl+X, V'), '-', gesture(t('trash.move'), 'trash', () => this.trash(keys), t('key.delete'))];

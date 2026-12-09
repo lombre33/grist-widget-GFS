@@ -125,6 +125,13 @@ export class PickControl {
     return { count: rows.length, bytes: sumWeights(pickedFiles(rows)) };
   }
 
+  // Les fichiers que le bouton « Atelier PDF » prend dans le choix (`fileFor` : la clé d'une ligne → son fichier, ou null pour un dossier) : le fichier seul,
+  // ou la liste des fichiers dans l'ordre de la liste quand le choix en compte plusieurs.
+  atelierFiles(fileFor) {
+    const files = this.picks.ordered(this.#x.keys()).map(fileFor).filter(Boolean);
+    return files.length > 1 ? files : files[0] || null;
+  }
+
   // La ligne seule choisie, en ligne de la liste, ou null (aucune, ou plusieurs).
   soleRow() {
     const key = this.picks.only;

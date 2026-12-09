@@ -6,7 +6,9 @@
 //   4. les boutons que le mode ne sert pas sont grisés avec leur raison (jamais masqués), la vue « Plan » aussi ;
 //   5. la lisibilité et la tenue dans 700 × 400 ;
 //   7. « Libre / Occupée » (lot 3) : sans agenda la fiche dit comment en avoir un ; puis, un agenda (table `Calendrier_Events` : Start, End, Lieu, Repeat) posé sans rien déclarer, la pastille
-//      « Occupée jusqu'à… », « Libre jusqu'à… », « À vérifier », le filtre « Libre maintenant » et la ligne « Disponibilité » de la fiche.
+//      « Occupée jusqu'à… », « Libre jusqu'à… », « À vérifier », le filtre « Libre maintenant » et la ligne « Disponibilité » de la fiche ;
+//   8. le créneau précis (lot 3b) : « Un créneau précis… » dans le filtre, la fenêtre du jour et des heures (valeurs proposées, fin avant début refusée, Échap), le filtre qui garde
+//      les salles sûrement libres, la pastille, le pied, un seul créneau à la fois.
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark. Non mesuré sous Firefox (consigne du porteur du 27/11 : pas d'essai Firefox sauf bug précis).
 import { startLab } from './lab-setup.mjs';
 import { say, check, contrastAudit } from './lab-common.mjs';
@@ -208,8 +210,10 @@ await frame.evaluate(async () => {
   const places = await api.fetchTable('Directory_Places');
   const room = name => places.id[places.Name.indexOf(name)];
   const now = Math.floor(Date.now() / 1000);
+  const tomorrow = hours => { const day = new Date(); day.setDate(day.getDate() + 1); day.setHours(hours, 0, 0, 0); return Math.floor(day.getTime() / 1000); };
   const rows = [['Comité', now - 1800, now + 5400, 'Salle Atlas', ''], ['Point hebdo', now - 2 * 86400, now - 2 * 86400 + 3600, 'Salle Cèdre', 'Weekly'],
-    ['Atelier', now + 3 * 3600, now + 4 * 3600, 'Salle Boréal', ''], ['Hier', now - 86400, now - 86400 + 3600, 'Salle Boréal', '']];
+    ['Atelier', now + 3 * 3600, now + 4 * 3600, 'Salle Boréal', ''], ['Hier', now - 86400, now - 86400 + 3600, 'Salle Boréal', ''],
+    ['Réunion de demain', tomorrow(10), tomorrow(11), 'Salle Atlas', '']];
   await api.applyUserActions([['BulkAddRecord', 'Calendrier_Events', rows.map(() => null), { Title: rows.map(r => r[0]), Start: rows.map(r => r[1]), End: rows.map(r => r[2]),
     Lieu: rows.map(r => room(r[3])), Repeat: rows.map(r => r[4]) }]]);
 });
@@ -248,6 +252,69 @@ await frame.locator('.an-person', { hasText: 'Salle Atlas' }).click();
 await settle();
 const busy = await textOf(frame.locator('.an-side'));
 check('la fiche d\'une salle dit sa disponibilité avec l\'heure du relevé et ce qu\'elle sait', busy.toLowerCase().includes(t('an.pl.avail').toLowerCase()) && busy.includes(timeOf('an.pl.avail.busy')) && busy.includes(timeOf('an.pl.avail.at')), busy);
+say('--- 8. un créneau précis : « libres demain de 10 h 30 à 11 h 30 » ---');
+const tomorrowDay = await frame.evaluate(() => { const day = new Date(); day.setDate(day.getDate() + 1); return [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-'); });
+const slot = frame.locator('.mod.an-tslot');
+const openSlot = async () => {
+  if (!(await frame.locator('.an-fpanel').count())) await frame.locator('[data-fk="filters"]').click();
+  await frame.locator('.an-fpanel').waitFor({ state: 'visible' });
+  await open('@A');
+  await frame.locator('[data-fk="fs-slot"]').click();
+  await slot.waitFor({ state: 'visible' });
+};
+const give = async (from, to, day = tomorrowDay) => {
+  await frame.locator('[data-fk="slot-day"]').fill(day);
+  await frame.locator('[data-fk="slot-from"]').fill(from);
+  await frame.locator('[data-fk="slot-to"]').fill(to);
+};
+await openSlot();
+check('le filtre « Disponibilité » a son bouton « Un créneau précis… » et la fenêtre s\'ouvre', (await textOf(slot)).includes(t('an.pl.slot.title')), await textOf(slot));
+const defaults = await frame.evaluate(() => ({ day: document.querySelector('[data-fk="slot-day"]').value, from: document.querySelector('[data-fk="slot-from"]').value,
+  to: document.querySelector('[data-fk="slot-to"]').value }));
+check('la fenêtre propose le prochain créneau d\'une heure pleine, aujourd\'hui ou demain', /^\d{4}-\d{2}-\d{2}$/.test(defaults.day) && /^\d{2}:00$/.test(defaults.from) && /^\d{2}:00$/.test(defaults.to), defaults);
+check('la fenêtre dit que seules les salles sûrement libres restent', (await textOf(slot)).includes(t('an.pl.slot.note')), await textOf(slot));
+await lab.shotPanel(TAG, '7-creneau-fenetre');
+await give('11:30', '10:30');
+await frame.locator('[data-fk="slot-go"]').click();
+await settle();
+check('une fin avant le début n\'est pas acceptée : la phrase le dit et la fenêtre reste ouverte', (await slot.isVisible()) && (await textOf(slot)).includes(t('an.pl.slot.errEnd')), await textOf(slot));
+await give('10:30', '11:30');
+await frame.locator('[data-fk="slot-go"]').click();
+await slot.waitFor({ state: 'hidden' });
+await settle();
+check('« Libre demain de 10 h 30 à 11 h 30 » ne garde que la salle sûrement libre (Atlas est prise, Cèdre « à vérifier », les bureaux n\'ont rien)', JSON.stringify(await names()) === JSON.stringify(['Salle Boréal']), await names());
+const rowSlot = await textRow('Salle Boréal');
+check('la pastille de la salle redit le créneau (« Libre de … à … »)', lang === 'fr' ? /Libre de \d{2}[:h]\d{2} à \d{2}[:h]\d{2}/.test(rowSlot) : /Free \d{1,2}:\d{2}(\s?[AP]M)? to \d{1,2}:\d{2}(\s?[AP]M)?/.test(rowSlot), rowSlot);
+const footSlot = await textOf(win.locator('.mod-foot .mod-note'));
+check('le pied dit le créneau choisi dans la langue', footSlot.includes(timeOf('an.pl.avail.slot').split('@')[0].replace(/\{.*$/, '')) || /Libre le|Free on/.test(footSlot), footSlot);
+await lab.shotPanel(TAG, '8-creneau-liste');
+await openSlot();
+const kept = await frame.evaluate(() => ({ day: document.querySelector('[data-fk="slot-day"]').value, from: document.querySelector('[data-fk="slot-from"]').value,
+  to: document.querySelector('[data-fk="slot-to"]').value }));
+check('rouvrir la fenêtre redonne le créneau déjà choisi', kept.day === tomorrowDay && kept.from === '10:30' && kept.to === '11:30', kept);
+await page.keyboard.press('Escape');
+await slot.waitFor({ state: 'hidden' });
+check('Échap ferme la fenêtre sans toucher au filtre', JSON.stringify(await names()) === JSON.stringify(['Salle Boréal']), await names());
+await openSlot();
+await give('11:00', '12:00');
+await frame.locator('[data-fk="slot-go"]').click();
+await slot.waitFor({ state: 'hidden' });
+await settle();
+check('un nouveau créneau remplace l\'ancien : de 11 h à 12 h, Atlas (libre dès la fin de sa réunion) et Boréal', JSON.stringify(await names()) === JSON.stringify(['Salle Atlas', 'Salle Boréal']), await names());
+const footTwo = await textOf(win.locator('.mod-foot .mod-note'));
+check('le pied ne dit qu\'un créneau', (footTwo.match(/Libre le|Free on/g) || []).length === 1, footTwo);
+await openSlot();
+await give('00:00', '00:30', tomorrowDay);
+await frame.locator('[data-fk="slot-go"]').click();
+await slot.waitFor({ state: 'hidden' });
+await settle();
+check('à minuit demain, Atlas et Boréal sont libres (aucun événement), pas Cèdre ni les bureaux', JSON.stringify(await names()) === JSON.stringify(['Salle Atlas', 'Salle Boréal']), await names());
+await frame.locator('[data-act="filters-reset"]').first().click().catch(() => {});
+await settle();
+check('« Réinitialiser » retire le créneau : les neuf lieux reviennent', (await names()).length === 9, await names());
+await page.keyboard.press('Escape');
+await settle();
+
 const afterLow = await contrastAudit(frame, '.mod.an');
 check('les pastilles et le filtre de disponibilité se lisent (4,5:1)', afterLow.failures.length === 0, afterLow.failures.slice(0, 4));
 const afterFits = await frame.evaluate(() => [...document.querySelectorAll('.an-person')].filter(each => each.scrollWidth > each.clientWidth + 1).length);

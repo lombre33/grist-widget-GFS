@@ -19,7 +19,7 @@ export const CHIPS_SHOWN = 6;
 
 // Une valeur lue d'une colonne, dite à la personne : un oui/non en toutes lettres, une date dans sa langue.
 export function shown(value, genre, { t, locale }) {
-  if (isPlaceGenre(genre)) return placeWord(genre, value, t); // un annuaire des lieux (js/annuaire/annuaire-places.js)
+  if (isPlaceGenre(genre)) return placeWord(genre, value, t, locale); // un annuaire des lieux (js/annuaire/annuaire-places.js)
   if (genre === 'bool') return t(value === 'true' ? 'an.yes' : 'an.no');
   if (genre === 'date') {
     const date = new Date(`${value}T12:00:00Z`);

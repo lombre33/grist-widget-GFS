@@ -50,10 +50,11 @@ export function switchButton({ on, label, fk, data, disabled = false, title = ''
     'aria-disabled': disabled ? 'true' : null, title: title || null, dataset: { ...data, fk } }, h('span', { class: 'an-sw-k' }));
 }
 
-// Une ligne « interrupteur, libellé, aide » (les « Options », les « Lieux »).
-export function switchRow({ on, label, sub, fk, data, disabled = false, title = '' }) {
+// Une ligne « interrupteur, libellé, aide » (les « Options », les « Lieux »), et au besoin un bouton (`action`) : la phrase d'une case grisée porte le geste
+// qui la dégrise.
+export function switchRow({ on, label, sub, fk, data, disabled = false, title = '', action = null }) {
   return h('div', { class: `an-ob-row${disabled ? ' is-off' : ''}` }, switchButton({ on, label, fk, data, disabled, title }),
-    h('span', { class: 'an-ob-t' }, h('b', null, label), sub ? h('small', null, sub) : null));
+    h('span', { class: 'an-ob-t' }, h('b', null, label), sub ? h('small', null, sub) : null), action);
 }
 
 // Un petit bouton à icône : monter, descendre, retirer.

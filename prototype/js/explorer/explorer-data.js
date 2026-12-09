@@ -4,6 +4,7 @@
 
 import { readFiles, readFiling, readGfsFiling, readGfsFolders, readGfsPinnedFolders, applyFiling } from './explorer-model.js';
 import { readSpacePinPaths } from '../files/space-pins.js';
+import { readReceivedPinPaths } from '../files/received-pins.js';
 import { readShortcuts } from '../files/shortcuts.js';
 import { readWatched } from '../files/watching.js';
 import { readFolderLooks } from '../files/folder-looks.js';
@@ -205,8 +206,10 @@ async function arrange(port, raw, identity) {
   if (spaces) folders.push(...spaces.folders);
   const address = identity || await sharedAddress(port, tables);
   if (bin.error) console.warn('GFS : la corbeille des apps est illisible', bin.error);
-  // `pinned` : les dossiers de « Moi » en favori, puis les espaces et leurs dossiers (6.4, point 14 ; leur chemin d'aujourd'hui)
-  return { folders, pinned: gfs.data ? [...readGfsPinnedFolders(gfs.data, identity), ...readSpacePinPaths(gfs.data, identity, spaces)] : [],
+  // `pinned` : les dossiers de « Moi » en favori, puis les espaces et leurs dossiers (6.4, point 11 ; leur chemin d'aujourd'hui), puis les dossiers reçus
+  //   (« grp:<id> »)
+  return { folders, pinned: gfs.data ? [...readGfsPinnedFolders(gfs.data, identity), ...readSpacePinPaths(gfs.data, identity, spaces),
+    ...readReceivedPinPaths(gfs.data, identity)] : [],
     context: { identity, address, spaces, bin, gfsFiling: gfs.data ? readGfsFiling(gfs.data, identity) : null } };
 }
 

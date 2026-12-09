@@ -16,6 +16,7 @@
 // partages ni d'envois.
 
 import { folderMoves, folderName, folderPaths, inside, normalizePath, spareMoves, vacatedFolders } from './explorer-model.js';
+import { isReceivedPin, receivedName, receivedPinId } from '../sharing/received-folders.js';
 import { TableDeclined } from '../files/rangement.js';
 import { normalize } from '../ui/search.js';
 import { UndoStack } from '../files/undo-stack.js';
@@ -97,7 +98,8 @@ export class Filing {
 
   // Un dossier de « Moi » en favori, ou plus : la colonne « Favori » de sa ligne d'état (6.4, point 11) ; un espace ou un de ses dossiers : une ligne de plus
   // du rangement de la personne (6.4, point 11), qui ne donne aucun droit. « Espaces » seul ne s'épingle pas. L'épingle grisée d'un espace qu'on ne lit plus se
-  // retire sans annulation possible : sa clé n'est plus lue, rien ne dit quelle ligne remettre.
+  // retire sans annulation possible : sa clé n'est plus lue, rien ne dit quelle ligne remettre. Un dossier reçu d'un autre document (« grp:<id> », lot 3) : une
+  // ligne `gfs-recus` (js/files/received-pins.js) ; son identifiant est connu même quand il n'est plus reçu : l'annulation remet sa ligne.
   togglePinFolder(path) {
     return this.#gesture(() => {
       const { t, notice, spaces } = this.#opts;
@@ -105,7 +107,7 @@ export class Filing {
       const now = this.#pinned().includes(path);
       const lost = isSpacePath(path) && !locate(path, spaces.info());
       return this.#write([], now ? { unpin: [path] } : { pin: [path] }, lost ? null : said(now ? 'undo.pinned' : 'undo.unpinned',
-        now ? 'redo.unpinned' : 'redo.pinned', { name: lastPart(path) }));
+        now ? 'redo.unpinned' : 'redo.pinned', { name: isReceivedPin(path) ? receivedName(receivedPinId(path)) : lastPart(path) }));
     });
   }
 

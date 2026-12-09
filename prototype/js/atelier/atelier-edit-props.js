@@ -46,6 +46,7 @@ export class Props {
   }
 
   #groups(tool) {
+    if (tool === 'image') return [h('p', { class: 'mod-note' }, this.#o.t('at.ed.propsImage'))];
     if (tool === 'text') return [this.#size(), this.#styles(), this.#swatches('at.ed.color', INKS, 'color')];
     if (tool === 'hilite') return [this.#swatches('at.ed.color', WASHES, 'color')];
     if (tool === 'rect' || tool === 'ellipse') {

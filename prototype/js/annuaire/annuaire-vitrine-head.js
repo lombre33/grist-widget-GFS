@@ -5,6 +5,7 @@
 
 import { h } from '../ui/dom.js';
 import { isVitrine } from './annuaire-look.js';
+import { bandNodes } from './annuaire-vitrine-band.js';
 
 // Ce que l'en-tête a à dire : un texte au moins, ou la pastille.
 export const hasHead = look => Boolean(look.title || look.subtitle || look.slogan || look.count);
@@ -19,3 +20,7 @@ export function headNodes({ cards, config, t, count }) {
       counted ? h('span', { class: 'an-vh-count' }, t('an.count', { n: count })) : null) : null,
     subtitle ? h('p', { class: 'an-vh-sub' }, subtitle) : null, slogan ? h('p', { class: 'an-vh-slogan' }, slogan) : null)];
 }
+
+// Ce que la Vitrine ajoute à la liste des cartes : `head` en tête (l'en-tête), `tail` à la fin (le bandeau de logos). `ctx` : { cards, config, data, t, count
+// }.
+export const listDecor = ctx => ({ head: headNodes(ctx), tail: bandNodes(ctx) });

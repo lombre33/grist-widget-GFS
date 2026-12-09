@@ -114,6 +114,8 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   type toujours ensemble. Seule exception, décidée par le porteur le 04/12 : la carte « Vitrine » de l'annuaire, sur option éteinte au départ
   (« une couleur par champ »), reprend les sept teintes des dossiers par leurs jetons (`annuaire/annuaire-look.js`). Même esprit, décidé le 08/12 : l'organigramme de l'annuaire (`look.org`,
   `annuaire/annuaire-org-look.js`), où la couleur (une seule teinte, par étage, par branche) reste éteinte au départ et prend les mêmes sept teintes par leurs jetons.
+  Sens de lecture (décidé le 09/12) : `look.org.flow` = `down` (au départ) ou `right` ; réglage commun, écrit au clic sur « Enregistrer », valable aussi chez les responsables ;
+  `annuaire/annuaire-org-flow.js` (`layoutRight`) place un niveau par colonne et garde la forme de retour de `layoutOrg`, donc traits, cartes posées et repli suivent le sens (`flow` passé à `edgePaths`, `linkPaths`).
 - Liens fonctionnels de l'organigramme (décidé le 08/12, d'après l'organigramme DIESE ; `annuaire/annuaire-org-links.js`) : un lien relie une personne à une structure (colonne de noms de structures, `config.structLinks`)
   ou à une autre personne (une relation de l'onglet « Relations », `rel.link`) ; pointillés = lien fonctionnel, trait plein = appui. Rien n'est écrit sans un réglage de la personne ; la carte posée à côté
   de la structure garde son fond (un cadre en pointillés dit aussi « estompé » ailleurs : la légende, sous le dessin, jamais posée dessus, dit le trait).

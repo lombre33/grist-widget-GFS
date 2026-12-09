@@ -1,6 +1,7 @@
 // La fenêtre « Modifier la page » de l'atelier PDF (lot 4, demande du porteur du 08/12 : « modifier les PDF ») : le texte, les formes, les traits et flèches et
-// le surlignage se posent SUR la page ; rien de ce qui est dans le PDF ne change. Une fenêtre sur la base commune (js/ui/modal.js) : les outils à gauche, la
-// page au milieu (js/atelier/atelier-edit-stage.js), les réglages à droite (js/atelier/atelier-edit-props.js), « Terminé » en bas. Pas d'« Annuler » de
+// le surlignage, une image ou sa signature (lot 4b) se posent SUR la page ; rien de ce qui est dans le PDF ne change. Une fenêtre sur la base commune
+// (js/ui/modal.js) : les outils à gauche, la page au milieu (js/atelier/atelier-edit-stage.js), les réglages à droite (js/atelier/atelier-edit-props.js),
+// « Terminé » en bas. Pas d'« Annuler » de
 // fenêtre : chaque geste se garde tout de suite (règle absolue du porteur : un texte tapé n'est jamais perdu), « Annuler » et « Rétablir » défont et refont ses
 // gestes un à un, et « Annuler » de l'atelier défait toute la séance d'un coup. Échap ferme comme « Terminé », sauf s'il y a d'abord une frappe, un tracé, un
 // outil ou un choix à défaire.
@@ -11,10 +12,16 @@ import { openModal } from '../ui/modal.js';
 import { TOOLS } from './atelier-edit-session.js';
 import { Stage } from './atelier-edit-stage.js';
 import { Props } from './atelier-edit-props.js';
+import { Inserter } from './atelier-edit-insert.js';
 import { unsupportedIn } from './atelier-edits.js';
 
 const PREVIEW_WIDTH = 1100; // des pixels : de quoi rester net jusqu'au plus grand zoom de la scène
 const GLYPH = Object.freeze({ select: 'pointer', text: 'text', rect: 'shape-rect', ellipse: 'ellipse', line: 'stroke', arrow: 'arrow', hilite: 'highlight' });
+
+// Poser une image ou une signature n'est pas un outil qu'on garde en main : un geste qui pose, puis « Choisir » reprend la main.
+const ACTIONS = Object.freeze(['image', 'signature']);
+const ACTION_GLYPH = Object.freeze({ image: 'image-add', signature: 'signature' });
+const ACTION_KEY = Object.freeze({ i: 'image', s: 'signature' });
 
 const NUDGE = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] });
 const SHORTCUT = Object.freeze({ v: 'select', t: 'text', r: 'rect', e: 'ellipse', l: 'line', a: 'arrow', h: 'hilite' });
@@ -24,13 +31,15 @@ class EditWindow {
   #session;
   #stage;
   #props;
+  #inserter;
   #refs;
   #modal = null;
   #job = null;
   #generation = 0;
   #held = false; // une phrase du pied qui reste (« Ajouté : Rectangle ») jusqu'au prochain geste
 
-  // opts : { container, inertTargets(), t, name (le document), session (js/atelier/atelier-edit-session.js), base(at) -> { promise, cancel } : la page `at` de
+  // opts : { container, inertTargets(), t, name (le document), session (js/atelier/atelier-edit-session.js), pictures (la réserve d'images posées,
+  //   js/atelier/atelier-pictures.js), base(at) -> { promise, cancel } : la page `at` de
   //   la ligne telle
   //   que le moteur la dessine SANS ses ajouts, droite, à PREVIEW_WIDTH pixels ; la promesse vaut { bitmap, w, h, pw, ph } (pw et ph : sa taille en points) ou
   //   null,
@@ -55,12 +64,15 @@ class EditWindow {
 
   #build() {
     const { t, name } = this.#o;
-    const stage = new Stage({ doc: this.#o.container.ownerDocument, t, session: this.#session,
+    const stage = new Stage({ doc: this.#o.container.ownerDocument, t, session: this.#session, pictures: this.#o.pictures,
       on: { changed: () => this.#repaint(), said: text => this.#say(text) } });
     const props = new Props({ t, session: this.#session, on: { set: values => { this.#session.set(values); this.#after(); },
       remove: () => stage.removeCurrent() } });
     this.#stage = stage;
     this.#props = props;
+    this.#inserter = new Inserter({ doc: this.#o.container.ownerDocument, container: this.#o.container, inertTargets: this.#o.inertTargets, t,
+      session: this.#session,
+      stage, pictures: this.#o.pictures, say: text => this.#say(text), changed: () => this.#repaint(), open: () => Boolean(this.#modal), ...this.#o.insert });
     const button = (key, glyph, text, click) => h('button', { type: 'button', class: 'btn sm at-ib2', dataset: { fk: `at-ed-${key}` }, title: t(text),
       'aria-label': t(text),
       on: { click } }, icon(glyph));
@@ -77,12 +89,14 @@ class EditWindow {
     refs.tools = TOOLS.map(tool => h('button', { type: 'button', class: 'btn sm at-ed-tool', dataset: { fk: `at-ed-tool-${tool}`, tool },
       'aria-pressed': 'false',
       title: t(`at.ed.tool.${tool}`), 'aria-label': t(`at.ed.tool.${tool}`), on: { click: () => this.#use(tool) } }, icon(GLYPH[tool])));
+    refs.actions = ACTIONS.map(kind => h('button', { type: 'button', class: 'btn sm at-ed-act', dataset: { fk: `at-ed-act-${kind}`, act: kind },
+      title: t(`at.ed.act.${kind}`), 'aria-label': t(`at.ed.act.${kind}`), on: { click: () => void this.#insert(kind) } }, icon(ACTION_GLYPH[kind])));
     refs.section = h('section', { class: 'mod at-ed', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'at-ed-title' },
       h('header', { class: 'mod-head at-ed-head' }, h('div', { class: 'at-ed-top' }, refs.title, refs.for, h('span', { class: 'at-grow' }), refs.prev,
         refs.where, refs.next,
         h('span', { class: 'at-sep' }, ''), refs.zoomOut, refs.zoomFit, refs.zoomIn, h('span', { class: 'at-sep' }, ''), refs.undo, refs.redo)),
       h('div', { class: 'mod-body at-ed-body' }, h('div', { class: 'at-ed-tools', role: 'toolbar', 'aria-orientation': 'vertical',
-        'aria-label': t('at.ed.tools') }, ...refs.tools),
+        'aria-label': t('at.ed.tools') }, ...refs.tools, ...refs.actions),
         stage.element, props.element),
       h('footer', { class: 'mod-foot' }, h('div', { class: 'at-dc-notes' }, refs.warn, refs.info), refs.done));
     this.#refs = refs;
@@ -130,6 +144,13 @@ class EditWindow {
     this.#held = false;
     this.#stage.render();
     this.#repaint();
+  }
+
+  // « Image » et « Signature » : la phrase du pied dit ce qui se passe (lecture, refus), la séance garde le geste comme les autres.
+  async #insert(kind) {
+    this.#stage.cancelDrag();
+    this.#held = false;
+    await (kind === 'image' ? this.#inserter.image() : this.#inserter.signature());
   }
 
   #undo(again) {
@@ -197,6 +218,7 @@ class EditWindow {
       [k => k.key === '0', () => this.#zoom(0)],
       [k => k.key === 'PageUp' || k.key === 'PageDown', k => this.#go(k.key === 'PageUp' ? -1 : 1)],
       [k => Boolean(SHORTCUT[k.key]) && !k.onButton, k => this.#use(SHORTCUT[k.key])],
+      [k => Boolean(ACTION_KEY[k.key]) && !k.onButton, k => void this.#insert(ACTION_KEY[k.key])],
     ];
   }
 

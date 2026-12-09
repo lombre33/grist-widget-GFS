@@ -1,0 +1,14 @@
+/* Les images et la signature posées sur une page (lot 4b, js/atelier/atelier-edit-insert.js et atelier-sign-window.js). Tout vient des jetons ; le dessin de la signature se
+   fait sur un fond de feuille (`--image-ground`, comme la page de « Modifier la page »), jamais sur le fond de l'interface : l'encre noire resterait invisible en sombre.
+   Jamais d'attribut `style` dans le dessin. */
+.at-ed-missing { stroke: var(--text-muted); stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.mod.at-sg { width: min(var(--win-m), 100%); height: auto; }
+.at-sg-body { display: flex; flex-direction: column; gap: 6px; padding: 6px 14px 8px; }
+.at-sg-body .mod-note { margin: 0; }
+.at-sg-frame { position: relative; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--image-ground); }
+.at-sg-pad { display: block; width: 100%; height: auto; aspect-ratio: 560 / 150; touch-action: none; cursor: crosshair; border-radius: var(--radius-sm); }
+.at-sg-pad:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.at-sg-line { position: absolute; left: 6%; right: 6%; bottom: 24%; border-top: 1px dashed var(--border-strong); pointer-events: none; }
+.at-sg-inks { align-items: center; }
+.at-sg-status { min-height: 1.3em; }
+.at-sg .mod-foot .btn.is-off, .at-sg .mod-foot .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }

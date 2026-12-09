@@ -52,9 +52,17 @@ function textNodes(doc, edit, measure) {
     'font-weight': edit.bold ? 'bold' : 'normal', 'font-style': edit.italic ? 'italic' : 'normal', class: 'at-ed-t', 'pointer-events': 'none' }, line)]));
 }
 
-// Ce qui se voit d'un ajout (sans le geste de saisie) : une liste de nœuds SVG.
-function visuals(doc, edit, measure) {
+// Une image posée : son aperçu (une adresse `data:`, js/atelier/atelier-pictures.js), étiré à la boîte (ses proportions sont tenues par les poignées) ; tant
+// que l'aperçu n'est pas là, un cadre vide.
+function pictureNodes(doc, edit, url) {
+  const box = { x: edit.x, y: edit.y, width: edit.w, height: edit.h, 'pointer-events': 'none' };
+  return [url ? node(doc, 'image', { ...box, href: url, preserveAspectRatio: 'none' }) : node(doc, 'rect', { ...box, class: 'at-ed-missing', fill: 'none' })];
+}
+
+// Ce qui se voit d'un ajout (sans le geste de saisie) : une liste de nœuds SVG. `url` : l'aperçu d'une image.
+function visuals(doc, edit, measure, url) {
   if (edit.k === 'text') return textNodes(doc, edit, measure);
+  if (edit.k === 'image') return pictureNodes(doc, edit, url);
   if (edit.k === 'hilite') return [node(doc, 'rect', { x: edit.x, y: edit.y, width: edit.w, height: edit.h, fill: edit.color, class: 'at-ed-hl',
     'pointer-events': 'none' })];
   if (edit.k === 'rect') {
@@ -88,10 +96,10 @@ function hitNode(doc, edit, measure, k) {
 }
 
 // Un ajout : un groupe pris au clavier (Tab), qui se dit à voix haute (`label`), avec son dessin et sa zone de saisie. `hidden` : le texte en cours de frappe
-// est écrit par le champ, pas par le dessin.
-export function itemNode(doc, edit, { measure, k, label, hidden }) {
+// est écrit par le champ, pas par le dessin ; `url` : l'aperçu d'une image.
+export function itemNode(doc, edit, { measure, k, label, hidden, url = null }) {
   const group = node(doc, 'g', { class: 'at-ed-item', 'data-id': edit.id, tabindex: 0, role: 'button', 'aria-label': label });
-  if (!hidden) group.append(...visuals(doc, edit, measure));
+  if (!hidden) group.append(...visuals(doc, edit, measure, url));
   group.append(hitNode(doc, edit, measure, k));
   return group;
 }

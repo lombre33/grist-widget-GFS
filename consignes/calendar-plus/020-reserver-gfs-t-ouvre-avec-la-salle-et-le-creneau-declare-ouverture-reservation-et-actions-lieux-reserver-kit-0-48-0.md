@@ -32,7 +32,7 @@ opening()  →  { fichier: null, type: '', dossier: '', raison: 'reservation',
 
 ## Pourquoi
 
-Le porteur veut voir une salle libre dans l'annuaire et la réserver d'un geste : GFS sait déjà dire « libre » (018) ; il ne sait pas écrire un événement, c'est ton métier (il ne le fera jamais : contrats 3.3). L'ouverture ne lui coûte qu'une clé et te donne l'événement presque prêt. Contrats de GFS 5.4, point 22 ; 11.23, point 12 ; guide des apps, point 30. Mesuré dans un vrai Grist avec une sonde qui déclare la même chose : faits vérifiés 282.
+Le porteur veut voir une salle libre dans l'annuaire et la réserver d'un geste : GFS sait déjà dire « libre » (018) ; il ne sait pas écrire un événement, c'est ton métier (il ne le fera jamais : contrats 3.3). L'ouverture ne lui coûte qu'une clé et te donne l'événement presque prêt. Contrats de GFS 5.4, point 22 ; 11.23, point 12 ; guide des apps, point 30. Mesuré dans un vrai Grist avec une sonde qui déclare la même chose : faits vérifiés 284.
 
 ## Fait quand
 

@@ -1,4 +1,5 @@
-// Ce que la personne pose sur une page de l'atelier PDF (lot 4, demande du porteur du 08/12) : du texte, des formes, un trait ou une flèche, un surlignage. Du
+// Ce que la personne pose sur une page de l'atelier PDF (lot 4, demande du porteur du 08/12) : du texte, des formes, un trait ou une flèche, un surlignage, une
+// image ou sa signature (lot 4b). Du
 // code sans
 // écran : le modèle d'une page modifiée (`page.edits`, une liste qu'on remplace, jamais qu'on change sur place : les points de retour la partagent), ses
 //   bornes, ses déplacements et son redimensionnement, et de quoi la ramener dans ses limites quand elle vient d'un brouillon. Le dessin dans le PDF est fait
@@ -12,7 +13,7 @@ export const MAX_EDITS = 300;
 export const MAX_TEXT = 3000;
 export const LINE_HEIGHT = 1.2;
 export const BASELINE = 0.9465; // la ligne de base sous le bord haut d'une ligne, en fois la taille : la même que celle du moteur (atelier/edits.js)
-export const KINDS = Object.freeze(['text', 'rect', 'ellipse', 'line', 'hilite']);
+export const KINDS = Object.freeze(['text', 'rect', 'ellipse', 'line', 'hilite', 'image']);
 // Un autre genre de modification n'est pas posé SUR la page : « retext » réécrit un texte DÉJÀ écrit dans le PDF (lot 4d, js/atelier/atelier-retext-model.js).
 // Il vit dans la même liste (`page.edits`), mais la fenêtre « Modifier la page » ne le voit pas.
 export const RETEXT = 'retext';
@@ -25,6 +26,7 @@ export const WASHES = Object.freeze([['#fde047', 'yellow'], ['#86efac', 'green']
 export const WIDTHS = Object.freeze([['thin', 1], ['medium', 2], ['thick', 4]]);
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
+export const REF = /^[a-z0-9]{1,24}$/;
 const finite = (value, min, max) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 const tint = value => (typeof value === 'string' && HEX.test(value) ? value.toLowerCase() : null);
 const tintOrNone = value => (value === '' ? '' : tint(value));
@@ -41,6 +43,7 @@ export const DEFAULTS = Object.freeze({
   ellipse: { stroke: '#d92d20', fill: '', width: 2 },
   line: { color: '#d92d20', width: 2, arrow: false },
   hilite: { color: '#fde047' },
+  image: {},
 });
 
 // Une modification neuve de type `kind` : ses réglages par défaut, `props` par-dessus, et un identifiant (rien ne se confond dans une page).
@@ -75,6 +78,11 @@ const CLEANERS = Object.freeze({
     const color = tint(raw.color);
     if (!color || !fine([raw.x, raw.y]) || !finite(raw.w, 0.5, 14400) || !finite(raw.h, 0.5, 14400)) return null;
     return { x: raw.x, y: raw.y, w: raw.w, h: raw.h, color };
+  },
+  // L'image est dans le moteur sous sa référence (js/atelier/atelier-pictures.js) ; elle se pose dans une boîte, ses proportions sont celles de ses pixels.
+  image(raw) {
+    if (typeof raw.ref !== 'string' || !REF.test(raw.ref) || !fine([raw.x, raw.y]) || !finite(raw.w, 0.5, 14400) || !finite(raw.h, 0.5, 14400)) return null;
+    return { x: raw.x, y: raw.y, w: raw.w, h: raw.h, ref: raw.ref };
   },
   retext(raw) {
     if (typeof raw.key !== 'string' || raw.key.length > 40 || typeof raw.was !== 'string' || typeof raw.now !== 'string') return null;
@@ -156,9 +164,39 @@ export function moved(edit, dx, dy) {
 
 const MIN_SIDE = 4;
 
+// Une image se tire par un coin et garde ses proportions : le coin opposé reste en place, et c'est le plus grand des deux déplacements qui décide de la taille.
+function resizedPicture(edit, handle, dx, dy) {
+  const ratio = edit.w / edit.h;
+  const sx = handle.includes('w') ? -1 : 1;
+  const sy = handle.includes('n') ? -1 : 1;
+  const byX = edit.w + sx * dx;
+  const byY = (edit.h + sy * dy) * ratio;
+  const w = Math.max(MIN_SIDE, MIN_SIDE * ratio, Math.abs(byX - edit.w) >= Math.abs(byY - edit.w) ? byX : byY);
+  const h = w / ratio;
+  return { ...edit, x: round(handle.includes('w') ? edit.x + edit.w - w : edit.x), y: round(handle.includes('n') ? edit.y + edit.h - h : edit.y), w: round(w),
+    h: round(h) };
+}
+
+// Où et à quelle taille se pose une image de `w` × `h` pixels sur une page de `page.w` × `page.h` points : au centre, à 144 pixels par pouce (la moitié de ses
+// pixels en points), sans dépasser la moitié de la page en largeur ni en hauteur ; `width` (facultatif) impose la largeur voulue en points (la signature),
+// toujours dans la même limite.
+export function pictureBox(page, w, h, width = 0) {
+  const fit = (a, b) => Math.min(1, (page.w * 0.5) / a, (page.h * 0.5) / b);
+  let outW = width || w / 2;
+  let outH = (outW * h) / w;
+  const shrink = fit(outW, outH);
+  outW *= shrink;
+  outH *= shrink;
+  const lift = Math.max(1, (MIN_SIDE * 3) / Math.min(outW, outH)); // jamais un point minuscule, proportions gardées
+  outW *= lift;
+  outH *= lift;
+  return { x: round((page.w - outW) / 2), y: round((page.h - outH) / 2), w: round(outW), h: round(outH) };
+}
+
 // La poignée tirée de (dx, dy) : « nw », « ne », « sw », « se » pour une forme, un surlignage ou un texte (dont seule la largeur change), « a » et « b » pour
 // les deux bouts d'un trait. Une forme ne devient jamais plus petite que quatre points : elle ne se retourne pas, elle s'arrête.
 export function resized(edit, handle, dx, dy) {
+  if (edit.k === 'image') return resizedPicture(edit, handle, dx, dy);
   if (edit.k === 'line') return handle === 'a' ? { ...edit, x1: round(edit.x1 + dx), y1: round(edit.y1 + dy) } :
     { ...edit, x2: round(edit.x2 + dx), y2: round(edit.y2 + dy) };
   let { x, y, w, h } = edit.k === 'text' ? { x: edit.x, y: edit.y, w: edit.w, h: edit.size } : edit;
@@ -202,7 +240,7 @@ export const toolOf = edit => (edit.k === 'line' && edit.arrow ? 'arrow' : edit.
 // Les réglages qu'une modification retient pour la suivante du même outil (la couleur et la taille choisies servent à la prochaine, jamais la place ni le
 // texte).
 const REMEMBERED = Object.freeze({ text: ['size', 'color', 'bold', 'italic'], rect: ['stroke', 'fill', 'width'], ellipse: ['stroke', 'fill', 'width'],
-  line: ['color', 'width'], arrow: ['color', 'width'], hilite: ['color'] });
+  line: ['color', 'width'], arrow: ['color', 'width'], hilite: ['color'], image: [] });
 export const styleOf = edit => Object.fromEntries(REMEMBERED[toolOf(edit)].map(key => [key, edit[key]]));
 
 // Le glisser de (x0, y0) à (x1, y1) avec `tool` : les réglages de la forme tracée, ou null quand le geste est trop petit pour en être un (c'est alors un clic).

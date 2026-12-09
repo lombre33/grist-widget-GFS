@@ -210,10 +210,10 @@
 .at-ed-top h2 { flex: none; }
 .at-ed-top .at-dc-for { flex: 0 1 auto; min-width: 0; margin: 0; }
 .at-ed-top .at-dc-where { flex: none; }
-.at-ed-body { display: grid; grid-template-columns: 38px minmax(0, 1fr) 150px; grid-template-rows: minmax(0, 1fr); gap: 8px; padding: 6px 12px; overflow: hidden; }
-.at-ed-tools { display: flex; flex-direction: column; gap: 4px; }
-.at-ed-tool { width: 36px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-.at-ed-tool .ic { width: 16px; height: 16px; }
+.at-ed-body { display: grid; grid-template-columns: 76px minmax(0, 1fr) 150px; grid-template-rows: minmax(0, 1fr); gap: 8px; padding: 6px 12px; overflow: hidden; }
+.at-ed-tools { display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, 30px); grid-auto-columns: 36px; gap: 4px; align-content: start; }   /* neuf boutons sur deux colonnes : cinq lignes tiennent à 700 × 400 */
+.at-ed-tool, .at-ed-act { width: 36px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.at-ed-tool .ic, .at-ed-act .ic { width: 16px; height: 16px; }
 .at-ed-tool[aria-pressed="true"], .at-ed-seg[aria-pressed="true"], .at-ed-tg[aria-pressed="true"] { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); }
 .at-ed-top .btn.is-off, .at-ed-top .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
 .at-ed-stage { position: relative; display: flex; min-width: 0; min-height: 0; padding: 10px; overflow: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
@@ -258,5 +258,5 @@
 .at-ed-size { width: 72px; }
 .at-ed-del { align-self: flex-start; }
 .at-ed-del .ic { width: 14px; height: 14px; margin-right: 4px; }
-@media (max-width: 599px) { .at-ed-body { grid-template-columns: 38px minmax(0, 1fr); } .at-ed-props { grid-column: 1 / -1; max-height: 96px; flex-direction: row; flex-wrap: wrap; } }
-:root[data-ambiance="renforcee"] :is(.at-ed-sw, .at-ed-tool, .at-ed-seg, .at-ed-tg) { min-width: var(--target); min-height: var(--target); }
+@media (max-width: 599px) { .at-ed-body { grid-template-columns: 76px minmax(0, 1fr); } .at-ed-props { grid-column: 1 / -1; max-height: 96px; flex-direction: row; flex-wrap: wrap; } }
+:root[data-ambiance="renforcee"] :is(.at-ed-sw, .at-ed-tool, .at-ed-act, .at-ed-seg, .at-ed-tg) { min-width: var(--target); min-height: var(--target); }

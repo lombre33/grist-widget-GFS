@@ -6,7 +6,7 @@
 
 import { normalize, words, matchesWords } from '../ui/search.js';
 import { keptInFolder } from '../sharing/direct-shares.js';
-import { receivedFolders } from '../sharing/received-folders.js';
+import { receivedFolders, isReceivedPin, receivedPinId, receivedPinPath, receivedName } from '../sharing/received-folders.js';
 import { rowWeigher, piecesOf, linkedOf, newSum, addWeight } from '../weight/weight.js';
 
 // Le champ `couleur` du manifeste -> la famille de couleur de la charte (cahier 6.5) ; tout autre mot : neutre. Le rouge du PDF est la quatrième famille
@@ -252,27 +252,54 @@ export function subfolders(files, path, locale, spare = []) {
 // se rallume pas tout seul, sa ligne en dit plus que la liste, qu'un geste en cours peut devancer).
 const existsIn = (files, spare, path) => spare.includes(path) || files.some(file => inside(file.folder, path));
 
-// Un espace ou un de ses dossiers (« Espaces » seul n'en est pas un) : son épingle peut être grisée (6.4, point 14).
+// Un espace ou un de ses dossiers (« Espaces » seul n'en est pas un) : son épingle peut être grisée (6.4, point 11).
 const isSpaceFolder = path => path.startsWith(`${SPACES_ROOT}/`);
 
 // Ceux des dossiers en favori (`pinned`) qui existent encore ; `withLost` : et les épingles d'un espace ou d'un dossier d'espace qui n'existent plus (l'espace
-// est supprimé ou n'est plus lu, le dossier a disparu) : elles restent dans « Favoris », grisées, jamais effacées toutes seules. Un dossier de « Moi » qui
-// n'existe plus n'est pas montré.
-export const existingPinned = (files, pinned, spare = [], withLost = false) => pinned.filter(path => existsIn(files, spare, path) ||
-  (withLost && isSpaceFolder(path)));
+// est supprimé ou n'est plus lu, le dossier a disparu) et celles d'un dossier reçu d'un autre document qui n'est plus reçu (`arrivals`, les arrivées
+// montrées) : elles restent dans « Favoris », grisées, jamais effacées toutes seules. Un dossier de « Moi » qui n'existe plus n'est pas montré.
+export const existingPinned = (files, pinned, spare = [], withLost = false, arrivals = []) => {
+  const received = new Set(receivedFolders(arrivals).folders.map(folder => folder.id));
+  return pinned.filter(path => (isReceivedPin(path) ? withLost || received.has(receivedPinId(path)) : existsIn(files, spare, path) ||
+    (withLost && isSpaceFolder(path))));
+};
 
-// Pourquoi une épingle d'espace est grisée : 'space' (l'espace n'est plus lu : supprimé, ou l'accès est retiré, Grist ne dit pas lequel) ou 'folder' (l'espace
-// est là, le dossier n'existe plus), ou null quand elle existe.
-export function lostReason(files, spare, path) {
+// Pourquoi une épingle est grisée : 'space' (l'espace n'est plus lu : supprimé, ou l'accès est retiré, Grist ne dit pas lequel), 'folder' (l'espace est là, le
+// dossier n'existe plus) ou 'received' (le dossier n'est plus reçu : l'envoyeur l'a renommé ou retiré, ou tous ses fichiers sont refusés), ou null quand elle
+// existe.
+export function lostReason(files, spare, path, arrivals = []) {
+  if (isReceivedPin(path)) return receivedFolders(arrivals).folders.some(folder => folder.id === receivedPinId(path)) ? null : 'received';
   if (!isSpaceFolder(path) || existsIn(files, spare, path)) return null;
   return existsIn(files, spare, path.split('/').slice(0, 2).join('/')) ? 'folder' : 'space';
 }
 
+// Le chemin que la liste des dossiers en favori garde pour une ligne de dossier : celui du dossier, ou « grp:<id> » pour un dossier reçu d'un autre document.
+export const pinPathOf = row => (row.shared ? receivedPinPath(row.path) : row.path);
+
+// Le chemin d'après la clé d'une ligne (« dir:<chemin> », « grp:<id> », ou « lost:<chemin> » : l'épingle grisée d'un espace, ou d'un dossier reçu qui n'est
+// plus reçu).
+export function pinPathOfKey(key) {
+  const body = key.slice(key.indexOf(':') + 1);
+  return key.startsWith('grp:') || (key.startsWith('lost:') && !isSpaceFolder(body)) ? receivedPinPath(body) : body;
+}
+
+// La ligne d'un dossier reçu en favori : celle de « Partagés avec moi » (`shared`), avec l'épingle ; `found` : le dossier reçu d'aujourd'hui, ou rien (grisée).
+function receivedRow(id, found) {
+  const name = found ? found.name : receivedName(id);
+  return { kind: 'folder', shared: true, path: id, name, parent: '', count: found ? found.count : 0, pending: found ? found.pending : 0,
+    weight: found ? found.weight : 0,
+    ts: found ? found.ts : null, by: found ? found.by : '', table: found ? found.table : '', files: [], pinned: true, lost: found ? null : 'received',
+      search: normalize(name) };
+}
+
 // Les dossiers en favori que « Favoris » montre : [{ kind: 'folder', path, name, parent, count, ts, weight, pinned: true, files, search, lost }], rangés comme
 // les dossiers d'une vue à plat (`files` : ceux du dossier, sous-dossiers compris, pour le total du pied de fenêtre). `parent` : le dossier du dessus, que la
-// ligne dit à côté du nom ('' à la racine). `lost` : null, ou la raison d'une épingle grisée (`lostReason`) : sans fichier, sans poids, sans date.
-export function favoriteFolders(files, pinned, spare = [], withLost = false) {
-  return existingPinned(files, pinned, spare, withLost).map(path => {
+// ligne dit à côté du nom ('' à la racine). `lost` : null, ou la raison d'une épingle grisée (`lostReason`) : sans fichier, sans poids, sans date. Un dossier
+// reçu d'un autre document (`arrivals`) est une ligne de « Partagés avec moi » (`shared`), qui s'ouvre dans cette vue.
+export function favoriteFolders(files, pinned, spare = [], withLost = false, arrivals = []) {
+  const received = receivedFolders(arrivals).folders;
+  return existingPinned(files, pinned, spare, withLost, arrivals).map(path => {
+    if (isReceivedPin(path)) return receivedRow(receivedPinId(path), received.find(folder => folder.id === receivedPinId(path)));
     const own = files.filter(file => inside(file.folder, path));
     const sum = newSum();
     for (const file of own) addWeight(sum, file);
@@ -333,20 +360,20 @@ function sharedLevel(files, group, locale) {
 
 // La clé d'une ligne : celle du fichier, « dir:<chemin> » pour un dossier, « grp:<id> » pour un dossier reçu d'un autre document (qui ne se renomme, ne se
 // déplace ni ne se supprime).
-// « lost:<chemin> » pour l'épingle grisée d'un espace qu'on ne lit plus (6.4, point 14) : ni renommée, ni déplacée, ni supprimée, ni glissée, elle se retire
+// « lost:<chemin> » pour l'épingle grisée d'un espace qu'on ne lit plus (6.4, point 11) : ni renommée, ni déplacée, ni supprimée, ni glissée, elle se retire
 // seulement.
 export const rowKey = row => (row.kind === 'file' ? row.file.key : `${row.lost ? 'lost' : row.shared ? 'grp' : 'dir'}:${row.path}`);
 
 // Les fichiers du niveau que la vue montre : { pool, flat (une liste à plat, sans les dossiers du rangement), groups (les dossiers reçus d'un autre document à
 // montrer en tête) }.
-function levelOf(files, state, filtering, locale, { pinned, spare, lost }) {
+function levelOf(files, state, filtering, locale, { pinned, spare, lost, arrivals }) {
   if (state.view === 'shared' && !filtering) return { flat: true, ...sharedLevel(files, state.group, locale) };
   // Un raccourci (js/files/shortcuts.js) ne se montre que dans son dossier de « Moi » : ni dans les listes à plat, ni dans une recherche (le fichier visé y
   // est).
   const real = files.filter(file => !file.shortcut);
   if (state.view === 'recent') return { pool: [...real].sort((a, b) => (b.ts ?? -Infinity) - (a.ts ?? -Infinity)).slice(0, RECENT_LIMIT), flat: true,
     groups: [] };
-  if (state.view === 'fav') return { pool: real.filter(file => file.pinned), flat: true, groups: favoriteFolders(files, pinned, spare, lost) };
+  if (state.view === 'fav') return { pool: real.filter(file => file.pinned), flat: true, groups: favoriteFolders(files, pinned, spare, lost, arrivals) };
   if (filtering) return { pool: searchesHere(state) ? real.filter(file => inside(file.folder, state.path)) : real, flat: true, groups: [] };
   if (['trash', 'shared', 'opened'].includes(state.view)) return { pool: real, flat: true, groups: [] };
   return { pool: files.filter(file => file.folder === state.path && keptInFolder(file)), flat: false, groups: [] };
@@ -359,11 +386,11 @@ function levelOf(files, state, filtering, locale, { pinned, spare, lost }) {
 //   montre en tête, avant les fichiers). Récents garde d'abord les huit plus récents, puis les trie comme demandé (l'explorateur y commence par « modifié, le
 //   plus récent d'abord »). La corbeille, « Partagés avec moi » et « Ouverts » sont des listes à plat : `files` est alors celle des fichiers qui y sont, tous
 //   montrés, sans dossier.
-export function listItems(files, state, { locale, typeLabel, spare = [], pinned = [], lost = false }) {
+export function listItems(files, state, { locale, typeLabel, spare = [], pinned = [], lost = false, arrivals = [] }) {
   const needles = words(state.q);
   const filtering = needles.length > 0 || state.type !== 'all';
   const ctx = { locale, label: typeLabel, name: (a, b) => (a.name || '').localeCompare(b.name || '', locale, { sensitivity: 'base', numeric: true }) };
-  let { pool, flat, groups } = levelOf(files, state, filtering, locale, { pinned, spare, lost });
+  let { pool, flat, groups } = levelOf(files, state, filtering, locale, { pinned, spare, lost, arrivals });
   pool = pool.filter(file => (state.type === 'all' || file.type === state.type) && matchesWords(needles, file.search));
   // Un dossier en favori n'a pas de type : un filtre de type l'écarte ; la recherche le trouve par son nom et son chemin
   if (state.view === 'fav') {
@@ -378,7 +405,8 @@ export function listItems(files, state, { locale, typeLabel, spare = [], pinned 
   if (!flat || groups.length) {
     // « Espaces » est une racine à côté de « Moi » (js/sharing/spaces-filing.js) : « Moi » ne la liste pas parmi ses dossiers.
     const marked = new Set(pinned);
-    const folders = flat ? groups : subfolders(files, state.path, locale, spare).filter(folder => folder.path !== SPACES_ROOT).map(folder =>
+    const folders = flat ? groups.map(folder => ({ ...folder, pinned: folder.pinned || marked.has(pinPathOf(folder)) })) :
+      subfolders(files, state.path, locale, spare).filter(folder => folder.path !== SPACES_ROOT).map(folder =>
       ({ kind: 'folder', ...folder, pinned: marked.has(folder.path) }));
     // Les dossiers vont par nom (renversés quand le tri par nom l'est), sauf quand la liste est triée par poids : ils suivent alors le même ordre que les
     // fichiers (le tri est stable : à poids égal, l'ordre des noms).

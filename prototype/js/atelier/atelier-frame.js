@@ -6,7 +6,8 @@
 //
 // Ce que GFS lui demande : lire un PDF (`open`), dessiner la vignette d'une page (`thumb`), dessiner une page avec ses repères (`preview`), fabriquer le PDF
 // d'un plan (`build`), mesurer le poids de ce PDF compressé (`measure`), rendre une page en image (`render`), mettre des images en PDF (`images`), lire les
-// lignes de texte d'une page (`lines`, lot 4d), oublier un PDF (`forget`). Ce que le cadre rend est contrôlé ici, jamais pris tel quel. Les octets passent par
+// lignes de texte d'une page (`lines`, lot 4d), préparer une image à poser sur une page (`prepare`, lot 4b), oublier un PDF (`forget`). Ce que le cadre rend
+// est contrôlé ici, jamais pris tel quel. Les octets passent par
 // transfert : aucune copie de plus.
 
 export const FRAME_PAGE = '../../atelier/index.html';
@@ -93,6 +94,8 @@ export class AtelierFrame {
   #ready;
   #settle = null;
   #timer = null;
+  #pictures = null; // d'où viennent les images posées sur les pages : ref → { bytes, mime } | null (js/atelier/atelier-pictures.js)
+  #sent = new Set(); // les images que CE moteur a déjà reçues (un moteur neuf repart de zéro, sans rien à refaire)
 
   // opts : { doc, url (l'adresse de la page du cadre), channel() -> MessageChannel, timeout (ms) }
   constructor({ doc = globalThis.document, url, channel = () => new MessageChannel(), timeout = READY_TIMEOUT_MS }) {
@@ -105,6 +108,26 @@ export class AtelierFrame {
   }
 
   get element() { return this.#frame; }
+
+  // Les images que les pages posent (`{ k: 'image', ref }`) : le moteur ne les connaît que par leur référence ; chacune part avec la première demande qui la
+  // nomme. `provider(ref)` rend { bytes (un ArrayBuffer), mime } ou null.
+  usePictures(provider) { this.#pictures = provider; }
+
+  // Le message, avec en plus (`pics`) les images que ses pages posent et que ce moteur n'a pas encore reçues.
+  #withPictures(message) {
+    if (!this.#pictures || !Array.isArray(message.pages)) return message;
+    const pics = [];
+    for (const page of message.pages) {
+      for (const edit of page.edits || []) {
+        if (edit.k !== 'image' || this.#sent.has(edit.ref)) continue;
+        const one = this.#pictures(edit.ref);
+        if (!one || !isBuffer(one.bytes)) continue;
+        this.#sent.add(edit.ref);
+        pics.push({ ref: edit.ref, mime: one.mime, bytes: one.bytes });
+      }
+    }
+    return pics.length ? { ...message, pics } : message;
+  }
 
   // Le moteur est prêt (ses deux bibliothèques sont chargées), ou la promesse refuse avec un `AtelierError`.
   get ready() { return this.#ready; }
@@ -133,7 +156,7 @@ export class AtelierFrame {
     const promise = this.#ready.then(() => new Promise(resolve => {
       if (cancelled || !this.#port) { resolve(null); return; }
       this.#waiting.set(`${kind}:${req}`, { resolve, reject: () => resolve(null) });
-      this.#port.postMessage(ask(req));
+      this.#port.postMessage(this.#withPictures(ask(req)));
     }), () => null);
     const cancel = () => {
       cancelled = true;
@@ -155,7 +178,7 @@ export class AtelierFrame {
     const req = ++this.#serial;
     return new Promise((resolve, reject) => {
       this.#waiting.set(`build:${req}`, { resolve, reject });
-      this.#port.postMessage({ type: 'build', req, pages, meta, marks, tokens, compress });
+      this.#port.postMessage(this.#withPictures({ type: 'build', req, pages, meta, marks, tokens, compress }));
     });
   }
 
@@ -172,7 +195,7 @@ export class AtelierFrame {
       if (stopped) return;
       if (!this.#port) { settle('failed'); return; }
       this.#waiting.set(key, { resolve: settle, reject: () => settle('failed'), onLevel });
-      this.#port.postMessage({ type: 'measure', req, pages, marks, tokens });
+      this.#port.postMessage(this.#withPictures({ type: 'measure', req, pages, marks, tokens }));
     }, () => settle('failed'));
     const cancel = () => {
       stopped = true;
@@ -201,7 +224,7 @@ export class AtelierFrame {
     const req = ++this.#serial;
     return new Promise((resolve, reject) => {
       this.#waiting.set(`render:${req}`, { resolve, reject });
-      this.#port.postMessage({ type: 'render', req, pages: [page], marks, tokens, at, total, dpi, format });
+      this.#port.postMessage(this.#withPictures({ type: 'render', req, pages: [page], marks, tokens, at, total, dpi, format }));
     });
   }
 
@@ -227,6 +250,19 @@ export class AtelierFrame {
     return new Promise((resolve, reject) => {
       this.#waiting.set(`lines:${req}`, { resolve, reject });
       this.#port.postMessage({ type: 'lines', req, src, page });
+    });
+  }
+
+  // Une image à poser sur une page (`buffer` : un ArrayBuffer, transféré), préparée par le moteur (atelier/pictures.js) : droite, de 3000 pixels de côté au
+  // plus, en PNG ou en JPEG. Rend { bytes, mime, w, h, preview, previewMime } (`bytes` et `preview` : des ArrayBuffer) ; refuse avec `AtelierError('image')`
+  // quand elle ne se lit pas.
+  async prepare(buffer) {
+    await this.#ready;
+    if (!this.#port) throw new AtelierError('closed');
+    const req = ++this.#serial;
+    return new Promise((resolve, reject) => {
+      this.#waiting.set(`pictured:${req}`, { resolve, reject });
+      this.#port.postMessage({ type: 'picture', req, bytes: buffer }, [buffer]);
     });
   }
 
@@ -268,17 +304,15 @@ export class AtelierFrame {
 
   #receive(data) {
     const message = data && typeof data === 'object' ? data : {};
-    if (message.type === 'ready') { clearTimeout(this.#timer); this.#open = true; this.#settle.resolve(); }
-    else if (message.type === 'fail') this.#fail(new AtelierError('library', typeof message.which === 'string' ? message.which : ''));
-    else if (message.type === 'opened') this.#opened(message);
-    else if (message.type === 'refused') this.#refused(message);
-    else if (message.type === 'thumb') this.#thumbed(message, 'thumb');
-    else if (message.type === 'preview') this.#thumbed(message, 'preview');
-    else if (message.type === 'built') this.#built(message);
-    else if (message.type === 'rendered') this.#rendered(message);
-    else if (message.type === 'imaged') this.#imaged(message);
-    else if (message.type === 'measured') this.#measured(message);
-    else if (message.type === 'lines') this.#lined(message);
+    if (message.type === 'ready') { clearTimeout(this.#timer); this.#open = true; this.#settle.resolve(); } else if (message.type === 'fail') {
+      this.#fail(new AtelierError('library', typeof message.which === 'string' ? message.which : ''));
+    } else {
+      const answers = { opened: () => this.#opened(message), refused: () => this.#refused(message), thumb: () => this.#thumbed(message, 'thumb'),
+        preview: () => this.#thumbed(message, 'preview'), built: () => this.#built(message), rendered: () => this.#rendered(message),
+          imaged: () => this.#imaged(message),
+        measured: () => this.#measured(message), lines: () => this.#lined(message), pictured: () => this.#pictured(message) };
+      if (Object.hasOwn(answers, message.type)) answers[message.type]();
+    }
   }
 
   #lined(message) {
@@ -288,6 +322,17 @@ export class AtelierFrame {
     const paras = Array.isArray(message.paras) ? message.paras.slice(0, 500).map(paraOf).filter(Boolean) : [];
     one.resolve(!message.failed && lines && message.w > 0 && message.h > 0 ? { w: message.w, h: message.h, mismatch: message.mismatch === true, lines, paras } :
       null);
+  }
+
+  // Une image préparée par le moteur (`prepare`) : contrôlée (PNG ou JPEG, des octets, une taille, un aperçu du même type).
+  #pictured(message) {
+    const one = this.#take(`pictured:${message.req}`);
+    if (!one) return;
+    const ok = !message.failed && isBuffer(message.bytes) && message.bytes.byteLength > 0 && isBuffer(message.preview) && message.preview.byteLength > 0 &&
+      ['image/png', 'image/jpeg'].includes(message.mime) && message.previewMime === message.mime && finite(message.w) && message.w > 0 && finite(message.h) &&
+        message.h > 0;
+    if (ok) one.resolve({ bytes: message.bytes, mime: message.mime, w: message.w, h: message.h, preview: message.preview, previewMime: message.previewMime });
+    else one.reject(new AtelierError('image', '0'));
   }
 
   // Un poids mesuré (le niveau, puis la fin de la mesure) : la demande reste attendue jusqu'à sa fin.

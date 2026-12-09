@@ -1,5 +1,5 @@
 // Ce que la personne pose SUR une page (lot 4 de l'atelier PDF, demande du porteur du 08/12 : « modifier les PDF ») : du texte, des formes, un trait ou une flèche, un
-// surlignage. Script classique chargé avant moteur.js (`window.GfsEdits`) ; il n'a besoin que de pdf-lib, que `moteur.js` lui passe. Rien de ce qui existe dans la page ne
+// surlignage, une image (lot 4b : une image, ou la signature dessinée). Script classique chargé avant moteur.js (`window.GfsEdits`) ; il n'a besoin que de pdf-lib, que `moteur.js` lui passe. Rien de ce qui existe dans la page ne
 // change : ce qui est posé s'ajoute par-dessus (le texte sous un rectangle plein reste dans le PDF : le caviardage vrai, lui, refait la page en image, lot 4b).
 //
 // Une modification est un petit objet, dans le repère DE LA PAGE TELLE QU'ELLE S'AFFICHE avant toute rotation de l'atelier : des points (1/72 de pouce), l'origine en haut à
@@ -7,7 +7,8 @@
 //   { k: 'text', x, y, w, size, color, text, bold, italic }   texte : (x, y) est son coin haut-gauche, `w` la largeur où il passe à la ligne, les `\n` sont des retours ;
 //   { k: 'rect' | 'ellipse', x, y, w, h, stroke, fill, width }   forme : `stroke` et `fill` sont une couleur « #rrggbb » ou '' (rien), `width` l'épaisseur du trait ;
 //   { k: 'line', x1, y1, x2, y2, color, width, arrow }          trait, avec une flèche au bout quand `arrow` est vrai ;
-//   { k: 'hilite', x, y, w, h, color }                           surlignage : le jaune se mélange à ce qui est dessous (le texte reste lisible).
+//   { k: 'hilite', x, y, w, h, color }                           surlignage : le jaune se mélange à ce qui est dessous (le texte reste lisible) ;
+//   { k: 'image', x, y, w, h, ref }                              image : `ref` nomme une image que GFS a donnée au moteur (atelier/pictures.js, message `pics`), jamais ses octets ici.
 // `clean` contrôle tout (rien de ce qui arrive du plan, d'un brouillon ou d'un message n'est pris tel quel) ; `draw` écrit sur une page de pdf-lib.
 (function () {
   'use strict';
@@ -18,6 +19,7 @@
   var LINE_HEIGHT = 1.2; // la hauteur d'une ligne de texte, en fois sa taille : la même que celle du champ où la personne tape (js/atelier/atelier-edits.js)
   var BASELINE = 0.9465; // la ligne de base du texte sous son bord haut, en fois sa taille : ce que fait le navigateur pour une ligne de 1,2 en Arial/Helvetica
   var HEX = /^#[0-9a-fA-F]{6}$/;
+  var REF = /^[a-z0-9]{1,24}$/;
 
   var num = function (value, min, max) { return typeof value === 'number' && isFinite(value) && value >= min && value <= max; };
   var color = function (value) { return typeof value === 'string' && HEX.test(value) ? value.toLowerCase() : null; };
@@ -49,6 +51,10 @@
       var wash = color(raw.color);
       if (!wash || !fine([raw.x, raw.y]) || !num(raw.w, 0.5, 14400) || !num(raw.h, 0.5, 14400)) return null;
       return Object.assign(base, { x: raw.x, y: raw.y, w: raw.w, h: raw.h, color: wash });
+    }
+    if (raw.k === 'image') {
+      if (typeof raw.ref !== 'string' || !REF.test(raw.ref) || !fine([raw.x, raw.y]) || !num(raw.w, 0.5, 14400) || !num(raw.h, 0.5, 14400)) return null;
+      return Object.assign(base, { x: raw.x, y: raw.y, w: raw.w, h: raw.h, ref: raw.ref });
     }
     return null;
   }
@@ -118,11 +124,24 @@
     return lines;
   }
 
+  // Les images que les modifications posent, mises dans le PDF une fois par document : store['image:' + ref]. `pics` : { ref: { bytes (Uint8Array), mime } } (moteur.js).
+  async function picturesFor(out, edits, store, pics) {
+    for (var i = 0; i < edits.length; i++) {
+      var edit = edits[i];
+      var key = 'image:' + edit.ref;
+      if (edit.k !== 'image' || store[key] || !pics || !pics[edit.ref]) continue;
+      var one = pics[edit.ref];
+      store[key] = one.mime === 'image/png' ? await out.embedPng(one.bytes) : await out.embedJpg(one.bytes);
+    }
+  }
+
   // Écrit `edits` (contrôlées) sur `page`, une page de pdf-lib, AVANT que l'atelier la tourne. `view` : { x, y, W, H, r, w, h } (la page telle qu'elle s'affiche, moteur.js
-  // `viewOf`), `toUser(view, vx, vy)` passe d'un point vu (origine en bas à gauche) au point du PDF, `store` : les polices déjà posées (un objet par document).
-  async function draw(PDFLib, out, page, edits, view, toUser, store) {
+  // `viewOf`), `toUser(view, vx, vy)` passe d'un point vu (origine en bas à gauche) au point du PDF, `store` : les polices et images déjà posées (un objet par document), `pics`
+  // : les images que le moteur a reçues.
+  async function draw(PDFLib, out, page, edits, view, toUser, store, pics) {
     if (!edits || !edits.length) return;
     await fontsFor(PDFLib, out, edits, store);
+    await picturesFor(out, edits, store, pics);
     var at = function (x, y) { var p = toUser(view, x, view.h - y); return { x: p[0], y: p[1] }; };
     var turn = PDFLib.degrees(view.r);
     edits.forEach(function (edit) {
@@ -133,6 +152,10 @@
           var p = at(edit.x, edit.y + edit.size * BASELINE + row * edit.size * LINE_HEIGHT);
           page.drawText(line, { x: p.x, y: p.y, size: edit.size, font: entry.font, color: rgb(PDFLib, edit.color), rotate: turn });
         });
+      } else if (edit.k === 'image') {
+        var picture = store['image:' + edit.ref];
+        var base = at(edit.x, edit.y + edit.h);
+        if (picture) page.drawImage(picture, { x: base.x, y: base.y, width: edit.w, height: edit.h, rotate: turn });
       } else if (edit.k === 'rect' || edit.k === 'hilite') {
         var corner = at(edit.x, edit.y + edit.h);
         var shape = { x: corner.x, y: corner.y, width: edit.w, height: edit.h, rotate: turn };

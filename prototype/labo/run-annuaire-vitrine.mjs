@@ -7,6 +7,7 @@
 // 5. les cartes Vitrine : liseré, une section par champ « Carte », pastilles ; la couleur de chaque section est une teinte de la charte ; un clic de souris sur une pastille filtre et
 //    un deuxième défiltre ; le nom ouvre la fiche ; le clavier (↓ depuis la recherche, ← →, Tab dans la carte) ;
 // 6. la lisibilité (4,5:1) des cartes et des deux onglets ;
+// 8. (lot 3) la ligne libre à côté de l'e-mail : le champ se choisit dans la liste avec recherche, la carte l'écrit juste à côté de l'adresse (grisée, avec sa raison, sans la Vitrine) ;
 // 7. (lot 2) « Cartes larges » (la hiérarchie s'efface, la fiche prend la place de la liste, défilement et clavier gardés) et l'en-tête de la Vitrine (titre, sous-titre, slogan, nombre).
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-annuaire-vitrine.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
 import { createServer } from 'node:http';
@@ -84,6 +85,8 @@ async function playLook(run) {
   const keys = ['colors', 'ribbon', 'pills'];
   const disabled = await Promise.all(keys.map(key => setup.locator(`[data-fk="lo:${key}"]`).getAttribute('aria-disabled')));
   check('les trois cases sont là, grisées (jamais masquées), avec leur raison', disabled.every(value => value === 'true') && (await setup.locator('.an-obs').innerText()).includes(t('an.look.needVitrine')), disabled);
+  check('la ligne à côté de l’e-mail est là aussi, grisée, avec sa raison (jamais masquée)', (await setup.locator('[data-fk="la:aside"]').getAttribute('aria-disabled')) === 'true'
+    && (await setup.locator('.an-set-row', { has: frame.locator('[data-fk="la:aside"]') }).innerText()).includes(t('an.look.needVitrine')));
   await shot(frame, '2-apparence-classique');
   await setup.locator('[data-fk="lo:colors"]').click({ force: true });
   await page.waitForTimeout(200);
@@ -93,6 +96,8 @@ async function playLook(run) {
   check('« Vitrine » choisie : la vignette est cochée, les cases se dégrisent (couleur éteinte, liseré et pastille allumés)', (await setup.locator('[data-fk="ls:vitrine"]').getAttribute('aria-pressed')) === 'true'
     && (await setup.locator('[data-fk="lo:colors"]').getAttribute('aria-disabled')) === null && (await setup.locator('[data-fk="lo:colors"]').getAttribute('aria-checked')) === 'false'
     && (await setup.locator('[data-fk="lo:ribbon"]').getAttribute('aria-checked')) === 'true' && (await setup.locator('[data-fk="lo:pills"]').getAttribute('aria-checked')) === 'true');
+  check('« Vitrine » dégrise aussi la ligne à côté de l’e-mail, qui dit « Aucune ligne »', (await setup.locator('[data-fk="la:aside"]').getAttribute('aria-disabled')) === null
+    && (await setup.locator('[data-fk="la:aside"]').innerText()).includes(t('an.look.asideNone')));
   check('le focus reste sur la vignette choisie', await frame.evaluate(() => document.activeElement && document.activeElement.dataset.fk) === 'ls:vitrine');
   await shot(frame, '3-apparence-vitrine');
 }
@@ -337,6 +342,51 @@ async function playWide(run) {
   check('l’en-tête (titre, sous-titre, slogan, pastille) et les cartes se lisent (4,5:1)', text.failures.length === 0, text.failures.slice(0, 4));
 }
 
+// 8. La ligne libre à côté de l'e-mail.
+async function playAside(run) {
+  const { page, frame, rest } = run;
+  say('--- 8. la ligne à côté de l’e-mail ---');
+  await frame.locator('[data-fk="configure"]').click();
+  const setup = frame.locator('.mod.an-set');
+  await setup.waitFor({ state: 'visible' });
+  await setup.locator('[data-fk="tab:look"]').click();
+  await page.waitForTimeout(300);
+  const button = setup.locator('[data-fk="la:aside"]');
+  await button.scrollIntoViewIfNeeded();
+  await button.click();
+  const pick = frame.locator('.mod.pk');
+  await pick.waitFor({ state: 'visible' });
+  check('la liste (avec recherche) offre « Aucune ligne » puis les quatre champs de l’annuaire', (await pick.locator('.wk-item').count()) === 5
+    && (await pick.locator('.wk-item').first().innerText()).includes(t('an.look.asideNone')), await pick.locator('.wk-item').allInnerTexts());
+  check('la liste tient dans la page de 700 × 400', await inside(frame, pick), await pick.boundingBox());
+  await shot(frame, '11-ligne-liste');
+  await pick.locator('[data-fk="pick-Service"]').click();
+  await pick.waitFor({ state: 'detached' });
+  await page.waitForTimeout(300);
+  check('le choix est écrit sur le bouton, et le clavier y revient', (await button.innerText()).includes('Service') && (await frame.evaluate(() => document.activeElement && document.activeElement.dataset.fk)) === 'la:aside');
+  await shot(frame, '12-ligne-choisie');
+  await setup.locator('[data-fk="set-save"]').click();
+  await setup.waitFor({ state: 'detached', timeout: 15000 });
+  await page.waitForTimeout(1200);
+  const config = JSON.parse((await rest.rows('GFS_Directories'))[0].Config);
+  check('la définition dit `look.aside` = « Service »', config.look.aside === 'Service', config.look);
+  await frame.locator('.an-vcard').first().waitFor({ timeout: 15000 });
+  const cards = await frame.locator('.an-vcard').evaluateAll(list => list.map(card => ({ name: card.querySelector('.an-pe-name').textContent, aside: card.querySelector('.an-vc-aside')
+    ? card.querySelector('.an-vc-aside').textContent : null })));
+  const withLine = cards.filter(card => card.aside);
+  check('seules les personnes qui ont un service ont la ligne (« Service : Budget »)', withLine.length > 0 && withLine.length < cards.length && withLine.every(card => card.aside === 'Service : Budget'), withLine);
+  const place = await frame.locator('.an-vcard', { has: frame.locator('.an-vc-aside') }).first().evaluate(card => {
+    const mail = card.querySelector('.an-vc-contact a[href^="mailto"]').getBoundingClientRect();
+    const aside = card.querySelector('.an-vc-aside').getBoundingClientRect();
+    const box = card.getBoundingClientRect();
+    return { next: aside.left >= mail.right - 1 || aside.top >= mail.bottom - 1, inside: aside.right <= box.right + 1 && aside.left >= box.left - 1,
+      muted: getComputedStyle(card.querySelector('.an-vc-aside')).color !== getComputedStyle(card.querySelector('.an-vc-contact a')).color, link: card.querySelector('.an-vc-aside').tagName };
+  });
+  check('la ligne est à côté de l’adresse (à droite, ou dessous quand la carte est étroite), dans la carte, en texte discret et sans lien', place.next && place.inside && place.muted && place.link === 'SPAN', place);
+  await frame.locator('.an-vcard', { has: frame.locator('.an-vc-aside') }).first().scrollIntoViewIfNeeded();
+  await shot(frame, '13-ligne-carte');
+}
+
 // 6. La lisibilité.
 async function playContrast(run) {
   const { page, frame } = run;
@@ -372,6 +422,7 @@ try {
   await playCards(run);
   await playKeys(run);
   await playWide(run);
+  await playAside(run);
   await playContrast(run);
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)));
   check('aucune erreur ni avertissement de GFS dans la console', unexpected.length === 0, unexpected);

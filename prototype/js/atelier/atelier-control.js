@@ -14,6 +14,8 @@ import { PageDrag } from './atelier-drag.js';
 import { FileDrop } from './atelier-drop.js';
 import { AtelierWindow } from './atelier-window.js';
 import { Sources } from './atelier-sources.js';
+import { Pictures } from './atelier-pictures.js';
+import { keepPictures } from './atelier-draft.js';
 import { AttachmentPdfs } from './atelier-attachments.js';
 import { DocTools } from '../files/doc-tools.js';
 import { AtelierSave } from './atelier-save.js';
@@ -44,6 +46,7 @@ export class AtelierControl {
   #editing; // « Modifier la page » (js/atelier/atelier-edit.js)
   #retexting; // « Modifier le texte » (js/atelier/atelier-retext.js)
   #draft; // le brouillon gardé sur le navigateur (js/atelier/atelier-draft.js)
+  #pictures; // les images posées sur les pages (js/atelier/atelier-pictures.js), une réserve par travail
   #loading = null; // la reprise du brouillon, tant qu'elle dure
 
   // opts : { doc, container (la scène), t, locale(), inertTargets(), ask(opts), notice(texte), kept, files() -> les fichiers de l'explorateur, readonly(),
@@ -56,11 +59,12 @@ export class AtelierControl {
     this.#o = opts;
     this.#draft = opts.draft || new DraftStore({ backend: idbBackend(opts.doc.defaultView), docKey: opts.docId, onState: state => this.#draftState(state) });
     if (!opts.draft) this.#draft.watch(opts.doc);
+    this.#pictures = this.#newPictures();
     this.#sources = new Sources({ ...opts, work: () => this.#S.work, frame: () => this.#ensureFrame(), onRead: (id, blob) => this.#draft.hold(id, blob) });
     this.#exporter = new ImageExport({ ...opts, S: () => this.#S, engine: () => this.#engine });
     this.#compression = new Compression({ ...opts, S: () => this.#S, engine: () => this.#engine,
       apply: (line, decor, level) => this.#compress(line, decor, level) });
-    this.#editing = new PageEditing({ ...opts, S: () => this.#S, engine: () => this.#engine, repaint: () => this.#paint(),
+    this.#editing = new PageEditing({ ...opts, S: () => this.#S, engine: () => this.#engine, repaint: () => this.#paint(), pictures: () => this.#pictures,
       apply: (line, uid, edits, first) => this.#editApply(line, uid, edits, first) });
     this.#retexting = new PageRetext({ ...opts, S: () => this.#S, engine: () => this.#engine, repaint: () => this.#paint(),
       apply: (line, uid, edits, first) => this.#editApply(line, uid, edits, first, 'at.step.retext') });
@@ -105,10 +109,25 @@ export class AtelierControl {
       }
     }
     const names = plan.dropSources(saved.work, [...saved.missing, ...lost]);
+    const gone = saved.gone;
     this.#S = gestures.newState(saved.work);
-    if (names.length) { plan.commit(saved.work, null); this.#persist(); }
-    notice(names.length ? t('at.resume.lost', { names: names.join(', ') }) : t('at.resumed'));
+    if (names.length || gone) { plan.commit(saved.work, null); this.#persist(); }
+    notice(`${names.length ? t('at.resume.lost', { names: names.join(', ') }) : t('at.resumed')}${gone ? ` ${t('at.resume.lostPics', { n: gone })}` : ''}`);
     return true;
+  }
+
+  // Les images posées que le brouillon avait gardées, relues par le moteur ; rend le nombre de celles qui ne reviennent pas (leurs modifications sont retirées
+  // du
+  // plan : jamais une image qui ne se dessinerait pas).
+  async #restorePictures(saved) {
+    const list = Object.entries(saved.pics).map(([ref, one]) => ({ ref, blob: one.blob, meta: one.meta }));
+    const lost = list.length ? await this.#pictures.restore(list) : [];
+    if (lost.length) saved.work = keepPictures(saved.work, new Set(list.map(one => one.ref).filter(ref => !lost.includes(ref))));
+    return saved.lostPictures + lost.length;
+  }
+
+  #newPictures() {
+    return new Pictures({ frame: () => this.#ensureFrame(), hold: (ref, blob, meta) => this.#draft.holdPicture(ref, blob, meta) });
   }
 
   // Rouvre dans le moteur les PDF du brouillon, sous leur numéro. Rend les numéros que le moteur refuse (un PDF qui ne s'ouvre plus) ; un moteur qui ne démarre
@@ -123,6 +142,7 @@ export class AtelierControl {
         lost.push(source.id);
       }
     }
+    saved.gone = await this.#restorePictures(saved); // un moteur qui ne répond pas fait échouer l'appel, comme pour les PDF : on réessaie
     return lost;
   }
 
@@ -145,6 +165,7 @@ export class AtelierControl {
   #ensureFrame() {
     if (!this.#frame) {
       const frame = new AtelierFrame({ doc: this.#o.doc, url: FRAME_URL });
+      frame.usePictures(ref => this.#pictures.provide(ref));
       this.#engine = frame;
       this.#o.container.append(frame.element);
       this.#frame = frame.ready.then(() => frame, error => { this.#dropEngine(); throw error; });
@@ -213,6 +234,7 @@ export class AtelierControl {
 
   #dispose() {
     this.#S = null;
+    this.#pictures = this.#newPictures();
     this.#dropEngine();
     void this.#draft.clear();
     this.#draft.release();
@@ -243,6 +265,7 @@ export class AtelierControl {
     if (!await ask({ title: t('at.discard.title'), message: t('at.discard.text'), confirmLabel: t('at.discard.confirm'), cancelLabel: t('at.cancel'),
       safeFirst: true })) return;
     this.#S = gestures.newState(plan.newWork());
+    this.#pictures = this.#newPictures();
     this.#dropEngine();
     void this.#draft.clear();
     this.#draft.release();

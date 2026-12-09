@@ -262,13 +262,15 @@ export function fileRow(ctx, file, flat) {
 const folderCaption = (ctx, folder) => (ctx.state.view === 'pj' ? pjCaption(ctx, folder) : (folder.lost ? ctx.t('ex.lost.pill') : (folder.pending ?
   ctx.t('rx.folder.pending', { n: folder.pending }) : ctx.t('ex.fileCount', { n: folder.count }))));
 
-// Un dossier de « Moi », un espace et ses dossiers s'épinglent ; « Espaces » seul et un dossier reçu d'un autre document, pas encore (l'article du menu reste
-// grisé et le dit).
-const pinnable = folder => !folder.shared && folder.path !== SPACES_ROOT;
+// Un dossier de « Moi », un espace et ses dossiers, un dossier reçu d'un autre document s'épinglent ; « Espaces » seul, non (l'article du menu reste grisé et
+// le dit).
+const pinnable = folder => folder.shared || folder.path !== SPACES_ROOT;
 
-// Dans « Favoris », le dossier du dessus, à côté du nom (rien à la racine) ; son chemin entier au survol.
-const whereHint = (ctx, folder) => (ctx.state.view === 'fav' && folder.parent ? h('span', { class: 'hint', title: folder.parent },
-  folderLabel(ctx.t, folder.parent)) : null);
+// Dans « Favoris », le dossier du dessus, à côté du nom (rien à la racine) ; son chemin entier au survol. Un dossier reçu dit « Partagés avec moi ».
+const whereHint = (ctx, folder) => {
+  const above = folder.shared ? ctx.t('rx.view') : folder.parent && folderLabel(ctx.t, folder.parent);
+  return ctx.state.view === 'fav' && above ? h('span', { class: 'hint', title: above }, above) : null;
+};
 
 export function folderRow(ctx, folder) {
   const { t } = ctx;

@@ -9,6 +9,7 @@
 //   d'information se redessine) }
 
 import { Picks, pickedFiles } from './explorer-selection.js';
+import { Lasso } from './explorer-lasso.js';
 import { rowKey } from './explorer-model.js';
 import { sumWeights } from '../weight/weight.js';
 
@@ -42,12 +43,25 @@ export class PickControl {
 
   // « Vider le choix » du pied (un bouton `data-fk="clear-choice"`, posé à chaque fois que la barre est redessinée : un seul écouteur sur la barre) : le choix
   // se vide, et le clavier revient à la ligne qui l'avait.
-  bind(info) {
+  // `scroll` : la liste qui défile, où le rectangle tiré à la souris se pose (js/explorer/explorer-lasso.js).
+  bind(info, scroll) {
     info.addEventListener('click', event => {
       if (!event.target.closest('[data-fk="clear-choice"]') || !this.deselect()) return;
       const row = this.#x.rowFor(this.picks.cursor);
       if (row) row.focus({ preventScroll: true });
     });
+    if (!scroll) return;
+    const x = this.#x;
+    new Lasso({ scroll: () => scroll, list: x.list, keys: x.keys, choice: x.choice, notice: x.notice, t: x.t, current: () => this.picks.ordered(x.keys()),
+      apply: (hit, base) => this.lasso(hit, base) }).bind(scroll);
+  }
+
+  // Le rectangle tiré à la souris : ce qu'il touche (`hit`, dans l'ordre de la liste), plus le choix d'avant quand une touche l'a gardé (`base`) ; rien de
+  // touché et rien gardé, le choix se vide. Le clavier va à la dernière ligne touchée, sinon il reste où il était.
+  lasso(hit, base = []) {
+    const all = new Set([...base, ...hit]);
+    this.picks.set(this.#x.keys().filter(key => all.has(key)), hit.length ? hit[hit.length - 1] : this.picks.cursor);
+    this.#paint(null);
   }
 
   // Maj+flèche, Maj+Début, Maj+Fin : le choix s'étend jusqu'à la ligne d'index `to` (tenu dans la liste), et le clavier y va.

@@ -1,7 +1,7 @@
 # Choisir plusieurs fichiers dans l'explorateur : Ctrl+clic, Maj+clic, rectangle tiré à la souris
 
-**Étude du 08/12/2026. Lot 1 (choisir et ranger) codé le même jour, sur les choix du porteur : voir contrats 6.4 point 20 et faits vérifiés 269 ; les lots 2 (rectangle) et 3
-(Atelier PDF sur plusieurs PDF) ne sont pas codés.** Demande du porteur : le projet Publipostage+ va faire remonter le même souhait (Ctrl+clic et Maj+clic pour gérer
+**Étude du 08/12/2026. Lot 1 (choisir et ranger) codé le même jour, lot 2 (le rectangle, depuis une marge de 18 px à droite des lignes) le 09/12, sur les choix du porteur : voir contrats
+6.4 point 20 et faits vérifiés 269 ; le lot 3 (Atelier PDF sur plusieurs PDF) n'est pas codé.** Demande du porteur : le projet Publipostage+ va faire remonter le même souhait (Ctrl+clic et Maj+clic pour gérer
 plusieurs fichiers dans l'explorateur) ; le porteur y ajoute la sélection par un rectangle tiré à la souris. Sa demande à Publipostage+ n'est pas encore
 lue : cette étude part de la phrase du porteur et sera relue contre elle à son arrivée.
 

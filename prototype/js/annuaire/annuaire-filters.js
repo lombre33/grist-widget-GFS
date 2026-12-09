@@ -16,7 +16,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openPanel } from '../ui/menu.js';
 import { shown } from './annuaire-panes.js';
-import { filterPanel, filterMenuContent, resetButton } from './annuaire-filter-panel.js';
+import { filterPanel, filterMenuContent, resetButton, dotNode, isSwitch, paintSwitch } from './annuaire-filter-panel.js';
 
 // Les valeurs choisies, dites à la personne, d'un filtre à l'autre (« Titulaire, Siège ») : de quoi écrire ce que le pied de la fenêtre montre. `ctx` : { t,
 // locale }.
@@ -50,7 +50,7 @@ export class FilterMenu {
   #openCol = null; // le filtre dont le menu est ouvert (la barre), ou null pour le panneau
   #opened = new Map(); // colonne -> filtre déplié ou non, quand la personne l'a décidé
   #search = new Map(); // colonne -> ce qui est tapé dans la recherche du filtre (jusqu'à la fermeture)
-  #model = { options: [], active: 0, mode: 'panel' };
+  #model = { options: [], active: 0, mode: 'panel', toggle: false, tints: new Map() };
   #filters = {};
 
   // opts : { host() (l'élément qui porte le panneau : la fenêtre), t() (la fonction des textes du moment), locale() }
@@ -58,8 +58,8 @@ export class FilterMenu {
 
   get isOpen() { return this.#panel !== null; }
 
-  // Le bouton, mis à jour pour ce que `model` dit ({ options, active, mode }) ; rien (et le panneau se ferme) quand aucun filtre n'est réglé, et rien non plus
-  // quand l'annuaire montre ses filtres en barre.
+  // Le bouton, mis à jour pour ce que `model` dit ({ options, active, mode, toggle, tints }) ; rien (et le panneau se ferme) quand aucun filtre n'est réglé, et
+  // rien non plus quand l'annuaire montre ses filtres en barre.
   button(model, filters) {
     this.#model = model;
     this.#filters = filters;
@@ -91,15 +91,31 @@ export class FilterMenu {
     this.#bar.setAttribute('aria-label', t('an.filters'));
     const cols = new Set(model.options.map(option => option.col));
     for (const [col, node] of this.#barButtons) if (!cols.has(col)) { node.remove(); this.#barButtons.delete(col); }
-    const wanted = [...model.options.map(option => this.#barButton(option, t)), this.#barReset(model.active, t)];
+    if (this.#openCol !== null && this.#switched(model.options.find(option => option.col === this.#openCol))) this.close(); // un interrupteur n'a pas de menu
+    const wanted = [...model.options.map(option => this.#barNode(option, t)), this.#barReset(model.active, t)];
     if (this.#bar.children.length !== wanted.length || wanted.some((node, at) => this.#bar.children[at] !== node)) this.#bar.replaceChildren(...wanted);
     this.#refresh();
     return this.#bar;
   }
 
-  #barButton(option, t) {
-    const on = this.#filters[option.col] ? this.#filters[option.col].size : 0;
+  // Un filtre à deux valeurs est un interrupteur quand l'apparence le demande (lot 3) ; il n'a alors pas de menu.
+  #switched(option) { return Boolean(option) && this.#model.toggle === true && isSwitch(option); }
+
+  // Le nœud d'un filtre dans la barre : son bouton (qui ouvre son menu) ou son interrupteur ; un nœud d'une autre sorte que celle d'avant est remplacé.
+  #barNode(option, t) {
+    const toggle = this.#switched(option);
     let node = this.#barButtons.get(option.col);
+    if (node && node.classList.contains('an-fseg') !== toggle) { node.remove(); this.#barButtons.delete(option.col); node = null; }
+    if (!toggle) return this.#barButton(option, t, node);
+    node ??= h('span', { class: 'an-fseg', role: 'group' });
+    this.#barButtons.set(option.col, node);
+    paintSwitch(node, option, this.#filters, { t, locale: this.#o.locale() }, this.#model.tints.get(option.col));
+    return node;
+  }
+
+  #barButton(option, t, known) {
+    const on = this.#filters[option.col] ? this.#filters[option.col].size : 0;
+    let node = known;
     if (!node) {
       node = h('button', { type: 'button', class: 'btn sm an-tbtn an-fb', 'aria-haspopup': 'dialog', 'aria-expanded': String(this.#openCol === option.col),
         dataset: { act: 'filter-menu', col: option.col, fk: `fb:${option.col}` } });
@@ -109,7 +125,9 @@ export class FilterMenu {
     node.classList.toggle('is-on', on > 0);
     node.title = on ? `${label} (${on})` : label;
     node.setAttribute('aria-label', on ? `${label} (${on})` : label);
-    node.replaceChildren(...[h('span', { class: 'an-fb-t' }, label), on ? h('b', { class: 'an-badge' }, String(on)) : null, icon('chev-down')].filter(Boolean));
+    node.replaceChildren(...[dotNode(this.#model.tints.get(option.col)), h('span', { class: 'an-fb-t' }, label),
+      on ? h('b', { class: 'an-badge' }, String(on)) : null,
+      icon('chev-down')].filter(Boolean));
     return node;
   }
 
@@ -169,7 +187,7 @@ export class FilterMenu {
   }
 
   #fill() {
-    const ctx = { t: this.#o.t(), locale: this.#o.locale(), opened: this.#opened, search: this.#search };
+    const ctx = { t: this.#o.t(), locale: this.#o.locale(), opened: this.#opened, search: this.#search, tints: this.#model.tints };
     const option = this.#openCol === null ? null : this.#model.options.find(each => each.col === this.#openCol);
     if (this.#openCol !== null && !option) { this.close(); return; }
     this.#content.replaceChildren(option ? filterMenuContent(option, this.#filters, ctx) : filterPanel(this.#model.options, this.#filters, ctx));

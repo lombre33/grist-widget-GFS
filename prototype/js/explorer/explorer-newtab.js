@@ -11,10 +11,11 @@
 import { isNewTabClick } from '../ui/new-tab-click.js';
 import { PLACE_VIEWS } from './explorer-place.js';
 
-// Ce que la ligne `key` ouvre : { file }, { place: { view, path } } ou { why } (`trash`, `received`, `missing`, `gone`).
+// Ce que la ligne `key` ouvre : { file }, { place: { view, path } } ou { why } (`trash`, `received`, `missing`, `gone`, `lost`).
 // ctx : { files, view, targetOf(file) (le fichier que vise un raccourci, ou null) }.
 export function targetOf(key, ctx) {
   if (key.startsWith('grp:')) return { why: 'received' };
+  if (key.startsWith('lost:')) return { why: 'lost' }; // l'épingle grisée d'un dossier qu'on ne lit plus (js/explorer/explorer-lost.js)
   if (ctx.view === 'pj') return { why: 'pj' }; // les pièces jointes de Grist se lisent ici
   if (key.startsWith('dir:')) return { place: { view: 'folder', path: key.slice(4) } };
   if (ctx.view === 'trash') return { why: 'trash' };
@@ -25,8 +26,11 @@ export function targetOf(key, ctx) {
   return real.received ? { why: 'received' } : { file: real };
 }
 
-// Ce que la ligne du volet de gauche ouvre : `data-view` (une vue), sinon `data-path` (un dossier) ; « Ouverts » n'existe que dans cet onglet.
+// Ce que la ligne du volet de gauche ouvre : `data-view` (une vue), `data-fav` (un dossier en favori : la clé de sa ligne), sinon `data-path` (un dossier) ;
+// « Ouverts » n'existe que dans cet onglet.
 export function treeTarget(dataset) {
+  if (dataset.fav !== undefined) return dataset.fav.startsWith('dir:') ? { place: { view: 'folder', path: dataset.fav.slice(4) } } :
+    { why: dataset.fav.startsWith('grp:') ? 'received' : 'lost' };
   if (dataset.view === 'pj') return { why: 'pj' };
   if (dataset.view) return PLACE_VIEWS.includes(dataset.view) ? { place: { view: dataset.view, path: '' } } : { why: 'opened' };
   return { place: { view: 'folder', path: dataset.path || '' } };

@@ -18,9 +18,10 @@ export const LAYOUTS = Object.freeze(['side', 'wide']);
 // Les cases : « colors » (une couleur par champ) éteinte, « ribbon » (le liseré de la carte) et « pills » (une pastille filtre d'un clic) allumées ; l'en-tête
 // de la Vitrine : trois textes libres (titre, sous-titre, slogan, vides), « count » (le nombre de personnes en pastille, éteinte) et « logos » (le bandeau des
 // logos des structures en bas de la liste, éteint) ; « aside » : la clé du champ (`config.fields`) dont la valeur s'écrit à côté de l'adresse sur la carte
-// Vitrine (« ligne libre » : un bureau, un site ; vide : aucune).
+// Vitrine (« ligne libre » : un bureau, un site ; vide : aucune) ; « toggle » : dans la barre des filtres, un filtre à deux valeurs devient un interrupteur à
+// deux segments (éteint). Avec « une couleur par champ », chaque filtre d'un champ de la carte porte un point de sa teinte (`barLook`).
 export const LOOK_DEFAULT = Object.freeze({ style: LOOK_STYLES[0], layout: LAYOUTS[0], colors: false, ribbon: true, pills: true, title: '', subtitle: '',
-  slogan: '', count: false, logos: false, aside: '' });
+  slogan: '', count: false, logos: false, aside: '', toggle: false });
 // Les textes libres : leur longueur au plus (le réglage les borne de même).
 export const HEAD_MAX = Object.freeze({ title: 80, subtitle: 160, slogan: 160, aside: 240 });
 
@@ -32,11 +33,18 @@ export function readLook(input) {
   return { style: LOOK_STYLES.includes(object.style) ? object.style : LOOK_DEFAULT.style,
     layout: LAYOUTS.includes(object.layout) ? object.layout : LOOK_DEFAULT.layout,
     colors: flag('colors'), ribbon: flag('ribbon'), pills: flag('pills'), title: text('title'), subtitle: text('subtitle'), slogan: text('slogan'),
-      count: flag('count'), logos: flag('logos'), aside: text('aside') };
+      count: flag('count'), logos: flag('logos'), aside: text('aside'), toggle: flag('toggle') };
 }
 
 export const isVitrine = config => Boolean(config && config.look && config.look.style === 'vitrine');
 export const isWide = config => Boolean(config && config.look && config.look.layout === 'wide');
+
+// Ce que la barre des filtres reprend de l'apparence : `toggle` (les filtres à deux valeurs en interrupteur) et `tints` (colonne du filtre → teinte du point),
+// seulement en style Vitrine ; la teinte ne se voit qu'avec « une couleur par champ ».
+export function barLook(config) {
+  if (!isVitrine(config)) return { toggle: false, tints: new Map() };
+  return { toggle: config.look.toggle, tints: config.look.colors ? fieldTints(config.fields) : new Map() };
+}
 
 // La teinte de chaque champ « Carte » (clé du champ → teinte) : celle que la personne a choisie, sinon la suivante que les autres champs n'ont pas prise ; une
 // fois les sept prises, « Auto » reprend au début.

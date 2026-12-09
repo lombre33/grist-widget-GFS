@@ -241,3 +241,20 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 .an-vb { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 4px; padding: 10px 4px 4px; border-top: 1px solid var(--border); }
 .an-vb .an-vb-logo { margin-left: 0; }
 .an-vb-more { font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
+
+/* La barre des filtres (js/annuaire/annuaire-filters.js, annuaire-filter-panel.js ; lot 3) : le point de la teinte du champ (« une couleur par champ » : celle de sa section
+   sur la carte), et l'interrupteur à deux segments d'un filtre à deux valeurs (un clic choisit la valeur, un second la retire). */
+.an-fdot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+.an-fdot[data-tint="blue"] { background: var(--t-doc); }
+.an-fdot[data-tint="purple"] { background: var(--t-email); }
+.an-fdot[data-tint="orange"] { background: var(--t-slides); }
+.an-fdot[data-tint="green"] { background: var(--t-grid); }
+.an-fdot[data-tint="teal"] { background: var(--t-annuaire); }
+.an-fdot[data-tint="red"] { background: var(--t-pdf); }
+.an-fseg { display: inline-flex; align-items: center; flex: none; height: 26px; border: 1px solid var(--border-strong); border-radius: var(--radius-btn); background: var(--surface); overflow: hidden; }
+.an-fseg.is-on { border-color: var(--accent-soft-border); }
+.an-fseg .an-fdot { margin-left: 8px; }
+.an-fseg-l { padding: 0 8px; color: var(--text-muted); font-size: max(12px, var(--fs-min)); white-space: nowrap; }
+.an-fseg-b { align-self: stretch; padding: 0 10px; border: 0; border-left: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: max(12px, var(--fs-min)); cursor: pointer; }
+.an-fseg-b[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.an-fseg-b:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

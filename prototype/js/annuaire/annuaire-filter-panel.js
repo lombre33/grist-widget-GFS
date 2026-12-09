@@ -13,6 +13,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { normalize, words, matchesWords } from '../ui/search.js';
 import { shown } from './annuaire-panes.js';
+import { FILTER_GENRES } from './annuaire-model.js';
 
 // Combien de valeurs un filtre montre dans le panneau avant « Voir les n autres… » (le reste se choisit dans la liste avec recherche, ou en tapant dans la
 // recherche du filtre).
@@ -42,6 +43,37 @@ export function resetButton(active, t, extra = '') {
   return h('button', { type: 'button', class: `an-reset an-freset${extra}`, 'aria-disabled': active ? null : 'true',
     title: t(active ? 'an.filters.resetTip' : 'an.filters.resetNone'),
     dataset: { act: 'filters-reset', fk: 'fp-reset' } }, t('an.filters.reset'));
+}
+
+// Le point de la teinte d'un filtre (lot 3 : « une couleur par champ » : le filtre d'un champ de la carte porte la teinte de sa section), ou null sans teinte.
+export const dotNode = tint => (tint ? h('span', { class: 'an-fdot', 'aria-hidden': 'true', dataset: { tint } }) : null);
+
+// Un filtre que la barre peut montrer en interrupteur (lot 3) : un filtre de champ qui a exactement deux valeurs (pas un niveau de la hiérarchie : son genre
+// est « text »).
+export const isSwitch = option => FILTER_GENRES.includes(option.genre) && option.values.length === 2;
+
+// L'interrupteur d'un filtre à deux valeurs, dessiné dans `node` (un groupe) : le nom du filtre, puis un segment par valeur. Un clic sur un segment choisit sa
+// valeur et retire l'autre, un clic sur le segment choisi le retire (`filter-switch`). Les segments gardent leur nœud tant que les valeurs sont les mêmes : le
+// clavier reste où il était.
+export function paintSwitch(node, option, filters, ctx, tint) {
+  const on = filters[option.col] || new Set();
+  const label = option.label || option.col;
+  const signature = `${tint || ''}|${label}|${option.values.map(entry => entry.value).join('|')}`;
+  if (node.dataset.signature !== signature) {
+    node.dataset.signature = signature;
+    node.replaceChildren(...[dotNode(tint), h('span', { class: 'an-fseg-l' }, label),
+      ...option.values.map(entry => h('button', { type: 'button', class: 'an-fseg-b',
+      dataset: { act: 'filter-switch', col: option.col, value: entry.value, fk: `fw:${option.col}:${entry.value}` } }))].filter(Boolean));
+  }
+  node.setAttribute('aria-label', label);
+  node.classList.toggle('is-on', on.size > 0);
+  [...node.querySelectorAll('.an-fseg-b')].forEach((button, at) => {
+    const entry = option.values[at];
+    const text = shown(entry.value, option.genre, ctx);
+    button.textContent = text;
+    button.title = `${label} : ${text} (${entry.count})`;
+    button.setAttribute('aria-pressed', String(on.has(entry.value)));
+  });
 }
 
 // La recherche d'un filtre : un champ au-dessus de ses valeurs ; ce qu'on y tape réduit ses valeurs, jamais les autres filtres.
@@ -82,7 +114,7 @@ function sectionOf(option, index, filters, ctx) {
   const rest = found.length - visible.length;
   const head = h('button', { type: 'button', class: 'an-fsec-h', 'aria-expanded': String(open),
     dataset: { act: 'fsec', col: option.col, fk: `fs:${option.col}` } },
-  icon(open ? 'chev-down' : 'chev-right'), h('span', { class: 'an-fsec-t' }, label),
+  icon(open ? 'chev-down' : 'chev-right'), dotNode(ctx.tints && ctx.tints.get(option.col)), h('span', { class: 'an-fsec-t' }, label),
   on.size ? h('b', { class: 'an-badge' }, String(on.size)) : h('span', { class: 'an-fsec-n' }, ctx.t('an.filter.values', { n: option.values.length })));
   return h('section', { class: 'an-fsec' }, head, open ? h('div', { class: 'an-fvals', role: 'group', 'aria-label': label },
     searchBox(option, query, ctx), ...visible.map(entry => valueRow(option, entry, on.has(entry.value), ctx)), noMatch(query, found, ctx),

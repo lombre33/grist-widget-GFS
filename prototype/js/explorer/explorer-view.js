@@ -9,6 +9,7 @@ import { SPACES_ROOT, folderLabel, isSpacePath } from '../sharing/spaces-filing.
 import { formatBytes } from '../weight/weight.js';
 import { folderIcon, lookColor, lookIn } from './folder-look-view.js';
 import { lostHint, lostKind, lostSentence } from './explorer-lost.js';
+import { favoriteKey } from './explorer-tree-favorites.js';
 import { pjCrumbs, pjCaption, pjUnread, pjFacts, pjEmpty } from './explorer-pj-view.js';
 
 export const SORT_HEADERS = [['name', 'ex.name'], ['type', 'ex.type'], ['poids', 'ex.weight'], ['mod', 'ex.modified'], ['by', 'ex.by']];
@@ -145,16 +146,32 @@ export function crumbs(ctx) {
   return [link('', t('ex.me')), ...parts.flatMap((part, i) => [sep(), crumb(part, i)]), ...tail];
 }
 
-function treeRow({ label, glyph, data, current, depth = 0, caret = null, toggle = null, count = null, grey = false, look = null }) {
+function treeRow({ label, glyph, data, current, depth = 0, caret = null, toggle = null, count = null, grey = false, look = null, title = null }) {
   // Le nom entier au survol : le volet est étroit, un nom long y est coupé (charte).
-  return h('button', { type: 'button', class: 'tr-row', title: label, dataset: data, 'aria-current': String(Boolean(current)),
+  return h('button', { type: 'button', class: 'tr-row', title: title || label, dataset: data, 'aria-current': String(Boolean(current)),
     'aria-disabled': grey ? 'true' : null, 'data-look': lookColor(look), vars: { '--d': depth } },
     h('span', { class: 'car-slot', dataset: toggle === null ? null : { toggle } }, caret ? icon('chev-right', caret === 'open' ? 'open' : '') : null),
     glyph === 'folder' ? folderIcon(look) : icon(glyph), h('span', { class: 'lbl' }, label),
       count === null ? null : h('span', { class: 'cnt' }, String(count)));
 }
 
-// Le volet : Récents et Favoris toujours en haut, puis « Moi » et ses dossiers.
+// Les dossiers en favori, avant « Moi » (js/explorer/explorer-tree-favorites.js) : le nom, et au survol le chemin entier (ou la phrase d'une épingle grisée) ;
+// un trait les sépare de « Moi » quand il y en a.
+function favoriteRows(ctx) {
+  const { t, state } = ctx;
+  const rows = (ctx.favRows || []).map(row => {
+    const key = favoriteKey(row);
+    const where = row.shared ? `${t('rx.view')} › ${row.name}` : folderLabel(t, row.path,
+      row.name).concat(row.parent ? ` (${folderLabel(t, row.parent)})` : '');
+    const current = !row.lost && (row.shared ? state.view === 'shared' && state.group === row.path : state.view === 'folder' && state.path === row.path);
+    return h('div', { class: 'tr-folder' }, treeRow({ label: row.name, glyph: row.lost ? 'lock' : 'folder', data: { fav: key }, current,
+      grey: Boolean(row.lost),
+      look: row.shared || row.lost ? null : lookIn(ctx, row.path), title: row.lost ? lostSentence(t, row) : where }));
+  });
+  return rows.length ? [...rows, h('hr', { class: 'tr-sep' })] : [];
+}
+
+// Le volet : Récents et Favoris toujours en haut, puis les dossiers en favori, puis « Moi » et ses dossiers.
 export function tree(ctx) {
   const { t, state } = ctx;
   const inFolders = state.view === 'folder';
@@ -182,7 +199,8 @@ export function tree(ctx) {
   }));
   const mine = ctx.treeRows.filter(item => !isSpacePath(item.path)).map(item => row(item, 1));
   const spaces = ctx.treeRows.filter(item => isSpacePath(item.path)).map(item => row(item, 0));
-  return [pinned, h('div', { class: 'tr-folder' }, treeRow({ label: t('ex.me'), glyph: 'user', data: { path: '' }, current: inFolders && state.path === '' })),
+  return [pinned, ...favoriteRows(ctx), h('div', { class: 'tr-folder' }, treeRow(
+    { label: t('ex.me'), glyph: 'user', data: { path: '' }, current: inFolders && state.path === '' })),
     ...mine, ...spaces];
 }
 

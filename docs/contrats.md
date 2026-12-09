@@ -2894,7 +2894,7 @@ rangée d'un fichier, selon ce qui vient d'abord.
       **Limites connues** : une épingle perdue dont l'ancien nom est celui d'un autre espace lu peut s'afficher comme lui (le nom ne lève pas l'ambiguïté d'une clé disparue) ; une épingle
       posée par une version de GFS d'avant le 09/12 n'existe pas (rien à lire, rien à migrer).
     [M] Mesuré le 09/12 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-espaces.mjs`, quatre passages : propriétaire, éditeur, retrait de l'accès, éditeur après le retrait) : faits vérifiés, section 281.
-    - **Mettre un dossier reçu d'un autre document en favori** (lot 3, 09/12 : « dossier et volet de gauche » ; le volet de gauche est décrit plus bas, quand il est posé). Un dossier reçu (« Partagés avec moi »,
+    - **Mettre un dossier reçu d'un autre document en favori** (lot 3, 09/12 : « dossier et volet de gauche » ; le volet de gauche est décrit juste après). Un dossier reçu (« Partagés avec moi »,
       point 17 de 6.6) n'a pas d'identité stable : l'envoyeur ne donne à ses fichiers que le **nom** du dossier. L'épingle est une ligne du rangement de la personne sous l'app
       `gfs-dossiers-recus` (pas `gfs-recus`, qui est celle des fichiers reçus) : `Fichier` = l'identifiant du dossier reçu (`<table d'arrivée>:<nom>`), `Valeur` = `{"name": "<nom>"}`, `Favori`
       vrai ; aucune table ni colonne de plus, aucun droit, la table des arrivées n'est pas touchée. Dans la liste des dossiers en favori, son chemin est `grp:<identifiant>` (la clé de sa
@@ -2905,6 +2905,18 @@ rangée d'un fichier, selon ce qui vient d'abord.
       « Retirer des favoris » l'efface ; **Ctrl+Z la remet** (l'identifiant est connu, même grisée). Pendant le choix d'un fichier par une app, ces lignes ne sont pas montrées. **Limite** : un dossier
       renommé chez l'envoyeur ne garde pas son épingle (le nouveau nom est un autre dossier : il est à épingler de nouveau) ; l'ancienne reste, grisée, jusqu'à ce que la personne la retire.
     [M] Mesuré le 09/12 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-recus.mjs`, français clair et anglais sombre, aucune vérification en échec) : faits vérifiés, section 283.
+    - **Les dossiers en favori dans le volet de gauche** (lot 3b, 09/12 : le porteur a choisi « Favoris avant "Moi" » sur la carte « Choisir où mettre "Moi" dans le volet de gauche avec les favoris »).
+      Le bloc du haut (Ouverts, Récents, Favoris, Partagés avec moi, Corbeille, Pièces jointes de Grist) **ne change pas** : il reste collé en haut du volet. Les dossiers en favori ouvrent la zone qui
+      défile, **avant « Moi »**, un trait les sépare de lui ; sans favori, ni ligne ni trait de plus (le volet est celui d'avant). Ce sont les mêmes lignes que « Favoris » (un dossier de « Moi », un
+      espace ou un de ses dossiers, un dossier reçu d'un autre document, les épingles grisées), par nom puis par chemin ; le nom est écrit seul, son chemin entier (ou, pour une épingle grisée, la phrase
+      entière) vient au survol. Un clic ouvre le dossier (un dossier reçu s'ouvre dans « Partagés avec moi », comme le double clic de « Favoris ») et la ligne du dossier ouvert est marquée ; le clic
+      d'une ligne **grisée** dit sa phrase (même texte que le double clic de la liste) sans rien ouvrir. Le clic molette et le Ctrl+clic ouvrent un dossier dans un onglet du navigateur (point 18 ;
+      `explorer-newtab.js`, `treeTarget`) ; un dossier reçu dit qu'il s'ouvre depuis « Partagés avec moi », une épingle grisée dit qu'elle n'est plus disponible (`otab.why.lost`, aussi pour la
+      ligne grisée de « Favoris »). Pendant le choix d'un fichier par une app, aucune ligne grisée ni dossier reçu (comme « Favoris »). Rien ne s'écrit : le volet ne fait que lire les épingles.
+      **Limites** : à 700 × 400 le bloc fixe prend 168 des 258 px du volet, la zone qui défile n'en laisse que 90 (trois lignes et demie) : avec quatre favoris, « Moi » se rejoint à la molette ou au
+      défilement ; le volet ne limite pas le nombre de favoris (plus il y en a, plus « Moi » descend). On ne dépose rien sur une ligne en favori du volet : la ligne du dossier dans « Moi » ou dans
+      « Espaces », plus bas, reste la cible.
+    [M] Mesuré le 09/12 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-volet.mjs`, français clair, anglais sombre et français sombre, 26 vérifications chacune, aucune en échec) : faits vérifiés, section 287.
     [M] Mesuré le 27/11 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-dossiers.mjs`, 21 vérifications dans chacune des quatre combinaisons, aucune en échec) et dans
     un vrai Firefox (`test/favoris-dossiers-firefox.mjs`) : faits vérifiés, section 193.
     [M] Mesuré le 04/11 dans un vrai serveur Grist 1.7.19 avec les modèles de Publipostage+ (`labo/run-dossiers.mjs`, 44 vérifications dans

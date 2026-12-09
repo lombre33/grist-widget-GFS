@@ -15,6 +15,7 @@ import { orgBlocks, orgAct, groupTitle } from './annuaire-setup-org.js';
 
 const FLAGS = Object.freeze(['colors', 'ribbon', 'pills']);
 const HEAD_FLAGS = Object.freeze(['count', 'logos']);
+const BAR_FLAGS = Object.freeze(['toggle']);
 const TEXTS = Object.freeze(['title', 'subtitle', 'slogan']);
 
 // Un trait, un rond, une pastille ou un volet du dessin : sa place (x, y), sa largeur et, pour un volet, sa hauteur, en pixels de la vignette (par variables :
@@ -75,6 +76,19 @@ function logosRow(host, vitrine) {
     disabled: Boolean(reason), title: reason, action });
 }
 
+// La case « Interrupteur » de la barre des filtres : grisée, avec sa raison, sans le style Vitrine ou tant que les filtres ne s'affichent pas en barre (le
+// bouton les y met, dans le brouillon, et se retrouve dans l'onglet « Options »).
+function toggleRow(host, vitrine) {
+  const { t, draft } = host;
+  const bar = draft.config.filterMode === 'bar';
+  const reason = vitrine ? (bar ? '' : t('an.look.toggleNeed')) : t('an.look.needVitrine');
+  const action = vitrine && !bar ? h('button', { type: 'button', class: 'btn sm', dataset: { act: 'look-bar-on', fk: 'lo-bar' } }, t('an.look.toggleNeedBtn')) :
+    null;
+  return switchRow({ on: draft.config.look.toggle, label: t('an.look.toggle'), sub: reason || t('an.look.toggleSub'), fk: 'lo:toggle',
+    data: { act: 'look-flag', key: 'toggle' },
+    disabled: Boolean(reason), title: reason, action });
+}
+
 // La ligne libre à côté de l'e-mail (lot 3) : le champ de « Champs de la fiche » dont la valeur s'écrit à côté de l'adresse. Grisée, avec sa raison, sans le
 // style Vitrine ; sans champ, la phrase porte le bouton qui mène à « Champs de la fiche » (jamais d'impasse).
 function asideRow(host, vitrine) {
@@ -102,6 +116,7 @@ export function lookTab(host) {
   return h('div', { class: 'an-tabpanel an-obs' }, h('p', { class: 'an-set-help' }, t('an.look.help')), groupTitle(t('an.org.set.groupCards')),
     choice('an.look.style', 'an.look.styleSub', LOOK_STYLES, styleTile), choice('an.look.layout', 'an.look.layoutSub', LAYOUTS, layoutTile),
     block(t('an.look.card'), t('an.look.cardSub'), ...FLAGS.map(row), asideRow(host, vitrine)),
+    block(t('an.look.bar'), t('an.look.barSub'), toggleRow(host, vitrine)),
     block(t('an.look.head'), t('an.look.headSub'), ...TEXTS.map(key => textRow(host, key, vitrine)), row('count'), logosRow(host, vitrine)),
       ...orgBlocks(host));
 }
@@ -128,7 +143,9 @@ const ACTS = Object.freeze({
   'look-flag': (host, data) => {
     const { look } = host.draft.config;
     // grisé : la phrase de la case dit pourquoi
-    if (look.style !== 'vitrine' || ![...FLAGS, ...HEAD_FLAGS].includes(data.key) || (data.key === 'logos' && !host.draft.config.logo)) return;
+    const { config } = host.draft;
+    if (look.style !== 'vitrine' || ![...FLAGS, ...HEAD_FLAGS, ...BAR_FLAGS].includes(data.key) || (data.key === 'logos' && !config.logo)
+      || (data.key === 'toggle' && config.filterMode !== 'bar')) return;
     look[data.key] = !look[data.key];
     host.repaint();
     host.focus(`lo:${data.key}`);
@@ -145,6 +162,12 @@ const ACTS = Object.freeze({
     if (chosen !== null) look.aside = chosen;
     host.repaint();
     host.focus('la:aside');
+  },
+  // le bouton de la case « Interrupteur » quand les filtres ne sont pas en barre
+  'look-bar-on': host => {
+    host.draft.config.filterMode = 'bar';
+    host.repaint();
+    host.focus('lo:toggle');
   },
   // le bouton de « Champs de la fiche » quand les teintes ne se voient pas encore
   'look-colors-on': host => {

@@ -91,3 +91,13 @@ test('plusieurs lignes choisies : leur nombre et ce qu\'elles pèsent, et sous e
   const one = read(infoBar(ctx({ multi: null, selected: { kind: 'file', file: file() } })));
   assert.equal(one.first, 'Convocation· document · 2 Ko');
 });
+
+test('plusieurs lignes choisies : la barre porte un bouton « Vider le choix », qui n\'existe pas pour une seule ligne', () => {
+  // La doublure de DOM n'a pas de `querySelector` : le bouton se cherche en descendant dans les éléments.
+  const find = node => (node.dataset && node.dataset.fk === 'clear-choice' ? node : node.elements.map(find).find(Boolean) || null);
+  const clear = find(infoBar(ctx({ multi: { count: 2, bytes: 100 }, selected: null })));
+  assert.equal(clear.tag, 'button');
+  assert.deepEqual([clear.attrs['aria-label'], clear.attrs.title], [t('multi.clear'), t('multi.clear')]);
+  assert.equal(clear.elements.length, 1, 'une icône, pas un caractère');
+  assert.equal(find(infoBar(ctx({ multi: null, selected: { kind: 'file', file: file() } }))), null);
+});

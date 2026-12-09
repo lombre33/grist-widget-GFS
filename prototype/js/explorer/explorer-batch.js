@@ -11,7 +11,7 @@
 //   (la corbeille avec sa pile : js/explorer/explorer-undo.js), undo() (la pile), clipboard(), isOpen(), select(clé, focus), host() (le cadre des menus) }
 
 import { openMenu } from '../ui/menu.js';
-import { isSpacePath } from '../sharing/spaces-filing.js';
+import { SPACES_ROOT } from '../sharing/spaces-filing.js';
 
 const isFolder = key => key.startsWith('dir:');
 
@@ -159,7 +159,7 @@ export class Batch {
     for (const key of keys) {
       const row = isFolder(key) ? x.rows().find(entry => entry.kind === 'folder' && `dir:${entry.path}` === key) : null;
       const file = isFolder(key) ? null : x.files().find(item => item.key === key);
-      if (row && !isSpacePath(row.path)) targets.push({ pinned: Boolean(row.pinned), run: () => filing.togglePinFolder(row.path) });
+      if (row && row.path !== SPACES_ROOT) targets.push({ pinned: Boolean(row.pinned), run: () => filing.togglePinFolder(row.path) });
       else if (file && !file.shortcut) targets.push({ pinned: Boolean(file.pinned), run: () => filing.togglePin(file) });
     }
     const on = targets.some(target => !target.pinned);

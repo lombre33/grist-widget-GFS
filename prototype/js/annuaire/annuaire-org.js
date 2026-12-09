@@ -1,7 +1,10 @@
 // La mise en page d'un organigramme (module Annuaire, demande du porteur du 25/11 : « super important »), sans bibliothèque : une carte par élément, un trait
 // en équerre de chaque parent à ses enfants, les feuilles côte à côte et chaque parent centré au-dessus de ses enfants. Du code sans effet de bord : le dessin
 // est à js/annuaire/annuaire-org-view.js. Un élément est { id, ch: [éléments] } ; deux organigrammes s'en servent, celui des structures (l'arbre des niveaux)
-// et celui des responsables (js/annuaire/annuaire-model.js, `managerTree`).
+// et celui des responsables (js/annuaire/annuaire-model.js, `managerTree`). Lu de gauche à droite (`flow: 'right'`, 09/12), c'est
+// js/annuaire/annuaire-org-flow.js.
+
+import { layoutRight } from './annuaire-org-flow.js';
 
 // Tous les éléments qui ont des enfants : l'ensemble des identifiants dépliés.
 export function allOpen(roots) {
@@ -39,7 +42,9 @@ export const CREW = Object.freeze({ h: 36, gap: 4, top: 14 }); // `top` : la pla
 //   appui) : une colonne de plus à droite de tout ce que la structure porte, une carte sous l'autre à partir de la hauteur de la structure ; `sideLinks` : {
 //   from, to,
 //   group, line } pour le trait de chacune (une carte posée garde son `group` et son `line`, `side: true`).
-export function layoutOrg(roots, { box, open, crew: pile = CREW, head = () => box.h }) {
+//   `flow` : 'right' pour lire de gauche à droite (les étages sont des colonnes : js/annuaire/annuaire-org-flow.js), 'down' (le départ) de haut en bas.
+export function layoutOrg(roots, { box, open, crew: pile = CREW, head = () => box.h, flow = 'down' }) {
+  if (flow === 'right') return layoutRight(roots, { box, open, crew: pile, head });
   const entries = [];
   const paths = [];
   const edges = [];

@@ -3,18 +3,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LOOK_DEFAULT, LOOK_STYLES, TINTS, TINT_TOKEN, readLook, isVitrine, fieldTints, ribbonOf } from '../js/annuaire/annuaire-look.js';
+import { LOOK_DEFAULT, LOOK_STYLES, LAYOUTS, HEAD_MAX, TINTS, TINT_TOKEN, readLook, isVitrine, isWide, fieldTints, ribbonOf } from '../js/annuaire/annuaire-look.js';
 import { readConfig } from '../js/annuaire/annuaire-config.js';
-import { cardSections, cardFactory, rowFactory, listClass } from '../js/annuaire/annuaire-vitrine.js';
+import { cardSections, cardFactory, rowFactory, frameList } from '../js/annuaire/annuaire-vitrine.js';
 import { personCard, personRow } from '../js/annuaire/annuaire-panes.js';
 import { searchKeys } from '../js/annuaire/annuaire-keys.js';
+import { hasHead } from '../js/annuaire/annuaire-vitrine-head.js';
 import { createI18n, STRING_TABLES as STRINGS } from '../js/i18n/i18n.js';
 
 const t = createI18n('fr').t;
 const en = createI18n('en').t;
 
 test('sans rien choisi, l’apparence est « Classique » : la carte d’aujourd’hui, rien d’allumé que le liseré et la pastille', () => {
-  assert.deepEqual(readLook(undefined), { style: 'classic', colors: false, ribbon: true, pills: true });
+  assert.deepEqual(readLook(undefined), { style: 'classic', layout: 'side', colors: false, ribbon: true, pills: true, title: '', subtitle: '', slogan: '', count: false });
   assert.deepEqual(readLook(null), readLook({}));
   assert.deepEqual(readLook([1, 2]), readLook({}), 'une liste n’est pas une apparence');
   assert.deepEqual(readLook('vitrine'), readLook({}));
@@ -24,8 +25,8 @@ test('sans rien choisi, l’apparence est « Classique » : la carte d’aujourd
 
 test('une valeur inconnue (une version plus récente) reprend le défaut, jamais d’exception', () => {
   assert.equal(readLook({ style: 'mosaique' }).style, 'classic');
-  assert.deepEqual(readLook({ style: 'vitrine', colors: 'oui', ribbon: 0, pills: null }), { style: 'vitrine', colors: false, ribbon: true, pills: true });
-  assert.deepEqual(readLook({ style: 'vitrine', colors: true, ribbon: false, pills: false }), { style: 'vitrine', colors: true, ribbon: false, pills: false });
+  assert.deepEqual(readLook({ style: 'vitrine', colors: 'oui', ribbon: 0, pills: null }), { ...LOOK_DEFAULT, style: 'vitrine' });
+  assert.deepEqual(readLook({ style: 'vitrine', colors: true, ribbon: false, pills: false }), { ...LOOK_DEFAULT, style: 'vitrine', colors: true, ribbon: false, pills: false });
   assert.ok(LOOK_STYLES.includes(LOOK_DEFAULT.style));
 });
 
@@ -129,13 +130,39 @@ test('l’annuaire garde la carte d’aujourd’hui tant que le style Vitrine n�
   assert.equal(typeof make, 'function');
 });
 
+test('la disposition est « avec fiche » tant qu’on n’a pas choisi « Cartes larges » ; une valeur inconnue reprend « avec fiche »', () => {
+  assert.deepEqual(LAYOUTS, ['side', 'wide']);
+  assert.equal(readLook({}).layout, 'side');
+  assert.equal(readLook({ layout: 'wide' }).layout, 'wide');
+  assert.equal(readLook({ layout: 'mosaique' }).layout, 'side');
+  assert.equal(readLook({ layout: true }).layout, 'side');
+  assert.equal(isWide(readConfig({ name: 'Nom', look: { layout: 'wide' } })), true);
+  assert.equal(isWide(readConfig({ name: 'Nom' })), false);
+  assert.equal(isWide(null), false);
+  assert.equal(isVitrine(readConfig({ name: 'Nom', look: { layout: 'wide' } })), false, 'style et disposition sont indépendants');
+});
+
+test('l’en-tête : trois textes libres rognés à leur longueur et vides au départ ; le nombre en pastille éteint ; un texte qui n’en est pas un est ignoré', () => {
+  const look = readLook({ title: '  Collectif Horizon  ', subtitle: 'x'.repeat(500), slogan: 42, count: true });
+  assert.equal(look.title, 'Collectif Horizon', 'les blancs de bord ne sont pas gardés');
+  assert.equal(look.subtitle.length, HEAD_MAX.subtitle);
+  assert.equal(look.slogan, '', 'un nombre n’est pas un slogan');
+  assert.equal(look.count, true);
+  assert.deepEqual([LOOK_DEFAULT.title, LOOK_DEFAULT.subtitle, LOOK_DEFAULT.slogan, LOOK_DEFAULT.count], ['', '', '', false]);
+  const saved = readConfig(JSON.stringify(readConfig({ name: 'Nom', look: { style: 'vitrine', layout: 'wide', title: 'T', subtitle: 'S', slogan: 'G', count: true } })));
+  assert.deepEqual([saved.look.layout, saved.look.title, saved.look.subtitle, saved.look.slogan, saved.look.count], ['wide', 'T', 'S', 'G', true], 'écrit, relu : la même chose');
+});
+
 test('la liste dit sa forme : la grille des cartes, celle de la Vitrine, les colonnes réglées, les lieux ; une ligne n’est jamais une carte', () => {
   const classic = readConfig({ name: 'Nom' });
   const vitrine = readConfig({ name: 'Nom', look: { style: 'vitrine' } });
-  assert.equal(listClass({ cards: false, config: classic, columns: [], places: false }), 'an-list');
-  assert.equal(listClass({ cards: true, config: classic, columns: [], places: false }), 'an-list an-grid');
-  assert.equal(listClass({ cards: true, config: vitrine, columns: [], places: false }), 'an-list an-grid is-vitrine');
-  assert.equal(listClass({ cards: false, config: vitrine, columns: [{}], places: true }), 'an-list has-cols is-places', 'la liste garde ses lignes même en Vitrine');
+  const framed = shape => { const list = { className: '', vars: {}, style: { setProperty(name, value) { list.vars[name] = value; } } }; frameList(list, shape); return list; };
+  assert.equal(framed({ cards: false, config: classic, columns: [], places: false }).className, 'an-list');
+  assert.equal(framed({ cards: true, config: classic, columns: [], places: false }).className, 'an-list an-grid');
+  assert.equal(framed({ cards: true, config: vitrine, columns: [], places: false }).className, 'an-list an-grid is-vitrine');
+  const columns = framed({ cards: false, config: vitrine, columns: [{}], places: true });
+  assert.equal(columns.className, 'an-list has-cols is-places', 'la liste garde ses lignes même en Vitrine');
+  assert.equal(columns.vars['--n'], '1', 'le nombre de colonnes réglées');
   assert.equal(rowFactory(false, { config: vitrine }), personRow);
   assert.equal(rowFactory(true, { t, locale: 'fr', config: classic, genres: {}, filters: {} }), personCard);
 });
@@ -167,6 +194,29 @@ test('« Champs de la fiche » a deux colonnes de plus (Carte, Teinte) : la lign
   assert.match(rule(base, '.an-frow.is-locked .an-f-name'), /white-space:\s*normal/);
   const columns = rule(base, '.an-frow').match(/grid-template-columns:([^;]*);/)[1].trim().split(/\s+/);
   assert.equal(columns.length, 9, 'le nom, le type, Colonne, Liste, Filtre, Carte, Teinte, les gestes : huit colonnes (« minmax(0, 1fr) » compte pour deux mots)');
+});
+
+test('l’en-tête n’existe que s’il a quelque chose à dire : un texte au moins, ou la pastille du nombre', () => {
+  assert.equal(hasHead(readLook({ style: 'vitrine' })), false);
+  assert.equal(hasHead(readLook({ title: 'T' })), true);
+  assert.equal(hasHead(readLook({ slogan: 'G' })), true);
+  assert.equal(hasHead(readLook({ count: true })), true);
+});
+
+test('« Cartes larges » : la hiérarchie s’efface, la fiche prend la place du volet du milieu, qui reste là sans se voir (sa position de défilement est gardée)', () => {
+  const look = css('annuaire-look.css');
+  const views = ':is\\(\\[data-view="list"\\], \\[data-view="cards"\\]\\)';
+  const find = tail => look.match(new RegExp(`\\.an-body\\[data-layout="wide"\\]${tail}\\s*\\{([^}]*)\\}`));
+  assert.match(find(`${views} \\.an-tree`)[1], /display:\s*none/, 'la hiérarchie : ses niveaux restent des filtres');
+  assert.match(find(`\\[data-side="true"\\]${views} \\.an-main`)[1], /visibility:\s*hidden/, 'jamais `display: none` : le défilement serait perdu');
+  assert.match(find(`\\[data-side="true"\\]${views} :is\\(\\.an-main, \\.an-side\\)`)[1], /grid-column:\s*1;\s*grid-row:\s*1/, 'la fiche et le volet du milieu se superposent');
+  assert.match(look, /\.mod-body\.an-body\[data-layout="wide"\]/, 'la colonne unique l’emporte sur les règles du cadre étroit');
+});
+
+test('l’en-tête d’un cadre bas tient sur une ligne sans que la pastille du nombre soit recouverte par le sous-titre', () => {
+  const look = css('annuaire-look.css');
+  assert.match(look, /@media \(max-height: 520px\) \{[\s\S]*?\.an-vh-count \{ flex: none; \}/, 'mesuré dans un vrai Grist (09/12) : le sous-titre passait sur la pastille');
+  assert.match(look, /@media \(max-height: 520px\) \{[\s\S]*?\.an-vh-t \{[^}]*overflow: hidden/);
 });
 
 test('les textes de l’apparence existent dans les deux langues, avec les mêmes clés, et les noms des sept teintes', () => {

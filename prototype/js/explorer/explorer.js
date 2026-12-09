@@ -28,6 +28,7 @@ import { parentPath } from './explorer-keys.js';
 import { Keyboard } from './explorer-keyboard.js';
 import { NewTabGestures } from './explorer-newtab.js';
 import { applyPlace } from './explorer-place.js';
+import { lostSentence } from './explorer-lost.js';
 import { arrivePj } from './explorer-pj-place.js';
 import { UndoStack } from '../files/undo-stack.js';
 import { undoable } from './explorer-undo.js';
@@ -378,7 +379,7 @@ export class Explorer {
       t: this.#opts.i18n.t, state, locale: this.#opts.locale, now: this.#opts.now(), appName: this.#opts.appName, typeLabel: this.#opts.typeLabel,
       lockOf: this.#opts.lockOf, lookOf: path => this.#looks.get(path) || null, opensIn: file => this.#opener.opensIn(file), sort: this.#sort(),
         filtering: this.#filtering,
-        favCount: this.#pool.filter(file => file.pinned && !file.shortcut).length + existingPinned(this.#pool, this.#pinned, this.#spare).length,
+        favCount: this.#pool.filter(file => file.pinned && !file.shortcut).length + existingPinned(this.#pool, this.#pinned, this.#spare, !this.#choice).length,
         totalFiles: this.#pool.filter(file => !file.shortcut).length,
       openedCount: this.#opened.length, shownKey: this.#openedSource.shown(), trashCount: this.#trashed.length, sharedPending: pendingOf(this.#arrivals).length,
         selected: this.#pick.soleRow(), picks: this.#pick.picks, multi: this.#pick.facts(), personal: this.#opts.personal(), choosing: this.#choice !== null,
@@ -429,7 +430,7 @@ export class Explorer {
     const focused = this.#focusedKey();
     const result = listItems(this.#shown, { ...this.state, sort: this.#sort() },
       { locale: this.#opts.locale, typeLabel: this.#opts.typeLabel, spare: this.state.view === 'pj' ? this.#pjf.folders() : this.#spare,
-        pinned: this.#pinned });
+        pinned: this.#pinned, lost: !this.#choice });
     this.#rows = result.rows;
     this.#total = sumWeights(result.covered);
     this.#keys = this.#rows.map(rowKey);
@@ -493,7 +494,7 @@ export class Explorer {
   #renderInfo() {
     const ctx = this.#ctx();
     this.#refs.info.replaceChildren(infoBar(ctx));
-    const open = this.#opener.openAs(ctx.selected && ctx.selected.file);
+    const open = this.#opener.openAs(ctx.selected && (ctx.selected.file || (ctx.selected.lost && ctx.selected)));
     // Grisé mais cliquable : sans fichier choisi le clic ne fait rien, devant un PDF dont l'app n'est pas prête il dit ce qui la débloque, devant plusieurs
     // lignes il dit d'en choisir une (à la corbeille, il les restaure toutes).
     this.#refs.openBtn.setAttribute('aria-disabled', String(ctx.selected ? open.greyed : !(ctx.multi && this.state.view === 'trash')));
@@ -544,6 +545,7 @@ export class Explorer {
     settingsBtn.addEventListener('click', () => this.#settingsMenu());
     this.#refs.bellBtn.addEventListener('click', () => this.#bellMenu());
     this.#refs.total.addEventListener('click', () => this.#openWeight());
+    this.#pick.bind(this.#refs.info, this.#refs.scroll);
     pjInput.addEventListener('click', event => this.#onPj(event));
     viewList.addEventListener('click', () => this.#setDisplay('list'));
     viewTiles.addEventListener('click', () => this.#setDisplay('tiles'));
@@ -577,15 +579,8 @@ export class Explorer {
   #setDisplay(mode) { this.state.display = mode; this.#renderHead(); this.#renderList(); }
 
   #goFolder(path) {
-    const { state } = this;
-    state.view = 'folder';
-    state.group = null;
-    state.path = path;
-    state.q = '';
-    state.type = 'all';
-    state.sel = null;
+    applyPlace(this.state, { view: 'folder', path });
     this.#refs.search.value = '';
-    path.split('/').filter(Boolean).reduce((acc, part) => { const next = acc ? `${acc}/${part}` : part; state.open.add(next); return next; }, '');
     this.render();
   }
 
@@ -709,6 +704,7 @@ export class Explorer {
   // Un fichier s'ouvre dans son app, ou, en mode choix, est désigné à l'app qui le demandait.
   #activate(key) {
     if (key.startsWith('dir:')) { if (this.state.view === 'pj') this.#goView('pj', key.slice(4)); else this.#goFolder(key.slice(4)); return; }
+    if (key.startsWith('lost:')) { this.#opts.notice(lostSentence(this.#opts.i18n.t, this.#rows.find(row => rowKey(row) === key))); return; }
     if (key.startsWith('grp:')) { this.#goGroup(key.slice(4)); return; }
     if (this.state.view === 'trash') { void this.#removal.restore(key); return; }
     if (this.state.view === 'pj') { const piece = this.#pjf.files().find(item => item.key === key); if (piece) void this.#pjf.open(piece); return; }
@@ -733,7 +729,7 @@ export class Explorer {
 
   // L'épingle d'une ligne : un fichier, ou un dossier de « Moi » (la clé « dir:<chemin> »).
   #togglePin(key) {
-    if (key.startsWith('dir:')) { void this.#opts.filing.togglePinFolder(key.slice(4)); return; }
+    if (/^(dir|lost):/.test(key)) { void this.#opts.filing.togglePinFolder(key.replace(/^\w+:/, '')); return; }
     const file = this.#files.find(item => item.key === key);
     if (file) void this.#opts.filing.togglePin(file);
   }

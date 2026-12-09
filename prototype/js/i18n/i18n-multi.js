@@ -5,6 +5,7 @@
 export const MULTI_STRINGS = Object.freeze({
   fr: {
     'multi.info': '{n} {n|élément choisi|éléments choisis}',
+    'multi.clear': 'Vider le choix',
     'multi.hint': 'Suppr les met à la corbeille, Ctrl+X les coupe, Échap vide le choix.',
     'multi.counted': '{label} ({n})',
     'multi.one': 'Cela se fait sur un seul fichier à la fois : choisissez-en un.',
@@ -31,6 +32,7 @@ export const MULTI_STRINGS = Object.freeze({
   },
   en: {
     'multi.info': '{n} {n|item selected|items selected}',
+    'multi.clear': 'Clear selection',
     'multi.hint': 'Delete moves them to the trash, Ctrl+X cuts them, Esc clears the selection.',
     'multi.counted': '{label} ({n})',
     'multi.one': 'This works on one file at a time: choose one.',

@@ -1,18 +1,18 @@
 // Le groupe « Organigramme » de l'onglet « Apparence » du réglage de l'annuaire (module Annuaire, demande du porteur du 08/12 ; maquette validée, lot 1) : le
-// style des cartes (quatre vignettes), les couleurs (quatre vignettes, une teinte à choisir pour « Une seule teinte »), les traits (trois vignettes, une
-// épaisseur) et des cases. Grisé, jamais masqué : une case qui ne sert qu'à un style ou à une couleur reste là, grisée, avec sa raison. Le choix se garde dans
-// le brouillon du réglage (`look.org`, js/annuaire/annuaire-org-look.js) et ne s'écrit qu'au clic sur « Enregistrer ». `host` : voir
-// js/annuaire/annuaire-setup.js.
+// style des cartes (quatre vignettes), le sens de lecture (deux vignettes, décidé le 09/12), les couleurs (quatre vignettes, une teinte à choisir pour « Une
+// seule teinte »), les traits (trois vignettes, une épaisseur) et des cases. Grisé, jamais masqué : une case qui ne sert qu'à un style ou à une couleur reste
+// là, grisée, avec sa raison. Le choix se garde dans le brouillon du réglage (`look.org`, js/annuaire/annuaire-org-look.js) et ne s'écrit qu'au clic sur
+// « Enregistrer ». `host` : voir js/annuaire/annuaire-setup.js.
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { TINTS } from './annuaire-look.js';
-import { ORG_STYLES, ORG_COLORS, ORG_LINES, ORG_WEIGHTS, ORG_FLAGS, orgRules } from './annuaire-org-look.js';
-import { styleMini, colorMini, linesMini } from './annuaire-setup-org-minis.js';
+import { ORG_STYLES, ORG_COLORS, ORG_LINES, ORG_FLOWS, ORG_WEIGHTS, ORG_FLAGS, orgRules } from './annuaire-org-look.js';
+import { styleMini, colorMini, linesMini, flowMini } from './annuaire-setup-org-minis.js';
 import { switchRow, block } from './annuaire-setup-shared.js';
 
 // Les choix à une valeur, par clé de `look.org`.
-const CHOICES = Object.freeze({ style: ORG_STYLES, color: ORG_COLORS, lines: ORG_LINES, weight: ORG_WEIGHTS, tint: TINTS });
+const CHOICES = Object.freeze({ style: ORG_STYLES, flow: ORG_FLOWS, color: ORG_COLORS, lines: ORG_LINES, weight: ORG_WEIGHTS, tint: TINTS });
 
 // Un titre de groupe de l'onglet (« Vue Cartes », « Organigramme »).
 export const groupTitle = text => h('p', { class: 'an-set-group' }, h('span', null, text), h('span', { class: 'an-set-rule', 'aria-hidden': 'true' }));
@@ -57,10 +57,13 @@ export function orgBlocks(host) {
   const look = host.draft.config.look.org;
   const ctx = { t, look, rules: orgRules(look) };
   return [groupTitle(t('an.org.set.group')), h('p', { class: 'an-set-help' }, t('an.org.set.help')),
-    block(t('an.org.set.style'), t('an.org.set.styleSub'), grid(ctx, 'style', 'four', style => styleMini(style, look.color === 'single' ? look.tint : ''))),
-    block(t('an.org.set.color'), t('an.org.set.colorSub'), grid(ctx, 'color', 'four', color => colorMini(color, look.tint, look.style)), tintRow(ctx),
+    block(t('an.org.set.style'), t('an.org.set.styleSub'), grid(ctx, 'style', 'four',
+      style => styleMini(style, look.color === 'single' ? look.tint : '', look.flow))),
+    block(t('an.org.set.flow'), t('an.org.set.flowSub'), grid(ctx, 'flow', 'two', flowMini)),
+    block(t('an.org.set.color'), t('an.org.set.colorSub'), grid(ctx, 'color', 'four', color => colorMini(color, look.tint, look.style, look.flow)),
+      tintRow(ctx),
       flagRow(ctx, 'lineColor'), flagRow(ctx, 'nameInk')),
-    block(t('an.org.set.lines'), t('an.org.set.linesSub'), grid(ctx, 'lines', 'three', linesMini), weightRow(ctx)),
+    block(t('an.org.set.lines'), t('an.org.set.linesSub'), grid(ctx, 'lines', 'three', kind => linesMini(kind, look.flow)), weightRow(ctx)),
     block(t('an.org.set.card'), t('an.org.set.cardSub'), ...['center', 'count', 'avatar', 'sub', 'dots'].map(key => flagRow(ctx, key)))];
 }
 

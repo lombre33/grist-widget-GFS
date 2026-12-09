@@ -10,7 +10,7 @@
 //   gestes sur plusieurs lignes : js/explorer/explorer-batch.js),
 //   goParent(event), searched() (la recherche a changé : fil d'Ariane et liste se redessinent), requestClose() }
 
-import { listAction, extendAction, moveTarget, isSearchKey, clipboardAction } from './explorer-keys.js';
+import { listAction, extendAction, spaceAction, moveTarget, isSearchKey, clipboardAction } from './explorer-keys.js';
 import { menuIsOpen } from '../ui/menu.js';
 
 // Les gestes d'une ligne qu'un clavier posé sur ☆ ou ⋯ (ou ailleurs dans la ligne) fait aussi ; les flèches et Entrée restent aux boutons.
@@ -27,6 +27,8 @@ export class Keyboard {
     const x = this.#x;
     const extend = event.target.closest('button') ? null : extendAction(event, { display: x.state().display });
     if (extend) { this.#extend(event, extend); return; }
+    const space = event.target.closest('button') ? null : spaceAction(event);
+    if (space) { this.#space(event, space); return; }
     const action = listAction(event, { display: x.state().display, filtering: x.filtering() });
     if (!action || (event.target.closest('button') && !FROM_BUTTONS.has(action))) return;
     const keys = x.keys();
@@ -74,6 +76,15 @@ export class Keyboard {
     event.preventDefault();
     const to = keys.length ? moveTarget(action, keys.indexOf(x.state().sel), keys.length, () => this.#columns()) : null;
     if (to !== null) x.pick().extend(to);
+  }
+
+  // Espace, Ctrl+Espace, Maj+Espace sur la ligne où est le clavier (une liste sans ligne n'y répond pas) : choisir comme un clic, ajouter ou retirer, choisir
+  // jusqu'à.
+  #space(event, how) {
+    const row = event.target.closest('[data-key]');
+    if (!row) return;
+    event.preventDefault();
+    this.#x.pick().press(how, row.dataset.key);
   }
 
   // Le choix va à la ligne d'index `to` (tenu dans la liste).

@@ -12,7 +12,7 @@ que GFS a déjà, les limites connues, l'avis donné et la suite possible.
 | 3 | Un tableau blanc, façon Miro | 01/12/2026 | notée, rien lancé |
 | 4 | Le menu « Nouveau » au clic droit dans une zone vide de l'explorateur | 02/12/2026 | **livrée le 03/12/2026** (go du porteur) |
 | 5 | Des listes de diffusion dans l'annuaire (formats d'adresses, listes sur mesure) | 08/12/2026 | étude et maquette rendues, trois cartes posées, rien codé |
-| 6 | Choisir plusieurs fichiers dans l'explorateur (Ctrl+clic, Maj+clic, rectangle tiré à la souris) | 08/12/2026 | lot 1 livré (choisir et ranger, contrats 6.4 point 20) ; rectangle (lot 2) et Atelier PDF sur plusieurs PDF (lot 3) à suivre |
+| 6 | Choisir plusieurs fichiers dans l'explorateur (Ctrl+clic, Maj+clic, rectangle tiré à la souris) | 08/12/2026 | lots 1 et 2 livrés (choisir, ranger, rectangle depuis la marge ; contrats 6.4 point 20) ; Atelier PDF sur plusieurs PDF (lot 3) à suivre |
 
 ## 1. Un chat dans GFS
 
@@ -125,7 +125,7 @@ Ce que GFS a déjà : une seule ligne choisie à la fois, des gestes qui visent 
 un onglet du navigateur). Mesuré sous Firefox : Ctrl+clic et Maj+clic arrivent bien ; une ligne tirée lance le glissement du fichier, donc le rectangle doit
 démarrer hors du nom ; à 700 × 400, la liste ne laisse aucun vide. Proposé : choisir (Ctrl/⌘+clic, Maj+clic, Maj+flèches, Ctrl+A), ranger en lot (corbeille,
 déplacer, copier, épingler, restaurer) avec un seul Ctrl+Z, puis le rectangle, puis l'Atelier PDF sur plusieurs PDF. **Choisi par le porteur le 08/12 et livré : le lot 1** (choisir et
-ranger ; Ctrl+clic choisit, l'onglet reste au clic molette, à Ctrl+Entrée et au menu). Restent le rectangle « seulement dans le vide » (il lui faudra une bande vide réservée) et l'Atelier PDF
+ranger ; Ctrl+clic choisit, l'onglet reste au clic molette, à Ctrl+Entrée et au menu). Le rectangle « seulement dans le vide » est livré le 09/12 (marge vide de 18 px à droite des lignes, choisie par le porteur) ; reste l'Atelier PDF
 sur plusieurs PDF.
 
 ## Ajouter une idée

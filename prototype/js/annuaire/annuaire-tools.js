@@ -41,11 +41,26 @@ export function groupButton(data, writeBlock, t) {
     dataset: { act: 'group', fk: 'group' } }, icon('users'), h('span', { class: 'an-tb-t' }, t('an.grp.button')));
 }
 
+// Le bouton « Personnes » de l'organigramme (seulement dans la vue des structures) : dessiner ou non les personnes sous leur structure ; au-delà de `max`
+// personnes il est grisé et dit pourquoi. `drawn` : le choix de la personne.
+export function peopleToggle({ t, mode, found, max, drawn }) {
+  const many = found > max;
+  return mode !== 'structures' ? null : h('button', { type: 'button', class: 'btn sm an-tbtn an-ptoggle', 'aria-pressed': String(drawn && !many),
+    'aria-disabled': many ? 'true' : null, 'aria-label': t('an.org.people'), title: many ? t('an.org.peopleMany', { n: found }) : t('an.org.peopleTip'),
+    dataset: { act: 'org-people', fk: 'org-people' } }, icon('users'), h('span', { class: 'an-tb-t' }, t('an.org.people')));
+}
+
+// Le bouton qui ferme la fiche.
+export const sideCloser = t => h('button', { type: 'button', class: 'an-ib an-side-x', title: t('an.fiche.close'), 'aria-label': t('an.fiche.close'),
+  dataset: { act: 'side-close', fk: 'side-x' } }, icon('x'));
+
 // Le bouton « Écrire » de la barre de la liste et de l'organigramme : ouvre « Listes de diffusion » (les adresses des personnes affichées et les listes de
-// l'annuaire). Jamais grisé : même sans adresse, la fenêtre sert à créer une liste.
-export function mailButton({ count }, t) {
-  const label = t('an.mail.tip', { n: count });
-  return h('button', { type: 'button', class: 'btn sm an-tbtn an-mailbtn', title: label, 'aria-label': label, dataset: { act: 'mail', fk: 'mail' } },
+// l'annuaire). Jamais grisé : même sans adresse, la fenêtre sert à créer une liste ; seul un annuaire des lieux le grise (`why` : une salle n'a pas d'adresse
+// e-mail, il n'y a rien à écrire), avec sa raison au survol et dans le pied au clic.
+export function mailButton({ count, why = null }, t) {
+  const label = why || t('an.mail.tip', { n: count });
+  return h('button', { type: 'button', class: 'btn sm an-tbtn an-mailbtn', title: label, 'aria-label': label, 'aria-disabled': why ? 'true' : null,
+    dataset: { act: 'mail', fk: 'mail' } },
     icon('mail'),
     h('span', { class: 'an-tb-t' }, t('an.write')));
 }

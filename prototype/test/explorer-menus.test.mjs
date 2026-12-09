@@ -37,21 +37,41 @@ test('un dossier : ouvrir, épingler, renommer, déplacer, partager, un trait, s
     ['share', { folder: 'Contrats/2026' }], ['deleteFolder', 'dir:Contrats/2026']]);
 });
 
-test('un dossier en favori : l\'article dit « Retirer des favoris » ; un dossier d\'espace garde l\'article grisé et le clic dit pourquoi ; un dossier reçu n\'en a pas', () => {
+test('un dossier en favori : l\'article dit « Retirer des favoris » ; un espace et ses dossiers s\'épinglent aussi, « Espaces » seul garde l\'article grisé et le clic dit pourquoi ; un dossier reçu n\'en a pas', () => {
   const rows = [{ kind: 'folder', path: 'Contrats', count: 0, pinned: true }, { kind: 'folder', path: 'Autres', count: 0, pinned: false }];
   const pinned = rowItems(context({ rows }), 'dir:Contrats')[1];
   assert.deepEqual([pinned.label, pinned.greyed], [t('ex.unpin'), undefined]);
   assert.equal(rowItems(context({ rows }), 'dir:Autres')[1].label, t('ex.pin'));
   assert.equal(rowItems(context({ rows: [] }), 'dir:Inconnu')[1].label, t('ex.pin'), 'une ligne que la liste ne connaît pas : « Épingler »');
-  for (const path of ['Espaces', 'Espaces/Achats', 'Espaces/Achats/Contrats']) {
-    const space = context();
+  for (const path of ['Espaces/Achats', 'Espaces/Achats/Contrats']) {
+    const space = context({ rows: [{ kind: 'folder', path, count: 0, pinned: path.endsWith('Achats') }] });
     const item = rowItems(space, `dir:${path}`)[1];
-    assert.deepEqual([item.label, item.greyed], [t('ex.pin'), true]);
+    assert.deepEqual([item.label, item.greyed], [path.endsWith('Achats') ? t('ex.unpin') : t('ex.pin'), undefined], 'un espace et ses dossiers s\'épinglent (lot 2)');
     item.run();
-    assert.deepEqual([space.notices, space.calls], [[t('ex.favFolderSpace')], []]);
+    assert.deepEqual([space.notices, space.calls], [[], [['togglePinFolder', path]]]);
   }
+  const root = context();
+  const item = rowItems(root, 'dir:Espaces')[1];
+  assert.deepEqual([item.label, item.greyed], [t('ex.pin'), true]);
+  item.run();
+  assert.deepEqual([root.notices, root.calls], [[t('ex.favRoot')], []]);
   const received = context({ rows: [{ kind: 'folder', shared: true, path: 'Compta:Q3', count: 2 }] });
   assert.equal(labels(rowItems(received, 'grp:Compta:Q3')).includes(t('ex.pin')), false, 'comme un fichier reçu : pas d\'épingle');
+});
+
+test('l\'épingle grisée d\'un espace qu\'on ne lit plus : « Retirer des favoris » seul agit ; ouvrir, renommer et partager restent là, grisés, et le clic redit pourquoi', () => {
+  const lost = { kind: 'folder', lost: 'space', path: 'Espaces/Direction', name: 'Direction', count: 0, pinned: true };
+  const x = context({ rows: [lost] });
+  const items = rowItems(x, 'lost:Espaces/Direction');
+  assert.deepEqual(labels(items), [t('ex.openFolder'), t('ex.unpin'), '-', t('ex.rename'), t('share.menu')]);
+  assert.deepEqual(items.filter(entry => entry !== '-').map(entry => entry.greyed === true), [true, false, true, true]);
+  for (const at of [0, 1, 3, 4]) items[at].run();
+  assert.deepEqual(x.calls, [['togglePinFolder', 'Espaces/Direction']], 'seul « Retirer des favoris » écrit, par le chemin de la ligne');
+  assert.deepEqual(x.notices, Array(3).fill(t('ex.lost.space', { name: 'Direction' })));
+  const folder = context({ rows: [{ ...lost, lost: 'folder', path: 'Espaces/Achats/Budget', name: 'Budget' }] });
+  rowItems(folder, 'lost:Espaces/Achats/Budget')[0].run();
+  assert.deepEqual(folder.notices, [t('ex.lost.folder', { name: 'Budget', space: 'Achats' })]);
+  assert.equal(rowItems(context({ rows: [] }), 'lost:Espaces/Inconnu'), null, 'une ligne que la liste ne montre plus : aucun menu');
 });
 
 test('un dossier : supprimer est grisé tant que des fichiers y sont, et pendant un choix ; le clic dit pourquoi ; « Déplacer » ne rappelle plus Ctrl+X pendant un choix', () => {

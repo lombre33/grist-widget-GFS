@@ -106,11 +106,12 @@ test('Entrée sur plusieurs lignes : dans la corbeille, elles se restaurent ; ai
   assert.deepEqual([live.log.restored, live.log.notices], [[], [FR.t('multi.one')]]);
 });
 
-test('épingler : si l\'un des fichiers ne l\'est pas, tous le deviennent ; s\'ils le sont tous, plus aucun ; raccourcis et espaces sont laissés', async () => {
-  const some = setup({ files: [file('a', { pinned: true }), file('b'), file('s', { shortcut: {} })], rows: [folderRow('Dossier'), folderRow('Espaces/Equipe')] });
-  await some.batch.pin([A, B, 'gfs-fichiers:s', 'dir:Dossier', 'dir:Espaces/Equipe']);
-  assert.deepEqual(some.log.pinned, [B, 'dir:Dossier']);
-  assert.deepEqual(some.log.notices, [FR.t('multi.pinned', { n: 2 })]);
+test('épingler : si l\'un des fichiers ne l\'est pas, tous le deviennent ; s\'ils le sont tous, plus aucun ; les raccourcis et « Espaces » seul sont laissés, un espace s\'épingle', async () => {
+  const some = setup({ files: [file('a', { pinned: true }), file('b'), file('s', { shortcut: {} })],
+    rows: [folderRow('Dossier'), folderRow('Espaces/Equipe'), folderRow('Espaces')] });
+  await some.batch.pin([A, B, 'gfs-fichiers:s', 'dir:Dossier', 'dir:Espaces/Equipe', 'dir:Espaces']);
+  assert.deepEqual(some.log.pinned, [B, 'dir:Dossier', 'dir:Espaces/Equipe']);
+  assert.deepEqual(some.log.notices, [FR.t('multi.pinned', { n: 3 })]);
   assert.equal(some.log.groups, 1);
   const all = setup({ files: [file('a', { pinned: true }), file('b', { pinned: true })] });
   await all.batch.pin([A, B]);

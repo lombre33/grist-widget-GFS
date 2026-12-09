@@ -1,21 +1,24 @@
 // L'onglet « Apparence » du réglage de l'annuaire (module Annuaire, demande du porteur du 04/12 : « des choix d'interface comme Grist-BI » ; maquette validée,
-// lot 1) : deux vignettes de style (« Classique » : la carte d'aujourd'hui, « Vitrine » : liseré, avatar plein, un champ par section) puis des cases (une
-// couleur par champ, le liseré, une pastille qui filtre d'un clic). Une vignette est un dessin en petit de la carte, un nom et une phrase ; celle qui est
-// choisie est cernée de l'accent. Les cases qui ne servent qu'au style Vitrine restent là, grisées, avec leur raison, tant que ce style n'est pas choisi
-// (grisé, jamais masqué). Le groupe « Organigramme » est à js/annuaire/annuaire-setup-org.js. Le choix se garde dans le brouillon du réglage et ne s'écrit
-// qu'au clic sur « Enregistrer » (js/annuaire/annuaire-look.js). `host` : voir js/annuaire/annuaire-setup.js.
+// lots 1 et 2) : deux vignettes de style (« Classique » : la carte d'aujourd'hui, « Vitrine » : liseré, avatar plein, un champ par section), deux vignettes de
+// disposition (« Avec fiche » : aujourd'hui, « Cartes larges » : la fiche s'ouvre à la place de la liste), puis des cases (une couleur par champ, le liseré,
+// une pastille qui filtre d'un clic) et l'en-tête de la Vitrine (titre, sous-titre, slogan, nombre de personnes). Une vignette est un dessin en petit, un nom
+// et une phrase ; celle qui est choisie est cernée de l'accent. Ce qui ne sert qu'au style Vitrine reste là, grisé, avec sa raison, tant que ce style n'est pas
+// choisi (grisé, jamais masqué). Le groupe « Organigramme » est à js/annuaire/annuaire-setup-org.js. Le choix se garde dans le brouillon du réglage et ne
+// s'écrit qu'au clic sur « Enregistrer » (js/annuaire/annuaire-look.js). `host` : voir js/annuaire/annuaire-setup.js.
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { LOOK_STYLES } from './annuaire-look.js';
-import { switchRow, block } from './annuaire-setup-shared.js';
+import { LOOK_STYLES, LAYOUTS, HEAD_MAX } from './annuaire-look.js';
+import { switchRow, block, formRow } from './annuaire-setup-shared.js';
 import { orgBlocks, orgAct, groupTitle } from './annuaire-setup-org.js';
 
 const FLAGS = Object.freeze(['colors', 'ribbon', 'pills']);
+const HEAD_FLAGS = Object.freeze(['count']);
+const TEXTS = Object.freeze(['title', 'subtitle', 'slogan']);
 
-// Un trait, un rond ou une pastille du dessin : sa place (x, y) et sa largeur, en pixels de la vignette (par variables : la politique de sécurité refuse le
-// style en ligne).
-const bit = (kind, x, y, w = 16) => h('i', { class: kind, vars: { '--x': x, '--y': y, '--w': w } });
+// Un trait, un rond, une pastille ou un volet du dessin : sa place (x, y), sa largeur et, pour un volet, sa hauteur, en pixels de la vignette (par variables :
+// la politique de sécurité refuse le style en ligne).
+const bit = (kind, x, y, w = 16, high = null) => h('i', { class: kind, vars: { '--x': x, '--y': y, '--w': w, ...(high === null ? {} : { '--h': high }) } });
 
 // La carte « Classique » en petit : l'avatar, le nom, le poste, deux pastilles grises et une ligne.
 const classicMini = (left, name) => h('span', { class: 'an-lm', vars: { '--lx': left } }, bit('m-av', 7, 7), bit('', 30, 10, name), bit('m-soft', 30, 19, 40),
@@ -28,14 +31,34 @@ const vitrineMini = (left, name) => h('span', { class: 'an-lm', vars: { '--lx': 
   bit('m-soft', 30, 22, 40),
   bit('m-soft', 7, 32, 90), bit('m-pl m-b', 7, 44, 44), bit('m-pl m-p', 56, 44, 36), bit('m-pl m-o', 97, 44, 34));
 
-// Une vignette : un bouton sur toute sa surface, le dessin, le nom, la phrase, la coche de celle qui est choisie.
-function vignette(style, { t, look }) {
-  const minis = style === 'vitrine' ? [vitrineMini(10, 62), vitrineMini(162, 54)] : [classicMini(10, 62), classicMini(162, 54)];
-  return h('button', { type: 'button', class: 'an-look', 'aria-pressed': String(look.style === style),
-    dataset: { act: 'look-style', style, fk: `ls:${style}` } },
+// La disposition « Avec fiche » en petit : la hiérarchie, deux cartes, la fiche. « Cartes larges » : trois cartes sur toute la largeur.
+const sideMini = () => h('span', { class: 'an-lm an-lm-lay', vars: { '--lx': 10 } }, bit('m-bx', 5, 6, 24, 54), bit('m-bx', 34, 6, 62, 24),
+  bit('m-bx', 34, 36, 62, 24),
+  bit('m-bx m-fi', 101, 6, 37, 54));
+const wideMini = () => h('span', { class: 'an-lm an-lm-lay', vars: { '--lx': 10 } }, bit('m-bx', 5, 6, 40, 54), bit('m-bx', 51, 6, 40, 54),
+  bit('m-bx', 97, 6, 41, 54));
+
+// Une vignette : un bouton sur toute sa surface, le dessin, le nom, la phrase, la coche de celle qui est choisie. `key` : la clé de `look` qu'elle règle,
+// `value` : sa valeur.
+function tile({ t, look, key, value, minis, act, fk }) {
+  return h('button', { type: 'button', class: 'an-look', 'aria-pressed': String(look[key] === value), dataset: { act, value, fk: `${fk}:${value}` } },
     h('span', { class: 'an-look-chk', 'aria-hidden': 'true' }, icon('check')), h('span',
       { class: `an-look-pv${look.colors ? ' is-colors' : ''}`, 'aria-hidden': 'true' }, ...minis),
-    h('span', { class: 'an-look-n' }, t(`an.look.${style}`)), h('span', { class: 'an-look-d' }, t(`an.look.${style}Sub`)));
+    h('span', { class: 'an-look-n' }, t(`an.look.${value}`)), h('span', { class: 'an-look-d' }, t(`an.look.${value}Sub`)));
+}
+
+const styleTile = (style, ctx) => tile({ ...ctx, key: 'style', value: style, act: 'look-style', fk: 'ls',
+  minis: style === 'vitrine' ? [vitrineMini(10, 62), vitrineMini(162, 54)] : [classicMini(10, 62), classicMini(162, 54)] });
+const layoutTile = (layout, ctx) => tile({ ...ctx, key: 'layout', value: layout, act: 'look-layout', fk: 'ly',
+  minis: [layout === 'wide' ? wideMini() : sideMini()] });
+
+// Un texte libre de l'en-tête : grisé, avec sa raison, tant que le style n'est pas Vitrine.
+function textRow(host, key, vitrine) {
+  const { t, draft } = host;
+  const input = h('input', { type: 'text', class: 'an-set-input', value: draft.config.look[key], maxlength: String(HEAD_MAX[key]), autocomplete: 'off',
+    disabled: !vitrine,
+    placeholder: t(`an.look.${key}Hint`), 'aria-label': t(`an.look.${key}`), dataset: { fk: `lt:${key}`, input: 'look-text', key } });
+  return formRow(t(`an.look.${key}`), input, vitrine ? '' : t('an.look.needVitrine'));
 }
 
 export function lookTab(host) {
@@ -46,23 +69,36 @@ export function lookTab(host) {
   const row = key => switchRow({ on: look[key], label: t(`an.look.${key}`), sub: vitrine ? t(`an.look.${key}Sub`) : why, fk: `lo:${key}`,
     data: { act: 'look-flag', key },
     disabled: !vitrine, title: vitrine ? '' : why });
+  const choice = (title, sub, values, make) => block(t(title), t(sub), h('div', { class: 'an-look-grid', role: 'group', 'aria-label': t(title) },
+    ...values.map(value => make(value, { t, look }))));
   return h('div', { class: 'an-tabpanel an-obs' }, h('p', { class: 'an-set-help' }, t('an.look.help')), groupTitle(t('an.org.set.groupCards')),
-    block(t('an.look.style'), t('an.look.styleSub'), h('div', { class: 'an-look-grid', role: 'group', 'aria-label': t('an.look.style') },
-      ...LOOK_STYLES.map(style => vignette(style, { t, look })))),
-    block(t('an.look.card'), t('an.look.cardSub'), ...FLAGS.map(row)), ...orgBlocks(host));
+    choice('an.look.style', 'an.look.styleSub', LOOK_STYLES, styleTile), choice('an.look.layout', 'an.look.layoutSub', LAYOUTS, layoutTile),
+    block(t('an.look.card'), t('an.look.cardSub'), ...FLAGS.map(row)),
+    block(t('an.look.head'), t('an.look.headSub'), ...TEXTS.map(key => textRow(host, key, vitrine)), ...HEAD_FLAGS.map(row)), ...orgBlocks(host));
+}
+
+// Le texte tapé dans l'en-tête : gardé dans le brouillon à chaque caractère (rien n'est perdu), écrit au clic sur « Enregistrer ».
+export function lookInput(host, input) {
+  const { key } = input.dataset;
+  if (TEXTS.includes(key)) host.draft.config.look[key] = input.value;
 }
 
 // ---------- les gestes ----------
 
 const ACTS = Object.freeze({
   'look-style': (host, data) => {
-    host.draft.config.look.style = LOOK_STYLES.includes(data.style) ? data.style : LOOK_STYLES[0];
+    host.draft.config.look.style = LOOK_STYLES.includes(data.value) ? data.value : LOOK_STYLES[0];
     host.repaint();
-    host.focus(`ls:${data.style}`);
+    host.focus(`ls:${data.value}`);
+  },
+  'look-layout': (host, data) => {
+    host.draft.config.look.layout = LAYOUTS.includes(data.value) ? data.value : LAYOUTS[0];
+    host.repaint();
+    host.focus(`ly:${data.value}`);
   },
   'look-flag': (host, data) => {
     const { look } = host.draft.config;
-    if (look.style !== 'vitrine' || !FLAGS.includes(data.key)) return; // grisé : la phrase de la case dit pourquoi
+    if (look.style !== 'vitrine' || ![...FLAGS, ...HEAD_FLAGS].includes(data.key)) return; // grisé : la phrase de la case dit pourquoi
     look[data.key] = !look[data.key];
     host.repaint();
     host.focus(`lo:${data.key}`);

@@ -25,8 +25,9 @@ export class Stage {
   #typing = null; // l'identifiant du texte que le champ écrit
   #watch = null;
 
-  // opts : { doc, t, session, on: { changed() (la séance a changé : le reste de la fenêtre se redessine), said(texte) (ce qu'un lecteur d'écran doit entendre)
-  //   } }
+  // opts : { doc, t, session, pictures (la réserve d'images posées : js/atelier/atelier-pictures.js), on: { changed() (la séance a changé : le reste de la
+  //   fenêtre se
+  //   redessine), said(texte) (ce qu'un lecteur d'écran doit entendre) } }
   constructor(opts) {
     this.#o = opts;
     const { doc, t } = opts;
@@ -128,13 +129,12 @@ export class Stage {
 
   render() {
     if (!this.#W) return;
-    const { doc, session, t } = this.#o;
+    const { doc, session } = this.#o;
     this.sheet.dataset.tool = session.tool;
     const active = doc.activeElement;
     const keep = active && this.layer.contains(active) && active.dataset ? active.dataset.id : null;
     const shown = edit => (this.#live && this.#live.id === edit.id ? this.#live.edit : edit);
-    this.items.replaceChildren(...session.edits.map(edit => itemNode(doc, shown(edit), { measure: this.#measure, k: this.#k, label: describe(shown(edit), t),
-      hidden: session.editing === edit.id })));
+    this.items.replaceChildren(...session.edits.map(edit => this.#item(shown(edit))));
     this.ghost.replaceChildren(...(this.#ghost ? [ghostNode(doc, this.#ghost, this.#measure)] : []));
     this.#renderSelection();
     this.#placeField();
@@ -208,10 +208,15 @@ export class Stage {
 
   // Les ajouts sont redessinés sans toucher au champ (il garde le clavier).
   #redrawItems() {
-    const { doc, session, t } = this.#o;
-    this.items.replaceChildren(...session.edits.map(edit => itemNode(doc, edit, { measure: this.#measure, k: this.#k, label: describe(edit, t),
-      hidden: session.editing === edit.id })));
+    this.items.replaceChildren(...this.#o.session.edits.map(edit => this.#item(edit)));
     this.#renderSelection();
+  }
+
+  // Un ajout dessiné : son nom pour les lecteurs d'écran, et l'aperçu de son image (une image dont l'aperçu n'est pas encore là se dessine en cadre vide).
+  #item(edit) {
+    const { doc, session, t, pictures } = this.#o;
+    return itemNode(doc, edit, { measure: this.#measure, k: this.#k, label: describe(edit, t), hidden: session.editing === edit.id,
+      url: edit.k === 'image' && pictures ? pictures.url(edit.ref) : null });
   }
 
   // ---------- la souris ----------

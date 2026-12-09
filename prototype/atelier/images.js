@@ -16,46 +16,60 @@
     return '';
   }
 
-  // Le sens d'un JPEG d'après son étiquette EXIF (APP1) : la rotation à donner à la page, 0 / 90 / 180 / 270. Les sens en miroir (rares) ne sont pas redressés.
-  function exifTurn(bytes) {
+  // Le sens d'un JPEG d'après son étiquette EXIF (APP1) : de 1 (droit, ou sans étiquette) à 8.
+  function exifOrientation(bytes) {
     var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     var at = 2;
     while (at + 4 < bytes.length && bytes[at] === 0xff) {
       var marker = bytes[at + 1];
       var size = view.getUint16(at + 2);
       if (marker === 0xe1 && at + 10 < bytes.length && String.fromCharCode(bytes[at + 4], bytes[at + 5], bytes[at + 6], bytes[at + 7]) === 'Exif') return turnIn(view, at + 10, at + 2 + size);
-      if (marker === 0xda || size < 2) return 0;
+      if (marker === 0xda || size < 2) return 1;
       at += 2 + size;
     }
-    return 0;
+    return 1;
+  }
+
+  // La rotation à donner à la page d'une photo, 0 / 90 / 180 / 270. Les sens en miroir (rares) ne sont pas redressés.
+  function exifTurn(bytes) {
+    return { 3: 180, 6: 90, 8: 270 }[exifOrientation(bytes)] || 0;
   }
 
   function turnIn(view, tiff, end) {
-    if (tiff + 8 > view.byteLength) return 0;
+    if (tiff + 8 > view.byteLength) return 1;
     var little = view.getUint16(tiff) === 0x4949;
     var count = tiff + view.getUint32(tiff + 4, little);
-    if (count + 2 > view.byteLength) return 0;
+    if (count + 2 > view.byteLength) return 1;
     var entries = view.getUint16(count, little);
     for (var i = 0; i < entries; i++) {
       var entry = count + 2 + i * 12;
       if (entry + 12 > view.byteLength || entry + 12 > end) break;
-      if (view.getUint16(entry, little) === 0x0112) return { 3: 180, 6: 90, 8: 270 }[view.getUint16(entry + 8, little)] || 0;
+      if (view.getUint16(entry, little) === 0x0112) return view.getUint16(entry + 8, little) || 1;
     }
-    return 0;
+    return 1;
+  }
+
+  // Une image décodée (ImageBitmap) redessinée sur un canevas : { bytes, w, h }. `options` : { maxSide (le plus grand côté, en pixels), type ('image/png' par défaut, ou
+  // 'image/jpeg'), quality, ground (une couleur de fond : un JPEG n'a pas de transparence) }. Sert aux images que pdf-lib ne lit pas, et aux images posées sur une page
+  // (atelier/pictures.js).
+  async function encode(bitmap, options) {
+    var opts = options || {};
+    var scale = Math.min(1, (opts.maxSide || MAX_SIDE) / Math.max(bitmap.width, bitmap.height));
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    var context = canvas.getContext('2d');
+    if (opts.ground) { context.fillStyle = opts.ground; context.fillRect(0, 0, canvas.width, canvas.height); }
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, opts.type || 'image/png', opts.quality); });
+    if (!blob) throw new Error('png');
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), w: canvas.width, h: canvas.height };
   }
 
   // Une image que pdf-lib ne lit pas, décodée par le navigateur et rendue en PNG.
   async function viaCanvas(bytes) {
     var bitmap = await createImageBitmap(new Blob([bytes]));
-    var scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-    var canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/png'); });
-    if (!blob) throw new Error('png');
-    return new Uint8Array(await blob.arrayBuffer());
+    try { return (await encode(bitmap)).bytes; } finally { bitmap.close(); }
   }
 
   async function embed(out, bytes) {
@@ -89,5 +103,5 @@
     return out.save();
   }
 
-  window.GfsImages = { make: make, sniff: sniff, exifTurn: exifTurn };
+  window.GfsImages = { make: make, sniff: sniff, exifTurn: exifTurn, exifOrientation: exifOrientation, encode: encode };
 }());

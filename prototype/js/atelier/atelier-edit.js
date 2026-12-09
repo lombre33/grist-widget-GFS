@@ -16,10 +16,12 @@ export class PageEditing {
   #busy = false;
   #timer = null;
 
-  // opts : { S() -> l'état de l'atelier, engine() -> AtelierFrame | null, t, container, inertTargets(), notice(texte),
+  // opts : { S() -> l'état de l'atelier, engine() -> AtelierFrame | null, pictures() -> la réserve d'images posées (js/atelier/atelier-pictures.js), t,
+  //   container,
+  //   inertTargets(), notice(texte),
   //   apply(ligne, page, ajouts, premier) -> vrai quand le plan a changé (le contrôle pose les ajouts, le point de retour, le brouillon),
   //   repaint() (le contrôle redessine la grille), askEdit?(opts) (la fenêtre, que les essais remplacent) }
-  constructor(opts) { this.#o = { askEdit: openEditWindow, ...opts }; }
+  constructor(opts) { this.#o = { askEdit: openEditWindow, pictures: () => null, ...opts }; }
 
   async run() {
     if (this.#busy) return;
@@ -49,7 +51,7 @@ export class PageEditing {
     const first = this.#firstPage(state, line);
     session.go(Math.max(0, line.pages.findIndex(page => page === first)));
     const none = { promise: Promise.resolve(null), cancel() {} };
-    await askEdit({ container, inertTargets, t, name: line.name, session, rotated: at => Boolean(pages()[at] && pages()[at].rot),
+    await askEdit({ container, inertTargets, t, name: line.name, session, pictures: this.#o.pictures(), rotated: at => Boolean(pages()[at] && pages()[at].rot),
       base: at => {
         const page = pages()[at];
         const frame = engine();

@@ -3063,12 +3063,14 @@ rangée d'un fichier, selon ce qui vient d'abord.
     (les gestes), `js/files/undo-stack.js` (`grouped`) ; étude : `docs/etude-selection-multiple.md`). Choisir n'écrit rien : un choix ne change aucun document.
     - **Choisir.** Un clic choisit une ligne et elle seule. Ctrl+clic (⌘+clic sur Mac, où Ctrl+clic est le menu) ajoute une ligne au choix ou l'en retire ; Maj+clic choisit
       de la ligne de départ à celle-ci (Ctrl+Maj+clic ajoute la plage) ; Maj+flèche, Maj+Début, Maj+Fin étendent ; Ctrl+A (⌘+A) choisit tout ce que la liste montre
-      (pas dans le champ de recherche) ; Échap vide le choix à partir de deux lignes (avec une seule, ou aucune, il ferme comme avant). Un choix vidé ne vise rien : Suppr,
+      (pas dans le champ de recherche) ; **Espace** choisit la ligne du clavier comme un clic, **Ctrl+Espace** (⌘+Espace) l'ajoute au choix ou l'en retire, **Maj+Espace**
+      choisit de la ligne de départ à elle (Ctrl+Maj+Espace ajoute la plage), sauf sur un bouton de la ligne et dans un champ de saisie (demande de Publipostage+ du 08/12 : les deux
+      explorateurs sont identiques ; sur Mac, le système peut réserver ⌘+Espace et Ctrl+Espace : non mesuré) ; Échap vide le choix à partir de deux lignes (avec une seule, ou aucune, il ferme comme avant). Un choix vidé ne vise rien : Suppr,
       Entrée, F2 et Ctrl+C n'agissent pas sur la ligne où le clavier est resté (avant tout choix, la ligne du clavier répond encore : Entrée dès l'ouverture). Les lignes sont
       désignées par leur clé (fichier, `dir:chemin`, `grp:id`), jamais par le DOM : la liste fenêtrée (point 15) tient un choix de lignes non construites. Ce que la liste ne montre
       plus (autre dossier, recherche, filtre, fichier parti) sort du choix. `state.sel` reste la ligne du clavier : ce qui le lisait continue de marcher. Pendant le choix d'un
       fichier pour une app (5.4, point 2), une seule ligne : Ctrl+clic, Maj+clic, Ctrl+A choisissent la ligne et la phrase dit de n'en choisir qu'un. Le pied dit « n éléments
-      choisis · poids » (la somme des fichiers, dossiers compris ; une pièce jointe citée deux fois n'y compte qu'une fois) et le rappel des touches.
+      choisis · poids », avec un bouton « Vider le choix » (une croix) qui vide le choix et rend le clavier à la ligne qui l'avait (la somme des fichiers, dossiers compris ; une pièce jointe citée deux fois n'y compte qu'une fois) et le rappel des touches.
     - **Gestes en lot.** Suppr : les fichiers vont à la corbeille (sans question : rien ne s'efface), un raccourci est retiré (le fichier n'est pas touché), un dossier se
       supprime quand plus rien n'y est (après les fichiers du même lot), le reste reste en place et la phrase le dit (un dossier qui n'est pas vide, un fichier que seule son
       app sait supprimer : 2.4 `suppression.appel`). À la corbeille : Entrée ou « Restaurer (n) » restaure tout ; Suppr supprime pour de bon après UNE question (le nombre,

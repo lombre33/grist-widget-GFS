@@ -34,6 +34,22 @@ export class PickControl {
     this.#paint(null);
   }
 
+  // Espace sur la ligne `key` (`spaceAction`, js/explorer/explorer-keys.js) : le geste du clic qui a les mêmes touches (Ctrl ou ⌘ ajoute ou retire, Maj choisit
+  // jusqu'à elle). Le clavier y est déjà : rien d'autre ne bouge.
+  press(how, key) {
+    this.click({ ctrlKey: how === 'toggle' || how === 'rangeadd', metaKey: false, shiftKey: how === 'range' || how === 'rangeadd' }, key);
+  }
+
+  // « Vider le choix » du pied (un bouton `data-fk="clear-choice"`, posé à chaque fois que la barre est redessinée : un seul écouteur sur la barre) : le choix
+  // se vide, et le clavier revient à la ligne qui l'avait.
+  bind(info) {
+    info.addEventListener('click', event => {
+      if (!event.target.closest('[data-fk="clear-choice"]') || !this.deselect()) return;
+      const row = this.#x.rowFor(this.picks.cursor);
+      if (row) row.focus({ preventScroll: true });
+    });
+  }
+
   // Maj+flèche, Maj+Début, Maj+Fin : le choix s'étend jusqu'à la ligne d'index `to` (tenu dans la liste), et le clavier y va.
   extend(to) {
     const keys = this.#x.keys();

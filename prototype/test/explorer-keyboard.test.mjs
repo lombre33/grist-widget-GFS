@@ -14,7 +14,7 @@ function bench({ keys = KEYS, sel = null, display = 'list', choice = false, text
   if (sel) picks.choose(sel);
   const state = { display, q: '' };
   Object.defineProperty(state, 'sel', { get: () => picks.cursor, set: key => picks.choose(key), enumerable: true });
-  const pick = { picks, actors: fallback => picks.actors(keys, fallback), extend: to => log.push(`extend:${keys[to]}`), all: () => log.push('selectall'),
+  const pick = { picks, actors: fallback => picks.actors(keys, fallback), press: (how, key) => log.push(`press:${how}:${key}`), extend: to => log.push(`extend:${keys[to]}`), all: () => log.push('selectall'),
     deselect: () => { if (picks.size < 2) return false; picks.deselect(); log.push('deselect'); return true; } };
   const batch = { trash: async list => log.push(`batch.trash:${list}`), activate: async list => log.push(`batch.activate:${list}`),
     menu: (list, anchor) => log.push(`batch.menu:${list}:${anchor.dataset ? 'ligne' : 'bouton'}`), take: async (list, action) => log.push(`batch.${action}:${list}`) };
@@ -222,6 +222,25 @@ test('Maj+flèche, Maj+Début, Maj+Fin étendent le choix depuis la ligne du cla
   b.log.length = 0;
   b.keyboard.onList(press('ArrowDown', button, { shiftKey: true }));
   assert.deepEqual(b.log, [], 'Maj+flèche sur un bouton ne change pas le choix');
+});
+
+test('Espace, Ctrl+Espace et Maj+Espace visent la ligne où est le clavier ; sur un bouton de la ligne, l\'espace lui reste ; dans la recherche, c\'est une espace', () => {
+  const b = bench({ sel: 'b' });
+  for (const [mods, how] of [[{}, 'choose'], [{ ctrlKey: true }, 'toggle'], [{ metaKey: true }, 'toggle'], [{ shiftKey: true }, 'range'], [{ ctrlKey: true, shiftKey: true }, 'rangeadd']]) {
+    b.log.length = 0;
+    const event = press(' ', inRow(b, 'c'), mods);
+    b.keyboard.onList(event);
+    assert.deepEqual(b.log, [`press:${how}:c`], how);
+    assert.equal(event.prevented, true, 'la liste ne défile pas');
+  }
+  const button = { closest: selector => (selector === 'button' ? {} : null) };
+  b.log.length = 0;
+  const onButton = press(' ', button);
+  b.keyboard.onList(onButton);
+  assert.deepEqual([b.log, onButton.prevented], [[], undefined], 'Espace sur un bouton le presse, il ne choisit rien');
+  const field = { closest: selector => (selector.includes('input') ? {} : null) };
+  b.keyboard.onList(press(' ', field));
+  assert.deepEqual(b.log, [], 'une espace tapée dans un champ');
 });
 
 test('Ctrl+A choisit tout (⌘+A aussi) ; dans le champ de recherche il garde son sens de texte', () => {

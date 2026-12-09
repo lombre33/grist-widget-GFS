@@ -8,7 +8,9 @@
 // Ctrl+V (coller), Ctrl+D (dupliquer, d'un geste : la copie se range à côté du fichier, comme « Dupliquer » du menu), Ctrl+Z (annuler le dernier geste, un par
 // appui : js/files/undo-stack.js) et Ctrl+Y ou Ctrl+Maj+Z (rétablir le geste qu'on vient d'annuler). Pour choisir plusieurs lignes (08/12 :
 //   js/explorer/explorer-pick.js), Maj+flèche, Maj+Début et Maj+Fin étendent le choix (`extendAction`) et Ctrl+A (⌘+A) choisit tout (`clipboardAction`,
-//   'selectall'). Toute autre touche tapée avec Ctrl, Alt ou Méta n'est pas une des nôtres : Ctrl+F (recherche dans la page), Alt+← (page précédente), Ctrl+N,
+//   'selectall'). Espace (`spaceAction`, 08/12, demande de Publipostage+ : les deux explorateurs sont identiques) choisit la ligne du clavier comme un clic ;
+//   Ctrl+Espace (⌘ sur Mac) l'ajoute au choix ou l'en retire ; Maj+Espace choisit jusqu'à elle. Toute autre touche tapée avec Ctrl, Alt ou Méta n'est pas une
+//   des nôtres : Ctrl+F (recherche dans la page), Alt+← (page précédente), Ctrl+N,
 //   Ctrl+T et Ctrl+W sont au navigateur, qui ne les laisse pas tous à une page. Ctrl+D est aussi le marque-page du navigateur, mais Firefox ne la réserve pas
 //   (faits vérifiés
 // 106) : l'explorateur la retient (`preventDefault`) quand le clavier est chez lui ; dans un champ de saisie, `clipboardAction` rend null et elle reste le
@@ -81,6 +83,16 @@ export function clipboardAction(event) {
   const letter = key.toLowerCase();
   if (shiftKey) return letter === 'z' ? 'redo' : null;
   return { c: 'copy', x: 'cut', v: 'paste', d: 'duplicate', z: 'undo', y: 'redo', a: 'selectall' }[letter] || null;
+}
+
+// Espace sur une ligne : seule, elle la choisit comme un clic ('choose') ; avec Ctrl (⌘ sur Mac), elle l'ajoute au choix ou l'en retire ('toggle') ; avec Maj,
+// elle choisit jusqu'à elle ('range') ; avec Ctrl et Maj, elle ajoute cette plage ('rangeadd'), comme le Ctrl+Maj+clic. Pas d'Alt. Dans un champ de saisie,
+// l'espace est une espace.
+export function spaceAction({ key, shiftKey, ctrlKey, altKey, metaKey, target }) {
+  if ((key !== ' ' && key !== 'Spacebar') || altKey || typingIn(target)) return null;
+  const toggle = ctrlKey || metaKey;
+  if (shiftKey) return toggle ? 'rangeadd' : 'range';
+  return toggle ? 'toggle' : 'choose';
 }
 
 // Le chemin du dossier parent : « Factures/2024 » -> « Factures » ; la racine reste la racine.

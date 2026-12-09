@@ -37,6 +37,52 @@ test('un clic choisit une ligne et elle seule ; Ctrl+clic (ou ⌘+clic) l\'ajout
   assert.deepEqual(b.selected(), ['c'], 'un clic simple revient à une seule ligne');
 });
 
+test('Espace sur la ligne du clavier : seule, elle la choisit ; avec Ctrl ou ⌘ elle l\'ajoute ou la retire ; avec Maj elle choisit jusqu\'à elle ; avec Ctrl+Maj elle ajoute la plage', () => {
+  const b = bench();
+  b.pick.press('choose', 'b');
+  assert.deepEqual(b.selected(), ['b']);
+  b.pick.press('toggle', 'd');
+  assert.deepEqual([b.selected(), b.pick.picks.cursor], [['b', 'd'], 'd']);
+  b.pick.press('toggle', 'b');
+  assert.deepEqual(b.selected(), ['d']);
+  b.pick.press('range', 'a');
+  assert.deepEqual(b.selected(), ['a', 'b'], 'de la dernière ligne touchée (b) jusqu\'à celle-ci');
+  b.pick.press('choose', 'c');
+  b.pick.press('toggle', 'e');
+  b.pick.press('rangeadd', 'a');
+  assert.deepEqual(b.selected(), ['a', 'b', 'c', 'd', 'e']);
+  b.pick.press('choose', 'c');
+  assert.deepEqual(b.selected(), ['c'], 'l\'espace seule revient à une seule ligne, comme un clic');
+});
+
+test('pendant un choix de fichier pour une app, l\'espace avec Ctrl ou Maj ne choisit qu\'une ligne et la phrase le dit', () => {
+  const b = bench({ choice: true });
+  b.pick.press('toggle', 'b');
+  b.pick.press('range', 'd');
+  assert.deepEqual([b.selected(), b.log.notices], [['d'], ['multi.choiceOne', 'multi.choiceOne']]);
+});
+
+test('« Vider le choix » du pied vide le choix de plusieurs lignes et rend le clavier à la ligne qui l\'avait ; avec une seule ligne il ne fait rien', () => {
+  const b = bench();
+  const handlers = [];
+  b.pick.bind({ addEventListener: (name, handler) => handlers.push([name, handler]) });
+  const [[name, onClick]] = handlers;
+  const clearButton = { closest: selector => (selector === '[data-fk="clear-choice"]' ? {} : null) };
+  const elsewhere = { closest: () => null };
+  assert.equal(name, 'click');
+  b.pick.click(click(), 'a');
+  b.pick.click(click({ ctrlKey: true }), 'c');
+  onClick({ target: elsewhere });
+  assert.deepEqual(b.selected(), ['a', 'c'], 'un clic ailleurs dans la barre ne vide rien');
+  b.log.focused.length = 0;
+  onClick({ target: clearButton });
+  assert.deepEqual([b.selected(), b.log.focused], [[], ['c']]);
+  b.pick.click(click(), 'b');
+  b.log.focused.length = 0;
+  onClick({ target: clearButton });
+  assert.deepEqual([b.selected(), b.log.focused], [['b'], []], 'une seule ligne : rien à vider');
+});
+
 test('Maj+clic choisit de la ligne de départ à celle-ci, dans l\'ordre de la liste ; Ctrl+Maj+clic ajoute la plage', () => {
   const b = bench();
   b.pick.click(click(), 'b');

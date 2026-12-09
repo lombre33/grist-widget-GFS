@@ -11,12 +11,14 @@ export function needsEdges(look) {
 }
 
 // Les chemins de tous les liens : [{ d, tint }] (`tint` : une teinte de la charte, ou vide). `box` : la carte et ses espaces
-// (js/annuaire/annuaire-org-look.js).
-export function edgePaths(edges, box, look) {
+// (js/annuaire/annuaire-org-look.js) ; `flow` : 'right' pour un organigramme lu de gauche à droite (du bord droit du parent au bord gauche de chaque enfant).
+export function edgePaths(edges, box, look, flow = 'down') {
   const out = [];
   const byParent = new Map();
   for (const edge of edges) byParent.set(edge.parent, [...(byParent.get(edge.parent) || []), edge.kid]);
-  for (const [parent, kids] of byParent) out.push(...(look.lines === 'elbow' ? elbow(parent, kids, box, look) : slanted(parent, kids, box, look)));
+  const right = flow === 'right';
+  const [straight, bent] = right ? [slantedRight, elbowRight] : [slanted, elbow];
+  for (const [parent, kids] of byParent) out.push(...(look.lines === 'elbow' ? bent(parent, kids, box, look) : straight(parent, kids, box, look)));
   return out;
 }
 
@@ -50,5 +52,37 @@ function elbow(parent, kids, box, look) {
     }
   }
   for (const kid of kids) out.push({ d: `M${centre(kid, box)} ${mid}V${kid.y}`, tint: tintOf(look, kid) });
+  return out;
+}
+
+// De gauche à droite, courbes ou droits : du bord droit du parent (à la hauteur de sa carte) au bord gauche de chaque enfant, de la teinte de l'enfant.
+const middleOf = entry => entry.y + entry.h / 2;
+
+function slantedRight(parent, kids, box, look) {
+  const from = { x: parent.x + box.w, y: middleOf(parent) };
+  return kids.map(kid => {
+    const to = { x: kid.x, y: middleOf(kid) };
+    const reach = (to.x - from.x) * 0.6;
+    const d = look.lines === 'curve' ? `M${from.x} ${from.y}C${from.x + reach} ${from.y} ${to.x - reach} ${to.y} ${to.x} ${to.y}` :
+      `M${from.x} ${from.y}L${to.x} ${to.y}`;
+    return { d, tint: tintOf(look, kid) };
+  });
+}
+
+// De gauche à droite, en équerre, un morceau par carte : le tronc du parent, puis, au-dessus et au-dessous, la barre découpée entre le parent et chaque enfant
+// (le morceau prend la teinte de l'enfant le plus éloigné des deux qu'il relie) et l'arrivée de chaque enfant.
+function elbowRight(parent, kids, box, look) {
+  const from = parent.x + box.w;
+  const fy = middleOf(parent);
+  const bus = from + box.gy / 2;
+  const out = [{ d: `M${from} ${fy}H${bus}`, tint: tintOf(look, parent) }];
+  for (const side of [kids.filter(kid => middleOf(kid) < fy - 0.5).reverse(), kids.filter(kid => middleOf(kid) > fy + 0.5)]) {
+    let start = fy;
+    for (const kid of side) {
+      out.push({ d: `M${bus} ${start}V${middleOf(kid)}`, tint: tintOf(look, kid) });
+      start = middleOf(kid);
+    }
+  }
+  for (const kid of kids) out.push({ d: `M${bus} ${middleOf(kid)}H${kid.x}`, tint: tintOf(look, kid) });
   return out;
 }

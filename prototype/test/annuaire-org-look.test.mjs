@@ -10,7 +10,7 @@ import { createI18n, STRING_TABLES as STRINGS } from '../js/i18n/i18n.js';
 
 installFakeDocument();
 
-const { ORG_DEFAULT, ORG_STYLES, ORG_COLORS, ORG_LINES, ORG_WEIGHTS, ORG_FLAGS, BAND_HEAD, BAND_CREW, readOrgLook, orgGeometry, tintOf, orgRules } = await import('../js/annuaire/annuaire-org-look.js');
+const { ORG_DEFAULT, ORG_STYLES, ORG_COLORS, ORG_LINES, ORG_FLOWS, ORG_WEIGHTS, ORG_FLAGS, BAND_HEAD, BAND_CREW, readOrgLook, orgGeometry, tintOf, orgRules } = await import('../js/annuaire/annuaire-org-look.js');
 const { needsEdges, edgePaths } = await import('../js/annuaire/annuaire-org-edges.js');
 const { layoutOrg, CREW } = await import('../js/annuaire/annuaire-org.js');
 const { readConfig } = await import('../js/annuaire/annuaire-config.js');
@@ -32,17 +32,19 @@ test('sans rien choisir, l\'organigramme reste celui d\'aujourd\'hui : Classique
 });
 
 test('une valeur inconnue (une version plus récente) reprend le défaut, jamais d\'exception', () => {
-  const read = readOrgLook({ style: 'mosaique', color: 'arc-en-ciel', tint: 'rose', lines: 'zigzag', weight: 'gras', lineColor: 'oui', nameInk: 1, dots: null });
+  const read = readOrgLook({ style: 'mosaique', color: 'arc-en-ciel', tint: 'rose', lines: 'zigzag', flow: 'en diagonale', weight: 'gras', lineColor: 'oui', nameInk: 1, dots: null });
   assert.deepEqual(read, ORG_DEFAULT);
   assert.equal(readOrgLook({ style: 'band', color: 'single', tint: 'teal', lines: 'curve', weight: 'thick', lineColor: true, dots: true }).tint, 'teal');
   for (const style of ORG_STYLES) assert.equal(readOrgLook({ style }).style, style);
   for (const color of ORG_COLORS) assert.equal(readOrgLook({ color }).color, color);
   for (const lines of ORG_LINES) assert.equal(readOrgLook({ lines }).lines, lines);
   for (const weight of ORG_WEIGHTS) assert.equal(readOrgLook({ weight }).weight, weight);
+  for (const flow of ORG_FLOWS) assert.equal(readOrgLook({ flow }).flow, flow);
+  assert.equal(ORG_DEFAULT.flow, 'down', 'de haut en bas tant qu\'on ne choisit pas');
 });
 
 test('l\'apparence se garde telle quelle : lue, écrite, relue donne la même chose, avec les champs de la vue « Cartes »', () => {
-  const org = { style: 'band', color: 'branch', tint: 'purple', lines: 'curve', weight: 'thin', lineColor: true, nameInk: true, center: false, count: false, avatar: false, sub: false, dots: true };
+  const org = { style: 'band', color: 'branch', tint: 'purple', lines: 'curve', flow: 'right', weight: 'thin', lineColor: true, nameInk: true, center: false, count: false, avatar: false, sub: false, dots: true };
   const first = readConfig({ name: 'Nom', look: { style: 'vitrine', colors: true, org } });
   assert.deepEqual(first.look.org, org);
   assert.equal(first.look.style, 'vitrine');
@@ -172,17 +174,18 @@ function host(org = {}) {
 const byFk = (root, fk) => walk(root).find(node => node.dataset && node.dataset.fk === fk);
 const panel = h => { const holder = { children: orgBlocks(h) }; return holder; };
 
-test('le réglage : quatre styles, quatre couleurs, trois traits, sept teintes, trois épaisseurs ; ce qui est choisi est enfoncé', () => {
-  const h = host({ style: 'vitrine', color: 'level', lines: 'curve', weight: 'thick', tint: 'red' });
+test('le réglage : quatre styles, deux sens de lecture, quatre couleurs, trois traits, sept teintes, trois épaisseurs ; ce qui est choisi est enfoncé', () => {
+  const h = host({ style: 'vitrine', flow: 'right', color: 'level', lines: 'curve', weight: 'thick', tint: 'red' });
   const root = panel(h);
   for (const style of ORG_STYLES) assert.ok(byFk(root, `ox:style:${style}`), style);
+  for (const flow of ORG_FLOWS) assert.ok(byFk(root, `ox:flow:${flow}`), flow);
   for (const color of ORG_COLORS) assert.ok(byFk(root, `ox:color:${color}`), color);
   for (const lines of ORG_LINES) assert.ok(byFk(root, `ox:lines:${lines}`), lines);
   for (const weight of ORG_WEIGHTS) assert.ok(byFk(root, `ox:weight:${weight}`), weight);
   for (const tint of TINTS) assert.ok(byFk(root, `ox:tint:${tint}`), tint);
   const pressed = fk => byFk(root, fk).attrs['aria-pressed'];
-  assert.deepEqual(['ox:style:vitrine', 'ox:color:level', 'ox:lines:curve', 'ox:weight:thick', 'ox:tint:red'].map(pressed), ['true', 'true', 'true', 'true', 'true']);
-  assert.deepEqual(['ox:style:classic', 'ox:color:none', 'ox:lines:elbow', 'ox:weight:mid'].map(pressed), ['false', 'false', 'false', 'false']);
+  assert.deepEqual(['ox:style:vitrine', 'ox:flow:right', 'ox:color:level', 'ox:lines:curve', 'ox:weight:thick', 'ox:tint:red'].map(pressed), ['true', 'true', 'true', 'true', 'true', 'true']);
+  assert.deepEqual(['ox:style:classic', 'ox:flow:down', 'ox:color:none', 'ox:lines:elbow', 'ox:weight:mid'].map(pressed), ['false', 'false', 'false', 'false', 'false']);
 });
 
 test('le réglage grise, sans jamais masquer, ce qui ne sert pas encore, et dit pourquoi', () => {
@@ -214,6 +217,10 @@ test('les gestes écrivent dans le brouillon, jamais une valeur inconnue ni une 
   orgAct(h, 'org-flag', { key: 'nameInk' });
   assert.deepEqual([org().color, org().tint, org().nameInk], ['single', 'red', true]);
   assert.equal(orgAct(h, 'look-style', {}), false, 'un geste d\'un autre groupe n\'est pas pris');
+  orgAct(h, 'org-set', { kind: 'flow', value: 'right' });
+  assert.equal(org().flow, 'right', 'le sens de lecture se choisit dans le brouillon');
+  orgAct(h, 'org-set', { kind: 'flow', value: 'en diagonale' });
+  assert.equal(org().flow, 'right', 'jamais une valeur inconnue');
 });
 
 test('les textes du réglage existent dans les deux langues, avec les mêmes clés, vouvoiement compris', () => {
@@ -238,4 +245,13 @@ test('le style Bandeau : le cadre est sous la carte et les personnes passent au-
   assert.match(rule('.an-org-canvas.is-band .an-ocw.is-person'), /z-index:\s*1/, 'les personnes sont posées avant la structure : sans z-index, son cadre les recouvre');
   assert.match(rule('.an-org-canvas.is-band .an-ocw.has-crew::before'), /inset:\s*0[^;]*;[^}]*border:\s*2px solid var\(--bi\)/);
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, 'aucune couleur en dur : des jetons');
+});
+
+test('de gauche à droite : un étage de plus à droite garde la place du repli, les personnes commencent plus près de la carte', () => {
+  const right = orgGeometry(look({ flow: 'right' }));
+  assert.deepEqual(right.box, { w: 196, h: 66, gx: 12, gy: 48 }, 'l\'espace entre deux colonnes est celui d\'avant et le bouton de repli');
+  assert.equal(right.crew.top, 6);
+  assert.equal(orgGeometry(look({ flow: 'right', style: 'band' })).crew.top, BAND_CREW.top, 'le Bandeau commence déjà près');
+  assert.deepEqual(orgGeometry(look({ flow: 'down' })).box, { w: 196, h: 66, gx: 12, gy: 34 }, 'de haut en bas : rien ne change');
+  assert.equal(orgGeometry(look({ flow: 'down' })).crew, CREW);
 });

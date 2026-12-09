@@ -87,7 +87,9 @@ function legendProblems(snap, wanted, note) {
 // Les traits et les cartes de chaque organigramme, deux apparences : celle d'aujourd'hui, et le Bandeau d'une seule teinte avec les personnes.
 async function drawingProblems(ctx, setup) {
   const { page } = ctx;
-  for (const entry of [{ name: 'apparence d\'aujourd\'hui', look: {}, people: false }, { name: 'Bandeau une seule teinte, avec les personnes', look: { style: 'band', color: 'single', tint: 'teal', lineColor: true }, people: true }]) {
+  for (const entry of [{ name: 'apparence d\'aujourd\'hui', look: {}, people: false }, { name: 'Bandeau une seule teinte, avec les personnes', look: { style: 'band', color: 'single', tint: 'teal', lineColor: true }, people: true },
+    { name: 'de gauche à droite', look: { flow: 'right' }, people: false },
+    { name: 'de gauche à droite, Bandeau une seule teinte, avec les personnes', look: { flow: 'right', style: 'band', color: 'single', tint: 'teal', lineColor: true }, people: true }]) {
     const scoped = ctx.scope(entry.name);
     await load(page, { ...setup, look: entry.look });
     const click = clicker(page, scoped);
@@ -104,13 +106,16 @@ async function drawingProblems(ctx, setup) {
       await click('[data-fk="side-x"]');
     }
   }
-  const managers = ctx.scope('chez les responsables');
-  const click = clicker(page, managers);
-  if (!await click('[data-fk="v:org"]') || !await click('[data-fk="om:managers"]')) return;
-  const snap = await page.run(linksSnapshot);
-  if (snap.sides.length) managers.note('cartes posées', 'des cartes posées à côté de structures chez les responsables : il n\'y en a pas');
-  if (snap.paths.length !== 6 || snap.paths.filter(path => path.line === 'solid').length !== 3) managers.note('traits', `${snap.paths.length} traits entre personnes (six attendus, dont trois pleins)`);
-  legendProblems(snap, setup.managersLegend, (kind, text) => managers.note(kind, text));
+  for (const flow of ['down', 'right']) {
+    const managers = ctx.scope(`chez les responsables${flow === 'right' ? ', de gauche à droite' : ''}`);
+    await load(page, { ...setup, look: flow === 'right' ? { flow } : {} });
+    const click = clicker(page, managers);
+    if (!await click('[data-fk="v:org"]') || !await click('[data-fk="om:managers"]')) return;
+    const snap = await page.run(linksSnapshot);
+    if (snap.sides.length) managers.note('cartes posées', 'des cartes posées à côté de structures chez les responsables : il n\'y en a pas');
+    if (snap.paths.length !== 6 || snap.paths.filter(path => path.line === 'solid').length !== 3) managers.note('traits', `${snap.paths.length} traits entre personnes (six attendus, dont trois pleins)`);
+    legendProblems(snap, setup.managersLegend, (kind, text) => managers.note(kind, text));
+  }
 }
 
 // Le réglage : le trait de chaque relation, « Ajouter un lien à une structure », la colonne dans la liste, le trait, l'enregistrement.

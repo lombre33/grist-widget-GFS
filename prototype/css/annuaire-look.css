@@ -232,3 +232,7 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 .an-lm.an-lm-lay { left: calc(50% - 72px); }
 .an-lm .m-bx { height: calc(var(--h) * 1px); border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-sunken); }
 .an-lm .m-fi { border-color: var(--accent); background: var(--accent-soft); }
+
+/* L'organigramme lu de gauche à droite (js/annuaire/annuaire-org-flow.js ; décidé le 09/12) : le bouton de repli sort à droite de la carte, à la hauteur de son bandeau, là où
+   partent les traits vers les enfants. */
+.an-org-canvas.flow-right .an-fold { left: auto; right: -12px; bottom: auto; top: calc(var(--bh, var(--oh)) / 2 - 10px); transform: none; }

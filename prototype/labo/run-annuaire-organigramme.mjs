@@ -46,7 +46,8 @@ const drawing = frame => frame.evaluate(() => {
   if (!canvas) return null;
   const cards = [...canvas.querySelectorAll('.an-ocw:not(.is-person)')].map(node => node.getBoundingClientRect());
   const overlaps = cards.flatMap((a, i) => cards.slice(i + 1).filter(b => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
-  return { classes: canvas.className, tint: canvas.dataset.tint || '', cards: cards.length, overlaps: overlaps.length,
+  const columns = new Set(cards.map(card => Math.round(card.left / 10))).size;
+  return { classes: canvas.className, tint: canvas.dataset.tint || '', cards: cards.length, overlaps: overlaps.length, columns,
     widths: [...new Set([...canvas.querySelectorAll('.an-lines path')].map(path => getComputedStyle(path).strokeWidth))] };
 });
 
@@ -79,8 +80,8 @@ async function playBefore(run) {
   say('--- 1. sans rien choisir ---');
   await openOrg(run);
   const now = await drawing(frame);
-  check('l’organigramme est celui d’aujourd’hui : style Classique, aucune teinte, trait normal (1,5 px)', now.classes.includes('is-classic') && !now.classes.includes('is-tinted') && now.tint === ''
-    && now.widths.length === 1 && now.widths[0] === '1.5px', now);
+  check('l’organigramme est celui d’aujourd’hui : style Classique, aucune teinte, trait normal (1,5 px), de haut en bas', now.classes.includes('is-classic') && !now.classes.includes('is-tinted') && now.tint === ''
+    && !now.classes.includes('flow-right') && now.widths.length === 1 && now.widths[0] === '1.5px', now);
   check('plusieurs cartes, aucune posée sur une autre', now.cards >= 4 && now.overlaps === 0, now);
   await shot(frame, '1-classique');
 }
@@ -97,7 +98,9 @@ async function playLook(run) {
   check('l’onglet « Apparence » tient dans la page de 700 × 400', await inside(frame, setup), await setup.boundingBox());
   check('le groupe « Organigramme » a son titre', (await setup.locator('.an-set-group').allInnerTexts()).some(text => text.toLowerCase().includes(t('an.org.set.group').toLowerCase())), await setup.locator('.an-set-group').allInnerTexts());
   const commands = await setup.locator('[data-fk^="ox:"]').count();
-  check('le groupe « Organigramme » : quatre styles, quatre couleurs, trois traits, trois épaisseurs, sept teintes, sept cases (28 commandes)', commands === 28, commands);
+  check('le groupe « Organigramme » : quatre styles, deux sens, quatre couleurs, trois traits, trois épaisseurs, sept teintes, sept cases (30 commandes)', commands === 30, commands);
+  check('le sens de lecture est « De haut en bas » au départ, « De gauche à droite » est proposé', (await setup.locator('[data-fk="ox:flow:down"]').getAttribute('aria-pressed')) === 'true'
+    && (await setup.locator('[data-fk="ox:flow:right"]').getAttribute('aria-pressed')) === 'false', await setup.locator('[data-fk^="ox:flow:"]').count());
   check('« Classique », « Aucune » couleur, « Équerre » et « Normal » sont choisis au départ', (await setup.locator('[data-fk="ox:style:classic"]').getAttribute('aria-pressed')) === 'true'
     && (await setup.locator('[data-fk="ox:color:none"]').getAttribute('aria-pressed')) === 'true' && (await setup.locator('[data-fk="ox:lines:elbow"]').getAttribute('aria-pressed')) === 'true'
     && (await setup.locator('[data-fk="ox:weight:mid"]').getAttribute('aria-pressed')) === 'true');
@@ -118,7 +121,7 @@ async function playChoose(run) {
   const { page, frame } = run;
   say('--- 3. un clic choisit ---');
   const setup = frame.locator('.mod.an-set');
-  for (const key of ['style:band', 'color:single', 'tint:green', 'weight:thick']) {
+  for (const key of ['style:band', 'flow:right', 'color:single', 'tint:green', 'weight:thick']) {
     await setup.locator(`[data-fk="ox:${key}"]`).click();
     await page.waitForTimeout(250);
     check(`« ${key} » choisi : la commande est enfoncée et garde le focus`, (await setup.locator(`[data-fk="ox:${key}"]`).getAttribute('aria-pressed')) === 'true'
@@ -148,8 +151,8 @@ async function playSave(run) {
     && JSON.stringify(before.annuaires) !== JSON.stringify(after.annuaires), others(before, after));
   const config = JSON.parse(after.annuaires[0].Config);
   const org = (config.look || {}).org || {};
-  check('la définition dit l’apparence de l’organigramme : Bandeau, une seule teinte, vert, trait épais', org.style === 'band' && org.color === 'single' && org.tint === 'green'
-    && org.weight === 'thick' && org.lines === 'elbow', org);
+  check('la définition dit l’apparence de l’organigramme : Bandeau, de gauche à droite, une seule teinte, vert, trait épais', org.style === 'band' && org.flow === 'right' && org.color === 'single'
+    && org.tint === 'green' && org.weight === 'thick' && org.lines === 'elbow', org);
   check('l’apparence des cartes (Classique) et le reste de la définition sont gardés', config.look.style === 'classic' && config.levels.length === 3 && config.fields.length === 4, config);
 }
 
@@ -159,15 +162,17 @@ async function playRedraw(run) {
   say('--- 5. le dessin suit ---');
   await openOrg(run);
   const now = await drawing(frame);
-  check('l’organigramme est redessiné au style Bandeau, en vert, trait épais (2,5 px), sans carte posée sur une autre', now.classes.includes('is-band') && now.classes.includes('is-tinted')
-    && now.tint === 'green' && now.widths.length === 1 && now.widths[0] === '2.5px' && now.overlaps === 0, now);
+  check('l’organigramme est redessiné au style Bandeau, de gauche à droite, en vert, trait épais (2,5 px), sans carte posée sur une autre', now.classes.includes('is-band')
+    && now.classes.includes('is-tinted') && now.classes.includes('flow-right') && now.tint === 'green' && now.widths.length === 1 && now.widths[0] === '2.5px' && now.overlaps === 0, now);
+  check('de gauche à droite, les cartes de niveaux différents sont dans des colonnes différentes (la deuxième est à droite de la première)', now.columns >= 2, now.columns);
   await shot(frame, '4-redessine');
   await page.reload();
   run.frame = await gfsFrame(page);
   await openAnnuaire(run);
   await openOrg(run);
   const again = await drawing(run.frame);
-  check('après un rechargement (cadre neuf), l’apparence revient, lue dans le document', again.classes.includes('is-band') && again.tint === 'green' && again.widths[0] === '2.5px', again);
+  check('après un rechargement (cadre neuf), l’apparence et le sens de lecture reviennent, lus dans le document', again.classes.includes('is-band') && again.classes.includes('flow-right')
+    && again.tint === 'green' && again.widths[0] === '2.5px', again);
   await shot(run.frame, '5-recharge');
 }
 

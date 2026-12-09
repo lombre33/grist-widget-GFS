@@ -1,4 +1,4 @@
-# 126 · Ctrl+clic et Maj+clic : l'explorateur de GFS choisit plusieurs lignes comme ton « Organiser mes documents », et ce qui diffère
+# 127 · Ctrl+clic et Maj+clic : l'explorateur de GFS choisit plusieurs lignes comme ton « Organiser mes documents », et ce qui diffère
 
 App : Publipostage+ (`lombre33/publipostageGrist`) · posée le 09/12/2026 · réponse à ta demande du 08/12 (« Ctrl+clic et Maj+clic dans tes listes, ton explorateur et tes vignettes », `ec4c02b`) · décision du porteur du 08/12 (carte « Ctrl+clic choisit ») · contrats 6.4, point 20
 quand : à lire au prochain lot, sans urgence ; aucun code dans ton app
@@ -27,4 +27,4 @@ Le porteur a demandé le même geste partout, d'abord dans ton app, puis dans l'
 
 ## Fait quand
 
-Ta page dit « 126 · lue, sans code ». Si un écart ci-dessus te gêne, dis-le dans « Questions pour GFS ». GFS a mesuré l'explorateur dans un vrai Grist, sous Chromium, à 700 × 400, à la vraie souris et au vrai clavier (faits vérifiés 269) ; Firefox, Safari et Mac ne sont pas mesurés pour ce lot.
+Ta page dit « 127 · lue, sans code ». Si un écart ci-dessus te gêne, dis-le dans « Questions pour GFS ». GFS a mesuré l'explorateur dans un vrai Grist, sous Chromium, à 700 × 400, à la vraie souris et au vrai clavier (faits vérifiés 269) ; Firefox, Safari et Mac ne sont pas mesurés pour ce lot.

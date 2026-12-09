@@ -318,6 +318,16 @@ test('l’interrupteur remplace l’autre valeur et se retire d’un second clic
   assert.match(css('acces.css'), /renforcee"\] :is\(\.an-ob-seg-b, \.an-fseg\) \{ height: var\(--target\)/, 'l’ambiance renforcée agrandit aussi l’interrupteur');
 });
 
+test('la barre des filtres reste en haut d’une colonne étroite : le fil et la barre sont un seul bloc, qui colle en haut quand la colonne défile d’un bloc', () => {
+  const main = css('annuaire.css');
+  assert.match(rule(main, '.an-main-head'), /display:\s*contents/, 'à large, le bloc n’existe pas pour la mise en page : les deux rangées restent celles de la colonne');
+  assert.match(main, /@container an \(max-width: 540px\) \{[\s\S]*?\.an-main:not\(\[data-view="org"\]\) \.an-main-head \{[^}]*position:\s*sticky;\s*top:\s*0/, 'à 540 px et moins : collé en haut');
+  assert.match(main, /\.an-main > \[hidden\], \.an-main-head > \[hidden\] \{ display: none; \}/, 'le fil se cache toujours en organigramme et en plan (le blocage `hidden` vaut aussi dans le bloc)');
+  const refs = readFileSync(new URL('../js/annuaire/annuaire-window-refs.js', import.meta.url), 'utf8');
+  assert.match(refs, /head: h\('div', \{ class: 'an-main-head' \}, crumb, fbar\)/, 'le bloc porte le fil puis la barre');
+  assert.match(readFileSync(new URL('../js/annuaire/annuaire-window.js', import.meta.url), 'utf8'), /refs\.main\.append\(refs\.head, refs\.list,/);
+});
+
 test('les textes de l’apparence existent dans les deux langues, avec les mêmes clés, et les noms des sept teintes', () => {
   const keys = lang => Object.keys(STRINGS[lang]).filter(key => /^an\.(look|tint|vc)\.|^an\.tab\.look$|^an\.fld\.(col\.(card|tint)|card|tint)/.test(key)).sort();
   assert.ok(keys('fr').length >= 20, 'les clés sont là');

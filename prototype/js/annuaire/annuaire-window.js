@@ -163,7 +163,7 @@ export class AnnuaireWindow {
     const refs = windowRefs();
     this.#org = new OrgView({ t, onPick: item => this.#orgPick(item), onMode: id => this.orgMode(id),
       onTool: (act, data) => { const handler = ACTIONS[act]; if (handler) handler(this, data); } });
-    refs.main.append(refs.crumb, refs.fbar, refs.list, this.#org.element, this.#plan.element);
+    refs.main.append(refs.head, refs.list, this.#org.element, this.#plan.element);
     refs.body.append(refs.state, refs.tree, refs.main, refs.side);
     this.#refs = refs;
     const section = h('section', { class: 'mod an', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'an-title' },

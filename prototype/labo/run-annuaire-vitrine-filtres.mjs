@@ -7,7 +7,8 @@
 // 4. à la vraie souris, un segment choisit sa valeur et la liste suit ; l'autre segment remplace le premier ; le même segment une seconde fois le retire ;
 // 5. au vrai clavier, Tab atteint les segments, Espace choisit, le clavier reste sur le segment ;
 // 6. en panneau, le titre de chaque filtre porte le même point ;
-// 7. la lisibilité (4,5:1) de la barre.
+// 7. (lot 3c) la barre reste en haut : à 700 px elle ne bouge pas quand la liste défile ; dans un cadre de 500 px, où la colonne défile d'un bloc, le fil et la barre restent collés en haut ;
+// 8. la lisibilité (4,5:1) de la barre.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-annuaire-vitrine-filtres.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
 import { createServer } from 'node:http';
 import { join } from 'node:path';
@@ -15,7 +16,7 @@ import { serve } from './lab-server.mjs';
 import { chromium, say, check, contrastAudit, SHOTS } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
-import { PAGE_PORT, openGfs } from './lab-pdf.mjs';
+import { PAGE_PORT, openGfs, fitPanel } from './lab-pdf.mjs';
 import { seedAnnuaire } from './jeu-annuaire.mjs';
 import { gfsFrame } from './lab-droits.mjs';
 import { rowsOf, patchRow } from './lab-rest.mjs';
@@ -160,6 +161,50 @@ async function playSwitch(run) {
   check('Tab passe au second segment', (await frame.evaluate(() => (document.activeElement && document.activeElement.dataset.fk) || '')).startsWith('fw:Teletravail:'));
 }
 
+// 7. La barre reste en haut, à large puis dans un cadre étroit.
+async function playNarrow(run) {
+  const { page, frame } = run;
+  say('--- 7. la barre reste en haut : à 700 px, puis dans un cadre de 500 px ---');
+  const bar = frame.locator('.an-fbar-row');
+  const list = frame.locator('.an-list');
+  const y0 = (await bar.boundingBox()).y;
+  await list.evaluate(node => { node.scrollTop = 300; });
+  await page.waitForTimeout(200);
+  check('à 700 px, la barre ne bouge pas quand la liste défile', Math.abs((await bar.boundingBox()).y - y0) <= 1 && (await list.evaluate(node => node.scrollTop)) > 100, [y0, (await bar.boundingBox()).y]);
+  await list.evaluate(node => { node.scrollTop = 0; });
+  const box = await fitPanel(page, frame, 500, 400);
+  check('le cadre fait 500 × 400', Math.abs(box.width - 500) <= 1 && Math.abs(box.height - 400) <= 1, box);
+  await page.waitForTimeout(600);
+  const main = frame.locator('.an-main');
+  const shape = await frame.evaluate(() => ({ main: getComputedStyle(document.querySelector('.an-main')).overflowY, list: getComputedStyle(document.querySelector('.an-list')).overflowY,
+    head: getComputedStyle(document.querySelector('.an-main-head')).position }));
+  check('à 500 px, la colonne défile d’un bloc et le fil et la barre forment un bloc collant', shape.main === 'auto' && shape.list === 'visible' && shape.head === 'sticky', shape);
+  await main.evaluate(node => { node.scrollTop = 500; });
+  await page.waitForTimeout(300);
+  const stuck = await frame.evaluate(() => {
+    const column = document.querySelector('.an-main').getBoundingClientRect();
+    const head = document.querySelector('.an-main-head').getBoundingClientRect();
+    const fbar = document.querySelector('.an-fbar-row').getBoundingClientRect();
+    return { scrolled: document.querySelector('.an-main').scrollTop, top: Math.round(head.top - column.top), bar: fbar.top >= head.top - 1 && fbar.bottom <= head.bottom + 1,
+      visible: fbar.bottom <= column.bottom && fbar.top >= column.top };
+  });
+  check('la colonne a défilé, et le fil et la barre restent collés en haut, la barre visible', stuck.scrolled > 100 && Math.abs(stuck.top) <= 1 && stuck.bar && stuck.visible, stuck);
+  await shot(frame, '7-etroit');
+  const segment = frame.locator('[data-fk^="fw:Teletravail:"]').first();
+  await segment.click();
+  await page.waitForTimeout(400);
+  check('un segment cliqué dans la colonne défilée choisit sa valeur, la barre reste en haut', (await segment.getAttribute('aria-pressed')) === 'true'
+    && Math.abs((await frame.evaluate(() => Math.round(document.querySelector('.an-main-head').getBoundingClientRect().top - document.querySelector('.an-main').getBoundingClientRect().top)))) <= 1);
+  await segment.click();
+  await page.waitForTimeout(300);
+  const low = await contrastAudit(frame, '.an-main-head');
+  check('le fil et la barre se lisent (4,5:1) dans le cadre étroit', low.failures.length === 0, low.failures.slice(0, 4));
+  await main.evaluate(node => { node.scrollTop = 0; });
+  const back = await fitPanel(page, frame, 700, 400);
+  check('le cadre revient à 700 × 400', Math.abs(back.width - 700) <= 1 && Math.abs(back.height - 400) <= 1, back);
+  await page.waitForTimeout(500);
+}
+
 // 6. Le panneau : le même point sur le titre de chaque filtre.
 async function playPanel(run) {
   const { page } = run;
@@ -197,6 +242,7 @@ try {
   const low = await contrastAudit(run.frame, '.an-fbar-row');
   check('la barre (interrupteur, boutons, points) se lit (4,5:1)', low.failures.length === 0, low.failures.slice(0, 4));
   await playSwitch(run);
+  await playNarrow(run);
   await playPanel(run);
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)) && !/la lecture légère des fichiers est éteinte pour cette session/.test(problem));
   check('aucune erreur ni avertissement de GFS dans la console', unexpected.length === 0, unexpected);

@@ -37,7 +37,7 @@ test('un dossier : ouvrir, épingler, renommer, déplacer, partager, un trait, s
     ['share', { folder: 'Contrats/2026' }], ['deleteFolder', 'dir:Contrats/2026']]);
 });
 
-test('un dossier en favori : l\'article dit « Retirer des favoris » ; un espace et ses dossiers s\'épinglent aussi, « Espaces » seul garde l\'article grisé et le clic dit pourquoi ; un dossier reçu n\'en a pas', () => {
+test('un dossier en favori : l\'article dit « Retirer des favoris » ; un espace et ses dossiers s\'épinglent aussi, « Espaces » seul garde l\'article grisé et le clic dit pourquoi ; un dossier reçu s\'épingle aussi (lot 3)', () => {
   const rows = [{ kind: 'folder', path: 'Contrats', count: 0, pinned: true }, { kind: 'folder', path: 'Autres', count: 0, pinned: false }];
   const pinned = rowItems(context({ rows }), 'dir:Contrats')[1];
   assert.deepEqual([pinned.label, pinned.greyed], [t('ex.unpin'), undefined]);
@@ -56,7 +56,9 @@ test('un dossier en favori : l\'article dit « Retirer des favoris » ; un espac
   item.run();
   assert.deepEqual([root.notices, root.calls], [[t('ex.favRoot')], []]);
   const received = context({ rows: [{ kind: 'folder', shared: true, path: 'Compta:Q3', count: 2 }] });
-  assert.equal(labels(rowItems(received, 'grp:Compta:Q3')).includes(t('ex.pin')), false, 'comme un fichier reçu : pas d\'épingle');
+  assert.deepEqual(labels(rowItems(received, 'grp:Compta:Q3')).slice(0, 2), [t('ex.openFolder'), t('ex.pin')], 'un dossier reçu s\'épingle (lot 3)');
+  rowItems(received, 'grp:Compta:Q3')[1].run();
+  assert.deepEqual(received.calls, [['togglePinFolder', 'grp:Compta:Q3']], 'son chemin d\'épingle est « grp:<id> »');
 });
 
 test('l\'épingle grisée d\'un espace qu\'on ne lit plus : « Retirer des favoris » seul agit ; ouvrir, renommer et partager restent là, grisés, et le clic redit pourquoi', () => {

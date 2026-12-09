@@ -8,7 +8,7 @@
 //       act: { activate(key), deleteFolder(key), restore(key), purge(key), trashKey(key), duplicate(file), dropOpened(key) },
 //   newTab? (js/explorer/explorer-newtab.js : available, why(key), open(key)) }
 
-import { rowKey } from './explorer-model.js';
+import { rowKey, pinPathOf } from './explorer-model.js';
 import { offerOpen } from './explorer-offer.js';
 import { SPACES_ROOT } from '../sharing/spaces-filing.js';
 import { lostSentence } from './explorer-lost.js';
@@ -109,13 +109,14 @@ function shortcutItems(x, file) {
     gesture(t('sc.remove'), 'trash', () => opts.shortcuts.remove(file), t('key.delete'))];
 }
 
-// Le menu d'un dossier reçu d'un autre document (« Partagés avec moi », clé « grp:<id> ») : l'ouvrir, et répondre pour tous ses fichiers à accepter. Il n'est
-// pas à la personne : ni renommer, ni déplacer, ni supprimer.
+// Le menu d'un dossier reçu d'un autre document (« Partagés avec moi », clé « grp:<id> ») : l'ouvrir, le mettre en favori, et répondre pour tous ses fichiers à
+// accepter. Il n'est pas à la personne : ni renommer, ni déplacer, ni supprimer.
 function groupItems(x, key) {
   const { t } = x;
   const row = x.rows.find(entry => rowKey(entry) === key);
   if (!row) return null;
   return [item(t('ex.openFolder'), 'open', () => x.act.activate(key), t('key.enter')),
+    item(row.pinned ? t('ex.unpin') : t('ex.pin'), 'pin', () => void x.opts.filing.togglePinFolder(pinPathOf(row))),
     ...(row.pending ? [item(t('rx.folder.answer'), 'check', () => void x.shared.askFolder(row))] : [])];
 }
 
@@ -136,7 +137,8 @@ function lostItems(x, key) {
   const row = x.rows.find(entry => rowKey(entry) === key);
   if (!row) return null;
   const grey = (label, glyph) => ({ label, icon: glyph, greyed: true, run: () => opts.notice(lostSentence(t, row)) });
-  return [grey(t('ex.openFolder'), 'open'), item(t('ex.unpin'), 'pin', () => void opts.filing.togglePinFolder(row.path)), '-', grey(t('ex.rename'), 'edit'),
+  return [grey(t('ex.openFolder'), 'open'), item(t('ex.unpin'), 'pin', () => void opts.filing.togglePinFolder(pinPathOf(row))), '-',
+    grey(t('ex.rename'), 'edit'),
     grey(t('share.menu'), 'user')];
 }
 

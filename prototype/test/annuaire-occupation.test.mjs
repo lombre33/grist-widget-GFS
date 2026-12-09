@@ -21,11 +21,14 @@ const en = createI18n('en').t;
 const H = 3600;
 const NOW = 1800000000; // un instant précis (secondes)
 const hour = (at, minutes = 0) => NOW + at * H + minutes * 60;
-const SOURCE = { table: 'Calendrier_Events', lieu: 'Lieu', multi: false, repeat: 'Repeat', until: 'RepeatUntil' };
-const ev = (places, from, to, repeating = false, until = null) => ({ places, from, to, repeating, until });
+const SOURCE = { table: 'Calendrier_Events', lieu: 'Lieu', multi: false, repeat: 'Repeat', until: 'RepeatUntil', zone: 'Europe/Paris' };
+// Un événement lu : une série porte le texte de sa colonne `Repeat` (`rule`, « Weekly » par défaut) et le fuseau de l'agenda.
+const ev = (places, from, to, repeating = false, until = null, rule = 'Weekly') => ({ places, from, to, repeating, until, rule: repeating ? rule : '', zone: 'Europe/Paris' });
+const UNREADABLE = 'quand ça me chante';
+const utc = (year, month, day, h, minutes = 0) => Date.UTC(year, month - 1, day, h, minutes) / 1000;
 
 test('l\'agenda se reconnaît à sa forme : Start, End (avec heure) et une colonne qui vise les lieux ; rien d\'autre n\'est déclaré', () => {
-  assert.deepEqual(occupationSource(SCHEMA, 'Directory_Places'), { table: 'Calendrier_Events', lieu: 'Lieu', multi: false, repeat: 'Repeat', until: 'RepeatUntil' });
+  assert.deepEqual(occupationSource(SCHEMA, 'Directory_Places'), { table: 'Calendrier_Events', lieu: 'Lieu', multi: false, repeat: 'Repeat', until: 'RepeatUntil', zone: 'Europe/Paris' });
   assert.equal(occupationSource(SCHEMA, 'Absente'), null);
   assert.equal(occupationSource(null, 'Directory_Places'), null);
   const noEnd = { ...SCHEMA, Calendrier_Events: { columns: EVENTS.filter(each => each.id !== 'End') } };
@@ -37,7 +40,9 @@ test('l\'agenda se reconnaît à sa forme : Start, End (avec heure) et une colon
   const list = { ...SCHEMA, Calendrier_Events: { columns: EVENTS.map(each => (each.id === 'Lieu' ? col('Lieu', 'reflist', 'RefList:Directory_Places', 'Directory_Places') : each)) } };
   assert.equal(occupationSource(list, 'Directory_Places').multi, true);
   const bare = { ...SCHEMA, Calendrier_Events: { columns: EVENTS.filter(each => !each.id.startsWith('Repeat')) } };
-  assert.deepEqual(occupationSource(bare, 'Directory_Places'), { table: 'Calendrier_Events', lieu: 'Lieu', multi: false, repeat: '', until: '' });
+  assert.deepEqual(occupationSource(bare, 'Directory_Places'), { table: 'Calendrier_Events', lieu: 'Lieu', multi: false, repeat: '', until: '', zone: 'Europe/Paris' });
+  const utcZone = { ...SCHEMA, Calendrier_Events: { columns: EVENTS.map(each => (each.id === 'Start' ? col('Start', 'datetime', 'DateTime') : each)) } };
+  assert.equal(occupationSource(utcZone, 'Directory_Places').zone, 'UTC', 'une colonne sans fuseau est en UTC');
 });
 
 test('les événements lus : sans lieu, sans début ou sans fin plus tard que le début, ils ne disent rien ; une répétition terminée ne compte plus', () => {
@@ -60,14 +65,45 @@ test('libre, occupée, à vérifier : jamais un « libre » faux', () => {
   assert.deepEqual(at(6), { state: 'free', until: null, next: null }, 'un événement passé ne compte pas');
   assert.deepEqual(at(99), { state: 'free', until: null, next: null }, 'une salle sans événement');
   assert.deepEqual(at(7), { state: 'free', until: null, next: hour(2) }, 'une série qui commence plus tard ne prend pas le temps d\'avant');
-  assert.equal(at(7, 150).state, 'check', 'une série commencée dans la fenêtre : à vérifier, jamais libre');
-  const past = [ev([8], hour(-30), hour(-29), true)];
-  assert.equal(statusOf(past, 8, NOW, NOW + 60).state, 'check', 'une série commencée avant : à vérifier');
-  assert.equal(statusOf([...past, ev([8], hour(-1), hour(1))], 8, NOW, NOW + 60).state, 'busy', 'un événement certain l\'emporte sur « à vérifier »');
+  assert.deepEqual(at(7, 150), { state: 'busy', until: hour(3), next: null }, 'son premier passage prend la salle');
+  const odd = [ev([8], hour(-30), hour(-29), true, null, UNREADABLE)];
+  assert.equal(statusOf(odd, 8, NOW, NOW + 60).state, 'check', 'une série dont la règle n\'est pas lue : à vérifier, jamais libre');
+  assert.equal(statusOf([...odd, ev([8], hour(-1), hour(1))], 8, NOW, NOW + 60).state, 'busy', 'un événement certain l\'emporte sur « à vérifier »');
   assert.equal(statusOf([ev([9], hour(0), hour(1))], 9, hour(1), hour(2)).state, 'free', 'un événement qui finit quand la fenêtre commence ne la prend pas');
-  const over = [ev([10], hour(-30), hour(-29), true, NOW + 86400)];
-  assert.equal(statusOf(over, 10, NOW, NOW + 60).state, 'check', 'une série qui finit demain est encore à vérifier aujourd\'hui');
-  assert.equal(statusOf(over, 10, NOW + 3 * 86400, NOW + 3 * 86400 + 3600).state, 'free', 'après le dernier jour de la série, la salle est libre');
+  const later = [ev([10], hour(30), hour(31), true, null, UNREADABLE)];
+  assert.deepEqual(statusOf(later, 10, NOW, NOW + 60), { state: 'free', until: null, next: hour(30) }, 'une série illisible ne prend pas le temps d\'avant son premier passage');
+  assert.equal(statusOf(later, 10, hour(30), hour(31)).state, 'busy', 'son premier passage, lui, est su');
+  assert.equal(statusOf(later, 10, hour(31), hour(32)).state, 'check', 'après, GFS ne sait pas : à vérifier');
+});
+
+test('une série se déplie avec la règle de Calendrier+ : chaque passage prend la salle, le suivant dit « libre jusqu\'à… »', () => {
+  const weekly = [ev([4], hour(-30), hour(-29), true)];
+  assert.deepEqual(statusOf(weekly, 4, NOW, NOW + 60), { state: 'free', until: null, next: hour(-30 + 168) }, 'libre maintenant ; la semaine suivante, à la même heure');
+  assert.deepEqual(statusOf(weekly, 4, hour(-30 + 168), hour(-29 + 168)), { state: 'busy', until: hour(-29 + 168), next: null }, 'le passage d\'une semaine plus tard');
+  const daily = [ev([5], hour(1), hour(2), true, NOW + 2 * 86400, 'Chaque jour')];
+  assert.equal(statusOf(daily, 5, hour(25), hour(26)).state, 'busy', 'le lendemain à la même heure');
+  assert.equal(statusOf(daily, 5, hour(49), hour(50)).state, 'busy', 'le dernier jour de la série compte en entier');
+  assert.deepEqual(statusOf(daily, 5, hour(73), hour(74)), { state: 'free', until: null, next: null }, 'après le dernier jour, la salle est libre');
+  assert.deepEqual(statusOf(daily, 5, hour(26), hour(27)), { state: 'free', until: null, next: hour(49) }, 'le passage suivant est dit');
+  assert.equal(statusOf([ev([6], hour(1), hour(2), true, null, 'Jours ouvrés')], 6, utc(2027, 1, 16, 9), utc(2027, 1, 16, 10)).state, 'free',
+    'le samedi 16 janvier, « jours ouvrés » ne prend pas la salle');
+  assert.equal(statusOf([ev([6], hour(1), hour(2), true, null, 'Jours ouvrés')], 6, utc(2027, 1, 18, 9), utc(2027, 1, 18, 10)).state, 'busy', 'le lundi, oui');
+});
+
+test('une réunion de 14 h reste à 14 h après le changement d\'heure : la série est dépliée dans le fuseau de l\'agenda', () => {
+  // Le mercredi 24/03/2027 de 14 h à 15 h à Paris (13 h à 14 h UTC) ; le dimanche 28/03 l'heure d'été commence : le mercredi 31, 14 h à Paris sont 12 h UTC.
+  const wednesday = [ev([4], utc(2027, 3, 24, 13), utc(2027, 3, 24, 14), true)];
+  assert.equal(statusOf(wednesday, 4, utc(2027, 3, 31, 12, 10), utc(2027, 3, 31, 12, 40)).state, 'busy', '14 h 10 à Paris, après le changement d\'heure');
+  assert.deepEqual(statusOf(wednesday, 4, utc(2027, 3, 31, 13, 10), utc(2027, 3, 31, 13, 40)), { state: 'free', until: null, next: utc(2027, 4, 7, 12) },
+    '15 h 10 à Paris : la réunion est finie, la suivante est dite à 14 h');
+  assert.equal(statusOf(wednesday, 4, utc(2027, 3, 31, 12, 0), utc(2027, 3, 31, 13, 0)).state, 'busy');
+  const utcAgenda = [{ ...wednesday[0], zone: 'UTC' }];
+  assert.equal(statusOf(utcAgenda, 4, utc(2027, 3, 31, 13, 10), utc(2027, 3, 31, 13, 40)).state, 'busy', 'un agenda en UTC garde 13 h UTC : le fuseau compte');
+});
+
+test('un dépliage qui n\'a pas pu finir n\'est jamais dit « libre » : à vérifier', () => {
+  const ancient = [ev([4], utc(1900, 1, 1, 9), utc(1900, 1, 1, 10), true, null, 'Chaque jour')];
+  assert.equal(statusOf(ancient, 4, NOW, NOW + 60).state, 'check', 'une série commencée il y a plus d\'un siècle : trop de passages à compter');
 });
 
 test('chaque salle porte les fenêtres où elle est sûrement libre ; un lieu qui n\'est pas une salle de réunion n\'en a aucune', () => {
@@ -90,7 +126,7 @@ const placesWith = events => ({ plan: placesPlan('Directory_Places', DATA), occu
 const clockOf = (at, locale = 'fr') => new Date(at * 1000).toLocaleString(locale, { hour: '2-digit', minute: '2-digit' });
 
 test('la pastille et la fiche d\'une salle : libre, occupée jusqu\'à, à vérifier ; la liste et le filtre disent la même chose', () => {
-  const events = [ev([4], hour(-1), hour(2)), ev([5], hour(3), hour(4)), ev([6], hour(-9), hour(-8), true)];
+  const events = [ev([4], hour(-1), hour(2)), ev([5], hour(3), hour(4)), ev([6], hour(-9), hour(-8), true, null, UNREADABLE)];
   const places = placesWith(events);
   const data = { places, people: peopleOf() };
   stampAvailability(data, NOW);
@@ -99,7 +135,7 @@ test('la pastille et la fiche d\'une salle : libre, occupée jusqu\'à, à véri
   assert.equal(say(4), `Occupée jusqu’à ${clockOf(hour(2))}`);
   assert.equal(say(5), `Libre jusqu’à ${clockOf(hour(3))}`);
   assert.equal(say(6), 'À vérifier', 'la pastille tient en deux mots');
-  assert.equal(availabilityText(places.plan.byId.get(6), places, t, 'fr', true), 'À vérifier : une réservation se répète', 'la fiche dit pourquoi');
+  assert.equal(availabilityText(places.plan.byId.get(6), places, t, 'fr', true), 'À vérifier : une réservation se répète d’une façon que l’annuaire ne lit pas', 'la fiche dit pourquoi');
   assert.equal(say(5, en, 'en'), `Free until ${clockOf(hour(3), 'en')}`);
   assert.equal(say(3), '', 'un bureau n\'a pas de disponibilité');
   assert.equal(availabilityText(placesWith(null).plan.byId.get(4), placesWith(null), t, 'fr'), '', 'sans agenda, pas de pastille');
@@ -203,7 +239,7 @@ test('le créneau se dit dans la langue de la personne, dans le filtre, le pied 
 
 test('le filtre garde les salles sûrement libres au créneau, la liste le redit, et un créneau sans salle libre reste décochable', () => {
   const config = readConfig({ name: 'Name' });
-  const places = placesWith([ev([4], hour(1), hour(2)), ev([5], hour(5), hour(6)), ev([6], hour(-9), hour(-8), true, null)]);
+  const places = placesWith([ev([4], hour(1), hour(2)), ev([5], hour(5), hour(6)), ev([6], hour(-9), hour(-8), true, null, UNREADABLE)]);
   const data = { places, people: peopleOf(), config, schema: SCHEMA };
   const slot = { from: hour(1, 30), to: hour(2, 30) };
   const value = slotValue(slot.from, slot.to);

@@ -12,8 +12,8 @@ import { normalizePath, SPACES_ROOT } from '../explorer/explorer-model.js';
 export const SPACE_PIN_APP = 'gfs-espaces';
 const SEPARATOR = '//';
 
-const text = value => (typeof value === 'string' ? value : '');
-const cell = (data, column, i) => (data && Array.isArray(data[column]) ? data[column][i] : undefined);
+export const text = value => (typeof value === 'string' ? value : '');
+export const cell = (data, column, i) => (data && Array.isArray(data[column]) ? data[column][i] : undefined);
 
 // La cellule `File` d'une épingle : la clé de l'espace, suivie du dossier quand c'est un dossier de l'espace qu'on épingle.
 export const pinFile = (key, folder = '') => (folder ? `${key}${SEPARATOR}${folder}` : key);
@@ -21,7 +21,7 @@ export const pinFile = (key, folder = '') => (folder ? `${key}${SEPARATOR}${fold
 // Le chemin que montre l'explorateur : « Espaces/<nom> » ou « Espaces/<nom>/<dossier> ».
 const pathOf = (name, folder) => [SPACES_ROOT, name, ...(folder ? [folder] : [])].join('/');
 
-function nameOf(value) {
+export function nameOf(value) {
   try {
     const found = JSON.parse(value);
     return found && typeof found === 'object' && typeof found.name === 'string' ? found.name : '';

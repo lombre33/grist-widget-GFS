@@ -138,7 +138,7 @@ function splitFolders(folders, info) {
   return { markers, rest };
 }
 
-// Les dossiers qui entrent dans les favoris ou en sortent (`pin`, `unpin`, 6.4 point 14) : un dossier de « Moi » reste dans `pin` et `unpin` (sa ligne d'état),
+// Les dossiers qui entrent dans les favoris ou en sortent (`pin`, `unpin`, 6.4 point 11) : un dossier de « Moi » reste dans `pin` et `unpin` (sa ligne d'état),
 // un espace ou un de ses dossiers va dans `spacePin` ([{ file, name }]) et `spaceUnpin` ([{ file, path }]) : une ligne du rangement de la personne, jamais le
 // placement (une épingle ne donne aucun droit). Un espace qu'on ne lit pas ne s'épingle pas ({ error }) ; son épingle grisée se retire (`file` vide : la ligne
 // se retrouve par le chemin que son dernier nom connu désigne).

@@ -158,7 +158,7 @@ export class GfsController {
     // (js/broker/openings.js).
     const entries = new Entries(this);
     Object.assign(this, { lockOf: entries.lockOf, newTypes: entries.newTypes, importTypes: entries.importTypes, readerOf: entries.readerOf,
-      personTargets: entries.personTargets });
+      personTargets: entries.personTargets, reserveTargets: entries.reserveTargets });
     this.opened = new OpenedFiles(); // les fichiers que GFS a ouverts dans une app, pour la vue « Ouverts » de l'explorateur (js/explorer/opened-files.js)
     this.openings = new Openings(this);
     this.resume = new Resume(this); // où la personne en était avant un rechargement de la page (js/broker/resume.js)

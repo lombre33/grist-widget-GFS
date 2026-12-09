@@ -36,3 +36,10 @@ export function slotWords(slot, locale) {
   return { day: at(slot.from).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }),
     from: at(slot.from).toLocaleTimeString(locale, hour), to: at(slot.to).toLocaleTimeString(locale, hour) };
 }
+
+// L'heure d'un événement dans la langue de la personne : « 15:00 » le jour même (`now`, en secondes), avec le jour sinon.
+export const clock = (at, now, locale) => {
+  const date = new Date(at * 1000);
+  const today = new Date(now * 1000).toDateString() === date.toDateString();
+  return date.toLocaleString(locale, today ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+};

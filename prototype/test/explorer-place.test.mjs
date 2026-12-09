@@ -1,7 +1,7 @@
 // L'endroit de l'explorateur que la reprise après un rechargement retient et retrouve (js/explorer/explorer-place.js ; js/broker/resume.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placeOf, applyPlace, PLACE_VIEWS } from '../js/explorer/explorer-place.js';
+import { applyGroup, placeOf, applyPlace, PLACE_VIEWS } from '../js/explorer/explorer-place.js';
 
 const state = (extra = {}) => ({ view: 'folder', path: '', group: null, open: new Set(), type: 'all', q: '', sel: null, ...extra });
 
@@ -49,4 +49,14 @@ test('applyPlace : « Pièces jointes de Grist » pose son dossier sans ouvrir l
   assert.deepEqual([...found.open], [], 'l\'arbre ne s\'ouvre pas sur un chemin qui n\'est pas un de ses dossiers');
   applyPlace(found, { view: 'pj', path: 7 });
   assert.equal(found.path, '', 'un chemin qui n\'est pas un texte : la racine de la vue');
+});
+
+test('entrer dans un dossier reçu : la vue devient « Partagés avec moi », même depuis « Favoris » (le dossier reçu s\'y épingle) ; la recherche, le filtre et le choix sont remis', () => {
+  const entered = state({ view: 'fav', q: 'bon', type: 'document', sel: 'dir:Archives' });
+  applyGroup(entered, 'GFS_Received:Contrats');
+  assert.deepEqual({ view: entered.view, group: entered.group, q: entered.q, type: entered.type, sel: entered.sel },
+    { view: 'shared', group: 'GFS_Received:Contrats', q: '', type: 'all', sel: null });
+  const already = state({ view: 'shared' });
+  applyGroup(already, 'GFS_Received:Devis');
+  assert.deepEqual([already.view, already.group], ['shared', 'GFS_Received:Devis']);
 });

@@ -131,7 +131,7 @@ const textOf = node => node.textContent;
 const find = (node, test) => (typeof node === 'string' ? [] : [...(test(node) ? [node] : []), ...node.children.flatMap(child => find(child, test))]);
 const folder = (path, extra = {}) => ({ kind: 'folder', path, name: path.split('/').pop(), parent: path.split('/').slice(0, -1).join('/'), count: 2, weight: 10, ts: null, ...extra });
 
-test('la ligne d\'un dossier de « Moi », d\'un espace ou d\'un de ses dossiers a son épingle (allumée en favori) ; celle de « Espaces » seul ou d\'un dossier reçu n\'en a pas', () => {
+test('la ligne d\'un dossier de « Moi », d\'un espace ou d\'un de ses dossiers a son épingle (allumée en favori) ; celle de « Espaces » seul n\'en a pas ; un dossier reçu a la sienne (lot 3)', () => {
   const pins = row => find(row, node => node.className.includes('rb pin'));
   const off = pins(folderRow(ctx('folder'), folder('Contrats')));
   assert.equal(off.length, 1);
@@ -141,7 +141,8 @@ test('la ligne d\'un dossier de « Moi », d\'un espace ou d\'un de ses dossiers
   assert.equal(pins(folderRow(ctx('folder'), folder('Espaces/Achats'))).length, 1, 'un espace s\'épingle (lot 2)');
   assert.equal(pins(folderRow(ctx('folder'), folder('Espaces/Achats/Contrats', { pinned: true })))[0].className, 'rb pin on');
   assert.equal(pins(folderRow(ctx('folder'), folder('Espaces'))).length, 0);
-  assert.equal(pins(folderRow(ctx('shared'), folder('Compta:Q3', { shared: true }))).length, 0);
+  const received = pins(folderRow(ctx('shared'), folder('Compta:Q3', { shared: true })));
+  assert.deepEqual([received.length, received[0].dataset.pin, received[0].attrs['aria-pressed']], [1, 'grp:Compta:Q3', 'false'], 'un dossier reçu s\'épingle (lot 3)');
 });
 
 test('dans Favoris, le dossier du dessus se dit à côté du nom (rien à la racine) ; ailleurs rien', () => {

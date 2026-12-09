@@ -5,17 +5,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LOOK_DEFAULT, LOOK_STYLES, LAYOUTS, HEAD_MAX, TINTS, TINT_TOKEN, readLook, isVitrine, isWide, fieldTints, ribbonOf } from '../js/annuaire/annuaire-look.js';
 import { readConfig } from '../js/annuaire/annuaire-config.js';
-import { cardSections, cardFactory, rowFactory, frameList } from '../js/annuaire/annuaire-vitrine.js';
+import { cardSections, cardFactory, rowFactory, frameList, asideText } from '../js/annuaire/annuaire-vitrine.js';
 import { personCard, personRow } from '../js/annuaire/annuaire-panes.js';
 import { searchKeys } from '../js/annuaire/annuaire-keys.js';
 import { hasHead } from '../js/annuaire/annuaire-vitrine-head.js';
+import { bandLogos, bandNodes, BAND_MAX } from '../js/annuaire/annuaire-vitrine-band.js';
 import { createI18n, STRING_TABLES as STRINGS } from '../js/i18n/i18n.js';
 
 const t = createI18n('fr').t;
 const en = createI18n('en').t;
 
 test('sans rien choisi, l’apparence est « Classique » : la carte d’aujourd’hui, rien d’allumé que le liseré et la pastille', () => {
-  assert.deepEqual(readLook(undefined), { style: 'classic', layout: 'side', colors: false, ribbon: true, pills: true, title: '', subtitle: '', slogan: '', count: false });
+  assert.deepEqual(readLook(undefined), { style: 'classic', layout: 'side', colors: false, ribbon: true, pills: true, title: '', subtitle: '', slogan: '', count: false, logos: false, aside: '' });
   assert.deepEqual(readLook(null), readLook({}));
   assert.deepEqual(readLook([1, 2]), readLook({}), 'une liste n’est pas une apparence');
   assert.deepEqual(readLook('vitrine'), readLook({}));
@@ -217,6 +218,67 @@ test('l’en-tête d’un cadre bas tient sur une ligne sans que la pastille du 
   const look = css('annuaire-look.css');
   assert.match(look, /@media \(max-height: 520px\) \{[\s\S]*?\.an-vh-count \{ flex: none; \}/, 'mesuré dans un vrai Grist (09/12) : le sous-titre passait sur la pastille');
   assert.match(look, /@media \(max-height: 520px\) \{[\s\S]*?\.an-vh-t \{[^}]*overflow: hidden/);
+});
+
+const NODE = (name, logo, ch = []) => ({ id: name, name, level: 0, own: [], count: 0, ch, logo, logoAt: null });
+
+test('le bandeau de logos : ceux de la hiérarchie dans son ordre, puis ceux des personnes, chaque image une seule fois', () => {
+  const data = { tree: NODE('Racine', 0, [NODE('Direction A', 11, [NODE('Service A1', 12)]), NODE('Direction B', 13), NODE('Direction C', 0)]),
+    people: [{ name: 'Camille', logo: 11 }, { name: 'Sacha', logo: 21 }, { name: 'Robin', logo: 0 }, { name: 'Alex', logo: 21 }] };
+  assert.deepEqual(bandLogos(data), [{ id: 11, name: 'Direction A' }, { id: 12, name: 'Service A1' }, { id: 13, name: 'Direction B' }, { id: 21, name: 'Sacha' }],
+    'le logo que des personnes partagent avec leur structure n’est dit qu’une fois, sous le nom de la structure');
+  assert.deepEqual(bandLogos({ tree: null, people: [] }), [], 'rien à montrer, rien d’écrit');
+  assert.deepEqual(bandLogos({ people: [{ name: 'Camille', logo: 5 }] }), [{ id: 5, name: 'Camille' }]);
+  assert.ok(BAND_MAX >= 12, 'un bandeau de quelques logos, jamais un seul');
+});
+
+test('le bandeau n’existe que dans la vue « Cartes », en style Vitrine, case allumée ; sans image prête (ou sans logo), il ne s’écrit pas', () => {
+  const data = { tree: NODE('Racine', 0, [NODE('Direction A', 11)]), people: [] };
+  const on = { look: readLook({ style: 'vitrine', logos: true }) };
+  assert.deepEqual(bandNodes({ cards: false, config: on, data, t }), [], 'pas en liste');
+  assert.deepEqual(bandNodes({ cards: true, config: { look: readLook({ style: 'classic', logos: true }) }, data, t }), [], 'pas en Classique');
+  assert.deepEqual(bandNodes({ cards: true, config: { look: readLook({ style: 'vitrine' }) }, data, t }), [], 'case éteinte');
+  assert.deepEqual(bandNodes({ cards: true, config: on, data, t }), [], 'les images ne sont pas prêtes : aucune pastille blanche vide');
+  assert.equal(readLook({ logos: true }).logos, true);
+  assert.equal(readLook({ logos: 'oui' }).logos, false);
+  assert.equal(readConfig(JSON.stringify(readConfig({ name: 'Nom', look: { style: 'vitrine', logos: true } }))).look.logos, true, 'écrit, relu : la même chose');
+});
+
+test('« Bandeau de logos » : à la fin de la liste, un filet au-dessus, les logos à la suite ; la case se grise avec sa raison et son bouton', () => {
+  const look = css('annuaire-look.css');
+  assert.match(rule(look, '.an-vb'), /grid-column:\s*1 \/ -1/, 'sur toute la largeur de la grille des cartes');
+  assert.match(rule(look, '.an-vb'), /flex-wrap:\s*wrap/, 'les logos passent à la ligne, jamais coupés');
+  assert.match(rule(look, '.an-vb'), /border-top:\s*1px solid var\(--border\)/);
+  const source = readFileSync(new URL('../js/annuaire/annuaire-setup-look.js', import.meta.url), 'utf8');
+  assert.match(source, /an\.look\.logosNeed/, 'sans logo réglé, la phrase dit quoi faire');
+  assert.match(source, /an\.look\.logosNeedBtn/, 'et porte le bouton qui mène à « Personnes » (jamais d’impasse)');
+  assert.match(t('an.look.logosMore', { n: 1 }), /1 autre logo$/);
+  assert.match(t('an.look.logosMore', { n: 3 }), /3 autres logos$/);
+  assert.match(en('an.look.logosMore', { n: 1 }), /1 more logo$/);
+  assert.match(en('an.look.logosMore', { n: 3 }), /3 more logos$/);
+});
+
+test('la ligne à côté de l’e-mail : la clé d’un champ, vide au départ, rognée ; ce qui n’est pas un texte est ignoré ; écrite puis relue, la même', () => {
+  assert.equal(LOOK_DEFAULT.aside, '');
+  assert.equal(readLook({ aside: '  Bureau  ' }).aside, 'Bureau');
+  assert.equal(readLook({ aside: 'x'.repeat(500) }).aside.length, HEAD_MAX.aside);
+  assert.equal(readLook({ aside: 12 }).aside, '');
+  assert.equal(readConfig(JSON.stringify(readConfig({ name: 'Nom', look: { style: 'vitrine', aside: 'Bureau' } }))).look.aside, 'Bureau');
+  assert.equal(hasHead(readLook({ aside: 'Bureau' })), false, 'ce n’est pas un texte de l’en-tête');
+});
+
+test('la ligne libre s’écrit à côté de l’adresse, avec le nom du champ pour qui lit à voix haute ; rien sans valeur, sans champ ou sans réglage', () => {
+  const config = readConfig({ name: 'Nom', look: { style: 'vitrine', aside: 'Ville' }, fields: [{ col: 'Ville', label: 'Site' }, { col: 'Service' }] });
+  const ctx = { ...CTX({ config }), look: config.look };
+  const person = { ...PERSON, email: 'camille@exemple.fr', fields: { ...PERSON.fields, Ville: ['Lyon', 'Paris'] } };
+  assert.deepEqual(asideText(person, ctx), { label: 'Site', text: 'Lyon, Paris' }, 'le nom du champ (son libellé) puis les valeurs, séparées par une virgule');
+  assert.deepEqual(asideText({ ...person, fields: { Ville: [] } }, ctx), null, 'une personne sans valeur : rien');
+  assert.deepEqual(asideText(person, { ...ctx, look: { ...config.look, aside: '' } }), null, 'aucun réglage : rien');
+  assert.deepEqual(asideText(person, { ...ctx, look: { ...config.look, aside: 'Disparu' } }), null, 'un champ qui n’est plus dans l’annuaire : rien, jamais d’exception');
+  const booleans = { ...ctx, genres: { ...ctx.genres, Ville: 'bool' } };
+  assert.deepEqual(asideText({ ...person, fields: { Ville: ['true'] } }, booleans), { label: 'Site', text: 'Oui' }, 'les valeurs s’écrivent comme celles des pastilles');
+  const source = readFileSync(new URL('../js/annuaire/annuaire-vitrine.js', import.meta.url), 'utf8');
+  assert.match(source, /mail, aside, tel/, 'la ligne libre est juste à côté de l’adresse, avant le numéro');
 });
 
 test('les textes de l’apparence existent dans les deux langues, avec les mêmes clés, et les noms des sept teintes', () => {

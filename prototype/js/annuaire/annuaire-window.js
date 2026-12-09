@@ -20,10 +20,10 @@ import { subButton, openSubMenu } from './annuaire-sub-menu.js';
 import { MergePanel } from './annuaire-merge-panel.js';
 import { checkButton, mailButton, addButton, groupButton, footNodes, peopleToggle, sideCloser } from './annuaire-tools.js';
 import { addBlock } from './annuaire-add.js';
-import { openInsertMenu } from './annuaire-insert-menu.js';
+import { insertFrom, reserveFrom } from './annuaire-link-tools.js';
 import { listKeys, treeKeys, searchKeys, isCovered } from './annuaire-keys.js';
 import { rowFactory, frameList, listNotes } from './annuaire-vitrine.js';
-import { headNodes } from './annuaire-vitrine-head.js';
+import { listDecor } from './annuaire-vitrine-head.js';
 import { presenceState } from './annuaire-presence.js';
 import { editBlock } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
@@ -344,12 +344,13 @@ export class AnnuaireWindow {
     const at = Math.max(0, rows.findIndex(person => person.row === this.#person));
     const { list } = this.#refs;
     const make = rowFactory(cards, { t, locale: ctx.locale, config: data.config, genres, filters: this.#filters });
+    const decor = listDecor({ cards, config: data.config, data, t, count: found.length });
     frameList(list, { cards, config: data.config, columns, places: data.places });
-    list.replaceChildren(...(columns.length ? [columnHead(columns, t, this.#sort)] : []), ...headNodes({ cards, config: data.config, t, count: found.length }),
+    list.replaceChildren(...(columns.length ? [columnHead(columns, t, this.#sort)] : []), ...decor.head,
       ...rows.map((person, i) => make(person,
       { selected: person.row === this.#person, tabStop: i === at, extra: extraOf(person), cells: columns.length ? cellsOf(person) : null,
       masked: data.masked.has(person.row), t })),
-    ...listNotes({ shown: rows.length, found: found.length, people: data.people.length, t }));
+    ...listNotes({ shown: rows.length, found: found.length, people: data.people.length, t }), ...decor.tail);
   }
 
   #orgSignature() { return orgSignature(this.#query, this.#filters); }
@@ -512,12 +513,10 @@ export class AnnuaireWindow {
     void this.#o.onEdit(row);
   }
 
-  // « Insérer dans… » : le menu des apps qui reçoivent une personne ; l'app choisie s'ouvre avec elle (le contrôle ouvre, puis ferme cette fenêtre).
-  insertTool(row, anchor) {
-    const { current, data } = this.#show;
-    const person = data && data.people.find(each => each.row === row);
-    if (person && anchor) openInsertMenu({ anchor, host: this.#root, t: this.#o.t, person, current, hooks: this.#o, say: text => this.#say(text) });
-  }
+  // « Insérer dans… » et « Réserver » (js/annuaire/annuaire-link-tools.js) : une app s'ouvre avec la personne, ou avec la salle et le créneau.
+  insertTool(row, anchor) { insertFrom(this.#linkEnv(), row, anchor); }
+  reserveTool(row, anchor) { reserveFrom(this.#linkEnv(), row, anchor); }
+  #linkEnv() { return { show: this.#show, root: this.#root, o: this.#o, say: text => this.#say(text), filters: this.#filters }; }
 
   // Ce que « Écrire » sait des personnes affichées : combien.
   #mailState(people) { return { count: people.length, why: this.#show.data && this.#show.data.places ? this.#o.t('an.mail.noAddress') : null }; }

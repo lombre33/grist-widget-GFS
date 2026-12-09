@@ -20,12 +20,13 @@ export function originOf(person, current, t) {
   return current.merged ? (person.fields[t('an.merge.origin')] || [])[0] || '' : current.name;
 }
 
-// Une ligne du menu. `target` : { id, name, where, lock, focus, ready } (js/broker/entries.js, `personTargets`).
-function lineOf(target, { t, go, unlock, say }) {
+// Une ligne du menu. `target` : { id, name, where, lock, focus, ready } (js/broker/entries.js, `personTargets`) ; `why` : la clé du texte d'une app qui ne sait
+// pas encore (« Réserver » a le sien, js/annuaire/annuaire-reserve.js).
+export function lineOf(target, { t, go, unlock, say, why: whyKey = 'an.link.notYetWhy' }) {
   const base = { icon: 'open', label: target.name };
   if (target.lock) return { ...base, hint: t('an.link.locked'), greyed: true, title: target.lock, run: () => unlock(target) };
   if (!target.ready) {
-    const why = t('an.link.notYetWhy', { app: target.name });
+    const why = t(whyKey, { app: target.name });
     return { ...base, hint: t('an.link.notYet'), greyed: true, title: why, run: () => say(why) };
   }
   return { ...base, hint: target.where, run: () => go(target.id) };

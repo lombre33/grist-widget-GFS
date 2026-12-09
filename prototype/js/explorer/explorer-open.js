@@ -26,6 +26,11 @@ export class OpenAs {
 
   // Le geste principal d'un fichier : « Ouvrir », ou celui d'un fichier que GFS garde (js/files/kept-files.js) ; à la corbeille : « Restaurer ».
   openAs(file) {
+    // l'épingle grisée d'un espace qu'on ne lit plus (js/explorer/explorer-lost.js) : « Ouvrir » grisé
+    return file && file.lost ? { label: this.#x.t('ex.open'), icon: 'open', greyed: true } : this.#primary(file);
+  }
+
+  #primary(file) {
     const x = this.#x;
     if (file && file.shortcut) { // un raccourci fait ce que fait son fichier ; grisé quand on ne le lit plus
       const target = x.targetOf(file);

@@ -2863,9 +2863,27 @@ rangée d'un fichier, selon ce qui vient d'abord.
       (js/explorer/pending.js : `pinFolders`, `followPins`), et se défait si Grist refuse. **Favoris** montre les dossiers épinglés **avant** les fichiers épinglés,
       par nom, chacun avec son dossier du dessus à côté du nom ; la recherche les filtre comme les fichiers, un filtre de type les cache ; Entrée et le double clic
       ouvrent le dossier ; le compte du volet les ajoute aux fichiers. Un dossier épinglé qui n'existe plus (aucun fichier, aucune ligne : une autre personne l'a
-      supprimé) n'est pas listé, et n'est pas compté. L'épingle d'un dossier d'espace (`Espaces/…`) et celle d'un dossier reçu d'un autre document **ne sont pas encore
-      posées** : le bouton n'est pas sur leur ligne, l'article du menu est grisé et un clic dit pourquoi (lots 2 et 3 de l'étude) ; la ligne d'un espace n'entre jamais
-      dans le rangement de la personne. Le rangement propre d'une app (point 5) laisse la ligne d'état de GFS, et son épingle, en place.
+      supprimé) n'est pas listé, et n'est pas compté. L'épingle d'un dossier reçu d'un autre document **n'est pas encore
+      posée** : le bouton n'est pas sur sa ligne, l'article du menu est grisé et un clic dit pourquoi (lot 3 de l'étude). Celle d'un espace et d'un de ses dossiers est posée
+      (lot 2, paragraphe suivant). Le rangement propre d'une app (point 5) laisse la ligne d'état de GFS, et son épingle, en place.
+    - **Mettre un espace, ou un de ses dossiers, en favori** (lot 2 de la même demande, 09/12 ; la même place : dans « Favoris », avant les fichiers). Un espace n'a pas de ligne
+      d'état de « Moi » : l'épingle est **une ligne de plus du rangement de la personne**, sous l'app réservée `gfs-espaces` : `App = gfs-espaces`, `Fichier` = la **clé
+      stable** de l'espace (`<clé>`) ou celle d'un de ses dossiers (`<clé>//<dossier>`, le chemin sous l'espace), `Favori` vrai, `Valeur` = `{"name": "<nom de l'espace au moment
+      de l'épingle>"}`. Aucune table ni colonne de plus (`Valeur` existe déjà) ; **aucun droit n'est donné** (la ligne est celle de la personne, que les règles du partage ne
+      laissent lire et écrire qu'à elle) ; `GFS_Spaces` et `GFS_Placement` ne sont pas touchées, une personne qui ne fait que lire l'espace l'épingle comme un propriétaire. `setFiling`
+      reçoit `spacePin` (`[{ file, name }]`) et `spaceUnpin` (`[{ file, path }]`) à côté de `pin` et `unpin` : `splitWrites` (js/sharing/spaces-filing.js) trie les chemins
+      épinglés entre ceux de « Moi » et ceux d'un espace, et lit la clé de l'espace dans `GFS_Spaces` (jamais de son nom : un espace renommé garde son épingle, qui montre alors son nouveau nom).
+      **Épingler** une ligne qui existe déjà (éteinte) l'allume (`UpdateRecord` de `Valeur`), sinon `AddRecord` ; **retirer** efface la ligne (`RemoveRecord`) : une épingle d'espace n'est
+      pas une ligne d'état, il n'y a rien à garder. « Espaces » seul ne s'épingle pas (la racine : article grisé, un clic dit pourquoi). **Une épingle perdue**
+      (l'espace n'est plus lu : supprimé, ou l'accès retiré, Grist cache les deux pareil ; ou le dossier n'existe plus dans l'espace) **reste dans la table, jamais effacée toute seule**,
+      et s'affiche **grisée** dans « Favoris » : cadenas, « Indisponible », ni poids ni date, et la phrase entière au survol, au double clic, à Entrée et dans la barre du bas (« Supprimé, ou votre accès
+      a été retiré » pour l'espace ; « N'existe plus dans l'espace » pour le dossier). Rien d'autre n'agit sur une ligne grisée (ni F2, ni Suppr, ni glisser, ni partager) :
+      seul « Retirer des favoris » l'efface. Son nom est celui de l'épingle (`Valeur.name`, le nom au moment où elle a été posée) ; si l'accès revient, ou si l'espace est recréé
+      **sous la même clé**, elle se rallume sans geste. **Ctrl+Z** d'un retrait remet la ligne quand l'espace est lu (même grisée, s'il s'agit d'un dossier disparu), **pas** quand il ne l'est plus : la clé
+      ne se devine pas. En mode « choisir un fichier » d'une app, les lignes grisées ne sont pas montrées. Le compte du volet les compte, comme les autres.
+      **Limites connues** : une épingle perdue dont l'ancien nom est celui d'un autre espace lu peut s'afficher comme lui (le nom ne lève pas l'ambiguïté d'une clé disparue) ; une épingle
+      posée par une version de GFS d'avant le 09/12 n'existe pas (rien à lire, rien à migrer).
+    [M] Mesuré le 09/12 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-espaces.mjs`, quatre passages : propriétaire, éditeur, retrait de l'accès, éditeur après le retrait) : faits vérifiés, section 281.
     [M] Mesuré le 27/11 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-dossiers.mjs`, 21 vérifications dans chacune des quatre combinaisons, aucune en échec) et dans
     un vrai Firefox (`test/favoris-dossiers-firefox.mjs`) : faits vérifiés, section 193.
     [M] Mesuré le 04/11 dans un vrai serveur Grist 1.7.19 avec les modèles de Publipostage+ (`labo/run-dossiers.mjs`, 44 vérifications dans
@@ -3085,10 +3103,15 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - **Grisé, jamais masqué.** Le menu d'une ligne du choix est celui de tout le choix : « Épingler (n) », « Dupliquer (n) », « Déplacer… (n) », « Mettre à la corbeille (n) » ; « Ouvrir »,
       « Ouvrir dans un onglet », « Partager… » et « Renommer » y restent, grisés, et le clic dit de n'en choisir qu'un (Entrée, F2 et Ctrl+Entrée de même, sauf Entrée à la corbeille).
       Dans « Partagés avec moi » et « Pièces jointes de Grist » (lectures seules), les gestes en lot sont grisés avec leur phrase.
-    - **Hors de ce lot** : partager plusieurs fichiers d'un coup (droits, Sync+), le rectangle tiré à la souris (lot 2 : il part du vide ; à 700 × 400 une liste pleine n'en a pas, il
-      faudra une bande réservée), l'Atelier PDF sur plusieurs PDF (lot 3).
-    - [M] vrai Grist (grist-static), Chromium, 700 × 400, à la vraie souris et au vrai clavier (`labo/run-selection-multiple.mjs`, français clair et anglais sombre) :
-      faits vérifiés, 269. **Firefox, Safari, ⌘+clic sur Mac, le toucher et la liste fenêtrée (plus de 200 lignes) ne sont pas mesurés dans un navigateur** (essais de modèle seulement).
+    - **Le rectangle tiré à la souris** (lot 2, 09/12 ; cartes « Seulement dans le vide » puis « Marge à droite » ; `js/explorer/explorer-lasso.js`). Il ne part QUE du vide : la
+      **marge de 18 px à droite des lignes** (`.ex-list`), le dessous de la dernière ligne, l'espace entre deux vignettes ; jamais d'une ligne (tirer une ligne déplace toujours
+      le fichier), ni de l'en-tête, d'un bouton, de la barre de défilement. Les lignes qu'il coupe prennent le choix (calculées par la géométrie de la grille : aussi les lignes
+      d'une liste fenêtrée que la page n'a pas construites) ; avec Ctrl, ⌘ ou Maj tenu au départ, elles s'ajoutent au choix d'avant ; un clic dans le vide, sans mouvement, vide le
+      choix ; Échap pendant le tirage rend le choix d'avant ; près du bord haut ou bas de la liste, elle défile (de plus en plus vite) et le rectangle la suit. Il demande 4 px de
+      mouvement (au-dessous, c'est un clic). Pendant un choix de fichier pour une app (une seule ligne), il dit d'en choisir un. Au toucher, on fait défiler : pas de rectangle.
+    - **Hors de ce lot** : partager plusieurs fichiers d'un coup (droits, Sync+), l'Atelier PDF sur plusieurs PDF (lot 3, au fil de l'Atelier PDF).
+    - [M] vrai Grist (grist-static), Chromium, 700 × 400, à la vraie souris et au vrai clavier (`labo/run-selection-multiple.mjs`, `labo/run-rectangle.mjs`, français clair et anglais
+      sombre) : faits vérifiés, 269. **Firefox, Safari, ⌘+clic sur Mac et le toucher ne sont pas mesurés dans un navigateur.**
 
 21. [T] **La recherche reste dans le dossier ouvert tant que la personne n'a pas dit « Partout »** (demande du porteur, 08/12 : « le bouton pour chercher par nom en haut ne tient pas
     compte du dossier, il cherche dans tout Grist », carte « Ce dossier, avec "Partout" » : « ce dossier d'abord »). Dans un dossier de « Moi » (ou des Espaces), et dans un

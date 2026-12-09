@@ -2,7 +2,7 @@
 // souris et au vrai clavier (jamais d'événement fabriqué), avec le vrai moteur (lecture des lignes par pdf.js, écriture par pdf-lib). Le PDF d'essai est fait ici (une page de texte,
 // une page sans texte) ; un PDF de Chrome (test/fixtures/retext/chrome-convention.pdf, lignes écrites en plusieurs morceaux) sert à la ligne qui ne se centre pas. Le PDF enregistré est
 // relu (pdftotext) et DESSINÉ par pdftoppm : seules les lignes réécrites doivent changer, pas un pixel de plus.
-//   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-atelier-retext.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark, LAB_ONLY=paragraph : la partie 7 seule)
+//   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-atelier-retext.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark, LAB_ONLY=paragraph : la partie 7 seule, LAB_UPTO=mouse : jusqu'à la partie 2)
 //   1. La fenêtre : grisée sans page choisie, tient dans le panneau, contrastes, la page est dessinée avec ses lignes.
 //   2. À la souris : une ligne choisie sur la page, réécrite (gardée dans le brouillon dès le premier caractère, la page se redessine), centrée, remise comme avant, « Annuler ».
 //   3. Au clavier : la liste, flèches, Entrée, Échap par degrés, zoom.
@@ -51,13 +51,29 @@ async function makeContract() {
 
 // ---------- ce que la fenêtre montre ----------
 
-const rows = frame => frame.locator('.at-rt-row');
-const rowOfLine = (frame, prefix) => rows(frame).filter({ hasText: prefix }).first();
-const keyOf = row => row.getAttribute('data-key');
+const boxes = frame => frame.locator('.at-rt-box');
+const boxLabelled = (frame, text) => frame.locator(`.at-rt-box[aria-label*="${text}"]`).first();
+const keyOf = box => box.getAttribute('data-key');
 const boxOf = (frame, key) => frame.locator(`.at-rt-box[data-key="${key}"]`);
+const hasClass = async (box, name) => new RegExp(`(^| )${name}( |$)`).test(await box.getAttribute('class') || '');
+const isChanged = box => hasClass(box, 'is-changed');
+const isSelected = box => hasClass(box, 'is-selected');
 const pressed = (frame, key) => fk(frame, key).getAttribute('aria-pressed');
 const off = (frame, key) => fk(frame, key).getAttribute('aria-disabled').then(value => value === 'true');
 const note = frame => fk(frame, 'at-rt-note').textContent();
+const editor = frame => frame.locator('[data-fk="at-rt-field"]');
+const editorIsFocused = frame => frame.evaluate(() => Boolean(document.activeElement) && document.activeElement.classList.contains('at-rt-editor'));
+const boxIsFocused = frame => frame.evaluate(() => Boolean(document.activeElement) && document.activeElement.classList.contains('at-rt-box'));
+const sheetBox = frame => frame.locator('.at-rt .at-ed-sheet').boundingBox();
+const retype = async (page, text) => { await page.keyboard.press('Control+a'); await page.keyboard.type(text); };
+
+// Un clic de la vraie souris dans la boîte d'un texte (à `at` de sa largeur) : la page s'agrandit dessus et le champ s'y pose, le curseur à l'endroit cliqué.
+async function chooseBox(page, frame, box, at = 0.5) {
+  await box.scrollIntoViewIfNeeded();
+  const where = await box.boundingBox();
+  await page.mouse.click(where.x + where.width * at, where.y + where.height / 2);
+  return waitFor(page, 'le champ est posé sur le texte', async () => await editor(frame).isVisible() && await editorIsFocused(frame));
+}
 
 // L'encre (pixels sombres) de l'image de la page dans une bande de lignes, en points : combien, et de quel x à quel x. L'image est celle que le moteur dessine, avec les retouches.
 const ink = (frame, y0, y1) => frame.evaluate(([top, bottom]) => {
@@ -127,8 +143,7 @@ async function openWindow(run, pageIndex = 0) {
   await tiles(frame).nth(pageIndex).click();
   await tool(frame, 'retext').click();
   await rt(frame).waitFor();
-  await waitFor(page, 'la page est lue', async () => await frame.locator('.at-rt .at-ed-sheet:not([hidden])').count() === 1 || await frame.locator('.at-rt .at-ed-msg button').count() > 0
-    || await frame.locator('[data-fk="at-rt-add"]').count() > 0, 40000);
+  await waitFor(page, 'la page est lue', async () => await boxes(frame).count() > 0 || await frame.locator('[data-fk="at-rt-add"]').count() > 0, 40000);
 }
 
 // ---------- 1. la fenêtre ----------
@@ -144,24 +159,33 @@ async function playWindow(run) {
   await waitFor(page, 'la phrase du clic', async () => /page/i.test(await frame.locator('#toast').textContent()));
   check('grisé, son clic dit comment faire (choisir une page)', /page/i.test(await frame.locator('#toast').textContent()), await frame.locator('#toast').textContent());
   await openWindow(run);
-  await waitFor(page, 'les lignes', async () => await rows(frame).count() > 0, 30000);
+  await waitFor(page, 'les textes', async () => await boxes(frame).count() > 0, 30000);
   const fits = await chromeFits(frame, '.mod.at-rt');
   check('la fenêtre tient dans le panneau, son cadre ne déborde pas', fits.inPanel && fits.overflowing.length === 0 && fits.cut.length === 0, fits);
-  const sheet = await frame.locator('.at-rt .at-ed-sheet').boundingBox();
+  const opened = await sheetBox(frame);
+  const stageBox = await frame.locator('.at-rt .at-ed-stage').boundingBox();
+  check('la page s\'ouvre à la largeur de la scène, comme un document : ses lettres se lisent, on la fait défiler', opened.width > 480 && opened.width < stageBox.width && opened.height > stageBox.height,
+    [opened, stageBox]);
+  const firstBox = await boxLabelled(frame, 'Ligne 3 :').boundingBox();
+  check('une ligne de 12 points fait plus de 10 pixels de haut à l\'écran : on la lit et on la vise sans agrandir', firstBox.height >= 10, firstBox);
+  await shot(frame, `atelier-retext-ouverte-${lang}-${scheme}`);
+  await fk(frame, 'at-rt-zoom-fit').click();
+  const sheet = await sheetBox(frame);
   const [, , W, H] = (await frame.locator('.at-rt .at-ed-layer').getAttribute('viewBox')).split(' ').map(Number);
-  check('la page est montrée entière, en A4 (595 × 842 points), dans la scène sans défiler', near(W, A4[0], 0.5) && near(H, A4[1], 0.5) && sheet.height > 150 && sheet.height < 330, [W, H, sheet]);
+  check('« Page entière » la montre entière, en A4 (595 × 842 points), dans la scène sans défiler', near(W, A4[0], 0.5) && near(H, A4[1], 0.5) && sheet.height > 150 && sheet.height < 330, [W, H, sheet]);
   const first = await ink(frame, 0, 842);
   check('l\'image de la page est celle du PDF (du texte noir)', first.n > 500, first);
-  check('13 lignes de texte (le titre et douze lignes), aucune grisée', await rows(frame).count() === 13 && await frame.locator('.at-rt-row.is-off').count() === 0, await rows(frame).count());
-  check('le compte est dit', /13/.test(await frame.locator('.at-rt-count').textContent()), await frame.locator('.at-rt-count').textContent());
+  check('13 textes (le titre et douze lignes), aucun grisé', await boxes(frame).count() === 13 && await frame.locator('.at-rt-box.is-off').count() === 0, await boxes(frame).count());
+  check('plus de volet à droite : ni liste ni colonne, la scène prend toute la largeur', await frame.locator('.at-rt-side, .at-rt-list, .at-rt-row').count() === 0
+    && (await frame.locator('.at-rt .at-ed-stage').boundingBox()).width > 560, await frame.locator('.at-rt .at-ed-stage').boundingBox());
+  check('le compte est dit', /13/.test(await fk(frame, 'at-rt-count').textContent()), await fk(frame, 'at-rt-count').textContent());
   check('aucun paragraphe sur cette page : « Par paragraphe » est grisé, « Par ligne » pris',
     await off(frame, 'at-rt-mode-para') && !await off(frame, 'at-rt-mode-line') && await pressed(frame, 'at-rt-mode-line') === 'true' && await pressed(frame, 'at-rt-mode-para') === 'false');
+  check('sans texte choisi, il n\'y a pas de champ et la phrase du bas dit quoi faire (cliquer dans un texte)', await editor(frame).isHidden() && /cliquez|click/i.test(await note(frame)), await note(frame));
   await pressGreyed(page, fk(frame, 'at-rt-mode-para'));
   await page.waitForTimeout(300);
-  check('un clic sur « Par paragraphe » grisé dit pourquoi, sans rien changer', /paragraph/i.test(await frame.locator('.at-rt .mod-foot').textContent()) && await rows(frame).count() === 13,
-    await frame.locator('.at-rt .mod-foot').textContent());
-  check('sans ligne choisie, le champ est grisé et la note dit quoi faire', await frame.locator('[data-fk="at-rt-field"]').isDisabled() && (await note(frame)).length > 20, await note(frame));
-  check('« Annuler », « Rétablir » et « Rétablir le texte d\'origine » sont grisés (rien à défaire)', await off(frame, 'at-rt-undo') && await off(frame, 'at-rt-redo') && await off(frame, 'at-rt-revert'));
+  check('un clic sur « Par paragraphe » grisé dit pourquoi, sans rien changer', /paragraph/i.test(await note(frame)) && await boxes(frame).count() === 13, await note(frame));
+  check('« Annuler », « Rétablir » et « Remettre l\'original » sont grisés (rien à défaire)', await off(frame, 'at-rt-undo') && await off(frame, 'at-rt-redo') && await off(frame, 'at-rt-revert'));
   check('« Page 1 sur 2 », « précédente » grisée', /1/.test(await frame.locator('.at-rt .at-dc-where').textContent()) && await off(frame, 'at-rt-prev') && !await off(frame, 'at-rt-next'));
   const problems = await contrastProblems(frame, '.mod.at-rt');
   check('contrastes de la fenêtre (4,5:1)', problems.length === 0, problems);
@@ -173,69 +197,100 @@ async function playWindow(run) {
 async function playMouse(run) {
   const { page, frame } = run;
   say('--- 2. à la souris ---');
-  const row3 = rowOfLine(frame, 'Ligne 3 :');
-  const key3 = await keyOf(row3);
+  const box3 = boxLabelled(frame, 'Ligne 3 :');
+  const key3 = await keyOf(box3);
   const before3 = await ink(frame, ...band(2));
   const before4 = await ink(frame, ...band(3));
-  // un clic sur la boîte de la ligne, dans la page
-  const box = await boxOf(frame, key3).boundingBox();
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await waitFor(page, 'la ligne est choisie', async () => await row3.getAttribute('aria-selected') === 'true');
-  check('un clic sur la page choisit la ligne : sa boîte, sa ligne de la liste et le champ la montrent',
-    await boxOf(frame, key3).getAttribute('class').then(value => /is-selected/.test(value)) && await frame.locator('[data-fk="at-rt-field"]').inputValue() === 'Ligne 3 : le prestataire s\'engage a livrer les documents convenus.');
-  check('le champ est ouvert, « À gauche » est pris, les trois alignements sont actifs (ligne d\'un seul morceau)',
-    !await frame.locator('[data-fk="at-rt-field"]').isDisabled() && await pressed(frame, 'at-rt-align-left') === 'true' && !await off(frame, 'at-rt-align-center') && !await off(frame, 'at-rt-align-right'));
+  const fitWidth = (await sheetBox(frame)).width;
+  // un clic au milieu du texte, dans la page : le curseur est là, sans rien d'autre à faire
+  await chooseBox(page, frame, box3, 0.5);
+  const text3 = 'Ligne 3 : le prestataire s\'engage a livrer les documents convenus.';
+  check('un clic dans le texte le choisit : sa boîte est marquée, le champ porte son texte, le curseur est dedans (focus)',
+    await isSelected(boxOf(frame, key3)) && await editor(frame).inputValue() === text3 && await editorIsFocused(frame));
+  const caret = await editor(frame).evaluate(node => node.selectionStart);
+  check('le curseur est là où l\'on a cliqué (au milieu du texte)', caret > text3.length * 0.3 && caret < text3.length * 0.7, [caret, text3.length]);
+  const grown = await sheetBox(frame);
+  const size = await editor(frame).evaluate(node => parseFloat(getComputedStyle(node).fontSize));
+  check('la page s\'est agrandie sur le texte : ses lettres se lisent (au moins 10 px à l\'écran)', grown.width > fitWidth * 1.5 && size >= 10, [fitWidth, grown.width, size]);
+  const over = await editor(frame).boundingBox();
+  const under = await boxOf(frame, key3).boundingBox();
+  check('le champ est posé exactement sur le texte (même place, même largeur à 6 px près)', Math.abs(over.x - under.x) < 6 && Math.abs(over.y - under.y) < 8 && Math.abs(over.width - under.width) < 12,
+    [over, under]);
+  check('« À gauche » est pris, les trois alignements sont actifs (ligne d\'un seul morceau)',
+    await pressed(frame, 'at-rt-align-left') === 'true' && !await off(frame, 'at-rt-align-center') && !await off(frame, 'at-rt-align-right'));
+  // un clic tout au début d'un autre texte : le curseur y est, et le texte d'avant est resté tel quel
+  await chooseBox(page, frame, boxLabelled(frame, 'Ligne 8 :'), 0.03);
+  if (process.env.LAB_DEBUG) say('debug', await frame.evaluate(() => ({ active: document.activeElement && (document.activeElement.className.baseVal || document.activeElement.className), ed: document.querySelector('.at-rt-editor').hidden, sel: [...document.querySelectorAll('.at-rt-box.is-selected')].map(n => n.getAttribute('aria-label'))})));
+  const start = await editor(frame).evaluate(node => node.selectionStart);
+  check('un clic tout au début d\'un texte met le curseur au début', start <= 5, start);
+  await chooseBox(page, frame, box3, 0.5);
   // la frappe : le premier caractère est déjà dans le brouillon
-  await typeInto(page, frame.locator('[data-fk="at-rt-field"]'), 'L');
+  await retype(page, 'L');
   await page.waitForTimeout(900);
   check('dès le premier caractère, la retouche est dans le brouillon du navigateur', (await draftText(frame)).includes('"now":"L"'));
   const text = 'Ligne 3 : le prestataire s\'engage à livrer tous les documents avant la fin du délai.';
-  await typeInto(page, frame.locator('[data-fk="at-rt-field"]'), text);
-  await waitFor(page, 'la page est redessinée', async () => (await ink(frame, ...band(2))).max > before3.max + 40, 15000);
-  const after3 = await ink(frame, ...band(2));
-  check('la page se redessine avec le texte neuf (la ligne est plus longue), le début reste en place', near(after3.min, before3.min, 1.5) && after3.max > before3.max + 40, [before3, after3]);
-  check('les lignes voisines n\'ont pas bougé', (await ink(frame, ...band(3))).n === before4.n && near((await ink(frame, ...band(3))).max, before4.max, 0.5));
-  check('la ligne porte « modifiée » dans la liste, le compte le dit, « Annuler » et « Rétablir le texte d\'origine » sont actifs',
-    (await row3.textContent()).includes(lang === 'fr' ? 'modifiée' : 'edited') && /1/.test((await frame.locator('.at-rt-count').textContent()).split(',')[1] || '') && !await off(frame, 'at-rt-undo') && !await off(frame, 'at-rt-revert'),
-    [await row3.textContent(), await frame.locator('.at-rt-count').textContent()]);
-  check('le texte d\'origine est rappelé sous le champ', /convenus/.test(await frame.locator('.at-rt-original').textContent()), await frame.locator('.at-rt-original').textContent());
-  // centrer : le milieu de la ligne d'origine reste en place
+  await retype(page, text);
+  await waitFor(page, 'la ligne est effacée derrière le champ', async () => (await ink(frame, ...band(2))).n === 0, 15000);
+  check('pendant la frappe, la page montre le texte EFFACÉ derrière le champ (aucune lettre de l\'ancien dessin n\'en dépasse)', (await ink(frame, ...band(2))).n === 0 && (await ink(frame, ...band(3))).n === before4.n,
+    [await ink(frame, ...band(2)), before4]);
+  await shot(frame, `atelier-retext-saisie-${lang}-${scheme}`);
+  check('le texte est marqué « modifié » sur la page, le compte le dit, « Annuler » et « Remettre l\'original » sont actifs',
+    await isChanged(boxOf(frame, key3)) && /1/.test((await fk(frame, 'at-rt-count').textContent()).split(',')[1] || '') && !await off(frame, 'at-rt-undo') && !await off(frame, 'at-rt-revert'),
+    [await box3.getAttribute('class'), await fk(frame, 'at-rt-count').textContent()]);
+  check('le texte d\'origine est rappelé par « Remettre l\'original » (son infobulle)', /convenus/.test(await fk(frame, 'at-rt-revert').getAttribute('title')), await fk(frame, 'at-rt-revert').getAttribute('title'));
+  // centrer, par la barre, sans quitter le texte avant : le clic sur le bouton termine la saisie, la ligne est centrée
   await fk(frame, 'at-rt-align-center').click();
+  check('le clic sur un alignement termine la saisie (le champ disparaît)', await editor(frame).isHidden());
   await waitFor(page, 'la ligne est centrée', async () => { const now = await ink(frame, ...band(2)); return Math.abs((now.min + now.max) / 2 - (before3.min + before3.max) / 2) < 4; }, 15000);
   const centred = await ink(frame, ...band(2));
-  check('« Au centre » : la ligne grandit des deux côtés, son milieu est celui de la ligne d\'origine', await pressed(frame, 'at-rt-align-center') === 'true' && near((centred.min + centred.max) / 2, (before3.min + before3.max) / 2, 4), [before3, centred]);
+  check('« Au centre » : la ligne grandit des deux côtés, son milieu est celui de la ligne d\'origine', await pressed(frame, 'at-rt-align-center') === 'true'
+    && near((centred.min + centred.max) / 2, (before3.min + before3.max) / 2, 4), [before3, centred]);
   await fk(frame, 'at-rt-align-left').click();
   await waitFor(page, 'la ligne revient à gauche', async () => near((await ink(frame, ...band(2))).min, before3.min, 1.5), 15000);
+  const after3 = await ink(frame, ...band(2));
+  check('quittée, la page se redessine avec le texte neuf (la ligne est plus longue), le début reste en place', near(after3.min, before3.min, 1.5) && after3.max > before3.max + 40, [before3, after3]);
+  check('les lignes voisines n\'ont pas bougé', (await ink(frame, ...band(3))).n === before4.n && near((await ink(frame, ...band(3))).max, before4.max, 0.5));
   // un caractère que la police ne sait pas écrire est dit avant
-  await typeInto(page, frame.locator('[data-fk="at-rt-field"]'), 'Ligne 3 ☃');
+  await chooseBox(page, frame, boxOf(frame, key3), 0.5);
+  await retype(page, 'Ligne 3 ☃');
   await waitFor(page, 'l\'avertissement', async () => /\?/.test(await note(frame)), 15000);
-  check('un caractère que le PDF ne sait pas écrire est dit (« ? »)', /\?/.test(await note(frame)), await note(frame));
-  await typeInto(page, frame.locator('[data-fk="at-rt-field"]'), text);
+  check('un caractère que le PDF ne sait pas écrire est dit (« ? »), en rouge, en bas', /\?/.test(await note(frame)) && await fk(frame, 'at-rt-note').evaluate(node => node.classList.contains('at-dc-warn')), await note(frame));
+  await retype(page, text);
   await page.waitForTimeout(700);
-  // une deuxième ligne, par la liste
-  await rowOfLine(frame, 'Ligne 5 :').click();
-  await typeInto(page, frame.locator('[data-fk="at-rt-field"]'), 'Ligne 5 : courte.');
+  // une deuxième ligne
+  await chooseBox(page, frame, boxLabelled(frame, 'Ligne 5 :'), 0.5);
+  await retype(page, 'Ligne 5 : courte.');
   await page.waitForTimeout(700);
-  check('deux lignes modifiées', /2/.test((await frame.locator('.at-rt-count').textContent()).split(',')[1] || ''), await frame.locator('.at-rt-count').textContent());
+  check('deux lignes modifiées', /2/.test((await fk(frame, 'at-rt-count').textContent()).split(',')[1] || ''), await fk(frame, 'at-rt-count').textContent());
+  // Entrée termine la saisie d'une ligne : le focus revient sur la boîte
+  await page.keyboard.press('Enter');
+  check('Entrée termine la saisie d\'une ligne : le champ disparaît, le focus est sur la boîte, rien n\'est ajouté au texte',
+    await editor(frame).isHidden() && await boxIsFocused(frame) && !(await draftText(frame)).includes('courte.\\n'));
   // revenir au texte d'origine
   await fk(frame, 'at-rt-revert').click();
   await waitFor(page, 'la ligne 5 est celle du PDF', async () => (await ink(frame, ...band(4))).max > 300, 15000);
-  check('« Rétablir le texte d\'origine » remet la ligne comme dans le PDF, sans « modifiée »', !(await rowOfLine(frame, 'Ligne 5 :').textContent()).includes(lang === 'fr' ? 'modifiée' : 'edited')
-    && await frame.locator('[data-fk="at-rt-field"]').inputValue() === 'Ligne 5 : le prestataire s\'engage a livrer les documents convenus.' && /1/.test((await frame.locator('.at-rt-count').textContent()).split(',')[1] || ''));
+  check('« Remettre l\'original » remet la ligne comme dans le PDF, sans marque « modifié »', !await isChanged(boxLabelled(frame, 'Ligne 5 :')) && /1/.test((await fk(frame, 'at-rt-count').textContent()).split(',')[1] || ''));
   // « Annuler » de la fenêtre : le retour au texte d'origine se défait d'abord
   await fk(frame, 'at-rt-undo').click();
   await waitFor(page, 'la ligne 5 est de nouveau courte', async () => (await ink(frame, ...band(4))).max < 200, 15000);
-  check('« Annuler » défait le retour au texte d\'origine (la ligne 5 est de nouveau la courte)', await frame.locator('[data-fk="at-rt-field"]').inputValue() === 'Ligne 5 : courte.');
+  check('« Annuler » défait le retour au texte d\'origine (la ligne 5 est de nouveau la courte)', await isChanged(boxLabelled(frame, 'Ligne 5 :')));
   await fk(frame, 'at-rt-undo').click();
   await waitFor(page, 'la ligne 5 est celle du PDF', async () => (await ink(frame, ...band(4))).max > 300, 15000);
   await fk(frame, 'at-rt-redo').click();
   await waitFor(page, 'la ligne 5 est courte', async () => (await ink(frame, ...band(4))).max < 200, 15000);
   check('« Rétablir » la refait', true);
+  // un clic à côté de tout texte ne choisit rien
+  await fk(frame, 'at-rt-zoom-fit').click();
+  const blank = await sheetBox(frame);
+  await page.mouse.click(blank.x + blank.width * 0.5, blank.y + blank.height * 0.85);
+  await waitFor(page, 'plus rien de choisi', async () => await frame.locator('.at-rt-box.is-selected').count() === 0, 5000);
+  check('un clic à côté de tout texte : plus rien n\'est choisi, pas de champ', await frame.locator('.at-rt-box.is-selected').count() === 0 && await editor(frame).isHidden());
+  await fk(frame, 'at-rt-zoom-fit').click();
   await shot(frame, `atelier-retext-modifie-${lang}-${scheme}`);
   const problems = await contrastProblems(frame, '.mod.at-rt');
-  check('contrastes avec une ligne choisie et modifiée (4,5:1)', problems.length === 0, problems);
+  check('contrastes avec des textes modifiés (4,5:1)', problems.length === 0, problems);
   const fits = await chromeFits(frame, '.mod.at-rt');
-  check('le cadre ne déborde pas avec la ligne choisie', fits.inPanel && fits.overflowing.length === 0 && fits.cut.length === 0, fits);
+  check('le cadre ne déborde pas', fits.inPanel && fits.overflowing.length === 0 && fits.cut.length === 0, fits);
 }
 
 // ---------- 3. au clavier ----------
@@ -243,33 +298,35 @@ async function playMouse(run) {
 async function playKeyboard(run) {
   const { page, frame } = run;
   say('--- 3. au clavier ---');
-  await rowOfLine(frame, 'Ligne 7 :').focus();
+  await boxLabelled(frame, 'Ligne 7 :').focus();
   await page.keyboard.press('ArrowDown');
-  check('flèche bas : la ligne suivante est choisie, le focus la suit', await rowOfLine(frame, 'Ligne 8 :').getAttribute('aria-selected') === 'true' && await frame.evaluate(() => document.activeElement.textContent.includes('Ligne 8')));
+  check('flèche bas : le focus passe au texte suivant (sans rien choisir)', await frame.evaluate(() => (document.activeElement.getAttribute('aria-label') || '').includes('Ligne 8 :'))
+    && await frame.locator('.at-rt-box.is-selected').count() === 0);
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
-  check('flèche haut, deux fois : la ligne 6', await rowOfLine(frame, 'Ligne 6 :').getAttribute('aria-selected') === 'true');
+  check('flèche haut, deux fois : le texte « Ligne 6 »', await frame.evaluate(() => (document.activeElement.getAttribute('aria-label') || '').includes('Ligne 6 :')));
   await page.keyboard.press('Enter');
-  check('Entrée met le focus dans le champ de la ligne', await frame.evaluate(() => document.activeElement.classList.contains('at-rt-field')));
-  await page.keyboard.press('Control+a');
-  await page.keyboard.type('Ligne 6 : texte au clavier.');
+  await waitFor(page, 'le champ', async () => await editor(frame).isVisible() && await editorIsFocused(frame));
+  check('Entrée choisit le texte : le champ est posé dessus, le curseur est dedans', await editorIsFocused(frame) && await isSelected(boxLabelled(frame, 'Ligne 6 :')));
+  await retype(page, 'Ligne 6 : texte au clavier.');
   await page.waitForTimeout(700);
-  check('la frappe est gardée (la ligne est « modifiée »)', (await rowOfLine(frame, 'Ligne 6 :').textContent()).includes(lang === 'fr' ? 'modifiée' : 'edited'));
+  check('la frappe est gardée (le texte est marqué « modifié »)', await isChanged(boxLabelled(frame, 'Ligne 6 :')));
   await page.keyboard.press('Escape');
-  check('Échap termine la frappe : le focus revient à la liste, la fenêtre reste', await rt(frame).isVisible() && await frame.evaluate(() => document.activeElement.classList.contains('at-rt-row')));
+  check('Échap termine la frappe : le champ disparaît, le focus revient sur la boîte, la fenêtre reste', await rt(frame).isVisible() && await editor(frame).isHidden() && await boxIsFocused(frame));
   await page.keyboard.press('Escape');
-  check('Échap, encore : la ligne n\'est plus choisie, la fenêtre reste', await rt(frame).isVisible() && await frame.locator('.at-rt-row[aria-selected="true"]').count() === 0);
-  const sheet0 = await frame.locator('.at-rt .at-ed-sheet').boundingBox();
-  await frame.locator('.at-rt-row').first().focus();
+  check('Échap, encore : le texte n\'est plus choisi, la fenêtre reste', await rt(frame).isVisible() && await frame.locator('.at-rt-box.is-selected').count() === 0);
+  await fk(frame, 'at-rt-zoom-fit').click();
+  const sheet0 = await sheetBox(frame);
+  await boxes(frame).first().focus();
   await page.keyboard.press('+');
-  const sheet1 = await frame.locator('.at-rt .at-ed-sheet').boundingBox();
+  const sheet1 = await sheetBox(frame);
   check('« + » agrandit la page', sheet1.width > sheet0.width * 1.2, [sheet0.width, sheet1.width]);
   await page.keyboard.press('0');
-  check('« 0 » la remet entière', near((await frame.locator('.at-rt .at-ed-sheet').boundingBox()).width, sheet0.width, 2));
-  await frame.locator('.at-rt-row').first().focus();
+  check('« 0 » la remet entière', near((await sheetBox(frame)).width, sheet0.width, 2));
+  await boxes(frame).first().focus();
   await page.keyboard.press('Control+z');
-  await waitFor(page, 'la ligne 6 est celle du PDF', async () => !(await rowOfLine(frame, 'Ligne 6 :').textContent()).includes(lang === 'fr' ? 'modifiée' : 'edited'), 15000);
-  check('Ctrl + Z défait toute la frappe d\'un coup', !(await rowOfLine(frame, 'Ligne 6 :').textContent()).includes(lang === 'fr' ? 'modifiée' : 'edited') && (await rowOfLine(frame, 'Ligne 3 :').textContent()).includes(lang === 'fr' ? 'modifiée' : 'edited'));
+  await waitFor(page, 'la ligne 6 est celle du PDF', async () => !await isChanged(boxLabelled(frame, 'Ligne 6 :')), 15000);
+  check('Ctrl + Z défait toute la frappe d\'un coup', !await isChanged(boxLabelled(frame, 'Ligne 6 :')) && await isChanged(boxLabelled(frame, 'Ligne 3 :')));
 }
 
 // ---------- 4. une page sans texte, le brouillon ----------
@@ -278,14 +335,15 @@ async function playNoText(run) {
   const { page, frame } = run;
   say('--- 4. une page sans texte ---');
   await fk(frame, 'at-rt-next').click();
-  await waitFor(page, 'la page 2', async () => /2/.test(await frame.locator('.at-rt .at-dc-where').textContent()) && await frame.locator('.at-rt-row').count() === 0, 30000);
+  await waitFor(page, 'la page 2', async () => /2/.test(await frame.locator('.at-rt .at-dc-where').textContent()) && await boxes(frame).count() === 0, 30000);
   await waitFor(page, 'la phrase', async () => await frame.locator('[data-fk="at-rt-add"]').count() > 0, 30000);
-  check('une page sans texte le dit, avec le moyen d\'ajouter du texte (grisé, jamais caché)', /scan|image/i.test(await rt(frame).textContent()) && await frame.locator('[data-fk="at-rt-add"]').first().isVisible(), (await rt(frame).textContent()).slice(0, 300));
-  check('le champ est grisé, la liste est vide', await frame.locator('[data-fk="at-rt-field"]').isDisabled() && await frame.locator('.at-rt-row').count() === 0);
+  check('une page sans texte le dit, avec le moyen d\'ajouter du texte (grisé, jamais caché)', /scan|image/i.test(await rt(frame).textContent()) && await frame.locator('[data-fk="at-rt-add"]').first().isVisible(),
+    (await rt(frame).textContent()).slice(0, 300));
+  check('aucun texte, aucun champ', await editor(frame).isHidden() && await boxes(frame).count() === 0);
   await shot(frame, `atelier-retext-sans-texte-${lang}-${scheme}`);
   await fk(frame, 'at-rt-prev').click();
-  await waitFor(page, 'la page 1', async () => await frame.locator('.at-rt-row').count() === 13, 30000);
-  check('retour à la page 1 : les retouches y sont encore', (await rowOfLine(frame, 'Ligne 3 :').textContent()).includes(lang === 'fr' ? 'modifiée' : 'edited'));
+  await waitFor(page, 'la page 1', async () => await boxes(frame).count() === 13, 30000);
+  check('retour à la page 1 : les retouches y sont encore', await isChanged(boxLabelled(frame, 'Ligne 3 :')));
   await fk(frame, 'at-rt-next').click();
   await waitFor(page, 'la page 2 de nouveau', async () => await frame.locator('[data-fk="at-rt-add"]').count() > 0, 30000);
   await frame.locator('[data-fk="at-rt-add"]').first().click();
@@ -301,9 +359,9 @@ async function playNoText(run) {
   await openFromToolbar(run.frame);
   await waitFor(run.page, 'les 2 pages reprises', async () => await tiles(run.frame).count() === 2);
   await openWindow(run);
-  await waitFor(run.page, 'les lignes', async () => await rows(run.frame).count() === 13, 40000);
-  check('après rechargement, la ligne 3 est toujours « modifiée », avec son texte', (await rowOfLine(run.frame, 'Ligne 3 :').textContent()).includes(lang === 'fr' ? 'modifiée' : 'edited')
-    && (await rowOfLine(run.frame, 'Ligne 3 :').textContent()).includes('avant la fin du'), await rowOfLine(run.frame, 'Ligne 3 :').textContent());
+  await waitFor(run.page, 'les textes', async () => await boxes(run.frame).count() === 13, 40000);
+  check('après rechargement, la ligne 3 est toujours « modifiée », avec son texte', await isChanged(boxLabelled(run.frame, 'Ligne 3 :'))
+    && (await boxLabelled(run.frame, 'Ligne 3 :').getAttribute('aria-label')).includes('avant la fin du'), await boxLabelled(run.frame, 'Ligne 3 :').getAttribute('aria-label'));
   await run.page.keyboard.press('Escape');
   await rt(run.frame).waitFor({ state: 'detached' });
 }
@@ -358,16 +416,15 @@ async function playChrome(run) {
   await openFromToolbar(frame);
   await waitFor(page, 'la page', async () => await tiles(frame).count() === 1);
   await openWindow(run);
-  await waitFor(page, 'les lignes', async () => await rows(frame).count() > 5, 40000);
-  const paraRow = rowOfLine(frame, 'Entre');
-  check('Chrome : le paragraphe d\'ouverture est UNE entrée de la liste (3 lignes), « Par paragraphe » est pris',
-    await pressed(frame, 'at-rt-mode-para') === 'true' && /3/.test(await paraRow.textContent()) && await frame.locator('.at-rt-tag.is-para').count() === 1, await paraRow.textContent());
-  await paraRow.click();
-  const field = frame.locator('[data-fk="at-rt-field"]');
+  await waitFor(page, 'les textes', async () => await boxes(frame).count() > 5, 40000);
+  const paraBox = boxLabelled(frame, 'Entre');
+  check('Chrome : le paragraphe d\'ouverture est UN seul texte (3 lignes), « Par paragraphe » est pris',
+    await pressed(frame, 'at-rt-mode-para') === 'true' && await frame.locator('.at-rt-box.is-para').count() === 1 && await hasClass(paraBox, 'is-para'), await paraBox.getAttribute('aria-label'));
+  await chooseBox(page, frame, paraBox, 0.5);
+  const field = editor(frame);
   const longer = ' sous réserve des dispositions de l’article 12 du règlement intérieur et de toutes celles qui le complètent.';
   const whole = await field.inputValue();
   check('le champ porte le paragraphe entier, d\'une seule pièce', whole.startsWith('Entre l’Université de Bordeaux') && whole.endsWith('ce qui suit.') && !whole.includes('\n'), whole);
-  await field.click();
   await page.keyboard.press('Control+End');
   await page.keyboard.press('Backspace');
   await page.keyboard.type(`,${longer}`);
@@ -375,26 +432,26 @@ async function playChrome(run) {
   check('un paragraphe plus long qui passe sur le texte d\'en dessous est dit', /plus long qu|longer than before/.test(await note(frame)), await note(frame));
   await fk(frame, 'at-rt-revert').click();
   await page.waitForTimeout(500);
-  check('« Remettre l\'original » rend le paragraphe, plus d\'avertissement', !/plus long qu|longer than before/.test(await note(frame)) && await frame.locator('.at-rt-tag:not(.is-para):not(.is-off)').count() === 0, await note(frame));
+  check('« Remettre l\'original » rend le paragraphe, plus d\'avertissement', !/plus long qu|longer than before/.test(await note(frame)) && !await isChanged(paraBox), await note(frame));
   await fk(frame, 'at-rt-mode-line').click();
-  await waitFor(page, 'les lignes une à une', async () => await rows(frame).count() > 10, 15000);
-  check('les lignes de la page de Chrome sont lues (titre, paragraphes, tableau)', await rows(frame).count() >= 18, await rows(frame).count());
-  await rowOfLine(frame, 'Article 1').click();
+  await waitFor(page, 'les lignes une à une', async () => await boxes(frame).count() > 10, 15000);
+  check('les lignes de la page de Chrome sont lues (titre, paragraphes, tableau)', await boxes(frame).count() >= 18, await boxes(frame).count());
+  await chooseBox(page, frame, boxLabelled(frame, 'Article 1'), 0.5);
   check('une ligne écrite en plusieurs morceaux : « À gauche » reste actif, « Au centre » et « À droite » sont grisés',
     !await off(frame, 'at-rt-align-left') && await off(frame, 'at-rt-align-center') && await off(frame, 'at-rt-align-right'));
   await pressGreyed(page, fk(frame, 'at-rt-align-center'));
   await page.waitForTimeout(300);
-  check('un clic sur un alignement grisé dit pourquoi (la note), sans rien changer', /plusieurs|several/.test(await frame.locator('.at-rt .mod-foot').textContent()) && await frame.locator('.at-rt-tag').count() === 0, await frame.locator('.at-rt .mod-foot').textContent());
-  await rowOfLine(frame, 'Total').click();
-  await typeInto(page, frame.locator('[data-fk="at-rt-field"]'), 'Total général');
-  await rowOfLine(frame, 'Article 1').click();
-  await typeInto(page, frame.locator('[data-fk="at-rt-field"]'), 'Article 1 – Objet. La présente convention a pour objet la mise à disposition de locaux et de matériel');
+  check('un clic sur un alignement grisé dit pourquoi (la phrase du bas), sans rien changer', /plusieurs|several/.test(await note(frame)) && await frame.locator('.at-rt-box.is-changed').count() === 0, await note(frame));
+  await chooseBox(page, frame, boxLabelled(frame, 'Total'), 0.5);
+  await retype(page, 'Total général');
+  await chooseBox(page, frame, boxLabelled(frame, 'Article 1'), 0.5);
+  await retype(page, 'Article 1 – Objet. La présente convention a pour objet la mise à disposition de locaux et de matériel');
   await waitFor(page, 'l\'avertissement', async () => /dépasse|runs off/.test(await note(frame)), 15000);
   check('une ligne qui dépasse de la page est dite (le texte n\'est pas coupé en silence)', /dépasse|runs off/.test(await note(frame)), await note(frame));
-  await typeInto(page, frame.locator('[data-fk="at-rt-field"]'), 'Article 1 – Objet. La présente convention a pour objet la mise à disposition de locaux neufs');
+  await retype(page, 'Article 1 – Objet. La présente convention a pour objet la mise à disposition de locaux neufs');
   await page.waitForTimeout(1200);
   check('la ligne remise à une longueur qui tient n\'a plus d\'avertissement', !/dépasse|runs off/.test(await note(frame)), await note(frame));
-  check('deux lignes modifiées, sans avertissement de police (la police du document a les lettres)', /2/.test((await frame.locator('.at-rt-count').textContent()).split(',')[1] || ''), await frame.locator('.at-rt-count').textContent());
+  check('deux lignes modifiées, sans avertissement de police (la police du document a les lettres)', /2/.test((await fk(frame, 'at-rt-count').textContent()).split(',')[1] || ''), await fk(frame, 'at-rt-count').textContent());
   await shot(frame, `atelier-retext-chrome-${lang}-${scheme}`);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
@@ -459,86 +516,99 @@ async function playParagraph(run) {
   await openFromToolbar(frame);
   await waitFor(page, 'la page', async () => await tiles(frame).count() === 1);
   await openWindow(run);
-  await waitFor(page, 'les lignes', async () => await rows(frame).count() > 0, 40000);
+  await waitFor(page, 'les textes', async () => await boxes(frame).count() > 0, 40000);
   const bottom = PARA_TOP + PITCH * (made.count - 1) + 14;
-  check(`la liste : le titre, le paragraphe (${made.count} lignes), la ligne seule, le second paragraphe`, await rows(frame).count() === 4 && await frame.locator('.at-rt-tag.is-para').count() === 2,
-    await rows(frame).allTextContents());
+  check(`la page : le titre, le paragraphe (${made.count} lignes), la ligne seule, le second paragraphe : 4 textes dont 2 paragraphes`, await boxes(frame).count() === 4 && await frame.locator('.at-rt-box.is-para').count() === 2,
+    await boxes(frame).evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))));
   check('« Par paragraphe » est pris au départ et le compte le dit (2 paragraphes et 2 lignes)', await pressed(frame, 'at-rt-mode-para') === 'true' && await pressed(frame, 'at-rt-mode-line') === 'false'
-    && /2.*2/.test(await frame.locator('.at-rt-count').textContent()), await frame.locator('.at-rt-count').textContent());
-  const para = rowOfLine(frame, 'Le prestataire');
-  check(`le paragraphe dit son nombre de lignes (${made.count})`, (await para.textContent()).includes(String(made.count)), await para.textContent());
+    && /2.*2/.test(await fk(frame, 'at-rt-count').textContent()), await fk(frame, 'at-rt-count').textContent());
+  const paraBox = boxLabelled(frame, 'Le prestataire');
+  await fk(frame, 'at-rt-zoom-fit').click();
+  const entire = await sheetBox(frame);
+  const wholeBox = await paraBox.boundingBox();
+  check(`la boîte du paragraphe couvre ses ${made.count} lignes (hauteur d'environ ${made.count} fois ${PITCH} points)`, near(wholeBox.height / (entire.height / A4[1]), PITCH * made.count, 8),
+    [wholeBox.height / (entire.height / A4[1]), PITCH * made.count]);
   const titleInk = await ink(frame, 55, 95);
   const signInk = await ink(frame, 415, 440);
   const secondInk = await ink(frame, 465, 560);
   const firstInk = await ink(frame, PARA_TOP - 4, bottom + 2);
   const emptyBefore = await ink(frame, bottom + 6, 400);
   check('sous le paragraphe, la page est vide', emptyBefore.n === 0, emptyBefore);
-  // un clic sur sa boîte, dans la page
-  const key = await keyOf(para);
-  const box = await boxOf(frame, key).boundingBox();
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await waitFor(page, 'le paragraphe est choisi', async () => await para.getAttribute('aria-selected') === 'true');
-  const field = frame.locator('[data-fk="at-rt-field"]');
+  // un clic sur sa boîte, dans la page entière : la page s'agrandit et le champ prend la largeur du paragraphe
+  await chooseBox(page, frame, paraBox, 0.5);
+  const field = editor(frame);
   const whole = await field.inputValue();
-  check('un clic sur la page choisit le paragraphe entier : le champ porte son texte d\'une pièce', whole === FIRST, [whole.slice(0, 60), whole.length, FIRST.length]);
-  check('« À gauche » est pris, « Au centre » et « À droite » sont grisés, la note dit comment couper une ligne (Maj + Entrée)',
-    await pressed(frame, 'at-rt-align-left') === 'true' && await off(frame, 'at-rt-align-center') && await off(frame, 'at-rt-align-right') && /Maj|Shift/.test(await note(frame)), await note(frame));
+  check('un clic dans le paragraphe le choisit en entier : le champ porte son texte d\'une pièce, le curseur est dedans', whole === FIRST && await editorIsFocused(frame), [whole.slice(0, 60), whole.length, FIRST.length]);
+  const over = await field.boundingBox();
+  const under = await paraBox.boundingBox();
+  check('le champ du paragraphe a sa largeur et sa place (il se recoupe à cette largeur) et plusieurs lignes', Math.abs(over.x - under.x) < 8 && Math.abs(over.width - under.width) < 14 && over.height > 40
+    && await field.evaluate(node => node.classList.contains('is-para')), [over, under]);
+  check('« À gauche » est pris, « Au centre » et « À droite » sont grisés, la phrase du bas dit comment couper une ligne (Entrée)',
+    await pressed(frame, 'at-rt-align-left') === 'true' && await off(frame, 'at-rt-align-center') && await off(frame, 'at-rt-align-right') && /Entrée|Enter/.test(await note(frame)), await note(frame));
   const fits = await chromeFits(frame, '.mod.at-rt');
-  check('avec le champ de paragraphe (4 lignes), le cadre ne déborde pas', fits.inPanel && fits.overflowing.length === 0 && fits.cut.length === 0, fits);
-  const over = await frame.locator('.at-rt-side').evaluate(node => ({ over: node.scrollHeight - node.clientHeight, side: node.clientHeight, w: node.clientWidth,
-    parts: [...node.children].map(child => Math.round(child.getBoundingClientRect().height)), edit: [...node.querySelector('.at-rt-edit').children].map(child => Math.round(child.getBoundingClientRect().height)),
-    tools: [...node.querySelector('.at-rt-tools').querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().width)) }));
-  check('la colonne de droite tient sans défiler quand un paragraphe est choisi (liste, champ, alignements, note)', over.over <= 2, over);
+  check('avec le champ du paragraphe, le cadre ne déborde pas', fits.inPanel && fits.overflowing.length === 0 && fits.cut.length === 0, fits);
   const problems = await contrastProblems(frame, '.mod.at-rt');
-  check('contrastes avec un paragraphe choisi (4,5:1)', problems.length === 0, problems);
+  check('contrastes avec un paragraphe en saisie (4,5:1)', problems.length === 0, problems);
   await shot(frame, `atelier-retext-paragraphe-${lang}-${scheme}`);
   // la frappe : le premier caractère est déjà dans le brouillon
-  await typeInto(page, field, 'L');
+  await retype(page, 'L');
   await page.waitForTimeout(900);
   const draft = await draftText(frame);
   check('dès le premier caractère, la retouche du paragraphe est dans le brouillon du navigateur', draft.includes('"key":"p/') && draft.includes('"now":"L"'), draft.slice(0, 200));
   const extra = ' Toute modification doit faire l\'objet d\'un avenant signe par les deux parties avant sa mise en oeuvre, et chaque avenant est annexe au present contrat pour en faire partie integrante.';
-  await typeInto(page, field, FIRST + extra);
+  await retype(page, FIRST + extra);
+  await waitFor(page, 'le paragraphe est effacé derrière le champ', async () => (await ink(frame, PARA_TOP - 4, 400)).n === 0, 20000);
+  check('pendant la frappe, la page montre le paragraphe EFFACÉ derrière le champ (rien de l\'ancien dessin n\'en dépasse)', (await ink(frame, PARA_TOP - 4, 400)).n === 0, await ink(frame, PARA_TOP - 4, 400));
+  await page.keyboard.press('Escape');
   await waitFor(page, 'les lignes en plus', async () => (await ink(frame, bottom + 6, 400)).n > 100, 20000);
   const grown = await ink(frame, PARA_TOP - 4, 400);
   const added = await ink(frame, bottom + 6, 400);
-  check('le paragraphe s\'est allongé : les lignes en plus se posent sous les anciennes', added.n > 100, added);
+  check('quitté, le paragraphe s\'est allongé : les lignes en plus se posent sous les anciennes', added.n > 100, added);
   check('à la même largeur : aucune ligne ne dépasse le bord droit d\'origine, le bord gauche est le même', grown.max <= firstInk.max + 1.5 && near(grown.min, firstInk.min, 1), [firstInk, grown]);
   check('le reste de la page n\'a pas bougé (titre, ligne seule, second paragraphe)', [await ink(frame, 55, 95), await ink(frame, 415, 440), await ink(frame, 465, 560)]
     .every((now, k) => [titleInk, signInk, secondInk][k].n === now.n), [titleInk, signInk, secondInk]);
-  check('la ligne porte « modifiée » dans la liste, le texte d\'origine est rappelé', (await para.textContent()).includes(lang === 'fr' ? 'modifiée' : 'edited') && /prestataire/.test(await frame.locator('.at-rt-original').textContent()));
-  // Maj + Entrée coupe une ligne à la main
+  check('le paragraphe est marqué « modifié » sur la page, le texte d\'origine est rappelé par « Remettre l\'original »', await isChanged(paraBox) && /prestataire/.test(await fk(frame, 'at-rt-revert').getAttribute('title')));
+  // Entrée coupe une ligne à la main (dans un paragraphe, elle ne termine pas la saisie)
+  await chooseBox(page, frame, paraBox, 0.5);
   await page.keyboard.press('Control+End');
-  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.press('Enter');
   await page.keyboard.type('Nouvel alinea.');
   await page.waitForTimeout(900);
-  check('Maj + Entrée met un retour à la ligne dans le champ, gardé dans le brouillon', (await field.inputValue()).endsWith('\nNouvel alinea.') && (await draftText(frame)).includes('\\nNouvel alinea.'), await field.inputValue());
+  check('Entrée met un retour à la ligne dans le champ (la saisie continue), gardé dans le brouillon', (await field.inputValue()).endsWith('\nNouvel alinea.') && await field.isVisible()
+    && (await draftText(frame)).includes('\\nNouvel alinea.'), await field.inputValue());
+  await page.keyboard.press('Escape');
   await waitFor(page, 'l\'alinéa est dessiné', async () => (await ink(frame, bottom + 6, 400)).n > added.n, 20000);
   check('le retour à la ligne tapé ouvre une ligne neuve de plus', (await ink(frame, bottom + 6, 400)).n > added.n);
   // « Par ligne » : les lignes du paragraphe réécrit sont grisées
   await fk(frame, 'at-rt-mode-line').click();
-  await waitFor(page, 'les lignes une à une', async () => await rows(frame).count() > 8, 15000);
-  check('« Par ligne » : les lignes du paragraphe réécrit sont grisées (jamais cachées)', await frame.locator('.at-rt-row.is-off').count() === made.count && await pressed(frame, 'at-rt-mode-line') === 'true',
-    await frame.locator('.at-rt-row.is-off').count());
-  await frame.locator('.at-rt-row.is-off').first().click();
-  check('un clic sur l\'une d\'elles dit pourquoi (« Par paragraphe »)', /Par paragraphe|By paragraph/.test(await note(frame)) && await frame.locator('[data-fk="at-rt-field"]').isDisabled(), await note(frame));
+  await waitFor(page, 'les lignes une à une', async () => await boxes(frame).count() > 8, 15000);
+  check('« Par ligne » : les lignes du paragraphe réécrit sont grisées (jamais cachées)', await frame.locator('.at-rt-box.is-off').count() === made.count && await pressed(frame, 'at-rt-mode-line') === 'true',
+    await frame.locator('.at-rt-box.is-off').count());
+  const grey = frame.locator('.at-rt-box.is-off').first();
+  await grey.scrollIntoViewIfNeeded();
+  const greyAt = await grey.boundingBox();
+  await page.mouse.click(greyAt.x + greyAt.width / 2, greyAt.y + greyAt.height / 2);
+  await page.waitForTimeout(300);
+  check('un clic sur l\'une d\'elles dit pourquoi (« Par paragraphe »), sans champ', /Par paragraphe|By paragraph/.test(await note(frame)) && await field.isHidden(), await note(frame));
   await fk(frame, 'at-rt-mode-para').click();
-  await waitFor(page, 'le paragraphe de nouveau', async () => await rows(frame).count() === 4, 15000);
-  check('« Par paragraphe » : le paragraphe est de nouveau là, choisi, avec son texte retapé',
-    await para.getAttribute('aria-selected') === 'true' && (await field.inputValue()).startsWith('Le prestataire') && (await field.inputValue()).endsWith('Nouvel alinea.'));
+  await waitFor(page, 'le paragraphe de nouveau', async () => await boxes(frame).count() === 4, 15000);
+  check('« Par paragraphe » : le paragraphe est de nouveau là, choisi', await isSelected(paraBox));
+  await chooseBox(page, frame, paraBox, 0.5);
+  check('son texte retapé y est (jusqu\'à « Nouvel alinea. »)', (await field.inputValue()).startsWith('Le prestataire') && (await field.inputValue()).endsWith('Nouvel alinea.'));
   // remettre l'original
   await fk(frame, 'at-rt-revert').click();
   await waitFor(page, 'la page est celle du PDF', async () => (await ink(frame, bottom + 6, 400)).n === 0, 20000);
-  check('« Remettre l\'original » rend le paragraphe : plus de lignes en plus, le texte d\'origine, plus de « modifiée »',
-    await field.inputValue() === FIRST && !(await para.textContent()).includes(lang === 'fr' ? 'modifiée' : 'edited') && await frame.locator('.at-rt-original').isHidden());
+  await chooseBox(page, frame, paraBox, 0.5);
+  check('« Remettre l\'original » rend le paragraphe : plus de lignes en plus, le texte d\'origine, plus de marque « modifié »', await field.inputValue() === FIRST && !await isChanged(paraBox));
   // « Annuler » défait le retour à l'original, dans la bonne façon de choisir
   await fk(frame, 'at-rt-undo').click();
   await waitFor(page, 'le paragraphe est de nouveau long', async () => (await ink(frame, bottom + 6, 400)).n > 0, 20000);
+  await chooseBox(page, frame, paraBox, 0.5);
   check('« Annuler » défait le retour à l\'original : le paragraphe long est revenu', (await field.inputValue()).endsWith('Nouvel alinea.'));
   // une dernière version, complète
   const final = 'Le contrat de prestation est modifie comme suit : les documents sont livres chaque semaine et presentes a chaque reunion de suivi, sans retard et sans exception pour le client.';
-  await typeInto(page, field, final);
-  await page.keyboard.press('Shift+Enter'); // Entrée seule termine la saisie
+  await retype(page, final);
+  await page.keyboard.press('Enter');
   await page.keyboard.type('Nouvel alinea.');
   await page.waitForTimeout(1200);
   await page.keyboard.press('Escape');
@@ -576,13 +646,12 @@ try {
   check('Contrat.pdf est dans l\'explorateur', JSON.stringify(await waitForNames(run.frame, ['Contrat.pdf'])) === '["Contrat.pdf"]');
   if (process.env.LAB_ONLY === 'paragraph') await playParagraph(run); // pour mettre au point la fenêtre d'un paragraphe sans rejouer le reste
   else {
-    await playWindow(run);
-    await playMouse(run);
-    await playKeyboard(run);
-    await playNoText(run);
-    await playSaved(run);
-    await playChrome(run);
-    await playParagraph(run);
+    // LAB_UPTO=window|mouse|keyboard|notext|saved|chrome : s'arrêter après cette partie (mise au point)
+    const parts = [['window', playWindow], ['mouse', playMouse], ['keyboard', playKeyboard], ['notext', playNoText], ['saved', playSaved], ['chrome', playChrome], ['paragraph', playParagraph]];
+    for (const [name, play] of parts) {
+      await play(run);
+      if (process.env.LAB_UPTO === name) break;
+    }
   }
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)));
   check('aucune erreur ni avertissement de GFS dans la console', unexpected.length === 0, unexpected);

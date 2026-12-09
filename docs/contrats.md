@@ -3108,7 +3108,8 @@ rangée d'un fichier, selon ce qui vient d'abord.
     avant « Enregistrer ». Une retouche est une entrée de `page.edits` (la liste des ajouts du lot 4a), de genre `retext` : `{ k: 'retext', id, key, was, now, align }`, où `key` désigne
     la ligne (sa place dans le PDF, donnée par le moteur), `was` son texte d'origine (la retouche est refusée si la ligne n'est plus celle-là), `now` le texte tapé et `align`
     (`left`, `center`, `right`) ce qui reste en place quand la ligne change de longueur (centre et droite : une ligne d'un seul morceau seulement). Une retouche dont le texte est redevenu
-    celui d'origine disparaît. Le texte tapé est dans le plan et le brouillon durable **dès le premier caractère** ; la page se redessine 350 ms plus tard.
+    celui d'origine disparaît. Le texte tapé est dans le plan et le brouillon durable **dès le premier caractère** ; la page se redessine 350 ms plus tard (depuis le 09/12, lot 4d-3, à la sortie du
+      texte : point 24). Depuis le même jour, la fenêtre n'a plus de volet de droite ni de liste : un clic dans le texte de la page y pose le curseur (point 24).
     - **Lecture** (`atelier/retext-*.js`) : le flux de contenu de la page est rejoué (état de texte, matrices, `Tj` `TJ` `'` `"`), chaque opération « montrer du texte » est rapprochée, dans
       l'ordre, de celle que donne pdf.js ; si les deux listes n'ont pas la même longueur (texte rangé dans un objet formulaire, par exemple), la page est dite illisible et la fenêtre propose
       « Modifier la page ». Les largeurs viennent du dictionnaire de police du PDF, jamais de pdf.js. Les lignes sont rangées par la géométrie du texte, penché ou non.
@@ -3143,6 +3144,23 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-retext.mjs`, 96 vérifications dont la partie 7, français et anglais, clair et sombre) : faits vérifiés, 276.
       **Pas mesurés** : Firefox, un PDF chiffré, un vrai PDF de Word ou de PowerPoint, un paragraphe d'écriture mêlée (reste par ligne), un texte sur deux colonnes ou en tableau (reste par ligne),
       les scans, un PDF dont les polices sont des sous-ensembles sans les lettres nouvelles (police voisine, dit).
+
+24. [T] **Modifier le texte directement dans la page (Atelier PDF, lot 4d-3, retour du porteur du 09/12 : « juste avoir le curseur dans le texte que l'on veut modifier, comme un document modifiable classiquement, sans le volet à droite »)**.
+    Le modèle des points 22 et 23 ne change pas (même entrée `retext`, même brouillon durable dès le premier caractère, même moteur) ; seule la fenêtre change : elle n'a plus de volet à droite ni de liste.
+    - **Ouverture** : la page est montrée à la largeur de la scène, comme un document (ses lettres se lisent, on la fait défiler) ; « Page entière » (touche 0) la montre entière. Chaque texte a sa boîte
+      (pointillée pour un texte grisé : jamais cachée) ; le clavier va de boîte en boîte aux flèches, Entrée choisit.
+    - **Un clic dans un texte** (ou à moins de 6 pixels de sa boîte : la boîte est minuscule quand la page est entière) le choisit, agrandit la page dessus quand ses lettres font moins de 10 pixels
+      (on vise 15, jamais plus de six fois la page entière, sans que le texte sorte de la scène) et pose **un champ opaque exactement sur lui** : même taille de lettres, même place, même largeur (un paragraphe garde
+      sa largeur et se recoupe), le fond de la couleur la plus fréquente sous le texte dans l'image du moteur, **le curseur à l'endroit cliqué**. Un clic sur un texte grisé le choisit et dit pourquoi en bas, sans champ.
+    - **Pendant la frappe**, la page derrière le champ montre le texte choisi **effacé** (une retouche au texte vide, que le moteur sait écrire : ligne et paragraphe) : aucune lettre de l'ancien dessin ne
+      dépasse du champ. 350 ms après la dernière lettre le moteur est rappelé pour son seul rapport (l'image est jetée) : les avertissements `font`, `chars`, `edge`, `below` s'affichent en bas, en rouge, en direct.
+    - **Fin de la saisie** : un clic ailleurs ou sur un bouton de la barre, Échap (un second Échap défait le choix, un troisième ferme la fenêtre), Entrée pour une ligne ; **dans un paragraphe Entrée coupe une ligne**
+      (le « Maj + Entrée » du point 23 n'est plus nécessaire, il fait de même). La page se redessine aussitôt, dans la police du document.
+    - **La barre** : « Par paragraphe » / « Par ligne », les trois alignements, « Remettre l'original » (son infobulle redit le texte d'origine), le compte ; grisés, jamais masqués, un clic dit pourquoi
+      (la phrase du bas). Les boîtes se mettent à jour sur place : une boîte que la souris vient d'enfoncer ne disparaît pas avant le clic (sans quoi Chrome ne rend pas le clic).
+    - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-retext.mjs`, 109 vérifications, français et anglais, clair et sombre) : faits vérifiés, 277.
+      **Pas mesurés** : Firefox, un PDF chiffré, un vrai PDF de Word ou de PowerPoint, un PDF à fond sombre (la couleur du fond est vérifiée sur des données, pas sur une page de ce genre), le toucher.
+      **À savoir** : le champ s'écrit dans la police du système (Helvetica, Arial), pas dans celle du document : seule la page, redessinée à la sortie, montre la vraie police.
 
 ### 6.5 Préserver l'inconnu
 

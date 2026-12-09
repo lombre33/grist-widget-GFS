@@ -208,3 +208,21 @@ test('un texte hors lecture : les lettres de pdf.js et le flux ne se recoupent p
   const report = await Retext.apply({ PDFLib, view: viewOf(page) }, out, page, [], Retext.clean([wish(lines[0], 'Autre')]), {});
   assert.deepEqual(report.map((r) => [r.status, r.reason]), [['skipped', 'codes']]);
 });
+
+test('un texte neuf vide efface le texte et rien d\'autre : la page qu\'on montre derrière le champ pendant la frappe (lot 4d-3)', async () => {
+  const bytes = fixture('chrome-convention');
+  const { lines, paras } = await linesOf(bytes);
+  const article = lines.find((l) => /^Article 1/.test(l.text));
+  const lineDone = await retext(bytes, [wish(article, '')]);
+  assert.equal(lineDone.report[0].status, 'ok', lineDone.report[0].reason);
+  const afterLine = texts((await linesOf(lineDone.bytes)).lines);
+  assert.ok(!afterLine.some((t) => t.startsWith('Article 1')), 'la ligne n\'est plus là');
+  assert.deepEqual(afterLine.sort(), texts(lines).filter((t) => t !== norm(article.text)).sort(), 'toutes les autres lignes y sont encore');
+  const para = paras[0];
+  const paraDone = await retext(bytes, [{ key: para.key, was: para.text, now: '', align: 'left' }]);
+  assert.equal(paraDone.report[0].status, 'ok', paraDone.report[0].reason);
+  const afterPara = texts((await linesOf(paraDone.bytes)).lines);
+  const gone = para.lines.map((l) => norm(l.text));
+  assert.ok(gone.every((t) => !afterPara.includes(t)), 'les lignes du paragraphe ont disparu');
+  assert.equal(afterPara.length, lines.length - gone.length, 'et rien d\'autre');
+});

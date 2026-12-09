@@ -35,14 +35,18 @@ function lineOf(raw) {
 
 // Un paragraphe rendu par le moteur (atelier/retext-para.js `describePara`), contrôlé : { key ('p/' + la clé de sa première ligne), text, lineKeys, box, size,
 // color, editable: true, reason: '', oneOp: false, justified, count, para: true }, ou null.
+const hexOf = raw => (/^#[0-9a-f]{6}$/.test(raw) ? raw : '#000000');
+const paraShaped = raw => Boolean(raw) && typeof raw === 'object' && typeof raw.key === 'string' && raw.key.startsWith('p/') && raw.key.length <= 40 &&
+  typeof raw.text === 'string' && raw.text.length <= 3000 && Array.isArray(raw.lineKeys) && raw.lineKeys.length >= 2 && raw.lineKeys.length <= 200;
+
 function paraOf(raw) {
-  if (!raw || typeof raw !== 'object' || typeof raw.key !== 'string' || !raw.key.startsWith('p/') || raw.key.length > 40 || typeof raw.text !== 'string' ||
-    raw.text.length > 3000 || !Array.isArray(raw.lineKeys) || raw.lineKeys.length < 2 || raw.lineKeys.length > 200) return null;
+  if (!paraShaped(raw)) return null;
   const box = boxOf(raw.box);
   if (!box || !raw.lineKeys.every(key => typeof key === 'string' && key.length <= 40)) return null;
-  return { key: raw.key, text: raw.text, lineKeys: raw.lineKeys.slice(), size: finite(raw.size) ? raw.size : 12,
-    color: /^#[0-9a-f]{6}$/.test(raw.color) ? raw.color : '#000000',
-    editable: true, reason: '', oneOp: false, justified: raw.justified === true, count: raw.lineKeys.length, para: true, box };
+  return { key: raw.key, text: raw.text, lineKeys: raw.lineKeys.slice(), size: finite(raw.size) ? raw.size : 12, color: hexOf(raw.color),
+    editable: true, reason: '', oneOp: false, justified: raw.justified === true, count: raw.lineKeys.length, pitch: finite(raw.pitch) &&
+      raw.pitch > 0 ? raw.pitch : 0,
+    para: true, box };
 }
 
 // Le rapport du moteur sur les retouches du texte d'une page : [{ key, status, reason, warns }], ce qui n'est pas valable est écarté.

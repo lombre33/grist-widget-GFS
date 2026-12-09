@@ -195,7 +195,7 @@
     return out;
   }
 
-  // Le paragraphe pour l'écran : { key, text, lineKeys, box (la réunion des boîtes de ses lignes dans la page vue), size, color, editable: true, justified, count }.
+  // Le paragraphe pour l'écran : { key, text, lineKeys, box (la réunion des boîtes de ses lignes dans la page vue), size, color, editable: true, justified, count, pitch (l'écart entre deux lignes, en points) }.
   function describePara(para, recs, view) {
     var boxes = para.lines.map(function (line) { return NS.describe(line, recs, view).box; }).filter(Boolean);
     if (!boxes.length) return null;
@@ -205,7 +205,7 @@
     var y1 = Math.max.apply(null, boxes.map(function (b) { return b.y + b.h; }));
     var first = NS.describe(para.lines[0], recs, view);
     return { key: para.key, text: para.text, lineKeys: para.lines.map(function (line) { return line.key; }), box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, size: first.size, color: first.color,
-      editable: true, reason: '', oneOp: false, justified: para.justified, count: para.lines.length, para: true };
+      editable: true, reason: '', oneOp: false, justified: para.justified, count: para.lines.length, pitch: para.pitch, para: true };
   }
 
   NS.paragraphs = paragraphs;

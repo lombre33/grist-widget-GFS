@@ -55,12 +55,12 @@ export class PageRetext {
         const spec = page && !page.blank ? plan.specsOf([page])[0] : null;
         return spec && frame ? frame.lines(spec.src, spec.page) : null;
       },
-      base: at => {
+      base: (at, retexts) => {
         const page = pages()[at];
         const frame = engine();
         if (!page || !frame || page.blank) return none;
-        // la page droite, retouches faites, SANS les ajouts : ils ont leur fenêtre
-        const spec = { ...plan.specsOf([page])[0], rot: 0, edits: retextsOf(page.edits) };
+        // la page droite, retouches faites (ou `retexts`, quand la fenêtre en demande d'autres), SANS les ajouts : ils ont leur fenêtre
+        const spec = { ...plan.specsOf([page])[0], rot: 0, edits: retexts || retextsOf(page.edits) };
         if (!spec.edits.length) delete spec.edits;
         return frame.preview(spec, null, null, 0, 1, PREVIEW_WIDTH);
       } });

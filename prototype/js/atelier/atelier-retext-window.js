@@ -1,17 +1,18 @@
 // La fenêtre « Modifier le texte » de l'atelier PDF (lot 4d, demande du porteur du 08/12 : « la killer feature, ce sera de pouvoir modifier le contenu déjà
-// présent »). La page est montrée comme le moteur l'écrira, avec une boîte par ligne de texte ; à droite, la liste des lignes (elle sert au clavier, et aux
-// petites pages où le texte est minuscule), et sous elle le champ où la ligne choisie se réécrit : chaque lettre tapée est gardée aussitôt (règle absolue du
-// porteur : un texte tapé n'est jamais perdu), et la page se redessine peu après. Le moteur dit, pour chaque ligne réécrite, ce que la personne doit savoir
-//   (une police voisine, un caractère remplacé, une ligne qui dépasse). Une fenêtre sur la base commune (js/ui/modal.js) ; « Terminé » en bas ; « Annuler » et
-//   « Rétablir » défont et refont les gestes de la séance un à un. Ce que les lignes grisées disent est la raison pour laquelle elles ne se réécrivent pas :
-//   grisées, jamais cachées. Lot 4d-2 : « Par paragraphe » (au départ) ou « Par ligne » choisit ce que la liste et la page montrent ; un paragraphe se réécrit
-//   d'une pièce, Maj + Entrée y coupe une ligne à la main, et le moteur le recoupe à la largeur d'origine.
+// présent »). Lot 4d-3 (retour du 09/12 : « juste avoir le curseur dans le texte que l'on veut modifier, comme un document modifiable classiquement, sans le
+// volet à droite ») : la page est montrée comme le moteur l'écrira, avec une boîte autour de chaque texte ; un clic dans un texte agrandit la page dessus et y
+// pose le curseur, et l'on écrit. Chaque lettre tapée est gardée aussitôt (règle absolue du porteur : un texte tapé n'est jamais perdu), et la page se
+// redessine quand on s'arrête ou qu'on quitte le texte. En haut, une barre : « Par paragraphe » ou « Par ligne », l'alignement, « Remettre l'original » ; en
+// bas, la phrase de ce que le moteur a dit (une police voisine, un caractère remplacé, un texte qui dépasse) ou de pourquoi un texte est grisé : grisés, jamais
+// cachés. Une fenêtre sur la base commune (js/ui/modal.js) ; « Terminé » en bas ; « Annuler » et « Rétablir » défont et refont les gestes de la séance un à un.
+// Un paragraphe se réécrit d'une pièce, Entrée y coupe une ligne à la main, et le moteur le recoupe à la largeur d'origine ; une ligne, elle, se termine par
+// Entrée.
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
 import { RetextStage } from './atelier-retext-stage.js';
-import { ALIGNS, REASONS, changedCount, isPara } from './atelier-retext-model.js';
+import { ALIGNS, REASONS, changedCount, isPara, rewritten, retextsOf, rivalsOf } from './atelier-retext-model.js';
 import { MODES } from './atelier-retext-session.js';
 
 export const PREVIEW_WIDTH = 1100; // des pixels : de quoi rester net jusqu'au plus grand zoom de la scène
@@ -26,13 +27,17 @@ class RetextWindow {
   #modal = null;
   #job = null;
   #generation = 0;
+  #reporting = 0; // le rang du dernier rapport demandé pendant la frappe
+  #reportJob = null;
   #timer = null;
-  #said = '';
+  #said = ''; // la phrase d'un geste (« Texte d'origine rétabli »…), jusqu'au geste suivant
 
-  // opts : { container, inertTargets(), t, name (le document), session (js/atelier/atelier-retext-session.js), base(at) -> { promise, cancel } : la page `at`
-  //   de la ligne telle que
-  //   le moteur l'écrit (retouches faites, sans les ajouts), droite, à PREVIEW_WIDTH pixels ; la promesse vaut { bitmap, w, h, pw, ph, retexts } ou null,
-  //   read(at) -> Promise<{ w, h, mismatch, lines } | null> : les lignes de la page, rotated(at) -> la page est tournée dans l'atelier }
+  // opts : { container, inertTargets(), t, name (le document), session (js/atelier/atelier-retext-session.js), base(at, retexts?) -> { promise, cancel } : la
+  //   page `at`
+  //   de la ligne telle que le moteur l'écrit (retouches faites, ou `retexts` quand il est donné ; sans les ajouts), droite, à PREVIEW_WIDTH pixels ; la
+  //   promesse
+  //   vaut { bitmap, w, h, pw, ph, retexts } ou null, read(at) -> Promise<{ w, h, mismatch, lines } | null> : les lignes de la page, rotated(at) -> la page est
+  //   tournée dans l'atelier }
   constructor(opts) {
     this.#o = opts;
     this.#session = opts.session;
@@ -59,62 +64,51 @@ class RetextWindow {
 
   #build() {
     const { t, name } = this.#o;
-    const stage = new RetextStage({ doc: this.#o.container.ownerDocument, t, on: { choose: key => this.#choose(key, false) } });
-    this.#stage = stage;
+    this.#stage = new RetextStage({ doc: this.#o.container.ownerDocument, t, label: unit => this.#nameOf(unit),
+      on: { choose: (key, point) => this.#choose(key, point), step: (key, move) => this.#step(key, move), input: value => this.#typed(value),
+        blur: () => this.#left(), key: event => this.#editorKey(event) } });
     const refs = {
       title: h('h2', { id: 'at-rt-title' }, t('at.rt.title')), for: h('span', { class: 'at-dc-for' }, t('at.ed.for', { name })),
       prev: this.#button('prev', 'chev-left', 'at.ed.prev', () => this.#go(-1)), next: this.#button('next', 'chev-right', 'at.ed.next', () => this.#go(1)),
       where: h('span', { class: 'at-dc-where', 'aria-live': 'polite' }),
       zoomOut: this.#button('zoom-out', 'minus', 'at.ed.zoomOut', () => this.#zoom(-1)),
-        zoomFit: this.#button('zoom-fit', 'fit', 'at.ed.zoomFit', () => this.#zoom(0)),
+      zoomFit: this.#button('zoom-fit', 'fit', 'at.ed.zoomFit', () => this.#zoom(0)),
       zoomIn: this.#button('zoom-in', 'plus', 'at.ed.zoomIn', () => this.#zoom(1)),
       undo: this.#button('undo', 'undo', 'at.ed.undo', () => this.#undo(false)), redo: this.#button('redo', 'redo', 'at.ed.redo', () => this.#undo(true)),
-      warn: h('p', { class: 'mod-note at-dc-warn', 'aria-live': 'polite' }), info: h('p', { class: 'mod-note', 'aria-live': 'polite' }),
+      warn: h('p', { class: 'mod-note at-dc-warn', 'aria-live': 'polite' }),
+      info: h('p', { class: 'mod-note at-rt-info', 'aria-live': 'polite', dataset: { fk: 'at-rt-note' } }),
       done: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-rt-done' } }, icon('check'), t('at.ed.done')),
-      count: h('span', { class: 'at-ed-label at-rt-count', 'aria-live': 'polite' }),
+      count: h('span', { class: 'at-ed-label at-rt-count', 'aria-live': 'polite', dataset: { fk: 'at-rt-count' } }),
       modes: MODES.map(value => h('button', { type: 'button', class: 'btn sm at-ed-seg at-rt-mode', dataset: { fk: `at-rt-mode-${value}`, mode: value },
-        'aria-pressed': 'false' },
-        t(`at.rt.mode.${value}`))),
-        list: h('ul', { class: 'at-rt-list', role: 'listbox', 'aria-label': t('at.rt.lines'),
-        dataset: { fk: 'at-rt-list' } }),
-      field: h('textarea', { class: 'at-rt-field', rows: 2, spellcheck: 'false', 'aria-label': t('at.rt.field'), dataset: { fk: 'at-rt-field' } }),
-      original: h('p', { class: 'mod-note at-rt-original' }), note: h('p', { class: 'mod-note at-rt-note', 'aria-live': 'polite',
-        dataset: { fk: 'at-rt-note' } }),
-      revert: h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'at-rt-revert' }, title: t('at.rt.revert'), 'aria-label': t('at.rt.revert') },
-        t('at.rt.revertShort')),
+        'aria-pressed': 'false', on: { click: () => this.#mode(value) } }, t(`at.rt.mode.${value}`))),
+      aligns: ALIGNS.map(value => h('button', { type: 'button', class: 'btn sm at-ed-seg', dataset: { fk: `at-rt-align-${value}`, align: value },
+        'aria-pressed': 'false', title: t(`at.rt.align.${value}`), 'aria-label': t(`at.rt.align.${value}`), on: { click: () => this.#align(value) } },
+      icon(ALIGN_GLYPH[value]))),
+      revert: h('button', { type: 'button', class: 'btn sm at-rt-revert', dataset: { fk: 'at-rt-revert' }, title: t('at.rt.revert'),
+        'aria-label': t('at.rt.revert'),
+        on: { click: () => this.#revert() } }, t('at.rt.revertShort')),
     };
-    refs.aligns = ALIGNS.map(value => h('button', { type: 'button', class: 'btn sm at-ed-seg', dataset: { fk: `at-rt-align-${value}`, align: value },
-      'aria-pressed': 'false',
-      title: t(`at.rt.align.${value}`), 'aria-label': t(`at.rt.align.${value}`) }, icon(ALIGN_GLYPH[value])));
-    refs.modeRow = h('div', { class: 'at-ed-row at-rt-modes', role: 'group', 'aria-label': t('at.rt.mode') }, ...refs.modes);
-    refs.alignRow = h('div', { class: 'at-ed-row', role: 'group', 'aria-label': t('at.rt.align') }, ...refs.aligns);
-    refs.fieldText = h('span', {}, t('at.rt.field'));
-    refs.edit = h('div', { class: 'at-rt-edit' }, h('label', { class: 'at-ed-label' }, refs.fieldText, refs.field), refs.original,
-      h('div', { class: 'at-rt-tools' }, refs.alignRow, refs.revert), refs.note);
-    refs.side = h('aside', { class: 'at-rt-side', 'aria-label': t('at.rt.lines') },
-      refs.modeRow, h('div', { class: 'at-rt-head' }, refs.count),
-      refs.list, refs.edit);
+    refs.bar = h('div', { class: 'at-rt-bar', role: 'toolbar', 'aria-label': t('at.rt.bar') },
+      h('div', { class: 'at-ed-row at-rt-modes', role: 'group', 'aria-label': t('at.rt.mode') }, ...refs.modes),
+      h('div', { class: 'at-ed-row', role: 'group', 'aria-label': t('at.rt.align') }, ...refs.aligns), refs.revert, refs.count);
     refs.section = h('section', { class: 'mod at-ed at-rt', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'at-rt-title' },
       h('header', { class: 'mod-head at-ed-head' }, h('div', { class: 'at-ed-top' }, refs.title, refs.for, h('span', { class: 'at-grow' }), refs.prev,
         refs.where, refs.next,
         h('span', { class: 'at-sep' }, ''), refs.zoomOut, refs.zoomFit, refs.zoomIn, h('span', { class: 'at-sep' }, ''), refs.undo, refs.redo)),
-      h('div', { class: 'mod-body at-ed-body at-rt-body' }, stage.element, refs.side),
+      h('div', { class: 'mod-body at-ed-body at-rt-body' }, refs.bar, this.#stage.element),
       h('footer', { class: 'mod-foot' }, h('div', { class: 'at-dc-notes' }, refs.warn, refs.info), refs.done));
-    refs.field.addEventListener('input', () => this.#typed());
-    refs.field.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.stopPropagation(); this.#focusRow(this.#session.selected); } });
-    refs.revert.addEventListener('click', () => this.#revert());
-    refs.aligns.forEach(button => button.addEventListener('click', () => this.#align(button.dataset.align)));
-    refs.modes.forEach(button => button.addEventListener('click', () => this.#mode(button.dataset.mode)));
-    refs.list.addEventListener('click', event => { const row = event.target.closest('[data-key]'); if (row) this.#choose(row.dataset.key, false); });
-    refs.list.addEventListener('keydown', event => this.#listKey(event));
     this.#refs = refs;
+  }
+
+  // Le nom d'un texte pour les lecteurs d'écran : « Ligne : … » ou « Paragraphe : … ».
+  #nameOf(unit) {
+    return this.#o.t(isPara(unit) ? 'at.rt.rowPara' : 'at.rt.row', { text: this.#session.textOf(unit) || '—' });
   }
 
   // ---------- la page montrée ----------
 
-  // La page de rang `at`, dessinée par le moteur avec ses retouches, et ses lignes lues : la scène et la liste s'en servent quand elles arrivent ; une réponse
-  // trop tardive est jetée.
+  // La page de rang `at`, dessinée par le moteur avec ses retouches, et ses lignes lues : la scène s'en sert quand elles arrivent ; une réponse trop tardive
+  // est jetée.
   async #load() {
     const { t, read, base } = this.#o;
     const turn = ++this.#generation;
@@ -136,6 +130,7 @@ class RetextWindow {
       this.#paint(); return; }
     session.setReport(uid, got.retexts);
     this.#show(got);
+    this.#stage.fitWidth();
     this.#paint();
   }
 
@@ -144,8 +139,8 @@ class RetextWindow {
     this.#stage.show({ w: got.pw, h: got.ph, bitmap: got.bitmap, label: t('at.rt.sheet', { n: this.#session.at + 1 }) });
   }
 
-  // Une page sans texte à modifier (une page vierge) ou que le moteur ne sait pas lire : la phrase, et le moyen d'ajouter du texte quand même. (Une page lue
-  // qui n'a pas de lignes le dit dans la colonne de droite : `#paintEditor`.)
+  // Une page vierge, ou que le moteur ne sait pas lire : la phrase, et le moyen d'ajouter du texte quand même. (Une page lue qui n'a pas de lignes se montre,
+  // et le dit en bas : `#infoNodes`.)
   #nothing() {
     const { t } = this.#o;
     const mismatch = Boolean(this.#session.read && this.#session.read.mismatch);
@@ -154,46 +149,69 @@ class RetextWindow {
     this.#paint();
   }
 
-  // Le texte vient d'être tapé : il est déjà dans le plan et le brouillon ; la page se redessine dans un instant.
-  #typed() {
-    this.#session.type(this.#refs.field.value);
-    this.#paint({ keepField: true });
-    this.#later();
-  }
-
-  #later() {
-    if (this.#timer !== null) clearTimeout(this.#timer);
-    this.#timer = setTimeout(() => { this.#timer = null; void this.#refresh(); }, REFRESH_MS);
-  }
-
   // La page redessinée avec les retouches du moment (sans recharger les lignes : elles ne changent pas).
   async #refresh() {
     const session = this.#session;
     const page = session.page;
     if (!page || page.blank || !this.#modal) return;
     const turn = ++this.#generation;
+    this.#reporting++;
     if (this.#job) this.#job.cancel();
-    const job = this.#o.base(session.at);
+    const job = this.#o.base(session.at, this.#blanked());
     this.#job = job;
     const got = await job.promise;
     if (turn !== this.#generation || !this.#modal) { if (got) got.bitmap.close(); return; }
     if (!got || !(got.pw > 0)) { if (got) got.bitmap.close(); return; }
     session.setReport(page.uid, got.retexts);
     this.#show(got);
-    this.#paint({ keepField: true });
+    this.#paint();
+  }
+
+  // Pendant la frappe, la page montre le texte choisi EFFACÉ : le champ posé dessus en porte le texte, et aucune lettre de l'ancien dessin ne dépasse de lui
+  // (une police du document plus large que celle du champ). Les retouches à dessiner alors : celles de la page, avec ce texte-là vide ; rien (le dessin
+  // ordinaire) hors de la frappe.
+  #blanked() {
+    const session = this.#session;
+    const unit = session.current;
+    if (!unit || !unit.editable || this.#stage.editing !== unit.key) return undefined;
+    return retextsOf(rewritten(session.edits, unit, '', null, rivalsOf(unit, session.paras)));
+  }
+
+  // Pendant la frappe, la page ne change pas (elle montre le texte effacé) mais le moteur dit déjà ce qu'il fera du texte tapé (une police voisine, un texte
+  // qui
+  // dépasse…) : son rapport est relu, l'image jetée. Hors de la frappe, la page se redessine.
+  async #report() {
+    const session = this.#session;
+    const page = session.page;
+    if (!page || page.blank || !this.#modal) return;
+    const turn = ++this.#reporting;
+    if (this.#reportJob) this.#reportJob.cancel();
+    const job = this.#o.base(session.at);
+    this.#reportJob = job;
+    const got = await job.promise;
+    if (got) got.bitmap.close();
+    if (!got || turn !== this.#reporting || !this.#modal) return;
+    session.setReport(page.uid, got.retexts);
+    this.#paint();
+  }
+
+  #later() {
+    this.#flush();
+    this.#timer = setTimeout(() => { this.#timer = null; void (this.#stage.editing ? this.#report() : this.#refresh()); }, REFRESH_MS);
+  }
+
+  // Une retouche en attente se dessine tout de suite quand on change de page ou de texte (la frappe, elle, est déjà gardée).
+  #flush() {
+    if (this.#timer !== null) { clearTimeout(this.#timer); this.#timer = null; }
   }
 
   #go(step) {
     this.#flush();
+    this.#stage.endEdit();
     if (!this.#session.go(this.#session.at + step)) return;
     this.#said = '';
     void this.#load();
     this.#paint();
-  }
-
-  // Une retouche en attente se dessine tout de suite quand on change de page ou de ligne (la frappe, elle, est déjà gardée).
-  #flush() {
-    if (this.#timer !== null) { clearTimeout(this.#timer); this.#timer = null; }
   }
 
   #zoom(step) {
@@ -202,43 +220,85 @@ class RetextWindow {
 
   // ---------- les gestes ----------
 
-  #choose(key, focusField) {
+  // Un clic (ou Entrée sur une boîte) : le texte se choisit, la page s'agrandit dessus et le curseur y est, à l'endroit cliqué ; un texte grisé se choisit
+  // aussi, et le bas de la fenêtre dit pourquoi il ne se modifie pas. Un clic à côté de tout texte ne choisit plus rien.
+  #choose(key, point) {
     const session = this.#session;
     this.#flush();
-    if (!session.choose(key)) return;
     this.#said = '';
+    if (key === null) { session.selected = null; this.#paint(); return; }
+    if (!session.choose(key)) return;
+    const unit = session.current;
     this.#paint();
-    this.#stage.reveal(key);
-    if (focusField && !this.#refs.field.disabled) this.#refs.field.focus();
-    const line = session.current;
-    if (line) this.#refs.info.textContent = this.#o.t(isPara(line) ? 'at.rt.said.chosenPara' : 'at.rt.said.chosen',
-      { text: session.textOf(line).slice(0, 60) });
-    this.#said = 'chosen';
+    if (!unit || !unit.editable) return;
+    this.#stage.editor.setAttribute('aria-label', this.#o.t(isPara(unit) ? 'at.rt.fieldPara' : 'at.rt.field'));
+    this.#stage.zoomTo(unit);
+    this.#stage.edit(unit, session.textOf(unit), point);
+    this.#paint();
+    void this.#refresh();
+  }
+
+  // Les flèches vont d'un texte au suivant (le focus, sans rien choisir).
+  #step(key, move) {
+    const lines = this.#session.lines;
+    const at = lines.findIndex(line => line.key === key);
+    if (at < 0 || !lines.length) return;
+    this.#stage.focusBox(lines[Math.max(0, Math.min(lines.length - 1, at + move))].key);
+  }
+
+  // Le texte vient d'être tapé : il est déjà dans le plan et le brouillon ; la page se redessine quand la frappe s'arrête (`#left`), son rapport se relit dans
+  // un instant.
+  #typed(value) {
+    this.#said = '';
+    this.#session.type(value);
+    this.#paint();
+    this.#later();
+  }
+
+  // La frappe s'est arrêtée parce que le champ a perdu le curseur (un clic ailleurs, un bouton) : la page se redessine tout de suite.
+  #left() {
+    this.#flush();
+    void this.#refresh();
+    this.#paint();
+  }
+
+  // Entrée termine la saisie d'une ligne ; dans un paragraphe elle coupe une ligne à la main.
+  #editorKey(event) {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing || isPara(this.#session.current)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.#endEdit();
+  }
+
+  // La saisie se termine : le champ disparaît, la page se redessine, le clavier revient sur la boîte du texte.
+  #endEdit() {
+    const key = this.#stage.editing;
+    this.#stage.endEdit();
+    this.#left();
+    if (key) this.#stage.focusBox(key);
   }
 
   #align(value) {
     const button = this.#refs.aligns.find(one => one.dataset.align === value);
-    if (button && button.getAttribute('aria-disabled') === 'true') { this.#refs.info.textContent = this.#refs.note.textContent; this.#said = 'why'; return; }
-    if (this.#session.align(value)) { this.#paint({ keepField: true }); this.#later(); }
+    if (button && button.getAttribute('aria-disabled') === 'true') { this.#said = this.#alignWhy(); this.#paint(); return; }
+    this.#said = '';
+    if (this.#session.align(value)) { this.#paint(); this.#later(); }
   }
 
-  // « Par paragraphe » / « Par ligne » : la liste et la page montrent autre chose ; sur une page sans paragraphe, le premier est grisé et un clic dit pourquoi.
+  // « Par paragraphe » / « Par ligne » : la page montre autre chose ; sur une page sans paragraphe, le premier est grisé et un clic dit pourquoi.
   #mode(value) {
     const session = this.#session;
     const { t } = this.#o;
     this.#flush();
-    if (value === 'para' && !session.hasParas) { this.#refs.info.textContent = t('at.rt.noPara'); this.#said = 'why'; return; }
+    if (value === 'para' && !session.hasParas) { this.#said = t('at.rt.noPara'); this.#paint(); return; }
     if (!session.setMode(value)) return;
-    this.#said = 'mode';
-    this.#refs.info.textContent = t(`at.rt.said.mode.${value}`);
+    this.#said = t(`at.rt.said.mode.${value}`);
     this.#paint();
-    if (session.selected) this.#stage.reveal(session.selected);
   }
 
   #revert() {
     if (!this.#session.revert()) return;
-    this.#said = 'reverted';
-    this.#refs.info.textContent = this.#o.t('at.rt.said.reverted');
+    this.#said = this.#o.t('at.rt.said.reverted');
     this.#paint();
     this.#later();
   }
@@ -252,12 +312,11 @@ class RetextWindow {
     if (session.at !== before) void this.#load(); else { this.#paint(); void this.#refresh(); }
   }
 
-  // Échap : la saisie se termine (le focus revient à la liste), puis le choix se défait ; la fenêtre ne se ferme que quand il n'y a plus rien de tel.
+  // Échap : la saisie se termine (le clavier revient sur la boîte), puis le choix se défait ; la fenêtre ne se ferme que quand il n'y a plus rien de tel.
   #escape() {
     const session = this.#session;
-    const active = this.#refs.section.ownerDocument.activeElement;
-    if (active === this.#refs.field) { this.#focusRow(session.selected); return true; }
-    if (session.selected) { session.selected = null; this.#paint(); return true; }
+    if (this.#stage.editing) { this.#endEdit(); return true; }
+    if (session.selected) { session.selected = null; this.#said = ''; this.#paint(); return true; }
     return false;
   }
 
@@ -268,8 +327,10 @@ class RetextWindow {
 
   #cleanup() {
     this.#generation++;
+    this.#reporting++;
     this.#flush();
     if (this.#job) this.#job.cancel();
+    if (this.#reportJob) this.#reportJob.cancel();
     this.#stage.close();
     this.#modal = null;
   }
@@ -290,33 +351,6 @@ class RetextWindow {
     event.stopPropagation();
   }
 
-  // Les flèches vont de ligne en ligne dans la liste, à partir de la ligne qui a le focus (sinon la ligne choisie) ; Entrée met le focus dans le champ de la
-  // ligne.
-  #listKey(event) {
-    const lines = this.#session.lines;
-    const focused = event.target.closest && event.target.closest('[data-key]');
-    const from = focused ? focused.dataset.key : this.#session.selected;
-    const at = lines.findIndex(line => line.key === from);
-    const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (move !== undefined && lines.length) {
-      event.preventDefault();
-      event.stopPropagation();
-      const next = lines[Math.max(0, Math.min(lines.length - 1, at < 0 ? (move > 0 ? 0 : lines.length - 1) : at + move))];
-      this.#choose(next.key, false);
-      this.#focusRow(next.key);
-    } else if (event.key === 'Enter' && at >= 0 && !this.#refs.field.disabled) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (lines[at].key !== this.#session.selected) this.#choose(lines[at].key, false);
-      this.#refs.field.focus();
-    }
-  }
-
-  #focusRow(key) {
-    const row = key && this.#refs.list.querySelector(`[data-key="${CSS.escape(key)}"]`);
-    if (row) row.focus({ preventScroll: false }); else this.#refs.list.querySelector('[data-key]')?.focus();
-  }
-
   // ---------- ce qui se voit ----------
 
   #warnText(status) {
@@ -326,30 +360,16 @@ class RetextWindow {
     return status.warns.map(name => t(`at.rt.warn.${name}`)).join(' ');
   }
 
-  // Une ligne de la liste : son texte (celui tapé, sinon celui du PDF), « modifiée » ou « grisée ».
-  #row(line, first) {
+  // Pourquoi l'alignement demandé n'est pas disponible.
+  #alignWhy() {
     const { t } = this.#o;
-    const session = this.#session;
-    const shown = session.textOf(line) || '—';
-    const chosen = line.key === session.selected;
-    const tag = session.changed(line) ? h('span', { class: 'at-rt-tag' }, t('at.rt.changed')) :
-      (line.editable ? (isPara(line) ? h('span', { class: 'at-rt-tag is-para' }, t('at.rt.paraTag', { n: line.count })) : null) :
-        h('span', { class: 'at-rt-tag is-off' }, t('at.rt.off')));
-    return h('li', { role: 'none' }, h('button', { type: 'button', role: 'option',
-      class: `at-rt-row${line.editable ? '' : ' is-off'}${chosen ? ' is-selected' : ''}`,
-      'aria-selected': String(chosen), 'aria-label': t(isPara(line) ? 'at.rt.rowPara' : 'at.rt.row', { text: shown }),
-        dataset: { key: line.key, fk: 'at-rt-row' }, tabindex: chosen ||
-        (!session.selected && first) ? '0' : '-1' },
-    h('span', { class: 'at-rt-text' }, shown), tag));
+    const line = this.#session.current;
+    if (!line) return t('at.rt.pick');
+    if (!line.editable) return t(`at.rt.why.${REASONS.includes(line.reason) ? line.reason : 'codes'}`);
+    return t(isPara(line) ? 'at.rt.alignPara' : 'at.rt.alignOff');
   }
 
-  #paintList() {
-    const lines = this.#session.lines;
-    this.#refs.list.replaceChildren(...lines.map(line => this.#row(line, line === lines[0])));
-  }
-
-  // Les trois alignements : celui de la retouche pressé ; le centre et la droite grisés quand la ligne n'est pas d'un seul morceau (un clic dit pourquoi : la
-  // note).
+  // Les trois alignements : celui de la retouche pressé ; le centre et la droite grisés quand la ligne n'est pas d'un seul morceau (un clic dit pourquoi).
   #paintAligns(line, entry) {
     const off = !line || !line.editable;
     const alignable = Boolean(line && line.editable && line.oneOp && !isPara(line));
@@ -360,51 +380,27 @@ class RetextWindow {
     });
   }
 
-  // La phrase sous le champ : ce que le moteur a dit de la retouche, et pourquoi la ligne est grisée ou l'alignement indisponible.
-  #noteFor(line, entry) {
+  // La phrase du bas, par ordre d'importance : ce que la personne vient de faire, pourquoi le texte choisi est grisé, ce que le moteur dit de la retouche (en
+  // rouge), la page sans texte (avec son bouton), sinon ce qu'on peut faire.
+  #infoNodes() {
     const { t } = this.#o;
     const session = this.#session;
-    let note = '';
-    if (!line) note = t('at.rt.pick');
-    else if (!line.editable) note = t(`at.rt.why.${REASONS.includes(line.reason) ? line.reason : 'codes'}`);
-    else if (isPara(line)) note = t('at.rt.alignPara');
-    else if (!line.oneOp) note = t('at.rt.alignOff');
-    const warn = line && entry ? this.#warnText(session.status) : '';
-    // le rappel d'un paragraphe cède la place à l'avertissement : la colonne est petite
-    return [warn, isPara(line) && warn ? '' : note].filter(Boolean).join(' ');
-  }
-
-  #paintEditor(keepField) {
-    const { t } = this.#o;
-    const session = this.#session;
-    const refs = this.#refs;
     const line = session.current;
-    const entry = session.entry;
-    const retouched = session.retouched;
-    refs.field.disabled = !line || !line.editable;
-    refs.field.rows = isPara(line) ? 3 : 2;
-    refs.fieldText.textContent = t(isPara(line) ? 'at.rt.fieldPara' : 'at.rt.field');
-    refs.field.setAttribute('aria-label', refs.fieldText.textContent);
-    if (!keepField) refs.field.value = line ? session.textOf(line) : '';
-    refs.original.textContent = retouched && line ? t('at.rt.original', { text: line.text }) : '';
-    refs.original.title = retouched && line ? line.text : '';
-    refs.original.hidden = !(retouched && line);
-    this.#paintAligns(line, entry);
-    grey(refs.revert, !retouched);
-    if (!session.lines.length && session.read) { this.#noLines(); return; }
-    refs.note.textContent = this.#noteFor(line, entry);
+    const plain = text => ({ nodes: [text], warn: false });
+    if (this.#said) return plain(this.#said);
+    if (line && !line.editable) return plain(t(`at.rt.why.${REASONS.includes(line.reason) ? line.reason : 'codes'}`));
+    const warn = line && session.entry ? this.#warnText(session.status) : '';
+    if (warn) return { nodes: [warn], warn: true };
+    if (session.read && !session.lines.length) {
+      const add = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'at-rt-add' }, on: { click: () => this.#modal.done('edit') } },
+        t('at.rt.noTextButton'));
+      return { nodes: [t(session.read.mismatch ? 'at.rt.mismatch' : 'at.rt.noText'), ' ', add], warn: false };
+    }
+    if (this.#stage.editing) return plain(t(isPara(line) ? 'at.rt.hintPara' : 'at.rt.hintLine'));
+    return plain(t('at.rt.hint'));
   }
 
-  // Une page lue qui n'a aucune ligne (un scan, un texte que le moteur ne sait pas lire) : la phrase et le bouton qui ouvre « Modifier la page » à la place.
-  #noLines() {
-    const { t } = this.#o;
-    const mismatch = this.#session.read.mismatch;
-    this.#refs.note.replaceChildren(t(mismatch ? 'at.rt.mismatch' : 'at.rt.noText'), ' ',
-      h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'at-rt-add' },
-      on: { click: () => this.#modal.done('edit') } }, t('at.rt.noTextButton')));
-  }
-
-  // Ce qu'il y a dans la liste : « 3 lignes, dont 1 modifiée » ; par paragraphe : « 2 paragraphes et 4 lignes, 1 retouche ».
+  // Ce qu'il y a sur la page : « 3 lignes, dont 1 modifiée » ; par paragraphe : « 2 paragraphes et 4 lignes, 1 retouche ».
   #countText() {
     const { t } = this.#o;
     const session = this.#session;
@@ -428,11 +424,12 @@ class RetextWindow {
     });
   }
 
-  #paint({ keepField = false } = {}) {
+  #paint() {
     const { t } = this.#o;
     const session = this.#session;
     const refs = this.#refs;
     if (!refs) return;
+    const line = session.current;
     grey(refs.undo, !session.canUndo);
     grey(refs.redo, !session.canRedo);
     grey(refs.prev, session.at <= 0);
@@ -441,13 +438,14 @@ class RetextWindow {
     refs.warn.textContent = this.#o.rotated(session.at) ? t('at.ed.rotated') : '';
     refs.count.textContent = this.#countText();
     this.#paintModes();
-    if (!this.#said) refs.info.textContent = t('at.rt.hint');
-    const focusRow = this.#refs.section.ownerDocument.activeElement && this.#refs.list.contains(this.#refs.section.ownerDocument.activeElement);
-    const keep = focusRow ? session.selected : null;
-    this.#paintList();
-    this.#paintEditor(keepField);
+    this.#paintAligns(line, session.entry);
+    grey(refs.revert, !session.retouched);
+    const retouched = session.retouched && line;
+    refs.revert.title = retouched ? t('at.rt.original', { text: line.text }) : t('at.rt.revert');
+    const info = this.#infoNodes();
+    refs.info.replaceChildren(...info.nodes);
+    refs.info.classList.toggle('at-dc-warn', info.warn);
     this.#stage.mark(session.lines, session.selected, session.changedKeys);
-    if (keep) this.#focusRow(keep);
   }
 }
 

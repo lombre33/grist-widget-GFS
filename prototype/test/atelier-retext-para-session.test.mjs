@@ -140,3 +140,14 @@ test('« Annuler » revient dans la façon de choisir du geste défait, et le ch
   assert.equal(s.selected, PARA.key);
   assert.equal(pages[0].edits.length, 1);
 });
+
+test('effacer le texte choisi (la page derrière le champ pendant la frappe) : une retouche au texte vide, qui absorbe celles du paragraphe (lot 4d-3)', () => {
+  const para = { key: 'p/10,100', text: 'un deux trois quatre', lineKeys: ['10,100', '10,116'], para: true, editable: true };
+  const line = { key: '10,100', text: 'un deux', editable: true };
+  const blank = model.rewritten([], line, '', null, []);
+  assert.deepEqual(model.retextsOf(blank).map(e => [e.key, e.now, e.was]), [['10,100', '', 'un deux']], 'une ligne : retouche au texte vide, pas « texte d\'origine »');
+  const lineEdited = model.rewritten([], line, 'autre', null, []);
+  const blanked = model.rewritten(lineEdited, para, '', null, model.rivalsOf(para, [para]));
+  assert.deepEqual(model.retextsOf(blanked).map(e => [e.key, e.now]), [['p/10,100', '']], 'un paragraphe : seule sa retouche reste, celle de sa ligne est écartée');
+  assert.equal(model.rewritten([], line, 'un deux', null, []).length, 0, 'et le texte d\'origine ne fait toujours aucune retouche');
+});

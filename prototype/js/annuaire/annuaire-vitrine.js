@@ -46,8 +46,28 @@ function sectionNode(section, opts) {
     h('div', { class: 'an-vc-pills' }, ...section.pills.map(pill => pillNode(section, pill, opts))));
 }
 
-// L'adresse (un lien « Écrire ») et le numéro (un lien d'appel quand c'en est un).
-function contactNodes(person, t) {
+// La ligne libre (lot 3 : « une ligne à côté de l'e-mail ») : { label, text } (le nom du champ que `look.aside` désigne, ses valeurs séparées par une virgule),
+// ou null quand le champ n'est plus un champ de l'annuaire ou que la personne n'a pas de valeur. Le nom du champ s'écrit pour qui lit à voix haute (et en
+// infobulle).
+export function asideText(person, ctx) {
+  const { config, genres, look } = ctx;
+  const field = look.aside ? config.fields.find(each => each.col === look.aside) : null;
+  if (!field) return null;
+  const text = (person.fields[field.col] || []).map(value => shown(value, genres[field.col], ctx)).filter(Boolean).join(', ');
+  return text ? { label: fieldLabel(field), text } : null;
+}
+
+function asideNode(person, ctx) {
+  const line = asideText(person, ctx);
+  if (!line) return null;
+  return h('span', { class: 'an-vc-line is-plain an-vc-aside', title: `${line.label} : ${line.text}` }, h('span', { class: 'sr-only' }, `${line.label} : `),
+    h('span', null, line.text));
+}
+
+// L'adresse (un lien « Écrire »), la ligne libre, puis le numéro (un lien d'appel quand c'en est un).
+function contactNodes(person, ctx) {
+  const { t } = ctx;
+  const aside = asideNode(person, ctx);
   const call = telHref(person.phone);
   const mail = person.email ? h('a', { class: 'an-vc-line', href: `mailto:${person.email}`, target: '_blank', rel: 'noopener',
     title: t('an.writeTo', { name: person.name }) },
@@ -55,7 +75,7 @@ function contactNodes(person, t) {
   const tel = !person.phone ? null : (call ? h('a', { class: 'an-vc-line', href: call, target: '_blank', rel: 'noopener',
     title: t('an.call', { what: person.phone }) },
     icon('phone'), h('span', null, person.phone)) : h('span', { class: 'an-vc-line is-plain' }, icon('phone'), h('span', null, person.phone)));
-  return mail || tel ? [h('div', { class: 'an-vc-contact' }, mail, tel)] : [];
+  return mail || tel || aside ? [h('div', { class: 'an-vc-contact' }, mail, aside, tel)] : [];
 }
 
 function vitrineCard(person, { selected, tabStop, extra = [], masked = false }, ctx) {
@@ -74,7 +94,7 @@ function vitrineCard(person, { selected, tabStop, extra = [], masked = false }, 
       avatarNode({ id: person.avatar, text: who(person), cls: 'an-av-l' }),
       h('span', { class: 'an-vc-id' }, h('span', { class: 'an-pe-name' }, person.name),
         person.title ? h('span', { class: 'an-vc-post' }, person.title) : null)),
-      logoNode(person.logo), masked ? maskedPill(t) : null, ...contactNodes(person, t), ...plain, ...sections.map(section => sectionNode(section, opts))));
+      logoNode(person.logo), masked ? maskedPill(t) : null, ...contactNodes(person, ctx), ...plain, ...sections.map(section => sectionNode(section, opts))));
 }
 
 // La fonction qui dessine une carte, d'après l'apparence de l'annuaire : la carte « Classique » (celle d'aujourd'hui) ou la Vitrine. `ctx` : { t, locale,

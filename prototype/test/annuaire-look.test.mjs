@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LOOK_DEFAULT, LOOK_STYLES, LAYOUTS, HEAD_MAX, TINTS, TINT_TOKEN, readLook, isVitrine, isWide, fieldTints, ribbonOf } from '../js/annuaire/annuaire-look.js';
 import { readConfig } from '../js/annuaire/annuaire-config.js';
-import { cardSections, cardFactory, rowFactory, frameList } from '../js/annuaire/annuaire-vitrine.js';
+import { cardSections, cardFactory, rowFactory, frameList, asideText } from '../js/annuaire/annuaire-vitrine.js';
 import { personCard, personRow } from '../js/annuaire/annuaire-panes.js';
 import { searchKeys } from '../js/annuaire/annuaire-keys.js';
 import { hasHead } from '../js/annuaire/annuaire-vitrine-head.js';
@@ -16,7 +16,7 @@ const t = createI18n('fr').t;
 const en = createI18n('en').t;
 
 test('sans rien choisi, l’apparence est « Classique » : la carte d’aujourd’hui, rien d’allumé que le liseré et la pastille', () => {
-  assert.deepEqual(readLook(undefined), { style: 'classic', layout: 'side', colors: false, ribbon: true, pills: true, title: '', subtitle: '', slogan: '', count: false, logos: false });
+  assert.deepEqual(readLook(undefined), { style: 'classic', layout: 'side', colors: false, ribbon: true, pills: true, title: '', subtitle: '', slogan: '', count: false, logos: false, aside: '' });
   assert.deepEqual(readLook(null), readLook({}));
   assert.deepEqual(readLook([1, 2]), readLook({}), 'une liste n’est pas une apparence');
   assert.deepEqual(readLook('vitrine'), readLook({}));
@@ -256,6 +256,29 @@ test('« Bandeau de logos » : à la fin de la liste, un filet au-dessus, les lo
   assert.match(t('an.look.logosMore', { n: 3 }), /3 autres logos$/);
   assert.match(en('an.look.logosMore', { n: 1 }), /1 more logo$/);
   assert.match(en('an.look.logosMore', { n: 3 }), /3 more logos$/);
+});
+
+test('la ligne à côté de l’e-mail : la clé d’un champ, vide au départ, rognée ; ce qui n’est pas un texte est ignoré ; écrite puis relue, la même', () => {
+  assert.equal(LOOK_DEFAULT.aside, '');
+  assert.equal(readLook({ aside: '  Bureau  ' }).aside, 'Bureau');
+  assert.equal(readLook({ aside: 'x'.repeat(500) }).aside.length, HEAD_MAX.aside);
+  assert.equal(readLook({ aside: 12 }).aside, '');
+  assert.equal(readConfig(JSON.stringify(readConfig({ name: 'Nom', look: { style: 'vitrine', aside: 'Bureau' } }))).look.aside, 'Bureau');
+  assert.equal(hasHead(readLook({ aside: 'Bureau' })), false, 'ce n’est pas un texte de l’en-tête');
+});
+
+test('la ligne libre s’écrit à côté de l’adresse, avec le nom du champ pour qui lit à voix haute ; rien sans valeur, sans champ ou sans réglage', () => {
+  const config = readConfig({ name: 'Nom', look: { style: 'vitrine', aside: 'Ville' }, fields: [{ col: 'Ville', label: 'Site' }, { col: 'Service' }] });
+  const ctx = { ...CTX({ config }), look: config.look };
+  const person = { ...PERSON, email: 'camille@exemple.fr', fields: { ...PERSON.fields, Ville: ['Lyon', 'Paris'] } };
+  assert.deepEqual(asideText(person, ctx), { label: 'Site', text: 'Lyon, Paris' }, 'le nom du champ (son libellé) puis les valeurs, séparées par une virgule');
+  assert.deepEqual(asideText({ ...person, fields: { Ville: [] } }, ctx), null, 'une personne sans valeur : rien');
+  assert.deepEqual(asideText(person, { ...ctx, look: { ...config.look, aside: '' } }), null, 'aucun réglage : rien');
+  assert.deepEqual(asideText(person, { ...ctx, look: { ...config.look, aside: 'Disparu' } }), null, 'un champ qui n’est plus dans l’annuaire : rien, jamais d’exception');
+  const booleans = { ...ctx, genres: { ...ctx.genres, Ville: 'bool' } };
+  assert.deepEqual(asideText({ ...person, fields: { Ville: ['true'] } }, booleans), { label: 'Site', text: 'Oui' }, 'les valeurs s’écrivent comme celles des pastilles');
+  const source = readFileSync(new URL('../js/annuaire/annuaire-vitrine.js', import.meta.url), 'utf8');
+  assert.match(source, /mail, aside, tel/, 'la ligne libre est juste à côté de l’adresse, avant le numéro');
 });
 
 test('les textes de l’apparence existent dans les deux langues, avec les mêmes clés, et les noms des sept teintes', () => {

@@ -17,11 +17,12 @@ export const TINT_TOKEN = Object.freeze({ blue: 't-doc', purple: 't-email', oran
 export const LAYOUTS = Object.freeze(['side', 'wide']);
 // Les cases : « colors » (une couleur par champ) éteinte, « ribbon » (le liseré de la carte) et « pills » (une pastille filtre d'un clic) allumées ; l'en-tête
 // de la Vitrine : trois textes libres (titre, sous-titre, slogan, vides), « count » (le nombre de personnes en pastille, éteinte) et « logos » (le bandeau des
-// logos des structures en bas de la liste, éteint).
+// logos des structures en bas de la liste, éteint) ; « aside » : la clé du champ (`config.fields`) dont la valeur s'écrit à côté de l'adresse sur la carte
+// Vitrine (« ligne libre » : un bureau, un site ; vide : aucune).
 export const LOOK_DEFAULT = Object.freeze({ style: LOOK_STYLES[0], layout: LAYOUTS[0], colors: false, ribbon: true, pills: true, title: '', subtitle: '',
-  slogan: '', count: false, logos: false });
+  slogan: '', count: false, logos: false, aside: '' });
 // Les textes libres : leur longueur au plus (le réglage les borne de même).
-export const HEAD_MAX = Object.freeze({ title: 80, subtitle: 160, slogan: 160 });
+export const HEAD_MAX = Object.freeze({ title: 80, subtitle: 160, slogan: 160, aside: 240 });
 
 // L'apparence lue de la configuration : toujours complète, jamais d'exception ; une valeur inconnue (une version plus récente) reprend le défaut.
 export function readLook(input) {
@@ -31,7 +32,7 @@ export function readLook(input) {
   return { style: LOOK_STYLES.includes(object.style) ? object.style : LOOK_DEFAULT.style,
     layout: LAYOUTS.includes(object.layout) ? object.layout : LOOK_DEFAULT.layout,
     colors: flag('colors'), ribbon: flag('ribbon'), pills: flag('pills'), title: text('title'), subtitle: text('subtitle'), slogan: text('slogan'),
-      count: flag('count'), logos: flag('logos') };
+      count: flag('count'), logos: flag('logos'), aside: text('aside') };
 }
 
 export const isVitrine = config => Boolean(config && config.look && config.look.style === 'vitrine');

@@ -9,7 +9,8 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { LOOK_STYLES, LAYOUTS, HEAD_MAX } from './annuaire-look.js';
-import { switchRow, block, formRow } from './annuaire-setup-shared.js';
+import { fieldLabel } from './annuaire-config.js';
+import { switchRow, block, formRow, chooser } from './annuaire-setup-shared.js';
 import { orgBlocks, orgAct, groupTitle } from './annuaire-setup-org.js';
 
 const FLAGS = Object.freeze(['colors', 'ribbon', 'pills']);
@@ -74,6 +75,20 @@ function logosRow(host, vitrine) {
     disabled: Boolean(reason), title: reason, action });
 }
 
+// La ligne libre à côté de l'e-mail (lot 3) : le champ de « Champs de la fiche » dont la valeur s'écrit à côté de l'adresse. Grisée, avec sa raison, sans le
+// style Vitrine ; sans champ, la phrase porte le bouton qui mène à « Champs de la fiche » (jamais d'impasse).
+function asideRow(host, vitrine) {
+  const { t, draft } = host;
+  const { fields, look } = draft.config;
+  const field = fields.find(each => each.col === look.aside);
+  const needField = vitrine && !fields.length;
+  const reason = vitrine ? (needField ? t('an.look.asideNeed') : '') : t('an.look.needVitrine');
+  const action = needField ? h('button', { type: 'button', class: 'btn sm', dataset: { act: 'tab', tab: 'fields', fk: 'la-fields' } },
+    t('an.look.asideNeedBtn')) : null;
+  return formRow(t('an.look.aside'), chooser(t, 'la:aside', field ? fieldLabel(field) : t('an.look.asideNone'), { act: 'look-aside' },
+    { disabled: Boolean(reason), title: reason }), reason || t('an.look.asideSub'), action);
+}
+
 export function lookTab(host) {
   const { t, draft } = host;
   const { look } = draft.config;
@@ -86,7 +101,7 @@ export function lookTab(host) {
     ...values.map(value => make(value, { t, look }))));
   return h('div', { class: 'an-tabpanel an-obs' }, h('p', { class: 'an-set-help' }, t('an.look.help')), groupTitle(t('an.org.set.groupCards')),
     choice('an.look.style', 'an.look.styleSub', LOOK_STYLES, styleTile), choice('an.look.layout', 'an.look.layoutSub', LAYOUTS, layoutTile),
-    block(t('an.look.card'), t('an.look.cardSub'), ...FLAGS.map(row)),
+    block(t('an.look.card'), t('an.look.cardSub'), ...FLAGS.map(row), asideRow(host, vitrine)),
     block(t('an.look.head'), t('an.look.headSub'), ...TEXTS.map(key => textRow(host, key, vitrine)), row('count'), logosRow(host, vitrine)),
       ...orgBlocks(host));
 }
@@ -117,6 +132,19 @@ const ACTS = Object.freeze({
     look[data.key] = !look[data.key];
     host.repaint();
     host.focus(`lo:${data.key}`);
+  },
+  // la ligne libre : la liste avec recherche des champs de la carte (« Aucune ligne » en tête) ; rien ne change quand la personne renonce
+  'look-aside': async host => {
+    const { t, draft } = host;
+    const { fields, look } = draft.config;
+    if (look.style !== 'vitrine' || !fields.length) return; // grisé : la phrase de la ligne dit pourquoi
+    const items = [{ value: '', label: t('an.look.asideNone'), glyph: 'x', fk: 'pick-none' },
+      ...fields.map(field => ({ value: field.col, label: fieldLabel(field), glyph: 'list' }))];
+    const chosen = await host.list({ title: t('an.look.aside'), text: t('an.look.asidePickText'), items, current: look.aside || '',
+      none: t('an.set.noColumn') });
+    if (chosen !== null) look.aside = chosen;
+    host.repaint();
+    host.focus('la:aside');
   },
   // le bouton de « Champs de la fiche » quand les teintes ne se voient pas encore
   'look-colors-on': host => {

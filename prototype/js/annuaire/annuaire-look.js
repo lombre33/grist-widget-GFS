@@ -16,9 +16,10 @@ export const TINT_TOKEN = Object.freeze({ blue: 't-doc', purple: 't-email', oran
 // combinaisons permises.
 export const LAYOUTS = Object.freeze(['side', 'wide']);
 // Les cases : « colors » (une couleur par champ) éteinte, « ribbon » (le liseré de la carte) et « pills » (une pastille filtre d'un clic) allumées ; l'en-tête
-// de la Vitrine : trois textes libres (titre, sous-titre, slogan, vides) et « count » (le nombre de personnes en pastille, éteinte).
+// de la Vitrine : trois textes libres (titre, sous-titre, slogan, vides), « count » (le nombre de personnes en pastille, éteinte) et « logos » (le bandeau des
+// logos des structures en bas de la liste, éteint).
 export const LOOK_DEFAULT = Object.freeze({ style: LOOK_STYLES[0], layout: LAYOUTS[0], colors: false, ribbon: true, pills: true, title: '', subtitle: '',
-  slogan: '', count: false });
+  slogan: '', count: false, logos: false });
 // Les textes libres : leur longueur au plus (le réglage les borne de même).
 export const HEAD_MAX = Object.freeze({ title: 80, subtitle: 160, slogan: 160 });
 
@@ -30,7 +31,7 @@ export function readLook(input) {
   return { style: LOOK_STYLES.includes(object.style) ? object.style : LOOK_DEFAULT.style,
     layout: LAYOUTS.includes(object.layout) ? object.layout : LOOK_DEFAULT.layout,
     colors: flag('colors'), ribbon: flag('ribbon'), pills: flag('pills'), title: text('title'), subtitle: text('subtitle'), slogan: text('slogan'),
-      count: flag('count') };
+      count: flag('count'), logos: flag('logos') };
 }
 
 export const isVitrine = config => Boolean(config && config.look && config.look.style === 'vitrine');

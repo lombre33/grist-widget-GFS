@@ -13,7 +13,7 @@ import { switchRow, block, formRow } from './annuaire-setup-shared.js';
 import { orgBlocks, orgAct, groupTitle } from './annuaire-setup-org.js';
 
 const FLAGS = Object.freeze(['colors', 'ribbon', 'pills']);
-const HEAD_FLAGS = Object.freeze(['count']);
+const HEAD_FLAGS = Object.freeze(['count', 'logos']);
 const TEXTS = Object.freeze(['title', 'subtitle', 'slogan']);
 
 // Un trait, un rond, une pastille ou un volet du dessin : sa place (x, y), sa largeur et, pour un volet, sa hauteur, en pixels de la vignette (par variables :
@@ -61,6 +61,19 @@ function textRow(host, key, vitrine) {
   return formRow(t(`an.look.${key}`), input, vitrine ? '' : t('an.look.needVitrine'));
 }
 
+// La case « Bandeau de logos » : grisée, avec sa raison, sans le style Vitrine, ou tant qu'aucun logo n'est réglé (le bouton mène à l'onglet « Personnes », où
+// se choisit la colonne du logo).
+function logosRow(host, vitrine) {
+  const { t, draft } = host;
+  const needLogo = vitrine && !draft.config.logo;
+  const reason = vitrine ? (needLogo ? t('an.look.logosNeed') : '') : t('an.look.needVitrine');
+  const action = needLogo ? h('button', { type: 'button', class: 'btn sm', dataset: { act: 'tab', tab: 'people', fk: 'lo-logo' } }, t('an.look.logosNeedBtn')) :
+    null;
+  return switchRow({ on: draft.config.look.logos, label: t('an.look.logos'), sub: reason || t('an.look.logosSub'), fk: 'lo:logos',
+    data: { act: 'look-flag', key: 'logos' },
+    disabled: Boolean(reason), title: reason, action });
+}
+
 export function lookTab(host) {
   const { t, draft } = host;
   const { look } = draft.config;
@@ -74,7 +87,8 @@ export function lookTab(host) {
   return h('div', { class: 'an-tabpanel an-obs' }, h('p', { class: 'an-set-help' }, t('an.look.help')), groupTitle(t('an.org.set.groupCards')),
     choice('an.look.style', 'an.look.styleSub', LOOK_STYLES, styleTile), choice('an.look.layout', 'an.look.layoutSub', LAYOUTS, layoutTile),
     block(t('an.look.card'), t('an.look.cardSub'), ...FLAGS.map(row)),
-    block(t('an.look.head'), t('an.look.headSub'), ...TEXTS.map(key => textRow(host, key, vitrine)), ...HEAD_FLAGS.map(row)), ...orgBlocks(host));
+    block(t('an.look.head'), t('an.look.headSub'), ...TEXTS.map(key => textRow(host, key, vitrine)), row('count'), logosRow(host, vitrine)),
+      ...orgBlocks(host));
 }
 
 // Le texte tapé dans l'en-tête : gardé dans le brouillon à chaque caractère (rien n'est perdu), écrit au clic sur « Enregistrer ».
@@ -98,7 +112,8 @@ const ACTS = Object.freeze({
   },
   'look-flag': (host, data) => {
     const { look } = host.draft.config;
-    if (look.style !== 'vitrine' || ![...FLAGS, ...HEAD_FLAGS].includes(data.key)) return; // grisé : la phrase de la case dit pourquoi
+    // grisé : la phrase de la case dit pourquoi
+    if (look.style !== 'vitrine' || ![...FLAGS, ...HEAD_FLAGS].includes(data.key) || (data.key === 'logos' && !host.draft.config.logo)) return;
     look[data.key] = !look[data.key];
     host.repaint();
     host.focus(`lo:${data.key}`);

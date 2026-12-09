@@ -23,7 +23,7 @@ import { addBlock } from './annuaire-add.js';
 import { openInsertMenu } from './annuaire-insert-menu.js';
 import { listKeys, treeKeys, searchKeys, isCovered } from './annuaire-keys.js';
 import { rowFactory, frameList, listNotes } from './annuaire-vitrine.js';
-import { headNodes } from './annuaire-vitrine-head.js';
+import { listDecor } from './annuaire-vitrine-head.js';
 import { presenceState } from './annuaire-presence.js';
 import { editBlock } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
@@ -344,12 +344,13 @@ export class AnnuaireWindow {
     const at = Math.max(0, rows.findIndex(person => person.row === this.#person));
     const { list } = this.#refs;
     const make = rowFactory(cards, { t, locale: ctx.locale, config: data.config, genres, filters: this.#filters });
+    const decor = listDecor({ cards, config: data.config, data, t, count: found.length });
     frameList(list, { cards, config: data.config, columns, places: data.places });
-    list.replaceChildren(...(columns.length ? [columnHead(columns, t, this.#sort)] : []), ...headNodes({ cards, config: data.config, t, count: found.length }),
+    list.replaceChildren(...(columns.length ? [columnHead(columns, t, this.#sort)] : []), ...decor.head,
       ...rows.map((person, i) => make(person,
       { selected: person.row === this.#person, tabStop: i === at, extra: extraOf(person), cells: columns.length ? cellsOf(person) : null,
       masked: data.masked.has(person.row), t })),
-    ...listNotes({ shown: rows.length, found: found.length, people: data.people.length, t }));
+    ...listNotes({ shown: rows.length, found: found.length, people: data.people.length, t }), ...decor.tail);
   }
 
   #orgSignature() { return orgSignature(this.#query, this.#filters); }

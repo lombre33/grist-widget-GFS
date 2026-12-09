@@ -236,3 +236,8 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 /* L'organigramme lu de gauche à droite (js/annuaire/annuaire-org-flow.js ; décidé le 09/12) : le bouton de repli sort à droite de la carte, à la hauteur de son bandeau, là où
    partent les traits vers les enfants. */
 .an-org-canvas.flow-right .an-fold { left: auto; right: -12px; bottom: auto; top: calc(var(--bh, var(--oh)) / 2 - 10px); transform: none; }
+
+/* Le bandeau de logos (js/annuaire/annuaire-vitrine-band.js) : à la fin de la liste des cartes, un filet au-dessus, les logos côte à côte (la pastille blanche de la fiche). */
+.an-vb { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 4px; padding: 10px 4px 4px; border-top: 1px solid var(--border); }
+.an-vb .an-vb-logo { margin-left: 0; }
+.an-vb-more { font-size: max(12px, var(--fs-min)); color: var(--text-muted); }

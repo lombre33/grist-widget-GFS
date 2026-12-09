@@ -3,6 +3,7 @@
 // une table présente mais illisible est dite, app par app. Le rangement de GFS (`GFS_Filing`, 6.4) passe devant celui de chaque app.
 
 import { readFiles, readFiling, readGfsFiling, readGfsFolders, readGfsPinnedFolders, applyFiling } from './explorer-model.js';
+import { readSpacePinPaths } from '../files/space-pins.js';
 import { readShortcuts } from '../files/shortcuts.js';
 import { readWatched } from '../files/watching.js';
 import { readFolderLooks } from '../files/folder-looks.js';
@@ -204,7 +205,8 @@ async function arrange(port, raw, identity) {
   if (spaces) folders.push(...spaces.folders);
   const address = identity || await sharedAddress(port, tables);
   if (bin.error) console.warn('GFS : la corbeille des apps est illisible', bin.error);
-  return { folders, pinned: gfs.data ? readGfsPinnedFolders(gfs.data, identity) : [],
+  // `pinned` : les dossiers de « Moi » en favori, puis les espaces et leurs dossiers (6.4, point 14 ; leur chemin d'aujourd'hui)
+  return { folders, pinned: gfs.data ? [...readGfsPinnedFolders(gfs.data, identity), ...readSpacePinPaths(gfs.data, identity, spaces)] : [],
     context: { identity, address, spaces, bin, gfsFiling: gfs.data ? readGfsFiling(gfs.data, identity) : null } };
 }
 

@@ -19,7 +19,7 @@ import { folderMoves, folderName, folderPaths, inside, normalizePath, spareMoves
 import { TableDeclined } from '../files/rangement.js';
 import { normalize } from '../ui/search.js';
 import { UndoStack } from '../files/undo-stack.js';
-import { isSpaceItself, isSpacePath, SPACES_ROOT, splitWrites, touchesSpaces, writePlacement } from '../sharing/spaces-filing.js';
+import { isSpaceItself, isSpacePath, locate, SPACES_ROOT, splitWrites, touchesSpaces, writePlacement } from '../sharing/spaces-filing.js';
 import { linkWithin } from '../sharing/space-links.js';
 import { SHORTCUT_APP } from '../files/shortcuts.js';
 
@@ -33,7 +33,8 @@ const lastPart = path => path.split('/').pop();
 const parentOf = path => path.split('/').slice(0, -1).join('/');
 const reasonOf = error => String((error && error.message) || error).slice(0, 120);
 // Un lot sans rien à écrire : ni fichier, ni dossier gardé à ajouter ou à retirer.
-const isEmptyWrite = (entries, folders) => !entries.length && ['add', 'drop', 'moved', 'merged', 'pin', 'unpin'].every(kind => !(folders[kind] || []).length);
+const isEmptyWrite = (entries, folders) => !entries.length &&
+  ['add', 'drop', 'moved', 'merged', 'pin', 'unpin', 'spacePin', 'spaceUnpin'].every(kind => !(folders[kind] || []).length);
 
 // Ce qu'un lot de rangement change à la liste que la personne voit (js/explorer/pending.js) : le ★ et le dossier des fichiers, les dossiers gardés sans fichier
 // qui s'ajoutent, s'en vont ou changent de chemin, les dossiers qui entrent dans les favoris ou en sortent (un dossier qui change de chemin garde son favori :
@@ -94,14 +95,17 @@ export class Filing {
     });
   }
 
-  // Un dossier de « Moi » en favori, ou plus : la colonne « Favori » de sa ligne d'état (6.4, point 11). Les dossiers d'un espace ne s'épinglent pas encore.
+  // Un dossier de « Moi » en favori, ou plus : la colonne « Favori » de sa ligne d'état (6.4, point 11) ; un espace ou un de ses dossiers : une ligne de plus
+  // du rangement de la personne (6.4, point 11), qui ne donne aucun droit. « Espaces » seul ne s'épingle pas. L'épingle grisée d'un espace qu'on ne lit plus se
+  // retire sans annulation possible : sa clé n'est plus lue, rien ne dit quelle ligne remettre.
   togglePinFolder(path) {
     return this.#gesture(() => {
-      const { t, notice } = this.#opts;
-      if (isSpacePath(path)) { notice(t('ex.favFolderSpace')); return false; }
+      const { t, notice, spaces } = this.#opts;
+      if (isSpacePath(path) && (path === SPACES_ROOT || !spaces)) { notice(t('ex.favRoot')); return false; }
       const now = this.#pinned().includes(path);
-      return this.#write([], now ? { unpin: [path] } : { pin: [path] }, said(now ? 'undo.pinned' : 'undo.unpinned', now ? 'redo.unpinned' : 'redo.pinned',
-        { name: lastPart(path) }));
+      const lost = isSpacePath(path) && !locate(path, spaces.info());
+      return this.#write([], now ? { unpin: [path] } : { pin: [path] }, lost ? null : said(now ? 'undo.pinned' : 'undo.unpinned',
+        now ? 'redo.unpinned' : 'redo.pinned', { name: lastPart(path) }));
     });
   }
 

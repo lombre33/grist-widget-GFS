@@ -131,14 +131,15 @@ const textOf = node => node.textContent;
 const find = (node, test) => (typeof node === 'string' ? [] : [...(test(node) ? [node] : []), ...node.children.flatMap(child => find(child, test))]);
 const folder = (path, extra = {}) => ({ kind: 'folder', path, name: path.split('/').pop(), parent: path.split('/').slice(0, -1).join('/'), count: 2, weight: 10, ts: null, ...extra });
 
-test('la ligne d\'un dossier de « Moi » a son épingle (allumée en favori) ; celle d\'un espace ou d\'un dossier reçu n\'en a pas', () => {
+test('la ligne d\'un dossier de « Moi », d\'un espace ou d\'un de ses dossiers a son épingle (allumée en favori) ; celle de « Espaces » seul ou d\'un dossier reçu n\'en a pas', () => {
   const pins = row => find(row, node => node.className.includes('rb pin'));
   const off = pins(folderRow(ctx('folder'), folder('Contrats')));
   assert.equal(off.length, 1);
   assert.deepEqual([off[0].dataset.pin, off[0].attrs['aria-pressed'], off[0].attrs.title, off[0].className], ['dir:Contrats', 'false', t('ex.pin'), 'rb pin']);
   const on = pins(folderRow(ctx('folder'), folder('Contrats', { pinned: true })))[0];
   assert.deepEqual([on.attrs['aria-pressed'], on.attrs.title, on.className], ['true', t('ex.unpin'), 'rb pin on']);
-  assert.equal(pins(folderRow(ctx('folder'), folder('Espaces/Achats'))).length, 0);
+  assert.equal(pins(folderRow(ctx('folder'), folder('Espaces/Achats'))).length, 1, 'un espace s\'épingle (lot 2)');
+  assert.equal(pins(folderRow(ctx('folder'), folder('Espaces/Achats/Contrats', { pinned: true })))[0].className, 'rb pin on');
   assert.equal(pins(folderRow(ctx('folder'), folder('Espaces'))).length, 0);
   assert.equal(pins(folderRow(ctx('shared'), folder('Compta:Q3', { shared: true }))).length, 0);
 });
@@ -272,10 +273,10 @@ test('deux clics rapides sur l\'épingle d\'un dossier : le second part de ce qu
   assert.deepEqual(log.writes.map(write => Object.keys(write.folders)[0]), ['pin', 'unpin']);
 });
 
-test('un espace et ses dossiers ne s\'épinglent pas encore : rien n\'est écrit, la personne lit pourquoi', async () => {
+test('« Espaces » seul ne s\'épingle pas, et sans les espaces aucun chemin d\'espace non plus : rien n\'est écrit, la personne lit pourquoi', async () => {
   const { filing, log } = harness();
   for (const path of ['Espaces', 'Espaces/Achats', 'Espaces/Achats/Contrats']) assert.equal(await filing.togglePinFolder(path), false);
-  assert.deepEqual(log.notices, Array(3).fill(t('ex.favFolderSpace')));
+  assert.deepEqual(log.notices, Array(3).fill(t('ex.favRoot')));
   assert.deepEqual([log.writes, log.refreshes], [[], 0]);
 });
 

@@ -3229,7 +3229,22 @@ rangée d'un fichier, selon ce qui vient d'abord.
       sont effacées. Au rechargement, une image dont les octets ont disparu n'est jamais reprise : ses modifications sont retirées et comptées, et la reprise le dit (`at.resume.lostPics`).
     - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-picture.mjs`, 64 vérifications, français et anglais, clair et sombre ; PDF enregistré lu par `pdfimages` et `pdftoppm`) :
       faits vérifiés, 282. **Pas mesurés** : Firefox, un PDF chiffré, une image CMJN ou à profil exotique, le toucher.
-    - [P] **Pas encore** : le caviardage (lot 4b-2, par rastérisation de la zone) ; les formulaires (lot 4c).
+    - [P] **Pas encore** : les formulaires (lot 4c). Le caviardage est le point 26.
+
+26. [T] **Caviarder une zone d'une page de l'Atelier PDF (lot 4b-2, demande du porteur du 09/12)**.
+    Un outil de plus dans « Modifier la page » (touche C) ; rien n'est écrit dans le document Grist avant « Enregistrer ». Même cadre isolé que les points 22 à 25.
+    - **Le modèle** : une entrée de `page.edits` de genre `redact` : `{ k: 'redact', id, x, y, w, h }`, en points, origine en haut à gauche, repère de la page droite avant la rotation du plan ; pas de réglage (noir plein).
+      Une boîte sans taille ou hors des bornes est écartée. Un clic pose une zone de 160 × 16 points centrée sur le clic ; on la déplace, on la tire, on la retire, « Annuler » la défait (comme un rectangle).
+    - **Le vrai caviardage, à l'enregistrement** : une page qui porte une zone est **refaite en une seule image JPEG** (200 points par pouce, 9000 pixels de côté au plus, qualité 0,88) : la page est fabriquée seule, sans zone et
+      sans rotation, rendue par pdf.js, le noir est peint à la taille de chaque zone arrondie vers l'extérieur, puis l'image est posée sur une page de la taille d'origine. **La page d'origine n'est pas recopiée dans le nouveau
+      fichier** (ses objets, texte compris, n'y sont pas) ; la rotation du plan s'applique après. Seuls `build` et `measure` caviardent pour de bon ; l'aperçu et la page en image gardent la page et dessinent un rectangle noir.
+      Une page déjà refaite avec les mêmes zones n'est pas refaite pour la mesure des poids (cache borné à 100 Mo).
+    - **Dire ce qui se passe** : l'outil le dit dans son mode d'emploi et au pied de la fenêtre ; la fenêtre d'enregistrement compte les pages caviardées (« {n} pages caviardées deviennent une image… ») et **dit que le PDF d'origine
+      n'est pas modifié** (il garde ce qui était caché tant qu'on le garde dans ce document). Rien n'est caviardé en silence.
+    - **Ce que la compression voit** : le flux d'une image posée ou refaite est lu après un `flush` (sans lui, « Compresser » ne voyait aucune image).
+    - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-redact.mjs`, 45 vérifications, français et anglais, clair et sombre ; PDF enregistré lu octet par octet, par `pdftotext`,
+      `pdfimages` et `pdftoppm`) : faits vérifiés, 286. **Pas mesurés** : Firefox, un PDF chiffré, le toucher, une très grande page dans Grist.
+      **À savoir** : la page caviardée n'est plus du texte et pèse plus (242 Ko pour deux pages d'un contrat de 2 Ko) ; pas de reconnaissance de texte.
 
 ### 6.5 Préserver l'inconnu
 

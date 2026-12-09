@@ -10,6 +10,7 @@ import { normalize } from '../ui/search.js';
 import { PLACE_TABLE, SPACES_TABLE } from './sharing-model.js';
 import { linkWithin } from './space-links.js';
 import { lookOfValue } from '../files/folder-looks.js';
+import { pinFile } from '../files/space-pins.js';
 
 export { SPACES_ROOT };
 const text = value => (typeof value === 'string' ? value : '');
@@ -104,7 +105,9 @@ export function splitWrites(entries, folders, files, info) {
     if (one.op) ops.push(one.op);
   }
   const { markers, rest } = splitFolders(folders, info);
-  return { entries: personal, folders: { ...folders, ...rest }, ops, markers };
+  const pins = splitPins(folders, info);
+  if (pins.error) return { error: pins.error };
+  return { entries: personal, folders: { ...folders, ...rest, ...pins }, ops, markers };
 }
 
 // Un fichier du lot (`now` : ce que la liste montre de lui, ou rien) : ce qu'il devient dans le rangement de la personne (`personal`) et dans le placement
@@ -133,6 +136,26 @@ function splitFolders(folders, info) {
     }
   }
   return { markers, rest };
+}
+
+// Les dossiers qui entrent dans les favoris ou en sortent (`pin`, `unpin`, 6.4 point 14) : un dossier de « Moi » reste dans `pin` et `unpin` (sa ligne d'état),
+// un espace ou un de ses dossiers va dans `spacePin` ([{ file, name }]) et `spaceUnpin` ([{ file, path }]) : une ligne du rangement de la personne, jamais le
+// placement (une épingle ne donne aucun droit). Un espace qu'on ne lit pas ne s'épingle pas ({ error }) ; son épingle grisée se retire (`file` vide : la ligne
+// se retrouve par le chemin que son dernier nom connu désigne).
+function splitPins(folders, info) {
+  const out = { pin: [], unpin: [], spacePin: [], spaceUnpin: [] };
+  for (const path of folders.pin || []) {
+    if (!isSpacePath(path)) { out.pin.push(path); continue; }
+    const dest = locate(path, info);
+    if (!dest) return { error: 'ex.favRoot' };
+    out.spacePin.push({ file: pinFile(dest.space.key, dest.folder), name: dest.space.name });
+  }
+  for (const path of folders.unpin || []) {
+    const dest = isSpacePath(path) ? locate(path, info) : null;
+    if (!isSpacePath(path)) out.unpin.push(path);
+    else out.spaceUnpin.push({ file: dest ? pinFile(dest.space.key, dest.folder) : '', path });
+  }
+  return out;
 }
 
 // Ce que le plan écrit dans le placement : y a-t-il quelque chose à faire ?

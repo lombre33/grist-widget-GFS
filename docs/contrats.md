@@ -2863,9 +2863,27 @@ rangée d'un fichier, selon ce qui vient d'abord.
       (js/explorer/pending.js : `pinFolders`, `followPins`), et se défait si Grist refuse. **Favoris** montre les dossiers épinglés **avant** les fichiers épinglés,
       par nom, chacun avec son dossier du dessus à côté du nom ; la recherche les filtre comme les fichiers, un filtre de type les cache ; Entrée et le double clic
       ouvrent le dossier ; le compte du volet les ajoute aux fichiers. Un dossier épinglé qui n'existe plus (aucun fichier, aucune ligne : une autre personne l'a
-      supprimé) n'est pas listé, et n'est pas compté. L'épingle d'un dossier d'espace (`Espaces/…`) et celle d'un dossier reçu d'un autre document **ne sont pas encore
-      posées** : le bouton n'est pas sur leur ligne, l'article du menu est grisé et un clic dit pourquoi (lots 2 et 3 de l'étude) ; la ligne d'un espace n'entre jamais
-      dans le rangement de la personne. Le rangement propre d'une app (point 5) laisse la ligne d'état de GFS, et son épingle, en place.
+      supprimé) n'est pas listé, et n'est pas compté. L'épingle d'un dossier reçu d'un autre document **n'est pas encore
+      posée** : le bouton n'est pas sur sa ligne, l'article du menu est grisé et un clic dit pourquoi (lot 3 de l'étude). Celle d'un espace et d'un de ses dossiers est posée
+      (lot 2, paragraphe suivant). Le rangement propre d'une app (point 5) laisse la ligne d'état de GFS, et son épingle, en place.
+    - **Mettre un espace, ou un de ses dossiers, en favori** (lot 2 de la même demande, 09/12 ; la même place : dans « Favoris », avant les fichiers). Un espace n'a pas de ligne
+      d'état de « Moi » : l'épingle est **une ligne de plus du rangement de la personne**, sous l'app réservée `gfs-espaces` : `App = gfs-espaces`, `Fichier` = la **clé
+      stable** de l'espace (`<clé>`) ou celle d'un de ses dossiers (`<clé>//<dossier>`, le chemin sous l'espace), `Favori` vrai, `Valeur` = `{"name": "<nom de l'espace au moment
+      de l'épingle>"}`. Aucune table ni colonne de plus (`Valeur` existe déjà) ; **aucun droit n'est donné** (la ligne est celle de la personne, que les règles du partage ne
+      laissent lire et écrire qu'à elle) ; `GFS_Spaces` et `GFS_Placement` ne sont pas touchées, une personne qui ne fait que lire l'espace l'épingle comme un propriétaire. `setFiling`
+      reçoit `spacePin` (`[{ file, name }]`) et `spaceUnpin` (`[{ file, path }]`) à côté de `pin` et `unpin` : `splitWrites` (js/sharing/spaces-filing.js) trie les chemins
+      épinglés entre ceux de « Moi » et ceux d'un espace, et lit la clé de l'espace dans `GFS_Spaces` (jamais de son nom : un espace renommé garde son épingle, qui montre alors son nouveau nom).
+      **Épingler** une ligne qui existe déjà (éteinte) l'allume (`UpdateRecord` de `Valeur`), sinon `AddRecord` ; **retirer** efface la ligne (`RemoveRecord`) : une épingle d'espace n'est
+      pas une ligne d'état, il n'y a rien à garder. « Espaces » seul ne s'épingle pas (la racine : article grisé, un clic dit pourquoi). **Une épingle perdue**
+      (l'espace n'est plus lu : supprimé, ou l'accès retiré, Grist cache les deux pareil ; ou le dossier n'existe plus dans l'espace) **reste dans la table, jamais effacée toute seule**,
+      et s'affiche **grisée** dans « Favoris » : cadenas, « Indisponible », ni poids ni date, et la phrase entière au survol, au double clic, à Entrée et dans la barre du bas (« Supprimé, ou votre accès
+      a été retiré » pour l'espace ; « N'existe plus dans l'espace » pour le dossier). Rien d'autre n'agit sur une ligne grisée (ni F2, ni Suppr, ni glisser, ni partager) :
+      seul « Retirer des favoris » l'efface. Son nom est celui de l'épingle (`Valeur.name`, le nom au moment où elle a été posée) ; si l'accès revient, ou si l'espace est recréé
+      **sous la même clé**, elle se rallume sans geste. **Ctrl+Z** d'un retrait remet la ligne quand l'espace est lu (même grisée, s'il s'agit d'un dossier disparu), **pas** quand il ne l'est plus : la clé
+      ne se devine pas. En mode « choisir un fichier » d'une app, les lignes grisées ne sont pas montrées. Le compte du volet les compte, comme les autres.
+      **Limites connues** : une épingle perdue dont l'ancien nom est celui d'un autre espace lu peut s'afficher comme lui (le nom ne lève pas l'ambiguïté d'une clé disparue) ; une épingle
+      posée par une version de GFS d'avant le 09/12 n'existe pas (rien à lire, rien à migrer).
+    [M] Mesuré le 09/12 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-espaces.mjs`, quatre passages : propriétaire, éditeur, retrait de l'accès, éditeur après le retrait) : faits vérifiés, section 278.
     [M] Mesuré le 27/11 dans un vrai serveur Grist 1.7.19 (`labo/run-favoris-dossiers.mjs`, 21 vérifications dans chacune des quatre combinaisons, aucune en échec) et dans
     un vrai Firefox (`test/favoris-dossiers-firefox.mjs`) : faits vérifiés, section 193.
     [M] Mesuré le 04/11 dans un vrai serveur Grist 1.7.19 avec les modèles de Publipostage+ (`labo/run-dossiers.mjs`, 44 vérifications dans

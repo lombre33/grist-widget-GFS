@@ -10,7 +10,8 @@
 
 import { rowKey } from './explorer-model.js';
 import { offerOpen } from './explorer-offer.js';
-import { isSpacePath } from '../sharing/spaces-filing.js';
+import { SPACES_ROOT } from '../sharing/spaces-filing.js';
+import { lostSentence } from './explorer-lost.js';
 import { pjItems } from './explorer-pj-menus.js';
 
 const item = (label, glyph, run, hint) => ({ label, icon: glyph, run, hint });
@@ -45,6 +46,7 @@ export function rowItems(x, key) {
   const { t, opts, choice, act } = x;
   if (x.view === 'pj') return pjItems(x, key);
   if (key.startsWith('grp:')) return groupItems(x, key);
+  if (key.startsWith('lost:')) return lostItems(x, key);
   if (key.startsWith('dir:')) {
     const path = key.slice(4);
     const { filing } = opts;
@@ -117,14 +119,25 @@ function groupItems(x, key) {
     ...(row.pending ? [item(t('rx.folder.answer'), 'check', () => void x.shared.askFolder(row))] : [])];
 }
 
-// « Épingler en favori » d'un dossier de « Moi » (ou « Retirer des favoris », quand il l'est) : juste après « Ouvrir le dossier », comme dans le menu d'un
-// fichier. Les espaces et leurs dossiers ne s'épinglent pas encore : l'article reste grisé et le clic dit pourquoi.
+// « Épingler en favori » d'un dossier de « Moi », d'un espace ou d'un de ses dossiers (ou « Retirer des favoris », quand il l'est) : juste après « Ouvrir le
+// dossier », comme dans le menu d'un fichier. « Espaces » seul ne s'épingle pas : l'article reste grisé et le clic dit pourquoi.
 function pinFolderItem(x, key) {
   const { t, opts } = x;
   const path = key.slice(4);
-  if (isSpacePath(path)) return { label: t('ex.pin'), icon: 'pin', greyed: true, run: () => opts.notice(t('ex.favFolderSpace')) };
+  if (path === SPACES_ROOT) return { label: t('ex.pin'), icon: 'pin', greyed: true, run: () => opts.notice(t('ex.favRoot')) };
   const row = x.rows.find(entry => entry.kind === 'folder' && `dir:${entry.path}` === key);
   return item(row && row.pinned ? t('ex.unpin') : t('ex.pin'), 'pin', () => void opts.filing.togglePinFolder(path));
+}
+
+// Le menu de l'épingle grisée d'un espace qu'on ne lit plus (clé « lost:<chemin> », js/explorer/explorer-lost.js) : « Retirer des favoris » seul agit ; les
+// autres articles restent là, grisés, et le clic redit pourquoi.
+function lostItems(x, key) {
+  const { t, opts } = x;
+  const row = x.rows.find(entry => rowKey(entry) === key);
+  if (!row) return null;
+  const grey = (label, glyph) => ({ label, icon: glyph, greyed: true, run: () => opts.notice(lostSentence(t, row)) });
+  return [grey(t('ex.openFolder'), 'open'), item(t('ex.unpin'), 'pin', () => void opts.filing.togglePinFolder(row.path)), '-', grey(t('ex.rename'), 'edit'),
+    grey(t('share.menu'), 'user')];
 }
 
 // « Partager… » d'un dossier ou d'un espace (js/sharing/share-control.js) : les dossiers et les espaces se partagent (la ligne d'un espace ouvre le partage de

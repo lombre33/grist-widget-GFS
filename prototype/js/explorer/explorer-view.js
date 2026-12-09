@@ -8,6 +8,7 @@ import { folderName } from './explorer-scope.js';
 import { SPACES_ROOT, folderLabel, isSpacePath } from '../sharing/spaces-filing.js';
 import { formatBytes } from '../weight/weight.js';
 import { folderIcon, lookColor, lookIn } from './folder-look-view.js';
+import { lostHint, lostKind, lostSentence } from './explorer-lost.js';
 import { pjCrumbs, pjCaption, pjUnread, pjFacts, pjEmpty } from './explorer-pj-view.js';
 
 export const SORT_HEADERS = [['name', 'ex.name'], ['type', 'ex.type'], ['poids', 'ex.weight'], ['mod', 'ex.modified'], ['by', 'ex.by']];
@@ -258,26 +259,29 @@ export function fileRow(ctx, file, flat) {
 
 // Ce que dit un dossier en plus de son nom : le nombre de fichiers, ou, pour un dossier reçu d'un autre document avec des fichiers à accepter, le mot « À
 // accepter » avec leur nombre (le mot et la couleur vont ensemble).
-const folderCaption = (ctx, folder) => (ctx.state.view === 'pj' ? pjCaption(ctx, folder) : (folder.pending ? ctx.t('rx.folder.pending', { n: folder.pending }) :
-  ctx.t('ex.fileCount', { n: folder.count })));
+const folderCaption = (ctx, folder) => (ctx.state.view === 'pj' ? pjCaption(ctx, folder) : (folder.lost ? ctx.t('ex.lost.pill') : (folder.pending ?
+  ctx.t('rx.folder.pending', { n: folder.pending }) : ctx.t('ex.fileCount', { n: folder.count }))));
 
-// Un dossier de « Moi » s'épingle ; un dossier reçu d'un autre document et ceux des espaces, pas encore (l'article du menu reste grisé et le dit).
-const pinnable = folder => !folder.shared && !isSpacePath(folder.path);
+// Un dossier de « Moi », un espace et ses dossiers s'épinglent ; « Espaces » seul et un dossier reçu d'un autre document, pas encore (l'article du menu reste
+// grisé et le dit).
+const pinnable = folder => !folder.shared && folder.path !== SPACES_ROOT;
 
 // Dans « Favoris », le dossier du dessus, à côté du nom (rien à la racine) ; son chemin entier au survol.
 const whereHint = (ctx, folder) => (ctx.state.view === 'fav' && folder.parent ? h('span', { class: 'hint', title: folder.parent },
-  folder.parent.split('/').pop()) : null);
+  folderLabel(ctx.t, folder.parent)) : null);
 
 export function folderRow(ctx, folder) {
   const { t } = ctx;
   const key = rowKey(folder);
-  const look = folder.shared ? null : lookIn(ctx, folder.path); // un dossier reçu d'un autre document garde son aspect d'origine
-  return h('div', { class: `ls-row folder${folder.pending ? ' lk' : ''}`, role: 'row', tabindex: ctx.state.sel === key ? '0' : '-1', dataset: { key },
-    'aria-selected': String(isPicked(ctx, key)), 'data-look': lookColor(look) },
-    h('div', { class: 'nm', role: 'gridcell' }, folderIcon(look), h('span', { class: 't', title: folderLabel(t, folder.path, folder.name) },
+  const look = folder.shared || folder.lost ? null : lookIn(ctx, folder.path); // un dossier reçu d'un autre document garde son aspect d'origine
+  const grey = Boolean(folder.pending || folder.lost); // « lost » : l'épingle grisée d'un espace qu'on ne lit plus (js/explorer/explorer-lost.js)
+  return h('div', { class: `ls-row folder${grey ? ' lk' : ''}`, role: 'row', tabindex: ctx.state.sel === key ? '0' : '-1', dataset: { key },
+    'aria-selected': String(isPicked(ctx, key)), 'data-look': lookColor(look), title: folder.lost ? lostSentence(t, folder) : null },
+    h('div', { class: 'nm', role: 'gridcell' }, folder.lost ? icon('lock') : folderIcon(look),
+      h('span', { class: 't', title: folderLabel(t, folder.path, folder.name) },
       folderLabel(t, folder.path, folder.name)), whereHint(ctx, folder)),
     h('div', { class: 'ty', role: 'gridcell' }, h('span', { class: 'pill' }, folderCaption(ctx, folder))),
-    h('div', { class: 'wt', role: 'gridcell' }, ctx.state.view === 'pj' && pjUnread(ctx, folder) ? '—' : weightText(ctx, folder.weight)),
+    h('div', { class: 'wt', role: 'gridcell' }, folder.lost || (ctx.state.view === 'pj' && pjUnread(ctx, folder)) ? '—' : weightText(ctx, folder.weight)),
     h('div', { class: 'md', role: 'gridcell' }, formatDate(folder.ts, ctx.now, ctx.locale, t)),
     h('div', { class: 'by', role: 'gridcell' }),
     h('div', { class: 'acts', role: 'gridcell' }, pinnable(folder) && ctx.state.view !== 'pj' ? pinButton(t, key, Boolean(folder.pinned)) : null,
@@ -288,8 +292,9 @@ export function folderRow(ctx, folder) {
 function tileFacts(ctx, row) {
   const { t } = ctx;
   if (row.kind === 'folder') {
-    return { folder: true, key: rowKey(row), lock: null, glyph: 'folder', name: row.name, caption: folderCaption(ctx, row), weight: weightText(ctx, row.weight),
-      fam: null, grey: row.pending > 0, look: row.shared ? null : lookIn(ctx, row.path) };
+    return { folder: true, key: rowKey(row), lock: null, glyph: row.lost ? 'lock' : 'folder', name: row.name, caption: folderCaption(ctx, row),
+      weight: row.lost ? '—' : weightText(ctx, row.weight), fam: null, grey: row.pending > 0 || Boolean(row.lost), look: row.shared ||
+        row.lost ? null : lookIn(ctx, row.path) };
   }
   const file = row.file;
   const lock = ctx.lockOf(file);
@@ -304,7 +309,7 @@ export function tile(ctx, row) {
     class: `th${folder ? ' folder' : ''}${lock || grey ? ' lk' : ''}`, role: 'row', tabindex: ctx.state.sel === key ? '0' : '-1', dataset: { key },
     'aria-selected': String(selected), 'data-fam': fam, 'data-look': lookColor(look), title: lock ? lock.text : null,
   },
-  h('div', { class: 'th-pv' }, folder ? folderIcon(look) : icon(glyph)),
+  h('div', { class: 'th-pv' }, folder && glyph === 'folder' ? folderIcon(look) : icon(glyph)),
   h('span', { class: 'tn', title: lock ? `${name} · ${lock.text}` : name }, name),
   h('div', { class: 'tt' }, icon(glyph), caption),
   h('div', { class: 'tw' }, weight));
@@ -386,8 +391,16 @@ function noSelectionInfo(ctx) {
     ctx.personal || ctx.state.view === 'pj' ? null : h('div', { class: 'l2' }, icon('pin'), h('span', { class: 'lt' }, t('ex.hintFavShared'))));
 }
 
+// L'épingle grisée d'un espace qu'on ne lit plus : le cadenas, ce qu'elle était et sa raison en une ligne.
+function lostInfo(ctx, selected) {
+  const { t } = ctx;
+  return h('div', { class: 'inf' }, infoLine1(icon('lock'), h('b', null, selected.name), h('span', { class: 'mu' },
+    `· ${lostKind(t, selected)} · ${t('ex.lost.pill').toLowerCase()}`)), h('div', { class: 'l2' }, h('span', { class: 'lt' }, lostHint(t, selected))));
+}
+
 function folderInfo(ctx, selected) {
   const { t } = ctx;
+  if (selected.lost) return lostInfo(ctx, selected);
   const second = selected.shared ? t('rx.folder.hint') : filingHintOf(ctx);
   const look = selected.shared ? null : lookIn(ctx, selected.path);
   return h('div', { class: 'inf', 'data-look': lookColor(look) }, infoLine1(folderIcon(look, ''), h('b', null, folderLabel(t, selected.path, selected.name)),

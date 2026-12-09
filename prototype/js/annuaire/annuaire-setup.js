@@ -23,7 +23,7 @@ import { linksAct, linkInput } from './annuaire-setup-links.js';
 import { fieldsTab, fieldsAct } from './annuaire-setup-fields.js';
 import { optionsTab, optionsAct } from './annuaire-setup-options.js';
 import { planTab, planAct } from './annuaire-setup-plan.js';
-import { lookTab, lookAct } from './annuaire-setup-look.js';
+import { lookTab, lookAct, lookInput } from './annuaire-setup-look.js';
 
 const TABS = Object.freeze([['people', 'an.tab.people', peopleTab], ['hier', 'an.tab.hier', hierarchyTab], ['relations', 'an.tab.relations', relationsTab],
   ['fields', 'an.tab.fields', fieldsTab], ['plan', 'an.tab.plan', planTab], ['options', 'an.tab.options', optionsTab], ['look', 'an.tab.look', lookTab]]);
@@ -303,6 +303,7 @@ export class AnnuaireSetup {
     if (input.dataset.input === 'name') this.#draft.name = input.value;
     else if (input.dataset.input === 'level') levelInput(this.#host, input);
     else if (input.dataset.input === 'sl-label') linkInput(this.#host, input);
+    else if (input.dataset.input === 'look-text') lookInput(this.#host, input);
     else relationInput(this.#host, input);
   }
 

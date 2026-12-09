@@ -201,3 +201,34 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 /* Dans l'onglet « Relations » : le trait d'une relation et celui d'un lien à une structure (js/annuaire/annuaire-setup-links.js), sous le titre « Trait entre les cartes ». */
 .an-rel-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .an-sl { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+
+/* « Cartes larges » (js/annuaire/annuaire-look.js, `look.layout`) : la liste ou les cartes prennent toute la largeur (la hiérarchie n'est plus à gauche : ses niveaux restent des filtres) et
+   la fiche s'ouvre à leur place, sur toute la largeur aussi ; son bouton « Fermer la fiche » rend la liste. Le volet du milieu reste sous la fiche, invisible (`visibility`, pas
+   `display`) : sa position de défilement est gardée, le clavier n'y entre pas. Ni l'organigramme ni le plan ne changent. */
+.mod-body.an-body[data-layout="wide"]:is([data-view="list"], [data-view="cards"]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.an-body[data-layout="wide"]:is([data-view="list"], [data-view="cards"]) .an-tree { display: none; }
+.an-body[data-layout="wide"][data-side="true"]:is([data-view="list"], [data-view="cards"]) :is(.an-main, .an-side) { grid-column: 1; grid-row: 1; }
+.an-body[data-layout="wide"][data-side="true"]:is([data-view="list"], [data-view="cards"]) .an-main { visibility: hidden; }
+
+/* L'en-tête de la Vitrine (js/annuaire/annuaire-vitrine-head.js) : en tête de la liste des cartes, il défile avec elles. Cadre bas : une seule ligne, rien n'est retiré. */
+.an-vh { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 4px 4px 8px; }
+.an-vh-t { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; max-width: 100%; }
+.an-vh-title { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; color: var(--text); overflow-wrap: anywhere; }
+.an-vh-count { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: max(12px, var(--fs-min)); font-weight: 700;
+  line-height: 1.3; white-space: nowrap; }
+.an-vh-sub, .an-vh-slogan { margin: 0; max-width: 100%; font-size: max(13px, var(--fs-min)); overflow-wrap: anywhere; }
+.an-vh-sub { color: var(--text-muted); }
+.an-vh-slogan { font-style: italic; color: var(--accent-ink); }
+@media (max-height: 520px) {
+  .an-vh { flex-direction: row; flex-wrap: nowrap; align-items: baseline; gap: 2px 10px; padding-bottom: 4px; overflow: hidden; }
+  .an-vh > * { flex: 0 1 auto; min-width: 0; }
+  .an-vh-t { flex-wrap: nowrap; overflow: hidden; }
+  .an-vh-count { flex: none; }
+  .an-vh-title { min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .an-vh-sub, .an-vh-slogan { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* Les vignettes de disposition : des volets (la hiérarchie, des cartes, la fiche) dessinés en petit, au milieu de la vignette. */
+.an-lm.an-lm-lay { left: calc(50% - 72px); }
+.an-lm .m-bx { height: calc(var(--h) * 1px); border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-sunken); }
+.an-lm .m-fi { border-color: var(--accent); background: var(--accent-soft); }

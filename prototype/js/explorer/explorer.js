@@ -8,6 +8,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { listItems, treeRows, typeChoices, rowKey, existingPinned, pinPathOfKey } from './explorer-model.js';
+import { treeFavorites, goFavorite } from './explorer-tree-favorites.js';
 import { shownReceived, pendingOf, NO_RECEIVED } from '../sharing/received-files.js';
 import { receivedFolders } from '../sharing/received-folders.js';
 import { directFiles } from '../sharing/direct-shares.js';
@@ -219,6 +220,8 @@ export class Explorer {
   get looks() { return this.#looks; }
 
   // Les fichiers que la liste peut montrer : tous, ou, en mode choix, ceux que la demande de l'app laisse passer.
+  // Les arrivées d'un autre document que « Favoris » et le volet peuvent montrer : aucune pendant le choix d'un fichier par une app.
+  get #favArrivals() { return this.#choice ? [] : this.#arrivals; }
   get #pool() { return this.#choice ? this.#files.filter(this.#choice.accept) : this.#files; }
 
   // Les dossiers sans fichier que la liste montre : tous, sauf en mode choix (il n'y a rien à y choisir).
@@ -380,7 +383,7 @@ export class Explorer {
       lockOf: this.#opts.lockOf, lookOf: path => this.#looks.get(path) || null, opensIn: file => this.#opener.opensIn(file), sort: this.#sort(),
         filtering: this.#filtering,
         favCount: this.#pool.filter(file => file.pinned && !file.shortcut).length + existingPinned(this.#pool, this.#pinned, this.#spare, !this.#choice,
-          this.#choice ? [] : this.#arrivals).length,
+          this.#favArrivals).length,
         totalFiles: this.#pool.filter(file => !file.shortcut).length,
       openedCount: this.#opened.length, shownKey: this.#openedSource.shown(), trashCount: this.#trashed.length, sharedPending: pendingOf(this.#arrivals).length,
         selected: this.#pick.soleRow(), picks: this.#pick.picks, multi: this.#pick.facts(), personal: this.#opts.personal(), choosing: this.#choice !== null,
@@ -421,7 +424,8 @@ export class Explorer {
 
   #renderTree() {
     const top = this.#refs.tree.scrollTop;
-    this.#refs.tree.replaceChildren(...tree(this.#ctx({ treeRows: treeRows(this.#pool, this.state.open, this.#opts.locale, this.#spare) })));
+    const favRows = treeFavorites(this.#pool, this.#pinned, this.#spare, !this.#choice, this.#favArrivals, this.#opts.locale);
+    this.#refs.tree.replaceChildren(...tree(this.#ctx({ favRows, treeRows: treeRows(this.#pool, this.state.open, this.#opts.locale, this.#spare) })));
     this.#refs.tree.scrollTop = top;
   }
 
@@ -431,7 +435,7 @@ export class Explorer {
     const focused = this.#focusedKey();
     const result = listItems(this.#shown, { ...this.state, sort: this.#sort() },
       { locale: this.#opts.locale, typeLabel: this.#opts.typeLabel, spare: this.state.view === 'pj' ? this.#pjf.folders() : this.#spare,
-        pinned: this.#pinned, lost: !this.#choice, arrivals: this.#choice ? [] : this.#arrivals });
+        pinned: this.#pinned, lost: !this.#choice, arrivals: this.#favArrivals });
     this.#rows = result.rows;
     this.#total = sumWeights(result.covered);
     this.#keys = this.#rows.map(rowKey);
@@ -638,6 +642,8 @@ export class Explorer {
     const row = event.target.closest('.tr-row');
     if (!row) return;
     if (row.dataset.view) this.#goView(row.dataset.view);
+    else if (row.dataset.fav !== undefined) goFavorite(row.dataset.fav, row.title,
+      { folder: path => this.#goFolder(path), group: id => this.#goGroup(id), notice: this.#opts.notice });
     else this.#goFolder(row.dataset.path);
   }
 

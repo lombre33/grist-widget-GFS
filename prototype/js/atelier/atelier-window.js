@@ -12,7 +12,8 @@ import { mountWindow, giveBackFocus, trapTab, isCovered } from '../ui/modal.js';
 const PAGE_TOOLS = Object.freeze([
   ['rotateLeft', 'rotate-left', 'at.rotateLeft', 'rotateLeft'], ['rotateRight', 'rotate-right', 'at.rotateRight', 'rotateRight'],
   ['duplicate', 'copy', 'at.duplicate', 'duplicate'], ['extract', 'extract', 'at.extract', 'extract'], ['toImages', 'picture', 'at.toImages', 'toImages'],
-  ['edit', 'page-edit', 'at.edit', 'edit'], ['retext', 'text-edit', 'at.retext', 'retext'], ['remove', 'trash', 'at.remove', 'remove'],
+  ['edit', 'page-edit', 'at.edit', 'edit'], ['retext', 'text-edit', 'at.retext', 'retext'], ['form', 'form-fill', 'at.form', 'form'],
+    ['remove', 'trash', 'at.remove', 'remove'],
 ]);
 // Les outils qui ne demandent pas de page choisie.
 const LINE_TOOLS = Object.freeze([['blankPage', 'page-blank', 'at.blankPage', 'blankPage'], ['reverse', 'reverse', 'at.reverse', 'reverse'],

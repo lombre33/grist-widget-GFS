@@ -15,6 +15,7 @@ import { jobsOf, summaryOf, baseOf, KEEP } from './atelier-save-jobs.js';
 import { marksOf, metaOf, tokensOf, compressOf } from './atelier-marks.js';
 import * as plan from './atelier-plan.js';
 import { redactedPages } from './atelier-edits.js';
+import { filledFields } from './atelier-form-model.js';
 
 export const SAVE_ORIGIN = 'atelier'; // la valeur de la colonne « Origine » d'un PDF que l'atelier a fabriqué
 
@@ -84,7 +85,8 @@ export class AtelierSave {
     };
     const summary = (name, keep) => summaryOf(work, jobsOf(work, { name, keep, t }), t);
     const redacted = redactedPages(plan.finalLine(work).pages); // les pages caviardées deviennent des images : la fenêtre le dit
-    return this.#o.askSave({ container, inertTargets, t, locale: locale(), name: cleanName(line.name), taken, summary, redacted,
+    const filled = filledFields(plan.finalLine(work).pages); // un formulaire rempli est aplati dans la copie : la fenêtre le dit
+    return this.#o.askSave({ container, inertTargets, t, locale: locale(), name: cleanName(line.name), taken, summary, redacted, filled,
       run: request => this.#run(request) });
   }
 

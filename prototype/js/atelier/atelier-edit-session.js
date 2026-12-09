@@ -27,7 +27,7 @@ export class EditSession {
   get count() { return this.#o.pages().length; }
   get page() { return this.#o.pages()[this.at] || null; }
   // les retouches du texte déjà écrit ont leur fenêtre (lot 4d)
-  get edits() { return this.page && this.page.edits ? this.page.edits.filter(edit => edit.k !== 'retext') : []; }
+  get edits() { return this.page && this.page.edits ? this.page.edits.filter(edit => edit.k !== 'retext' && edit.k !== 'field') : []; }
   get current() { return this.edits.find(edit => edit.id === this.selected) || null; }
   get canUndo() { return this.#undo.length > 0; }
   get canRedo() { return this.#redo.length > 0; }

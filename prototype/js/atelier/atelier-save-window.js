@@ -12,7 +12,8 @@ import { KEEP } from './atelier-save-jobs.js';
 
 // opts : { container, inertTargets(), t, locale (le code de langue), name (le nom proposé), taken(nom, choix) -> vrai quand un autre fichier le porte,
 //   summary(nom, choix) ->
-//   { count, bytes, rows } (js/atelier/atelier-save-jobs.js), redacted (le nombre de pages caviardées, qui deviennent des images ; 0 : rien à dire), run({
+//   { count, bytes, rows } (js/atelier/atelier-save-jobs.js), redacted (le nombre de pages caviardées, qui deviennent des images ; 0 : rien à dire), filled (le
+//   nombre de champs de formulaire remplis, que l'enregistrement aplatit ; 0 : rien à dire), run({
 //   name, keep, copy, progress(texte) }) -> Promise<{ ok, text }> }.
 // Rend 'saved' (le PDF est enregistré), 'copy' (une copie est téléchargée) ou null (la personne renonce).
 export function openSaveWindow(opts) {
@@ -43,6 +44,7 @@ export function openSaveWindow(opts) {
       h('label', { class: 'at-save-label', for: 'at-save-name-input' }, t('at.save.name')), input, hint,
       opts.redacted > 0 ? h('p', { class: 'mod-note at-save-redacted', dataset: { fk: 'at-save-redacted' } }, t('at.save.redacted', { n: opts.redacted })) :
         null,
+      opts.filled > 0 ? h('p', { class: 'mod-note at-save-redacted', dataset: { fk: 'at-save-filled' } }, t('at.save.filled', { n: opts.filled })) : null,
       h('fieldset', { class: 'at-keeps' }, h('legend', {}, t('at.save.keep')), temp.node, all.node),
       h('details', { class: 'at-detail' }, h('summary', {}, t('at.save.detail')), detail, note), status),
     h('footer', { class: 'mod-foot' }, cancel, copy, confirm));

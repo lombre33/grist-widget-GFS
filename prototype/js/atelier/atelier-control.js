@@ -24,6 +24,7 @@ import { ImageExport } from './atelier-export.js';
 import { Compression } from './atelier-compress.js';
 import { PageEditing } from './atelier-edit.js';
 import { PageRetext } from './atelier-retext.js';
+import { PageForm } from './atelier-form.js';
 import { isImageFile } from './atelier-images.js';
 import { marksOf, tokensOf } from './atelier-marks.js';
 import { atelierKeys } from './atelier-keys.js';
@@ -45,6 +46,7 @@ export class AtelierControl {
   #compression; // « Compresser » (js/atelier/atelier-compress.js)
   #editing; // « Modifier la page » (js/atelier/atelier-edit.js)
   #retexting; // « Modifier le texte » (js/atelier/atelier-retext.js)
+  #forming; // « Remplir le formulaire » (js/atelier/atelier-form.js)
   #draft; // le brouillon gardé sur le navigateur (js/atelier/atelier-draft.js)
   #pictures; // les images posées sur les pages (js/atelier/atelier-pictures.js), une réserve par travail
   #loading = null; // la reprise du brouillon, tant qu'elle dure
@@ -68,6 +70,8 @@ export class AtelierControl {
       apply: (line, uid, edits, first) => this.#editApply(line, uid, edits, first) });
     this.#retexting = new PageRetext({ ...opts, S: () => this.#S, engine: () => this.#engine, repaint: () => this.#paint(),
       apply: (line, uid, edits, first) => this.#editApply(line, uid, edits, first, 'at.step.retext') });
+    this.#forming = new PageForm({ ...opts, S: () => this.#S, engine: () => this.#engine, repaint: () => this.#paint(),
+      apply: (line, uid, edits, first) => this.#editApply(line, uid, edits, first, 'at.step.form') });
     this.#saver = new AtelierSave({ ...opts, S: () => this.#S, frame: () => this.#ensureFrame(), done: () => this.#saved(),
       undo: () => this.#history('undo') });
   }
@@ -330,6 +334,7 @@ export class AtelierControl {
     if (name === 'compress') { void this.#compression.run(); return; }
     if (name === 'edit') { this.#edit(); return; }
     if (name === 'retext') { void this.#retext(); return; }
+    if (name === 'form') { void this.#form(); return; }
     const tool = gestures.TOOLS[name];
     if (!tool) return;
     if (tool.needsPages && !this.#S.selection.size) { this.#o.notice(this.#o.t('at.needSel')); return; }
@@ -347,6 +352,13 @@ export class AtelierControl {
   async #retext() {
     if (!this.#S.selection.size) { this.#o.notice(this.#o.t('at.needSel')); return; }
     if (await this.#retexting.run() === 'edit') this.#edit();
+  }
+
+  // « Remplir le formulaire » : les champs de la page choisie se remplissent dans leur fenêtre (js/atelier/atelier-form.js) ; sur une page sans champ, la
+  // fenêtre propose « Modifier la page » à la place.
+  async #form() {
+    if (!this.#S.selection.size) { this.#o.notice(this.#o.t('at.needSel')); return; }
+    if (await this.#forming.run() === 'edit') this.#edit();
   }
 
   // Les ajouts de la fenêtre se gardent à chaque geste : le plan, avec un seul point de retour pour la séance (le premier geste le pose, les suivants le

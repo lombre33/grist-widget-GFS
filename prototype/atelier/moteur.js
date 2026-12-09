@@ -12,7 +12,8 @@
 //                                                       { k: 'retext', key, was, now, align } : atelier/retext-write.js) ; `meta` : { title, author, subject, keywords,
 //                                                       producer } ; `marks` (facultatif) : { items: [{ text, h, v, size, gray, from, first, row }], watermark: { text, size, opacity,
 //                                                       angle, gray } } (numéros, en-tête, pied, filigrane : js/atelier/atelier-marks.js) ; `tokens` : { date, title } ; `compress` (facultatif) :
-//                                                       'light' | 'medium' | 'strong' (atelier/compress.js). Une page qui porte une zone { k: 'redact' } est refaite en image dans le PDF fabriqué
+//                                                       'light' | 'medium' | 'strong' (atelier/compress.js). Un formulaire rempli ({ k: 'field', name, value } : atelier/forms.js) est rempli dans une
+//                                                       relecture à part du PDF puis aplati ; une page qui porte une zone { k: 'redact' } est refaite en image dans le PDF fabriqué
 //                                                       (build et measure ; atelier/redact.js) : rien de ce qui est sous le noir n'y passe ; l'aperçu et les images de pages ne dessinent que le noir
 //   { type: 'measure', req, pages, marks, tokens }      le poids que ferait ce PDF sans compression et à chacun des trois niveaux (il est fabriqué quatre fois, rien n'est rendu que les poids)
 //   { type: 'preview', req, pages, marks, tokens, at, total, width }   l'aperçu d'UNE page avec ses repères : `at` est son rang dans le document, `total` le nombre de pages
@@ -20,6 +21,7 @@
 //   { type: 'images', req, images }                     des images (ArrayBuffer transférés, `[{ bytes }]`) mises en PDF, une page chacune (atelier/images.js)
 //   { type: 'lines', req, src, page }                   les lignes de texte de la page `page` du PDF `src` (lot 4d : modifier le texte déjà écrit, atelier/retext-lines.js)
 //   { type: 'picture', req, bytes }                     une image à poser sur une page (lot 4b : ArrayBuffer transféré), préparée et rendue (atelier/pictures.js)
+//   { type: 'fields', req, src, page }                  les champs de formulaire de la page `page` du PDF `src` (lot 4c, atelier/forms.js)
 //   { type: 'close', src }                              oublier un PDF
 // Ce que le moteur rend :
 //   { type: 'ready' }                                   pdf-lib et pdf.js sont chargés ; { type: 'fail', reason: 'library', which }  l'un des deux n'est pas venu ;
@@ -36,6 +38,7 @@
 //                                                       ligne), text, lineKeys, box, size, color, justified, count }], ou { type: 'lines', req, failed: true } ;
 //   { type: 'rendered', req, bytes, mime, w, h }        l'image de la page (ArrayBuffer transféré), ou { type: 'rendered', req, failed: true } ;
 //   { type: 'imaged', req, bytes }                      le PDF des images (ArrayBuffer transféré), ou { type: 'imaged', req, failed: true, index } (le rang de l'image refusée) ;
+//   { type: 'fields', req, w, h, fields }               les champs de la page (points, origine en haut à gauche : { name, kind, x, y, w, h, value, option, options, ..., lock }), ou { failed: true } ;
 //   { type: 'pictured', req, bytes, mime, w, h, preview, previewMime }  une image à poser sur une page, prête (atelier/pictures.js ; ArrayBuffer transférés), ou { type: 'pictured', req, failed: true }.
 // Les images posées sur les pages (lot 4b) arrivent dans `pics` d'un message `preview`, `render`, `build` ou `measure` : [{ ref, mime, bytes }], une fois par image et par moteur.
 // Rien de ce qui arrive n'est du HTML : le cadre n'écrit rien dans sa page.
@@ -210,17 +213,20 @@
     for (var i = 0; i < list.length; i++) {
       var each = list[i];
       if (!each || typeof each !== 'object' || ROTATIONS.indexOf(each.rot) < 0) return null;
-      var parts = window.GfsRetext.split(each.edits); // les retouches du texte déjà écrit (lot 4d) d'un côté, les ajouts (lot 4a) de l'autre
+      var forms = window.GfsForms.split(each.edits); // le formulaire rempli (lot 4c) d'un côté
+      var fills = window.GfsForms.clean(forms.fills);
+      var parts = window.GfsRetext.split(forms.rest); // les retouches du texte déjà écrit (lot 4d) d'un côté, les ajouts (lot 4a) de l'autre
+      if (fills === null) return null;
       var edits = window.GfsEdits ? window.GfsEdits.clean(parts.others) : (parts.others ? null : []);
       if (edits === null || parts.retexts === null) return null;
       var zones = edits.filter(function (edit) { return edit.k === 'redact'; }); // les zones à caviarder (lot 4b-2)
       if (each.blank === true) {
         if (!(each.w >= 10 && each.w <= 14400 && each.h >= 10 && each.h <= 14400)) return null;
-        out.push({ blank: true, w: each.w, h: each.h, rot: each.rot, edits: edits, retexts: [], redacts: zones });
+        out.push({ blank: true, w: each.w, h: each.h, rot: each.rot, edits: edits, retexts: [], redacts: zones, fills: [] });
       } else {
         var one = state.sources[each.src];
         if (!one || !whole(each.page, 0, one.pages - 1)) return null;
-        out.push({ src: each.src, page: each.page, rot: each.rot, edits: edits, retexts: parts.retexts, redacts: zones });
+        out.push({ src: each.src, page: each.page, rot: each.rot, edits: edits, retexts: parts.retexts, redacts: zones, fills: fills });
       }
     }
     return out;
@@ -241,13 +247,16 @@
       var key = each.src + ':' + each.page;
       var round = seen[key] = (seen[key] || 0) + 1;
       var groupKey = each.src + '/' + round;
-      (rounds[groupKey] = rounds[groupKey] || { src: each.src, wanted: [] }).wanted.push({ index: index, page: each.page });
+      var group = rounds[groupKey] = rounds[groupKey] || { src: each.src, wanted: [], fills: [] };
+      group.wanted.push({ index: index, page: each.page });
+      group.fills = group.fills.concat(each.fills); // un formulaire rempli (lot 4c) : le PDF est relu à part, rempli, aplati (atelier/forms.js)
     });
     var copied = [];
     var keys = Object.keys(rounds);
     for (var k = 0; k < keys.length; k++) {
       var group = rounds[keys[k]];
-      var made = await out.copyPages(await libraryDocument(state.sources[group.src]), group.wanted.map(function (item) { return item.page; }));
+      var from = group.fills.length ? await window.GfsForms.document(window.PDFLib, state.sources[group.src], group.fills) : await libraryDocument(state.sources[group.src]);
+      var made = await out.copyPages(from, group.wanted.map(function (item) { return item.page; }));
       group.wanted.forEach(function (item, at) { copied[item.index] = made[at]; });
     }
     return copied;
@@ -577,6 +586,7 @@
     } else if (message.type === 'images' && whole(message.req, 1, 1e12)) enqueue(function () { return imagesToPdf(message); });
     else if (message.type === 'lines' && whole(message.req, 1, 1e12)) enqueue(function () { return lines(message); });
     else if (message.type === 'picture' && whole(message.req, 1, 1e12)) enqueue(function () { return preparePicture(message); });
+    else if (message.type === 'fields' && whole(message.req, 1, 1e12)) enqueue(function () { return window.GfsForms.answer(state, message, send); });
     else if (message.type === 'close' && whole(message.src, 1, 1e9)) forget(message.src);
   }
 

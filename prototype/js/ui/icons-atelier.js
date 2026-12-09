@@ -26,6 +26,7 @@ export const ATELIER_ICONS = {
   highlight: '<path d="M9 18l-4 1 1-4 9.5-9.5 3 3z"/><path d="M13.5 6.5l3 3"/><path d="M4 21.5h16"/>',
   bold: '<path d="M7 4.5h6a3.5 3.5 0 0 1 0 7H7z"/><path d="M7 11.5h7a3.5 3.5 0 0 1 0 8H7z"/>',
   italic: '<path d="M10 4.5h8M6 19.5h8M14.5 4.5l-5 15"/>',
+  'form-fill': '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><rect x="8.5" y="10" width="3" height="3"/><path d="M13.5 11.5h3"/><rect x="8.5" y="15" width="3" height="3"/><path d="M13.5 16.5h3"/>',
   'text-edit': '<path d="M3.5 19l4.5-12 4.5 12"/><path d="M5.3 14.5h5.4"/><path d="M18 5v14"/><path d="M15.5 5h5"/><path d="M15.5 19h5"/>',
   'image-add': '<rect x="3" y="7" width="15" height="13" rx="2"/><circle cx="8" cy="12" r="1.4"/><path d="M4 18l4-4 3 3 2-2 3 3"/><path d="M19 2.5v6M16 5.5h6"/>',
   redact: '<path d="M4 6.5h16M4 17.5h9"/><path d="M4 12h16" stroke-width="5" stroke-linecap="butt"/>',

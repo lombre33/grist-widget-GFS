@@ -1,0 +1,14 @@
+/* « Remplir le formulaire » de l'atelier PDF (lot 4c) : la page de la fenêtre porte ses champs, posés sur leur place dans l'image (js/atelier/atelier-form-stage.js). */
+.mod.at-fm { width: min(var(--win-l), 100%); height: 100%; }
+.at-fm-body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); padding: 6px 12px; overflow: hidden; }
+.at-fm-layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.at-fm-box { position: absolute; box-sizing: border-box; }
+.at-fm-input { box-sizing: border-box; display: block; width: 100%; height: 100%; margin: 0; padding: 0 2px; border: 1px solid var(--accent-solid); border-radius: 0; outline: 0;
+  background: var(--accent-soft); color: var(--text); font-family: inherit; line-height: 1.15; }
+textarea.at-fm-input { resize: none; padding: 1px 2px; overflow: auto; }
+.at-fm-input:focus { outline: 2px solid var(--accent); outline-offset: 0; background: var(--surface); }
+.at-fm-box:is(.is-check, .is-radio) .at-fm-input { padding: 0; accent-color: var(--accent-solid); background: transparent; border: 0; cursor: pointer; }
+.at-fm-box.is-radio .at-fm-input { border-radius: 50%; }
+.at-fm-lock { display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 1px dashed var(--text-muted); background: transparent; cursor: not-allowed; }
+.at-fm-lock:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+:root[data-ambiance="renforcee"] .at-fm-input:focus { outline-width: 3px; }

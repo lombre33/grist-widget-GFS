@@ -19,6 +19,11 @@ export const REDACT_FILL = '#000000';
 // Un autre genre de modification n'est pas posé SUR la page : « retext » réécrit un texte DÉJÀ écrit dans le PDF (lot 4d, js/atelier/atelier-retext-model.js).
 // Il vit dans la même liste (`page.edits`), mais la fenêtre « Modifier la page » ne le voit pas.
 export const RETEXT = 'retext';
+// Et « field » remplit un champ de formulaire DÉJÀ dans le PDF (lot 4c, js/atelier/atelier-form-model.js) : { k: 'field', id, name, value }, `value` un texte
+// ou vrai/faux (une case). Il vit lui aussi dans `page.edits` ; la fenêtre « Modifier la page » ne le voit pas.
+export const FIELD = 'field';
+export const MAX_FIELD_NAME = 200;
+export const MAX_FIELD_VALUE = 4000;
 
 // Les couleurs proposées : jamais en dur dans l'interface (charte), mais ce sont des couleurs DU PDF, pas de l'interface ; chacune a son nom pour les lecteurs
 // d'écran.
@@ -91,6 +96,11 @@ const CLEANERS = Object.freeze({
   redact(raw) {
     if (!fine([raw.x, raw.y]) || !finite(raw.w, 0.5, 14400) || !finite(raw.h, 0.5, 14400)) return null;
     return { x: raw.x, y: raw.y, w: raw.w, h: raw.h };
+  },
+  field(raw) {
+    if (typeof raw.name !== 'string' || !raw.name || raw.name.length > MAX_FIELD_NAME) return null;
+    if (typeof raw.value === 'boolean') return { name: raw.name, value: raw.value };
+    return typeof raw.value === 'string' ? { name: raw.name, value: raw.value.slice(0, MAX_FIELD_VALUE) } : null;
   },
   retext(raw) {
     if (typeof raw.key !== 'string' || raw.key.length > 40 || typeof raw.was !== 'string' || typeof raw.now !== 'string') return null;

@@ -253,6 +253,18 @@ export class AtelierFrame {
     });
   }
 
+  // Les champs de formulaire de la page `page` (depuis 0) du PDF `src` (lot 4c, atelier/forms.js) : la réponse brute du moteur, { w, h, fields }, que la page
+  // contrôle (js/atelier/atelier-form-model.js `readFields`) ; null quand la lecture a échoué.
+  async fields(src, page) {
+    await this.#ready;
+    if (!this.#port) throw new AtelierError('closed');
+    const req = ++this.#serial;
+    return new Promise((resolve, reject) => {
+      this.#waiting.set(`fields:${req}`, { resolve, reject });
+      this.#port.postMessage({ type: 'fields', req, src, page });
+    });
+  }
+
   // Une image à poser sur une page (`buffer` : un ArrayBuffer, transféré), préparée par le moteur (atelier/pictures.js) : droite, de 3000 pixels de côté au
   // plus, en PNG ou en JPEG. Rend { bytes, mime, w, h, preview, previewMime } (`bytes` et `preview` : des ArrayBuffer) ; refuse avec `AtelierError('image')`
   // quand elle ne se lit pas.
@@ -310,9 +322,18 @@ export class AtelierFrame {
       const answers = { opened: () => this.#opened(message), refused: () => this.#refused(message), thumb: () => this.#thumbed(message, 'thumb'),
         preview: () => this.#thumbed(message, 'preview'), built: () => this.#built(message), rendered: () => this.#rendered(message),
           imaged: () => this.#imaged(message),
-        measured: () => this.#measured(message), lines: () => this.#lined(message), pictured: () => this.#pictured(message) };
+        measured: () => this.#measured(message), lines: () => this.#lined(message), pictured: () => this.#pictured(message),
+        fields: () => this.#fielded(message) };
       if (Object.hasOwn(answers, message.type)) answers[message.type]();
     }
+  }
+
+  // Les champs d'une page : { w, h, fields } tels que le moteur les donne (la page les contrôle, js/atelier/atelier-form-model.js), ou null.
+  #fielded(message) {
+    const one = this.#take(`fields:${message.req}`);
+    if (!one) return;
+    one.resolve(!message.failed && Array.isArray(message.fields) && message.fields.length <= 500 ? { w: message.w, h: message.h, fields: message.fields } :
+      null);
   }
 
   #lined(message) {

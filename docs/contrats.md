@@ -3103,10 +3103,15 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - **Grisé, jamais masqué.** Le menu d'une ligne du choix est celui de tout le choix : « Épingler (n) », « Dupliquer (n) », « Déplacer… (n) », « Mettre à la corbeille (n) » ; « Ouvrir »,
       « Ouvrir dans un onglet », « Partager… » et « Renommer » y restent, grisés, et le clic dit de n'en choisir qu'un (Entrée, F2 et Ctrl+Entrée de même, sauf Entrée à la corbeille).
       Dans « Partagés avec moi » et « Pièces jointes de Grist » (lectures seules), les gestes en lot sont grisés avec leur phrase.
-    - **Hors de ce lot** : partager plusieurs fichiers d'un coup (droits, Sync+), le rectangle tiré à la souris (lot 2 : il part du vide ; à 700 × 400 une liste pleine n'en a pas, il
-      faudra une bande réservée), l'Atelier PDF sur plusieurs PDF (lot 3).
-    - [M] vrai Grist (grist-static), Chromium, 700 × 400, à la vraie souris et au vrai clavier (`labo/run-selection-multiple.mjs`, français clair et anglais sombre) :
-      faits vérifiés, 269. **Firefox, Safari, ⌘+clic sur Mac, le toucher et la liste fenêtrée (plus de 200 lignes) ne sont pas mesurés dans un navigateur** (essais de modèle seulement).
+    - **Le rectangle tiré à la souris** (lot 2, 09/12 ; cartes « Seulement dans le vide » puis « Marge à droite » ; `js/explorer/explorer-lasso.js`). Il ne part QUE du vide : la
+      **marge de 18 px à droite des lignes** (`.ex-list`), le dessous de la dernière ligne, l'espace entre deux vignettes ; jamais d'une ligne (tirer une ligne déplace toujours
+      le fichier), ni de l'en-tête, d'un bouton, de la barre de défilement. Les lignes qu'il coupe prennent le choix (calculées par la géométrie de la grille : aussi les lignes
+      d'une liste fenêtrée que la page n'a pas construites) ; avec Ctrl, ⌘ ou Maj tenu au départ, elles s'ajoutent au choix d'avant ; un clic dans le vide, sans mouvement, vide le
+      choix ; Échap pendant le tirage rend le choix d'avant ; près du bord haut ou bas de la liste, elle défile (de plus en plus vite) et le rectangle la suit. Il demande 4 px de
+      mouvement (au-dessous, c'est un clic). Pendant un choix de fichier pour une app (une seule ligne), il dit d'en choisir un. Au toucher, on fait défiler : pas de rectangle.
+    - **Hors de ce lot** : partager plusieurs fichiers d'un coup (droits, Sync+), l'Atelier PDF sur plusieurs PDF (lot 3, au fil de l'Atelier PDF).
+    - [M] vrai Grist (grist-static), Chromium, 700 × 400, à la vraie souris et au vrai clavier (`labo/run-selection-multiple.mjs`, `labo/run-rectangle.mjs`, français clair et anglais
+      sombre) : faits vérifiés, 269. **Firefox, Safari, ⌘+clic sur Mac et le toucher ne sont pas mesurés dans un navigateur.**
 
 21. [T] **La recherche reste dans le dossier ouvert tant que la personne n'a pas dit « Partout »** (demande du porteur, 08/12 : « le bouton pour chercher par nom en haut ne tient pas
     compte du dossier, il cherche dans tout Grist », carte « Ce dossier, avec "Partout" » : « ce dossier d'abord »). Dans un dossier de « Moi » (ou des Espaces), et dans un

@@ -109,7 +109,10 @@ button { cursor: pointer; }
 .ex-main { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--main-bg); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); overflow: var(--main-overflow); }
 /* Le filet de couleur en tête de la liste et des fenêtres (une ambiance le pose ; sans elle sa hauteur est nulle). */
 .ex-main::before, .mod::before { content: ''; flex: none; height: var(--stripe-h); background: var(--stripe); }
-.ex-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.ex-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; }
+/* La marge de 18 px à droite des lignes est le vide d'où part le rectangle de choix (js/explorer/explorer-lasso.js, cartes du 09/12) ; le rectangle se pose dans le conteneur qui défile. */
+.ex-list { padding-right: 18px; }
+.ex-lasso { position: absolute; z-index: 3; pointer-events: none; box-sizing: border-box; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 2px; }
 /* Nom, type, poids, modifié, par, gestes. Largeurs mesurées sur le texte le plus large de chaque colonne, en français et en anglais (type : « Presentation », 101 px ; poids : l'en-tête et sa flèche ;
    modifié : « Today 07:59 »). Le poids est aligné à droite (chiffres de même largeur : les unités s'alignent en colonne). */
 .ls-head, .ls-row { display: grid; grid-template-columns: minmax(0, 1fr) 102px 56px 74px 32px 52px; align-items: center; column-gap: 8px; padding: 0 8px; }

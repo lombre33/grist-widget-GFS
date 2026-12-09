@@ -5,69 +5,7 @@
 // dessine (la fenêtre, le clic sur la ligne) et le rendu en pixels se mesurent dans un vrai Grist : labo/run-atelier-retext.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-
-// pdf.js du dépôt demande de quoi tourner dans Node : ce que le navigateur apporte déjà.
-if (!Promise.try) Promise.try = (fn, ...args) => new Promise((resolve) => resolve(fn(...args)));
-if (!Uint8Array.prototype.toHex) Uint8Array.prototype.toHex = function () { return Array.from(this, (b) => b.toString(16).padStart(2, '0')).join(''); };
-if (!Uint8Array.fromHex) Uint8Array.fromHex = (s) => Uint8Array.from(s.match(/../g) || [], (h) => parseInt(h, 16));
-if (!Uint8Array.prototype.toBase64) Uint8Array.prototype.toBase64 = function () { return Buffer.from(this).toString('base64'); };
-if (!Uint8Array.fromBase64) Uint8Array.fromBase64 = (s) => new Uint8Array(Buffer.from(s, 'base64'));
-if (!Map.prototype.getOrInsertComputed) {
-  Map.prototype.getOrInsertComputed = function (k, f) { if (!this.has(k)) this.set(k, f(k)); return this.get(k); };
-  Map.prototype.getOrInsert = function (k, v) { if (!this.has(k)) this.set(k, v); return this.get(k); };
-  WeakMap.prototype.getOrInsertComputed = Map.prototype.getOrInsertComputed;
-  WeakMap.prototype.getOrInsert = Map.prototype.getOrInsert;
-}
-
-const here = (path) => new URL(path, import.meta.url);
-const PDFLib = (() => {
-  const module = { exports: {} };
-  new Function('module', 'exports', 'self', readFileSync(here('../vendor/pdf-lib/1.17.1/dist/pdf-lib.min.js'), 'utf8'))(module, module.exports, globalThis);
-  return module.exports;
-})();
-globalThis.window = { PDFLib };
-for (const name of ['parse', 'fonts', 'read', 'diff', 'plan', 'lines', 'write']) new Function('window', readFileSync(here(`../atelier/retext-${name}.js`), 'utf8'))(globalThis.window);
-const Retext = globalThis.window.GfsRetext;
-await import(here('../vendor/pdfjs/1.0.0/pdfjs.js').href);
-const pdfjs = globalThis.GfsPaquets.pdfjs.modules['pdfjs-dist/build/pdf.min.mjs'];
-const { PDFDocument, StandardFonts, degrees, rgb } = PDFLib;
-
-const fixture = (name) => new Uint8Array(readFileSync(here(`./fixtures/retext/${name}.pdf`)));
-const openDoc = (bytes) => pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0, isEvalSupported: false, useSystemFonts: false }).promise;
-const norm = (text) => text.replace(/\s+/g, ' ').trim();
-
-// La page comme le moteur la voit (atelier/moteur.js `viewOf`).
-function viewOf(page) {
-  const box = page.getCropBox ? page.getCropBox() : page.getMediaBox();
-  const turn = ((page.getRotation().angle % 360) + 360) % 360;
-  const sideways = turn % 180 !== 0;
-  return { x: box.x, y: box.y, W: box.width, H: box.height, r: turn, w: sideways ? box.height : box.width, h: sideways ? box.width : box.height };
-}
-
-// Les lignes d'une page, comme le moteur les rend à la fenêtre.
-async function linesOf(bytes) {
-  const doc = await openDoc(bytes);
-  const lib = await PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: false });
-  const page = lib.getPage(0);
-  const read = Retext.read(PDFLib, page, await Retext.glyphLists(pdfjs, doc, 1));
-  const view = viewOf(page);
-  return { read, view, lines: read.lines.map((line) => Retext.describe(line, read.recs, view)), lib };
-}
-
-// Applique des retouches à la première page, comme `makePdf` : { report, bytes }.
-async function retext(bytes, retexts, fonts = {}) {
-  const doc = await openDoc(bytes);
-  const lib = await PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: false });
-  const out = await PDFDocument.create({ updateMetadata: false });
-  const page = out.addPage((await out.copyPages(lib, [0]))[0]);
-  const report = await Retext.apply({ PDFLib, view: viewOf(page) }, out, page, await Retext.glyphLists(pdfjs, doc, 1), Retext.clean(retexts), fonts);
-  return { report, bytes: await out.save({ useObjectStreams: false }), out };
-}
-
-const wish = (line, now, align = 'left') => ({ k: 'retext', key: line.key, was: line.text, now, align });
-const lineStarting = (lines, start) => lines.find((l) => l.text.startsWith(start));
-const texts = (lines) => lines.map((l) => norm(l.text));
+import { PDFLib, Retext, pdfjs, PDFDocument, StandardFonts, degrees, rgb, fixture, openDoc, norm, viewOf, linesOf, retext, wish, lineStarting, texts } from './retext-engine.mjs';
 
 // Le texte neuf se lit où il doit, et rien d'autre ne bouge : toutes les autres lignes sont intactes.
 async function assertEdited(bytes, line, now, align) {

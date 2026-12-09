@@ -29,8 +29,9 @@
 //                                                       message par niveau, dans cet ordre, puis { type: 'measured', req, done: true } (ou `failed: true`, ou `cancelled: true`) ;
 //   { type: 'preview', req, bitmap, w, h, pw, ph, retexts }  l'aperçu (ImageBitmap transféré ; pw et ph : la taille de la page en points ; `retexts` : pour chaque retouche du texte
 //                                                       déjà écrit, { key, status: 'ok' | 'skipped', reason, warns }), ou { type: 'preview', req, failed: true } ;
-//   { type: 'lines', req, w, h, mismatch, lines }       les lignes de la page : [{ key, text, size, color, editable, reason, oneOp, box: { x, y, w, h } | null }] dans la page vue
-//                                                       (points, origine en haut à gauche), ou { type: 'lines', req, failed: true } ;
+//   { type: 'lines', req, w, h, mismatch, lines, paras }  les lignes de la page : [{ key, text, size, color, editable, reason, oneOp, box: { x, y, w, h } | null }] dans la page vue
+//                                                       (points, origine en haut à gauche), et ses paragraphes (lot 4d-2, atelier/retext-para.js) : [{ key ('p/' + la clé de la première
+//                                                       ligne), text, lineKeys, box, size, color, justified, count }], ou { type: 'lines', req, failed: true } ;
 //   { type: 'rendered', req, bytes, mime, w, h }        l'image de la page (ArrayBuffer transféré), ou { type: 'rendered', req, failed: true } ;
 //   { type: 'imaged', req, bytes }                      le PDF des images (ArrayBuffer transféré), ou { type: 'imaged', req, failed: true, index } (le rang de l'image refusée).
 // Rien de ce qui arrive n'est du HTML : le cadre n'écrit rien dans sa page.
@@ -499,7 +500,9 @@
       var page = (await libraryDocument(one)).getPage(message.page);
       var view = viewOf(page);
       var read = window.GfsRetext.read(window.PDFLib, page, await window.GfsRetext.glyphLists(state.pdfjs, one.doc, message.page + 1));
-      send({ type: 'lines', req: message.req, w: view.w, h: view.h, mismatch: read.mismatch, lines: read.lines.map(function (line) { return window.GfsRetext.describe(line, read.recs, view); }) });
+      var GR = window.GfsRetext;
+      var paras = GR.paragraphs(read, view).map(function (para) { return GR.describePara(para, read.recs, view); }).filter(Boolean);
+      send({ type: 'lines', req: message.req, w: view.w, h: view.h, mismatch: read.mismatch, lines: read.lines.map(function (line) { return GR.describe(line, read.recs, view); }), paras: paras });
     } catch (error) {
       console.warn('GFS atelier : la lecture du texte de la page a échoué', error && error.name, error && error.message);
       failed();

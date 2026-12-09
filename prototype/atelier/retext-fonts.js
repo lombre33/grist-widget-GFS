@@ -54,12 +54,13 @@
     };
   }
 
-  // Ce que le PDF dit de la police `name` de la page : { base, sub, embedded, subset, type3, vertical, widthOf(code) | null, family }. Une police introuvable est dite inconnue (`unknown`).
+  // Ce que le PDF dit de la police `name` de la page : { base, sub, embedded, subset, type3, vertical, widthOf(code) | null, family, ref }. Une police introuvable est dite inconnue (`unknown`).
   function fontInfo(PDFLib, page, name) {
-    var none = { base: '?', sub: '?', embedded: false, subset: false, type3: false, vertical: false, unknown: true, widthOf: null, family: familyOf('') };
+    var none = { base: '?', sub: '?', embedded: false, subset: false, type3: false, vertical: false, unknown: true, widthOf: null, family: familyOf(''), ref: '?' };
     try {
       var fonts = page.node.Resources().lookup(PDFLib.PDFName.of('Font'), PDFLib.PDFDict);
       var dict = fonts.lookup(PDFLib.PDFName.of(name), PDFLib.PDFDict);
+      var held = fonts.get(PDFLib.PDFName.of(name));
       var base = nameOf(dict.get(PDFLib.PDFName.of('BaseFont')));
       var sub = nameOf(dict.get(PDFLib.PDFName.of('Subtype')));
       var real = sub === 'Type0' ? dict.lookup(PDFLib.PDFName.of('DescendantFonts')).lookup(0, PDFLib.PDFDict) : dict;
@@ -70,7 +71,8 @@
         embedded: descriptor instanceof PDFLib.PDFDict && files.some(function (key) { return descriptor.has(PDFLib.PDFName.of(key)); }),
         subset: /^[A-Z]{6}\+/.test(base),
         widthOf: sub === 'Type0' ? compositeWidths(PDFLib, real) : simpleWidths(PDFLib, dict),
-        family: familyOf(base)
+        family: familyOf(base),
+        ref: held instanceof PDFLib.PDFRef ? held.toString() : name // la même police sous deux noms de ressource (pdf-lib en donne un neuf à chaque texte) reste la même
       };
     } catch (error) {
       return none;

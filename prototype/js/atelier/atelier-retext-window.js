@@ -2,15 +2,17 @@
 // présent »). La page est montrée comme le moteur l'écrira, avec une boîte par ligne de texte ; à droite, la liste des lignes (elle sert au clavier, et aux
 // petites pages où le texte est minuscule), et sous elle le champ où la ligne choisie se réécrit : chaque lettre tapée est gardée aussitôt (règle absolue du
 // porteur : un texte tapé n'est jamais perdu), et la page se redessine peu après. Le moteur dit, pour chaque ligne réécrite, ce que la personne doit savoir
-// (une police voisine, un caractère remplacé, une ligne qui dépasse). Une fenêtre sur la base commune (js/ui/modal.js) ; « Terminé » en bas ; « Annuler » et
-// « Rétablir » défont et refont les gestes de la séance un à un. Ce que les lignes grisées disent est la raison pour laquelle elles ne se réécrivent pas :
-// grisées, jamais cachées.
+//   (une police voisine, un caractère remplacé, une ligne qui dépasse). Une fenêtre sur la base commune (js/ui/modal.js) ; « Terminé » en bas ; « Annuler » et
+//   « Rétablir » défont et refont les gestes de la séance un à un. Ce que les lignes grisées disent est la raison pour laquelle elles ne se réécrivent pas :
+//   grisées, jamais cachées. Lot 4d-2 : « Par paragraphe » (au départ) ou « Par ligne » choisit ce que la liste et la page montrent ; un paragraphe se réécrit
+//   d'une pièce, Maj + Entrée y coupe une ligne à la main, et le moteur le recoupe à la largeur d'origine.
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
 import { RetextStage } from './atelier-retext-stage.js';
-import { ALIGNS, REASONS, changedCount } from './atelier-retext-model.js';
+import { ALIGNS, REASONS, changedCount, isPara } from './atelier-retext-model.js';
+import { MODES } from './atelier-retext-session.js';
 
 export const PREVIEW_WIDTH = 1100; // des pixels : de quoi rester net jusqu'au plus grand zoom de la scène
 const REFRESH_MS = 350; // la page ne se redessine pas à chaque lettre
@@ -70,6 +72,9 @@ class RetextWindow {
       warn: h('p', { class: 'mod-note at-dc-warn', 'aria-live': 'polite' }), info: h('p', { class: 'mod-note', 'aria-live': 'polite' }),
       done: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-rt-done' } }, icon('check'), t('at.ed.done')),
       count: h('span', { class: 'at-ed-label at-rt-count', 'aria-live': 'polite' }),
+      modes: MODES.map(value => h('button', { type: 'button', class: 'btn sm at-ed-seg at-rt-mode', dataset: { fk: `at-rt-mode-${value}`, mode: value },
+        'aria-pressed': 'false' },
+        t(`at.rt.mode.${value}`))),
         list: h('ul', { class: 'at-rt-list', role: 'listbox', 'aria-label': t('at.rt.lines'),
         dataset: { fk: 'at-rt-list' } }),
       field: h('textarea', { class: 'at-rt-field', rows: 2, spellcheck: 'false', 'aria-label': t('at.rt.field'), dataset: { fk: 'at-rt-field' } }),
@@ -81,11 +86,13 @@ class RetextWindow {
     refs.aligns = ALIGNS.map(value => h('button', { type: 'button', class: 'btn sm at-ed-seg', dataset: { fk: `at-rt-align-${value}`, align: value },
       'aria-pressed': 'false',
       title: t(`at.rt.align.${value}`), 'aria-label': t(`at.rt.align.${value}`) }, icon(ALIGN_GLYPH[value])));
+    refs.modeRow = h('div', { class: 'at-ed-row at-rt-modes', role: 'group', 'aria-label': t('at.rt.mode') }, ...refs.modes);
     refs.alignRow = h('div', { class: 'at-ed-row', role: 'group', 'aria-label': t('at.rt.align') }, ...refs.aligns);
-    refs.edit = h('div', { class: 'at-rt-edit' }, h('label', { class: 'at-ed-label' }, t('at.rt.field'), refs.field), refs.original,
+    refs.fieldText = h('span', {}, t('at.rt.field'));
+    refs.edit = h('div', { class: 'at-rt-edit' }, h('label', { class: 'at-ed-label' }, refs.fieldText, refs.field), refs.original,
       h('div', { class: 'at-rt-tools' }, refs.alignRow, refs.revert), refs.note);
     refs.side = h('aside', { class: 'at-rt-side', 'aria-label': t('at.rt.lines') },
-      h('div', { class: 'at-rt-head' }, h('span', { class: 'at-ed-label' }, t('at.rt.linesShort')), refs.count),
+      refs.modeRow, h('div', { class: 'at-rt-head' }, refs.count),
       refs.list, refs.edit);
     refs.section = h('section', { class: 'mod at-ed at-rt', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'at-rt-title' },
       h('header', { class: 'mod-head at-ed-head' }, h('div', { class: 'at-ed-top' }, refs.title, refs.for, h('span', { class: 'at-grow' }), refs.prev,
@@ -98,6 +105,7 @@ class RetextWindow {
       if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.stopPropagation(); this.#focusRow(this.#session.selected); } });
     refs.revert.addEventListener('click', () => this.#revert());
     refs.aligns.forEach(button => button.addEventListener('click', () => this.#align(button.dataset.align)));
+    refs.modes.forEach(button => button.addEventListener('click', () => this.#mode(button.dataset.mode)));
     refs.list.addEventListener('click', event => { const row = event.target.closest('[data-key]'); if (row) this.#choose(row.dataset.key, false); });
     refs.list.addEventListener('keydown', event => this.#listKey(event));
     this.#refs = refs;
@@ -203,7 +211,8 @@ class RetextWindow {
     this.#stage.reveal(key);
     if (focusField && !this.#refs.field.disabled) this.#refs.field.focus();
     const line = session.current;
-    if (line) this.#refs.info.textContent = this.#o.t('at.rt.said.chosen', { text: session.textOf(line).slice(0, 60) });
+    if (line) this.#refs.info.textContent = this.#o.t(isPara(line) ? 'at.rt.said.chosenPara' : 'at.rt.said.chosen',
+      { text: session.textOf(line).slice(0, 60) });
     this.#said = 'chosen';
   }
 
@@ -211,6 +220,19 @@ class RetextWindow {
     const button = this.#refs.aligns.find(one => one.dataset.align === value);
     if (button && button.getAttribute('aria-disabled') === 'true') { this.#refs.info.textContent = this.#refs.note.textContent; this.#said = 'why'; return; }
     if (this.#session.align(value)) { this.#paint({ keepField: true }); this.#later(); }
+  }
+
+  // « Par paragraphe » / « Par ligne » : la liste et la page montrent autre chose ; sur une page sans paragraphe, le premier est grisé et un clic dit pourquoi.
+  #mode(value) {
+    const session = this.#session;
+    const { t } = this.#o;
+    this.#flush();
+    if (value === 'para' && !session.hasParas) { this.#refs.info.textContent = t('at.rt.noPara'); this.#said = 'why'; return; }
+    if (!session.setMode(value)) return;
+    this.#said = 'mode';
+    this.#refs.info.textContent = t(`at.rt.said.mode.${value}`);
+    this.#paint();
+    if (session.selected) this.#stage.reveal(session.selected);
   }
 
   #revert() {
@@ -311,10 +333,12 @@ class RetextWindow {
     const shown = session.textOf(line) || '—';
     const chosen = line.key === session.selected;
     const tag = session.changed(line) ? h('span', { class: 'at-rt-tag' }, t('at.rt.changed')) :
-      (line.editable ? null : h('span', { class: 'at-rt-tag is-off' }, t('at.rt.off')));
+      (line.editable ? (isPara(line) ? h('span', { class: 'at-rt-tag is-para' }, t('at.rt.paraTag', { n: line.count })) : null) :
+        h('span', { class: 'at-rt-tag is-off' }, t('at.rt.off')));
     return h('li', { role: 'none' }, h('button', { type: 'button', role: 'option',
       class: `at-rt-row${line.editable ? '' : ' is-off'}${chosen ? ' is-selected' : ''}`,
-      'aria-selected': String(chosen), 'aria-label': t('at.rt.row', { text: shown }), dataset: { key: line.key, fk: 'at-rt-row' }, tabindex: chosen ||
+      'aria-selected': String(chosen), 'aria-label': t(isPara(line) ? 'at.rt.rowPara' : 'at.rt.row', { text: shown }),
+        dataset: { key: line.key, fk: 'at-rt-row' }, tabindex: chosen ||
         (!session.selected && first) ? '0' : '-1' },
     h('span', { class: 'at-rt-text' }, shown), tag));
   }
@@ -328,7 +352,7 @@ class RetextWindow {
   // note).
   #paintAligns(line, entry) {
     const off = !line || !line.editable;
-    const alignable = Boolean(line && line.editable && line.oneOp);
+    const alignable = Boolean(line && line.editable && line.oneOp && !isPara(line));
     this.#refs.aligns.forEach(button => {
       const value = button.dataset.align;
       button.setAttribute('aria-pressed', String(Boolean(line) && (entry ? entry.align : 'left') === value));
@@ -343,9 +367,11 @@ class RetextWindow {
     let note = '';
     if (!line) note = t('at.rt.pick');
     else if (!line.editable) note = t(`at.rt.why.${REASONS.includes(line.reason) ? line.reason : 'codes'}`);
+    else if (isPara(line)) note = t('at.rt.alignPara');
     else if (!line.oneOp) note = t('at.rt.alignOff');
     const warn = line && entry ? this.#warnText(session.status) : '';
-    return [warn, note].filter(Boolean).join(' ');
+    // le rappel d'un paragraphe cède la place à l'avertissement : la colonne est petite
+    return [warn, isPara(line) && warn ? '' : note].filter(Boolean).join(' ');
   }
 
   #paintEditor(keepField) {
@@ -354,13 +380,17 @@ class RetextWindow {
     const refs = this.#refs;
     const line = session.current;
     const entry = session.entry;
+    const retouched = session.retouched;
     refs.field.disabled = !line || !line.editable;
+    refs.field.rows = isPara(line) ? 3 : 2;
+    refs.fieldText.textContent = t(isPara(line) ? 'at.rt.fieldPara' : 'at.rt.field');
+    refs.field.setAttribute('aria-label', refs.fieldText.textContent);
     if (!keepField) refs.field.value = line ? session.textOf(line) : '';
-    refs.original.textContent = entry && line ? t('at.rt.original', { text: line.text }) : '';
-    refs.original.title = entry && line ? line.text : '';
-    refs.original.hidden = !(entry && line);
+    refs.original.textContent = retouched && line ? t('at.rt.original', { text: line.text }) : '';
+    refs.original.title = retouched && line ? line.text : '';
+    refs.original.hidden = !(retouched && line);
     this.#paintAligns(line, entry);
-    grey(refs.revert, !entry);
+    grey(refs.revert, !retouched);
     if (!session.lines.length && session.read) { this.#noLines(); return; }
     refs.note.textContent = this.#noteFor(line, entry);
   }
@@ -374,6 +404,30 @@ class RetextWindow {
       on: { click: () => this.#modal.done('edit') } }, t('at.rt.noTextButton')));
   }
 
+  // Ce qu'il y a dans la liste : « 3 lignes, dont 1 modifiée » ; par paragraphe : « 2 paragraphes et 4 lignes, 1 retouche ».
+  #countText() {
+    const { t } = this.#o;
+    const session = this.#session;
+    const changed = changedCount(session.edits);
+    if (session.mode === 'line' || !session.hasParas) {
+      return changed ? t('at.rt.countChanged', { n: session.lines.length, m: changed }) : t('at.rt.count', { n: session.lines.length });
+    }
+    const { paras, lines } = session.counts;
+    const base = lines ? t('at.rt.countPara', { p: paras, l: lines }) : t('at.rt.countParaOnly', { p: paras });
+    return changed ? `${base}, ${t('at.rt.edits', { m: changed })}` : base;
+  }
+
+  // Les deux façons de choisir : celle qui est en cours est pressée ; « Par paragraphe » est grisé quand la page n'a aucun paragraphe.
+  #paintModes() {
+    const session = this.#session;
+    const on = session.hasParas ? session.mode : 'line';
+    this.#refs.modes.forEach(button => {
+      const value = button.dataset.mode;
+      button.setAttribute('aria-pressed', String(value === on));
+      grey(button, value === 'para' && !session.hasParas);
+    });
+  }
+
   #paint({ keepField = false } = {}) {
     const { t } = this.#o;
     const session = this.#session;
@@ -385,22 +439,20 @@ class RetextWindow {
     grey(refs.next, session.at >= session.count - 1);
     refs.where.textContent = session.count ? t('at.ed.pageOf', { n: session.at + 1, total: session.count }) : '';
     refs.warn.textContent = this.#o.rotated(session.at) ? t('at.ed.rotated') : '';
-    const changed = changedCount(session.edits);
-    refs.count.textContent = changed ? t('at.rt.countChanged', { n: session.lines.length, m: changed }) : t('at.rt.count', { n: session.lines.length });
+    refs.count.textContent = this.#countText();
+    this.#paintModes();
     if (!this.#said) refs.info.textContent = t('at.rt.hint');
     const focusRow = this.#refs.section.ownerDocument.activeElement && this.#refs.list.contains(this.#refs.section.ownerDocument.activeElement);
     const keep = focusRow ? session.selected : null;
     this.#paintList();
     this.#paintEditor(keepField);
-    this.#stage.mark(session.lines, session.selected, retextKeys(session));
+    this.#stage.mark(session.lines, session.selected, session.changedKeys);
     if (keep) this.#focusRow(keep);
   }
 }
 
 // Un bouton grisé : jamais masqué, il garde son rôle et un clic dit pourquoi.
 const grey = (node, off) => { node.setAttribute('aria-disabled', String(off)); node.classList.toggle('is-off', off); };
-
-const retextKeys = session => session.edits.filter(edit => edit.k === 'retext').map(edit => edit.key);
 
 // Ouvre la fenêtre ; rend une promesse, tenue à sa fermeture : 'edit' quand la personne demande à ajouter du texte (« Modifier la page »), sinon null.
 export function openRetextWindow(opts) {

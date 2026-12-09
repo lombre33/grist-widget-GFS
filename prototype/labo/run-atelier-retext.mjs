@@ -1,14 +1,17 @@
-// « Modifier le texte » de l'atelier PDF (lot 4d-1 ; js/atelier/atelier-retext*.js, atelier/retext-*.js) jouée dans un VRAI serveur Grist (`bash vrai-serveur.sh`), à 700 × 400, à la vraie
+// « Modifier le texte » de l'atelier PDF (lots 4d-1 et 4d-2 ; js/atelier/atelier-retext*.js, atelier/retext-*.js) jouée dans un VRAI serveur Grist (`bash vrai-serveur.sh`), à 700 × 400, à la vraie
 // souris et au vrai clavier (jamais d'événement fabriqué), avec le vrai moteur (lecture des lignes par pdf.js, écriture par pdf-lib). Le PDF d'essai est fait ici (une page de texte,
 // une page sans texte) ; un PDF de Chrome (test/fixtures/retext/chrome-convention.pdf, lignes écrites en plusieurs morceaux) sert à la ligne qui ne se centre pas. Le PDF enregistré est
 // relu (pdftotext) et DESSINÉ par pdftoppm : seules les lignes réécrites doivent changer, pas un pixel de plus.
-//   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-atelier-retext.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
+//   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-atelier-retext.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark, LAB_ONLY=paragraph : la partie 7 seule)
 //   1. La fenêtre : grisée sans page choisie, tient dans le panneau, contrastes, la page est dessinée avec ses lignes.
 //   2. À la souris : une ligne choisie sur la page, réécrite (gardée dans le brouillon dès le premier caractère, la page se redessine), centrée, remise comme avant, « Annuler ».
 //   3. Au clavier : la liste, flèches, Entrée, Échap par degrés, zoom.
 //   4. Une page sans texte : la phrase et le bouton qui ouvre « Modifier la page » ; le brouillon survit au rechargement.
 //   5. Le PDF enregistré : le texte neuf est là, l'ancien n'y est plus, et rien d'autre n'a changé (pixels).
-//   6. Un PDF de Chrome : une ligne en plusieurs morceaux ne se centre pas (grisé, un clic dit pourquoi) mais se réécrit sans chevaucher ses voisines.
+//   6. Un PDF de Chrome : une ligne en plusieurs morceaux ne se centre pas (grisé, un clic dit pourquoi) mais se réécrit sans chevaucher ses voisines ; son paragraphe plus long passe
+//      sur le texte d'en dessous : dit.
+//   7. Un paragraphe (lot 4d-2) : « Par paragraphe » au départ, le paragraphe se choisit d'une pièce, se recoupe à sa largeur (les lignes en plus se posent dessous, le reste de la page ne
+//      bouge pas), Maj + Entrée y coupe une ligne, « Par ligne » grise ses lignes, « Remettre l'original » le rend, le PDF enregistré le dit et rien d'autre n'a changé.
 import { createServer } from 'node:http';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -151,6 +154,12 @@ async function playWindow(run) {
   check('l\'image de la page est celle du PDF (du texte noir)', first.n > 500, first);
   check('13 lignes de texte (le titre et douze lignes), aucune grisée', await rows(frame).count() === 13 && await frame.locator('.at-rt-row.is-off').count() === 0, await rows(frame).count());
   check('le compte est dit', /13/.test(await frame.locator('.at-rt-count').textContent()), await frame.locator('.at-rt-count').textContent());
+  check('aucun paragraphe sur cette page : « Par paragraphe » est grisé, « Par ligne » pris',
+    await off(frame, 'at-rt-mode-para') && !await off(frame, 'at-rt-mode-line') && await pressed(frame, 'at-rt-mode-line') === 'true' && await pressed(frame, 'at-rt-mode-para') === 'false');
+  await pressGreyed(page, fk(frame, 'at-rt-mode-para'));
+  await page.waitForTimeout(300);
+  check('un clic sur « Par paragraphe » grisé dit pourquoi, sans rien changer', /paragraph/i.test(await frame.locator('.at-rt .mod-foot').textContent()) && await rows(frame).count() === 13,
+    await frame.locator('.at-rt .mod-foot').textContent());
   check('sans ligne choisie, le champ est grisé et la note dit quoi faire', await frame.locator('[data-fk="at-rt-field"]').isDisabled() && (await note(frame)).length > 20, await note(frame));
   check('« Annuler », « Rétablir » et « Rétablir le texte d\'origine » sont grisés (rien à défaire)', await off(frame, 'at-rt-undo') && await off(frame, 'at-rt-redo') && await off(frame, 'at-rt-revert'));
   check('« Page 1 sur 2 », « précédente » grisée', /1/.test(await frame.locator('.at-rt .at-dc-where').textContent()) && await off(frame, 'at-rt-prev') && !await off(frame, 'at-rt-next'));
@@ -349,7 +358,26 @@ async function playChrome(run) {
   await openFromToolbar(frame);
   await waitFor(page, 'la page', async () => await tiles(frame).count() === 1);
   await openWindow(run);
-  await waitFor(page, 'les lignes', async () => await rows(frame).count() > 10, 40000);
+  await waitFor(page, 'les lignes', async () => await rows(frame).count() > 5, 40000);
+  const paraRow = rowOfLine(frame, 'Entre');
+  check('Chrome : le paragraphe d\'ouverture est UNE entrée de la liste (3 lignes), « Par paragraphe » est pris',
+    await pressed(frame, 'at-rt-mode-para') === 'true' && /3/.test(await paraRow.textContent()) && await frame.locator('.at-rt-tag.is-para').count() === 1, await paraRow.textContent());
+  await paraRow.click();
+  const field = frame.locator('[data-fk="at-rt-field"]');
+  const longer = ' sous réserve des dispositions de l’article 12 du règlement intérieur et de toutes celles qui le complètent.';
+  const whole = await field.inputValue();
+  check('le champ porte le paragraphe entier, d\'une seule pièce', whole.startsWith('Entre l’Université de Bordeaux') && whole.endsWith('ce qui suit.') && !whole.includes('\n'), whole);
+  await field.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type(`,${longer}`);
+  await waitFor(page, 'l\'avertissement du paragraphe', async () => /plus long qu|longer than before/.test(await note(frame)), 15000);
+  check('un paragraphe plus long qui passe sur le texte d\'en dessous est dit', /plus long qu|longer than before/.test(await note(frame)), await note(frame));
+  await fk(frame, 'at-rt-revert').click();
+  await page.waitForTimeout(500);
+  check('« Remettre l\'original » rend le paragraphe, plus d\'avertissement', !/plus long qu|longer than before/.test(await note(frame)) && await frame.locator('.at-rt-tag:not(.is-para):not(.is-off)').count() === 0, await note(frame));
+  await fk(frame, 'at-rt-mode-line').click();
+  await waitFor(page, 'les lignes une à une', async () => await rows(frame).count() > 10, 15000);
   check('les lignes de la page de Chrome sont lues (titre, paragraphes, tableau)', await rows(frame).count() >= 18, await rows(frame).count());
   await rowOfLine(frame, 'Article 1').click();
   check('une ligne écrite en plusieurs morceaux : « À gauche » reste actif, « Au centre » et « À droite » sont grisés',
@@ -384,6 +412,153 @@ async function playChrome(run) {
   check('à l\'image, seules les deux lignes retouchées ont changé (deux bandes)', Boolean(diff.bands) && diff.bands.length === 2, diff);
 }
 
+// ---------- 7. un paragraphe ----------
+
+const FIRST = 'Le prestataire s\'engage a livrer les documents convenus dans les delais prevus au contrat, a les presenter lors de chaque reunion de suivi et a signaler sans retard '
+  + 'toute difficulte qui risquerait de compromettre le calendrier ou la qualite du travail attendu par le client, dans le respect des conditions generales.';
+const SECOND = 'Les factures sont payables a trente jours. Tout retard de paiement entraine des penalites calculees au taux legal, sans qu\'un rappel soit necessaire.';
+const WIDTH = 380;
+const PARA_TOP = 110;
+const PITCH = 16;
+
+// Le texte coupé à `WIDTH` points comme un traitement de texte : une ligne par entrée.
+function wrapText(text, font) {
+  const rowsOut = [];
+  let cur = '';
+  for (const word of text.split(' ')) {
+    const next = cur ? `${cur} ${word}` : word;
+    if (cur && font.widthOfTextAtSize(next, 12) > WIDTH) { rowsOut.push(cur); cur = word; } else cur = next;
+  }
+  rowsOut.push(cur);
+  return rowsOut;
+}
+
+// Une note : un titre, un paragraphe de plusieurs lignes, une ligne seule (« Fait à… »), un second paragraphe plus bas.
+async function makeNote() {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const sheet = doc.addPage(A4);
+  sheet.drawText('Note de service', { x: 60, y: A4[1] - 60 - 20, size: 20, font: bold });
+  const put = (rowsIn, top) => rowsIn.forEach((row, k) => sheet.drawText(row, { x: 60, y: A4[1] - top - PITCH * k - 11.4, size: 12, font }));
+  const firstRows = wrapText(FIRST, font);
+  put(firstRows, PARA_TOP);
+  sheet.drawText('Fait a Bordeaux, le 8 decembre 2026.', { x: 60, y: A4[1] - 420 - 11.4, size: 12, font });
+  put(wrapText(SECOND, font), 470);
+  return { file: { name: 'Note.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) }, count: firstRows.length };
+}
+
+async function playParagraph(run) {
+  const { page, frame } = run;
+  say('--- 7. un paragraphe qui se recoupe ---');
+  const made = await makeNote();
+  run.note = made.file;
+  await importPdf(page, frame, made.file);
+  await waitForNames(frame, ['Note.pdf']);
+  await rowOf(frame, 'Note.pdf').click();
+  await openFromToolbar(frame);
+  await waitFor(page, 'la page', async () => await tiles(frame).count() === 1);
+  await openWindow(run);
+  await waitFor(page, 'les lignes', async () => await rows(frame).count() > 0, 40000);
+  const bottom = PARA_TOP + PITCH * (made.count - 1) + 14;
+  check(`la liste : le titre, le paragraphe (${made.count} lignes), la ligne seule, le second paragraphe`, await rows(frame).count() === 4 && await frame.locator('.at-rt-tag.is-para').count() === 2,
+    await rows(frame).allTextContents());
+  check('« Par paragraphe » est pris au départ et le compte le dit (2 paragraphes et 2 lignes)', await pressed(frame, 'at-rt-mode-para') === 'true' && await pressed(frame, 'at-rt-mode-line') === 'false'
+    && /2.*2/.test(await frame.locator('.at-rt-count').textContent()), await frame.locator('.at-rt-count').textContent());
+  const para = rowOfLine(frame, 'Le prestataire');
+  check(`le paragraphe dit son nombre de lignes (${made.count})`, (await para.textContent()).includes(String(made.count)), await para.textContent());
+  const titleInk = await ink(frame, 55, 95);
+  const signInk = await ink(frame, 415, 440);
+  const secondInk = await ink(frame, 465, 560);
+  const firstInk = await ink(frame, PARA_TOP - 4, bottom + 2);
+  const emptyBefore = await ink(frame, bottom + 6, 400);
+  check('sous le paragraphe, la page est vide', emptyBefore.n === 0, emptyBefore);
+  // un clic sur sa boîte, dans la page
+  const key = await keyOf(para);
+  const box = await boxOf(frame, key).boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await waitFor(page, 'le paragraphe est choisi', async () => await para.getAttribute('aria-selected') === 'true');
+  const field = frame.locator('[data-fk="at-rt-field"]');
+  const whole = await field.inputValue();
+  check('un clic sur la page choisit le paragraphe entier : le champ porte son texte d\'une pièce', whole === FIRST, [whole.slice(0, 60), whole.length, FIRST.length]);
+  check('« À gauche » est pris, « Au centre » et « À droite » sont grisés, la note dit comment couper une ligne (Maj + Entrée)',
+    await pressed(frame, 'at-rt-align-left') === 'true' && await off(frame, 'at-rt-align-center') && await off(frame, 'at-rt-align-right') && /Maj|Shift/.test(await note(frame)), await note(frame));
+  const fits = await chromeFits(frame, '.mod.at-rt');
+  check('avec le champ de paragraphe (4 lignes), le cadre ne déborde pas', fits.inPanel && fits.overflowing.length === 0 && fits.cut.length === 0, fits);
+  const over = await frame.locator('.at-rt-side').evaluate(node => ({ over: node.scrollHeight - node.clientHeight, side: node.clientHeight, w: node.clientWidth,
+    parts: [...node.children].map(child => Math.round(child.getBoundingClientRect().height)), edit: [...node.querySelector('.at-rt-edit').children].map(child => Math.round(child.getBoundingClientRect().height)),
+    tools: [...node.querySelector('.at-rt-tools').querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().width)) }));
+  check('la colonne de droite tient sans défiler quand un paragraphe est choisi (liste, champ, alignements, note)', over.over <= 2, over);
+  const problems = await contrastProblems(frame, '.mod.at-rt');
+  check('contrastes avec un paragraphe choisi (4,5:1)', problems.length === 0, problems);
+  await shot(frame, `atelier-retext-paragraphe-${lang}-${scheme}`);
+  // la frappe : le premier caractère est déjà dans le brouillon
+  await typeInto(page, field, 'L');
+  await page.waitForTimeout(900);
+  const draft = await draftText(frame);
+  check('dès le premier caractère, la retouche du paragraphe est dans le brouillon du navigateur', draft.includes('"key":"p/') && draft.includes('"now":"L"'), draft.slice(0, 200));
+  const extra = ' Toute modification doit faire l\'objet d\'un avenant signe par les deux parties avant sa mise en oeuvre, et chaque avenant est annexe au present contrat pour en faire partie integrante.';
+  await typeInto(page, field, FIRST + extra);
+  await waitFor(page, 'les lignes en plus', async () => (await ink(frame, bottom + 6, 400)).n > 100, 20000);
+  const grown = await ink(frame, PARA_TOP - 4, 400);
+  const added = await ink(frame, bottom + 6, 400);
+  check('le paragraphe s\'est allongé : les lignes en plus se posent sous les anciennes', added.n > 100, added);
+  check('à la même largeur : aucune ligne ne dépasse le bord droit d\'origine, le bord gauche est le même', grown.max <= firstInk.max + 1.5 && near(grown.min, firstInk.min, 1), [firstInk, grown]);
+  check('le reste de la page n\'a pas bougé (titre, ligne seule, second paragraphe)', [await ink(frame, 55, 95), await ink(frame, 415, 440), await ink(frame, 465, 560)]
+    .every((now, k) => [titleInk, signInk, secondInk][k].n === now.n), [titleInk, signInk, secondInk]);
+  check('la ligne porte « modifiée » dans la liste, le texte d\'origine est rappelé', (await para.textContent()).includes(lang === 'fr' ? 'modifiée' : 'edited') && /prestataire/.test(await frame.locator('.at-rt-original').textContent()));
+  // Maj + Entrée coupe une ligne à la main
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('Nouvel alinea.');
+  await page.waitForTimeout(900);
+  check('Maj + Entrée met un retour à la ligne dans le champ, gardé dans le brouillon', (await field.inputValue()).endsWith('\nNouvel alinea.') && (await draftText(frame)).includes('\\nNouvel alinea.'), await field.inputValue());
+  await waitFor(page, 'l\'alinéa est dessiné', async () => (await ink(frame, bottom + 6, 400)).n > added.n, 20000);
+  check('le retour à la ligne tapé ouvre une ligne neuve de plus', (await ink(frame, bottom + 6, 400)).n > added.n);
+  // « Par ligne » : les lignes du paragraphe réécrit sont grisées
+  await fk(frame, 'at-rt-mode-line').click();
+  await waitFor(page, 'les lignes une à une', async () => await rows(frame).count() > 8, 15000);
+  check('« Par ligne » : les lignes du paragraphe réécrit sont grisées (jamais cachées)', await frame.locator('.at-rt-row.is-off').count() === made.count && await pressed(frame, 'at-rt-mode-line') === 'true',
+    await frame.locator('.at-rt-row.is-off').count());
+  await frame.locator('.at-rt-row.is-off').first().click();
+  check('un clic sur l\'une d\'elles dit pourquoi (« Par paragraphe »)', /Par paragraphe|By paragraph/.test(await note(frame)) && await frame.locator('[data-fk="at-rt-field"]').isDisabled(), await note(frame));
+  await fk(frame, 'at-rt-mode-para').click();
+  await waitFor(page, 'le paragraphe de nouveau', async () => await rows(frame).count() === 4, 15000);
+  check('« Par paragraphe » : le paragraphe est de nouveau là, choisi, avec son texte retapé',
+    await para.getAttribute('aria-selected') === 'true' && (await field.inputValue()).startsWith('Le prestataire') && (await field.inputValue()).endsWith('Nouvel alinea.'));
+  // remettre l'original
+  await fk(frame, 'at-rt-revert').click();
+  await waitFor(page, 'la page est celle du PDF', async () => (await ink(frame, bottom + 6, 400)).n === 0, 20000);
+  check('« Remettre l\'original » rend le paragraphe : plus de lignes en plus, le texte d\'origine, plus de « modifiée »',
+    await field.inputValue() === FIRST && !(await para.textContent()).includes(lang === 'fr' ? 'modifiée' : 'edited') && await frame.locator('.at-rt-original').isHidden());
+  // « Annuler » défait le retour à l'original, dans la bonne façon de choisir
+  await fk(frame, 'at-rt-undo').click();
+  await waitFor(page, 'le paragraphe est de nouveau long', async () => (await ink(frame, bottom + 6, 400)).n > 0, 20000);
+  check('« Annuler » défait le retour à l\'original : le paragraphe long est revenu', (await field.inputValue()).endsWith('Nouvel alinea.'));
+  // une dernière version, complète
+  const final = 'Le contrat de prestation est modifie comme suit : les documents sont livres chaque semaine et presentes a chaque reunion de suivi, sans retard et sans exception pour le client.';
+  await typeInto(page, field, final);
+  await page.keyboard.press('Shift+Enter'); // Entrée seule termine la saisie
+  await page.keyboard.type('Nouvel alinea.');
+  await page.waitForTimeout(1200);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await rt(frame).waitFor({ state: 'detached' });
+  await save(run, 'Note-modifiee.pdf');
+  await waitForNames(frame, ['Note-modifiee.pdf']);
+  const rowsOf = await rowsByName(run);
+  const saved = await attachmentBytes(run, rowsOf['Note-modifiee.pdf'].Content[1]);
+  const flat = textOf(saved, []).replace(/\s+/g, ' ');
+  check('le texte neuf est dans le PDF, d\'une pièce et dans l\'ordre', flat.includes(final.replace(/\s+/g, ' ')) && flat.includes('Nouvel alinea.') && flat.indexOf('Nouvel alinea.') > flat.indexOf('exception pour le client'), flat.slice(0, 300));
+  check('l\'ancien texte n\'y est plus (retiré, pas caché sous le neuf)', !/compromettre|conditions generales/.test(flat), flat.slice(0, 300));
+  check('le titre, la ligne seule et le second paragraphe y sont toujours', flat.includes('Note de service') && flat.includes('Fait a Bordeaux') && flat.includes('Les factures sont payables a trente jours') && flat.includes('sans qu\'un rappel soit necessaire.'));
+  check('« Nouvel alinea. » commence une ligne à lui', /^\s*Nouvel alinea\./m.test(textOf(saved)), textOf(saved).split('\n').filter(Boolean).slice(0, 8));
+  const diff = changedBands(drawPdf(run.note.buffer, 1), drawPdf(saved, 1));
+  check('à l\'image, seul le paragraphe a changé : pas un pixel du titre, de la ligne seule ni du second paragraphe', Boolean(diff.bands) && diff.bands.length > 0 && diff.bands.every(each => each[0] >= PARA_TOP - 4 && each[1] <= 330), diff);
+  check('et son bord gauche et son bord droit sont ceux d\'avant (la même largeur)', Boolean(diff.bands) && diff.bands.every(each => each[2] >= 58 && each[3] <= 60 + WIDTH + 2), diff.bands);
+}
+
 // ---------- 0. ----------
 
 const server = await requireServer();
@@ -399,12 +574,16 @@ try {
   await run.frame.locator('.mod.ask').waitFor();
   await run.frame.locator('[data-fk="ask-yes"]').click();
   check('Contrat.pdf est dans l\'explorateur', JSON.stringify(await waitForNames(run.frame, ['Contrat.pdf'])) === '["Contrat.pdf"]');
-  await playWindow(run);
-  await playMouse(run);
-  await playKeyboard(run);
-  await playNoText(run);
-  await playSaved(run);
-  await playChrome(run);
+  if (process.env.LAB_ONLY === 'paragraph') await playParagraph(run); // pour mettre au point la fenêtre d'un paragraphe sans rejouer le reste
+  else {
+    await playWindow(run);
+    await playMouse(run);
+    await playKeyboard(run);
+    await playNoText(run);
+    await playSaved(run);
+    await playChrome(run);
+    await playParagraph(run);
+  }
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)));
   check('aucune erreur ni avertissement de GFS dans la console', unexpected.length === 0, unexpected);
 } catch (error) {

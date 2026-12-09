@@ -15,7 +15,7 @@ const REFUSALS = new Set(['password', 'damaged', 'big']);
 // pourquoi une ligne ne se réécrit pas (atelier/retext-lines.js)
 const REASONS = new Set(['empty', 'invisible', 'type3', 'vertical', 'codes', 'overlap', 'angle']);
 const STATUSES = new Set(['ok', 'skipped']);
-const WARNS = new Set(['font', 'chars', 'edge']);
+const WARNS = new Set(['font', 'chars', 'edge', 'below']);
 const SKIPS = new Set(['changed', 'shared', 'empty', 'nothing', 'codes', 'invisible', 'type3', 'vertical', 'overlap', 'angle']);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 
@@ -31,6 +31,18 @@ function lineOf(raw) {
   const reason = editable ? '' : (REASONS.has(raw.reason) ? raw.reason : 'codes');
   return { key: raw.key, text: raw.text, size: finite(raw.size) ? raw.size : 12, color: /^#[0-9a-f]{6}$/.test(raw.color) ? raw.color : '#000000', editable,
     reason, oneOp: raw.oneOp === true, box };
+}
+
+// Un paragraphe rendu par le moteur (atelier/retext-para.js `describePara`), contrôlé : { key ('p/' + la clé de sa première ligne), text, lineKeys, box, size,
+// color, editable: true, reason: '', oneOp: false, justified, count, para: true }, ou null.
+function paraOf(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.key !== 'string' || !raw.key.startsWith('p/') || raw.key.length > 40 || typeof raw.text !== 'string' ||
+    raw.text.length > 3000 || !Array.isArray(raw.lineKeys) || raw.lineKeys.length < 2 || raw.lineKeys.length > 200) return null;
+  const box = boxOf(raw.box);
+  if (!box || !raw.lineKeys.every(key => typeof key === 'string' && key.length <= 40)) return null;
+  return { key: raw.key, text: raw.text, lineKeys: raw.lineKeys.slice(), size: finite(raw.size) ? raw.size : 12,
+    color: /^#[0-9a-f]{6}$/.test(raw.color) ? raw.color : '#000000',
+    editable: true, reason: '', oneOp: false, justified: raw.justified === true, count: raw.lineKeys.length, para: true, box };
 }
 
 // Le rapport du moteur sur les retouches du texte d'une page : [{ key, status, reason, warns }], ce qui n'est pas valable est écarté.
@@ -201,8 +213,9 @@ export class AtelierFrame {
     });
   }
 
-  // Les lignes de texte de la page `page` (depuis 0) du PDF `src`, comme on peut les choisir (lot 4d, atelier/retext-lines.js). Rend { w, h, mismatch, lines }
-  // (la page vue, en points ; `mismatch` : le texte de la page est rangé d'une façon que le moteur ne sait pas lire), ou null quand la lecture a échoué.
+  // Les lignes de texte de la page `page` (depuis 0) du PDF `src`, comme on peut les choisir (lot 4d, atelier/retext-lines.js). Rend { w, h, mismatch, lines,
+  // paras } (la page vue, en points ; `mismatch` : le texte de la page est rangé d'une façon que le moteur ne sait pas lire), ou null quand la lecture a
+  // échoué.
   async lines(src, page) {
     await this.#ready;
     if (!this.#port) throw new AtelierError('closed');
@@ -268,7 +281,9 @@ export class AtelierFrame {
     const one = this.#take(`lines:${message.req}`);
     if (!one) return;
     const lines = Array.isArray(message.lines) ? message.lines.slice(0, 5000).map(lineOf).filter(Boolean) : null;
-    one.resolve(!message.failed && lines && message.w > 0 && message.h > 0 ? { w: message.w, h: message.h, mismatch: message.mismatch === true, lines } : null);
+    const paras = Array.isArray(message.paras) ? message.paras.slice(0, 500).map(paraOf).filter(Boolean) : [];
+    one.resolve(!message.failed && lines && message.w > 0 && message.h > 0 ? { w: message.w, h: message.h, mismatch: message.mismatch === true, lines, paras } :
+      null);
   }
 
   // Un poids mesuré (le niveau, puis la fin de la mesure) : la demande reste attendue jusqu'à sa fin.

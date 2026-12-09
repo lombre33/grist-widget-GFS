@@ -3122,6 +3122,28 @@ rangée d'un fichier, selon ce qui vient d'abord.
       **Pas mesurés** : Firefox, un PDF chiffré, un vrai PDF de Word ou de PowerPoint, le texte vertical, les polices Type 3, un texte rangé dans un objet formulaire (illisible, dit), les
       scans (aucun texte : pas de reconnaissance de caractères), un PDF de plusieurs pages à pages de tailles différentes.
 
+23. [T] **Modifier un paragraphe en entier, qui se réorganise (Atelier PDF, lot 4d-2, choix du porteur du 08/12 : « Aussi réorganiser les paragraphes »)**.
+    Même cadre que le point 22 (rien n'est écrit dans Grist avant « Enregistrer », tout dans le cadre isolé de l'Atelier), même liste `page.edits`, même entrée `retext` : `{ k: 'retext', id, key, was, now, align }`
+    avec, pour un paragraphe, `key` = `'p/'` + la clé de sa première ligne (40 caractères au plus), `was` son texte d'une pièce, `now` le texte tapé (un retour à la ligne tapé, Maj + Entrée, coupe le
+    paragraphe à cet endroit ; une ligne blanche garde sa place) et `align` toujours `left`. Le texte tapé est dans le plan et le brouillon durable **dès le premier caractère**.
+    - **Reconnaître un paragraphe** (`atelier/retext-para.js`, le moteur envoie `paras` avec `lines`) : au moins deux lignes horizontales (dans la page vue, tournée ou non) de même police, même taille, même
+      couleur, alignées à gauche (la première peut être en retrait), à intervalles réguliers, et dont chaque ligne s'est arrêtée parce que le premier mot de la suivante n'y tenait plus. Au moindre doute,
+      ce sont des lignes : une phrase qui finit au bout de la ligne suivie d'une majuscule (signature, adresse), une ligne qui a une voisine sur la même ligne de base (cellule de tableau, deux colonnes),
+      une écriture mêlée (une amorce en gras), un texte de moins de 12 fois la taille de large ou de moins de la moitié de la largeur du texte de la page, un texte de plus de 2800 caractères.
+      La police est reconnue par la police du dictionnaire (une même police sous plusieurs noms de ressource, comme en fait pdf-lib, reste la même). Un paragraphe justifié l'est quand toutes ses lignes
+      pleines finissent au même bord droit (avec deux lignes : quand ses espaces sont plus larges que celles de la dernière).
+    - **Recouper** (`atelier/retext-reflow.js`) : le texte est coupé à la largeur d'origine, glouton, à l'écart d'origine entre les lignes (les lignes qui existaient reprennent leur place exacte, les
+      suivantes s'alignent dessous), dans la police du document quand toutes ses lettres y sont, sinon dans la police standard voisine pour tout le paragraphe (`font`). Un paragraphe justifié reste
+      justifié (les espaces de chaque ligne pleine s'élargissent jusqu'au bord droit, d'une fois et demie au plus) ; la dernière ligne et celle d'avant un retour à la ligne tapé gardent leur largeur
+      naturelle. Toutes les lettres des anciennes lignes sont retirées du fichier. Avertissements : `below` (nouveau : le paragraphe plus long passe sur le texte d'en dessous), `edge`, `font`, `chars`.
+    - **La fenêtre** : « Par paragraphe » (au départ) ou « Par ligne ». Par paragraphe, la liste a chaque paragraphe d'une pièce (étiquette « n lignes ») et les lignes qui n'en font pas partie ;
+      par ligne, toutes les lignes. « Par paragraphe » est grisé sur une page sans paragraphe (un clic dit pourquoi). Un paragraphe reste aligné à gauche (centre et droite grisés). Une retouche de ligne
+      et une de paragraphe ne touchent jamais les mêmes lignes : un paragraphe retouché en entier absorbe les retouches de ses lignes (le texte montré les contenait), et ses lignes sont grisées
+      « par ligne » (un clic dit : passer à « Par paragraphe » ou remettre l'original). « Annuler » revient dans la façon de choisir du geste défait.
+    - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-retext.mjs`, 96 vérifications dont la partie 7, français et anglais, clair et sombre) : faits vérifiés, 276.
+      **Pas mesurés** : Firefox, un PDF chiffré, un vrai PDF de Word ou de PowerPoint, un paragraphe d'écriture mêlée (reste par ligne), un texte sur deux colonnes ou en tableau (reste par ligne),
+      les scans, un PDF dont les polices sont des sous-ensembles sans les lettres nouvelles (police voisine, dit).
+
 ### 6.5 Préserver l'inconnu
 
 1. [T] Le socle de chaque app connaît la forme de tous ses objets, même ceux d'une extension absente. Un graphique dans un

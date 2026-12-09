@@ -3,8 +3,15 @@
 // edits)`, qui l'écrit dans le plan et dans le brouillon du navigateur (règle absolue du porteur : un texte tapé n'est jamais perdu, il est gardé dès le
 // premier caractère). Les ajouts du lot 4a, que la fenêtre ne montre pas, passent intacts : la séance ne touche que les retouches du texte
 // (js/atelier/atelier-retext-model.js).
+//
+// Lot 4d-2 : deux façons de choisir le texte à retoucher. « Par paragraphe » (au départ) : la liste montre chaque paragraphe que le moteur a reconnu
+// (atelier/retext-para.js) d'une seule pièce, et les lignes qui n'en font pas partie ; « Par ligne » : chaque ligne séparément. `lines` rend ce que la liste
+// montre (des lignes, des paragraphes).
 
-import { rewritten, reverted, entryOf, retextsOf, othersOf, joined, listable, reportOf } from './atelier-retext-model.js';
+import { rewritten, reverted, entryOf, retextsOf, othersOf, joined, listable, reportOf, rivalsOf, shownText, touched, isPara } from './atelier-retext-model.js';
+
+export const MODES = Object.freeze(['para', 'line']);
+const isParaKey = key => typeof key === 'string' && key.startsWith('p/');
 
 export class RetextSession {
   #o;
@@ -12,8 +19,10 @@ export class RetextSession {
   #redo = [];
   #read = new Map(); // uid → ce que le moteur a lu de la page : { w, h, mismatch, lines } ; null quand la lecture a échoué
   #reports = new Map(); // uid → le rapport du moteur sur les retouches de la page
+  #units = null; // la liste montrée, gardée tant que la lecture, les retouches et la façon de choisir ne changent pas
   at = 0;
-  selected = null; // la clé de la ligne choisie
+  selected = null; // la clé de la ligne (ou du paragraphe) choisie
+  mode = 'para'; // 'para' : par paragraphe ; 'line' : par ligne
 
   // opts : { pages() -> les pages de la ligne [{ uid, edits?, blank? }] (le plan lui-même), change(uid, edits) }
   constructor(opts) { this.#o = opts; }
@@ -24,9 +33,14 @@ export class RetextSession {
   get canUndo() { return this.#undo.length > 0; }
   get canRedo() { return this.#redo.length > 0; }
   get read() { return this.page ? this.#read.get(this.page.uid) : undefined; } // undefined : pas encore lu ; null : la lecture a échoué
-  get lines() { return this.read ? listable(this.read.lines) : []; }
+  get paras() { return this.read && Array.isArray(this.read.paras) ? this.read.paras : []; }
+  get hasParas() { return this.paras.length > 0; }
+  get lines() { return this.#shown(); }
   get current() { return this.lines.find(line => line.key === this.selected) || null; }
   get entry() { return this.selected ? entryOf(this.edits, this.selected) : null; }
+  get retouched() { const unit = this.current; return Boolean(unit) && touched(this.edits, unit); }
+  get changedKeys() { return this.lines.filter(unit => touched(this.edits, unit)).map(unit => unit.key); }
+  get counts() { const units = this.lines; const paras = units.filter(isPara).length; return { paras, lines: units.length - paras }; }
   get report() { return this.page ? this.#reports.get(this.page.uid) || [] : []; }
   get status() { return this.selected ? reportOf(this.report, this.selected) : null; }
 
@@ -42,9 +56,21 @@ export class RetextSession {
   setRead(uid, data) { this.#read.set(uid, data); }
   setReport(uid, report) { this.#reports.set(uid, Array.isArray(report) ? report : []); }
 
-  // Le texte qu'une ligne montre : celui tapé, sinon celui du PDF.
-  textOf(line) { const entry = entryOf(this.edits, line.key); return entry ? entry.now : line.text; }
-  changed(line) { return Boolean(entryOf(this.edits, line.key)); }
+  // Le texte qu'une ligne ou un paragraphe montre : celui tapé, sinon celui du PDF.
+  textOf(unit) { return shownText(this.edits, unit, key => {
+    const line = this.read && this.read.lines.find(one => one.key === key); return line ? line.text : ''; }); }
+  changed(unit) { return touched(this.edits, unit); }
+
+  // Passe de « Par paragraphe » à « Par ligne » (ou l'inverse) ; le choix suit quand il peut (un paragraphe choisi : sa première ligne). Rend vrai quand la
+  // façon a changé.
+  setMode(mode) {
+    if (!MODES.includes(mode) || mode === this.mode) return false;
+    const unit = this.current;
+    this.mode = mode;
+    this.#units = null;
+    if (unit) this.selected = this.#carried(unit);
+    return true;
+  }
 
   choose(key) {
     this.selected = this.lines.some(line => line.key === key) ? key : null;
@@ -54,24 +80,55 @@ export class RetextSession {
   // Le texte tapé pour la ligne choisie ; les frappes qui se suivent ne font qu'un pas dans « Annuler ». Rend vrai quand le plan a changé.
   type(text) {
     const line = this.current;
-    return Boolean(line && line.editable) && this.#write(line, rewritten(this.edits, line, text), `type:${line.key}`);
+    return Boolean(line && line.editable) && this.#write(line, rewritten(this.edits, line, text, null, rivalsOf(line, this.paras)), `type:${line.key}`);
   }
 
+  // Un paragraphe reste aligné à gauche (le moteur le recoupe à la largeur d'origine) : seul l'alignement d'une ligne change.
   align(value) {
     const line = this.current;
-    return Boolean(line && line.editable) && this.#write(line, rewritten(this.edits, line, this.textOf(line), value), null);
+    return Boolean(line && line.editable && !isPara(line)) && this.#write(line, rewritten(this.edits, line, this.textOf(line), value), null);
   }
 
-  // La ligne choisie redevient celle du PDF d'origine.
+  // La ligne ou le paragraphe choisi redevient celui du PDF d'origine (avec les retouches de ses lignes).
   revert() {
     const line = this.current;
-    return Boolean(line) && this.#write(line, reverted(this.edits, line.key), null);
+    return Boolean(line) && this.#write(line, reverted(this.edits, line.key, rivalsOf(line, this.paras)), null);
   }
 
   undo() { return this.#step(this.#undo, this.#redo, 'before'); }
   redo() { return this.#step(this.#redo, this.#undo, 'after'); }
 
   // ---------- en dedans ----------
+
+  // Ce que la liste montre. Par ligne : toutes les lignes (grisées, celles d'un paragraphe réécrit en entier : le paragraphe est remis comme il était d'abord).
+  // Par
+  // paragraphe : chaque paragraphe à la place de sa première ligne, et les lignes qui n'en font pas partie.
+  #shown() {
+    const read = this.read;
+    if (!read) return [];
+    const cached = this.#units;
+    if (cached && cached.read === read && cached.edits === this.edits && cached.mode === this.mode) return cached.list;
+    const lines = listable(read.lines);
+    const paras = this.paras;
+    let list;
+    if (this.mode === 'para' && paras.length) {
+      const members = new Set(paras.flatMap(para => para.lineKeys));
+      const first = new Map(paras.map(para => [para.lineKeys[0], para]));
+      list = lines.flatMap(line => (first.has(line.key) ? [first.get(line.key)] : (members.has(line.key) ? [] : [line])));
+    } else {
+      const rewrittenParas = new Set(paras.filter(para => entryOf(this.edits, para.key)).flatMap(para => para.lineKeys));
+      list = lines.map(line => (rewrittenParas.has(line.key) ? { ...line, editable: false, reason: 'para' } : line));
+    }
+    this.#units = { read, edits: this.edits, mode: this.mode, list };
+    return list;
+  }
+
+  // La clé à garder en changeant de façon de choisir : un paragraphe devient sa première ligne, une ligne d'un paragraphe devient ce paragraphe.
+  #carried(unit) {
+    if (isPara(unit)) return unit.lineKeys[0];
+    const para = this.paras.find(one => one.lineKeys.includes(unit.key));
+    return this.mode === 'para' && para ? para.key : unit.key;
+  }
 
   #write(line, next, merge) {
     const page = this.page;
@@ -96,6 +153,8 @@ export class RetextSession {
     this.at = at;
     const page = this.#o.pages()[at];
     this.#o.change(entry.uid, joined(retextsOf(entry[side]), othersOf(page.edits)));
+    // le geste défait se montre dans sa façon de choisir
+    if (!this.lines.some(line => line.key === entry.key)) this.mode = isParaKey(entry.key) ? 'para' : 'line';
     this.selected = this.lines.some(line => line.key === entry.key) ? entry.key : null;
     return true;
   }

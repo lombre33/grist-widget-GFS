@@ -161,5 +161,6 @@
   }
 
   NS.observed = observed;
+  NS.reusing = reusing;
   NS.planLine = planLine;
 }());

@@ -1,10 +1,12 @@
 /* La fenêtre « Modifier le texte » (lot 4d, js/atelier/atelier-retext-window.js) : la page à gauche, avec une boîte par ligne de texte ; à droite la liste des lignes et, dessous, le
    champ de la ligne choisie. Elle reprend la fenêtre « Modifier la page » (atelier.css : titre, barre, scène, pied). Tout vient des jetons ; jamais d'attribut `style` dans le dessin. */
-.at-rt-body { grid-template-columns: minmax(0, 1fr) 232px; }
-.at-rt-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; overflow-y: auto; padding: 1px 2px 4px; }
+.at-rt-body { grid-template-columns: minmax(0, 1fr) 244px; }
+.at-rt-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; overflow-y: auto; padding: 1px 2px 4px; }
+.at-rt-modes { flex: none; display: flex; gap: 4px; }
+.at-rt-modes .at-rt-mode { flex: 1 1 0; min-width: 0; padding-inline: 4px; white-space: nowrap; }
 .at-rt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-.at-rt-count { font-weight: 400; text-align: right; }
-.at-rt-list { flex: 1 1 0; min-height: 60px; margin: 0; padding: 0; list-style: none; overflow-y: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+.at-rt-count { font-weight: 400; }
+.at-rt-list { flex: 1 1 0; min-height: 48px; margin: 0; padding: 0; list-style: none; overflow-y: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
   background: var(--surface); }
 .at-rt-row { display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 3px 6px; border: 0; background: transparent; color: var(--text);
   font: inherit; text-align: left; cursor: pointer; }
@@ -14,6 +16,7 @@
 .at-rt-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .at-rt-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .at-rt-tag { flex: none; padding: 0 4px; border: 1px solid var(--accent-soft-border); border-radius: var(--radius-xs); color: var(--accent-ink); font-size: max(11px, var(--fs-min)); }
+.at-rt-tag.is-para { border-color: var(--border-strong); color: var(--text-muted); }
 .at-rt-tag.is-off { border-color: var(--border-strong); border-style: dashed; color: var(--text-muted); }
 .at-rt-edit { flex: none; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .at-rt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -26,8 +29,9 @@
 .at-rt-field:disabled { border-style: dashed; background: var(--surface-sunken); color: var(--text-muted); }
 .at-rt-edit .mod-note { margin: 0; }
 .at-rt-edit [hidden] { display: none; }
-.at-rt-edit .btn.is-off, .at-rt-edit .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
-.at-rt-edit .at-ed-seg[aria-pressed="true"] { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); }
+.at-rt-side .btn.is-off, .at-rt-side .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
+.at-rt-side .at-ed-seg[aria-pressed="true"] { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); }
+.at-rt-edit .at-ed-seg { width: 32px; } /* les trois alignements et « Remettre l'original » tiennent sur une ligne */
 .at-rt-edit .at-ed-seg .ic { width: 16px; height: 16px; }
 .at-rt-layer { cursor: pointer; touch-action: pan-x pan-y; }
 .at-rt-box { fill: transparent; stroke: var(--accent-solid); stroke-width: 1px; vector-effect: non-scaling-stroke; pointer-events: all; }
@@ -36,4 +40,4 @@
 .at-rt-box.is-changed { stroke-width: 2px; }
 .at-rt-box.is-selected { fill: var(--accent-soft); fill-opacity: 0.7; stroke-width: 2px; }
 @media (max-width: 599px) { .at-rt-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } }
-:root[data-ambiance="renforcee"] :is(.at-rt-row, .at-rt-edit .at-ed-seg) { min-height: var(--target); }
+:root[data-ambiance="renforcee"] :is(.at-rt-row, .at-rt-side .at-ed-seg) { min-height: var(--target); }

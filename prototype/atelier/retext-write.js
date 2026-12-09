@@ -21,7 +21,9 @@
       var one = raw[i];
       var ok = one && typeof one.key === 'string' && one.key.length <= 40 && typeof one.was === 'string' && typeof one.now === 'string' && one.was.length <= MAX_TEXT && one.now.length <= MAX_TEXT;
       if (!ok) return null;
-      out.push({ key: one.key, was: one.was, now: one.now.replace(/[\r\n\t]+/g, ' '), align: ALIGNS.indexOf(one.align) >= 0 ? one.align : 'left' });
+      var para = one.key.indexOf('p/') === 0; // un paragraphe garde les retours à la ligne que la personne a tapés
+      var now = para ? one.now.replace(/\r\n?/g, '\n').replace(/\t+/g, ' ') : one.now.replace(/[\r\n\t]+/g, ' ');
+      out.push({ key: one.key, was: one.was, now: now, align: ALIGNS.indexOf(one.align) >= 0 && !para ? one.align : 'left' });
     }
     return out;
   }
@@ -139,13 +141,15 @@
   async function plans(ctx, read, retexts, report) {
     var used = {};
     var made = [];
+    var paras = retexts.some(function (r) { return r.key.indexOf('p/') === 0; }) ? NS.paragraphs(read, ctx.view) : [];
     for (var i = 0; i < retexts.length; i++) {
       var each = retexts[i];
-      var line = read.lines.filter(function (l) { return l.key === each.key; })[0];
+      var isPara = each.key.indexOf('p/') === 0;
+      var line = (isPara ? paras : read.lines).filter(function (l) { return l.key === each.key; })[0];
       var fail = function (reason) { report.push({ key: each.key, status: 'skipped', reason: reason, warns: [] }); };
       if (!line || line.text !== each.was) { fail('changed'); continue; }
-      if (!line.editable) { fail(line.reason); continue; }
-      var plan = await NS.planLine(ctx, line, each.now, each.align);
+      if (!line.editable && !isPara) { fail(line.reason); continue; }
+      var plan = isPara ? await NS.planPara(ctx, read, line, each.now) : await NS.planLine(ctx, line, each.now, each.align);
       if (!plan.ok) { fail(plan.reason); continue; }
       var touched = Object.keys(plan.removed).concat(Object.keys(plan.leads));
       if (touched.some(function (ri) { return used[ri]; })) { fail('shared'); continue; }
@@ -154,6 +158,19 @@
       made.push({ plan: plan, line: line });
     }
     return made;
+  }
+
+  // Les textes en police standard, après le nouveau flux (pdf-lib ajoute son texte à la suite de ce que la page contient). La police est posée une fois par suite de textes : avec
+  // `font` à chaque appel, pdf-lib donnerait un nom de police neuf à chaque mot, et une page relue verrait une écriture différente par mot (donc plus de paragraphe).
+  function drawAll(PDFLib, page, draws) {
+    var original = page.font;
+    var current = null;
+    draws.forEach(function (s) {
+      if (s.other.std.font !== current) { current = s.other.std.font; page.setFont(current); }
+      page.drawText(s.other.txt, { x: s.px, y: s.py, size: s.rec.size, color: PDFLib.rgb(unit(s.rec.fill[0]), unit(s.rec.fill[1]), unit(s.rec.fill[2])),
+        rotate: PDFLib.degrees(s.rec.ang * 180 / Math.PI) });
+    });
+    if (original) page.setFont(original); else if (current) page.resetFont();
   }
 
   // Applique `retexts` à `page` (une page de `out`, copiée du PDF d'origine) : rend le rapport [{ key, status: 'ok' | 'skipped', reason, warns }]. `env` : { PDFLib, view },
@@ -184,10 +201,7 @@
     });
     if (!cuts.length) return report;
     page.node.set(PDFLib.PDFName.of('Contents'), out.context.register(out.context.flateStream(spliced(read.bytes, cuts, appended))));
-    draws.forEach(function (s) { // après le nouveau flux : pdf-lib ajoute son texte à la suite de ce que la page contient
-      page.drawText(s.other.txt, { x: s.px, y: s.py, size: s.rec.size, font: s.other.std.font, color: PDFLib.rgb(unit(s.rec.fill[0]), unit(s.rec.fill[1]), unit(s.rec.fill[2])),
-        rotate: PDFLib.degrees(s.rec.ang * 180 / Math.PI) });
-    });
+    drawAll(PDFLib, page, draws);
     return report;
   }
 

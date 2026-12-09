@@ -50,8 +50,8 @@ const EXPLORER = ['js/explorer/explorer-view.js', 'js/explorer/explorer.js'];
 const WINDOWS = readdirSync(join(ROOT, 'js'), { recursive: true }).filter(name => name.endsWith('.js')).map(name => `js/${name.split(sep).join('/')}`)
   .filter(file => /-window\.js$/.test(file) || ['js/ui/modal.js', 'js/apps/work-row.js', 'js/apps/work-control.js'].includes(file) || /from '(?:\.\/|\.\.\/ui\/)modal\.js'/.test(readFileSync(join(ROOT, file), 'utf8')));
 // Partagées exprès : le bouton, le champ de recherche (la fenêtre « Ligne de travail » le reprend), le filet de couleur que l'ambiance pose en tête de la liste et des fenêtres, et la pastille d'initiales d'une
-// personne (`who` : la colonne « Par » de la liste et les lignes de personnes de la fenêtre « Partager » la dessinent de la même façon, une seule feuille la style).
-const SHARED = new Set(['btn', 'inp-search', 'mod', 'who']);
+// personne (`who` : la colonne « Par » de la liste et les lignes de personnes de la fenêtre « Partager » la dessinent de la même façon, une seule feuille la style) et `sr-only` (le texte lu par les lecteurs d'écran seulement : la liste, le menu et l'annuaire le posent, une seule règle, dans explorer.css).
+const SHARED = new Set(['btn', 'inp-search', 'mod', 'who', 'sr-only']);
 
 // Les classes que construisent des modules : tout `class: '…'` ou `class: \`…\`` ; les mots entre guillemets d'une expression `${…}` comptent.
 function builtClasses(files) {

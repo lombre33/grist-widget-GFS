@@ -6,24 +6,29 @@
 // `End` (des dates avec heure : Calendrier+ les nomme ainsi) et une colonne Référence (ou Liste de références) vers la table des lieux. GFS calcule à la
 // lecture, comme il le fait pour le décompte des personnes d'un plan : aucune colonne à formule dans le document, aucune écriture.
 //
-// **Jamais un « libre » faux** : une salle prise par un événement qui se répète (la colonne `Repeat` de Calendrier+ n'est pas vide) n'est dite ni libre ni
-// occupée mais « à vérifier » (GFS ne déplie pas les répétitions : la règle serait écrite deux fois) ; un événement qui n'a pas de fin ou de début lisible est
-// ignoré (il ne prend aucun temps) ; et « libre » ne veut dire que « libre d'après les événements que la personne lit » (les événements suivent le partage de
-// leur agenda, contrats 11.19).
+// **Jamais un « libre » faux** : une série (la colonne `Repeat` de Calendrier+ n'est pas vide) se déplie avec la règle de Calendrier+, que le kit porte
+// (décision du porteur du 09/12, « Calendrier+ partage sa règle » ; contrats 11.23) : ses passages prennent la salle comme des événements. Une série dont GFS
+// ne lit pas la règle, ou que le dépliage n'a pas pu finir (trop de passages), n'est dite ni libre ni occupée mais « à vérifier » ; un événement qui n'a pas de
+// fin ou de début lisible est ignoré (il ne prend aucun temps) ; et « libre » ne veut dire que « libre d'après les événements que la personne lit » (les
+// événements suivent le partage de leur agenda, contrats 11.19).
 
 import { normalize } from '../ui/search.js';
 import { columnOf } from './annuaire-schema.js';
+import { intervallesDeSerie } from '../../kit/js/calendrier/noyau/repetitions.js';
 
 const START = 'Start';
 const END = 'End';
 const isDateTime = col => Boolean(col) && String(col.type).startsWith('DateTime');
+// Le fuseau d'une colonne « DateTime:Europe/Paris » : celui de l'agenda, où une réunion de 14 h reste à 14 h après le changement d'heure (UTC quand la colonne
+// n'en dit pas).
+const zoneOf = col => String(col.type).slice('DateTime:'.length) || 'UTC';
 // Les colonnes de répétition de Calendrier+ (`Repeat`, `RepeatUntil`, ou leurs noms en français), comparées sans accents ni casse.
 const REPEAT = Object.freeze(['repeat', 'repetition', 'recurrence', 'rrule']);
 const UNTIL = Object.freeze(['repeatuntil', 'repeat until', 'fin de la repetition', 'fin_de_la_repetition', 'repeat_until']);
 const named = (col, names) => names.includes(normalize(col.id)) || names.includes(normalize(String(col.id).replace(/_/g, ' ')));
 
-// L'agenda qui désigne les lieux de `placesTable` : { table, lieu (la colonne Référence), multi (une Liste de références), repeat, until } ou null. La première
-// table, par ordre alphabétique, qui a `Start`, `End` et une colonne qui vise les lieux.
+// L'agenda qui désigne les lieux de `placesTable` : { table, lieu (la colonne Référence), multi (une Liste de références), repeat, until, zone } ou null. La
+// première table, par ordre alphabétique, qui a `Start`, `End` et une colonne qui vise les lieux.
 export function occupationSource(schema, placesTable) {
   if (!schema || !placesTable) return null;
   for (const table of Object.keys(schema).filter(name => name !== placesTable).sort()) {
@@ -32,7 +37,8 @@ export function occupationSource(schema, placesTable) {
     if (!lieu || !isDateTime(columnOf(schema, table, START)) || !isDateTime(columnOf(schema, table, END))) continue;
     const repeat = columns.find(col => named(col, REPEAT)) || null;
     const until = columns.find(col => named(col, UNTIL)) || null;
-    return { table, lieu: lieu.id, multi: lieu.genre === 'reflist', repeat: repeat ? repeat.id : '', until: until ? until.id : '' };
+    return { table, lieu: lieu.id, multi: lieu.genre === 'reflist', repeat: repeat ? repeat.id : '', until: until ? until.id : '',
+      zone: zoneOf(columnOf(schema, table, START)) };
   }
   return null;
 }
@@ -48,6 +54,13 @@ const isRule = text => text !== '' && !NEVER.includes(normalize(text));
 // Une série qui a pris fin avant `at` (le jour de `RepeatUntil` compte en entier) ; sans `at`, aucune n'a pris fin.
 const ended = (event, at) => Boolean(event.repeating && event.until !== null && at && event.until + 86400 <= at);
 
+// La répétition de la ligne `i` : { repeating, until, rule } (une ligne qui ne se répète pas : faux, null, '').
+function repetitionAt(rows, source, i) {
+  const rule = source.repeat ? String((rows[source.repeat] || [])[i] ?? '').trim() : '';
+  if (!isRule(rule)) return { repeating: false, until: null, rule: '' };
+  return { repeating: true, until: source.until ? seconds((rows[source.until] || [])[i]) : null, rule };
+}
+
 // Un événement de la ligne `i` de la table lue, ou null : sans lieu, sans début ou sans fin plus tard que son début, il n'est pas dit. `until` : le jour où
 // une série prend fin (en secondes), null sans ou pour un événement qui ne se répète pas.
 function eventAt(rows, source, i) {
@@ -55,13 +68,12 @@ function eventAt(rows, source, i) {
   const to = seconds((rows[END] || [])[i]);
   const places = idsOf((rows[source.lieu] || [])[i], source.multi);
   if (!places.length || from === null || to === null || to <= from) return null;
-  const rule = source.repeat ? String((rows[source.repeat] || [])[i] ?? '').trim() : '';
-  const repeating = isRule(rule);
-  return { places, from, to, repeating, until: repeating && source.until ? seconds((rows[source.until] || [])[i]) : null };
+  return { places, from, to, ...repetitionAt(rows, source, i), zone: source.zone || 'UTC' };
 }
 
-// Les événements de la table lue : [{ places: [numéro de lieu], from, to (en secondes), repeating (vrai : la ligne se répète), until }]. Une répétition qui a
-// pris fin (`until` : un jour, en secondes, avant `now`) ne compte plus ; sans `now`, toutes comptent.
+// Les événements de la table lue : [{ places: [numéro de lieu], from, to (en secondes), repeating (vrai : la ligne se répète), until, rule (le texte de la
+// colonne `Repeat`), zone (le fuseau de l'agenda) }]. Une répétition qui a pris fin (`until` : un jour, en secondes, avant `now`) ne compte plus ; sans `now`,
+// toutes comptent.
 export function eventsOf(rows, source, now = 0) {
   if (!rows || !Array.isArray(rows.id)) return [];
   return rows.id.map((id, i) => eventAt(rows, source, i)).filter(event => event && !ended(event, now));
@@ -72,21 +84,49 @@ export const WINDOWS = Object.freeze([{ id: 'now', minutes: 1 }, { id: '1h', min
 export const WINDOW_IDS = Object.freeze(WINDOWS.map(each => each.id));
 export const AVAILABLE_KEY = '@A';
 
-// Ce qu'une salle est entre `from` et `to` (secondes) : { state: 'free' | 'busy' | 'check', until, next }. `busy` : un événement la prend, `until` est la fin
-// de l'occupation en cours (des événements qui se suivent sans trou ne font qu'une occupation). `free` : `next` est le début du prochain événement, ou null.
-// `check` : rien ne la prend de façon certaine mais une répétition a commencé avant la fin de la fenêtre (une série ne commence pas avant son premier
-// événement) : jamais « libre » à tort.
+// Jusqu'où une série se déplie après la fin de la fenêtre : de quoi dire « libre jusqu'à … » quand la prochaine réunion est dans la semaine, ou le mois.
+const HORIZON = 35 * 86400;
+const DAY = 86400;
+const unfolded = new WeakMap();
+
+// Les passages d'une série sur la fenêtre [from, to + HORIZON] : { intervals: [{ from, to }], complete } ou null quand GFS ne lit pas sa règle. Le dépliage se
+// garde par événement et par jours entiers : les fenêtres « maintenant », « 1 h » et « 2 h » du filtre, et chaque salle, le partagent.
+function passages(event, from, to) {
+  const low = Math.floor(from / DAY) * DAY - DAY;
+  const high = (Math.floor(to / DAY) + 1) * DAY + HORIZON;
+  const key = `${low}:${high}`;
+  const kept = unfolded.get(event) || new Map();
+  unfolded.set(event, kept);
+  if (!kept.has(key)) {
+    const found = intervallesDeSerie({ debut: event.from, fin: event.to, fuseau: event.zone, regle: event.rule, jusquau: event.until }, { de: low, a: high });
+    kept.set(key, found && { intervals: found.intervalles.map(each => ({ from: each.debut, to: each.fin })), complete: found.complet });
+  }
+  return kept.get(key);
+}
+
+// Ce qu'une salle est entre `from` et `to` (secondes) : { state: 'free' | 'busy' | 'check', until, next }. `busy` : un événement la prend (un passage d'une
+// série compris), `until` est la fin de l'occupation en cours (des événements qui se suivent sans trou ne font qu'une occupation). `free` : `next` est le début
+// du prochain événement, ou null. `check` : rien ne la prend de façon certaine mais une série que GFS ne sait pas lire, ou qu'il n'a pas pu déplier jusqu'au
+// bout, a commencé avant la fin de la fenêtre (une série ne commence pas avant son premier événement : son premier passage, lui, est toujours su) : jamais
+// « libre » à tort.
 export function statusOf(events, place, from, to) {
   const mine = events.filter(event => event.places.includes(place) && !ended(event, from));
-  const once = mine.filter(event => !event.repeating).sort((a, b) => a.from - b.from);
+  const once = mine.filter(event => !event.repeating).map(event => ({ from: event.from, to: event.to }));
+  let unsure = false;
+  for (const event of mine.filter(each => each.repeating)) {
+    const found = passages(event, from, to);
+    once.push(...(found ? found.intervals : [{ from: event.from, to: event.to }]));
+    if ((!found || !found.complete) && event.from < to) unsure = true;
+  }
+  once.sort((a, b) => a.from - b.from);
   const taken = once.filter(event => event.from < to && event.to > from);
   if (taken.length) {
     let until = taken[0].to;
     for (const event of once) if (event.from <= until && event.to > until) until = event.to;
     return { state: 'busy', until, next: null };
   }
-  if (mine.some(event => event.repeating && event.from < to)) return { state: 'check', until: null, next: null };
-  const next = mine.filter(event => event.from >= to).sort((a, b) => a.from - b.from)[0];
+  if (unsure) return { state: 'check', until: null, next: null };
+  const next = once.find(event => event.from >= to);
   return { state: 'free', until: null, next: next ? next.from : null };
 }
 

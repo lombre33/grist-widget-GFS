@@ -12,7 +12,8 @@ import { PLAN_TABLE } from './annuaire-config.js';
 import { columnOf } from './annuaire-schema.js';
 import { NO_SEATS, isShared, pathOf, planOf, useOf, kindOf, wordOf } from './annuaire-plan.js';
 import { stamp, statusOf, slotOf, slotValue, AVAILABLE_KEY } from './annuaire-occupation.js';
-import { slotWords } from './annuaire-slot.js';
+import { slotWords, clock } from './annuaire-slot.js';
+import { reserveState } from './annuaire-reserve.js';
 
 // Les colonnes qui font d'une table une table de lieux : le nom, le genre, le parent (celles que le réglage du plan demande déjà).
 const SHAPE = Object.freeze([PLAN_TABLE.name, 'Kind', PLAN_TABLE.parent]);
@@ -121,13 +122,6 @@ export function stampAvailability(data, now, slots = []) {
   if (places.occupation) stamp(data.people, places.occupation.events, now, sharedAt(places), slots);
 }
 
-// L'heure d'un événement dans la langue de la personne : « 15:00 » aujourd'hui, avec le jour sinon.
-const clock = (at, now, locale) => {
-  const date = new Date(at * 1000);
-  const today = new Date(now * 1000).toDateString() === date.toDateString();
-  return date.toLocaleString(locale, today ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-};
-
 // Ce que dit la pastille d'une salle (« Libre jusqu'à 14:00 », « Occupée jusqu'à 15:00 », « À vérifier ») ; '' pour un lieu qui n'a pas de disponibilité (pas
 // une salle de réunion, ou aucun agenda ne désigne les lieux). `place` : un lieu du plan.
 export function availabilityText(place, places, t, locale, long = false, slot = null) {
@@ -167,8 +161,10 @@ export function whereRows(person, places, t, locale = 'fr') {
   return rows;
 }
 
-// Ce que la fiche d'un lieu change de celle d'une personne : ni démarches, ni groupes, ni présence, ni « Insérer dans… », et son emplacement.
+// Ce que la fiche d'un lieu change de celle d'une personne : ni démarches, ni groupes, ni présence, ni « Insérer dans… », et son emplacement ; une salle de
+// réunion a « Réserver » (js/annuaire/annuaire-reserve.js).
 export function placesCtx(data, t, locale) {
   if (!data || !data.places) return {};
-  return { guide: false, presence: null, insert: false, groups: null, relations: [], where: person => whereRows(person, data.places, t, locale) };
+  return { guide: false, presence: null, insert: false, groups: null, relations: [], where: person => whereRows(person, data.places, t, locale),
+    reserve: person => reserveState(person, data.places, t) };
 }

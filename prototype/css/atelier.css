@@ -92,6 +92,8 @@
 
 /* « Enregistrer le PDF » : la largeur de formulaire de la charte ; le titre et les boutons restent en place, le corps défile. */
 .mod.at-save { width: min(var(--win-m), 100%); }
+/* Trois boutons dont deux longs (« Télécharger une copie », « Enregistrer la version finale ») ne tiennent pas sur une ligne à 480 px : le pied passe à la ligne, jamais ne déborde. */
+.at-save .mod-foot { flex-wrap: wrap; row-gap: 6px; }
 .at-save-body { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; }
 .at-save-label { font-size: max(12px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
 .at-save-name { display: block; width: 100%; height: 30px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface);
@@ -99,6 +101,8 @@
 .at-save-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .at-save-hint { flex: none; margin: 0; }
 .at-save-hint:empty { display: none; }
+/* Les pages caviardées deviennent des images et le PDF d'origine garde ce qui était caché : dit avant les choix, en texte plein (pas en note pâle). */
+.at-save-redacted { flex: none; margin: 0; padding: 4px 0 4px 8px; border-left: 3px solid var(--border-strong); color: var(--text); }
 .at-keeps { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 4px 0 0; padding: 0; border: 0; }
 .at-keeps legend { margin-bottom: 6px; padding: 0; font-size: max(12px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
 .at-opt { display: flex; gap: 10px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface); cursor: pointer; }
@@ -227,7 +231,7 @@
 .at-ed-base { display: block; }
 .at-ed-layer { overflow: hidden; touch-action: none; cursor: default; }
 .at-ed-sheet[data-tool="text"] .at-ed-layer { cursor: text; }
-.at-ed-sheet:is([data-tool="rect"], [data-tool="ellipse"], [data-tool="line"], [data-tool="arrow"], [data-tool="hilite"]) .at-ed-layer { cursor: crosshair; }
+.at-ed-sheet:is([data-tool="rect"], [data-tool="ellipse"], [data-tool="line"], [data-tool="arrow"], [data-tool="hilite"], [data-tool="redact"]) .at-ed-layer { cursor: crosshair; }
 .at-ed-sheet[data-tool="select"] .at-ed-item { cursor: move; }
 .at-ed-item { outline: none; }
 .at-ed-t { white-space: pre; user-select: none; }

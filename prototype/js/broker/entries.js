@@ -54,6 +54,17 @@ export class Entries {
     });
   };
 
+  // Les apps qui acceptent une salle et un créneau de « Réserver » (contrats 2.7, point 10, et 5.4, point 22) : celles dont le manifeste déclare
+  // `actions.lieux.reserver`. Même forme que `personTargets` ; `ready` : elle déclare aussi `ouverture.reservation`.
+  reserveTargets = () => {
+    const { c } = this;
+    return c.validApps().filter(({ manifest }) => manifest.actions && manifest.actions.lieux && manifest.actions.lieux.reserver).map(({ manifest }) => {
+      const lock = this.lockOf({ app: manifest.id, known: true, typeInfo: { extension: null } });
+      return { id: manifest.id, name: c.appName(manifest.id), where: label(manifest.actions.lieux.reserver, c.lang), lock: lock ? lock.text : '',
+        focus: lock ? lock.focus || null : null, ready: acceptsOpening(manifest, 'reservation') };
+    });
+  };
+
   isExtensionActive = (appId, extensionId) => {
     const { registry } = this.c;
     return activeExtensionIds(registry.manifest(appId), registry.apps[appId], registry.catalogue).includes(extensionId);

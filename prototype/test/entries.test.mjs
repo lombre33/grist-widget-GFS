@@ -61,6 +61,20 @@ test('personTargets : les apps dont le manifeste dit où elles posent une person
   assert.deepEqual(host({}).entries.personTargets(), [], 'aucune app ne déclare rien : le menu dit « Aucune app… »');
 });
 
+test('reserveTargets : les apps dont le manifeste dit où elles posent une réservation ; grisées tant qu\'elles ne sont pas prêtes (app à installer) ou que `ouverture.reservation` manque', () => {
+  const reserver = { fr: 'agenda de la salle', en: 'room calendar' };
+  const patch = { publipostage: manifest => ({ ...manifest, actions: { ...manifest.actions, lieux: { reserver } }, ouverture: { ...manifest.ouverture, reservation: true } }),
+    form: manifest => ({ ...manifest, actions: { ...manifest.actions, lieux: { reference: true, reserver: { fr: 'liste', en: 'list' } } } }) };
+  const { entries } = host({ installed: { publipostage: { extensions: [] }, form: { extensions: [] } }, patch });
+  const targets = entries.reserveTargets();
+  assert.deepEqual(targets.map(target => target.id), ['publipostage', 'form'], 'seules les apps qui déclarent `actions.lieux.reserver`');
+  assert.deepEqual(targets[0], { id: 'publipostage', name: 'Publipostage+', where: 'agenda de la salle', lock: '', focus: null, ready: true });
+  assert.equal(targets[1].ready, false, 'Form+ dit où elle poserait une réservation, mais ne déclare pas `ouverture.reservation`');
+  const missing = host({ installed: { publipostage: { extensions: [] } }, patch }).entries.reserveTargets().find(target => target.id === 'form');
+  assert.equal(missing.lock, 'ex.lockedApp {"app":"Form+"}', 'une app à installer : grisée, avec sa raison');
+  assert.deepEqual(host({}).entries.reserveTargets(), [], 'aucune app ne déclare rien : le menu dit « Aucune app… »');
+});
+
 test('newTypes : un article par type que l\'app sait ouvrir ; grisé avec sa raison si l\'app n\'est pas là ; le nom de l\'app s\'ajoute quand il y en a plusieurs', () => {
   const one = host({ installed: { publipostage: { extensions: [] } } }).entries.newTypes();
   assert.ok(one.filter(entry => entry.app !== 'publipostage' && entry.kind !== 'annuaire' && entry.kind !== 'guide').every(entry => entry.greyed), 'les apps absentes sont grisées, jamais masquées');

@@ -94,7 +94,7 @@ async function playWindow(run) {
   check('la page tient dans la scène sans défiler à 700 × 400', g.box.height > 200 && g.box.height < 330, g.box);
   const inked = await frame.evaluate(() => { const canvas = document.querySelector('.at-ed-base'); const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; let n = 0; for (let i = 0; i < data.length; i += 4) if (data[i] < 100) n++; return n; });
   check('l\'image de la page est celle du PDF (du texte noir)', inked > 500, inked);
-  check('sept outils, « Choisir » pris d\'abord', await frame.locator('.at-ed-tool').count() === 7 && await pressed(frame, 'at-ed-tool-select') === 'true');
+  check('huit outils (le huitième est « Caviarder », lot 4b-2), « Choisir » pris d\'abord', await frame.locator('.at-ed-tool').count() === 8 && await pressed(frame, 'at-ed-tool-select') === 'true');
   check('sans ajout choisi, les réglages le disent', await frame.locator('.at-ed-props .mod-note').count() === 1);
   check('« Annuler » et « Rétablir » sont grisés (rien à défaire)', await fk(frame, 'at-ed-undo').getAttribute('aria-disabled') === 'true' && await fk(frame, 'at-ed-redo').getAttribute('aria-disabled') === 'true');
   check('le pied dit quoi faire', (await frame.locator('.mod-foot .mod-note').last().textContent()).length > 20);

@@ -1,5 +1,5 @@
 // Ce que la personne pose sur une page de l'atelier PDF (lot 4, demande du porteur du 08/12) : du texte, des formes, un trait ou une flèche, un surlignage, une
-// image ou sa signature (lot 4b). Du
+// image ou sa signature (lot 4b), une zone à caviarder (lot 4b-2). Du
 // code sans
 // écran : le modèle d'une page modifiée (`page.edits`, une liste qu'on remplace, jamais qu'on change sur place : les points de retour la partagent), ses
 //   bornes, ses déplacements et son redimensionnement, et de quoi la ramener dans ses limites quand elle vient d'un brouillon. Le dessin dans le PDF est fait
@@ -13,7 +13,9 @@ export const MAX_EDITS = 300;
 export const MAX_TEXT = 3000;
 export const LINE_HEIGHT = 1.2;
 export const BASELINE = 0.9465; // la ligne de base sous le bord haut d'une ligne, en fois la taille : la même que celle du moteur (atelier/edits.js)
-export const KINDS = Object.freeze(['text', 'rect', 'ellipse', 'line', 'hilite', 'image']);
+export const KINDS = Object.freeze(['text', 'rect', 'ellipse', 'line', 'hilite', 'image', 'redact']);
+// Le noir d'une zone caviardée : c'est la couleur DU PDF (le noir du caviardage), pas celle de l'interface.
+export const REDACT_FILL = '#000000';
 // Un autre genre de modification n'est pas posé SUR la page : « retext » réécrit un texte DÉJÀ écrit dans le PDF (lot 4d, js/atelier/atelier-retext-model.js).
 // Il vit dans la même liste (`page.edits`), mais la fenêtre « Modifier la page » ne le voit pas.
 export const RETEXT = 'retext';
@@ -44,6 +46,7 @@ export const DEFAULTS = Object.freeze({
   line: { color: '#d92d20', width: 2, arrow: false },
   hilite: { color: '#fde047' },
   image: {},
+  redact: {},
 });
 
 // Une modification neuve de type `kind` : ses réglages par défaut, `props` par-dessus, et un identifiant (rien ne se confond dans une page).
@@ -83,6 +86,11 @@ const CLEANERS = Object.freeze({
   image(raw) {
     if (typeof raw.ref !== 'string' || !REF.test(raw.ref) || !fine([raw.x, raw.y]) || !finite(raw.w, 0.5, 14400) || !finite(raw.h, 0.5, 14400)) return null;
     return { x: raw.x, y: raw.y, w: raw.w, h: raw.h, ref: raw.ref };
+  },
+  // Une zone à caviarder (lot 4b-2) : un rectangle sans réglage ; le PDF fabriqué refait la page en image avec le noir dessus (atelier/redact.js).
+  redact(raw) {
+    if (!fine([raw.x, raw.y]) || !finite(raw.w, 0.5, 14400) || !finite(raw.h, 0.5, 14400)) return null;
+    return { x: raw.x, y: raw.y, w: raw.w, h: raw.h };
   },
   retext(raw) {
     if (typeof raw.key !== 'string' || raw.key.length > 40 || typeof raw.was !== 'string' || typeof raw.now !== 'string') return null;
@@ -232,6 +240,9 @@ export function describe(edit, t) {
   return t(`at.ed.describe.${edit.k}`);
 }
 
+// Le nombre de pages de la liste qui portent une zone à caviarder (la fenêtre d'enregistrement le dit : ces pages deviennent des images).
+export const redactedPages = pages => (pages || []).filter(page => (page.edits || []).some(edit => edit.k === 'redact')).length;
+
 // ---------- ce que la personne trace ----------
 
 // L'outil d'une modification (la flèche est un trait à pointe, mais elle a son outil et ses réglages à elle).
@@ -240,7 +251,7 @@ export const toolOf = edit => (edit.k === 'line' && edit.arrow ? 'arrow' : edit.
 // Les réglages qu'une modification retient pour la suivante du même outil (la couleur et la taille choisies servent à la prochaine, jamais la place ni le
 // texte).
 const REMEMBERED = Object.freeze({ text: ['size', 'color', 'bold', 'italic'], rect: ['stroke', 'fill', 'width'], ellipse: ['stroke', 'fill', 'width'],
-  line: ['color', 'width'], arrow: ['color', 'width'], hilite: ['color'], image: [] });
+  line: ['color', 'width'], arrow: ['color', 'width'], hilite: ['color'], image: [], redact: [] });
 export const styleOf = edit => Object.fromEntries(REMEMBERED[toolOf(edit)].map(key => [key, edit[key]]));
 
 // Le glisser de (x0, y0) à (x1, y1) avec `tool` : les réglages de la forme tracée, ou null quand le geste est trop petit pour en être un (c'est alors un clic).
@@ -255,7 +266,7 @@ export function dragged(tool, x0, y0, x1, y1) {
 }
 
 // La taille posée par un simple clic, en points (le surlignage a la hauteur d'une ligne de texte, le trait est horizontal).
-const CLICK_SIZE = Object.freeze({ rect: [120, 70], ellipse: [120, 70], hilite: [160, 16] });
+const CLICK_SIZE = Object.freeze({ rect: [120, 70], ellipse: [120, 70], hilite: [160, 16], redact: [160, 16] });
 
 // Un simple clic en (x, y) avec `tool` : les réglages de ce qui se pose. Le texte est posé au point cliqué ; une forme y est centrée.
 export function placed(tool, x, y) {

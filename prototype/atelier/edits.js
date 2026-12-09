@@ -1,6 +1,6 @@
 // Ce que la personne pose SUR une page (lot 4 de l'atelier PDF, demande du porteur du 08/12 : « modifier les PDF ») : du texte, des formes, un trait ou une flèche, un
 // surlignage, une image (lot 4b : une image, ou la signature dessinée). Script classique chargé avant moteur.js (`window.GfsEdits`) ; il n'a besoin que de pdf-lib, que `moteur.js` lui passe. Rien de ce qui existe dans la page ne
-// change : ce qui est posé s'ajoute par-dessus (le texte sous un rectangle plein reste dans le PDF : le caviardage vrai, lui, refait la page en image, lot 4b).
+// change : ce qui est posé s'ajoute par-dessus (le texte sous un rectangle plein reste dans le PDF : le caviardage vrai, `redact`, refait la page en image, lot 4b-2).
 //
 // Une modification est un petit objet, dans le repère DE LA PAGE TELLE QU'ELLE S'AFFICHE avant toute rotation de l'atelier : des points (1/72 de pouce), l'origine en haut à
 // gauche, l'axe vertical vers le bas. Une page tournée dans l'atelier garde ses modifications dessus ; une page copiée emporte les siennes. Les types :
@@ -8,7 +8,9 @@
 //   { k: 'rect' | 'ellipse', x, y, w, h, stroke, fill, width }   forme : `stroke` et `fill` sont une couleur « #rrggbb » ou '' (rien), `width` l'épaisseur du trait ;
 //   { k: 'line', x1, y1, x2, y2, color, width, arrow }          trait, avec une flèche au bout quand `arrow` est vrai ;
 //   { k: 'hilite', x, y, w, h, color }                           surlignage : le jaune se mélange à ce qui est dessous (le texte reste lisible) ;
-//   { k: 'image', x, y, w, h, ref }                              image : `ref` nomme une image que GFS a donnée au moteur (atelier/pictures.js, message `pics`), jamais ses octets ici.
+//   { k: 'image', x, y, w, h, ref }                              image : `ref` nomme une image que GFS a donnée au moteur (atelier/pictures.js, message `pics`), jamais ses octets ici ;
+//   { k: 'redact', x, y, w, h }                                  zone à caviarder (lot 4b-2) : ici un rectangle noir (aperçus, pages en images) ; le PDF fabriqué refait la page en
+//                                                                image avec le noir dessus (atelier/redact.js), car un rectangle noir seul laisse le texte dessous dans le PDF.
 // `clean` contrôle tout (rien de ce qui arrive du plan, d'un brouillon ou d'un message n'est pris tel quel) ; `draw` écrit sur une page de pdf-lib.
 (function () {
   'use strict';
@@ -51,6 +53,10 @@
       var wash = color(raw.color);
       if (!wash || !fine([raw.x, raw.y]) || !num(raw.w, 0.5, 14400) || !num(raw.h, 0.5, 14400)) return null;
       return Object.assign(base, { x: raw.x, y: raw.y, w: raw.w, h: raw.h, color: wash });
+    }
+    if (raw.k === 'redact') {
+      if (!fine([raw.x, raw.y]) || !num(raw.w, 0.5, 14400) || !num(raw.h, 0.5, 14400)) return null;
+      return Object.assign(base, { x: raw.x, y: raw.y, w: raw.w, h: raw.h });
     }
     if (raw.k === 'image') {
       if (typeof raw.ref !== 'string' || !REF.test(raw.ref) || !fine([raw.x, raw.y]) || !num(raw.w, 0.5, 14400) || !num(raw.h, 0.5, 14400)) return null;
@@ -156,10 +162,11 @@
         var picture = store['image:' + edit.ref];
         var base = at(edit.x, edit.y + edit.h);
         if (picture) page.drawImage(picture, { x: base.x, y: base.y, width: edit.w, height: edit.h, rotate: turn });
-      } else if (edit.k === 'rect' || edit.k === 'hilite') {
+      } else if (edit.k === 'rect' || edit.k === 'hilite' || edit.k === 'redact') {
         var corner = at(edit.x, edit.y + edit.h);
         var shape = { x: corner.x, y: corner.y, width: edit.w, height: edit.h, rotate: turn };
         if (edit.k === 'hilite') { shape.color = rgb(PDFLib, edit.color); shape.blendMode = PDFLib.BlendMode.Multiply; }
+        else if (edit.k === 'redact') shape.color = PDFLib.rgb(0, 0, 0);
         else {
           if (edit.fill) shape.color = rgb(PDFLib, edit.fill);
           if (edit.stroke) { shape.borderColor = rgb(PDFLib, edit.stroke); shape.borderWidth = edit.width; }

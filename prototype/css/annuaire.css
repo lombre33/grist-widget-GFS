@@ -246,8 +246,9 @@
 .an-fiche-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .an-write { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .an-write .ic { width: 14px; height: 14px; }
-.an-insert-b { display: inline-flex; align-items: center; gap: 6px; }
-.an-insert-b .ic { width: 14px; height: 14px; }
+.an-insert-b, .an-reserve-b { display: inline-flex; align-items: center; gap: 6px; }
+.an-insert-b .ic, .an-reserve-b .ic { width: 14px; height: 14px; }
+.an-reserve-b[aria-disabled="true"] { background: var(--surface-sunken); color: var(--text-muted); cursor: not-allowed; }
 .an-fs { padding: 10px 0 12px; border-top: 1px solid var(--border); }
 .an-fs-h { margin: 0 0 8px; font-size: max(11px, var(--fs-min)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 .an-hp { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }

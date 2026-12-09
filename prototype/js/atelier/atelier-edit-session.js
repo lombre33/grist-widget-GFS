@@ -6,10 +6,10 @@
 
 import { newEdit, styleOf, toolOf, DEFAULTS } from './atelier-edits.js';
 
-export const TOOLS = Object.freeze(['select', 'text', 'rect', 'ellipse', 'line', 'arrow', 'hilite']);
+export const TOOLS = Object.freeze(['select', 'text', 'rect', 'ellipse', 'line', 'arrow', 'hilite', 'redact']);
 
 // Le type d'ajout que pose chaque outil (la flèche est un trait à pointe).
-const KIND = Object.freeze({ text: 'text', rect: 'rect', ellipse: 'ellipse', line: 'line', arrow: 'line', hilite: 'hilite' });
+const KIND = Object.freeze({ text: 'text', rect: 'rect', ellipse: 'ellipse', line: 'line', arrow: 'line', hilite: 'hilite', redact: 'redact' });
 
 export class EditSession {
   #o;

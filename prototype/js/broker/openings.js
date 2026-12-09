@@ -3,7 +3,7 @@
 // les 600 lignes de code de l'outil d'audit. Le contrôleur (`c`) garde l'app active et ses cadres : ce module lui demande `activate`, `isOpen`, `openable`,
 // `unlock` et `ask`, lit `session`, `opening` et `contextServed`, et n'écrit que `opening` (le fichier part une seule fois).
 
-import { importOpening, templateOpening, personOpening, openingKind, acceptsOpening, carriesFile, pickFile } from '../files/import-file.js';
+import { importOpening, templateOpening, personOpening, reservationOpening, openingKind, acceptsOpening, carriesFile, pickFile } from '../files/import-file.js';
 import { readOpening, pieceReadingId } from './reading.js';
 import { judgePicked, legacyText, pickerAccept } from '../files/legacy-formats.js';
 import { redirect } from '../ui/redirect.js';
@@ -84,6 +84,13 @@ export class Openings {
   // }) ; une app qui ne sait pas encore la recevoir s'ouvre sur son modèle habituel et le dit. Rend vrai quand l'ouverture est partie vers l'app.
   openPerson(appId, person) {
     return this.openIn(appId, personOpening(person), 'ex.notice.person');
+  }
+
+  // « Réserver » de la fiche d'une salle libre (contrats 5.4, point 22) : l'app s'ouvre avec la salle et le créneau (`reservation` : { lieu: { nom, table,
+  // ligne }, debut, fin }) ; une app qui ne sait pas encore les recevoir s'ouvre sur son modèle habituel et le dit. Rend vrai quand l'ouverture est partie vers
+  // l'app.
+  openReservation(appId, reservation) {
+    return this.openIn(appId, reservationOpening(reservation), 'ex.notice.reservation');
   }
 
   // « Importer » (contrats 5.4, point 1) : la personne choisit le fichier dans le sélecteur de GFS (ouvert ici, dans son geste), puis l'app le reçoit avec

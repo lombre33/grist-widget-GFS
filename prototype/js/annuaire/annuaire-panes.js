@@ -9,6 +9,7 @@ import { avatarNode, logoNode } from './annuaire-images.js';
 import { fieldLabel } from './annuaire-config.js';
 import { maskedPill, presenceRow } from './annuaire-tools.js';
 import { insertButton } from './annuaire-insert-menu.js';
+import { reserveButton } from './annuaire-reserve.js';
 import { placeContent } from './annuaire-plan-fiche.js';
 import { guideContent } from './annuaire-guide-link.js';
 import { groupsSections } from './annuaire-fiche-groups.js';
@@ -186,7 +187,7 @@ function fieldRows(person, ctx) {
   });
 }
 
-// Les boutons de l'en-tête de la fiche : « Écrire » (une adresse), « Modifier » et « Insérer dans… ».
+// Les boutons de l'en-tête de la fiche : « Écrire » (une adresse), « Modifier », « Insérer dans… » et, pour une salle de réunion, « Réserver ».
 function ficheActions(person, ctx) {
   const { t } = ctx;
   const mail = person.email ? h('a', { class: 'btn sm an-write', href: `mailto:${person.email}`, target: '_blank', rel: 'noopener',
@@ -196,7 +197,9 @@ function ficheActions(person, ctx) {
   const blocked = ctx.editBlock ? ctx.editBlock(person) : ctx.writeBlock;
   const edit = h('button', { type: 'button', class: 'btn sm an-edit-b', 'aria-disabled': blocked ? 'true' : null, title: blocked || t('an.edit.tip'),
     dataset: { act: 'edit', row: String(person.row), fk: 'edit' } }, icon('edit'), t('an.edit'));
-  return h('div', { class: 'an-fiche-acts' }, mail, edit, ctx.insert ? insertButton(person, t) : null);
+  const reserve = ctx.reserve ? ctx.reserve(person) : null; // une salle de réunion : « Réserver » (js/annuaire/annuaire-reserve.js), grisé sans agenda
+  return h('div', { class: 'an-fiche-acts' }, mail, edit, ctx.insert ? insertButton(person, t) : null,
+    reserve ? reserveButton(person, t, reserve.block) : null);
 }
 
 // Les sections de la fiche qui viennent d'ailleurs : « Lieu » (le plan), « Démarches » (le guide) et, pour un lieu, son emplacement (annuaire des lieux).
@@ -213,7 +216,9 @@ function ficheExtras(person, ctx) {
 // index, plan (le plan lu : js/annuaire/annuaire-plan.js ; la section « Lieu »), writeBlock (ce qui empêche d'écrire : le texte, ou rien), editBlock(personne)
 // (ce qui empêche de modifier cette fiche : le texte, ou rien), masked
 // (Set : les fiches masquées qu'on voit grisées), presence(personne) -> { on, can, blocked } ou rien : la ligne « Apparaître dans l'annuaire » quand l'option
-//   « Ma présence » est allumée, insert (vrai : le bouton « Insérer dans… » est posé ; js/annuaire/annuaire-insert-menu.js), groups(personne) -> { state, items
+//   « Ma présence » est allumée, insert (vrai : le bouton « Insérer dans… » est posé ; js/annuaire/annuaire-insert-menu.js), reserve(personne) -> { block }
+//   pour une salle de réunion (le bouton « Réserver » ;
+// `block` le grise et dit pourquoi), rien sinon, groups(personne) -> { state, items
 //   } ou
 // rien : les sections « Groupes » et « Fiche modifiable par » (js/annuaire/annuaire-fiche-groups.js) }.
 export function fiche(person, ctx) {

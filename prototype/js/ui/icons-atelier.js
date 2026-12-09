@@ -28,6 +28,7 @@ export const ATELIER_ICONS = {
   italic: '<path d="M10 4.5h8M6 19.5h8M14.5 4.5l-5 15"/>',
   'text-edit': '<path d="M3.5 19l4.5-12 4.5 12"/><path d="M5.3 14.5h5.4"/><path d="M18 5v14"/><path d="M15.5 5h5"/><path d="M15.5 19h5"/>',
   'image-add': '<rect x="3" y="7" width="15" height="13" rx="2"/><circle cx="8" cy="12" r="1.4"/><path d="M4 18l4-4 3 3 2-2 3 3"/><path d="M19 2.5v6M16 5.5h6"/>',
+  redact: '<path d="M4 6.5h16M4 17.5h9"/><path d="M4 12h16" stroke-width="5" stroke-linecap="butt"/>',
   signature: '<path d="M3.5 15c1.5-6.5 3-9.5 4.5-9.5s0 9.5 2 9.5 1.5-5 3.5-5 1 3 3 3 1.5-1 3-1"/><path d="M3 20.5h18"/>',
   'align-left': '<path d="M4 6h16M4 10.5h10M4 15h16M4 19.5h10"/>',
   'align-center': '<path d="M4 6h16M7 10.5h10M4 15h16M7 19.5h10"/>',

@@ -483,11 +483,11 @@ function checkNatives(m, errors) {
   }
 }
 
-const OPENINGS = ['fichier', 'nouveau', 'importer', 'lire', 'modele', 'personne'];
+const OPENINGS = ['fichier', 'nouveau', 'importer', 'lire', 'modele', 'personne', 'reservation'];
 
 // `ouverture` (facultatif, contrats 2.2) : ce que l'app sait faire d'une ouverture que GFS lui passe, `{ fichier, nouveau, importer, lire, modele }` en
-// booléens (`personne` : l'app reçoit une personne de l'annuaire, contrats 5.2 point 3) ; un genre absent vaut faux (GFS ouvre alors l'app sur son modèle
-// habituel et le dit). `permanente` (facultatif) : l'app ne se retire pas de la fenêtre « Apps et extensions ».
+// booléens (`personne` : l'app reçoit une personne de l'annuaire, `reservation` : une salle et un créneau, contrats 5.2 point 3) ; un genre absent vaut faux
+// (GFS ouvre alors l'app sur son modèle habituel et le dit). `permanente` (facultatif) : l'app ne se retire pas de la fenêtre « Apps et extensions ».
 function checkOpening(m, errors) {
   if (m.ouverture !== undefined) {
     if (!isObject(m.ouverture)) errors.push('ouverture : objet attendu');
@@ -562,7 +562,7 @@ export function validateManifest(m, others = []) {
   checkArrival(m, errors);
   checkOpening(m, errors);
   checkPeople(m, errors);
-  checkPlaces(m, errors);
+  checkPlaces(m, errors, isBilingual);
   checkImports(m, errors);
   checkReads(m, errors);
   checkFiled(m, errors);

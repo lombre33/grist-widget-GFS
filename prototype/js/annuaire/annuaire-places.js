@@ -11,7 +11,8 @@
 import { PLAN_TABLE } from './annuaire-config.js';
 import { columnOf } from './annuaire-schema.js';
 import { NO_SEATS, isShared, pathOf, planOf, useOf, kindOf, wordOf } from './annuaire-plan.js';
-import { stamp, statusOf } from './annuaire-occupation.js';
+import { stamp, statusOf, slotOf, slotValue, AVAILABLE_KEY } from './annuaire-occupation.js';
+import { slotWords } from './annuaire-slot.js';
 
 // Les colonnes qui font d'une table une table de lieux : le nom, le genre, le parent (celles que le réglage du plan demande déjà).
 const SHAPE = Object.freeze([PLAN_TABLE.name, 'Kind', PLAN_TABLE.parent]);
@@ -66,9 +67,10 @@ const PLACE_GENRES = Object.freeze({ Kind: 'pl-kind', Use: 'pl-use', Equipment: 
 // Le genre d'affichage d'une colonne dans un annuaire des lieux (celui de la colonne ailleurs).
 export const placeGenre = (places, col, genre) => (places && PLACE_GENRES[col] ? PLACE_GENRES[col] : genre);
 export const isPlaceGenre = genre => genre === 'min' || genre === 'avail' || String(genre).startsWith('pl-');
-export function placeWord(genre, value, t) {
+export function placeWord(genre, value, t, locale = 'fr') {
   if (genre === 'min') return t('an.pl.min', { n: value });
-  if (genre === 'avail') return t(`an.pl.avail.${value}`);
+  // une fenêtre, ou un créneau précis
+  if (genre === 'avail') return slotOf(value) ? t('an.pl.avail.slot', slotWords(slotOf(value), locale)) : t(`an.pl.avail.${value}`);
   const key = genre === 'pl-kind' ? kindOf(value) : (genre === 'pl-use' ? useOf(value) : equipmentOf(value));
   const prefix = genre === 'pl-kind' ? 'an.plan.kind.' : (genre === 'pl-use' ? 'an.plan.use.' : 'an.pl.eq.');
   return key ? t(prefix + key) : value;
@@ -111,12 +113,12 @@ export function occupantsOf(reads) {
 
 // La disponibilité des salles : les fenêtres où chacune est libre se posent sur les personnes (`stamp`, js/annuaire/annuaire-occupation.js) à chaque affichage,
 // d'après l'heure qu'il est (`places.now`, en secondes) : une fenêtre ouverte longtemps ne garde pas un « libre » périmé.
-const sharedAt = places => person => { const place = places.plan.byId.get(person.row); return Boolean(place) && isShared(place); };
-export function stampAvailability(data, now) {
+export const sharedAt = places => person => { const place = places.plan.byId.get(person.row); return Boolean(place) && isShared(place); };
+export function stampAvailability(data, now, slots = []) {
   const { places } = data;
   if (!places) return;
   places.now = now;
-  if (places.occupation) stamp(data.people, places.occupation.events, now, sharedAt(places));
+  if (places.occupation) stamp(data.people, places.occupation.events, now, sharedAt(places), slots);
 }
 
 // L'heure d'un événement dans la langue de la personne : « 15:00 » aujourd'hui, avec le jour sinon.
@@ -128,8 +130,9 @@ const clock = (at, now, locale) => {
 
 // Ce que dit la pastille d'une salle (« Libre jusqu'à 14:00 », « Occupée jusqu'à 15:00 », « À vérifier ») ; '' pour un lieu qui n'a pas de disponibilité (pas
 // une salle de réunion, ou aucun agenda ne désigne les lieux). `place` : un lieu du plan.
-export function availabilityText(place, places, t, locale, long = false) {
+export function availabilityText(place, places, t, locale, long = false, slot = null) {
   if (!places.occupation || !isShared(place)) return '';
+  if (slot) return t('an.pl.avail.slotPill', slotWords(slot, locale)); // le filtre garde les salles libres à ce créneau : la pastille le redit
   const { now } = places;
   const status = statusOf(places.occupation.events, place.id, now, now + 60);
   if (status.state === 'busy') return t('an.pl.avail.busy', { time: clock(status.until, now, locale) });
@@ -138,8 +141,9 @@ export function availabilityText(place, places, t, locale, long = false) {
 }
 
 // Ce que la liste écrit sous le nom d'un lieu : la pastille de disponibilité d'une salle, puis ce que `listed` (les champs choisis) dit de la personne.
-export const placesExtra = (data, listed, t, locale) => (data.places ? person => [availabilityText(data.places.plan.byId.get(person.row) || {}, data.places,
-  t, locale), ...listed(person)].filter(Boolean) : listed);
+export const placesExtra = (data, listed, t, locale, slot = null) => (data.places ? person => [availabilityText(data.places.plan.byId.get(person.row) || {},
+  data.places, t, locale, false, slot && (person.fields[AVAILABLE_KEY] || []).includes(slotValue(slot.from, slot.to)) ? slot : null),
+    ...listed(person)].filter(Boolean) : listed);
 
 // Combien de noms l'occupation d'un lieu écrit avant « +n ».
 const NAMES_SHOWN = 6;

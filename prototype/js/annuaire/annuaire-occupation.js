@@ -45,24 +45,26 @@ const seconds = value => (typeof value === 'number' && Number.isFinite(value) &&
 const NEVER = Object.freeze(['jamais', 'never', 'none']);
 const isRule = text => text !== '' && !NEVER.includes(normalize(text));
 
-// Un événement de la ligne `i` de la table lue, ou null : sans lieu, sans début ou sans fin plus tard que son début, il n'est pas dit.
+// Une série qui a pris fin avant `at` (le jour de `RepeatUntil` compte en entier) ; sans `at`, aucune n'a pris fin.
+const ended = (event, at) => Boolean(event.repeating && event.until !== null && at && event.until + 86400 <= at);
+
+// Un événement de la ligne `i` de la table lue, ou null : sans lieu, sans début ou sans fin plus tard que son début, il n'est pas dit. `until` : le jour où
+// une série prend fin (en secondes), null sans ou pour un événement qui ne se répète pas.
 function eventAt(rows, source, i) {
   const from = seconds((rows[START] || [])[i]);
   const to = seconds((rows[END] || [])[i]);
   const places = idsOf((rows[source.lieu] || [])[i], source.multi);
   if (!places.length || from === null || to === null || to <= from) return null;
   const rule = source.repeat ? String((rows[source.repeat] || [])[i] ?? '').trim() : '';
-  const until = source.until ? seconds((rows[source.until] || [])[i]) : null;
-  return { places, from, to, repeating: isRule(rule), until };
+  const repeating = isRule(rule);
+  return { places, from, to, repeating, until: repeating && source.until ? seconds((rows[source.until] || [])[i]) : null };
 }
 
-// Les événements de la table lue : [{ places: [numéro de lieu], from, to (en secondes), repeating (vrai : la ligne se répète) }]. Une répétition qui a pris
-// fin (`until` : un jour, en secondes, avant `now`) ne compte plus ; sans `now`, toutes comptent.
+// Les événements de la table lue : [{ places: [numéro de lieu], from, to (en secondes), repeating (vrai : la ligne se répète), until }]. Une répétition qui a
+// pris fin (`until` : un jour, en secondes, avant `now`) ne compte plus ; sans `now`, toutes comptent.
 export function eventsOf(rows, source, now = 0) {
   if (!rows || !Array.isArray(rows.id)) return [];
-  const events = rows.id.map((id, i) => eventAt(rows, source, i)).filter(Boolean);
-  return events.filter(event => !(event.repeating && event.until !== null && now && event.until + 86400 <= now)).map(({ places, from, to, repeating }) => (
-    { places, from, to, repeating }));
+  return rows.id.map((id, i) => eventAt(rows, source, i)).filter(event => event && !ended(event, now));
 }
 
 // Les fenêtres de temps que le filtre propose, à partir de maintenant (en minutes) : « libre maintenant », « libre pendant 1 h », « libre pendant 2 h ».
@@ -75,7 +77,7 @@ export const AVAILABLE_KEY = '@A';
 // `check` : rien ne la prend de façon certaine mais une répétition a commencé avant la fin de la fenêtre (une série ne commence pas avant son premier
 // événement) : jamais « libre » à tort.
 export function statusOf(events, place, from, to) {
-  const mine = events.filter(event => event.places.includes(place));
+  const mine = events.filter(event => event.places.includes(place) && !ended(event, from));
   const once = mine.filter(event => !event.repeating).sort((a, b) => a.from - b.from);
   const taken = once.filter(event => event.from < to && event.to > from);
   if (taken.length) {
@@ -88,11 +90,28 @@ export function statusOf(events, place, from, to) {
   return { state: 'free', until: null, next: next ? next.from : null };
 }
 
-// Pose sur chaque lieu de `people` les fenêtres où il est libre (`person.fields['@A']` : ['now', '1h'] : seulement ce dont GFS est sûr) : le filtre « Libre … »
-// les lit comme n'importe quel champ. Seules les salles de réunion ont une disponibilité (`shared(personne)`). `now` : en secondes.
-export function stamp(people, events, now, shared) {
+// Un créneau choisi dans le filtre « Libre … » (« libres jeudi de 14 h à 15 h ») : une valeur de ce filtre comme « now » ou « 1h », qui porte ses deux bornes
+// (en secondes) pour que le filtre, le pied et la liste la lisent comme les autres.
+export const slotValue = (from, to) => `slot:${from}:${to}`;
+export function slotOf(value) {
+  const found = /^slot:(\d+):(\d+)$/.exec(String(value));
+  return found && Number(found[2]) > Number(found[1]) ? { from: Number(found[1]), to: Number(found[2]) } : null;
+}
+// Les créneaux d'un ensemble de valeurs du filtre.
+export const slotsIn = set => [...(set || [])].map(slotOf).filter(Boolean);
+// Les filtres avec ce créneau seul à la place de celui d'avant (un créneau à la fois : les fenêtres « maintenant », « 1 h » et « 2 h » restent).
+export function withSlot(filters, slot) {
+  const kept = [...(filters[AVAILABLE_KEY] || [])].filter(value => !slotOf(value));
+  return { ...filters, [AVAILABLE_KEY]: new Set([...kept, slotValue(slot.from, slot.to)]) };
+}
+
+// Pose sur chaque lieu de `people` les fenêtres où il est libre (`person.fields['@A']` : ['now', '1h'] : seulement ce dont GFS est sûr), puis les créneaux
+// choisis (`slots`) où il l'est : le filtre « Libre … » les lit comme n'importe quel champ. Seules les salles de réunion ont une disponibilité
+// (`shared(personne)`). `now` : en secondes.
+export function stamp(people, events, now, shared, slots = []) {
+  const freeAt = (person, from, to) => statusOf(events, person.row, from, to).state === 'free';
   for (const person of people) {
-    person.fields[AVAILABLE_KEY] = shared(person) ? WINDOWS.filter(each => statusOf(events, person.row, now, now + each.minutes * 60).state === 'free').map(
-      each => each.id) : [];
+    person.fields[AVAILABLE_KEY] = !shared(person) ? [] : [...WINDOWS.filter(each => freeAt(person, now, now + each.minutes * 60)).map(each => each.id),
+      ...slots.filter(slot => freeAt(person, slot.from, slot.to)).map(slot => slotValue(slot.from, slot.to))];
   }
 }

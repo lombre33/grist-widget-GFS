@@ -65,6 +65,11 @@ function valueRow(option, entry, on, ctx) {
 // La phrase d'un filtre dont la recherche ne trouve rien.
 const noMatch = (query, found, ctx) => (query.trim() && !found.length ? h('p', { class: 'an-fnone', role: 'status' }, ctx.t('an.filter.noMatch')) : null);
 
+// Le bouton « Un créneau précis… » du filtre « Libre … » d'une salle : il ouvre la fenêtre du jour et des heures (js/annuaire/annuaire-slot-window.js).
+const slotButton = (option, ctx) => (option.genre === 'avail' ? h('button', { type: 'button', class: 'an-fv an-fmore',
+  dataset: { act: 'filter-slot', fk: 'fs-slot' } },
+  h('span', { class: 'an-fv-t' }, ctx.t('an.pl.slot.pick')), icon('chev-right')) : null);
+
 // Un filtre du panneau : son titre (un bouton qui le replie ou le déplie, avec le nombre de choix ou de valeurs) puis sa recherche et ses valeurs, les plus
 // nombreuses d'abord ; une valeur choisie reste visible même au-delà des premières. Quand on cherche, toutes les valeurs trouvées se montrent.
 function sectionOf(option, index, filters, ctx) {
@@ -82,7 +87,7 @@ function sectionOf(option, index, filters, ctx) {
   return h('section', { class: 'an-fsec' }, head, open ? h('div', { class: 'an-fvals', role: 'group', 'aria-label': label },
     searchBox(option, query, ctx), ...visible.map(entry => valueRow(option, entry, on.has(entry.value), ctx)), noMatch(query, found, ctx),
     rest > 0 ? h('button', { type: 'button', class: 'an-fv an-fmore', dataset: { act: 'filter-more', col: option.col, fk: `fm:${option.col}` } },
-      h('span', { class: 'an-fv-t' }, ctx.t('an.filter.more', { n: rest })), icon('chev-right')) : null) : null);
+      h('span', { class: 'an-fv-t' }, ctx.t('an.filter.more', { n: rest })), icon('chev-right')) : null, slotButton(option, ctx)) : null);
 }
 
 // Le panneau des filtres : sa tête (ce qui est choisi et « Réinitialiser »), puis un titre et ses valeurs par filtre (un par niveau de la hiérarchie, puis un
@@ -107,5 +112,5 @@ export function filterMenuContent(option, filters, ctx) {
   return h('div', { class: 'an-fp an-fmenu' }, searchBox(option, query, ctx),
     h('div', { class: 'an-fvals', role: 'group', 'aria-label': option.label || option.col },
       ...visible.map(entry => valueRow(option, entry, on.has(entry.value), ctx)),
-      noMatch(query, found, ctx), rest > 0 ? h('p', { class: 'an-fnone' }, ctx.t('an.filter.refine', { n: rest })) : null));
+      noMatch(query, found, ctx), rest > 0 ? h('p', { class: 'an-fnone' }, ctx.t('an.filter.refine', { n: rest })) : null, slotButton(option, ctx)));
 }

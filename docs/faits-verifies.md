@@ -4399,3 +4399,18 @@ Lot 4d-3 de l'Atelier PDF (retour du porteur du 09/12 : « juste avoir le curseu
 
 **Ce que cela ne dit pas** : `docs.getgrist.com` et la DINUM ; les répétitions dépliées (« À vérifier » : à venir, par la règle de Calendar+ mise dans le kit) ; Firefox ; un agenda de plusieurs milliers d'événements.
 
+
+## 279. Le jeton qui peut écrire ne sert à lire une pièce jointe que dans un document dont une règle ferme la colonne ; Grist refuse l'en-tête `Authorization` (09/12, mesuré dans un vrai Grist 1.7.19)
+
+**Mesuré** (audit cyber du 09/12 ; `labo/run-pj-folder.mjs` rejoué avec un écouteur de requêtes qui lit, dans chaque adresse portant `?auth=`, le champ `readOnly` du jeton ; l'essai lui-même ne le mesure pas, la copie jetable n'est pas gardée) :
+- Document **sans règle d'accès** : les quatre lectures de pièces du dossier « Pièces jointes de Grist » (deux téléchargements, la lecture dans l'Atelier PDF, un second PDF) partent toutes avec le jeton **en lecture seule**. Le jeton qui écrit n'est demandé nulle part.
+- Document dont une règle ferme la colonne (`user.Access != OWNER`, `-R`, fait 266) : la première pièce part en lecture seule, Grist répond 403 (le jeton en lecture seule vaut le niveau « lecteur » pour les règles, même pour le propriétaire), la même pièce repart avec le jeton qui écrit, retenu pour les suivantes.
+- Le jeton dans l'en-tête `Authorization: Bearer` n'ouvre rien (le navigateur refuse la demande préalable ; fait déjà noté par `run-reel-serveur.mjs`) : l'adresse est le seul chemin, donc le jeton se lit dans les journaux du serveur et du pare-feu pendant ses 15 minutes, pour un seul document.
+
+**Ce que cela ne dit pas** : l'instance de la DINUM (versions, règles, journaux) ; ce que Grist fera dans une version ultérieure.
+
+## 280. La page de GFS démarre sans `'unsafe-eval'` quand le script d'API de Grist n'évalue rien ; celui de `docs.getgrist.com` s'évalue (09/12, mesuré dans un vrai Grist 1.7.19)
+
+**Mesuré** (`labo/run-pj-folder.mjs` rejoué avec `LAB_API_EVAL=0` et la page de GFS servie sans `'unsafe-eval'` dans sa politique, copie jetable non gardée) : le fichier que sert un Grist Docker 1.7.19 (`/grist-plugin-api.js`, 840 684 octets, webpack, aucun `eval(` ni `new Function`) suffit : GFS atteint « prêt », l'explorateur, le dossier des pièces jointes, l'Atelier PDF et les téléchargements passent (50 vérifications, aucune erreur ni avertissement de GFS dans la console). Une copie de ce fichier chez GFS retirerait donc `'unsafe-eval'` et l'appel à un tiers de la page de GFS ; les apps, qui ont chacune leur appel et leur politique, resteraient à convertir une par une (consigne par app).
+**Décision du porteur (09/12, « garder l'appel, le surveiller »)** : rien ne change ; le contrôle du lundi relit le fichier de `docs.getgrist.com` (empreinte, taille, présence d'un `eval`) et le dit dans `bibliotheques/securite.json` (`catalogue.script`) quand il change. Cahier 3.2.2.
+**Ce que cela ne dit pas** : le fichier de `docs.getgrist.com` lui-même (injoignable du cloud ; son `eval` vient du fait 27) ; Firefox ; un Grist autre que 1.7.19.

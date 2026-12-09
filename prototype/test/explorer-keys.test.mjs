@@ -2,7 +2,7 @@
 // clavier) ; ici, la table des touches, sans DOM.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { listAction, extendAction, moveTarget, isSearchKey, clipboardAction, parentPath, stepRow } from '../js/explorer/explorer-keys.js';
+import { listAction, extendAction, spaceAction, moveTarget, isSearchKey, clipboardAction, parentPath, stepRow } from '../js/explorer/explorer-keys.js';
 
 const press = (key, mods = {}) => ({ key, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, ...mods });
 const LIST = { display: 'list', filtering: false };
@@ -149,6 +149,22 @@ test('Maj+flèche, Maj+Début et Maj+Fin étendent le choix, par le même dépla
   const keys = ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'];
   assert.deepEqual(keys.map(key => extendAction(press(key, { shiftKey: true }), LIST)), ['next', 'prev', null, null, 'first', 'last']);
   assert.deepEqual(keys.map(key => extendAction(press(key, { shiftKey: true }), TILES)), ['down', 'up', 'next', 'prev', 'first', 'last']);
+});
+
+test('Espace choisit la ligne du clavier comme un clic ; Ctrl ou ⌘ l\'ajoute ou la retire ; Maj choisit jusqu\'à elle ; Ctrl+Maj ajoute la plage', () => {
+  assert.equal(spaceAction(press(' ')), 'choose');
+  assert.equal(spaceAction(press(' ', { ctrlKey: true })), 'toggle');
+  assert.equal(spaceAction(press(' ', { metaKey: true })), 'toggle', '⌘ sur Mac');
+  assert.equal(spaceAction(press(' ', { shiftKey: true })), 'range');
+  assert.equal(spaceAction(press(' ', { shiftKey: true, ctrlKey: true })), 'rangeadd');
+  assert.equal(spaceAction(press(' ', { altKey: true })), null, 'pas d\'Alt');
+  assert.equal(spaceAction(press('a', { ctrlKey: true })), null, 'seule l\'espace');
+  assert.equal(spaceAction(press('Enter')), null);
+});
+
+test('dans un champ de saisie (la recherche), l\'espace est une espace : l\'explorateur ne la prend pas', () => {
+  const field = { closest: selector => (selector.includes('input') ? {} : null) };
+  for (const mods of [{}, { ctrlKey: true }, { shiftKey: true }]) assert.equal(spaceAction({ ...press(' ', mods), target: field }), null);
 });
 
 test('Maj seul n\'étend rien d\'autre qu\'une flèche, Début ou Fin ; avec Ctrl, Alt ou Méta, ce n\'est pas à nous ; sans Maj, rien', () => {

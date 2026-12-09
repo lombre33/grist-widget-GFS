@@ -363,7 +363,9 @@ const filingHintOf = ctx => (ctx.personal ? '' : ctx.t('ex.hintShared'));
 function multiInfo(ctx) {
   const { t } = ctx;
   return h('div', { class: 'inf' }, infoLine1(icon('info'), h('b', null, t('multi.info', { n: ctx.multi.count })),
-    h('span', { class: 'mu' }, `· ${weightText(ctx, ctx.multi.bytes)}`)),
+    h('span', { class: 'mu' }, `· ${weightText(ctx, ctx.multi.bytes)}`),
+    // « Vider le choix » (comme la croix de la rangée du choix de Publipostage+) : le clic est écouté sur la barre (js/explorer/explorer-pick.js `bind`)
+    h('button', { type: 'button', class: 'ex-clear', title: t('multi.clear'), 'aria-label': t('multi.clear'), dataset: { fk: 'clear-choice' } }, icon('x'))),
     h('div', { class: 'l2' }, h('span', { class: 'lt' }, t('multi.hint'))));
 }
 

@@ -2,7 +2,8 @@
 // (js/annuaire/annuaire-occupation.js, annuaire-places.js, annuaire-model.js). Le temps est donné : aucun essai ne lit l'horloge.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { occupationSource, eventsOf, statusOf, stamp, WINDOWS, AVAILABLE_KEY } from '../js/annuaire/annuaire-occupation.js';
+import { occupationSource, eventsOf, statusOf, stamp, WINDOWS, AVAILABLE_KEY, slotValue, slotOf, slotsIn, withSlot } from '../js/annuaire/annuaire-occupation.js';
+import { dayText, timeText, defaultSlot, slotFromInputs, slotWords } from '../js/annuaire/annuaire-slot.js';
 import { stampAvailability, availabilityText, whereRows, placesPlan, placesExtra, placeWord } from '../js/annuaire/annuaire-places.js';
 import { optionsOf, filterPeople, valuesFor } from '../js/annuaire/annuaire-model.js';
 import { readConfig } from '../js/annuaire/annuaire-config.js';
@@ -21,7 +22,7 @@ const H = 3600;
 const NOW = 1800000000; // un instant précis (secondes)
 const hour = (at, minutes = 0) => NOW + at * H + minutes * 60;
 const SOURCE = { table: 'Calendrier_Events', lieu: 'Lieu', multi: false, repeat: 'Repeat', until: 'RepeatUntil' };
-const ev = (places, from, to, repeating = false) => ({ places, from, to, repeating });
+const ev = (places, from, to, repeating = false, until = null) => ({ places, from, to, repeating, until });
 
 test('l\'agenda se reconnaît à sa forme : Start, End (avec heure) et une colonne qui vise les lieux ; rien d\'autre n\'est déclaré', () => {
   assert.deepEqual(occupationSource(SCHEMA, 'Directory_Places'), { table: 'Calendrier_Events', lieu: 'Lieu', multi: false, repeat: 'Repeat', until: 'RepeatUntil' });
@@ -42,7 +43,7 @@ test('l\'agenda se reconnaît à sa forme : Start, End (avec heure) et une colon
 test('les événements lus : sans lieu, sans début ou sans fin plus tard que le début, ils ne disent rien ; une répétition terminée ne compte plus', () => {
   const rows = { id: [1, 2, 3, 4, 5, 6, 7], Start: [hour(1), hour(1), null, hour(2), hour(3), hour(4), hour(5)], End: [hour(2), hour(2), hour(2), hour(2), hour(4), hour(5), hour(6)],
     Lieu: [4, 0, 4, 4, 5, 4, 4], Repeat: ['', '', '', '', 'Jamais', 'Weekly', 'Weekly'], RepeatUntil: [null, null, null, null, null, NOW - 3 * 86400, NOW + 86400] };
-  assert.deepEqual(eventsOf(rows, SOURCE, NOW), [ev([4], hour(1), hour(2)), ev([5], hour(3), hour(4)), ev([4], hour(5), hour(6), true)]);
+  assert.deepEqual(eventsOf(rows, SOURCE, NOW), [ev([4], hour(1), hour(2)), ev([5], hour(3), hour(4)), ev([4], hour(5), hour(6), true, NOW + 86400)]);
   assert.equal(eventsOf(rows, SOURCE).length, 4, 'sans heure donnée, les répétitions comptent toutes');
   assert.deepEqual(eventsOf(null, SOURCE, NOW), []);
   const several = { id: [1], Start: [hour(1)], End: [hour(2)], Lieu: [['L', 4, 5]] };
@@ -64,6 +65,9 @@ test('libre, occupée, à vérifier : jamais un « libre » faux', () => {
   assert.equal(statusOf(past, 8, NOW, NOW + 60).state, 'check', 'une série commencée avant : à vérifier');
   assert.equal(statusOf([...past, ev([8], hour(-1), hour(1))], 8, NOW, NOW + 60).state, 'busy', 'un événement certain l\'emporte sur « à vérifier »');
   assert.equal(statusOf([ev([9], hour(0), hour(1))], 9, hour(1), hour(2)).state, 'free', 'un événement qui finit quand la fenêtre commence ne la prend pas');
+  const over = [ev([10], hour(-30), hour(-29), true, NOW + 86400)];
+  assert.equal(statusOf(over, 10, NOW, NOW + 60).state, 'check', 'une série qui finit demain est encore à vérifier aujourd\'hui');
+  assert.equal(statusOf(over, 10, NOW + 3 * 86400, NOW + 3 * 86400 + 3600).state, 'free', 'après le dernier jour de la série, la salle est libre');
 });
 
 test('chaque salle porte les fenêtres où elle est sûrement libre ; un lieu qui n\'est pas une salle de réunion n\'en a aucune', () => {
@@ -72,6 +76,11 @@ test('chaque salle porte les fenêtres où elle est sûrement libre ; un lieu qu
   stamp(people, events, NOW, person => person.row !== 3);
   assert.deepEqual(WINDOWS.map(each => each.id), ['now', '1h', '2h']);
   assert.deepEqual(people.map(person => person.fields[AVAILABLE_KEY]), [['now', '1h', '2h'], ['now', '1h'], [], []]);
+  const slots = [{ from: hour(1), to: hour(2) }, { from: hour(2), to: hour(3) }];
+  const [a, b] = slots.map(slot => slotValue(slot.from, slot.to));
+  stamp(people, events, NOW, person => person.row !== 3, slots);
+  assert.deepEqual(people.map(person => person.fields[AVAILABLE_KEY]), [['now', '1h', '2h', a, b], ['now', '1h'], [], [a, b]],
+    'un créneau se pose comme une fenêtre : la salle 6 est prise maintenant mais libre plus tard');
 });
 
 const DATA = { Directory_Places: { id: [1, 2, 3, 4, 5, 6], Name: ['Siège', 'Bâtiment A', 'Bureau 101', 'Salle Atlas', 'Salle Cèdre', 'Salle Dune'],
@@ -140,4 +149,95 @@ test('les mots de la disponibilité existent dans les deux langues, vouvoiement 
   assert.equal(placeWord('avail', 'now', en), 'Free now');
   assert.equal(t('an.pl.avail.busy', { time: '15:00' }), 'Occupée jusqu’à 15:00');
   assert.doesNotMatch(t('an.pl.avail.none'), /\b(tu|ton|ta|tes)\b/i);
+});
+
+test('un créneau est une valeur du filtre qui porte ses deux bornes ; un seul à la fois', () => {
+  const value = slotValue(hour(1), hour(2));
+  assert.deepEqual(slotOf(value), { from: hour(1), to: hour(2) });
+  assert.equal(slotOf('now'), null);
+  assert.equal(slotOf(slotValue(hour(2), hour(1))), null, 'la fin doit venir après le début');
+  assert.equal(slotOf('slot:abc:def'), null);
+  assert.deepEqual(slotsIn(new Set(['now', value, 'slot:x'])), [{ from: hour(1), to: hour(2) }]);
+  assert.deepEqual(slotsIn(undefined), []);
+  const first = withSlot({ Kind: new Set(['Room']), [AVAILABLE_KEY]: new Set(['now']) }, { from: hour(1), to: hour(2) });
+  assert.deepEqual([...first[AVAILABLE_KEY]], ['now', value], 'les fenêtres restent, le créneau s\'ajoute');
+  assert.deepEqual([...first.Kind], ['Room'], 'les autres filtres ne bougent pas');
+  const second = withSlot(first, { from: hour(5), to: hour(6) });
+  assert.deepEqual([...second[AVAILABLE_KEY]], ['now', slotValue(hour(5), hour(6))], 'le nouveau créneau remplace l\'ancien');
+  assert.deepEqual([...withSlot({}, { from: 1, to: 2 })[AVAILABLE_KEY]], [slotValue(1, 2)]);
+});
+
+test('le jour et les heures écrits par la personne donnent le créneau, ou la phrase qui dit ce qui manque', () => {
+  const at = new Date(2026, 11, 10, 14, 0).getTime() / 1000;
+  assert.deepEqual(slotFromInputs('2026-12-10', '14:00', '15:30'), { from: at, to: at + 5400 }, 'dans l\'heure de la machine');
+  assert.deepEqual(slotFromInputs('', '14:00', '15:00'), { error: 'an.pl.slot.errDay' });
+  assert.deepEqual(slotFromInputs('2026-12-10', '', '15:00'), { error: 'an.pl.slot.errTime' });
+  assert.deepEqual(slotFromInputs('2026-12-10', '14:00', ''), { error: 'an.pl.slot.errTime' });
+  assert.deepEqual(slotFromInputs('2026-12-10', '15:00', '14:00'), { error: 'an.pl.slot.errEnd' });
+  assert.deepEqual(slotFromInputs('2026-12-10', '14:00', '14:00'), { error: 'an.pl.slot.errEnd' }, 'un créneau d\'une durée nulle ne dit rien');
+  for (const key of ['an.pl.slot.errDay', 'an.pl.slot.errTime', 'an.pl.slot.errEnd']) assert.notEqual(t(key), key, key);
+  assert.equal(dayText(at), '2026-12-10');
+  assert.equal(timeText(at), '14:00');
+  assert.deepEqual(defaultSlot(at + 600), { from: at + 3600, to: at + 7200 }, 'de la prochaine heure pleine à une heure plus tard');
+  assert.deepEqual(defaultSlot(at), { from: at + 3600, to: at + 7200 }, 'à 14 h pile, la prochaine heure pleine est 15 h');
+  assert.deepEqual(defaultSlot(at, { from: 1, to: 2 }), { from: 1, to: 2 }, 'le créneau déjà choisi se garde');
+});
+
+test('le créneau se dit dans la langue de la personne, dans le filtre, le pied et la pastille', () => {
+  const slot = { from: new Date(2026, 11, 10, 14, 0).getTime() / 1000, to: new Date(2026, 11, 10, 15, 0).getTime() / 1000 };
+  const words = slotWords(slot, 'fr');
+  assert.match(words.day, /jeu\.?\s+10\s+déc/);
+  assert.match(words.from, /14[:h]00/);
+  assert.equal(t('an.pl.avail.slot', words), `Libre le ${words.day}, de ${words.from} à ${words.to}`);
+  assert.equal(shown(slotValue(slot.from, slot.to), 'avail', { t, locale: 'fr' }), `Libre le ${words.day}, de ${words.from} à ${words.to}`);
+  const wordsEn = slotWords(slot, 'en');
+  assert.equal(shown(slotValue(slot.from, slot.to), 'avail', { t: en, locale: 'en' }), `Free on ${wordsEn.day}, ${wordsEn.from} to ${wordsEn.to}`);
+  assert.match(wordsEn.day, /Thu/);
+  assert.equal(placeWord('avail', slotValue(slot.from, slot.to), t, 'fr'), shown(slotValue(slot.from, slot.to), 'avail', { t, locale: 'fr' }));
+  for (const key of ['an.pl.avail.slot', 'an.pl.avail.slotPill', 'an.pl.slot.pick', 'an.pl.slot.title', 'an.pl.slot.day', 'an.pl.slot.from', 'an.pl.slot.to', 'an.pl.slot.go',
+    'an.pl.slot.note', 'an.pl.slot.errDay', 'an.pl.slot.errTime', 'an.pl.slot.errEnd']) for (const [name, say] of [['fr', t], ['en', en]]) {
+    assert.notEqual(say(key, words), key, `${key} (${name}) existe`);
+    if (name === 'fr') assert.doesNotMatch(say(key, words), /\b(tu|ton|ta|tes)\b/i, `${key} : le vouvoiement`);
+  }
+});
+
+test('le filtre garde les salles sûrement libres au créneau, la liste le redit, et un créneau sans salle libre reste décochable', () => {
+  const config = readConfig({ name: 'Name' });
+  const places = placesWith([ev([4], hour(1), hour(2)), ev([5], hour(5), hour(6)), ev([6], hour(-9), hour(-8), true, null)]);
+  const data = { places, people: peopleOf(), config, schema: SCHEMA };
+  const slot = { from: hour(1, 30), to: hour(2, 30) };
+  const value = slotValue(slot.from, slot.to);
+  stampAvailability(data, NOW, [slot]);
+  const filters = { [AVAILABLE_KEY]: new Set([value]) };
+  assert.deepEqual(filterPeople(data.people, { filters }).map(person => person.row), [5], 'Atlas prise à 1 h 30, Cèdre libre, Dune à vérifier, un bureau n\'a rien');
+  const option = optionsOf(data.people, data, 'Directory_Places', t, filters[AVAILABLE_KEY]).find(each => each.col === AVAILABLE_KEY);
+  assert.deepEqual(option.values.map(each => each.value), ['now', '1h', '2h', value], 'les trois fenêtres, puis le créneau');
+  assert.equal(option.values[3].count, 1);
+  const extra = placesExtra(data, () => [], t, 'fr', slot);
+  const words = slotWords(slot, 'fr');
+  assert.deepEqual(extra({ row: 5, fields: data.people.find(person => person.row === 5).fields }), [`Libre de ${words.from} à ${words.to}`], 'la pastille redit le créneau');
+  assert.deepEqual(extra({ row: 4, fields: data.people.find(person => person.row === 4).fields }), [`Libre jusqu’à ${clockOf(hour(1))}`],
+    'une salle qui n\'est pas libre au créneau garde sa pastille de maintenant');
+  const busy = { from: hour(1), to: hour(2) };
+  stampAvailability(data, NOW, [busy]);
+  const none = { [AVAILABLE_KEY]: new Set([slotValue(busy.from, busy.to)]) };
+  assert.deepEqual(filterPeople(data.people, { filters: none }).map(person => person.row), [5], 'Atlas est prise, Cèdre libre : seule elle reste');
+  const taken = [{ from: hour(1), to: hour(2) }];
+  const crowded = { places: placesWith([ev([4], hour(1), hour(2)), ev([5], hour(1), hour(2)), ev([6], hour(1), hour(2))]), people: peopleOf(), config, schema: SCHEMA };
+  stampAvailability(crowded, NOW, taken);
+  const kept = optionsOf(crowded.people, crowded, 'Directory_Places', t, new Set([slotValue(taken[0].from, taken[0].to)])).find(each => each.col === AVAILABLE_KEY);
+  assert.deepEqual(kept.values.map(each => each.value), ['now', '1h', '2h', slotValue(taken[0].from, taken[0].to)]);
+  assert.equal(kept.values[3].count, 0, 'aucune salle libre à ce créneau : il reste dans le filtre, à 0, pour être décoché');
+  assert.deepEqual(filterPeople(crowded.people, { filters: { [AVAILABLE_KEY]: new Set([slotValue(taken[0].from, taken[0].to)]) } }), [], 'et la liste est vide');
+});
+
+test('le filtre « Libre … » garde ses trois fenêtres, même quand aucune salle n\'est libre ; sans salle de réunion dans la liste il n\'y en a pas', () => {
+  const config = readConfig({ name: 'Name' });
+  const places = placesWith([ev([4], hour(-1), hour(1)), ev([5], hour(-1), hour(1)), ev([6], hour(-1), hour(1))]);
+  const data = { places, people: peopleOf(), config, schema: SCHEMA };
+  stampAvailability(data, NOW);
+  const option = optionsOf(data.people, data, 'Directory_Places', t).find(each => each.col === AVAILABLE_KEY);
+  assert.deepEqual(option.values, [{ value: 'now', count: 0 }, { value: '1h', count: 0 }, { value: '2h', count: 0 }], 'toutes prises : 0, 0, 0');
+  const offices = data.people.filter(person => person.row === 3);
+  assert.equal(optionsOf(offices, data, 'Directory_Places', t).some(each => each.col === AVAILABLE_KEY), false, 'un bureau seul : pas de filtre');
 });

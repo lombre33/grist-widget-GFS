@@ -142,6 +142,12 @@
 .inp-search.an-fsearch { display: block; width: auto; margin: 2px 4px 4px; }
 .an-fsearch input { height: 28px; }
 .an-fnone { margin: 0; padding: 4px 8px 6px; color: var(--text-muted); font-size: max(12px, var(--fs-min)); }
+/* La fenêtre « Un créneau précis » du filtre « Libre … » d'une salle : le jour et les deux heures sur une ligne, la phrase d'erreur sous eux. */
+.an-tslot-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.an-tslot-f { display: flex; flex-direction: column; gap: 4px; font-size: max(12px, var(--fs-min)); font-weight: 600; }
+.an-tslot-f input { height: 28px; padding: 0 8px; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-input); background: var(--surface); color: var(--text);
+  font: inherit; font-weight: 400; }
+.an-tslot-err { min-height: 1.4em; margin: 8px 0 0; color: var(--danger-ink); font-size: max(12px, var(--fs-min)); }
 /* La barre des filtres (l'annuaire qui les montre en barre) : une rangée, un bouton par filtre au nom de son champ, qui défile de côté quand elle est trop longue ;
    « Réinitialiser » reste au bout. Sans barre, la rangée n'existe pas ; l'organigramme a la sienne sous sa barre d'outils. */
 .an-fbar-row { flex: none; padding: 0 14px 6px; }

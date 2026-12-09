@@ -296,5 +296,49 @@ await waitFor('le fichier seul déposé', async () => (await placeOf('Inscriptio
 check('une ligne hors du choix part seule, avec le geste d\'une ligne', (await placeOf('Inscription atelier')) === 'Contrats' && (await placeOf('Bilan')) === '', await filing());
 await quiet();
 
+// ---------------------------------------------------------------------------------------------------------------------------------
+say('=== 6. Espace, Ctrl+Espace, Maj+Espace et « Vider le choix » du pied (demande de Publipostage+ : les deux explorateurs sont identiques) ===');
+await showFiles('Bilan');
+const rest = await names();
+await row(rest[0]).click();
+await ctrlClick(rest[2]);
+check('départ : deux lignes choisies', sameList(await chosen(), [rest[0], rest[2]]), await chosen());
+await page.keyboard.press('Control+Space');
+check('Ctrl+Espace retire la ligne du clavier du choix', sameList(await chosen(), [rest[0]]), await chosen());
+await page.keyboard.press('Control+Space');
+check('Ctrl+Espace la remet', sameList(await chosen(), [rest[0], rest[2]]), await chosen());
+await page.keyboard.press('Shift+Space');
+check('Maj+Espace choisit de la ligne de départ à la ligne du clavier (ici la même)', sameList(await chosen(), [rest[2]]), await chosen());
+await row(rest[0]).click();
+await ctrlClick(rest[2]);
+await page.keyboard.press('Space');
+check('Espace seule choisit la ligne du clavier, comme un clic', sameList(await chosen(), [rest[2]]), await chosen());
+check('Espace ne fait pas défiler la liste et n\'ouvre rien', (await frame.locator('.ex').isVisible()) && (await frame.locator('#toast').isHidden()), '');
+await page.keyboard.press('Control+a');
+await page.waitForTimeout(200);
+const clearButton = frame.locator('.ex-info [data-fk="clear-choice"]');
+check('à partir de deux lignes, le pied porte « Vider le choix » (une icône, un nom, une infobulle)', await clearButton.count() === 1
+  && (await clearButton.getAttribute('aria-label')) === t('multi.clear') && (await clearButton.getAttribute('title')) === t('multi.clear') && (await clearButton.locator('svg').count()) === 1, await info());
+const geometry = await frame.evaluate(() => {
+  const rect = node => { const box = node.getBoundingClientRect(); return { x: box.x, y: box.y, r: box.right, b: box.bottom, w: box.width, h: box.height }; };
+  const bar = document.querySelector('.ex-info');
+  const button = bar.querySelector('[data-fk="clear-choice"]');
+  const second = bar.querySelector('.l2');
+  return { bar: rect(bar), button: rect(button), second: rect(second), buttonSeen: document.elementFromPoint(rect(button).x + rect(button).w / 2, rect(button).y + rect(button).h / 2) === button || button.contains(document.elementFromPoint(rect(button).x + rect(button).w / 2, rect(button).y + rect(button).h / 2)) };
+});
+check('le bouton est dans la barre, à sa droite, sans la faire grandir, et le clic le touche', geometry.button.r <= geometry.bar.r + 0.5 && geometry.button.x > geometry.bar.x + geometry.bar.r / 3 && geometry.bar.h === 40
+  && geometry.button.w >= 24 && geometry.buttonSeen && geometry.button.b <= geometry.second.y + 1.5, geometry);
+await shot('6-vider');
+await clearButton.click();
+await page.waitForTimeout(250);
+check('« Vider le choix » vide le choix', (await chosen()).length === 0 && await frame.locator('.ex-info [data-fk="clear-choice"]').count() === 0, { choisies: await chosen(), pied: await info() });
+const focused = await frame.evaluate(() => { const active = document.activeElement; const holder = active && active.closest ? active.closest('[data-key]') : null; return holder ? holder.dataset.key : null; });
+check('le clavier revient à une ligne de la liste (le choix vidé ne vise rien)', focused !== null, focused);
+const filesBefore = await files();
+const binBefore = await bin();
+await page.keyboard.press('Delete');
+await page.waitForTimeout(500);
+check('le choix vidé par le bouton : Suppr ne vise pas la ligne où est resté le clavier', sameList(await files(), filesBefore) && sameList(await bin(), binBefore), { fichiers: await files(), corbeille: await bin() });
+
 check('aucun avertissement de GFS', warnings.length === 0, warnings);
 await lab.browser.close();

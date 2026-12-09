@@ -21,6 +21,7 @@ export const ACTIONS = Object.freeze({
   'org-people': window_ => window_.toggleOrgPeople(),
   filter: (window_, data) => window_.toggleFilter(data.col, data.value),
   'filter-more': (window_, data) => window_.moreFilter(data.col),
+  'filter-slot': window_ => window_.pickSlot(),
   copy: (window_, data) => void window_.copy(data.value),
   'side-close': window_ => window_.closeSide(),
   'node-list': (window_, data) => window_.listNode(data.id),

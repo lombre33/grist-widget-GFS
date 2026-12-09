@@ -223,9 +223,9 @@ await frame.evaluate(async () => {
   const room = name => places.id[places.Name.indexOf(name)];
   const now = Math.floor(Date.now() / 1000);
   const tomorrow = hours => { const day = new Date(); day.setDate(day.getDate() + 1); day.setHours(hours, 0, 0, 0); return Math.floor(day.getTime() / 1000); };
-  const rows = [['Comité', now - 1800, now + 5400, 'Salle Atlas', ''], ['Point hebdo', now - 2 * 86400, now - 2 * 86400 + 3600, 'Salle Cèdre', 'Weekly'],
+  const rows = [['Comité', now - 1800, now + 5400, 'Salle Atlas', ''], ['Point hebdo', now - 2 * 86400, now - 2 * 86400 + 3600, 'Salle Cèdre', 'quand ça me chante'],
     ['Atelier', now + 3 * 3600, now + 4 * 3600, 'Salle Boréal', ''], ['Hier', now - 86400, now - 86400 + 3600, 'Salle Boréal', ''],
-    ['Réunion de demain', tomorrow(10), tomorrow(11), 'Salle Atlas', '']];
+    ['Réunion de demain', tomorrow(10), tomorrow(11), 'Salle Atlas', ''], ['Point quotidien', tomorrow(16), tomorrow(17), 'Salle Boréal', 'Chaque jour']];
   await api.applyUserActions([['BulkAddRecord', 'Calendrier_Events', rows.map(() => null), { Title: rows.map(r => r[0]), Start: rows.map(r => r[1]), End: rows.map(r => r[2]),
     Lieu: rows.map(r => room(r[3])), Repeat: rows.map(r => r[4]) }]]);
 });
@@ -235,7 +235,7 @@ const timeOf = key => t(key, { time: '@' }).split('@')[0];
 const textRow = async name => textOf(frame.locator('.an-person', { hasText: name }));
 check('une salle prise par un événement dit « Occupée jusqu\'à … »', (await textRow('Salle Atlas')).includes(timeOf('an.pl.avail.busy')), await textRow('Salle Atlas'));
 check('une salle sans événement en cours dit « Libre jusqu\'à … » (le prochain)', (await textRow('Salle Boréal')).includes(timeOf('an.pl.avail.freeUntil')), await textRow('Salle Boréal'));
-check('une salle prise par une réservation qui se répète dit « À vérifier », jamais « Libre »', (await textRow('Salle Cèdre')).includes(t('an.pl.avail.check')) &&
+check('une salle dont une réservation se répète d\'une façon que GFS ne lit pas dit « À vérifier », jamais « Libre »', (await textRow('Salle Cèdre')).includes(t('an.pl.avail.check')) &&
   !(await textRow('Salle Cèdre')).includes(timeOf('an.pl.avail.freeUntil')), await textRow('Salle Cèdre'));
 check('un bureau n\'a pas de pastille de disponibilité', !/Libre|Occupée|Free|Busy/.test(await textRow('Bureau 101')), await textRow('Bureau 101'));
 await win.locator('[data-fk="search"]').fill('salle');
@@ -321,6 +321,20 @@ await frame.locator('[data-fk="slot-go"]').click();
 await slot.waitFor({ state: 'hidden' });
 await settle();
 check('à minuit demain, Atlas et Boréal sont libres (aucun événement), pas Cèdre ni les bureaux', JSON.stringify(await names()) === JSON.stringify(['Salle Atlas', 'Salle Boréal']), await names());
+// Une série que GFS lit (« Chaque jour », décidé le 09/12 : la règle vient du kit) prend la salle à chaque passage, pas seulement au premier.
+const laterDay = await frame.evaluate(() => { const day = new Date(); day.setDate(day.getDate() + 5); return [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-'); });
+await openSlot();
+await give('10:30', '11:30', laterDay);
+await frame.locator('[data-fk="slot-go"]').click();
+await slot.waitFor({ state: 'hidden' });
+await settle();
+check('dans cinq jours de 10 h 30 à 11 h 30, la série « Chaque jour » de Boréal (16 h) ne prend pas la salle : Atlas et Boréal', JSON.stringify(await names()) === JSON.stringify(['Salle Atlas', 'Salle Boréal']), await names());
+await openSlot();
+await give('15:30', '17:30', laterDay);
+await frame.locator('[data-fk="slot-go"]').click();
+await slot.waitFor({ state: 'hidden' });
+await settle();
+check('dans cinq jours de 15 h 30 à 17 h 30, un passage de la série prend Boréal : Atlas seule (Cèdre « à vérifier »)', JSON.stringify(await names()) === JSON.stringify(['Salle Atlas']), await names());
 await frame.locator('[data-act="filters-reset"]').first().click().catch(() => {});
 await settle();
 check('« Réinitialiser » retire le créneau : les neuf lieux reviennent', (await names()).length === 9, await names());

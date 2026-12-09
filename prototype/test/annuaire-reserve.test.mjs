@@ -11,7 +11,8 @@ const DATA = { Directory_Places: { id: [1, 2, 3, 4], Name: ['Siège', 'Bureau 10
 const NOW = Date.UTC(2026, 11, 10, 9, 0) / 1000; // jeudi 10/12/2026, 09 h UTC
 const at = (hours, minutes = 0) => Date.UTC(2026, 11, 10, hours, minutes) / 1000;
 const person = (row, name) => ({ row, name });
-const events = [{ places: [3], from: at(10), to: at(11), repeating: false, until: null }, { places: [4], from: at(8), to: at(18), repeating: true, until: null }];
+const events = [{ places: [3], from: at(10), to: at(11), repeating: false, until: null, rule: '', zone: 'UTC' },
+  { places: [4], from: at(8), to: at(18), repeating: true, until: null, rule: 'quand ça me chante', zone: 'UTC' }];
 const placesWith = occupation => ({ table: 'Directory_Places', plan: placesPlan('Directory_Places', DATA), occupants: new Map(), occupation, now: NOW });
 const places = placesWith({ source: { table: 'Calendrier_Events' }, events });
 const ctx = { t, locale: 'fr', now: NOW };
@@ -32,7 +33,11 @@ test('slotProblem : un créneau passé, pris ou pris par une série illisible es
   assert.equal(slotProblem(atlas, places, { from: at(12), to: at(13) }, ctx), '', 'libre');
   assert.equal(slotProblem(atlas, places, { from: at(11), to: at(12) }, ctx), '', 'la fin d\'un événement n\'est pas la prise de la salle');
   assert.match(slotProblem(atlas, places, { from: at(9, 30), to: at(10, 30) }, ctx), /prise sur ce créneau \(jusqu’à 11:00\)/);
-  assert.equal(slotProblem(cedre, places, { from: at(12), to: at(13) }, ctx), t('an.pl.reserve.check'), 'une série que GFS ne lit pas : jamais « libre »');
+  assert.match(slotProblem(cedre, places, { from: at(12), to: at(13) }, ctx), /prise sur ce créneau \(jusqu’à 18:00\)/, 'le premier passage d\'une série, même illisible, est su');
+  assert.equal(slotProblem(cedre, places, { from: at(12 + 24), to: at(13 + 24) }, ctx), t('an.pl.reserve.check'), 'après lui, une série que GFS ne lit pas : jamais « libre »');
+  const daily = placesWith({ source: { table: 'Calendrier_Events' }, events: [{ ...events[1], rule: 'Chaque jour', from: at(8) - 86400, to: at(18) - 86400 }] });
+  assert.match(slotProblem(cedre, daily, { from: at(12), to: at(13) }, ctx), /prise sur ce créneau \(jusqu’à 18:00\)/, 'une série que GFS lit prend la salle comme un événement');
+  assert.equal(slotProblem(cedre, daily, { from: at(19), to: at(20) }, ctx), '', 'et la libère après sa réunion');
   assert.equal(slotProblem(atlas, places, { from: at(7), to: at(8) }, ctx), t('an.pl.reserve.past'), 'un créneau déjà passé');
   assert.equal(slotProblem(atlas, places, { from: NOW - 30, to: at(9, 30) }, ctx), '', 'une minute de tolérance : « maintenant » reste permis');
 });

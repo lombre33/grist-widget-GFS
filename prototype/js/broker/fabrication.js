@@ -1,9 +1,9 @@
 // Fabriquer un fichier pour une autre app (contrats 5.4, point 20 ; décision du porteur du 04/12, « Calendrier+ veut ses exports faits par Publipostage+ ») :
 // l'app active (Calendrier+) demande un `png` ou un `pdf` à une autre (Publipostage+) par l'appel `fabriquer { app, modele, format, table, lignes, periode?,
-// nom? }`, sans que la personne quitte l'app qui demande. GFS démarre l'app qui fabrique dans un SECOND sous-cadre, caché, qui ne lit de GFS que `contexte` et
-// `stockage` ; il lui envoie l'appel `fabriquer`, attend son fichier, le vérifie (taille, premiers octets) et le rend. Aucune donnée ne passe par le message :
-// l'app qui fabrique lit les lignes dans Grist avec son propre manifeste. Une fabrication à la fois, dans l'ordre d'arrivée ; l'app qui fabrique reste 30 s en
-// place après sa réponse, puis son cadre est détruit (il l'est aussitôt que l'app qui demande n'est plus l'app active).
+// nom?, valeurs? }`, sans que la personne quitte l'app qui demande. GFS démarre l'app qui fabrique dans un SECOND sous-cadre, caché, qui ne lit de GFS que
+// `contexte` et `stockage` ; il lui envoie l'appel `fabriquer`, attend son fichier, le vérifie (taille, premiers octets) et le rend. Aucune donnée ne passe par
+// le message : l'app qui fabrique lit les lignes dans Grist avec son propre manifeste. Une fabrication à la fois, dans l'ordre d'arrivée ; l'app qui fabrique
+// reste 30 s en place après sa réponse, puis son cadre est détruit (il l'est aussitôt que l'app qui demande n'est plus l'app active).
 
 import { ERR, Refus, readRefusal } from './filter.js';
 import { within } from './within.js';
@@ -194,9 +194,9 @@ export class Fabrication {
 
   // L'appel `fabriquer` à l'app qui fabrique : au plus 120 s d'attente. Son erreur repart à l'app qui demande, avec son code.
   async #made(service, caller, want) {
-    const { periode, nom } = want;
+    const { periode, nom, valeurs } = want;
     const args = { de: { app: caller.id }, modele: want.modele, format: want.format, table: want.table, lignes: want.lignes,
-      ...(periode ? { periode } : {}), ...(nom ? { nom } : {}) };
+      ...(periode ? { periode } : {}), ...(nom ? { nom } : {}), ...(valeurs ? { valeurs } : {}) };
     try {
       return await within(service.session.fabricate(args), this.#timing.make, { poll: this.#timing.poll, paused: () => this.#asking > 0 });
     } catch (error) {

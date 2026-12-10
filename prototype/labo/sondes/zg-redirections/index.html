@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Sonde ZG</title>
+<!-- Politique de l'app sonde ZG : celle de Calendrier+ (le script d'API de Grist à son adresse, qui évalue du texte, le reste de la page seulement ; rien d'en ligne, frame-src 'none', form-action 'none'). Le kit est servi par le labo sous /kit/, même origine que la page. -->
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<h1>Sonde ZG : les boutons « jamais d'impasse »</h1>
+<p>Elle n'a pas de bouton : le labo appelle <code>window.sondeZg</code> (réglages, apps, montrer un fichier, recharger, créer les lieux) ; chaque appel passe par le vrai client du kit (<code>js/gfs-link.js</code>), chaque écriture par le courtier de GFS.</p>
+<button id="zg-clic" type="button">Un bouton de l'app</button>
+</body>
+</html>

@@ -14,6 +14,9 @@ const TABLE_MAX = 100;
 const NAME_MAX = 120;
 const LABEL_MAX = 120;
 const FILE_NAME_MAX = 200;
+export const VALUES_MAX = 200;
+const VALUE_NAME_MAX = 100;
+const VALUE_MAX = 2000;
 
 const refuse = message => new Refus(ERR.REFUSE, message);
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -34,8 +37,23 @@ function period(raw) {
   return { du: raw.du, au: raw.au, libelle: text(raw.libelle, LABEL_MAX, 'periode.libelle') };
 }
 
-// `fabriquer { app, modele, format, table, lignes, periode?, nom? }` -> la même demande, lue. Une forme hors règle est refusée (GFS_REFUSE), avec sa raison en
-// mots, avant que rien ne démarre.
+// Les `valeurs` d'une demande (contrats 5.4, point 20) : des textes (nom -> valeur) que l'app qui demande envoie à celle qui fabrique, indépendants des
+// colonnes. GFS n'en lit pas le sens : il vérifie la forme (au plus 200 noms de 1 à 100 signes, des textes de 2 000 signes au plus) et les rend tels quels,
+// dans un objet neuf (un nom « __proto__ » reste une valeur comme les autres).
+function values(raw) {
+  if (!isObject(raw)) throw refuse('fabriquer : valeurs doit être un objet de textes (nom -> valeur).');
+  const entries = Object.entries(raw);
+  if (entries.length > VALUES_MAX) throw refuse(`fabriquer : valeurs porte ${VALUES_MAX} noms au plus.`);
+  for (const [name, value] of entries) {
+    if (name === '' || name.length > VALUE_NAME_MAX) throw refuse(`fabriquer : chaque nom de valeur doit faire de 1 à ${VALUE_NAME_MAX} signes.`);
+    if (typeof value !== 'string') throw refuse(`fabriquer : la valeur « ${name.slice(0, 40)} » doit être un texte (valeurs : des textes seulement).`);
+    if (value.length > VALUE_MAX) throw refuse(`fabriquer : la valeur « ${name.slice(0, 40)} » dépasse ${VALUE_MAX} signes.`);
+  }
+  return Object.fromEntries(entries);
+}
+
+// `fabriquer { app, modele, format, table, lignes, periode?, nom?, valeurs? }` -> la même demande, lue. Une forme hors règle est refusée (GFS_REFUSE), avec sa
+// raison en mots, avant que rien ne démarre.
 export function readRequest(args) {
   const given = isObject(args) ? args : {};
   const request = { app: text(given.app, 64, 'app'), modele: text(given.modele, MODEL_MAX, 'modele') };
@@ -47,6 +65,7 @@ export function readRequest(args) {
   request.lignes = given.lignes.slice();
   if (given.periode !== undefined) request.periode = period(given.periode);
   if (given.nom !== undefined) request.nom = text(given.nom, NAME_MAX, 'nom');
+  if (given.valeurs !== undefined) request.valeurs = values(given.valeurs);
   return request;
 }
 

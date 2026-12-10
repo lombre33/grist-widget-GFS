@@ -180,9 +180,9 @@ test('ouvrir : l\'app qui a demandé a été remplacée pendant l\'attente, rien
   assert.equal(log.filter(entry => entry[0] === 'openIn').length, 0);
 });
 
-test('les poignées de l\'enveloppe : `choisir`, `ouvrir`, `choisirPersonne`, `annuaires`, `lieux` et `creerAnnuaire`, rien d\'autre', () => {
+test('les poignées de l\'enveloppe : `choisir`, `ouvrir`, `choisirPersonne`, `annuaires`, `lieux`, `creerAnnuaire` et `creerLieux`, rien d\'autre', () => {
   const { links } = setup();
-  assert.deepEqual(Object.keys(links.handlers('S1')).sort(), ['annuaires', 'choisir', 'choisirPersonne', 'creerAnnuaire', 'lieux', 'ouvrir']);
+  assert.deepEqual(Object.keys(links.handlers('S1')).sort(), ['annuaires', 'choisir', 'choisirPersonne', 'creerAnnuaire', 'creerLieux', 'lieux', 'ouvrir']);
 });
 
 // ---------- choisirPersonne (contrats 5.4, point 16) ----------
@@ -299,7 +299,7 @@ test('directoriesAnswer : { nom, table, colonneNom } des tables que l\'app lit, 
 // Le contrôleur joué pour `choisirPersonne` et `annuaires` avec la politique d'une vraie app (Calendrier+ avec ou sans `reference`).
 const ROOMS = [{ nom: 'Lieux', table: 'Directory_Places', colonneNom: 'Name', colonneUsage: 'Use', colonneCapacite: 'Capacity' }];
 function referenceSetup({ reference = true, lieux = true, full = true, lit = ['*'], list = [{ nom: 'Annuaire', table: 'Personnes', colonneNom: 'Nom' }], places = ROOMS,
-  create = { cree: true } } = {}) {
+  create = { cree: true }, createPlaces = { cree: true } } = {}) {
   const manifest = calendrier();
   manifest.id = 'S1';
   manifest.permissions.lit = lit;
@@ -310,7 +310,8 @@ function referenceSetup({ reference = true, lieux = true, full = true, lit = ['*
   state.session = asker;
   const host = { session: () => state.session, fullAccess: () => full, t: key => key, appName: id => `App ${id}`, manifestOf: id => (id === 'S1' ? manifest : null),
     pickPerson: () => Promise.resolve({ nom: 'Léa', email: 'l@e.fr', titre: 'T', telephone: '', annuaire: 'A', source: { table: 'Personnes', ligne: 12 } }),
-    directories: () => Promise.resolve(list), places: () => Promise.resolve(places), cancelPick: () => {}, createDirectory: () => (typeof create === 'function' ? create() : Promise.resolve(create)) };
+    directories: () => Promise.resolve(list), places: () => Promise.resolve(places), cancelPick: () => {}, createDirectory: () => (typeof create === 'function' ? create() : Promise.resolve(create)),
+    createPlaces: () => (typeof createPlaces === 'function' ? createPlaces() : Promise.resolve(createPlaces)) };
   return { links: new AppLinks(host), asker, state };
 }
 
@@ -410,6 +411,37 @@ test('creerAnnuaire : une réponse hors forme de la fenêtre devient `inconnue` 
     'la fenêtre finie, un autre appel passe');
   const replaced = referenceSetup({ create: () => new Promise(resolve => setTimeout(() => resolve({ cree: true }), 20)) });
   const pending = replaced.links.createDirectory(replaced.asker);
+  replaced.state.session = { id: 'S2' };
+  await refusedLater(pending, ERR.INACTIF);
+});
+
+// ---------- la création de l'annuaire des lieux (contrats 5.4, point 28) ----------
+
+test('creerLieux : l\'app qui déclare `actions.lieux.reference` reçoit la réponse de la fenêtre ; les personnes ne suffisent pas ; sans l\'accès complet, refus d\'accès', async () => {
+  const made = referenceSetup({ createPlaces: { cree: true, table: 'Directory_Places' } });
+  assert.deepEqual(await made.links.handlers(made.asker).creerLieux({}), { cree: true });
+  const declined = referenceSetup({ createPlaces: { cree: false, raison: 'annule' } });
+  assert.deepEqual(await declined.links.createPlaces(declined.asker), { cree: false, raison: 'annule' });
+  const peopleOnly = referenceSetup({ lieux: false });
+  await refusedLater(peopleOnly.links.createPlaces(peopleOnly.asker), ERR.REFUSE);
+  const placesOnly = referenceSetup({ reference: false });
+  assert.deepEqual(await placesOnly.links.createPlaces(placesOnly.asker), { cree: true }, 'les lieux se déclarent seuls (comme `lieux`)');
+  const closed = referenceSetup({ full: false });
+  await refusedLater(closed.links.createPlaces(closed.asker), ERR.ACCES);
+});
+
+test('creerLieux : réponse hors forme -> `inconnue` ; la même fenêtre d\'annuaire que `creerAnnuaire` (une seule à la fois) ; l\'app remplacée n\'a plus de destinataire', async () => {
+  const odd = referenceSetup({ createPlaces: { cree: false, raison: 'le texte d\'une erreur' } });
+  assert.deepEqual(await odd.links.createPlaces(odd.asker), { cree: false, raison: 'inconnue' });
+  let release;
+  const waiting = referenceSetup({ createPlaces: () => new Promise(resolve => { release = resolve; }) });
+  const first = waiting.links.createPlaces(waiting.asker);
+  await refusedLater(waiting.links.createDirectory(waiting.asker), ERR.REFUSE);
+  await refusedLater(waiting.links.createPlaces(waiting.asker), ERR.REFUSE);
+  release({ cree: true });
+  assert.deepEqual(await first, { cree: true });
+  const replaced = referenceSetup({ createPlaces: () => new Promise(resolve => setTimeout(() => resolve({ cree: true }), 20)) });
+  const pending = replaced.links.createPlaces(replaced.asker);
   replaced.state.session = { id: 'S2' };
   await refusedLater(pending, ERR.INACTIF);
 });

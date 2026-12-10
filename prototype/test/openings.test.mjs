@@ -322,3 +322,18 @@ test('leave : l\'app active est priée de se fermer, derrière l\'explorateur re
   gone.c.session.closeApp = async () => { gone.c.session = null; return { ferme: true }; };
   assert.equal(await gone.openings.leave('ouvrir', 'publipostage'), false, 'l\'app a été fermée entre-temps : plus personne à qui parler');
 });
+
+test('leaveToReload (contrats 5.4, point 27) : la MÊME app est priée de se fermer, raison `rechargement` ; rien à demander sans app ni contexte lu', async () => {
+  assert.equal(await host().openings.leaveToReload(), true, 'aucune app active');
+  assert.equal(await host({ session: sessionOf('form'), contextServed: false }).openings.leaveToReload(), true, 'une app qui n\'a pas lu son contexte n\'a rien à enregistrer');
+  const asked = [];
+  const goes = host({ session: sessionOf('form', { closeApp: async reason => { asked.push(reason); return { ferme: true }; } }) });
+  assert.equal(await goes.openings.leaveToReload(), true, 'la même app part pour revenir, ce que `leave` ne demande jamais');
+  assert.deepEqual(asked, ['rechargement']);
+  assert.equal(steps(goes.c, 'hideExplorer').length, 1, 'derrière l\'explorateur refermé, pour que sa question se voie');
+  const stays = host({ session: sessionOf('form', { closeApp: async () => ({ ferme: false }) }) });
+  assert.equal(await stays.openings.leaveToReload(), false, 'l\'app a dit non : la personne reste');
+  const moved = host({ session: sessionOf('form') });
+  moved.c.session.closeApp = async () => { moved.openings.moved(); return { ferme: true }; };
+  assert.equal(await moved.openings.leaveToReload(), false, 'la personne a fait autre chose pendant l\'attente : l\'app reste');
+});

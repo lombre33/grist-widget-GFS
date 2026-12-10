@@ -18,6 +18,10 @@ const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), input:not([disab
 // La clé d'une ligne : ce que `open({ focus })` reçoit pour amener la fenêtre sur un module.
 export const rowKey = (app, extension = null) => (extension ? `ext:${app}/${extension}` : `app:${app}`);
 
+// La carte qui doit se voir à l'ouverture : celle de l'extension visée, ou celle de l'app visée (la mosaïque est plus haute que la fenêtre, à 700 × 400 : trois
+// cartes par rangée, et une app plus bas que la première rangée resterait cachée, sa ligne demandée par un geste d'une app). `target` : le bouton du clavier.
+const cardToShow = (card, id, target) => card || (id && target.closest('.ap-card')) || null;
+
 // « Ouvrir » et « Installer » se remplacent (un refus de créer la table remet « Installer » à la place d'« Ouvrir », mesuré le 17/11 dans un vrai Grist) : le
 // clavier suit l'autre bouton, celui du bandeau ou celui de la barre du haut (`mini-`).
 const otherKey = (key) => {
@@ -267,7 +271,8 @@ export class ModulesWindow {
     const target = (card ? (card.querySelector('[data-act="extension"]') || card.querySelector(FOCUSABLE)) : id &&
       (byKey(rowKey(id)) || byKey(`open:${id}`) || byKey(`name:${id}`)))
       || this.#body.querySelector('[data-fk]:not([disabled])') || this.#root.querySelector('[data-fk="close"]');
-    if (card) card.scrollIntoView({ block: 'nearest' });
+    const shown = cardToShow(card, id, target);
+    if (shown) shown.scrollIntoView({ block: 'nearest' });
     // La fenêtre peut s'ouvrir depuis Grist (réglages de la vue) : le clavier doit venir ici pour que Échap et Tab la servent.
     try { this.#root.ownerDocument.defaultView.focus(); } catch (error) { /* le cadre garde l'état qu'il avait */ }
     target.focus({ preventScroll: true });

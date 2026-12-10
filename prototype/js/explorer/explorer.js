@@ -202,11 +202,13 @@ export class Explorer {
   // La liste reçoit un glissement (une ligne qu'on déplace, un fichier qu'on importe) : pas à la corbeille, ni dans « Partagés avec moi », ni pendant un choix.
   get #listMoves() { return !this.#choice && !['trash', 'shared', 'pj'].includes(this.state.view); }
 
-  // Va à l'endroit que la reprise après un rechargement a retenu (js/explorer/explorer-place.js, js/broker/resume.js).
-  goTo(place) {
+  // Va à l'endroit que la reprise après un rechargement a retenu (js/explorer/explorer-place.js, js/broker/resume.js). `key` : la ligne qui prend ensuite le
+  // clavier (l'appel `montrer` d'une app, contrats 5.4, point 26).
+  goTo(place, key = null) {
     applyPlace(this.state, place);
     this.#refs.search.value = '';
     this.render();
+    if (key) this.#reveal(key);
     if (this.state.view === 'pj') void arrivePj({ pjf: this.#pjf, state: this.state, changed: () => this.pjChanged() });
   }
 

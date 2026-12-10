@@ -64,6 +64,23 @@ test('contrats 5.4 point 20 : une demande lue telle que l\'app l\'a écrite, pé
   assert.equal(Object.hasOwn(readRequest(ask()), 'periode'), false);
 });
 
+test('contrats 5.4 point 20 : `valeurs` (des textes : nom -> valeur) est lu et rendu tel quel ; une forme hors règle est refusée', () => {
+  const valeurs = { 'Nom de la salle': 'Salle des fêtes', code: '42', vide: '' };
+  assert.deepEqual(readRequest(ask({ valeurs })).valeurs, valeurs, 'les textes passent tels quels, même vides');
+  assert.equal(Object.hasOwn(readRequest(ask()), 'valeurs'), false, 'sans valeurs, rien de plus');
+  assert.deepEqual(readRequest(ask({ valeurs: {} })).valeurs, {}, 'aucune valeur est permis');
+  const many = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`v${i}`, 'x']));
+  assert.equal(Object.keys(readRequest(ask({ valeurs: many })).valeurs).length, 200, 'jusqu\'à 200 noms');
+  const bad = [[null, /valeurs doit être un objet/], ['x', /valeurs doit être un objet/], [['a'], /valeurs doit être un objet/],
+    [{ ...many, plus: 'x' }, /200 noms/], [{ '': 'x' }, /nom de valeur/], [{ ['n'.repeat(101)]: 'x' }, /nom de valeur/],
+    [{ a: 3 }, /textes/], [{ a: true }, /textes/], [{ a: null }, /textes/], [{ a: { b: 'c' } }, /textes/], [{ a: 'x'.repeat(2001) }, /2000/]];
+  for (const [valeurs, pattern] of bad) assert.throws(() => readRequest(ask({ valeurs })), error => error.code === ERR.REFUSE && pattern.test(error.message),
+    JSON.stringify(valeurs).slice(0, 40));
+  const wild = JSON.parse('{"__proto__": "x"}');
+  assert.equal(Object.getPrototypeOf(readRequest(ask({ valeurs: wild })).valeurs), Object.prototype, 'un nom « __proto__ » n\'abîme pas l\'objet rendu');
+  assert.equal(Object.hasOwn(readRequest(ask({ valeurs: wild })).valeurs, '__proto__'), true, 'il reste une valeur comme les autres');
+});
+
 test('contrats 5.4 point 20 : une forme hors règle est refusée avec sa raison en mots (GFS_REFUSE), avant que rien ne démarre', () => {
   const bad = [
     [{ app: '' }, /app doit être un texte/], [{ modele: 'x'.repeat(201) }, /modele doit être un texte de 1 à 200/], [{ modele: '  ' }, /modele/],
@@ -144,6 +161,16 @@ test('contrats 2.7 point 9 et 2.8 : `actions.fabriquer` et `actions.fabrique` so
 });
 
 // ---------- l'appel ----------
+
+test('contrats 5.4 point 20 : `valeurs` arrive à l\'app qui fabrique sans que GFS les lise ni les change', async () => {
+  const { call, log, fabrication } = setup();
+  const valeurs = { 'Nom de la salle': 'Salle des fêtes', numero: '12' };
+  await call(ask({ valeurs }));
+  assert.deepEqual(log.calls, [{ de: { app: 'calendrier' }, modele: 'agenda-linkedin-mois', format: 'png', table: 'Calendrier_Events', lignes: [3, 5], valeurs }]);
+  await call(ask());
+  assert.equal(Object.hasOwn(log.calls.at(-1), 'valeurs'), false, 'sans valeurs, l\'appel n\'en porte pas');
+  fabrication.callerGone();
+});
 
 test('contrats 5.4 point 20 : une fabrication — le second cadre démarre caché, reçoit `fabriquer` tel que le contrat le dit, GFS rend le fichier vérifié, nommé et typé par GFS', async () => {
   const { call, log, fabrication } = setup();

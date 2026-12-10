@@ -12,7 +12,7 @@ import { openGuide } from './guide-entry.js';
 import { bindSteps, followSteps, paintStep } from './place-steps.js';
 import { NewTab } from '../broker/new-tab.js';
 import { setInert } from '../ui/modal.js';
-import { reopeningFor } from '../files/import-file.js';
+import { reopenApp } from './redirect-assembly.js';
 
 // Les cadres des apps ne reçoivent ni clic ni clavier tant que l'explorateur les recouvre. Une fenêtre ouverte depuis l'explorateur (l'annuaire des lieux) les
 // tient aussi : `setInert` laisse la fenêtre garder le fond inerte et lui fait reprendre l'état donné ici à sa fermeture (« Réserver » ouvre l'app pendant que
@@ -77,7 +77,7 @@ export function buildDock(c) {
   c.workControl = new WorkControl({
     port: c.port, state: c.state, dock: c.dock, container: c.$('stage'), t: c.t, appName: c.appName, manifests: c.manifests,
     session: () => c.session, inertTargets: c.inertTargets, notice: text => c.notice(text),
-    reopen: id => { c.closeSession(); c.activate(id, reopeningFor(c.opening, c.manifestOf(id))); }, hidden: () => c.doc.hidden,
+    reopen: id => reopenApp(c, id), hidden: () => c.doc.hidden,
   });
   // Le 5e bouton : les fichiers ouverts (js/explorer/opened-bar.js), qu'on retrouve d'un clic sans repasser par l'explorateur.
   c.newTab = new NewTab(c); // un fichier ou un dossier dans un nouvel onglet du navigateur (js/broker/new-tab.js), pour l'explorateur et la barre

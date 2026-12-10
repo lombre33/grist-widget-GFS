@@ -1,0 +1,59 @@
+{
+  "contrat": 0,
+  "id": "sonde-zg",
+  "nom": {
+    "fr": "Sonde ZG",
+    "en": "Probe ZG"
+  },
+  "version": "0.0.1",
+  "texte": {
+    "fr": "Une app écrite avec le kit commun 0.49.0 (les boutons « jamais d'impasse » : Langue et Thème, Apps, montrer un fichier, recharger, créer les lieux)",
+    "en": "An app written with the common kit 0.49.0 (the « never a dead end » buttons: Language and Theme, Apps, show a file, reload, create the places)"
+  },
+  "icone": "doc",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "SondeZg_"
+  },
+  "reglages": [],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*"
+    ],
+    "ecrit": [
+      "*"
+    ],
+    "gristInterne": [
+      {
+        "tables": [
+          "_grist_Tables",
+          "_grist_Tables_column"
+        ],
+        "lit": true,
+        "pourquoi": {
+          "fr": "Connaître les tables du document et leurs colonnes, pour lire les lieux.",
+          "en": "Know the document's tables and columns, to read the places."
+        }
+      }
+    ]
+  },
+  "actions": {
+    "ouvrir": [],
+    "choisir": [],
+    "lieux": {
+      "reference": true
+    },
+    "fabriquer": [
+      {
+        "app": "sonde-zh",
+        "formats": [
+          "pdf"
+        ]
+      }
+    ]
+  },
+  "ouverture": {
+    "rechargement": true
+  }
+}

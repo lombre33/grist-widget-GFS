@@ -81,8 +81,8 @@ export function placesAnswer(list, readable) {
     table: each.table, colonneNom: column(each.colonneNom), colonneUsage: column(each.colonneUsage), colonneCapacite: column(each.colonneCapacite) }));
 }
 
-// Les raisons fermées de `creerAnnuaire` (5.4, point 19) : acces (pas l'accès complet), existe (le document a déjà un annuaire), ecriture (le document ne
-// s'écrit pas), annule (la personne a renoncé), inconnue (le reste).
+// Les raisons fermées de `creerAnnuaire` et de `creerLieux` (5.4, points 19 et 28) : acces (pas l'accès complet), existe (le document a déjà un annuaire),
+// ecriture (le document ne s'écrit pas), annule (la personne a renoncé), inconnue (le reste).
 const CREATE_REASONS = ['acces', 'existe', 'ecriture', 'annule', 'inconnue'];
 
 // La réponse de `creerAnnuaire` : `{ cree: true }`, ou `{ cree: false, raison }` ; une raison hors de la liste devient `inconnue`, jamais autre chose de la
@@ -102,13 +102,13 @@ export const mayReference = manifest => Boolean(manifest && manifest.actions && 
 export const mayPlaces = manifest => Boolean(manifest && manifest.actions && manifest.actions.lieux && manifest.actions.lieux.reference === true);
 
 // `ouvrir { app, fichier: { id, type }, raison? }` (5.4, point 7) -> { app, id, type }, l'`id` pris comme texte. `raison` ne peut valoir que « lien » ici : GFS
-// donne lui-même la raison à l'app visée.
-export function readOpen(args) {
+// donne lui-même la raison à l'app visée. `montrer` (point 26) lit la même forme (`name` : l'appel qui parle dans ses refus).
+export function readOpen(args, name = 'ouvrir') {
   const file = isObject(args.fichier) ? args.fichier : {};
   const id = Number.isInteger(file.id) ? String(file.id) : file.id;
   if (!shortText(args.app, NAME_MAX) || !shortText(id, ID_MAX) || !shortText(file.type, NAME_MAX)) throw refuse(
-    'ouvrir : { app, fichier: { id, type } } est attendu.');
-  if (args.raison !== undefined && args.raison !== 'lien') throw refuse('ouvrir : raison ne peut valoir que « lien ».');
+    `${name} : { app, fichier: { id, type } } est attendu.`);
+  if (args.raison !== undefined && args.raison !== 'lien') throw refuse(`${name} : raison ne peut valoir que « lien ».`);
   return { app: args.app, id: id.trim(), type: file.type };
 }
 
@@ -123,13 +123,15 @@ export class AppLinks {
   //          Promise<personne ou
   //          null> (la fenêtre de l'annuaire), cancelPick() (la ferme), directories() -> Promise<[{ nom, table, colonneNom }]> (les annuaires lus, 5.4 point
   //          17), places() -> Promise<[{ nom, table, colonneNom, colonneUsage, colonneCapacite }]> (les tables de lieux lues, 5.4 point 21), createDirectory()
-  //          -> Promise<{ cree, raison? }> (la fenêtre « Nouvel annuaire », 5.4 point 19) }
+  //          -> Promise<{ cree, raison? }> (la fenêtre « Nouvel annuaire », 5.4 point 19), createPlaces() -> Promise<{ cree, raison? }> (la table des lieux et
+  //          son annuaire, 5.4 point 28) }
   constructor(host) { this.#host = host; }
 
   // Les appels de l'app à GFS, pour la table des poignées de l'enveloppe (5.1).
   handlers(session) {
     return { choisir: args => this.choose(session, args), ouvrir: args => this.open(session, args), choisirPersonne: args => this.choosePerson(session, args),
-      annuaires: () => this.directories(session), creerAnnuaire: () => this.createDirectory(session), lieux: () => this.places(session) };
+      annuaires: () => this.directories(session), creerAnnuaire: () => this.createDirectory(session), creerLieux: () => this.createPlaces(session),
+      lieux: () => this.places(session) };
   }
 
   // ---------- choisirPersonne ----------
@@ -186,14 +188,25 @@ export class AppLinks {
   // document n'a aucun annuaire ; GFS écrit seul, avec l'accord de la personne (la table `GFS_Directories` naît à sa demande), et l'app relit `annuaires`. Une
   // app qui ne déclare pas `actions.personnes.reference` est refusée ; rien sans l'accès complet ; une seule fenêtre d'annuaire à la fois ; l'app remplacée
   // pendant la fenêtre n'a plus de destinataire.
-  async createDirectory(session) {
+  createDirectory(session) {
+    return this.#create(session, 'creerAnnuaire', 'actions.personnes.reference', mayReference, () => this.#host.createDirectory());
+  }
+
+  // `creerLieux {}` (5.4, point 28) -> { cree: true } | { cree: false, raison } : le pendant de `creerAnnuaire` pour les lieux. GFS demande à la personne de
+  // créer la table des lieux (11.16) et pose l'annuaire des lieux dessus ; l'app relit `lieux`. Mêmes règles, mais la déclaration est
+  // `actions.lieux.reference`.
+  createPlaces(session) {
+    return this.#create(session, 'creerLieux', 'actions.lieux.reference', mayPlaces, () => this.#host.createPlaces());
+  }
+
+  async #create(session, name, declaration, declared, run) {
     const host = this.#host;
-    if (!mayReference(host.manifestOf(session.id))) throw refuse(`creerAnnuaire : l'app « ${session.id} » ne déclare pas actions.personnes.reference.`);
+    if (!declared(host.manifestOf(session.id))) throw refuse(`${name} : l'app « ${session.id} » ne déclare pas ${declaration}.`);
     if (!host.fullAccess()) throw new Refus(ERR.ACCES, host.t('gfs.needsFullAccess'));
-    if (this.#asking) throw refuse('creerAnnuaire : une fenêtre d\'annuaire est déjà ouverte pour une app.');
+    if (this.#asking) throw refuse(`${name} : une fenêtre d'annuaire est déjà ouverte pour une app.`);
     this.#asking = true;
     try {
-      const answer = createAnswer(await host.createDirectory());
+      const answer = createAnswer(await run());
       this.#stillActive(session);
       return answer;
     } finally {

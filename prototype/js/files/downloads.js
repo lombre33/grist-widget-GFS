@@ -5,7 +5,8 @@
 // ce qu'on lit est `read`, et ce qui part est `deliver`. L'écran (js/explorer/download-panel.js) ne fait que montrer son état ; elle continue explorateur
 // fermé.
 //
-// opts : { read(file) -> Promise<{ blob }> (lit un fichier : une erreur dit pourquoi), deliver(name, blob) (offre le ZIP au navigateur), t(clé, variables),
+// opts : { read(file) -> Promise<{ blob, extension? }> (lit un fichier : une erreur dit pourquoi ; `extension` : à ajouter au nom d'une pièce qui n'en a pas),
+//   deliver(name, blob) (offre le ZIP au navigateur), t(clé, variables),
 //   notice(texte), reason(error) -> la phrase d'un échec de lecture, size(octets) -> « 2,2 Mo », now() -> Date }
 
 import { zipBlob, planParts, ZipLimitError } from './zip-store.js';
@@ -17,7 +18,7 @@ export class Downloads {
   #listeners = new Set();
   #phase = 'idle';
   #run = 0; // le numéro de la tâche : une réponse qui arrive après un « Annuler » est ignorée
-  #job = null; // { plan, name, got: Map(chemin -> blob), failed: [{ item, text }], done, current }
+  #job = null; // { plan, name, got: Map(chemin -> blob), extensions: Map(chemin -> extension), failed: [{ item, text }], done, current }
 
   constructor(opts) { this.#o = opts; }
 
@@ -48,7 +49,7 @@ export class Downloads {
   async start(plan, name) {
     if (this.busy || !plan.items.length) return false;
     const run = ++this.#run;
-    this.#job = { plan, name, got: new Map(), failed: [], done: 0, current: '' };
+    this.#job = { plan, name, got: new Map(), extensions: new Map(), failed: [], done: 0, current: '' };
     await this.#readAll(plan.items, run);
     return true;
   }
@@ -60,9 +61,10 @@ export class Downloads {
       job.current = item.file.name;
       this.#emit();
       try {
-        const { blob } = await this.#o.read(item.file);
+        const { blob, extension } = await this.#o.read(item.file);
         if (run !== this.#run) return;
         job.got.set(item.path, blob);
+        if (extension) job.extensions.set(item.path, extension);
       } catch (error) {
         if (run !== this.#run) return;
         console.warn('GFS : un fichier du ZIP ne se lit pas', error);
@@ -115,8 +117,10 @@ export class Downloads {
     const { t, notice } = this.#o;
     this.#phaseIs('building');
     try {
-      const entries = [...job.plan.items.filter(item => job.got.has(item.path)).map(item => ({ name: item.path, blob: job.got.get(item.path), date: item.date,
-        size: item.size })), ...job.plan.dirs.map(path => ({ name: path, dir: true, size: 0 }))];
+      const entries = [...job.plan.items.filter(item => job.got.has(item.path)).map(item => ({ name: item.path + (job.extensions.has(item.path) ?
+        `.${job.extensions.get(item.path)}` : ''), blob: job.got.get(item.path), date: item.date, size: item.size })),
+          ...job.plan.dirs.map(path => ({ name: path, dir: true,
+        size: 0 }))];
       const parts = planParts(entries);
       for (const [at, part] of parts.entries()) {
         const blob = await zipBlob(part, this.#o.now());

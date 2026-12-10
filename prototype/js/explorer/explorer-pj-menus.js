@@ -12,7 +12,8 @@ export function pjItems(x, key) {
   const fixed = (label, glyph, hint, text) => ({ label, icon: glyph, hint, greyed: true, run: () => opts.notice(text) });
   if (key.startsWith('dir:')) {
     const why = t('pj.folderReadOnly');
-    return [item(t('ex.openFolder'), 'open', () => act.activate(key), t('key.enter')), fixed(t('ex.rename'), 'edit', 'F2', why),
+    const zip = opts.downloads ? [opts.downloads.folderItem(key.slice(4), false)] : [];
+    return [item(t('ex.openFolder'), 'open', () => act.activate(key), t('key.enter')), ...zip, fixed(t('ex.rename'), 'edit', 'F2', why),
       fixed(t('ex.move'), 'move', undefined, why), '-',
       fixed(t('ex.deleteFolder'), 'trash', t('key.delete'), why)];
   }

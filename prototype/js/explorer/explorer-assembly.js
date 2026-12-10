@@ -155,6 +155,7 @@ export function buildExplorer(c) {
   c.shortcuts = buildShortcuts(c, filing);
   c.watching = buildWatching(c, filing);
   c.lookGestures = buildLooks(c, filing);
+  c.pjFolder = buildPj(c);
   c.downloads = buildDownloads(c);
   const labelOf = file => (file.received ? c.received.typeLabel(file) : c.typeLabel(file));
   c.explorer = new Explorer({
@@ -173,7 +174,7 @@ export function buildExplorer(c) {
       onAtelier: file => void openAtelier(c, file),
     personal: () => Boolean(c.identity), filing, shortcuts: c.shortcuts, watching: c.watching, lookGestures: c.lookGestures, pending: c.pending, kept: c.kept,
       downloads: c.downloads.control, downloadJobs: c.downloads.jobs,
-      attachments: () => loadAttachments(c.port), pj: buildPj(c),
+      attachments: () => loadAttachments(c.port), pj: c.pjFolder,
     trash: new Trash({ managers, ask: opts => c.ask(opts), keepFolders: file => filing.keepFoldersOf(file),
       forgetShares: file => removeShares({ port: c.port, key: file.key }), later, ...gestures }),
     copying: new Copying({ managers, file: (app, id, folder) => filing.rangeNew([{ app, file: id, pinned: false, folder }]), ...gestures }),

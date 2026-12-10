@@ -9,11 +9,6 @@
 //   4. Le panneau de la tâche : progression, fichier en cours, « Annuler » (rien ne se télécharge), une tâche à la fois.
 //   5. Un fichier que le serveur refuse : les autres sont gardés, le panneau dit lequel et pourquoi, et propose de télécharger ce qui est prêt, de réessayer, d'annuler.
 import { createServer } from 'node:http';
-import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { serve } from './lab-server.mjs';
 import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
@@ -21,43 +16,12 @@ import { call, apply } from './lab-rest.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, pdfFile, importPdf, contrastProblems, shot, waitFor, waitForNames, names, rowOf, goTo, pressGreyed, toast, waitForToast, windowFits } from './lab-pdf.mjs';
 import { reloadGfs, attachmentBytes } from './lab-atelier.mjs';
+import { ME, sha, exact, said, folderRow, fileRow, panel, readZip, downloaded, listOf, openMenu, zipItem, closeMenus, stamp, hookDownloads } from './lab-zip.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
 const { t } = createI18n(lang);
-const ME = 'essai@example.com';
-const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const exact = text => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
-const said = (frame, text) => waitForToast(frame, exact(text));
-const folderRow = (frame, name) => frame.locator('.ls-row.folder', { has: frame.locator('.t', { hasText: exact(name) }) });
-const fileRow = (frame, name) => frame.locator('.ls-row:not(.folder)', { has: frame.locator('.t', { hasText: exact(name) }) });
-const panel = frame => frame.locator('[data-fk="download-panel"]');
-const dir = mkdtempSync(join(tmpdir(), 'gfs-zip-'));
-let counter = 0;
 
-// Le ZIP relu par Python : la liste des entrées { name, dir, size, sha, crcOk } et le résultat de `testzip` (le premier fichier abîmé, ou null).
-function readZip(file) {
-  const script = `
-import sys, json, zipfile, hashlib
-z = zipfile.ZipFile(sys.argv[1])
-out = {'bad': z.testzip(), 'entries': []}
-for info in z.infolist():
-    data = z.read(info.filename) if not info.is_dir() else b''
-    out['entries'].append({'name': info.filename, 'dir': info.is_dir(), 'size': info.file_size, 'sha': hashlib.sha256(data).hexdigest(), 'utf8': bool(info.flag_bits & 0x800)})
-print(json.dumps(out))`;
-  const result = spawnSync('python3', ['-I', '-c', script, file], { encoding: 'utf8' });
-  if (result.status !== 0) throw new Error(`Python n'a pas lu le ZIP : ${result.stderr}`);
-  return JSON.parse(result.stdout);
-}
-
-// Attend le téléchargement que `act` provoque, l'enregistre, et rend { name, zip } (le ZIP relu).
-async function downloaded(page, act) {
-  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), act()]);
-  const file = join(dir, `${counter++}-${download.suggestedFilename()}`);
-  await download.saveAs(file);
-  return { name: download.suggestedFilename(), zip: readZip(file) };
-}
-const listOf = zip => zip.entries.map(entry => entry.name).sort();
 
 // ----- 0. Un document avec des PDF rangés dans des dossiers
 async function prepare(run) {
@@ -114,10 +78,6 @@ async function arrange(run, placement, emptyFolders, favorites = []) {
 
 // Ce que le serveur garde d'un PDF (l'empreinte de ses octets), lu par la pièce jointe de sa ligne.
 const serverSha = async (run, name) => sha(await attachmentBytes(run, run.rows[name].Content[1]));
-const openMenu = async (frame, locator) => { await locator.click({ button: 'right' }); await frame.locator('.menu').waitFor(); };
-const zipItem = (frame, key) => frame.getByRole('menuitem', { name: new RegExp(`^${t(key).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) });
-const closeMenus = async (page, frame) => { await page.keyboard.press('Escape'); await frame.locator('.menu').waitFor({ state: 'detached' }).catch(() => {}); };
-const stamp = () => { const now = new Date(); const pad = number => String(number).padStart(2, '0'); return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`; };
 // Ce que le document contient : les tables et le nombre de lignes de celles de GFS (un ZIP n'écrit rien).
 const snapshot = async run => ({ tables: (await run.rest.tables()).join(), files: (await run.rest.rows('GFS_Files')).length, filing: (await run.rest.rows('GFS_Filing')).length });
 // Les octets de chaque fichier du ZIP sont ceux que le serveur garde : `expected` = { chemin dans le ZIP : nom du fichier dans GFS }.
@@ -295,13 +255,7 @@ let run = null;
 try {
   const context = await newContext(browser, server, { colorScheme: scheme, acceptDownloads: true });
   // Les téléchargements de pièces passent par ce filtre : on peut les ralentir (pour voir le panneau) ou en refuser un (pour voir la panne).
-  const hook = { delay: 0, fail: new Set() };
-  await context.route(/\/attachments\/\d+\/download/, async route => {
-    const id = /attachments\/(\d+)\/download/.exec(route.request().url())[1];
-    if (hook.delay) await new Promise(resolve => setTimeout(resolve, hook.delay));
-    if (hook.fail.has(id)) return route.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: 'boom' });
-    return route.continue();
-  });
+  const hook = await hookDownloads(context);
   run = await openGfs(context, { lang });
   run.hook = hook;
   check('GFS est à 700 × 400 dans le vrai Grist', Math.abs(run.box.width - 700) <= 1 && Math.abs(run.box.height - 400) <= 1, run.box);

@@ -164,4 +164,7 @@ Mesuré dans un vrai Grist, à la vraie souris, à 700 × 400, en français clai
 | Aucun fichier ne s'est lu | « Le ZIP n'est pas prêt », la liste des échecs | « Réessayer », « Fermer » |
 | Le ZIP lui-même ne se fait pas (mémoire, 4 Gio) | la raison (`zip.err.limit` ou le message) | « Réessayer », « Annuler » ; un lot trop gros se coupe en ZIP de 2 Gio |
 | Des documents d'apps ou des raccourcis restés dehors | la phrase de fin les compte (`zip.left.apps`, `zip.left.shortcuts`) | ils s'ouvrent dans leur app |
+| Dans « Pièces jointes de Grist » : une table pas encore lue | l'article reste ouvert ; « Lecture de la table « X »… » | la table se lit au départ ; si elle ne se lit pas : « La table « X » ne se lit pas. » + la raison, le même article réessaie |
+| Dans « Pièces jointes de Grist » : une colonne lue sans pièce | « Il n'y a aucun fichier à télécharger ici. » (`zip.empty`) | l'article est grisé ; ouvrir la colonne montre le vide |
+| Dans « Pièces jointes de Grist » : une pièce que Grist refuse au jeton en lecture seule (règle d'accès) | rien : le jeton qui peut écrire refait la lecture | — ; une pièce refusée pour de bon : le panneau la nomme avec le code du serveur et offre les trois sorties |
 

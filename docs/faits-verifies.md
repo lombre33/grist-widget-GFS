@@ -4632,3 +4632,17 @@ Demande du porteur du 10/12 (« prévoir un export zip lorsque quelqu'un veut t�
 - **Mesuré hors Grist** (Chromium, pas un vrai serveur) : l'ancien `makeZip` (tous les octets en mémoire) sur 60 fichiers de 5 Mo (300 Mo) prend 0,9 s mais garde ≈ 850 Mo de tas ; `zipBlob` (le ZIP est un `Blob` de morceaux, seule la somme de contrôle se lit) fait 200 fichiers de 5 Mo (1 Go) en 3,3 s avec un tas du script de ≈ 120 Mo au plus. Coupe à 2 Gio par ZIP (`planParts`).
 
 **Ce que cela ne dit pas** : un lot de plusieurs centaines de Mo dans un vrai Grist, Firefox (le navigateur du porteur), Safari, le toucher ; les pièces jointes de Grist et les documents d'apps (Publipostage+ en Word ou Excel) ne sont pas encore dans le ZIP.
+
+## 298. « Télécharger en ZIP » dans les pièces jointes de Grist : une table se lit au départ, les pièces sortent octet pour octet, même sous une règle d'accès (10/12, mesuré dans un vrai Grist 1.7.19)
+
+Lot 2 de la demande du 10/12. Contrat : 6.4, point 30. Code : `prototype/js/explorer/download-control.js` (`#read`, `#unread`), `pj-folder.js` (`fetch`), `explorer-pj-menus.js`, `explorer-batch.js` ; essai `labo/run-zip-pj.mjs` (20 vérifications, français clair et anglais sombre).
+
+- **Une table pas lue se lit au départ, elle seule** : avant le geste, « Dossiers » et « Factures » affichent un tiret ; « Télécharger le dossier (ZIP) » sur « Dossiers » est ouvert (on ne sait pas ce que la table porte), la table se lit, le ZIP part, puis « Dossiers » dit « 4 fichiers » et « Factures » est toujours « — » (jamais lue).
+- **Le ZIP** : `Dossiers.zip` porte `Dossiers/Photo/logo.png`, `Dossiers/Piece/{budget.xlsx, contrat.pdf, devis.pdf}` et la colonne sans pièce comme dossier vide `Dossiers/Vide/` ; relu par Python (`testzip` sans erreur) ; chaque pièce a l'empreinte SHA-256 du fichier envoyé au serveur. Une colonne (« Scan.zip ») et un choix de deux pièces (« Fichiers choisis <date>.zip », à plat) de même.
+- **Un geste de lecture dans une vue qui se lit seulement** : « Télécharger en ZIP (2) » est ouvert dans le menu du choix de pièces ; « Renommer », « Déplacer vers… » et « Mettre à la corbeille » y restent grisés. Rien n'est écrit : mêmes tables, mêmes nombres de lignes.
+- **Une colonne lue et vide** : l'article est là, grisé, et le clic dit « Il n'y a aucun fichier à télécharger ici. »
+- **Une pièce que le serveur refuse** (500 joué par un filtre de la page) : « 3 sur 4 prêts », la pièce nommée avec « le serveur Grist répond 500. », « Télécharger ce qui est prêt » donne les trois autres.
+- **Une colonne fermée aux non-propriétaires** (règle d'accès, `user.Access != OWNER`, `-R`) : le propriétaire obtient le même ZIP, mêmes empreintes : le 403 du jeton en lecture seule est refait avec le jeton qui peut écrire, comme pour « Télécharger » (fait 266).
+
+**Ce que cela ne dit pas** : une pièce sans nom lisible (document à règle d'accès, personne non propriétaire : `_grist_Attachments` vide) — l'extension prise du contenu est couverte par essai unitaire (`test/downloads.test.mjs`, `test/pj-folder.test.mjs`), pas remesurée avec deux comptes ; de très grosses tables (une table se lit en entier) ; Firefox.
+

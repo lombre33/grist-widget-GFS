@@ -3305,7 +3305,10 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - **Le geste** : l'article **« Télécharger le dossier (ZIP) »** du menu d'un dossier, et l'article **« Télécharger en ZIP (n) »** du menu d'un choix de plusieurs lignes (fichiers et dossiers mêlés). Rien ne s'écrit dans
       le document : pas de table, pas d'accord à demander (`explorer/download-control.js`).
     - **Ce qui entre** (`files/download-plan.js`, `planDownload`) : les fichiers que GFS sait télécharger — **les PDF qu'il garde** (y compris les reçus acceptés) ; un dossier désigné prend ses sous-dossiers. Un document
-      d'app (une ligne de table : GFS n'en lit pas le contenu) et un raccourci restent dehors et **la phrase les compte** (`zip.left.apps`, `zip.left.shortcuts`). Les pièces jointes de Grist n'y sont pas encore.
+      d'app (une ligne de table : GFS n'en lit pas le contenu) et un raccourci restent dehors et **la phrase les compte** (`zip.left.apps`, `zip.left.shortcuts`). **Les pièces jointes de Grist** (lot 2, le même jour) : l'article est aussi dans le menu d'une table et d'une colonne de ce dossier, et dans le menu d'un choix de pièces (la vue se lit seulement : un ZIP n'y change rien).
+      Une table que la liste n'a pas encore lue **se lit au départ** (une seule : celle que le dossier désigne ; « Lecture de la table… », et si elle ne se lit pas `pj.tableFailed` et rien ne part) ; l'article reste ouvert
+      tant qu'on ne sait pas ce qu'elle porte, et se grise quand une table lue n'a aucun fichier. Chaque pièce se télécharge comme le fait « Télécharger » (le 403 d'une règle d'accès est refait avec le jeton qui peut écrire) ;
+      une pièce sans nom lisible reçoit, dans le ZIP seulement, l'extension que dit son contenu. Une colonne sans pièce est un dossier vide du ZIP.
     - **L'arborescence** : le dossier désigné est le premier dossier du ZIP (l'ouvrir ne répand rien dans le dossier où l'on extrait) ; les sous-dossiers sont gardés, **un dossier vide est une entrée de dossier**. Des fichiers
       choisis seuls sont à la racine du ZIP. Deux noms identiques au même endroit prennent un numéro (« Facture (1).pdf », comme une copie, casse et blancs ignorés). Les noms sont rendus sûrs pour tous les systèmes
       (jamais « .. », ni un signe que Windows refuse, ni un nom d'appareil, 150 signes au plus, extension gardée).
@@ -3316,10 +3319,9 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - **Le ZIP** (`files/zip-store.js`, `zipBlob`) : sans bibliothèque, sans compression (les PDF le sont déjà), noms en UTF-8, assemblé comme un `Blob` de morceaux : seule la somme de contrôle se lit, par morceaux, donc
       jamais tous les octets dans la mémoire du script. Limites du format (65 535 entrées, 4 Gio) : **un lot plus gros se coupe en plusieurs ZIP d'au plus 2 Gio** (« Nom (1 sur 2).zip »), `planParts`.
     - **Grisé, jamais masqué** : l'article est là quand rien ne peut entrer (« Il n'y a aucun fichier à télécharger ici. » ; « Rien de ceci ne peut entrer dans un ZIP… » quand il ne reste que des documents d'apps), pendant
-      un choix de fichier pour une app, et dans les vues qui se lisent seulement ; le clic dit pourquoi.
+      un choix de fichier pour une app, et dans « Partagés avec moi » (les arrivées d'un autre document ne s'y téléchargent pas) ; le clic dit pourquoi.
     - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris (`labo/run-zip.mjs`, 42 vérifications, français clair et anglais sombre ; chaque ZIP relu par Python `zipfile`, octet pour octet comme le serveur) : faits
-      vérifiés, 297. **Mesuré hors Grist** (Chromium) : 200 fichiers de 5 Mo (1 Go) en un ZIP en 3,3 s, tas du script ≈ 120 Mo au plus. **Pas mesurés** : un lot de cette taille lu d'un vrai Grist (les lectures prennent leur temps), Firefox, Safari, le toucher. **Suite décidée** : les pièces jointes
-      de Grist (lot 2), puis les documents de Publipostage+ dans leur format Word ou Excel (lot 3, qui demande une consigne à l'app et une nouvelle version du kit).
+      vérifiés, 297 ; pièces jointes de Grist : `labo/run-zip-pj.mjs`, 20 vérifications, mêmes langues et thèmes, faits vérifiés 298). **Mesuré hors Grist** (Chromium) : 200 fichiers de 5 Mo (1 Go) en un ZIP en 3,3 s, tas du script ≈ 120 Mo au plus. **Pas mesurés** : un lot de cette taille lu d'un vrai Grist (les lectures prennent leur temps), Firefox, Safari, le toucher. **Suite décidée** : les documents de Publipostage+ dans leur format Word ou Excel (lot 3, qui demande une consigne à l'app et une nouvelle version du kit).
 
 ### 6.5 Préserver l'inconnu
 

@@ -201,3 +201,82 @@ test('le contrôle : pendant une tâche, les articles sont grisés (« une à la
   await running;
   assert.equal(control.why([{ folder: 'D' }], false), null);
 });
+
+// ----- les pièces jointes de Grist (lot 2)
+
+const piece = (table, column, name, extra = {}) => ({ key: `pj:${table}.${column}.${name}`, folder: `${table}/${column}`, name, weight: 10, ts: 1_700_000_000, pj: { table, column, named: true }, ...extra });
+
+// Un faux dossier des pièces jointes : des tables à lire (leurs fichiers apparaissent à la visite), ou qui ne se lisent pas.
+function fakePj(tables, { failing = [] } = {}) {
+  const read = new Set();
+  const visits = [];
+  return { visits, files: () => Object.entries(tables).filter(([table]) => read.has(table)).flatMap(([, files]) => files), folders: () => Object.keys(tables).flatMap(table => [table,
+    ...[...new Set(tables[table].map(file => file.pj.column))].map(column => `${table}/${column}`)]),
+  statusOf: table => (read.has(table) ? { phase: 'ok', count: 1, reason: '' } : { phase: failing.includes(table) ? 'failed' : 'unread', count: null, reason: failing.includes(table) ? 'refusé' : '' }),
+  visit: async table => { visits.push(table); if (!failing.includes(table)) read.add(table); } };
+}
+
+test('une pièce sans nom reçoit l\'extension que dit son contenu, dans le ZIP seulement', async () => {
+  const files = [file('D', 'Pièce jointe n° 12'), file('D', 'rapport.pdf')];
+  const r = rig({ files, read: async item => (item.name === 'rapport.pdf' ? { blob: new Blob(['a']) } : { blob: new Blob(['b']), extension: 'png' }) });
+  await r.jobs.start(r.plan, 'D');
+  const text = new TextDecoder().decode(new Uint8Array(await r.delivered[0].blob.arrayBuffer()));
+  assert.ok(text.includes('D/Pièce jointe n° 12.png') && text.includes('D/rapport.pdf') && !text.includes('D/rapport.pdf.'), 'l\'extension est ajoutée à la pièce sans nom, pas aux autres');
+});
+
+test('dans les pièces jointes : une table pas lue laisse l\'article ouvert, la table se lit au départ, puis le ZIP part avec son arbre', async () => {
+  const pj = fakePj({ Dossiers: [piece('Dossiers', 'Piece', 'contrat.pdf'), piece('Dossiers', 'Piece', 'devis.pdf'), piece('Dossiers', 'Photo', 'logo.png')], Factures: [piece('Factures', 'Scan', 'scan.pdf')] });
+  const r = rig();
+  const noticed = [];
+  const control = new DownloadControl({ jobs: r.jobs, files: () => [file('Dossiers', 'gfs.pdf')], folders: () => [], can: () => true, view: () => 'pj', pj, t, notice: text => noticed.push(text),
+    now: () => new Date() });
+  const item = control.folderItem('Dossiers', false);
+  assert.equal(item.greyed, false, 'on ne sait pas encore ce que la table porte : l\'article reste ouvert');
+  await control.start([{ folder: 'Dossiers' }]);
+  assert.deepEqual(pj.visits, ['Dossiers'], 'seule la table désignée se lit');
+  assert.deepEqual(noticed, ['zip.pj.reading {"table":"Dossiers"}']);
+  assert.deepEqual(r.reads.sort(), ['contrat.pdf', 'devis.pdf', 'logo.png'], 'les pièces, pas les fichiers de GFS');
+  assert.deepEqual(r.delivered.map(entry => entry.name), ['Dossiers.zip']);
+  const text = new TextDecoder().decode(new Uint8Array(await r.delivered[0].blob.arrayBuffer()));
+  assert.ok(text.includes('Dossiers/Piece/contrat.pdf') && text.includes('Dossiers/Photo/logo.png'));
+  await control.start([{ folder: 'Dossiers/Piece' }]);
+  assert.deepEqual(pj.visits, ['Dossiers'], 'une table déjà lue ne se relit pas pour un ZIP');
+  assert.equal(r.delivered.at(-1).name, 'Piece.zip');
+});
+
+test('dans les pièces jointes : une table qui ne se lit pas le dit avec sa raison, et rien ne part', async () => {
+  const pj = fakePj({ Dossiers: [piece('Dossiers', 'Piece', 'a.pdf')] }, { failing: ['Dossiers'] });
+  const r = rig();
+  const noticed = [];
+  const control = new DownloadControl({ jobs: r.jobs, files: () => [], folders: () => [], can: () => true, view: () => 'pj', pj, t, notice: text => noticed.push(text), now: () => new Date() });
+  assert.equal(await control.start([{ folder: 'Dossiers' }]), false);
+  assert.equal(noticed.at(-1), 'pj.tableFailed {"table":"Dossiers","reason":"refusé"}');
+  assert.equal(r.reads.length, 0);
+  assert.equal(control.busy, false, 'l\'échec ne laisse rien en cours');
+  assert.equal(control.folderItem('Dossiers', false).greyed, false, 'et « Réessayer » est le même article : il relit');
+});
+
+test('dans les pièces jointes : une colonne lue et vide dit qu\'il n\'y a rien à télécharger ; un choix de pièces part à plat', async () => {
+  const a = piece('Dossiers', 'Piece', 'a.pdf');
+  const b = piece('Factures', 'Scan', 'a.pdf');
+  const pj = fakePj({ Dossiers: [a], Factures: [b] });
+  await pj.visit('Dossiers');
+  await pj.visit('Factures');
+  const r = rig();
+  const control = new DownloadControl({ jobs: r.jobs, files: () => [], folders: () => [], can: () => false, view: () => 'pj', pj, t, notice() {}, now: () => new Date(2026, 11, 3) });
+  assert.equal(control.why([{ folder: 'Dossiers/Vide' }], false), 'zip.empty');
+  await control.start([{ file: a }, { file: b }]);
+  const text = new TextDecoder().decode(new Uint8Array(await r.delivered[0].blob.arrayBuffer()));
+  assert.ok(text.includes('a.pdf') && text.includes('a (1).pdf'), 'deux pièces de même nom ne s\'écrasent pas');
+  assert.equal(r.delivered[0].name, 'zip.chosenName {"date":"2026-12-03"}.zip');
+});
+
+test('hors des pièces jointes, les fichiers de GFS sont ceux de la liste et le dossier des pièces n\'est pas lu', async () => {
+  const pj = fakePj({ Dossiers: [piece('Dossiers', 'Piece', 'a.pdf')] });
+  const gfs = file('Dossiers', 'gfs.pdf');
+  const r = rig();
+  const control = new DownloadControl({ jobs: r.jobs, files: () => [gfs], folders: () => [], can: () => true, view: () => 'folder', pj, t, notice() {}, now: () => new Date() });
+  await control.start([{ folder: 'Dossiers' }]);
+  assert.deepEqual(pj.visits, []);
+  assert.deepEqual(r.reads, ['gfs.pdf']);
+});

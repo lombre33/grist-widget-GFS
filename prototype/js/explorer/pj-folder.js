@@ -244,6 +244,13 @@ export class PjFolder {
     return this.#deliver(file, blob);
   }
 
+  // Pour le « Télécharger en ZIP » (js/explorer/download-control.js) : le contenu de la pièce, et l'extension que dit son type quand elle n'a pas de nom
+  // lisible (comme `download`). Une erreur du serveur remonte : la tâche du ZIP la dit, avec sa raison.
+  async fetch(file) {
+    const blob = await this.#o.download(file.pj.attachment);
+    return { blob, extension: file.pj.named ? '' : extensionOf(blob.type) };
+  }
+
   #deliver(file, blob) {
     const extension = file.pj.named ? '' : extensionOf(blob.type);
     this.#o.deliver(extension ? `${file.name}.${extension}` : file.name, blob);

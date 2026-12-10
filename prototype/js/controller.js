@@ -22,7 +22,7 @@ import { createI18n } from './i18n/i18n.js';
 import { LanguageSetting, browserStore, languageOfGrist, localeFor, watchStorage } from './shell/language.js';
 import { ThemeSetting, browserStores } from './theme/theme.js';
 import { ThemeHost } from './theme/theme-apply.js';
-import { ThemeWindow } from './theme/theme-window.js';
+import { openThemeWindow } from './theme/theme-open.js';
 import { AppStorage, browserBackend, memoryBackend, storageHandlers } from './broker/app-storage.js';
 import { StorageSync } from './broker/app-storage-sync.js';
 import { installSprite } from './ui/icons.js';
@@ -43,7 +43,8 @@ import { isNewer } from './files/structure.js';
 import { updateNames } from './files/names-update.js';
 import { appFilingOf } from './files/app-filing.js';
 import { RightsControl } from './rights/rights-control.js';
-import { openAnnuaire, pickPerson, cancelPick, directories, places, createDirectory, createOrgGroup, openGroupLevel } from './shell/annuaire-entry.js';
+import { openAnnuaire, pickPerson, cancelPick, directories, places, createDirectory, createPlaces, createOrgGroup,
+  openGroupLevel } from './shell/annuaire-entry.js';
 import { createOtherDocuments } from './sharing/share-other.js';
 import { createFollower } from './sharing/share-follow.js';
 import { resumeSharing } from './sharing/sync-resume.js';
@@ -74,6 +75,7 @@ import { keyStore } from './shell/stored-choice.js';
 import { Pending } from './explorer/pending.js';
 import { buildExplorer } from './explorer/explorer-assembly.js';
 import { buildDock, coverFrames } from './shell/dock-assembly.js';
+import { buildRedirections } from './shell/redirect-assembly.js';
 import { loadReceived } from './sharing/received-files.js';
 import { publicationQuestion, sharedLinkQuestion } from './broker/publication-window.js';
 import { ModulesWindow, rowKey } from './apps/modules-window.js';
@@ -109,6 +111,7 @@ export class GfsController {
   #origins = null; // l'appel `origines`, monté à la première demande (contrats 5.4, point 18)
   #storageSync = null; // les choix des apps dans le document, montés à la première demande (contrats 5.3)
   #fabrication = null; // `fabriquer` (contrats 5.4, point 20), monté à la première demande
+  #redirections = null; // les boutons « jamais d'impasse » (contrats 5.4, points 23 à 27), montés à la première demande
 
   // env : { grist, router, search, doc }
   constructor({ grist, router, search, doc = document }) {
@@ -428,7 +431,7 @@ export class GfsController {
         },
       openIn: (appId, opening) => this.openings.openIn(appId, opening, 'ex.notice.open'), manifestOf: id => this.manifestOf(id),
       pickPerson: opts => pickPerson(this, opts), cancelPick: () => cancelPick(this), directories: () => directories(this),
-      places: () => places(this), createDirectory: () => createDirectory(this),
+      places: () => places(this), createDirectory: () => createDirectory(this), createPlaces: () => createPlaces(this),
     });
   }
 
@@ -519,16 +522,9 @@ export class GfsController {
 
   // La ligne « Thème » du menu « Réglages » de l'explorateur : l'ambiance et la couleur de GFS et de ses apps (js/theme/theme-window.js). La fenêtre suit le
   // mode de la page : ses vignettes se repeignent quand Grist passe du clair au sombre.
+  // Rend la promesse de sa fermeture (js/theme/theme-open.js) : l'appel `reglages` d'une app attend la fin de la personne.
   openTheme() {
-    if (!this.themeWindow) {
-      this.themeWindow = new ThemeWindow({
-        container: this.$('stage'), i18n: this.i18n, locale: this.locale, setting: this.theme, mode: () => this.themeHost.mode,
-        inertTargets: this.inertTargets,
-      });
-      this.themeHost.onMode(() => this.themeWindow.refresh());
-      this.themeHost.onGrist(() => this.themeWindow.refresh());
-    }
-    this.themeWindow.open();
+    return openThemeWindow(this);
   }
 
   // La ligne « Dépendances… » du menu « Réglages » : la fenêtre des bibliothèques que GFS sert, avec le choix de leur source et l'export du rapport
@@ -572,7 +568,7 @@ export class GfsController {
         extension: (app, id, on) => change(this.registry.setExtension(app, id, on)),
         mode: (app, id, mode) => change(this.registry.setMode(app, id, mode)),
         nativeMode: (app, group, mode) => change(this.registry.setNativeMode(app, group, mode)),
-        open: id => this.#openApp(id),
+        open: id => void this.openApp(id),
       },
       onClose: () => this.#modulesWaiters.splice(0).forEach(resolve => resolve()),
     });
@@ -670,12 +666,14 @@ export class GfsController {
   }
 
   // « Ouvrir » sur une ligne de la fenêtre : l'app s'ouvre sans consigne (elle applique son propre ordre d'arrivée, contrats 5.2, point 3).
-  async #openApp(id) {
+  // Rend vrai quand l'app s'est ouverte (l'appel `ouvrirApp` d'une app attend ce résultat, contrats 5.4, point 25).
+  async openApp(id) {
     const app = this.appById(id);
-    if (app && levelOf(app.manifest.permissions.acces) > levelOf(this.state.grantedAccess)) { this.notice(this.t('gfs.needsFullAccess')); return; }
-    if (!(await this.openings.leave('app', id))) return;
-    if (!this.activate(id, null)) return;
+    if (app && levelOf(app.manifest.permissions.acces) > levelOf(this.state.grantedAccess)) { this.notice(this.t('gfs.needsFullAccess')); return false; }
+    if (!(await this.openings.leave('app', id))) return false;
+    if (!this.activate(id, null)) return false;
     this.hideExplorer();
+    return true;
   }
 
   // ---------- ce que l'app demande à GFS (contrats 5.1) ----------
@@ -692,6 +690,7 @@ export class GfsController {
       ...this.kept.handlers(session),
       ...this.attach.handlers(session),
       ...this.fabrication.handlers(session),
+      ...this.redirections.handlers(session),
       ...this.player.handlers(session),
       ...this.relay.handlers(session),
     };
@@ -699,6 +698,8 @@ export class GfsController {
 
   // Une autre app fabrique un fichier pour l'app active, dans un second cadre caché (js/broker/fabrication.js, contrats 5.4, point 20).
   get fabrication() { return this.#fabrication || (this.#fabrication = new Fabrication(fabricationHost(this, this.#told))); }
+
+  get redirections() { return this.#redirections || (this.#redirections = buildRedirections(this)); }
 
   // L'appel `installer` (5.4, point 4) : la fenêtre s'ouvre sur la ligne de l'extension, rien ne se télécharge ; la réponse dit les extensions
   // actives après le choix de la personne.

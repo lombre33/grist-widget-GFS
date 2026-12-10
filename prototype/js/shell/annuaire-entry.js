@@ -89,6 +89,19 @@ export async function createDirectory(c) {
   }
 }
 
+// « Créer l'annuaire des lieux » pour une app (contrats 5.4, point 28) : la fenêtre « Créer la table des lieux » s'ouvre par-dessus l'app, puis l'annuaire se
+// pose sur cette table. Rend `{ cree: true }` ou `{ cree: false, raison }` ; un module qui ne se charge pas se dit à la personne (`inconnue`).
+export async function createPlaces(c) {
+  try {
+    await control(c);
+    return await c.annuaire.createPlaces();
+  } catch (error) {
+    console.error('GFS : l\'annuaire des lieux ne se crée pas pour l\'app', error);
+    await reportLoadFailure(c, error, 'an.loadFailed');
+    return { cree: false, raison: 'inconnue' };
+  }
+}
+
 // Ferme la fenêtre de choix quand l'app qui la demandait n'est plus là.
 export function cancelPick(c) {
   if (c.annuaire) c.annuaire.cancelPick();

@@ -5,6 +5,7 @@
 
 export const ANNUAIRE_PLACES_STRINGS = Object.freeze({
   fr: {
+    'an.pl.dirName': 'Lieux',
     'an.pl.searchLabel': 'Rechercher un lieu',
     'an.pl.count': '{n} {n|lieu|lieux}',
     'an.pl.foot.all': '{n} {n|lieu|lieux} dans l’annuaire',
@@ -75,6 +76,7 @@ export const ANNUAIRE_PLACES_STRINGS = Object.freeze({
     'an.pl.slot.errEnd': 'La fin doit venir après le début, le même jour.',
   },
   en: {
+    'an.pl.dirName': 'Places',
     'an.pl.searchLabel': 'Search a place',
     'an.pl.count': '{n} {n|place|places}',
     'an.pl.foot.all': '{n} {n|place|places} in the directory',

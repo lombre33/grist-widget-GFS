@@ -37,6 +37,7 @@ import { useImages } from './annuaire-images.js';
 import { writePlanImage } from './annuaire-plan-image.js';
 import { imageWhy, traceWhy } from './annuaire-plan-pane.js';
 import { traceRooms } from './annuaire-trace-go.js';
+import { createPlacesDirectory } from './annuaire-places-create.js';
 
 const NEW = '__new__';
 const NEW_SUB = '__new_sub__';
@@ -632,6 +633,11 @@ export class AnnuaireControl {
     if (list.length) return { cree: false, raison: 'existe' };
     const reason = await this.#create(list, false);
     return reason ? { cree: false, raison: reason } : { cree: true };
+  }
+
+  // `creerLieux` d'une app (contrats 5.4, point 28) : la table des lieux, puis l'annuaire des lieux (js/annuaire/annuaire-places-create.js).
+  createPlaces() {
+    return createPlacesDirectory({ ...this.#o, store: this.#store });
   }
 
   // Le réglage de l'annuaire montré.

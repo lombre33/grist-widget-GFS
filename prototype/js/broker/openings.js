@@ -170,8 +170,20 @@ export class Openings {
   //   elle n'a rien arrêté). Une app qui a dit oui puis reste (la personne est revenue à l'explorateur) reçoit « rester ».
   async leave(reason, target) {
     const { c } = this;
+    if (!c.session || c.session.id === target || !c.contextServed || !c.openable(target)) return true;
+    return this.#askToLeave(reason);
+  }
+
+  // Recharger l'app active (contrats 5.4, point 27) : la même demande de fermeture, sans qu'une autre app la remplace ; vrai quand l'app s'en va et que GFS
+  // peut la rouvrir.
+  leaveToReload() {
+    const { c } = this;
+    return !c.session || !c.contextServed ? Promise.resolve(true) : this.#askToLeave('rechargement');
+  }
+
+  async #askToLeave(reason) {
+    const { c } = this;
     const session = c.session;
-    if (!session || session.id === target || !c.contextServed || !c.openable(target)) return true;
     const run = ++this.#leaveRun;
     c.hideExplorer();
     const app = c.appName(session.id);

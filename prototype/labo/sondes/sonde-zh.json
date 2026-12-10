@@ -1,0 +1,37 @@
+{
+  "contrat": 0,
+  "id": "sonde-zh",
+  "nom": {
+    "fr": "Sonde ZH",
+    "en": "Probe ZH"
+  },
+  "version": "0.0.1",
+  "texte": {
+    "fr": "Une autre app du catalogue : la sonde ZG l'ouvre par GfsLink.openApp et lui demande un PDF par GfsLink.fabriquer",
+    "en": "Another catalog app: probe ZG opens it through GfsLink.openApp and asks it for a PDF through GfsLink.fabriquer"
+  },
+  "icone": "doc",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "SondeZh_"
+  },
+  "reglages": [],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*"
+    ],
+    "ecrit": [
+      "*"
+    ]
+  },
+  "actions": {
+    "ouvrir": [],
+    "choisir": [],
+    "fabrique": {
+      "formats": [
+        "pdf"
+      ]
+    }
+  }
+}

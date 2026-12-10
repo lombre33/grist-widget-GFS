@@ -33,6 +33,17 @@ export async function newGuide(c) {
   }
 }
 
+// « Depuis un modèle > Guide de démonstration » (demande du porteur du 10/12) : le guide s'ouvre sur la question qui dit les tables créées, puis sur le guide
+// écrit ; même porte que « Nouveau > Guide ».
+export async function newGuideDemo(c) {
+  try {
+    await (await control(c)).createDemo();
+  } catch (error) {
+    console.error('GFS : le guide de démonstration ne se crée pas', error);
+    await reportLoadFailure(c, error, 'gd.loadFailed');
+  }
+}
+
 // Le bouton « Démarches » de la fiche d'une personne dans l'annuaire : le guide qui s'appuie sur cet annuaire s'ouvre sur les démarches de la personne. Rend
 // vrai quand il s'est ouvert (l'annuaire peut alors se fermer) ; sinon la personne en est prévenue.
 export async function openGuideForPerson(c, directory, personRow, beforeOpen = null) {

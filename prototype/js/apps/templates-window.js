@@ -141,7 +141,8 @@ export class TemplatesWindow {
       dataset: { act: 'card', key: keyOf(entry), fk: `m:${keyOf(entry)}` } },
       h('span', { class: 'tp-shot' }, shot(entry)), h('span', { class: 'tp-name' }, entry.label),
       h('span', { class: 'tp-meta' }, h('span', { class: 'tp-type' }, icon(locked ? 'lock' : entry.icon), entry.typeLabel),
-        h('span', { class: 'tp-app' }, entry.appLabel), entry.tables ? h('span', { class: 'tp-tables', title: t('tp.tablesTip') }, icon('table')) : null));
+        h('span', { class: 'tp-app' }, entry.appLabel), entry.tables ? h('span',
+          { class: 'tp-tables', title: t(entry.module ? 'tp.tablesTipModule' : 'tp.tablesTip') }, icon('table')) : null));
   }
 
   // Le pied : la phrase d'une pastille grisée, sinon celle du modèle choisi (sa raison quand il est grisé), sinon la consigne.
@@ -149,11 +150,15 @@ export class TemplatesWindow {
     const { t } = this.#opts.i18n;
     const entry = shown.find(item => keyOf(item) === this.#selected) || null;
     const refs = this.#refs;
-    let text = t('tp.idle');
+    let text = t(!entry && shown.length && shown.every(item => item.module) ? 'tp.idleModule' : 'tp.idle');
     let seeApps = false;
     if (this.#note) text = this.#note.text;
     else if (entry && entry.greyed) { text = t('tp.locked', { name: entry.label, reason: entry.reason }); seeApps = Boolean(entry.focus); }
-    else if (entry) text = t(entry.tables ? 'tp.chosenTables' : 'tp.chosen', { name: entry.label, app: entry.appLabel });
+    else if (entry) {
+      // un module de GFS écrit lui-même ses tables, après l'accord
+      const key = entry.module ? 'tp.chosenModule' : entry.tables ? 'tp.chosenTables' : 'tp.chosen';
+      text = t(key, { name: entry.label, app: entry.appLabel });
+    }
     refs.note.textContent = text;
     refs.note.classList.toggle('is-warn', Boolean(entry && entry.greyed && !this.#note));
     refs.see.hidden = !seeApps;

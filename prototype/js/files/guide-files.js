@@ -17,6 +17,8 @@ export const GUIDES_MANIFEST = Object.freeze({
   id: GUIDES_APP,
   nom: bilingual('Guide', 'Guide'),
   integre: true,
+  // les modèles de départ du module (« Nouveau > Depuis un modèle », 10/12) : un catalogue de GFS, `modeles/guide/modeles.json`, comme celui d'une app
+  modeles: Object.freeze({ catalogue: 'guide/modeles.json' }),
   fichiers: Object.freeze([Object.freeze({
     table: GUIDES_TABLE,
     colonnes: Object.freeze({ id: 'id', nom: 'Name', par: 'GFS_Author' }),

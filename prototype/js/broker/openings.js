@@ -14,7 +14,7 @@ import { FILES_APP } from '../files/gfs-files.js';
 import { ANNUAIRES_APP } from '../files/annuaire-files.js';
 import { openAnnuaire, newAnnuaire } from '../shell/annuaire-entry.js';
 import { GUIDES_APP } from '../files/guide-files.js';
-import { openGuide, newGuide } from '../shell/guide-entry.js';
+import { openGuide, newGuide, newGuideDemo } from '../shell/guide-entry.js';
 import { fileKey } from '../explorer/explorer-model.js';
 import { ERR } from './filter.js';
 
@@ -77,6 +77,7 @@ export class Openings {
   openTemplate(entry) {
     const { c } = this;
     if (entry.greyed) { void c.unlock({ text: entry.reason, focus: entry.focus }); return; }
+    if (entry.app === GUIDES_APP) { void newGuideDemo(c); return; } // un modèle du guide : le module de GFS l'écrit, aucune app n'est ouverte
     void this.openIn(entry.app, templateOpening(entry, this.#here()), 'ex.notice.template');
   }
 

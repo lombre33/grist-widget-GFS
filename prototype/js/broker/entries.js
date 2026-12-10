@@ -172,13 +172,17 @@ export class Entries {
       hint: c.t('ex.import.notYetHint') };
   }
 
+  // Un modèle d'une app, ou d'un module de GFS (`integre` : le guide, `module` vrai) : le module n'a ni extension ni « ouverture.modele » à attendre, il crée
+  // lui-même (js/broker/openings.js) ; sa carte porte le nom de GFS à la place d'une app.
   #templateEntry(manifest, model) {
     const { c } = this;
     const type = typeInfoOf(manifest, model.type);
-    const lock = this.lockOf({ app: manifest.id, known: true, typeInfo: type }) || this.#extensionsLock(manifest, model) || this.#templateLock(manifest.id);
+    const module = manifest.integre === true;
+    const lock = this.lockOf({ app: manifest.id, known: true, typeInfo: type })
+      || (module ? null : this.#extensionsLock(manifest, model) || this.#templateLock(manifest.id));
     return { ...this.#entry(manifest, type, lock), id: model.id, label: label(model.nom, c.lang), description: label(model.description, c.lang),
-      tags: (model.etiquettes || []).map(tag => label(tag, c.lang)), thumb: thumbUrl(manifest, model), tables: model.tables === true,
-      typeLabel: label(type.nom, c.lang), appLabel: label(manifest.nom, c.lang) };
+      tags: (model.etiquettes || []).map(tag => label(tag, c.lang)), thumb: thumbUrl(manifest, model), tables: model.tables === true, module,
+      typeLabel: label(type.nom, c.lang), appLabel: module ? c.t('tp.module') : label(manifest.nom, c.lang) };
   }
 
   // Une extension que le modèle demande en plus de celle de son type, et qui n'est pas active : la ligne de la fenêtre « Apps et extensions » qui la débloque.

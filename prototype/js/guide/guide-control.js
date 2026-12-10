@@ -12,6 +12,8 @@ import { GuideEdit } from './guide-edit-window.js';
 import { fieldsOf, recordOf, quickRecord } from './guide-write.js';
 import { missingBuiltins, withBuiltins, KIND_COLUMN } from './guide-types.js';
 import { starterPlan, starterRows } from './guide-starter.js';
+import { demoNames, demoCounts } from './guide-demo.js';
+import { buildDemo } from './guide-demo-run.js';
 import { verifiedValue } from './guide-checks.js';
 import { PROCEDURE_COLUMNS, PROCEDURE_TABLE, GUIDES_TABLE, readConfig } from './guide-config.js';
 import { rolesFor } from './guide-model.js';
@@ -41,7 +43,8 @@ export class GuideControl {
   #focus = null; // la personne dont la fenêtre doit montrer les démarches dès que la lecture est finie (la ligne dans l'annuaire du guide)
 
   // opts : { port ({ doc }), container, t, locale(), inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), writeBlock() -> texte ou null, fullAccess(),
-  //   identity() -> l'adresse de la personne, ou '' tant qu'on ne la connaît pas }
+  //   identity() -> l'adresse de la personne, ou '' tant qu'on ne la connaît pas, refreshFiles()? (relit la liste de l'explorateur : la démonstration y ajoute
+  //   deux fichiers) }
   constructor(opts) {
     this.#o = opts;
     const consent = () => (this.#agreed ? Promise.resolve(true) : opts.ask({ title: opts.t('gd.table.title'), message: opts.t('gd.table.text'),
@@ -112,6 +115,14 @@ export class GuideControl {
     if (!this.#window.isOpen) await this.open(null);
     if (this.#loaded) await this.#create();
     this.#wanted = {};
+  }
+
+  // « Nouveau > Depuis un modèle > Guide de démonstration » : la fenêtre s'ouvre, puis la question qui dit tout ce qui s'écrit, puis l'écriture. « Annuler »
+  // referme la fenêtre qu'il a ouverte : la personne retrouve ce qu'elle avait.
+  async createDemo() {
+    const opened = !this.#window.isOpen;
+    if (opened) await this.open(null);
+    if (this.#loaded && await this.#runDemo() === 'declined' && opened) this.#window.close();
   }
 
   get #current() { return this.#list.find(each => each.row === this.#row) || null; }
@@ -299,6 +310,37 @@ export class GuideControl {
       if (error instanceof TableDeclined) this.#o.notice(t('gd.declined'));
       else if (error instanceof NameTaken) this.#o.notice(t('gd.set.errTaken'));
       else { console.error('GFS : création du guide impossible', error); this.#o.notice(t('gd.saveFailed', { reason: String(error && error.message) })); }
+    } finally {
+      this.#agreed = false;
+    }
+  }
+
+  // Le guide de démonstration (js/guide/guide-demo-run.js) : la question nomme les tables et ce qu'elles reçoivent, « Créer la démonstration » est l'accord de
+  // la personne (aucune autre question : l'écriture des tables de GFS en tient pour accordée) ; le guide créé s'ouvre.
+  // Rend 'declined' quand la personne répond « Annuler » à la question (rien n'est écrit).
+  async #runDemo() {
+    const { t } = this.#o;
+    const blocked = this.#o.writeBlock();
+    if (blocked) { this.#o.notice(blocked); return; }
+    const schema = await this.#schema();
+    if (!schema) return;
+    const directories = (await this.#directories()).map(each => each.name);
+    const names = demoNames(schema, t, this.#list.map(each => each.name), directories);
+    const counts = demoCounts();
+    if (!await this.#o.ask({ title: t('gd.demo.askTitle'), message: t('gd.demo.askText', { ...names, ...counts }), confirmLabel: t('gd.demo.create'),
+      cancelLabel: t('table.cancel') })) return 'declined';
+    this.#agreed = true;
+    try {
+      const made = await buildDemo({ t, port: this.#o.port, store: this.#store, names, today: new Date().toISOString().slice(0, 10),
+        procedureTable: name => this.#addProcedureTable(schema, name), typeColumns: (table, config) => this.#addTypeColumns(table, config) });
+      if (!made) return;
+      this.#row = made.guide.row;
+      await this.#load();
+      if (this.#o.refreshFiles) void this.#o.refreshFiles(); // le guide et l'annuaire sont dans l'explorateur dès la fermeture de la fenêtre
+      this.#window.say(t('gd.demo.done', { n: made.procedures, p: counts.p }));
+    } catch (error) {
+      console.error('GFS : création du guide de démonstration impossible', error);
+      this.#o.notice(t('gd.demo.failed', { reason: String(error && error.message) }));
     } finally {
       this.#agreed = false;
     }
@@ -514,5 +556,5 @@ export class GuideControl {
 export function createGuide(c) {
   return new GuideControl({ port: c.port, container: c.$('stage'), t: c.t, locale: () => c.locale, inertTargets: c.inertTargets, ask: opts => c.ask(opts),
     notice: text => c.notice(text),
-    writeBlock: () => c.writeBlock(), fullAccess: () => c.fullAccess, identity: () => c.identity || '' });
+    writeBlock: () => c.writeBlock(), fullAccess: () => c.fullAccess, identity: () => c.identity || '', refreshFiles: () => c.refreshFiles({ quiet: true }) });
 }

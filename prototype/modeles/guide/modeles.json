@@ -1,0 +1,33 @@
+[
+  {
+    "id": "demonstration",
+    "type": "guide",
+    "nom": {
+      "fr": "Guide de démonstration",
+      "en": "Demo guide"
+    },
+    "description": {
+      "fr": "Un guide prêt à parcourir, avec un annuaire inventé : contacts, héritage, plan et « À vérifier » en action.",
+      "en": "A guide ready to explore, with an invented directory: contacts, inheritance, plan and “To check” at work."
+    },
+    "etiquettes": [
+      {
+        "fr": "démonstration",
+        "en": "demo"
+      },
+      {
+        "fr": "démarches",
+        "en": "procedures"
+      },
+      {
+        "fr": "annuaire",
+        "en": "directory"
+      },
+      {
+        "fr": "qui contacter",
+        "en": "who to contact"
+      }
+    ],
+    "tables": true
+  }
+]

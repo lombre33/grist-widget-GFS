@@ -58,6 +58,8 @@ export function parseCatalogue(raw, manifest) {
   const own = templateTypeOf(manifest);
   const types = new Set(((manifest.actions && manifest.actions.ouvrir) || []).filter(type =>
     (manifest.fichiers || []).some(spec => (spec.types || []).some(known => known.valeur === type))));
+  // un module de GFS (`integre` : le guide) ouvre tous ses types : il n'a pas de manifeste d'app qui les déclare
+  if (manifest.integre === true) for (const spec of manifest.fichiers || []) for (const known of spec.types || []) types.add(known.valeur);
   if (own) types.add(own.valeur);
   const extensions = new Set(extensionsOf(manifest).map(item => item.id));
   const seen = new Set();

@@ -205,7 +205,7 @@ export class GfsController {
   // La galerie commune des modèles de départ des apps (contrats 5.4, point 13) : ses catalogues se lisent à l'ouverture de la fenêtre, pas au démarrage.
   #buildTemplates(entries) {
     return new TemplatesControl({
-      container: this.$('stage'), i18n: this.i18n, inertTargets: this.inertTargets, manifests: this.manifests, entries: entries.templates, readJson,
+      container: this.$('stage'), i18n: this.i18n, inertTargets: this.inertTargets, manifests: this.templateSources, entries: entries.templates, readJson,
       unlock: lock => this.unlock(lock), onCreate: entry => this.openings.openTemplate(entry),
     });
   }
@@ -264,6 +264,8 @@ export class GfsController {
   inertTargets = () => [this.explorer.root, this.$('frames'), this.$('floaters')];
   // Les manifestes des apps valides (ce que les fenêtres et les liens lisent à chaque appel).
   manifests = () => this.validApps().map(item => item.manifest);
+  // Ceux dont « Depuis un modèle » lit le catalogue : les apps, et les modules de GFS qui ont des modèles (le guide).
+  templateSources = () => [...this.manifests(), GUIDES_MANIFEST];
 
   // L'app active a demandé son contexte (les ouvertures en ont besoin pour savoir si elle a quelque chose à enregistrer avant de partir).
   get contextServed() { return this.#told.served; }

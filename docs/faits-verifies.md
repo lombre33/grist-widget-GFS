@@ -4538,3 +4538,14 @@ Retour du porteur : en ouvrant l'atelier depuis un document, « on voit en fond 
 - **Limite** : la toute première ouverture charge d'abord le module de l'atelier (un instant où rien ne s'affiche encore) ; l'attente du moteur lui-même (réseau lent vers le CDN) est couverte par la phrase de lecture, pas par un message à part.
 
 **Ce que cela ne dit pas** : l'instance de la DINUM et `docs.getgrist.com`.
+
+## 291. Le modèle de démonstration du guide : une carte dans « Depuis un modèle » crée l'annuaire inventé, le guide et ses 14 démarches après un seul accord (10/12, mesuré dans un vrai Grist 1.7.19)
+
+Demande du porteur : « un template de guide permettant de démontrer la feature, il créera ses tables ». Contrat : 11.17 point 14. Code : `prototype/js/guide/guide-demo.js` (le plan, pur), `guide-demo-run.js` (l'écriture), `guide-control.js` (`createDemo`), `js/broker/entries.js` et `openings.js` (la galerie), `modeles/guide/modeles.json`. Essai : `labo/run-guide-demo.mjs` (36 vérifications par passe, **quatre passes vertes** : français et anglais, clair et sombre, 700 × 400, vraie souris).
+
+- **Mesuré** : la pastille « Guide 1 » est libre sans aucune app installée ; la carte porte « GFS » à la place d'une app ; « Créer » ouvre le guide sur la question, qui nomme `Demo_Services`, `Demo_People`, `Demo_Procedures`, dit 6, 10 et 14 et le domaine `@demo.example` ; **avant l'accord, aucune action n'est partie** ; « Annuler » n'écrit rien et referme la fenêtre ; l'accord crée les trois tables, `GFS_Directories` et `GFS_Guides`, 6 services, 10 personnes (toutes en `@demo.example`), 14 démarches ; le guide s'ouvre sur cinq thèmes ; une démarche de parcours montre ses contacts hérités du thème (« Pour demander » et « À défaut ») ; les vues Plan, Contacts et « À vérifier » s'affichent (poste vacant, brouillon, démarche jamais relue) ; le guide et l'annuaire sont dans l'explorateur ; seules les tables dites sont écrites ; console de GFS muette, aucun « null » à l'écran.
+- **Trouvé en route** : sans relecture, l'explorateur restait sur « Aucun fichier » tant qu'aucune relecture automatique (5 s, jamais fenêtre ouverte) n'avait lieu : la création relit maintenant la liste.
+- **Rejoués verts** : `run-modeles.mjs` (18), `run-guide.mjs` (82).
+- **Limite** : pas de vignette dédiée (l'icône magenta du guide tient la place) ; pas mesuré sur l'instance de la DINUM ni sur `docs.getgrist.com`.
+
+**Ce que cela ne dit pas** : l'instance de la DINUM et `docs.getgrist.com`.

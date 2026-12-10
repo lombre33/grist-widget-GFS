@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { Entries } from '../js/broker/entries.js';
 import { readCatalogue } from '../js/apps/libraries.js';
 import { FILES_APP, filesManifest } from '../js/files/gfs-files.js';
+import { GUIDES_APP, GUIDES_MANIFEST } from '../js/files/guide-files.js';
 import { parseCatalogue } from '../js/apps/templates-catalogue.js';
 import { catalogue as manifestsOfGfs, readJson } from './helpers.mjs';
 
@@ -254,4 +255,23 @@ test('templates : un catalogue illisible garde la pastille de l\'app, avec son �
   const { apps, models } = entries.templates(loaded);
   assert.deepEqual(apps.find(app => app.id === 'publipostage'), { id: 'publipostage', name: 'Publipostage+', state: 'broken', reason: 'modeles/publipostage/modeles.json : 404', count: 0 });
   assert.deepEqual(models, []);
+});
+
+// Le modèle de démonstration du guide (10/12) : le guide est un module de GFS (`integre`), pas une app ; il entre dans la galerie par sa propre pastille, sans app à installer
+// ni extension, et crée lui-même (js/guide/guide-demo-run.js). Son seul grisé est l'accès complet, comme « Nouveau > Guide ».
+test('templates : le modèle de démonstration du guide est un module de GFS, libre sans aucune app, grisé seulement sans l\'accès complet ; sa carte porte le nom de GFS', () => {
+  const only = (options, lang = 'fr') => {
+    const { c, entries } = host(options);
+    c.lang = lang;
+    const { models } = parseCatalogue(readJson(`modeles/${GUIDES_MANIFEST.modeles.catalogue}`), GUIDES_MANIFEST);
+    return entries.templates([{ manifest: GUIDES_MANIFEST, models, state: 'ok', reason: '' }]);
+  };
+  const { apps, models } = only({});
+  assert.deepEqual(apps.map(app => [app.id, app.state, app.count]), [[GUIDES_APP, 'ok', 1]]);
+  const demo = models[0];
+  assert.deepEqual([demo.id, demo.app, demo.type, demo.module, demo.greyed, demo.reason, demo.focus, demo.tables], ['demonstration', GUIDES_APP, 'guide', true, false, '', null, true]);
+  assert.deepEqual([demo.family, demo.appLabel], ['guide', 'tp.module'], 'la carte porte le nom de GFS, jamais celui d\'une app');
+  assert.deepEqual([demo.label, only({}, 'en').models[0].label], ['Guide de démonstration', 'Demo guide'], 'le nom suit la langue de la personne');
+  const noAccess = only({ fullAccess: false }).models[0];
+  assert.deepEqual([noAccess.greyed, noAccess.reason], [true, 'gfs.needsFullAccess'], 'sans l\'accès complet : grisé, avec sa raison');
 });

@@ -41,9 +41,9 @@ export const reservationOf = (person, places, slot) => ({ lieu: { nom: person.na
   fin: slot.to });
 
 // Le geste : `hooks` { reserveTargets() -> les apps (js/broker/entries.js), onReserve(app, réservation) -> ouvre l'app, onSlot(courant, { labels, check }) ->
-// la fenêtre du créneau, onUnlock(app), onApps() } ; `slot` : le créneau déjà choisi dans le filtre « Libre … » (ou null), proposé d'abord. Rend vrai quand
-// l'app s'ouvre.
-export async function reserveFlow({ person, places, slot, t, locale, host, anchor, say, hooks }) {
+// la fenêtre du créneau, onUnlock(app), onApps() } ; `slot` : le créneau déjà choisi dans le filtre « Libre … » (ou null), proposé d'abord ; `now` : l'heure
+// de la vérification du créneau (en secondes ; l'heure d'horloge par défaut, les essais donnent la leur). Rend vrai quand l'app s'ouvre.
+export async function reserveFlow({ person, places, slot, t, locale, host, anchor, say, hooks, now = Date.now() / 1000 }) {
   const state = reserveState(person, places, t);
   if (!state || state.block) { say(state ? state.block : t('an.pl.reserve.notRoom')); return false; }
   const targets = hooks.reserveTargets();
@@ -59,7 +59,6 @@ export async function reserveFlow({ person, places, slot, t, locale, host, ancho
     return false;
   }
   const place = places.plan.byId.get(person.row);
-  const now = Date.now() / 1000;
   const picked = await hooks.onSlot(slot, { labels: { title: t('an.pl.reserve.title', { name: person.name }), go: t('an.pl.reserve'),
     note: t('an.pl.reserve.note') },
     check: found => slotProblem(place, places, found, { t, locale, now }) });

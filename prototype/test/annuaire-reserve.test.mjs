@@ -53,7 +53,7 @@ function flow(overrides = {}) {
   const hooks = { reserveTargets: () => [{ id: 'calendrier', name: 'Calendrier+', where: 'agenda', lock: '', focus: null, ready: true }], onUnlock: () => {}, onApps: () => {},
     onSlot: async (current, extra) => { log.slots.push({ current, extra }); return { from: at(14), to: at(15) }; },
     onReserve: async (app, reservation) => { log.reserved.push([app, reservation]); return true; }, ...overrides.hooks };
-  const args = { person: person(3, 'Salle Atlas'), places, slot: null, t, locale: 'fr', host: null, anchor: null, say: text => log.said.push(text), hooks, ...overrides.args };
+  const args = { person: person(3, 'Salle Atlas'), places, slot: null, t, locale: 'fr', host: null, anchor: null, say: text => log.said.push(text), hooks, now: NOW, ...overrides.args };
   return { log, run: () => reserveFlow(args) };
 }
 

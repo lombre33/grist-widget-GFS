@@ -53,6 +53,7 @@ export function rowItems(x, key) {
     const link = opts.links ? opts.links.linkAt(path) : null;
     if (link) return linkFolderItems(x, key, link);
     return [item(t('ex.openFolder'), 'open', () => act.activate(key), t('key.enter')), ...newTabItem(x, key), pinFolderItem(x, key),
+      ...downloadFolderItem(x, path),
       item(t('ex.rename'), 'edit', () => void filing.renameFolder(path), 'F2'), ...lookItem(x, path),
       item(t('ex.move'), 'move', () => void filing.moveFolder(path), choice ? undefined : 'Ctrl+X, V'), shareFolderItem(x, path),
         ...linkFolderItem(x, path),
@@ -63,6 +64,12 @@ export function rowItems(x, key) {
   if (!file) return null;
   if (file.shortcut) return shortcutItems(x, file);
   return ({ trash: () => trashItems(x, file), shared: () => sharedItems(x, file) })[x.view]?.() || fileItems(x, file);
+}
+
+// « Télécharger le dossier (ZIP) » (js/explorer/download-control.js) : le dossier et ses sous-dossiers dans un ZIP ; grisé pendant un choix, pendant un autre
+// téléchargement et quand aucun de ses fichiers ne peut entrer, le clic dit pourquoi. Rien (liste vide) sans le contrôle (les essais de l'explorateur seul).
+function downloadFolderItem(x, path) {
+  return x.opts.downloads ? [x.opts.downloads.folderItem(path, x.choice)] : [];
 }
 
 // « Apparence… » (js/explorer/look-gestures.js) : juste après « Renommer », sur un dossier de « Moi » ; grisé pendant un choix et pour un dossier d'un espace,

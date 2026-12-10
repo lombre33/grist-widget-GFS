@@ -3301,6 +3301,26 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - **L'accueil reste** quand rien ne se lit (l'atelier ouvert sans PDF, ou après « Abandonner ce travail ») et pendant qu'on choisit dans la fenêtre « Ajouter un PDF ». Avec des lignes déjà là, rien ne change.
     - [M] vrai Grist 1.7.19, 700 × 400, téléchargement ralenti à 4 s (`labo/run-atelier-fond.mjs`, 14 vérifications, français et anglais, clair et sombre) : faits vérifiés, 290.
 
+30. [T] **« Télécharger en ZIP » : un dossier, ou plusieurs fichiers choisis, en un seul téléchargement (demande du porteur du 10/12 : « prévoir un export zip lorsque quelqu'un veut télécharger plusieurs fichiers ou dossier »)**.
+    - **Le geste** : l'article **« Télécharger le dossier (ZIP) »** du menu d'un dossier, et l'article **« Télécharger en ZIP (n) »** du menu d'un choix de plusieurs lignes (fichiers et dossiers mêlés). Rien ne s'écrit dans
+      le document : pas de table, pas d'accord à demander (`explorer/download-control.js`).
+    - **Ce qui entre** (`files/download-plan.js`, `planDownload`) : les fichiers que GFS sait télécharger — **les PDF qu'il garde** (y compris les reçus acceptés) ; un dossier désigné prend ses sous-dossiers. Un document
+      d'app (une ligne de table : GFS n'en lit pas le contenu) et un raccourci restent dehors et **la phrase les compte** (`zip.left.apps`, `zip.left.shortcuts`). Les pièces jointes de Grist n'y sont pas encore.
+    - **L'arborescence** : le dossier désigné est le premier dossier du ZIP (l'ouvrir ne répand rien dans le dossier où l'on extrait) ; les sous-dossiers sont gardés, **un dossier vide est une entrée de dossier**. Des fichiers
+      choisis seuls sont à la racine du ZIP. Deux noms identiques au même endroit prennent un numéro (« Facture (1).pdf », comme une copie, casse et blancs ignorés). Les noms sont rendus sûrs pour tous les systèmes
+      (jamais « .. », ni un signe que Windows refuse, ni un nom d'appareil, 150 signes au plus, extension gardée).
+    - **Le nom** : celui du dossier quand il est seul, sinon « Fichiers choisis 2026-12-10 ». La date de chaque fichier est la sienne.
+    - **La tâche** (`files/downloads.js`) : les fichiers se lisent **un par un** (comme les imports, jamais deux à la fois) ; un panneau en bas à droite de la liste dit « Préparation du ZIP · k sur n », le fichier en cours,
+      et offre « Annuler » (rien ne part, les lectures en route sont ignorées). **Une seule tâche à la fois** : les articles sont grisés pendant l'une (`zip.busy`). **Un fichier qui ne se lit pas ne fait pas perdre les
+      autres** : le panneau nomme le fichier et dit pourquoi (la phrase du serveur, avec son code), et offre « Télécharger ce qui est prêt (n) », « Réessayer » (ne relit que ce qui a échoué) et « Annuler » : jamais une phrase seule.
+    - **Le ZIP** (`files/zip-store.js`, `zipBlob`) : sans bibliothèque, sans compression (les PDF le sont déjà), noms en UTF-8, assemblé comme un `Blob` de morceaux : seule la somme de contrôle se lit, par morceaux, donc
+      jamais tous les octets dans la mémoire du script. Limites du format (65 535 entrées, 4 Gio) : **un lot plus gros se coupe en plusieurs ZIP d'au plus 2 Gio** (« Nom (1 sur 2).zip »), `planParts`.
+    - **Grisé, jamais masqué** : l'article est là quand rien ne peut entrer (« Il n'y a aucun fichier à télécharger ici. » ; « Rien de ceci ne peut entrer dans un ZIP… » quand il ne reste que des documents d'apps), pendant
+      un choix de fichier pour une app, et dans les vues qui se lisent seulement ; le clic dit pourquoi.
+    - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris (`labo/run-zip.mjs`, 42 vérifications, français clair et anglais sombre ; chaque ZIP relu par Python `zipfile`, octet pour octet comme le serveur) : faits
+      vérifiés, 297. **Mesuré hors Grist** (Chromium) : 200 fichiers de 5 Mo (1 Go) en un ZIP en 3,3 s, tas du script ≈ 120 Mo au plus. **Pas mesurés** : un lot de cette taille lu d'un vrai Grist (les lectures prennent leur temps), Firefox, Safari, le toucher. **Suite décidée** : les pièces jointes
+      de Grist (lot 2), puis les documents de Publipostage+ dans leur format Word ou Excel (lot 3, qui demande une consigne à l'app et une nouvelle version du kit).
+
 ### 6.5 Préserver l'inconnu
 
 1. [T] Le socle de chaque app connaît la forme de tous ses objets, même ceux d'une extension absente. Un graphique dans un

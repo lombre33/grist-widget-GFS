@@ -12,6 +12,7 @@ import { Filing } from './filing.js';
 import { ShortcutGestures } from './shortcut-gestures.js';
 import { WatchGestures } from './watch-gestures.js';
 import { LookGestures } from './look-gestures.js';
+import { buildDownloads } from './download-assembly.js';
 import { askLook } from './look-window.js';
 import { askName, chooseFolder } from './filing-window.js';
 import { folderPaths } from './explorer-model.js';
@@ -154,6 +155,7 @@ export function buildExplorer(c) {
   c.shortcuts = buildShortcuts(c, filing);
   c.watching = buildWatching(c, filing);
   c.lookGestures = buildLooks(c, filing);
+  c.downloads = buildDownloads(c);
   const labelOf = file => (file.received ? c.received.typeLabel(file) : c.typeLabel(file));
   c.explorer = new Explorer({
     container: c.$('stage'), i18n: c.i18n, locale: c.locale, now: () => new Date(), appName: c.appName, received: c.received, notices: c.notices,
@@ -170,6 +172,7 @@ export function buildExplorer(c) {
       onClose: () => c.hideExplorer(), onApps: () => void c.openModules(), onAnnuaire: () => void openAnnuaire(c), onGuide: () => void openGuide(c),
       onAtelier: file => void openAtelier(c, file),
     personal: () => Boolean(c.identity), filing, shortcuts: c.shortcuts, watching: c.watching, lookGestures: c.lookGestures, pending: c.pending, kept: c.kept,
+      downloads: c.downloads.control, downloadJobs: c.downloads.jobs,
       attachments: () => loadAttachments(c.port), pj: buildPj(c),
     trash: new Trash({ managers, ask: opts => c.ask(opts), keepFolders: file => filing.keepFoldersOf(file),
       forgetShares: file => removeShares({ port: c.port, key: file.key }), later, ...gestures }),

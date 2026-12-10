@@ -253,6 +253,10 @@ export class KeptFiles {
     }
   }
 
+  // Le contenu d'un fichier, sans phrase ni bandeau : { blob, name } (« Télécharger en ZIP » en lit plusieurs d'affilée et dit lui-même où il en est,
+  // js/files/downloads.js). Une erreur dit pourquoi : la ligne a disparu, la corbeille, une pièce sans contenu, un refus du serveur.
+  fetch = file => this.#store.download(file);
+
   // Lire : les octets du fichier, prêts à être remis à l'app qui le lit, en objet `File` au nom du fichier (contrats 5.4, point 8). Rend `null` quand le
   //   transfert a échoué : la phrase est dite. « Ouverture de… » ne dure que le transfert : une fois fini, l'app prend le relais et la phrase s'efface
   //   (`hideNotice`, qui ne retire que cette phrase-là), au lieu de rester six secondes sur le PDF.

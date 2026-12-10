@@ -1,0 +1,148 @@
+// Le téléchargement en ZIP d'un dossier ou d'un choix de fichiers (demande du porteur du 10/12), côté tâche : les fichiers se lisent un par un (comme les
+// imports : jamais deux à la fois), la tâche dit où elle en est, et la personne peut l'annuler. Un fichier qui ne se lit pas ne fait pas perdre les autres : la
+// tâche attend la personne, qui télécharge ce qui est prêt, réessaie ce qui a échoué, ou renonce (« Jamais d'impasse »). Le ZIP se fait dans le navigateur,
+// sans rien écrire dans le document (js/files/zip-store.js) : un ZIP d'au plus 2 Gio, plusieurs au-delà. La tâche ne sait rien d'un PDF ni d'une pièce jointe :
+// ce qu'on lit est `read`, et ce qui part est `deliver`. L'écran (js/explorer/download-panel.js) ne fait que montrer son état ; elle continue explorateur
+// fermé.
+//
+// opts : { read(file) -> Promise<{ blob }> (lit un fichier : une erreur dit pourquoi), deliver(name, blob) (offre le ZIP au navigateur), t(clé, variables),
+//   notice(texte), reason(error) -> la phrase d'un échec de lecture, size(octets) -> « 2,2 Mo », now() -> Date }
+
+import { zipBlob, planParts, ZipLimitError } from './zip-store.js';
+
+const PHASES = ['idle', 'reading', 'partial', 'failed', 'building', 'buildFailed'];
+
+export class Downloads {
+  #o;
+  #listeners = new Set();
+  #phase = 'idle';
+  #run = 0; // le numéro de la tâche : une réponse qui arrive après un « Annuler » est ignorée
+  #job = null; // { plan, name, got: Map(chemin -> blob), failed: [{ item, text }], done, current }
+
+  constructor(opts) { this.#o = opts; }
+
+  get busy() { return this.#phase !== 'idle'; }
+
+  // Ce que l'écran montre : { phase, name, total, done, current, failed: [{ path, text }], ready, left, error }, ou null quand rien n'est en cours.
+  get state() {
+    const job = this.#job;
+    if (!job) return null;
+    return { phase: this.#phase, name: job.name, total: job.plan.items.length, done: job.done, current: job.current, ready: job.got.size, left: job.plan.left,
+      failed: job.failed.map(({ item, text }) => ({ path: item.path, text })), error: job.buildError || '' };
+  }
+
+  onChange(listener) {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+
+  #emit() { for (const listener of this.#listeners) listener(); }
+
+  #phaseIs(phase) {
+    if (!PHASES.includes(phase)) throw new Error(`Phase inconnue : ${phase}`);
+    this.#phase = phase;
+    this.#emit();
+  }
+
+  // Une tâche à la fois. Rend faux quand une autre est en cours (rien ne démarre) ; sinon la promesse finit avec la tâche (ou quand elle attend la personne).
+  async start(plan, name) {
+    if (this.busy || !plan.items.length) return false;
+    const run = ++this.#run;
+    this.#job = { plan, name, got: new Map(), failed: [], done: 0, current: '' };
+    await this.#readAll(plan.items, run);
+    return true;
+  }
+
+  async #readAll(items, run) {
+    const job = this.#job;
+    this.#phaseIs('reading');
+    for (const item of items) {
+      job.current = item.file.name;
+      this.#emit();
+      try {
+        const { blob } = await this.#o.read(item.file);
+        if (run !== this.#run) return;
+        job.got.set(item.path, blob);
+      } catch (error) {
+        if (run !== this.#run) return;
+        console.warn('GFS : un fichier du ZIP ne se lit pas', error);
+        job.failed.push({ item, text: this.#o.reason(error) });
+      }
+      job.done += 1;
+      this.#emit();
+    }
+    job.current = '';
+    if (!job.failed.length) await this.#build(run);
+    else this.#phaseIs(job.got.size ? 'partial' : 'failed');
+  }
+
+  // La personne renonce : plus rien n'est lu, ce qui avait été lu est oublié.
+  cancel() {
+    if (!this.busy) return;
+    this.#run += 1;
+    this.#job = null;
+    this.#phase = 'idle';
+    this.#emit();
+    this.#o.notice(this.#o.t('zip.cancelled'));
+  }
+
+  // Ferme l'écran d'une tâche qui n'a plus rien à dire (un échec que la personne a lu).
+  dismiss() { this.cancel(); }
+
+  // Relit seulement ce qui a échoué ; ce qui était prêt reste prêt.
+  async retry() {
+    const job = this.#job;
+    if (!job || !['partial', 'failed'].includes(this.#phase)) return;
+    const items = job.failed.map(({ item }) => item);
+    job.failed = [];
+    job.done -= items.length;
+    await this.#readAll(items, this.#run);
+  }
+
+  // Le ZIP de ce qui est prêt, sans ce qui n'a pas pu être lu.
+  async deliverReady() {
+    if (this.#job && this.#phase === 'partial') await this.#build(this.#run);
+  }
+
+  // « Réessayer » après un ZIP qui n'a pas pu se faire.
+  async rebuild() {
+    if (this.#job && this.#phase === 'buildFailed') await this.#build(this.#run);
+  }
+
+  // Les ZIP, une partie après l'autre, offerts au navigateur.
+  async #build(run) {
+    const job = this.#job;
+    const { t, notice } = this.#o;
+    this.#phaseIs('building');
+    try {
+      const entries = [...job.plan.items.filter(item => job.got.has(item.path)).map(item => ({ name: item.path, blob: job.got.get(item.path), date: item.date,
+        size: item.size })), ...job.plan.dirs.map(path => ({ name: path, dir: true, size: 0 }))];
+      const parts = planParts(entries);
+      for (const [at, part] of parts.entries()) {
+        const blob = await zipBlob(part, this.#o.now());
+        if (run !== this.#run) return;
+        this.#o.deliver(parts.length === 1 ? `${job.name}.zip` : t('zip.partName', { name: job.name, k: at + 1, n: parts.length }), blob);
+      }
+      const missing = job.failed.length;
+      const size = [...job.got.values()].reduce((sum, blob) => sum + blob.size, 0);
+      const done = parts.length === 1 ? t('zip.done', { name: `${job.name}.zip`, n: job.got.size, size: this.#o.size(size) }) :
+        t('zip.doneParts', { name: job.name, parts: parts.length, n: job.got.size, size: this.#o.size(size) });
+      notice([done, missing ? t('zip.missing', { n: missing }) : '', this.#leftSentence(job.plan.left)].filter(Boolean).join(' '));
+      this.#job = null;
+      this.#phase = 'idle';
+      this.#emit();
+    } catch (error) {
+      if (run !== this.#run) return;
+      console.warn('GFS : le ZIP n’a pas pu être fait', error);
+      job.buildError = error instanceof ZipLimitError ? t('zip.err.limit') : String((error && error.message) || error).slice(0, 120);
+      this.#phaseIs('buildFailed');
+    }
+  }
+
+  // La phrase de ce qui est resté dehors : des documents d'apps, des raccourcis (chaque compte non nul dit sa part).
+  #leftSentence(left) {
+    const { t } = this.#o;
+    return [left.apps > 0 ? t('zip.left.apps', { n: left.apps }) : '', left.shortcuts > 0 ? t('zip.left.shortcuts', { n: left.shortcuts }) :
+      ''].filter(Boolean).join(' ');
+  }
+}

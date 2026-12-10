@@ -1,5 +1,5 @@
 // « Enregistrer en images » de l'atelier PDF (lot 2b, demande du porteur du 08/12) : les pages choisies d'une ligne deviennent des images (PNG ou JPEG) qui se
-// téléchargent, sans rien écrire dans le document : une image seule telle quelle, plusieurs rangées dans un ZIP (js/atelier/zip-store.js). Chaque page est
+// téléchargent, sans rien écrire dans le document : une image seule telle quelle, plusieurs rangées dans un ZIP (js/files/zip-store.js). Chaque page est
 // dessinée par le moteur (js/atelier/atelier-frame.js, `render`) : rotation de la page comprise, et numéros, filigrane, en-tête et pied quand la ligne est le
 // document final et qu'elle en porte (ce qu'on voit dans l'aperçu est ce qui s'écrit). Tout se dessine avant le premier téléchargement : un échec ne laisse
 // rien de coupé en deux, et propose de réessayer.
@@ -10,7 +10,7 @@ import { openExportWindow } from './atelier-export-window.js';
 import { imageNames } from './atelier-images.js';
 import { marksOf, tokensOf } from './atelier-marks.js';
 import { baseOf } from './atelier-save-jobs.js';
-import { makeZip } from './zip-store.js';
+import { makeZip } from '../files/zip-store.js';
 import * as plan from './atelier-plan.js';
 
 export class ImageExport {

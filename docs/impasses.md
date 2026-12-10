@@ -148,3 +148,20 @@ Le dossier lit les cellules « Pièces jointes » du document en direct (rien n'
 | Une pièce sans nom qui n'est pas un PDF, double-cliquée | « « X » n'est pas un PDF : il est téléchargé sur votre ordinateur. » (`pj.notPdf`) | le fichier part de lui-même, avec l'extension que dit son contenu |
 | Recherche sans résultat dans le dossier ouvert (« Aucun fichier de « X » ne correspond. ») | la phrase nomme le dossier (`ex.emptySearchHere`) | « Chercher partout » dans la liste vide, et « Partout » à côté du fil d'Ariane (mesuré, `labo/run-recherche-dossier.mjs`) |
 | « Partout » dans les pièces jointes pendant que les autres tables se lisent | « Lecture des pièces jointes de toutes les tables… » (`pj.sweeping`), jamais un « Aucun fichier » trompeur | la liste se complète toute seule ; une table qui ne se lit pas est dite (`pj.sweepFailed`) et « Réessayer » de son dossier la relit |
+
+## « Télécharger en ZIP » de l'explorateur (10/12) : chaque état a son bouton, rien ne se perd
+
+Mesuré dans un vrai Grist, à la vraie souris, à 700 × 400, en français clair et en anglais sombre : `labo/run-zip.mjs` (42 vérifications). Rien ne s'écrit dans le document.
+
+| État | Ce que la personne lit | Le bouton ou la sortie |
+|---|---|---|
+| Dossier ou choix sans aucun fichier à télécharger | « Il n'y a aucun fichier à télécharger ici. » (`zip.empty`) | l'article reste là, grisé ; le clic dit la phrase |
+| Que des documents d'apps ou des raccourcis | « Rien de ceci ne peut entrer dans un ZIP : … Un document d'app s'ouvre dans son app. » (`zip.none`) | l'article grisé ; « Ouvrir » ouvre le document dans son app |
+| Une autre tâche en cours | « Un téléchargement en ZIP est déjà en cours : attendez qu'il finisse, ou annulez-le. » (`zip.busy`) | le panneau a « Annuler » |
+| Pendant un choix de fichier pour une app | la phrase de ce choix (`ex.choose.newOff`) | choisir ou annuler le choix |
+| Lecture en cours | « Préparation du ZIP · k sur n », barre, fichier en cours | « Annuler » : rien ne part (`zip.cancelled`) |
+| Un ou plusieurs fichiers que le serveur refuse | « k sur n prêts », le fichier et la raison avec le code du serveur | « Télécharger ce qui est prêt (k) », « Réessayer » (ne relit que les échecs), « Annuler » |
+| Aucun fichier ne s'est lu | « Le ZIP n'est pas prêt », la liste des échecs | « Réessayer », « Fermer » |
+| Le ZIP lui-même ne se fait pas (mémoire, 4 Gio) | la raison (`zip.err.limit` ou le message) | « Réessayer », « Annuler » ; un lot trop gros se coupe en ZIP de 2 Gio |
+| Des documents d'apps ou des raccourcis restés dehors | la phrase de fin les compte (`zip.left.apps`, `zip.left.shortcuts`) | ils s'ouvrent dans leur app |
+

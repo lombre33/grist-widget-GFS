@@ -434,6 +434,17 @@ check('l\'app s\'ouvre avec `raison: reservation`, la salle (nom, table, ligne) 
   opening.reservation.lieu.table === 'Directory_Places' && opening.reservation.lieu.ligne === atlasRow && opening.reservation.debut === from && opening.reservation.fin === to, opening);
 check('l\'annuaire s\'est refermé quand l\'app s\'est ouverte', (await frame.locator('.mod.an').count()) === 0, await frame.locator('.mod.an').count());
 await lab.shotPanel(TAG, '9-reserver-app-ouverte');
+// Calendrier+ (10/12) : l'annuaire s'ouvre depuis l'explorateur (cadres inertes), « Réserver » ouvre l'app et ferme l'explorateur ; l'app doit répondre à la souris, pas rester figée.
+check('« Réserver » : les cadres des apps ne restent pas inertes une fois l\'annuaire refermé', (await frame.evaluate(() => document.getElementById('frames').inert)) === false,
+  await frame.evaluate(() => document.getElementById('frames').inert));
+await probe.evaluate(() => { document.body.dataset.clics = '0'; document.addEventListener('click', () => { document.body.dataset.clics = String(Number(document.body.dataset.clics) + 1); }); });
+// La sonde O se tait (cachée) : elle dit « prête » puis « thème posé », comme le script d'API de Grist, pour que GFS la montre.
+await probe.evaluate(() => { window.parent.postMessage({ mtype: 5 }, '*'); window.parent.postMessage({ mtype: 4, data: { message: 'themeInitialized' } }, '*'); });
+await frame.waitForFunction(() => { const app = document.querySelector('#frames iframe'); return app && !app.classList.contains('app-frame--hidden'); }, null, { timeout: 15000 });
+const probeBox = await (await probe.frameElement()).boundingBox();
+await page.mouse.click(probeBox.x + probeBox.width / 2, probeBox.y + probeBox.height / 2);
+await settle();
+check('un clic à la vraie souris dans l\'app ouverte par « Réserver » arrive jusqu\'à elle', (await probe.evaluate(() => document.body.dataset.clics)) === '1', await probe.evaluate(() => document.body.dataset.clics));
 
 check('aucun avertissement ni erreur de GFS dans la console', warnings.length === 0, warnings.slice(0, 4));
 await lab.close?.();

@@ -73,7 +73,7 @@ import { docKey } from './explorer/doc-key.js';
 import { keyStore } from './shell/stored-choice.js';
 import { Pending } from './explorer/pending.js';
 import { buildExplorer } from './explorer/explorer-assembly.js';
-import { buildDock } from './shell/dock-assembly.js';
+import { buildDock, coverFrames } from './shell/dock-assembly.js';
 import { loadReceived } from './sharing/received-files.js';
 import { publicationQuestion, sharedLinkQuestion } from './broker/publication-window.js';
 import { ModulesWindow, rowKey } from './apps/modules-window.js';
@@ -481,7 +481,7 @@ export class GfsController {
   showExplorer() {
     this.status.cover(true);
     this.openings.moved(); // la personne repart explorer : une app qui répondrait « fermer » plus tard ne change plus rien
-    this.$('frames').inert = true;
+    coverFrames(this.$('frames'), true);
     this.dock.setPresent(false);
     if (this.session) this.session.show(false);
     this.explorer.open();
@@ -501,7 +501,7 @@ export class GfsController {
     this.liveList.stop();
     this.explorer.close();
     this.status.cover(false);
-    this.$('frames').inert = false;
+    coverFrames(this.$('frames'), false);
     this.dock.setPresent(Boolean(this.session));
     if (this.session) {
       this.session.show(true);

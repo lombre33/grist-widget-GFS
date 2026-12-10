@@ -4582,3 +4582,15 @@ Demande du porteur (10/12) : « je suis preneur que tu l'indiques dans la fenêt
 - **Non mesuré** : la DINUM (la route peut y être refusée par le pare-feu), et le cas « aucune pièce » dans un navigateur (couvert par essai Node).
 
 **Ce que cela ne dit pas** : l'instance de la DINUM et `docs.getgrist.com`.
+
+## 294. Après « Réserver » depuis l'annuaire des lieux, l'app s'ouvrait remplie mais son cadre restait figé : la fenêtre rendait à la fermeture un état « inerte » périmé (10/12, mesuré dans un vrai Grist, retour de Calendar+)
+
+Calendar+ (consigne 019, page du 10/12) a mesuré le défaut dans une copie de GFS : « Réserver » ouvre sa bulle remplie, mais aucun clic n'y arrive. Code : `prototype/js/ui/modal.js` (`holdBackground`, `setInert`), `prototype/js/controller.js` (`showExplorer`, `hideExplorer`). Essai : `labo/run-annuaire-lieux.mjs` (deux vérifications de plus après « l'annuaire s'est refermé ») et `test/modal.test.mjs`.
+
+- **Cause lue dans le code** : une fenêtre (`openModal`, `mountWindow`) note l'état `inert` de l'explorateur, des cadres et des flottants, les met tous à vrai, et les remet **tels qu'elle les avait notés** à sa fermeture. L'annuaire s'ouvre depuis l'explorateur, qui tient déjà les cadres inertes : la fenêtre note « inerte ». « Réserver » ouvre l'app, donc `hideExplorer()` rend les cadres actifs **pendant que la fenêtre est encore ouverte** ; à la fermeture de la fenêtre, elle remet « inerte ».
+- **Rejoué sur l'ancien code** (vrai Grist 1.7.19, 700 × 400, souris réelle, la sonde O comme app) : après « Réserver », `#frames.inert` est **vrai** et un clic à la vraie souris au milieu de l'app n'arrive pas (0 clic reçu). Le défaut est le même que celui de Calendar+.
+- **Correction** : `holdBackground` compte les fenêtres par élément (deux fenêtres fermées dans le désordre ne laissent plus le fond inerte ; fermer deux fois la même ne défait pas la tenue d'une autre) et `setInert(cible, valeur)` écrit l'état que **l'élément reprendra** quand la dernière fenêtre se ferme, si une fenêtre le tient ; sinon il l'écrit tout de suite. `showExplorer()` et `hideExplorer()` passent par `setInert`.
+- **Après** : français et anglais, clair et sombre, 76 vérifications chacune, aucune en échec ; les cadres ne sont pas inertes et un clic à la vraie souris arrive dans l'app. Console muette.
+- **Piège du labo** : la sonde O se tait et reste cachée (`visibility: hidden`) tant qu'elle ne dit pas « prête » puis « thème posé » ; l'essai le lui fait dire avant de cliquer.
+
+**Ce que cela ne dit pas** : la vraie Calendar+ (la sonde O la remplace) ; l'instance de la DINUM et `docs.getgrist.com`.

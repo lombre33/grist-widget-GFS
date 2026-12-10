@@ -50,12 +50,40 @@ export function trapTab(event, root, fallback) {
   (at < 0 ? fallback : nodes[(at + (event.shiftKey ? -1 : 1) + nodes.length) % nodes.length]).focus();
 }
 
-// Rend le fond inerte (ni clic ni clavier) et rend la fonction qui, à la fermeture, redonne à chaque élément l'état où il était (l'explorateur en tenait déjà
-// un).
+// Les éléments tenus inertes par au moins une fenêtre : { nombre de fenêtres, état que le fond reprend à la dernière fermeture }.
+const held = new WeakMap();
+
+// Rend le fond inerte (ni clic ni clavier) et rend la fonction qui, à la fermeture, redonne à chaque élément l'état où il devait être (l'explorateur en tenait
+// déjà un). L'état est compté par élément : deux fenêtres qui se ferment dans le désordre ne laissent pas le fond inerte.
 export function holdBackground(targets) {
-  const kept = targets.map(target => [target, target.inert]);
-  for (const [target] of kept) target.inert = true;
-  return () => { for (const [target, was] of kept) target.inert = was; };
+  const mine = [...targets];
+  for (const target of mine) {
+    const entry = held.get(target);
+    if (entry) entry.count += 1;
+    else held.set(target, { count: 1, was: target.inert });
+    target.inert = true;
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    for (const target of mine) {
+      const entry = held.get(target);
+      entry.count -= 1;
+      if (entry.count > 0) continue;
+      held.delete(target);
+      target.inert = entry.was;
+    }
+  };
+}
+
+// Change l'état inerte d'un élément que le widget gère lui-même (les cadres des apps, quand l'explorateur s'ouvre ou se ferme). Si une fenêtre le tient inerte,
+// il le reste jusqu'à sa fermeture et reprend alors CET état-là, non celui d'avant l'ouverture : une fenêtre ouverte depuis l'explorateur (l'annuaire des
+// lieux, « Réserver ») qui ouvre une app laissait sinon le cadre inerte à sa fermeture.
+export function setInert(target, value) {
+  const entry = held.get(target);
+  if (entry) entry.was = value;
+  else target.inert = value;
 }
 
 // Rend le clavier à l'élément qui l'avait avant l'ouverture, quand il est encore dans la page.

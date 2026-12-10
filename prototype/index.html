@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-HbCGF8sRTdk9MYCzp1HBwMmCnddk6WSyfS8SQkbCQnY='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-WODggrCgkMR1m3YkAvAd1KGXm5aF9P3Cwj/b0aMGQto='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=d316dfaa17">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -304,7 +304,7 @@
     "./js/broker/view-link.js": "./js/broker/view-link.js?v=1853f29883",
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=79ce30f54e",
     "./js/broker/within.js": "./js/broker/within.js?v=20b0f6e0d4",
-    "./js/controller.js": "./js/controller.js?v=dcc05af74b",
+    "./js/controller.js": "./js/controller.js?v=122a4cb782",
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
     "./js/explorer/explorer-assembly.js": "./js/explorer/explorer-assembly.js?v=eb77e8b104",
     "./js/explorer/explorer-atelier.js": "./js/explorer/explorer-atelier.js?v=7cf5700059",
@@ -552,7 +552,7 @@
     "./js/shell/atelier-entry.js": "./js/shell/atelier-entry.js?v=436d684658",
     "./js/shell/boot-skeleton.js": "./js/shell/boot-skeleton.js?v=8e270f4d37",
     "./js/shell/correcteurs.js": "./js/shell/correcteurs.js?v=55348b7ebd",
-    "./js/shell/dock-assembly.js": "./js/shell/dock-assembly.js?v=beaf9314b9",
+    "./js/shell/dock-assembly.js": "./js/shell/dock-assembly.js?v=8ac88c90a6",
     "./js/shell/dock-state.js": "./js/shell/dock-state.js?v=bf40af2343",
     "./js/shell/dock.js": "./js/shell/dock.js?v=b3ef774be7",
     "./js/shell/guide-entry.js": "./js/shell/guide-entry.js?v=692fda68a7",
@@ -579,7 +579,7 @@
     "./js/ui/icons.js": "./js/ui/icons.js?v=fe7ca164bd",
     "./js/ui/layers.js": "./js/ui/layers.js?v=8fb5891dcf",
     "./js/ui/menu.js": "./js/ui/menu.js?v=074f2115b2",
-    "./js/ui/modal.js": "./js/ui/modal.js?v=872cf9c19e",
+    "./js/ui/modal.js": "./js/ui/modal.js?v=4b696fcbf1",
     "./js/ui/names-window.js": "./js/ui/names-window.js?v=19688016dd",
     "./js/ui/new-tab-click.js": "./js/ui/new-tab-click.js?v=709b856b76",
     "./js/ui/pick-window.js": "./js/ui/pick-window.js?v=faa1db8bd5",
@@ -704,7 +704,7 @@
      Le navigateur les demande tous d'un coup au lieu d'un niveau d'imports à la fois (9 niveaux, donc 9 allers-retours de réseau). Après la carte d'importation, jamais avant : une page qui commence à
      charger un module avant elle l'ignore et demande les modules sans leur ?v=. -->
 <!-- préchargement -->
-<link rel="modulepreload" href="./js/controller.js?v=dcc05af74b">
+<link rel="modulepreload" href="./js/controller.js?v=122a4cb782">
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=56102611c3">
 <link rel="modulepreload" href="./js/apps/manifest.js?v=c986d89bd2">
@@ -777,7 +777,7 @@
 <link rel="modulepreload" href="./js/shell/stored-choice.js?v=038e7aba55">
 <link rel="modulepreload" href="./js/explorer/pending.js?v=64fa1a7838">
 <link rel="modulepreload" href="./js/explorer/explorer-assembly.js?v=eb77e8b104">
-<link rel="modulepreload" href="./js/shell/dock-assembly.js?v=beaf9314b9">
+<link rel="modulepreload" href="./js/shell/dock-assembly.js?v=8ac88c90a6">
 <link rel="modulepreload" href="./js/sharing/received-files.js?v=01b304b1a0">
 <link rel="modulepreload" href="./js/broker/publication-window.js?v=387f9b97c4">
 <link rel="modulepreload" href="./js/apps/modules-window.js?v=6f0bda466f">
@@ -848,7 +848,7 @@
 <link rel="modulepreload" href="./js/theme/ambiance-types.js?v=f1f0b3ba08">
 <link rel="modulepreload" href="./js/theme/grist-sheet.js?v=f6443922db">
 <link rel="modulepreload" href="./js/ui/dom.js?v=7847ab7084">
-<link rel="modulepreload" href="./js/ui/modal.js?v=872cf9c19e">
+<link rel="modulepreload" href="./js/ui/modal.js?v=4b696fcbf1">
 <link rel="modulepreload" href="./js/theme/theme-color.js?v=4517a59048">
 <link rel="modulepreload" href="./js/files/app-choices.js?v=46f683bf1e">
 <link rel="modulepreload" href="./js/ui/icons-looks.js?v=7ff4cd850c">

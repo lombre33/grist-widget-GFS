@@ -11,6 +11,12 @@ import { openAnnuaire } from './annuaire-entry.js';
 import { openGuide } from './guide-entry.js';
 import { bindSteps, followSteps, paintStep } from './place-steps.js';
 import { NewTab } from '../broker/new-tab.js';
+import { setInert } from '../ui/modal.js';
+
+// Les cadres des apps ne reçoivent ni clic ni clavier tant que l'explorateur les recouvre. Une fenêtre ouverte depuis l'explorateur (l'annuaire des lieux) les
+// tient aussi : `setInert` laisse la fenêtre garder le fond inerte et lui fait reprendre l'état donné ici à sa fermeture (« Réserver » ouvre l'app pendant que
+// la fenêtre est ouverte).
+export const coverFrames = (frames, covered) => setInert(frames, covered);
 
 // Le bouton « LanguageTool » (contrats 5.2, point 13) : le bouton de la barre coupe ou rallume ; la ligne du menu « Réglages » le met dans la barre ou l'en
 // retire. Un navigateur qui refuse de retenir le choix le garde pour la page, et GFS le dit. Quand ce que les apps doivent faire change, l'app ouverte le sait

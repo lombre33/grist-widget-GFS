@@ -6,7 +6,7 @@
 //   trashed() (les fichiers vivants et à la corbeille),
 //          changed() (le total est à redessiner) }
 
-import { pieceKeys, otherAttachments } from '../weight/weight.js';
+import { pieceKeys, otherAttachments, allAttachments } from '../weight/weight.js';
 
 const NO_OTHER = Object.freeze({ bytes: 0, count: 0 });
 
@@ -28,6 +28,18 @@ export class PiecesBox {
     else if (this.#deps.restricted()) grey = t('gfs.needsFullAccess');
     else if (failed) grey = t('weight.pjFailed', { reason });
     return { on: on && !grey, ready: table !== null, busy, bytes: other.bytes, count: other.count, grey };
+  }
+
+  // Toutes les pièces jointes du document, comptées comme Grist les compte (une par empreinte, sans les supprimées) : { bytes, count }, ou null quand GFS ne
+  // peut pas les lire. La fenêtre « Poids du document » les donne sur sa ligne « Pièces jointes » (demande du porteur, 10/12 : sur un Grist qui garde ses
+  // pièces hors du fichier, la base dit 0 o) ; elle les veut même case décochée : la table déjà lue sert, sinon une lecture de plus, sans rien changer à la
+  // case.
+  async totals() {
+    if (this.#state.table) return allAttachments(this.#state.table);
+    if (!this.#deps.hasSource() || this.#deps.restricted()) return null;
+    let result;
+    try { result = await this.#deps.load(); } catch (error) { result = { error }; }
+    return result.error || !result.data ? null : allAttachments(result.data);
   }
 
   // Les fichiers ont changé : une lecture qui avait échoué se retente au prochain clic sur la case, et le compte est refait.

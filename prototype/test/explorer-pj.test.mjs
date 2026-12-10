@@ -131,3 +131,38 @@ test('les fichiers changent pendant que la case est cochée : le compte est refa
   off.box.reread();
   assert.equal(off.calls.length, 0, 'décochée, elle ne lit rien');
 });
+
+test('totals : toutes les pièces jointes du document, celles des fichiers de l\'explorateur comprises (la ligne « Pièces jointes » de la fenêtre du poids, 10/12)', async () => {
+  const b = bench({ files: [{ key: 'f', pieces: [['1', 100]] }] });
+  b.box.reread();
+  await b.answer(0, { data: table });
+  assert.deepEqual([b.box.facts().bytes, b.box.facts().count], [600, 2], 'la case n\'ajoute que ce que la liste ne compte pas');
+  assert.deepEqual(await b.box.totals(), { bytes: 700, count: 3 }, 'la fenêtre veut les trois pièces');
+  assert.equal(b.calls.length, 1, 'la table déjà lue sert : pas de seconde lecture');
+});
+
+test('totals : la case décochée, la fenêtre lit la table à part, sans toucher à la case', async () => {
+  const b = bench();
+  b.box.toggle(false);
+  const before = JSON.stringify(b.box.facts());
+  const pending = b.box.totals();
+  assert.equal(b.calls.length, 1, 'une lecture, faite pour la fenêtre');
+  await b.answer(0, { data: table });
+  assert.deepEqual(await pending, { bytes: 700, count: 3 });
+  assert.equal(JSON.stringify(b.box.facts()), before, 'la case reste décochée, rien n\'est gardé pour la liste');
+});
+
+test('totals : sans lecture possible (ni source, ni accès complet), ou en échec : null, sans bruit ; une pièce supprimée ne compte pas', async () => {
+  const none = bench({ hasSource: false });
+  const restricted = bench({ restricted: true });
+  assert.deepEqual([await none.box.totals(), await restricted.box.totals()], [null, null]);
+  assert.deepEqual([none.calls.length, restricted.calls.length], [0, 0]);
+  const failing = new PiecesBox({ t, hasSource: () => true, restricted: () => false, files: () => [], trashed: () => [], changed: () => {}, load: async () => { throw new Error('réseau'); } });
+  assert.equal(await failing.totals(), null);
+  const rejected = new PiecesBox({ t, hasSource: () => true, restricted: () => false, files: () => [], trashed: () => [], changed: () => {}, load: async () => ({ error: new Error('refus') }) });
+  assert.equal(await rejected.totals(), null);
+  const withDeleted = bench();
+  const pending = withDeleted.box.totals();
+  await withDeleted.answer(0, { data: { ...table, timeDeleted: [null, 1700000000, null] } });
+  assert.deepEqual(await pending, { bytes: 500, count: 2 });
+});

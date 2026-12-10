@@ -3,7 +3,7 @@
 // se mesure dans le labo (labo/run-poids.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { utf8Length, cellBytes, rowWeigher, attachmentIds, piecesOf, linkedWeights, linkedOf, LINKED, newSum, addWeight, sumWeights, pieceKeys, otherAttachments, formatBytes } from '../js/weight/weight.js';
+import { utf8Length, cellBytes, rowWeigher, attachmentIds, piecesOf, linkedWeights, linkedOf, LINKED, newSum, addWeight, sumWeights, pieceKeys, otherAttachments, attachmentsText, formatBytes } from '../js/weight/weight.js';
 import { createI18n } from '../js/i18n/i18n.js';
 
 test('utf8Length : les octets d\'un texte en UTF-8, comme Buffer.byteLength, sans copier le texte', () => {
@@ -166,4 +166,27 @@ test('otherAttachments : la plus grande taille d\'un même `fileIdent` ; une tai
 test('otherAttachments : une table absente, vide ou qui n\'est pas celle de Grist n\'ajoute rien', () => {
   const nothing = { bytes: 0, count: 0 };
   for (const table of [null, undefined, {}, { id: [] }, { id: 'pas une colonne' }, 'texte', 42]) assert.deepEqual(otherAttachments(table, set()), nothing, JSON.stringify(table));
+});
+
+test('attachmentsText : la ligne « Pièces jointes » de la fenêtre du poids dit le poids d\'abord (la base, sinon la table de Grist), puis ce que le fichier en garde (10/12)', () => {
+  for (const lang of ['fr', 'en']) {
+    const { t } = createI18n(lang);
+    const show = bytes => (bytes === null || bytes === undefined ? t('wd.none') : formatBytes(bytes, lang === 'en' ? 'en-GB' : 'fr-FR', t));
+    const MO = 1024 * 1024;
+    const text = (reading, total) => attachmentsText(reading, total, show, t);
+    const inFile = bytes => t('wd.attachmentsInFile', { n: show(bytes) }); // « dans le fichier : 0 o » / « in the file: 0 B »
+    // Stockage interne : la base compte, le fichier garde les mêmes octets (la table n'est pas nécessaire).
+    assert.equal(text({ counted: 10 * MO, stored: 10 * MO }, null), `${show(10 * MO)} · ${inFile(10 * MO)}`);
+    // Le retour du porteur (DINUM) : pièces hors du fichier (0 o gardés) et lecture du compte refusée par le pare-feu (null) : le poids vient de la table, plus de « — » en tête.
+    assert.equal(text({ counted: null, stored: 0 }, { bytes: 146.7 * MO }), `${show(146.7 * MO)} · ${inFile(0)}`);
+    assert.equal(text({ counted: null, stored: 0 }, { bytes: 146.7 * MO }).startsWith(t('wd.none')), false);
+    // La base qui répond fait foi quand elle a le compte ; une table lue en même temps ne la remplace pas.
+    assert.equal(text({ counted: 5 * MO, stored: 0 }, { bytes: 9 * MO }), `${show(5 * MO)} · ${inFile(0)}`);
+    // Un compte de 0 est un vrai poids (pas de pièce jointe) : il ne cède pas la place à la table.
+    assert.equal(text({ counted: 0, stored: 0 }, { bytes: 9 * MO }), `${show(0)} · ${inFile(0)}`);
+    // Rien de lisible nulle part : « — », jamais une erreur. Sans ce que le fichier garde (lecture refusée), le poids seul.
+    assert.equal(text({ counted: null, stored: 0 }, null), `${t('wd.none')} · ${inFile(0)}`);
+    assert.equal(text({ counted: null, stored: null }, null), t('wd.none'));
+    assert.equal(text({ counted: null, stored: null }, { bytes: 3 * MO }), show(3 * MO));
+  }
 });

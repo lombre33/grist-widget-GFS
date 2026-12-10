@@ -90,7 +90,7 @@ async function checkExact(run, ms) {
   const [seen, want] = [await read(frame), await expected(run)];
   say(`  lecture du poids exact : ${ms} ms, ${want.tables.length} tables ; fichier ${want.file} o, historique ${want.history} o, pièces jointes ${want.stored} o (comptées ${want.counted} o), tables ${want.tables.reduce((s, r) => s + r.bytes, 0)} o`);
   check('la lecture finit en « ok » : un seul bloc sans message, sans progression', seen.states.join() === 'ok,ok' && seen.progress === '', seen);
-  check('les cinq lignes disent le fichier, les tables, les pièces jointes (stockées et comptées par Grist), l\'historique et le reste, comme le serveur', checkLines(seen, want), { vu: seen.lines });
+  check('les cinq lignes disent le fichier, les tables, les pièces jointes (comptées par Grist, puis gardées dans le fichier), l\'historique et le reste, comme le serveur', checkLines(seen, want), { vu: seen.lines });
   check('chaque table dit son poids exact (celui de `dbstat`), du plus lourd au plus léger', seen.rows.length === want.tables.length && JSON.stringify(seen.rows.map(row => [row[0], row[1]])) === JSON.stringify([...want.tables].sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name)).map(row => [row.name, show(row.bytes)])), { vu: seen.rows.slice(0, 6) });
   check('les pièces jointes comptées par Grist (SQL) sont celles que les lignes de `_grist_Attachments` donnent (une par empreinte, sans les supprimées)', want.counted === want.countedByRows && want.counted > 0, { sql: want.counted, lignes: want.countedByRows });
   const data = want.tables.reduce((sum, row) => sum + row.bytes, 0);
@@ -103,7 +103,7 @@ function checkLines(seen, want) {
   const data = want.tables.reduce((sum, row) => sum + row.bytes, 0);
   const rest = Math.max(0, want.file - (data + want.history + want.stored));
   return seen.lines.file === show(want.file) && seen.lines.data === show(data) && seen.lines.history === show(want.history) && seen.lines.rest === show(rest)
-    && seen.lines.attachments === `${show(want.stored)} · ${t('wd.attachmentsCounted', { n: show(want.counted) })}`;
+    && seen.lines.attachments === `${show(want.counted)} · ${t('wd.attachmentsInFile', { n: show(want.stored) })}`;
 }
 
 // La fenêtre tient dans le panneau (700 × 400), son titre et son bouton restent en place pendant que le contenu défile, et rien ne sort d'elle de côté (`windowFits` de lab-pdf.mjs compterait aussi les lignes que le

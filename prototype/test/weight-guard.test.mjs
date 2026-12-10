@@ -62,18 +62,36 @@ const firewalled = bytes => ({ [SQL.file]: [{ octets: bytes }], [SQL.stored]: [{
 test('skip : une lecture des pièces jointes refusée par une erreur de réseau n\'est plus refaite, le fichier seul fait le poids ; un refus de droits ou une autre panne n\'y change rien', async () => {
   const skip = skipMemory();
   const first = fake(firewalled(1000));
-  assert.equal(await readTotal(first.sql, skip), 1000, 'le fichier seul : les pièces jointes comptées manquent');
+  assert.equal(await readTotal(first.sql, skip), 1000, 'le fichier seul : les pièces jointes comptées manquent (sans la table de Grist pour les remplacer)');
   assert.deepEqual(first.asked, [SQL.file, SQL.stored, SQL.counted], 'la première fois, les trois lectures partent');
   const again = fake(firewalled(1000));
   assert.equal(await readTotal(again.sql, skip), 1000);
-  assert.deepEqual(again.asked, [SQL.file], 'ensuite : le fichier seul, aucune requête que le pare-feu refuserait');
+  assert.deepEqual(again.asked, [SQL.file, SQL.stored], 'ensuite : plus la lecture refusée par le pare-feu (le fichier et ce qu\'il garde passent toujours)');
   const free = fake({ [SQL.file]: [{ octets: 1000 }], [SQL.stored]: [{ octets: 200 }], [SQL.counted]: [{ octets: 5200 }] });
   assert.equal(await readTotal(free.sql, skipMemory()), 6000, 'sans refus, la mémoire ne change rien : ailleurs, l\'alerte de poids garde les pièces jointes');
   const other = skipMemory();
   const broken = fake({ [SQL.file]: [{ octets: 1000 }], [SQL.stored]: http(500), [SQL.counted]: http(500) });
   assert.equal(await readTotal(broken.sql, other), 1000);
-  assert.equal(await other.has('attachments'), false, 'une panne du serveur (500) n\'est pas un refus du pare-feu : on réessaie à la prochaine lecture');
+  assert.equal(await other.has('counted'), false, 'une panne du serveur (500) n\'est pas un refus du pare-feu : on réessaie à la prochaine lecture');
   await assert.rejects(readTotal(fake({ [SQL.file]: [{ octets: 1 }], [SQL.stored]: http(403) }).sql, skipMemory()), error => error.status === 403, 'un refus de droits arrête toujours');
+});
+
+test('tableTotal : le pare-feu refuse le compte de Grist, le poids des pièces jointes vient de la table de Grist (la limite de 15 Go les compte toutes, 10/12)', async () => {
+  const table = async () => 5200; // toutes les pièces jointes : 5 200 octets, dont 200 gardés dans le fichier
+  const first = fake(firewalled(1000));
+  assert.equal(await readTotal(first.sql, skipMemory(), table), 6000, 'le fichier plus ce que le fichier ne garde pas : 5 000 octets rangés ailleurs');
+  const skip = skipMemory();
+  await readTotal(fake(firewalled(1000)).sql, skip, table);
+  const again = fake(firewalled(1000));
+  assert.equal(await readTotal(again.sql, skip, table), 6000, 'même chose à la lecture suivante');
+  assert.deepEqual(again.asked, [SQL.file, SQL.stored], 'sans refaire la requête que le pare-feu refuse : seule la table est relue');
+  const sure = fake({ [SQL.file]: [{ octets: 1000 }], [SQL.stored]: [{ octets: 200 }], [SQL.counted]: [{ octets: 700 }] });
+  assert.equal(await readTotal(sure.sql, skipMemory(), async () => 9999), 1500, 'la base qui répond fait foi : la table ne sert pas');
+  assert.equal(await readTotal(fake(firewalled(1000)).sql, skipMemory(), async () => null), 1000, 'table illisible : le fichier seul');
+  assert.equal(await readTotal(fake(firewalled(1000)).sql, skipMemory(), async () => { throw new Error('refus'); }), 1000, 'une panne de la table ne fait pas lever la surveillance');
+  assert.equal(await readTotal(fake(firewalled(1000)).sql, skipMemory(), async () => 100), 1000, 'des pièces supprimées pas encore effacées : jamais de poids négatif');
+  const noStored = fake({ [SQL.file]: [{ octets: 1000 }], [SQL.stored]: http(400, 'slow'), [SQL.counted]: new TransferError('network', 'Failed to fetch') });
+  assert.equal(await readTotal(noStored.sql, skipMemory(), table), 1000, 'sans ce que le fichier garde, rien ne s\'ajoute (on ne sait pas ce qu\'il compte déjà)');
 });
 
 test('skipMemory : se garde sur l\'onglet par document (un nom et une date, rien d\'autre), survit au rechargement de la page, s\'oublie au bout de six heures, et sans stockage vaut pour la page', async () => {
@@ -270,7 +288,7 @@ test('le bandeau dit le poids et la limite de La Suite numérique dans la langue
 // Le contrôleur du poids (js/weight/weight-control.js) : la surveillance lit par le cadre d'envoi (lecture seule d'abord, le jeton qui peut écrire seulement après un refus), le bandeau suit le poids, et l'explorateur fermé
 // le message bref le dit une fois.
 const DINUM = 'https://grist.numerique.gouv.fr/o/dinum/api/docs/abc'; // l'adresse que donne le Grist de La Suite numérique
-function control({ open = true, readable = true, sqlOf, base = DINUM, suite, deniedBefore, skip }) {
+function control({ open = true, readable = true, sqlOf, base = DINUM, suite, deniedBefore, skip, attachmentsTable }) {
   const time = clock();
   const said = { repaint: 0, notices: [], jetons: [] };
   const transfer = { baseUrl: async () => base, sql: async (statement, { writable }) => { said.jetons.push(writable); return sqlOf(statement, writable); } };
@@ -278,6 +296,7 @@ function control({ open = true, readable = true, sqlOf, base = DINUM, suite, den
   const weight = new WeightControl({
     transfer, container: { ownerDocument: { hidden: false } }, inertTargets: () => [], t: fr.t, locale: () => 'fr-FR', canRead: () => readable, repaint: () => { said.repaint++; },
     notice: text => said.notices.push(text), explorerOpen: () => open, timers: time.timers, ...(suite ? { suite } : {}), ...(deniedBefore ? { deniedBefore } : {}), ...(skip ? { skip } : {}),
+    ...(attachmentsTable ? { attachmentsTable } : {}),
   });
   return { weight, time, said };
 }
@@ -332,12 +351,12 @@ test('le contrôleur : le pare-feu refuse les pièces jointes comptées (erreur 
   first.weight.watch();
   await first.time.fire();
   await first.time.fire();
-  assert.equal(first.said.jetons.length, 4, 'trois lectures la première fois, une seule la suivante (30 minutes plus tard)');
+  assert.equal(first.said.jetons.length, 5, 'trois lectures la première fois, deux la suivante (30 minutes plus tard) : le fichier et ce qu\'il garde, sans la lecture refusée');
   assert.equal(first.weight.alerts({ detail() {} }).length, 1, 'le bandeau paraît sur le fichier seul');
   const reloaded = control({ sqlOf: refused, skip });
   reloaded.weight.watch();
   await reloaded.time.fire();
-  assert.equal(reloaded.said.jetons.length, 1, 'la page rechargée (même mémoire) : le fichier seul d\'emblée');
+  assert.equal(reloaded.said.jetons.length, 2, 'la page rechargée (même mémoire) : sans la lecture refusée d\'emblée');
 });
 
 test('le contrôleur : sans l\'accès complet rien ne se lit ; un refus du jeton en lecture seule essaie une fois le jeton qui peut écrire, puis un second refus arrête tout', async () => {
@@ -367,4 +386,22 @@ test('le contrôleur : hors d\'une instance de La Suite numérique, ni lecture n
   lab.weight.watch();
   await lab.time.fire();
   assert.equal(lab.weight.alerts({ detail() {} }).length, 1, 'avec le réglage, l\'hôte est de La Suite');
+});
+
+test('le contrôleur : le pare-feu refuse le compte de Grist et les pièces jointes sont rangées hors du fichier : la table de Grist les ajoute, l\'alerte paraît (limite de 15 Go : toutes les pièces jointes, 10/12)', async () => {
+  const MO = 1024 * 1024;
+  const refused = (statement, writable) => { if (statement === SQL.counted) throw new TransferError('network', 'Failed to fetch'); return { [SQL.file]: [{ octets: 11.95 * GO }], [SQL.stored]: [{ octets: 0 }] }[statement]; };
+  const table = { id: [1, 2, 3], fileIdent: ['a', 'b', 'c'], fileSize: [60 * MO, 60 * MO, 100], timeDeleted: [null, null, null] }; // 120 Mo de pièces jointes, rangées dehors
+  const alone = control({ sqlOf: refused, skip: skipMemory() });
+  alone.weight.watch();
+  await alone.time.fire();
+  assert.equal(alone.weight.alerts({ detail() {} }).length, 0, 'le fichier seul est sous 12 Go : sans la table, pas de bandeau (l\'ancien comportement à la DINUM)');
+  const withTable = control({ sqlOf: refused, skip: skipMemory(), attachmentsTable: async () => ({ data: table }) });
+  withTable.weight.watch();
+  await withTable.time.fire();
+  assert.equal(withTable.weight.alerts({ detail() {} }).length, 1, 'avec la table, 11,95 Go + 0,12 Go dépassent 12 Go : le bandeau paraît');
+  const broken = control({ sqlOf: refused, skip: skipMemory(), attachmentsTable: async () => ({ error: new Error('refus') }) });
+  broken.weight.watch();
+  await broken.time.fire();
+  assert.equal(broken.weight.alerts({ detail() {} }).length, 0, 'table illisible : le fichier seul, sans erreur');
 });

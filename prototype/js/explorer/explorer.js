@@ -518,10 +518,12 @@ export class Explorer {
 
   // ---------- la case « + pièces jointes » ----------
 
-  // Un clic sur le total : la fenêtre « Poids du document » (js/weight/weight-window.js), avec ce que le total montre à cet instant.
+  // Un clic sur le total : la fenêtre « Poids du document » (js/weight/weight-window.js), avec ce que le total montre à cet instant, et de quoi lire le poids
+  // de toutes les pièces jointes (`attachments`, pour sa ligne « Pièces jointes »).
   #openWeight() {
     const pj = this.#pieces.facts();
-    if (this.#opts.onWeight) this.#opts.onWeight({ list: this.#total, pj: pj.on && pj.ready ? { bytes: pj.bytes, count: pj.count } : null });
+    const estimate = { list: this.#total, pj: pj.on && pj.ready ? { bytes: pj.bytes, count: pj.count } : null, attachments: () => this.#pieces.totals() };
+    if (this.#opts.onWeight) this.#opts.onWeight(estimate);
   }
 
   #renderTotal() {

@@ -18,28 +18,45 @@ export const EVERY_MS = 30 * 60 * 1000; // puis une lecture toutes les 30 min
 export const HIDDEN_MS = 60 * 1000; // page cachée : pas de lecture, on revoit dans une minute
 
 // Le poids du document en octets : le fichier entier, plus ce que Grist compte en pièces jointes au-delà de celles que le fichier garde (rien quand elles y
-// sont toutes). Seule la lecture du fichier est obligatoire : celle des pièces jointes qui échoue laisse le fichier seul ; un refus de droits lève
-// (`failureKind`). `sql(statement)` rend les lignes (`Transfer.sql`, avec `escalating`). Rend null quand Grist ne dit pas le fichier. `skip` (facultatif,
-// `skipMemory`) : quand un pare-feu refuse les lectures des pièces jointes (une erreur de réseau : le navigateur ne lit rien d'un 403 sans en-tête CORS), cette
-// lecture-là n'est plus refaite sur l'onglet : le fichier seul, sans une requête que la console écrirait en rouge à chaque lecture.
-export async function readTotal(sql, skip = null) {
+// sont toutes ; avec un stockage externe, toutes). Seule la lecture du fichier est obligatoire : celle des pièces jointes qui échoue laisse le fichier seul ;
+// un refus de droits lève (`failureKind`). `sql(statement)` rend les lignes (`Transfer.sql`, avec `escalating`). Rend null quand Grist ne dit pas le fichier.
+// `skip` (facultatif, `skipMemory`) : quand un pare-feu refuse une lecture des pièces jointes (une erreur de réseau : le navigateur ne lit rien d'un 403 sans
+// en-tête CORS), cette lecture-là n'est plus refaite sur l'onglet : sans une requête que la console écrirait en rouge à chaque lecture. `tableTotal`
+// (facultatif, `() -> octets | null`, promesse permise) : quand la base ne rend pas ce que Grist compte, le poids de toutes les pièces jointes d'après la table
+// de Grist (l'API des widgets, js/weight/weight.js `allAttachments`) : sans lui, à la DINUM, les pièces rangées hors du fichier ne pèseraient rien (retour du
+// porteur, 10/12 : la limite de 15 Go compte toutes les pièces jointes).
+export async function readTotal(sql, skip = null, tableTotal = null) {
   const file = await readOne(sql, SQL.file, false);
   if (file === null) return null;
-  if (skip && await skip.has(ATTACHMENTS)) return file;
-  const stored = await optional(sql, SQL.stored, skip);
-  const counted = await optional(sql, SQL.counted, skip);
+  const stored = await optional(sql, SQL.stored, skip, STORED);
+  let counted = await optional(sql, SQL.counted, skip, COUNTED);
+  if (counted === null && stored !== null && tableTotal) counted = await fromTable(tableTotal);
   return file + (stored !== null && counted !== null ? Math.max(0, counted - stored) : 0);
 }
 
-const ATTACHMENTS = 'attachments'; // le nom, dans la mémoire des refus, des deux lectures des pièces jointes
+// Le poids de la table des pièces jointes : des octets, ou null quand elle n'est pas lisible (une panne ne fait jamais lever la surveillance).
+async function fromTable(tableTotal) {
+  try {
+    const bytes = await tableTotal();
+    return Number.isFinite(bytes) ? bytes : null;
+  } catch (error) {
+    return null;
+  }
+}
 
-// Une lecture facultative : null quand elle échoue (un refus de droits lève) ; une erreur de réseau la fait oublier de `skip`.
-async function optional(sql, statement, skip) {
+// Les noms, dans la mémoire des refus, des deux lectures des pièces jointes
+const STORED = 'stored';
+const COUNTED = 'counted';
+
+// Une lecture facultative : null quand elle échoue (un refus de droits lève) ; une erreur de réseau la fait oublier de `skip` (`name`), et une lecture oubliée
+// ne part plus.
+async function optional(sql, statement, skip, name) {
+  if (skip && await skip.has(name)) return null;
   try {
     return await readOne(sql, statement, false);
   } catch (error) {
     if (failureKind(error) === 'denied') throw error;
-    if (skip && error && error.kind === 'network') await skip.add(ATTACHMENTS);
+    if (skip && error && error.kind === 'network') await skip.add(name);
     return null;
   }
 }

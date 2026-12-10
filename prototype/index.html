@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-RgxtjPifxbu8oVRqIAlRarhCeQjWoi2bFWrgHOJRbH0='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-ELiizCiyEVeX1dblR8PJ7KkRQCQhJCAeS0JBCGoYO5U='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=d316dfaa17">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -266,7 +266,7 @@
     "./js/broker/context.js": "./js/broker/context.js?v=c1a5b3ee91",
     "./js/broker/created-files.js": "./js/broker/created-files.js?v=473d3bc292",
     "./js/broker/deposit.js": "./js/broker/deposit.js?v=357a730c38",
-    "./js/broker/entries.js": "./js/broker/entries.js?v=61b1827b84",
+    "./js/broker/entries.js": "./js/broker/entries.js?v=545e9d005c",
     "./js/broker/envelope.js": "./js/broker/envelope.js?v=761782e0d4",
     "./js/broker/fabrication-file.js": "./js/broker/fabrication-file.js?v=7631423854",
     "./js/broker/fabrication-host.js": "./js/broker/fabrication-host.js?v=f73e900f3b",
@@ -304,7 +304,7 @@
     "./js/broker/view-link.js": "./js/broker/view-link.js?v=1853f29883",
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=79ce30f54e",
     "./js/broker/within.js": "./js/broker/within.js?v=20b0f6e0d4",
-    "./js/controller.js": "./js/controller.js?v=09bd5d91b7",
+    "./js/controller.js": "./js/controller.js?v=dcc05af74b",
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
     "./js/explorer/explorer-assembly.js": "./js/explorer/explorer-assembly.js?v=eb77e8b104",
     "./js/explorer/explorer-atelier.js": "./js/explorer/explorer-atelier.js?v=7cf5700059",
@@ -704,7 +704,7 @@
      Le navigateur les demande tous d'un coup au lieu d'un niveau d'imports à la fois (9 niveaux, donc 9 allers-retours de réseau). Après la carte d'importation, jamais avant : une page qui commence à
      charger un module avant elle l'ignore et demande les modules sans leur ?v=. -->
 <!-- préchargement -->
-<link rel="modulepreload" href="./js/controller.js?v=09bd5d91b7">
+<link rel="modulepreload" href="./js/controller.js?v=dcc05af74b">
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=56102611c3">
 <link rel="modulepreload" href="./js/apps/manifest.js?v=c986d89bd2">
@@ -764,7 +764,7 @@
 <link rel="modulepreload" href="./js/broker/player.js?v=4044b3ca68">
 <link rel="modulepreload" href="./js/broker/security-relay.js?v=2e0d2107de">
 <link rel="modulepreload" href="./js/ui/ask-window.js?v=924567a0b8">
-<link rel="modulepreload" href="./js/broker/entries.js?v=61b1827b84">
+<link rel="modulepreload" href="./js/broker/entries.js?v=545e9d005c">
 <link rel="modulepreload" href="./js/broker/openings.js?v=25533a9736">
 <link rel="modulepreload" href="./js/broker/resume.js?v=76262aa171">
 <link rel="modulepreload" href="./js/explorer/opened-files.js?v=975feeb422">

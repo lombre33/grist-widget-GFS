@@ -117,6 +117,9 @@ export class Entries {
       ...c.kept.importEntries(), c.otherDocuments.entry()];
   };
 
+  // Ceux dont « Depuis un modèle » lit le catalogue : les apps, et les modules de GFS qui ont des modèles (le guide).
+  templateSources = () => [...this.c.manifests(), GUIDES_MANIFEST];
+
   // La galerie « Depuis un modèle » (contrats 5.4, point 13) : `loaded` est la liste des apps avec leurs modèles déjà lus (`{ manifest, models, state, reason
   // }`, js/apps/templates-control.js). Rend { apps, models } : une pastille par app (« ok », « soon » : pas de catalogue, « broken » : illisible) et un article
   // par modèle, grisé avec sa raison (accès, app à installer, extension du type ou du modèle, app qui ne sait pas encore ouvrir un modèle de départ).

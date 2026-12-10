@@ -3,7 +3,7 @@
 // Grist rend se mesure dans le labo (labo/run-poids.mjs, passe 8).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SQL, TABLE_ID, escalating, failureKind, readWeight } from '../js/weight/weight-reader.js';
+import { SQL, TABLE_ID, escalating, failureKind, readStorage, readWeight } from '../js/weight/weight-reader.js';
 import { TransferError } from '../js/broker/transfer.js';
 
 const http = (status, message = '') => new TransferError('http', message, status);
@@ -193,4 +193,35 @@ test('pare-feu de la DINUM : les pièces jointes comptées gardent leur sens san
   assert.match(SQL.counted, /MAX\(meta\.fileSize\), 0\) \* \(files\.storageId IS NOT NULL\)/);
   assert.match(SQL.counted, /MAX\(LENGTH\(files\.data\)\), 0\) \* \(files\.storageId IS NULL\)/);
   assert.match(SQL.counted, /meta\.timeDeleted IS NULL GROUP BY meta\.fileIdent/, 'une par empreinte, sans les supprimées');
+});
+
+test('readStorage : où Grist range les pièces jointes (10/12) : ce qui est rangé où d\'abord ; sans aucune pièce, le réglage du document ; une panne ou une réponse inconnue : null', async () => {
+  for (const place of ['internal', 'external', 'mixed']) assert.equal(await readStorage(async () => ({ location: place, setting: place === 'internal' ? 'external' : 'internal' })), place, 'ce qui est rangé fait foi, pas le réglage');
+  assert.equal(await readStorage(async () => ({ location: 'none', setting: 'external' })), 'external', 'aucune pièce : où iront les prochaines');
+  assert.equal(await readStorage(async () => ({ location: 'none', setting: 'internal' })), 'internal');
+  assert.equal(await readStorage(async () => ({ location: 'none', setting: undefined })), null, 'aucune pièce et pas de réglage lisible');
+  assert.equal(await readStorage(async () => ({ location: 'quelque chose de nouveau' })), null, 'une réponse inconnue (autre version de Grist) ne dit rien');
+  assert.equal(await readStorage(async () => ({})), null);
+  assert.equal(await readStorage(async () => { throw http(404, 'Not Found'); }), null, 'un Grist plus ancien, un refus, un pare-feu : pas de texte, jamais une erreur');
+  assert.equal(await readStorage(async () => { throw new TransferError('network', 'Failed to fetch'); }), null);
+});
+
+test('lire : le stockage des pièces jointes est lu après les pièces et avant les tables ; sans lecteur, ou en panne, l\'état dit null et le reste passe', async () => {
+  const seen = [];
+  const { sql } = fake(GOOD);
+  await readWeight(sql, state => seen.push(state), () => false, async () => ({ location: 'external' }));
+  assert.equal(seen.at(-1).status, 'ok');
+  assert.equal(seen.at(-1).storage, 'external');
+  const first = seen.findIndex(state => state.storage === 'external');
+  assert.equal(seen[first].tables, null, 'lu avant la liste des tables');
+  assert.equal(seen[first].counted, 150, 'et après les lectures des pièces jointes');
+  const without = [];
+  await readWeight(fake(GOOD).sql, state => without.push(state));
+  assert.equal(without.at(-1).storage, null, 'sans lecteur : null');
+  const broken = [];
+  await readWeight(fake(GOOD).sql, state => broken.push(state), () => false, async () => { throw http(500); });
+  assert.deepEqual([broken.at(-1).status, broken.at(-1).storage], ['ok', null], 'une panne du stockage ne grise rien');
+  const refused = [];
+  await readWeight(fake({ [SQL.file]: http(403, 'Insufficient access') }).sql, state => refused.push(state), () => false, async () => ({ location: 'external' }));
+  assert.deepEqual([refused.at(-1).status, refused.at(-1).storage], ['denied', null], 'sans le droit de tout copier : rien d\'autre ne se lit');
 });

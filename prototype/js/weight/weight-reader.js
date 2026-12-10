@@ -75,13 +75,30 @@ export async function readOne(sql, statement, optional) {
 
 const bytesOf = rows => (rows[0] && Number.isFinite(Number(rows[0].octets)) ? Number(rows[0].octets) : null);
 
+// Où Grist range les pièces jointes de ce document (demande du porteur, 10/12) : 'internal' (dans le fichier), 'external' (ailleurs : un stockage externe),
+// 'mixed' (les deux) ou null (illisible). `read()` rend ce que dit Grist (js/weight/weight-control.js) : { location } = ce qui est rangé où, au vrai
+// (`locationSummary` de `/attachments/transferStatus` : 'none' quand le document n'a aucune pièce), { setting } = le réglage du document (`/attachments/store`,
+// 'internal' ou
+// 'external' : où iront les prochaines), lu seulement quand rien n'est encore rangé. Facultatif : une panne, un Grist plus ancien, un refus laissent null.
+export async function readStorage(read) {
+  try {
+    const { location, setting } = await read();
+    const pick = value => (['internal', 'external', 'mixed'].includes(value) ? value : null);
+    return pick(location) || (location === 'none' ? pick(setting) : null);
+  } catch (error) {
+    return null;
+  }
+}
+
 // Lit le poids exact. `sql(statement)` rend les lignes (`Transfer.sql`) ; `update(état)` est appelé après chaque lecture avec une copie de l'état (la fenêtre
-// se redessine) ; `cancelled()` dit que la fenêtre s'est fermée (on s'arrête). L'état : { status ('loading', 'ok', 'denied', 'slow' ou 'failed'), reason (le
-// message du serveur), file, history, stored, counted (octets, ou null tant que non lus), tables ([{ name, bytes (octets, ou null), state ('wait', 'ok', 'slow'
+// se redessine) ; `cancelled()` dit que la fenêtre s'est fermée (on s'arrête) ; `storage()` (facultatif) : voir `readStorage`. L'état : { status ('loading',
+// 'ok',
+// 'denied', 'slow' ou 'failed'), reason (le message du serveur), file, history, stored, counted (octets, ou null tant que non lus), storage ('internal',
+// 'external', 'mixed' ou null), tables ([{ name, bytes (octets, ou null), state ('wait', 'ok', 'slow'
 // ou 'failed') }], ou null avant la liste), rest (octets que ni les tables, ni les pièces jointes, ni l'historique n'expliquent : pages libres, index, tables
 // internes de Grist) }.
-export async function readWeight(sql, update, cancelled = () => false) {
-  const state = { status: 'loading', reason: '', file: null, history: null, stored: null, counted: null, tables: null, rest: null };
+export async function readWeight(sql, update, cancelled = () => false, storage = null) {
+  const state = { status: 'loading', reason: '', file: null, history: null, stored: null, counted: null, storage: null, tables: null, rest: null };
   const push = () => update({ ...state, tables: state.tables && state.tables.map(row => ({ ...row })) });
   const stop = () => cancelled();
   try {
@@ -89,6 +106,11 @@ export async function readWeight(sql, update, cancelled = () => false) {
     // lecture qui échoue laisse sa ligne vide.
     for (const [key, statement] of [['file', SQL.file], ['history', SQL.history], ['stored', SQL.stored], ['counted', SQL.counted]]) {
       state[key] = await readOne(sql, statement, key !== 'file');
+      if (stop()) return;
+      push();
+    }
+    if (storage) {
+      state.storage = await readStorage(storage);
       if (stop()) return;
       push();
     }

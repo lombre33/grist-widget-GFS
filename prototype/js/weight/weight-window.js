@@ -16,11 +16,13 @@ const LINES = ['file', 'data', 'attachments', 'history', 'rest'];
 // Les lignes du bloc « Ce que Grist garde » : un nom, une infobulle qui dit d'où vient le chiffre, et la valeur (mise à jour à chaque lecture).
 function linesBlock(t) {
   const values = {};
+  const names = {};
   const rows = LINES.map(key => {
     values[key] = h('dd', { class: 'wd-v' }, t('wd.none'));
-    return h('div', { class: `wd-line wd-${key}`, title: t(`wd.${key}Tip`) }, h('dt', null, t(`wd.${key}`)), values[key]);
+    names[key] = h('dt', null, t(`wd.${key}`));
+    return h('div', { class: `wd-line wd-${key}`, title: t(`wd.${key}Tip`) }, names[key], values[key]);
   });
-  return { node: h('dl', { class: 'wd-lines' }, ...rows), values };
+  return { node: h('dl', { class: 'wd-lines' }, ...rows), values, names };
 }
 
 // Le contenu, ses éléments mis à jour par `update(état)` (l'état de js/weight/weight-reader.js, ou null avant la première lecture) et par `attachments(total)`
@@ -30,7 +32,7 @@ export function buildWeightView({ t, locale, estimate }) {
   const lead = [h('p', { class: 'wd-lead' }, h('b', null, `${t('wd.estimate')} : `), t('wd.estimateText', { list: show(estimate.list) }))];
   if (estimate.pj) lead.push(h('p', { class: 'wd-lead' }, t('wd.estimatePj', { total: show(estimate.list + estimate.pj.bytes) })));
   const message = h('p', { class: 'wd-state', role: 'status', 'aria-live': 'polite' }, t('wd.loading'));
-  const { node: lines, values } = linesBlock(t);
+  const { node: lines, values, names } = linesBlock(t);
   const progress = h('span', { class: 'wd-progress' });
   const list = h('ul', { class: 'wd-tables' });
   const exact = h('section', { class: 'wd-sec wd-exact', dataset: { state: 'loading' } }, h('h3', null, t('wd.exact')), message, lines);
@@ -66,6 +68,7 @@ export function buildWeightView({ t, locale, estimate }) {
     exact.dataset.state = state.status;
     tables.dataset.state = state.status;
     for (const key of LINES) values[key].textContent = t('wd.none');
+    names.attachments.textContent = t('wd.attachments');
     progress.textContent = '';
   }
 
@@ -74,7 +77,12 @@ export function buildWeightView({ t, locale, estimate }) {
   // la liste). Le reste de la fenêtre ne change pas : « le reste » du fichier part de ce que le fichier garde.
   let reading = null; // le dernier état lu, tant que le bloc n'est pas grisé
   let tableTotal = null; // toutes les pièces jointes d'après la table de Grist : { bytes } ou null (pas lue, ou illisible)
-  const paintAttachments = () => { if (reading) values.attachments.textContent = attachmentsText(reading, tableTotal, show, t); };
+  // Le nom de la ligne dit, entre parenthèses, où Grist range les pièces (demande du porteur, 10/12) : « Pièces jointes (stockage externe) ».
+  const paintAttachments = () => {
+    if (!reading) return;
+    names.attachments.textContent = reading.storage ? `${t('wd.attachments')} (${t(`wd.storage.${reading.storage}`)})` : t('wd.attachments');
+    values.attachments.textContent = attachmentsText(reading, tableTotal, show, t);
+  };
 
   function update(state) {
     if (!state) return;

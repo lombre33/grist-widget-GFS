@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-ELiizCiyEVeX1dblR8PJ7KkRQCQhJCAeS0JBCGoYO5U='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-HbCGF8sRTdk9MYCzp1HBwMmCnddk6WSyfS8SQkbCQnY='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=d316dfaa17">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -479,7 +479,7 @@
     "./js/i18n/i18n-trash.js": "./js/i18n/i18n-trash.js?v=c3a6f3e0f0",
     "./js/i18n/i18n-vitrine.js": "./js/i18n/i18n-vitrine.js?v=cc29055fbe",
     "./js/i18n/i18n-watch.js": "./js/i18n/i18n-watch.js?v=f29c2dc9de",
-    "./js/i18n/i18n-weight.js": "./js/i18n/i18n-weight.js?v=d5485e2fe2",
+    "./js/i18n/i18n-weight.js": "./js/i18n/i18n-weight.js?v=a7a78cc8f0",
     "./js/i18n/i18n.js": "./js/i18n/i18n.js?v=bfa21d4dcc",
     "./js/rights/index-control.js": "./js/rights/index-control.js?v=5f2f0698e0",
     "./js/rights/rights-actions.js": "./js/rights/rights-actions.js?v=7b7b2f8884",
@@ -588,10 +588,10 @@
     "./js/ui/sync-children.js": "./js/ui/sync-children.js?v=c910d86552",
     "./js/ui/tabs.js": "./js/ui/tabs.js?v=b412c3fcbc",
     "./js/weight/weight-alert.js": "./js/weight/weight-alert.js?v=1ece7de8c8",
-    "./js/weight/weight-control.js": "./js/weight/weight-control.js?v=0486654d30",
+    "./js/weight/weight-control.js": "./js/weight/weight-control.js?v=5b7e923dd5",
     "./js/weight/weight-guard.js": "./js/weight/weight-guard.js?v=4de4c8d126",
-    "./js/weight/weight-reader.js": "./js/weight/weight-reader.js?v=29bbcd0374",
-    "./js/weight/weight-window.js": "./js/weight/weight-window.js?v=27a3813ceb",
+    "./js/weight/weight-reader.js": "./js/weight/weight-reader.js?v=60d5eaea9e",
+    "./js/weight/weight-window.js": "./js/weight/weight-window.js?v=f130b1d47e",
     "./js/weight/weight.js": "./js/weight/weight.js?v=3d2083efac",
     "./kit/js/ambiance-message.js": "./kit/js/ambiance-message.js?v=7578c9862c",
     "./kit/js/ambiance-pose.js": "./kit/js/ambiance-pose.js?v=3435e6e360",
@@ -752,7 +752,7 @@
 <link rel="modulepreload" href="./js/sharing/share-follow.js?v=e57af62f86">
 <link rel="modulepreload" href="./js/sharing/sync-resume.js?v=0100a9b473">
 <link rel="modulepreload" href="./js/sharing/sync-service.js?v=4d0e49a59d">
-<link rel="modulepreload" href="./js/weight/weight-control.js?v=0486654d30">
+<link rel="modulepreload" href="./js/weight/weight-control.js?v=5b7e923dd5">
 <link rel="modulepreload" href="./js/weight/weight-guard.js?v=4de4c8d126">
 <link rel="modulepreload" href="./js/files/gfs-files.js?v=8ca20e9210">
 <link rel="modulepreload" href="./js/files/annuaire-files.js?v=a79597cbf5">
@@ -804,7 +804,7 @@
 <link rel="modulepreload" href="./js/broker/envelope.js?v=761782e0d4">
 <link rel="modulepreload" href="./js/i18n/i18n-trash.js?v=c3a6f3e0f0">
 <link rel="modulepreload" href="./js/i18n/i18n-folders.js?v=d284a5dc12">
-<link rel="modulepreload" href="./js/i18n/i18n-weight.js?v=d5485e2fe2">
+<link rel="modulepreload" href="./js/i18n/i18n-weight.js?v=a7a78cc8f0">
 <link rel="modulepreload" href="./js/i18n/i18n-natives.js?v=135bf87e4c">
 <link rel="modulepreload" href="./js/i18n/i18n-vitrine.js?v=cc29055fbe">
 <link rel="modulepreload" href="./js/i18n/i18n-rights.js?v=1a35750a69">
@@ -868,7 +868,7 @@
 <link rel="modulepreload" href="./js/rights/rights.js?v=e23059be21">
 <link rel="modulepreload" href="./js/sharing/comments-reader.js?v=563162d12f">
 <link rel="modulepreload" href="./js/explorer/index-reader.js?v=565cc89a81">
-<link rel="modulepreload" href="./js/weight/weight-reader.js?v=29bbcd0374">
+<link rel="modulepreload" href="./js/weight/weight-reader.js?v=60d5eaea9e">
 <link rel="modulepreload" href="./js/apps/settings.js?v=0f283908bd">
 <link rel="modulepreload" href="./js/apps/natives.js?v=1595303d5d">
 <link rel="modulepreload" href="./js/apps/modules-model.js?v=c3fd60515a">
@@ -890,7 +890,7 @@
 <link rel="modulepreload" href="./js/sharing/share-other-flow.js?v=1f87000b9a">
 <link rel="modulepreload" href="./js/sharing/received-marks.js?v=2480781931">
 <link rel="modulepreload" href="./js/sharing/received-protect.js?v=4c3665b69d">
-<link rel="modulepreload" href="./js/weight/weight-window.js?v=27a3813ceb">
+<link rel="modulepreload" href="./js/weight/weight-window.js?v=f130b1d47e">
 <link rel="modulepreload" href="./js/weight/weight-alert.js?v=1ece7de8c8">
 <link rel="modulepreload" href="./js/broker/within.js?v=20b0f6e0d4">
 <link rel="modulepreload" href="./js/broker/quiet-tables-window.js?v=2e311f5a69">

@@ -79,6 +79,7 @@ const read = frame => frame.evaluate(() => {
   return {
     states: [...document.querySelectorAll('.wd-sec')].map(node => node.dataset.state), message: clean(document.querySelector('.wd-state')), lead: [...document.querySelectorAll('.wd-lead')].map(clean),
     lines: Object.fromEntries([...document.querySelectorAll('.wd-line')].map(line => [line.className.replace('wd-line wd-', ''), clean(line.querySelector('dd'))])),
+    names: Object.fromEntries([...document.querySelectorAll('.wd-line')].map(line => [line.className.replace('wd-line wd-', ''), clean(line.querySelector('dt'))])),
     rows: [...document.querySelectorAll('.wd-row')].map(row => [clean(row.querySelector('.wd-name')), clean(row.querySelector('.wd-num')), row.dataset.state]), progress: clean(document.querySelector('.wd-progress')),
     focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk : null,
   };
@@ -91,6 +92,7 @@ async function checkExact(run, ms) {
   say(`  lecture du poids exact : ${ms} ms, ${want.tables.length} tables ; fichier ${want.file} o, historique ${want.history} o, pièces jointes ${want.stored} o (comptées ${want.counted} o), tables ${want.tables.reduce((s, r) => s + r.bytes, 0)} o`);
   check('la lecture finit en « ok » : un seul bloc sans message, sans progression', seen.states.join() === 'ok,ok' && seen.progress === '', seen);
   check('les cinq lignes disent le fichier, les tables, les pièces jointes (comptées par Grist, puis gardées dans le fichier), l\'historique et le reste, comme le serveur', checkLines(seen, want), { vu: seen.lines });
+  check('le nom de la ligne des pièces jointes dit le stockage lu dans Grist : interne ici (Grist sans stockage externe)', seen.names.attachments === `${t('wd.attachments')} (${t('wd.storage.internal')})`, seen.names);
   check('chaque table dit son poids exact (celui de `dbstat`), du plus lourd au plus léger', seen.rows.length === want.tables.length && JSON.stringify(seen.rows.map(row => [row[0], row[1]])) === JSON.stringify([...want.tables].sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name)).map(row => [row.name, show(row.bytes)])), { vu: seen.rows.slice(0, 6) });
   check('les pièces jointes comptées par Grist (SQL) sont celles que les lignes de `_grist_Attachments` donnent (une par empreinte, sans les supprimées)', want.counted === want.countedByRows && want.counted > 0, { sql: want.counted, lignes: want.countedByRows });
   const data = want.tables.reduce((sum, row) => sum + row.bytes, 0);
@@ -140,6 +142,7 @@ async function checkDenied(run, ms) {
   say(`  \`/sql\` par la session de ${who} : ${direct[0]} ${direct[1]} ; la fenêtre a su en ${ms} ms`);
   check('la session elle-même est refusée sur `/sql` (403) : ce n\'est pas GFS qui se trompe', direct[0] === 403, direct);
   check('les deux blocs sont « denied », avec la raison : le droit de tout copier', seen.states.join() === 'denied,denied' && seen.message === t('wd.denied'), seen);
+  check('le nom de la ligne des pièces jointes est celui de départ, sans stockage (rien n\'est lu)', seen.names.attachments === t('wd.attachments'), seen.names);
   check('les cinq lignes restent là, en « — » (grisées, jamais masquées), sans aucune table listée', Object.values(seen.lines).length === 5 && Object.values(seen.lines).every(value => value === t('wd.none')) && seen.rows.length === 0, seen);
   check('l\'estimation reste dans la fenêtre', Boolean(seen.lead[0]) && seen.lead[0].includes(t('wd.estimate')), seen.lead);
 }

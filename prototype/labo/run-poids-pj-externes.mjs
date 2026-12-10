@@ -69,7 +69,7 @@ const openWindow = async frame => {
 };
 const attachmentsLine = frame => frame.evaluate(() => {
   const line = document.querySelector('.wd-attachments');
-  return { value: line.querySelector('dd').textContent.replace(/\s+/g, ' ').trim(), tip: line.title, label: line.querySelector('dt').textContent.trim(), state: document.querySelector('.wd-exact').dataset.state };
+  return { name: line.querySelector('dt').textContent.trim(), value: line.querySelector('dd').textContent.replace(/\s+/g, ' ').trim(), tip: line.title, label: line.querySelector('dt').textContent.trim(), state: document.querySelector('.wd-exact').dataset.state };
 });
 const closeWindow = async (page, frame) => { await page.keyboard.press('Escape'); await frame.locator('.mod.wd').waitFor({ state: 'detached' }); };
 
@@ -109,6 +109,7 @@ try {
   const one = await attachmentsLine(again);
   check(`la ligne dit « ${total} · ${inFile} » (le poids réel d'abord, 0 o dans le fichier)`, one.value === `${total} · ${inFile}` && one.state === 'ok', one);
   check('l\'infobulle explique « dans le fichier » et le stockage externe', one.tip === t('wd.attachmentsTip') && /externe|external/.test(one.tip), one.tip);
+  check(`le nom de la ligne dit où Grist range les pièces : « ${t('wd.attachments')} (${t('wd.storage.external')}) » (lu dans Grist : \`/attachments/transferStatus\`)`, one.name === `${t('wd.attachments')} (${t('wd.storage.external')})`, one.name);
   await closeWindow(page, again);
 
   say('--- 2. le pare-feu refuse `SQL.counted` : le poids vient de la table des pièces jointes (API des widgets) ---');
@@ -167,6 +168,16 @@ try {
   check('le cadre d\'envoi lit `/attachments/store` avec le jeton en lecture seule : { type: "external" }', store.status === 200 && JSON.parse(store.body).type === 'external', store);
   check('et `/attachments/transferStatus` : où sont les pièces (`locationSummary`)', status.status === 200 && JSON.parse(status.body).locationSummary === 'external', status);
   check('et `_grist_DocInfo.documentSettings` par l\'API des widgets dit le magasin choisi (`attachmentStoreId`)', Boolean(probe.settings) && /attachmentStoreId/.test(probe.settings), probe.settings);
+  say('--- 6. des pièces dans le fichier ET dehors : « stockage mixte » ---');
+  const internal = await page.evaluate(async id => (await fetch(`/api/docs/${id}/attachments/store`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify({ type: 'internal' }) })).status, run.docId);
+  await upload(run, [{ name: 'c.jpg', type: 'image/jpeg', buffer: noise(300_000, 23) }]);
+  const where = await page.evaluate(async id => (await (await fetch(`/api/docs/${id}/attachments/transferStatus`)).json()).locationSummary, run.docId);
+  check('le document garde une pièce dans son fichier, les autres dehors (le réglage repassé à « interne »)', internal === 200 && where === 'mixed', { internal, where });
+  await openWindow(last);
+  const six = await attachmentsLine(last);
+  check(`le nom de la ligne dit « ${t('wd.attachments')} (${t('wd.storage.mixed')}) » et le fichier garde maintenant 293 Ko des pièces`, six.name === `${t('wd.attachments')} (${t('wd.storage.mixed')})` && !/dans le fichier : 0 o|in the file: 0 B/.test(six.value), six);
+  await shot(last, `poids-pj-mixte-${lang}-${scheme}`);
+  await closeWindow(page, last);
   const bad = run.problems.filter(problem => ![...run.allow].some(known => known.test(problem)) && !/Failed to load resource|net::ERR/.test(problem));
   check('aucune erreur ni avertissement de GFS dans la console', bad.length === 0, bad);
 } finally {

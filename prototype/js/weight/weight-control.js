@@ -38,13 +38,25 @@ export class WeightControl {
     return data ? allAttachments(data).bytes : null;
   }
 
+  // Où Grist range les pièces jointes du document (js/weight/weight-reader.js `readStorage`) : { location, setting }. Deux lectures REST courtes avec le jeton
+  // en lecture seule, une seule quand le document a des pièces : `GET /attachments/transferStatus` (`locationSummary`, où elles sont vraiment) et, si rien
+  // n'est rangé, `GET /attachments/store` (le réglage du document).
+  async #storage() {
+    const { transfer } = this.#opts;
+    const status = await transfer.rest('GET', '/attachments/transferStatus', { writable: false });
+    const location = status && status.body && status.body.locationSummary;
+    if (location !== 'none') return { location };
+    const store = await transfer.rest('GET', '/attachments/store', { writable: false });
+    return { location, setting: store && store.body && store.body.type };
+  }
+
   // Ouvre la fenêtre. `estimate` : { list (octets), pj (null ou { bytes }) }, ce que l'explorateur montre au moment du clic ; le poids exact se lit à
   // l'ouverture, à chaque fois.
   open(estimate) {
     const { container, inertTargets, t, locale } = this.#opts;
     return openWeight({
       container, inertTargets, t, locale: locale(), estimate,
-      load: (update, cancelled) => readWeight(this.#sql(), update, cancelled),
+      load: (update, cancelled) => readWeight(this.#sql(), update, cancelled, () => this.#storage()),
     });
   }
 

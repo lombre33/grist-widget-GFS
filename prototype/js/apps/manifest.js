@@ -483,7 +483,7 @@ function checkNatives(m, errors) {
   }
 }
 
-const OPENINGS = ['fichier', 'nouveau', 'importer', 'lire', 'modele', 'personne', 'reservation'];
+const OPENINGS = ['fichier', 'nouveau', 'importer', 'lire', 'modele', 'personne', 'reservation', 'rechargement'];
 
 // `ouverture` (facultatif, contrats 2.2) : ce que l'app sait faire d'une ouverture que GFS lui passe, `{ fichier, nouveau, importer, lire, modele }` en
 // booléens (`personne` : l'app reçoit une personne de l'annuaire, `reservation` : une salle et un créneau, contrats 5.2 point 3) ; un genre absent vaut faux

@@ -4607,6 +4607,17 @@ Demande de Grist-BI (page d'état, « Demandes à GFS », décision du porteur d
 
 **Ce que cela ne dit pas** : l'export PowerPoint de la vraie Grist-BI avec la copie de GFS (il faut sa version qui lit `GfsLink.library('pptxgenjs')`, demandée par la consigne) ; l'instance de la DINUM et `docs.getgrist.com`.
 
+## 296. Quand GFS rouvre le cadre d'une app (la table de travail change), l'app peut savoir que c'est une réouverture et rouvrir son document : raison `rechargement` (10/12, mesuré dans un vrai Grist)
+
+Retour de Publipostage+ (page d'état du 09/12, mal vécu par le porteur : « je reviens sur un document vide »). Contrat : 5.2, point 3. Code : `prototype/js/files/import-file.js` (`reopeningFor`), `prototype/js/shell/dock-assembly.js` (`reopen`), `prototype/js/apps/manifest.js` (`ouverture.rechargement`). Essais : `test/reouverture.test.mjs`, `labo/run-rechargement.mjs`.
+
+- **Cause lue dans le code** (comme Publipostage+ la décrit) : choisir une autre table dans « Table de travail » appelle `reopen` : le cadre est fermé puis refait, avec `c.opening`, ce que GFS avait gardé de la première ouverture ; ouverte par son icône, l'app ne reçoit rien et reprend son ordre habituel (parfois un document vide) ; ouverte par « Ouvrir » sur un fichier, elle reçoit à chaque réouverture le fichier du premier clic, même si la personne en a ouvert d'autres depuis. GFS ne sait pas quel document l'app a à l'écran : seule l'app le sait.
+- **Correction, petite et sans effet sur les autres apps** : une app qui déclare `ouverture.rechargement` reçoit à la réouverture `raison: 'rechargement'`, sans fichier ; une app qui ne le déclare pas reçoit ce qu'elle recevait avant. Rien n'est déclaré chez Publipostage+ tant que sa consigne n'a pas été lue.
+- **Mesuré** (vrai Grist 1.7.19, 700 × 400, souris réelle, la sonde O qui lit les tables de la personne) : ouverte par la fenêtre des apps, elle reçoit une ouverture nulle ; le choix de « Dossiers » dans la fenêtre de la table de travail refait le cadre (un autre cadre) ; **sur l'ancien code** elle reçoit toujours `null` (l'essai échoue), **sur le nouveau** `{ fichier: null, type: null, dossier: '', raison: 'rechargement' }` ; sans la déclaration (témoin, `LAB_DECLARE=0`) elle reçoit toujours rien. Français et anglais, clair et sombre, 4 contrôles chacun, console muette.
+- **Pas fait** : l'appel `affiche { fichier }` (l'app dit à GFS quel document elle montre, pour la liste « Ouverts » et pour rouvrir sans que l'app ait à tout retenir), proposé par Publipostage+ comme étape complète : une extension du contrat que le porteur n'a pas demandée.
+
+**Ce que cela ne dit pas** : la vraie Publipostage+ (elle doit lire la raison et rouvrir son dernier document) ; l'instance de la DINUM et `docs.getgrist.com`.
+
 ## 297. « Télécharger en ZIP » : un dossier ou un choix de PDF en un seul ZIP, relu par Python, octet pour octet comme le serveur (10/12, mesuré dans un vrai Grist 1.7.19)
 
 Demande du porteur du 10/12 (« prévoir un export zip lorsque quelqu'un veut télécharger plusieurs fichiers ou dossier »), lot 1 (les PDF que GFS garde). Contrat : 6.4, point 30. Code : `prototype/js/files/zip-store.js`, `download-plan.js`, `downloads.js`, `prototype/js/explorer/download-control.js`, `download-panel.js`, `download-assembly.js` ; essai `labo/run-zip.mjs` (42 vérifications).

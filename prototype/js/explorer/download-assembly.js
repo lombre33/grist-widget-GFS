@@ -10,7 +10,7 @@ import { saveText } from '../apps/dependencies-export.js';
 import { formatBytes } from '../weight/weight.js';
 import { exportFormat } from '../apps/manifest-fabrication.js';
 
-// Un document d'app que son app sait rendre dans son format naturel (`actions.exporter`, contrats 5.4, point 31), installée et allumée : ce que rien ne bloque.
+// Un document d'app que son app sait rendre dans son format naturel (`actions.exporter`, contrats 5.4, point 29), installée et allumée : ce que rien ne bloque.
 function exportable(c, file) {
   const app = file.known ? c.appById(file.app) : null;
   return Boolean(app) && exportFormat(app.manifest, file.type) !== null && !c.lockOf(file);

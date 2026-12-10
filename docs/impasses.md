@@ -157,7 +157,7 @@ Le dossier lit les cellules « Pièces jointes » du document en direct (rien n'
 
 ## « Télécharger en ZIP » de l'explorateur (10/12) : chaque état a son bouton, rien ne se perd
 
-Mesuré dans un vrai Grist, à la vraie souris, à 700 × 400, en français clair et en anglais sombre : `labo/run-zip.mjs` (42 vérifications). Rien ne s'écrit dans le document.
+Mesuré dans un vrai Grist, à la vraie souris, à 700 × 400, en français clair et en anglais sombre : `labo/run-zip.mjs` (42 vérifications), `labo/run-zip-pj.mjs` (20) et `labo/run-zip-app.mjs` (33, avec une sonde qui joue Publipostage+). Rien ne s'écrit dans le document.
 
 | État | Ce que la personne lit | Le bouton ou la sortie |
 |---|---|---|
@@ -169,7 +169,9 @@ Mesuré dans un vrai Grist, à la vraie souris, à 700 × 400, en français clai
 | Un ou plusieurs fichiers que le serveur refuse | « k sur n prêts », le fichier et la raison avec le code du serveur | « Télécharger ce qui est prêt (k) », « Réessayer » (ne relit que les échecs), « Annuler » |
 | Aucun fichier ne s'est lu | « Le ZIP n'est pas prêt », la liste des échecs | « Réessayer », « Fermer » |
 | Le ZIP lui-même ne se fait pas (mémoire, 4 Gio) | la raison (`zip.err.limit` ou le message) | « Réessayer », « Annuler » ; un lot trop gros se coupe en ZIP de 2 Gio |
-| Des documents d'apps ou des raccourcis restés dehors | la phrase de fin les compte (`zip.left.apps`, `zip.left.shortcuts`) | ils s'ouvrent dans leur app |
+| Des documents d'apps ou des raccourcis restés dehors | la phrase de fin les compte (`zip.left.apps` : « son app ne sait pas l'exporter », `zip.left.shortcuts`) | ils s'ouvrent dans leur app |
+| Un document d'app que son app refuse (champs liés à une ligne, app éteinte en cours de route, délai) ou un fichier qui n'est pas du bon format | « k sur n prêts », le document et la phrase de l'app (ou « n'a pas fabriqué un fichier docx ») | « Télécharger ce qui est prêt (k) », « Réessayer », « Annuler » (`labo/run-zip-app.mjs`) |
+| Un document d'une app éteinte ou non installée | il reste dehors d'avance et la phrase le compte : aucune fenêtre ne s'ouvre au milieu d'un lot | « Ouvrir » ouvre le document, la fenêtre des apps allume l'app |
 | Dans « Pièces jointes de Grist » : une table pas encore lue | l'article reste ouvert ; « Lecture de la table « X »… » | la table se lit au départ ; si elle ne se lit pas : « La table « X » ne se lit pas. » + la raison, le même article réessaie |
 | Dans « Pièces jointes de Grist » : une colonne lue sans pièce | « Il n'y a aucun fichier à télécharger ici. » (`zip.empty`) | l'article est grisé ; ouvrir la colonne montre le vide |
 | Dans « Pièces jointes de Grist » : une pièce que Grist refuse au jeton en lecture seule (règle d'accès) | rien : le jeton qui peut écrire refait la lecture | — ; une pièce refusée pour de bon : le panneau la nomme avec le code du serveur et offre les trois sorties |

@@ -1,4 +1,4 @@
-// « Télécharger en ZIP » : les documents d'une app dans leur format naturel (décision du porteur du 10/12, option « Word ou Excel d'origine », lot 3 ; contrats 5.4, point 31 ;
+// « Télécharger en ZIP » : les documents d'une app dans leur format naturel (décision du porteur du 10/12, option « Word ou Excel d'origine », lot 3 ; contrats 5.4, point 29 ;
 // js/broker/fabrication.js `exportFile`, js/explorer/download-assembly.js), joué dans un VRAI serveur Grist (`bash vrai-serveur.sh`), à 700 × 400, à la vraie souris. La sonde E
 // (`labo/sondes/ze-exporte-fichier/`) fait ce que fera Publipostage+ après la consigne 129 : par le VRAI client du kit (`GfsLink.onFabriquer`) elle rend UN de ses documents
 // (document -> .docx, grille -> .xlsx, présentation -> .pptx, e-mail -> .eml), sans table ni ligne. GFS la démarre dans un cadre caché, aucune app n'étant ouverte.

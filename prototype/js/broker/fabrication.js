@@ -7,7 +7,7 @@
 //
 // L'explorateur de GFS est un second demandeur (décision du porteur du 10/12, « Télécharger en ZIP » : un document d'app revient dans son format naturel) :
 // `exportFile` demande à l'app UN de ses fichiers (`modele` : l'identifiant du fichier), sans table ni ligne, dans le format que l'app déclare pour son type
-// (`actions.exporter`, contrats 5.4, point 31). Même cadre caché, même file d'attente, mêmes limites de temps ; mais aucune app active n'est requise, aucune
+// (`actions.exporter`, contrats 5.4, point 29). Même cadre caché, même file d'attente, mêmes limites de temps ; mais aucune app active n'est requise, aucune
 // ligne d'état n'est posée (le panneau du ZIP dit où il en est) et aucune fenêtre ne s'ouvre pour allumer une app : une app éteinte est un refus en clair.
 
 import { ERR, Refus, readRefusal } from './filter.js';

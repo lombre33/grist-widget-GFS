@@ -709,7 +709,8 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     "inserer": { "produit": [], "recoit": [] },
     "personnes": { "choisir": true, "inserer": { "fr": "destinataire d'un envoi", "en": "recipient of a mailing" } },
     "fabriquer": [ { "app": "publipostage", "formats": ["png", "pdf"] } ],
-    "fabrique": { "formats": ["png", "pdf"] }
+    "fabrique": { "formats": ["png", "pdf"] },
+    "exporter": { "document": "docx", "grille": "xlsx", "presentation": "pptx", "email": "eml" }
   }
 }
 ```
@@ -772,6 +773,10 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
    une ligne par app qu'elle interroge et les formats qu'elle lui demande. `fabrique` (l'app qui fabrique) : `{ "formats": ["png", "pdf"] }`, ceux qu'elle sait rendre. `formats` est une **liste fermée**,
    `png` et `pdf` ; un format de plus s'ajoute par un avenant à ce contrat, avec les premiers octets que GFS vérifiera (5.4, point 20). Sans la déclaration des deux côtés, GFS refuse l'appel (`GFS_REFUSE`).
    L'app qui fabrique déclare aussi, dans `permissions.lit` (3.2, point 2), les tables qu'on lui demande de lire (`Calendrier_*` pour Publipostage+).
+   **`exporter` (facultatif ; décision du porteur du 10/12, « Télécharger en ZIP », option « Word ou Excel d'origine » ; 5.4, point 29)** : l'app dont les documents peuvent revenir **un à un, dans leur format
+   naturel**, quand la personne télécharge un dossier ou un choix en ZIP. Un objet `{ "<type de fichier>": "<format>" }` : chaque clé est un type que l'app déclare dans `fichiers[].types`, chaque valeur un
+   format de la **liste fermée** `docx`, `xlsx`, `pptx`, `eml` (un format de plus : un avenant, avec ses premiers octets). Un type absent de la liste reste hors du ZIP (le macro-modèle de Publipostage+). Pas de
+   `fabrique` pour cela : l'appel ne porte ni table ni ligne.
 
 10. [D] `lieux` (facultatif ; décision du porteur du 04/12, carte « Choisir par quoi commencer pour l'annuaire des lieux relié à Calendar+ ») : `{ "reference": true }`. `reference` (booléen) : l'app pose une
    colonne Référence vers la table des lieux de GFS (11.16) ; GFS lui dit alors où est cette table (`lieux`, 5.4, point 21) et laisse passer la colonne d'aide `$colonne.colonne` de cette Référence sans la
@@ -2639,6 +2644,24 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
     - **Qui peut l'appeler** : une app qui déclare `actions.lieux.reference` (2.7, point 10) ; sinon `GFS_REFUSE`. L'accès complet est requis. **Une fenêtre d'annuaire à la fois** (avec `creerAnnuaire` et `choisirPersonne`). **Kit** : `GfsLink.createPlaces()` (0.49.0).
     - [M] **Mesuré** (10/12, labo grist-static, `labo/run-redirections.mjs`, 66 vérifications par passe, clair/sombre, français/anglais, 700 × 400, la vraie souris, les sondes ZG et ZH par le vrai client du kit 0.49.0 ; faits vérifiés 299) : voir les faits ; les six gestes, `valeurs` et le défilement de la carte demandée y sont mesurés.
 
+29. [D] **L'explorateur demande à une app UN de ses documents, dans son format naturel : `exporter` (« Télécharger en ZIP » des documents d'apps ; décision du porteur du 10/12, option « Word ou Excel d'origine » : « chaque document revient dans son format d'import, Publipostage+ doit d'abord apprendre à les fabriquer pour GFS » ; `js/broker/fabrication.js` `exportFile`, `js/explorer/download-assembly.js`)**.
+    - **Le geste** : « Télécharger le dossier (ZIP) » et « Télécharger en ZIP (n) » (6.4, point 30) prennent aussi les documents des apps qui savent les rendre : chacun entre dans le ZIP sous son nom et la terminaison de son format
+      (`Courrier.docx`, `Budget.xlsx`, `Atelier.pptx`, `Annonce.eml`). Un document qu'aucun format ne couvre (un macro-modèle) ou d'une app éteinte reste dehors, et la phrase le compte (`zip.left.apps`).
+    - **« D'origine »** : Publipostage+ ne retient pas le format qu'on a importé ; c'est le **format naturel du type** qui revient (document → Word, grille → Excel, présentation → PowerPoint, e-mail → `.eml`), dit au porteur le 10/12.
+    - **Qui demande** : l'explorateur de GFS, pas une app (`de: { app: 'gfs' }`) ; **aucune app active n'est requise**. C'est le **même appel `fabriquer`**, la même file (une fabrication à la fois), le même second cadre caché
+      (90 s pour démarrer, 120 s par fichier, 30 s de garde entre deux fichiers : une suite de documents d'une app n'en ouvre qu'un seul) ; l'app active qui se ferme ne le détruit pas. Pas de ligne d'état (le panneau du ZIP dit où
+      il en est) et **aucune fenêtre pour allumer une app** au milieu d'un lot : une app non installée ou éteinte est un refus en clair, et le document est laissé dehors d'avance.
+    - **L'appel que l'app reçoit** (`GfsLink.onFabriquer`) : `{ de: { app: 'gfs' }, modele: '<identifiant du fichier, en texte>', format: 'docx' | 'xlsx' | 'pptx' | 'eml', nom: '<nom du document>' }`, **sans `table` ni `lignes`** : le
+      kit les lit `''` et `[]` (`normalizeFabrication`, déjà dans le kit 0.48.0, aucun changement de kit). `modele` est la ligne du fichier dans la table que l'app déclare dans `fichiers` ; `format` est celui que
+      `actions.exporter` donne pour le type du fichier (GFS le tire du manifeste, jamais de l'explorateur). L'app rend `{ fichier }` comme pour `fabriquer` ; son `nom` ne sert pas, GFS nomme l'entrée du ZIP d'après le document.
+    - **Ce que GFS vérifie** : de 1 octet à 50 Mo ; `docx`, `xlsx`, `pptx` commencent par `PK\x03\x04` (archive ZIP) ; `eml` commence par une ligne d'en-tête (`Nom: valeur`). Sinon `GFS_ECHEC` « {app} n'a pas fabriqué un fichier docx ».
+    - **Le document « tel qu'il est écrit »** : aucune ligne n'est donnée. Ce que l'app ne peut pas faire sans ligne (un champ lié à une ligne), elle le dit par une erreur `GFS_ECHEC` et **sa phrase en clair** : le panneau du ZIP la montre, avec
+      « Télécharger ce qui est prêt », « Réessayer » et « Annuler » (jamais une impasse). La règle du porteur du 10/12 sur « Exporter en PDF » (« s'il y a des variables liées à une ligne la feature me semble pas pertinente ») n'est
+      pas tranchée pour un Word : l'app dit ce qu'elle fait de ses champs (consigne 129).
+    - **Une table à créer** : la question de GFS (« Créer des tables pour fabriquer ce fichier ? ») nomme « l'explorateur » comme demandeur ; refusée, le document n'est pas fabriqué.
+    - **Déclaration** : `actions.exporter` (2.7, point 9). GFS ne la pose dans le manifeste d'une app que quand l'app dit qu'elle sait (Publipostage+ : consigne 129, `consignes/publipostage/`) : jusque-là ses documents restent dehors.
+    - [M] **Mesuré** (10/12, vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris, `labo/run-zip-app.mjs`, la sonde E par le vrai client du kit 0.48.0 ; faits vérifiés 300) : voir les faits.
+
 ### 5.5 La table d'un direct : être prévenu quand une autre table change
 
 Une app qui fait passer un travail à plusieurs par une table du document (l'écriture en direct de Publipostage+ : une ligne par
@@ -3327,7 +3350,7 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - **Le geste** : l'article **« Télécharger le dossier (ZIP) »** du menu d'un dossier, et l'article **« Télécharger en ZIP (n) »** du menu d'un choix de plusieurs lignes (fichiers et dossiers mêlés). Rien ne s'écrit dans
       le document : pas de table, pas d'accord à demander (`explorer/download-control.js`).
     - **Ce qui entre** (`files/download-plan.js`, `planDownload`) : les fichiers que GFS sait télécharger — **les PDF qu'il garde** (y compris les reçus acceptés) ; un dossier désigné prend ses sous-dossiers. Un document
-      d'app (une ligne de table : GFS n'en lit pas le contenu) et un raccourci restent dehors et **la phrase les compte** (`zip.left.apps`, `zip.left.shortcuts`). **Les pièces jointes de Grist** (lot 2, le même jour) : l'article est aussi dans le menu d'une table et d'une colonne de ce dossier, et dans le menu d'un choix de pièces (la vue se lit seulement : un ZIP n'y change rien).
+      d'app **entre** quand son app sait le rendre dans son format (`actions.exporter`, 5.4, point 29 : lot 3 du même jour) ; sinon, comme un raccourci, il reste dehors et **la phrase le compte** (`zip.left.apps`, `zip.left.shortcuts`). **Les pièces jointes de Grist** (lot 2, le même jour) : l'article est aussi dans le menu d'une table et d'une colonne de ce dossier, et dans le menu d'un choix de pièces (la vue se lit seulement : un ZIP n'y change rien).
       Une table que la liste n'a pas encore lue **se lit au départ** (une seule : celle que le dossier désigne ; « Lecture de la table… », et si elle ne se lit pas `pj.tableFailed` et rien ne part) ; l'article reste ouvert
       tant qu'on ne sait pas ce qu'elle porte, et se grise quand une table lue n'a aucun fichier. Chaque pièce se télécharge comme le fait « Télécharger » (le 403 d'une règle d'accès est refait avec le jeton qui peut écrire) ;
       une pièce sans nom lisible reçoit, dans le ZIP seulement, l'extension que dit son contenu. Une colonne sans pièce est un dossier vide du ZIP.

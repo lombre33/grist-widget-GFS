@@ -7,7 +7,7 @@ export const FORMATS = Object.freeze({
   png: { mime: 'image/png', head: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
   pdf: { mime: 'application/pdf', head: [0x25, 0x50, 0x44, 0x46, 0x2d] },
 });
-// Ce que l'explorateur de GFS demande à une app pour son « Télécharger en ZIP » (contrats 5.4, point 31) : le document dans son format naturel. Les trois
+// Ce que l'explorateur de GFS demande à une app pour son « Télécharger en ZIP » (contrats 5.4, point 29) : le document dans son format naturel. Les trois
 // formats d'Office sont des archives ZIP (`PK\x03\x04`) ; un e-mail (`eml`) commence par un en-tête (`Nom: valeur`), vérifié par `looksLikeMessage`.
 const ZIP_HEAD = [0x50, 0x4b, 0x03, 0x04];
 export const EXPORT_FORMATS = Object.freeze({

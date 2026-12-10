@@ -1,4 +1,4 @@
-// Sonde E du labo (contrats 5.4, point 31) : l'app qui exporte UN de ses documents dans son format naturel, comme le fera Publipostage+ (consigne 129). Elle tourne cachée, dans le
+// Sonde E du labo (contrats 5.4, point 29) : l'app qui exporte UN de ses documents dans son format naturel, comme le fera Publipostage+ (consigne 129). Elle tourne cachée, dans le
 // second cadre de GFS, et répond à l'appel `fabriquer` par le VRAI client du kit (`GfsLink.onFabriquer`). L'appel de l'explorateur n'a ni table ni ligne : `modele` est le numéro de la
 // ligne du document dans `SondeZe_Documents` ; la sonde lit son nom et son type dans Grist (par le courtier, avec son manifeste), puis écrit le fichier :
 //   document -> .docx, grille -> .xlsx, presentation -> .pptx (des archives ZIP faites avec le moteur ZIP de GFS), email -> .eml (du texte).

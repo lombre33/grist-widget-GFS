@@ -4,10 +4,10 @@
 //   "fabriquer": [ { "app": "publipostage", "formats": ["png", "pdf"] } ]     l'app qui demande : une ligne par app interrogée
 //   "fabrique": { "formats": ["png", "pdf"] }                                  l'app qui fabrique : ce qu'elle sait rendre
 //
-//   "exporter": { "document": "docx", "grille": "xlsx", "presentation": "pptx", "email": "eml" } l'app qui sait rendre UN de ses fichiers, sans ligne ni
-//   table : le format
-//   naturel de chaque type de fichier qu'elle déclare dans `fichiers` ; l'explorateur de GFS le demande pour son « Télécharger en ZIP » (contrats 5.4, point
-//   31)
+//   "exporter": { "document": "docx", "grille": "xlsx", "presentation": "pptx", "email": "eml" }
+//       l'app qui sait rendre UN de ses fichiers, sans ligne ni table : une ligne par type de fichier qu'elle déclare dans `fichiers`, avec son format
+//       naturel ;
+//       l'explorateur de GFS le demande pour son « Télécharger en ZIP » (contrats 5.4, point 29)
 //
 // `formats` est une liste fermée : un format de plus s'ajoute par un avenant au contrat, avec les premiers octets que GFS vérifiera.
 

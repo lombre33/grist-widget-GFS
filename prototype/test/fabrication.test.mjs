@@ -385,7 +385,7 @@ test('l\'état du second cadre rejoue celui de Grist sans abonnement : une ligne
   assert.equal(typeof stop, 'function');
 });
 
-// ---------- l'explorateur demande un fichier (contrats 5.4, point 31 ; « Télécharger en ZIP », lot 3 du 10/12) ----------
+// ---------- l'explorateur demande un fichier (contrats 5.4, point 29 ; « Télécharger en ZIP », lot 3 du 10/12) ----------
 
 const DOCX = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 9, 9, 9]);
 const EML = new TextEncoder().encode('From: Marie <marie@example.org>\r\nSubject: Bonjour\r\n\r\nCorps');
@@ -398,7 +398,7 @@ const exporting = (exporter = { document: 'docx', grille: 'xlsx', presentation: 
 const wish = (over = {}) => ({ app: 'publipostage', type: 'document', id: 42, nom: 'Courrier', ...over });
 const exportSetup = (over = {}) => setup({ target: exporting(), caller: null, answer: async () => ({ fichier: docx() }), ...over });
 
-test('contrats 5.4 point 31 : `exporter` est lu tel que l\'explorateur l\'écrit ; une forme hors règle est refusée (GFS_REFUSE) avant que rien ne démarre', () => {
+test('contrats 5.4 point 29 : `exporter` est lu tel que l\'explorateur l\'écrit ; une forme hors règle est refusée (GFS_REFUSE) avant que rien ne démarre', () => {
   assert.deepEqual(readExport(wish()), { app: 'publipostage', type: 'document', modele: '42', nom: 'Courrier' });
   assert.deepEqual(readExport(wish({ nom: undefined, id: '7' })), { app: 'publipostage', type: 'document', modele: '7' });
   const bad = [[{ app: '' }, /app/], [{ type: '' }, /type/], [{ id: '' }, /id/], [{ id: undefined }, /id/], [{ id: 'x'.repeat(201) }, /id/], [{ nom: '' }, /nom/], [{ nom: 'N'.repeat(121) }, /nom/]];
@@ -440,7 +440,7 @@ test('contrats 2.7 point 9 : `actions.exporter` relie un type de fichier de l\'a
   assert.equal(exportFormat(null, 'document'), null);
 });
 
-test('contrats 5.4 point 31 : l\'explorateur demande un fichier SANS app active, sans table ni ligne, et GFS rend le fichier vérifié, nommé et typé par GFS', async () => {
+test('contrats 5.4 point 29 : l\'explorateur demande un fichier SANS app active, sans table ni ligne, et GFS rend le fichier vérifié, nommé et typé par GFS', async () => {
   const { fabrication, log, state } = exportSetup();
   state.session = null; // aucune app active
   assert.equal(state.session, null);
@@ -454,7 +454,7 @@ test('contrats 5.4 point 31 : l\'explorateur demande un fichier SANS app active,
   fabrication.callerGone();
 });
 
-test('contrats 5.4 point 31 : le format vient du type du fichier ; un type que l\'app ne déclare pas, une app inconnue ou un fichier qui n\'est pas du bon format sont refusés', async () => {
+test('contrats 5.4 point 29 : le format vient du type du fichier ; un type que l\'app ne déclare pas, une app inconnue ou un fichier qui n\'est pas du bon format sont refusés', async () => {
   const { fabrication, log } = exportSetup({ answer: async args => ({ fichier: args.format === 'eml' ? new File([EML], 'x.eml') : docx() }) });
   assert.equal((await fabrication.exportFile(wish({ type: 'email', id: 3 }))).fichier.name, 'Courrier.eml');
   assert.equal(log.calls[0].format, 'eml');
@@ -468,7 +468,7 @@ test('contrats 5.4 point 31 : le format vient du type du fichier ; un type que l
   await assert.rejects(() => without.fabrication.exportFile(wish()), code(ERR.REFUSE));
 });
 
-test('contrats 5.4 point 31 : une app éteinte est un refus en clair, jamais une fenêtre au milieu d\'un lot ; l\'erreur de l\'app garde son code et sa phrase', async () => {
+test('contrats 5.4 point 29 : une app éteinte est un refus en clair, jamais une fenêtre au milieu d\'un lot ; l\'erreur de l\'app garde son code et sa phrase', async () => {
   const locked = exportSetup({ lock: { text: 'Publipostage+ n’est pas installée.', unlocks: true } });
   await assert.rejects(() => locked.fabrication.exportFile(wish()), error => error.code === ERR.REFUSE && error.message === 'Publipostage+ n’est pas installée.');
   assert.equal(locked.log.unlocked, 0, 'aucune fenêtre');
@@ -478,7 +478,7 @@ test('contrats 5.4 point 31 : une app éteinte est un refus en clair, jamais une
   refused.fabrication.callerGone();
 });
 
-test('contrats 5.4 point 31 : une suite de fichiers garde le même cadre ; l\'app active qui se ferme ne détruit pas le cadre d\'un fichier de l\'explorateur ; une demande à la fois', async () => {
+test('contrats 5.4 point 29 : une suite de fichiers garde le même cadre ; l\'app active qui se ferme ne détruit pas le cadre d\'un fichier de l\'explorateur ; une demande à la fois', async () => {
   let release;
   const { fabrication, log } = exportSetup({ answer: args => (args.modele === '1' ? new Promise(resolve => { release = () => resolve({ fichier: docx() }); }) : { fichier: docx() }) });
   const first = fabrication.exportFile(wish({ id: 1 }));
@@ -495,7 +495,7 @@ test('contrats 5.4 point 31 : une suite de fichiers garde le même cadre ; l\'ap
   assert.equal(log.closed, 1, 'détruit 30 s (ici 25 ms) après la dernière');
 });
 
-test('contrats 5.4 point 31 : la question « Créer des tables ? » nomme l\'explorateur comme demandeur ; refusée, le fichier n\'est pas fabriqué', async () => {
+test('contrats 5.4 point 29 : la question « Créer des tables ? » nomme l\'explorateur comme demandeur ; refusée, le fichier n\'est pas fabriqué', async () => {
   const { fabrication, log } = exportSetup({ agree: false, answer: async () => {
     const [session] = log.opened;
     if (!(await session.parts.agreeTables(session, ['Publipostage_Cache']))) throw Object.assign(new Error('refusé'), { code: 'GFS_ANNULE' });

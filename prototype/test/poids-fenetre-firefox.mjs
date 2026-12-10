@@ -75,7 +75,7 @@ export async function poidsFenetreProblems(page, language, tag) {
     if (modal) {
       if (modal.title !== t('wd.title')) run.note('titre', `le titre devait être « ${t('wd.title')} » (il dit « ${modal.title} »)`);
       if (!modal.lead[0] || !modal.lead[0].includes(t('wd.estimate')) || !modal.lead[0].includes(show(18971940))) run.note('estimation', `l'estimation devait dire « ${t('wd.estimate')} » et ${show(18971940)} (elle dit « ${modal.lead[0]} »)`);
-      const want = { file: show(FILE), data: show(DATA), attachments: `${show(STORED)} · ${t('wd.attachmentsCounted', { n: show(COUNTED) })}`, history: show(HISTORY), rest: show(REST) };
+      const want = { file: show(FILE), data: show(DATA), attachments: `${show(COUNTED)} · ${t('wd.attachmentsInFile', { n: show(STORED) })}`, history: show(HISTORY), rest: show(REST) };
       for (const [key, value] of Object.entries(want)) if (modal.lines[key] !== value) run.note('lignes', `la ligne « ${key} » devait dire « ${value} » (elle dit « ${modal.lines[key]} »)`);
       if (modal.labels.join('|') !== ['wd.file', 'wd.data', 'wd.attachments', 'wd.history', 'wd.rest'].map(key => t(key)).join('|')) run.note('lignes', `les cinq lignes devaient être dans l'ordre fichier, tables, pièces jointes, historique, reste (${modal.labels.join(' | ')})`);
       const names = modal.rows.map(row => row.name);

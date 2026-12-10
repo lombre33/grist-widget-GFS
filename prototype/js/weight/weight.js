@@ -144,6 +144,17 @@ export function otherAttachments(table, own) {
   return { bytes, count };
 }
 
+// Ce que dit la ligne « Pièces jointes » de la fenêtre « Poids du document » (js/weight/weight-window.js ; demande du porteur, 10/12) : leur poids d'abord,
+// comme Grist les compte pour sa limite (une par empreinte, sans les supprimées), puis ce que le fichier du document en garde. `reading` : l'état de
+// js/weight/weight-reader.js (`counted` : la lecture SQL de ce que Grist compte, `stored` : ce que le fichier garde, octets ou null). Le poids vient de la base
+// quand elle le donne ; sinon de `tableTotal` (toutes les pièces jointes d'après la table de Grist, `{ bytes }` ou null) : sur un Grist qui range ses pièces
+// hors du fichier (stockage externe) le fichier en garde 0 o, et un pare-feu peut refuser la lecture du compte (la DINUM, faits vérifiés 174). `show(octets)`
+// écrit un poids (ou « — » pour null), `t` donne les textes.
+export function attachmentsText(reading, tableTotal, show, t) {
+  const weight = reading.counted ?? (tableTotal ? tableTotal.bytes : null);
+  return reading.stored === null ? show(weight) : `${show(weight)} · ${t('wd.attachmentsInFile', { n: show(reading.stored) })}`;
+}
+
 const formats = new Map();
 const numberFormat = (locale, digits) => {
   const key = `${locale}|${digits}`;

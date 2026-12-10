@@ -9,7 +9,7 @@
 
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
-import { formatBytes } from './weight.js';
+import { attachmentsText, formatBytes } from './weight.js';
 
 const LINES = ['file', 'data', 'attachments', 'history', 'rest'];
 
@@ -23,8 +23,8 @@ function linesBlock(t) {
   return { node: h('dl', { class: 'wd-lines' }, ...rows), values };
 }
 
-// Le contenu, ses éléments mis à jour par `update(état)` (l'état de js/weight/weight-reader.js, ou null avant la première lecture). `estimate` : { list
-// (octets), pj (null ou { bytes }) }.
+// Le contenu, ses éléments mis à jour par `update(état)` (l'état de js/weight/weight-reader.js, ou null avant la première lecture) et par `attachments(total)`
+// (toutes les pièces jointes d'après la table de Grist, `{ bytes }` ou null : voir `paintAttachments`). `estimate` : { list (octets), pj (null ou { bytes }) }.
 export function buildWeightView({ t, locale, estimate }) {
   const show = bytes => (bytes === null || bytes === undefined ? t('wd.none') : formatBytes(bytes, locale, t));
   const lead = [h('p', { class: 'wd-lead' }, h('b', null, `${t('wd.estimate')} : `), t('wd.estimateText', { list: show(estimate.list) }))];
@@ -69,15 +69,22 @@ export function buildWeightView({ t, locale, estimate }) {
     progress.textContent = '';
   }
 
+  // La ligne « Pièces jointes » (demande du porteur, 10/12 ; js/weight/weight.js, `attachmentsText`) : leur poids d'abord, puis ce que le fichier en garde. Le
+  // poids vient de la base, et à défaut de la table des pièces jointes (lue par l'API des widgets, d'où vient aussi le chiffre « Avec les pièces jointes » de
+  // la liste). Le reste de la fenêtre ne change pas : « le reste » du fichier part de ce que le fichier garde.
+  let reading = null; // le dernier état lu, tant que le bloc n'est pas grisé
+  let tableTotal = null; // toutes les pièces jointes d'après la table de Grist : { bytes } ou null (pas lue, ou illisible)
+  const paintAttachments = () => { if (reading) values.attachments.textContent = attachmentsText(reading, tableTotal, show, t); };
+
   function update(state) {
     if (!state) return;
-    if (state.status === 'denied' || state.status === 'slow' || state.status === 'failed') { grey(state); return; }
+    reading = state.status === 'denied' || state.status === 'slow' || state.status === 'failed' ? null : state;
+    if (!reading) { grey(state); return; }
     const done = state.tables ? state.tables.filter(row => row.state !== 'wait').length : 0;
     const dataBytes = state.status === 'ok' && state.tables ? state.tables.reduce((sum, row) => sum + (row.bytes || 0), 0) : null;
     values.file.textContent = show(state.file);
     values.history.textContent = show(state.history);
-    values.attachments.textContent = state.stored === null ? show(state.counted) :
-      `${show(state.stored)} · ${t('wd.attachmentsCounted', { n: show(state.counted) })}`;
+    paintAttachments();
     values.data.textContent = show(dataBytes);
     values.rest.textContent = show(state.rest);
     if (state.tables) {
@@ -89,7 +96,7 @@ export function buildWeightView({ t, locale, estimate }) {
     exact.dataset.state = state.status;
     tables.dataset.state = state.status;
   }
-  return { root, update };
+  return { root, update, attachments(total) { tableTotal = total; paintAttachments(); } };
 }
 
 // opts : { container, t, locale, inertTargets, estimate, load(update, cancelled) }. Rend la promesse de la fermeture.
@@ -103,5 +110,9 @@ export function openWeight({ container, t, locale, inertTargets, estimate, load 
   const { done, result } = openModal({ container, section: dialog, inertTargets, first: close, cancel: null });
   close.addEventListener('click', () => done(null));
   void load(state => { if (dialog.isConnected) view.update(state); }, () => !dialog.isConnected);
+  // Le poids de toutes les pièces jointes d'après la table de Grist, lu à côté de la base : un échec ne change rien (la ligne garde ce que la base dit).
+  if (estimate && estimate.attachments) {
+    void Promise.resolve().then(estimate.attachments).catch(() => null).then(total => { if (dialog.isConnected) view.attachments(total); });
+  }
   return result;
 }

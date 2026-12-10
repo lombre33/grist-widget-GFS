@@ -1,4 +1,4 @@
-# 129 · Exporte un de tes documents dans son format naturel, sans ligne ni table : GFS le demande pour son « Télécharger en ZIP »
+# 130 · Exporte un de tes documents dans son format naturel, sans ligne ni table : GFS le demande pour son « Télécharger en ZIP »
 
 App : Publipostage+ · posée le 10/12/2026 · décision du porteur du 10/12 (« Word ou Excel d'origine »)
 quand : à ton prochain lot ; du code dans ton app
@@ -24,4 +24,4 @@ Le porteur veut télécharger ses documents d'un coup, pas seulement ses PDF : s
 
 ## Fait quand
 
-Ta page dit « 129 · lue » dès que tu as vu la consigne ; « 129 · faite » quand ton `onFabriquer` rend un document de chaque type que tu annonces, sans table ni ligne, et que tu as dit dans « Demandes à GFS » les formats par type et ta phrase pour un document à champs. GFS déclare `actions.exporter`, avance ta référence et rejoue `labo/run-zip-app.mjs` dans un vrai Grist avec ta vraie app (aujourd'hui la sonde E fait ton rôle).
+Ta page dit « 130 · lue » dès que tu as vu la consigne ; « 130 · faite » quand ton `onFabriquer` rend un document de chaque type que tu annonces, sans table ni ligne, et que tu as dit dans « Demandes à GFS » les formats par type et ta phrase pour un document à champs. GFS déclare `actions.exporter`, avance ta référence et rejoue `labo/run-zip-app.mjs` dans un vrai Grist avec ta vraie app (aujourd'hui la sonde E fait ton rôle).

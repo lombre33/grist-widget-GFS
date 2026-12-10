@@ -7,8 +7,8 @@
   },
   "version": "0.0.1",
   "texte": {
-    "fr": "Une app écrite avec le kit commun dont les documents s'exportent dans leur format naturel (GfsLink.onFabriquer, sans table ni ligne), comme Publipostage+ après la consigne 129",
-    "en": "An app written with the common kit whose documents export in their natural format (GfsLink.onFabriquer, no table or rows), like Publipostage+ after instruction 129"
+    "fr": "Une app écrite avec le kit commun dont les documents s'exportent dans leur format naturel (GfsLink.onFabriquer, sans table ni ligne), comme Publipostage+ après la consigne 130",
+    "en": "An app written with the common kit whose documents export in their natural format (GfsLink.onFabriquer, no table or rows), like Publipostage+ after instruction 130"
   },
   "icone": "doc",
   "entree": "index.html",

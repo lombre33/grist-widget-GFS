@@ -2657,9 +2657,9 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
     - **Ce que GFS vérifie** : de 1 octet à 50 Mo ; `docx`, `xlsx`, `pptx` commencent par `PK\x03\x04` (archive ZIP) ; `eml` commence par une ligne d'en-tête (`Nom: valeur`). Sinon `GFS_ECHEC` « {app} n'a pas fabriqué un fichier docx ».
     - **Le document « tel qu'il est écrit »** : aucune ligne n'est donnée. Ce que l'app ne peut pas faire sans ligne (un champ lié à une ligne), elle le dit par une erreur `GFS_ECHEC` et **sa phrase en clair** : le panneau du ZIP la montre, avec
       « Télécharger ce qui est prêt », « Réessayer » et « Annuler » (jamais une impasse). La règle du porteur du 10/12 sur « Exporter en PDF » (« s'il y a des variables liées à une ligne la feature me semble pas pertinente ») n'est
-      pas tranchée pour un Word : l'app dit ce qu'elle fait de ses champs (consigne 129).
+      pas tranchée pour un Word : l'app dit ce qu'elle fait de ses champs (consigne 130).
     - **Une table à créer** : la question de GFS (« Créer des tables pour fabriquer ce fichier ? ») nomme « l'explorateur » comme demandeur ; refusée, le document n'est pas fabriqué.
-    - **Déclaration** : `actions.exporter` (2.7, point 9). GFS ne la pose dans le manifeste d'une app que quand l'app dit qu'elle sait (Publipostage+ : consigne 129, `consignes/publipostage/`) : jusque-là ses documents restent dehors.
+    - **Déclaration** : `actions.exporter` (2.7, point 9). GFS ne la pose dans le manifeste d'une app que quand l'app dit qu'elle sait (Publipostage+ : consigne 130, `consignes/publipostage/`) : jusque-là ses documents restent dehors.
     - [M] **Mesuré** (10/12, vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris, `labo/run-zip-app.mjs`, la sonde E par le vrai client du kit 0.48.0 ; faits vérifiés 300) : voir les faits.
 
 ### 5.5 La table d'un direct : être prévenu quand une autre table change

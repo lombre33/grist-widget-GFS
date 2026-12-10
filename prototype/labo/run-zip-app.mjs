@@ -1,6 +1,6 @@
 // « Télécharger en ZIP » : les documents d'une app dans leur format naturel (décision du porteur du 10/12, option « Word ou Excel d'origine », lot 3 ; contrats 5.4, point 29 ;
 // js/broker/fabrication.js `exportFile`, js/explorer/download-assembly.js), joué dans un VRAI serveur Grist (`bash vrai-serveur.sh`), à 700 × 400, à la vraie souris. La sonde E
-// (`labo/sondes/ze-exporte-fichier/`) fait ce que fera Publipostage+ après la consigne 129 : par le VRAI client du kit (`GfsLink.onFabriquer`) elle rend UN de ses documents
+// (`labo/sondes/ze-exporte-fichier/`) fait ce que fera Publipostage+ après la consigne 130 : par le VRAI client du kit (`GfsLink.onFabriquer`) elle rend UN de ses documents
 // (document -> .docx, grille -> .xlsx, présentation -> .pptx, e-mail -> .eml), sans table ni ligne. GFS la démarre dans un cadre caché, aucune app n'étant ouverte.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-zip-app.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
 //   1. Le menu d'un dossier de documents d'app : le ZIP porte chaque document sous son nom et l'extension de son format ; les premiers octets sont ceux du format ; la sonde a reçu

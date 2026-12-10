@@ -13,6 +13,8 @@ import { legacyOf } from '../files/legacy-formats.js';
 import { FILES_APP } from '../files/gfs-files.js';
 import { folderLabel } from '../sharing/spaces-filing.js';
 import { ImportList } from './import-list.js';
+import { DownloadPanel } from './download-panel.js';
+import { h } from '../ui/dom.js';
 
 const FILES = 'Files'; // ce que `dataTransfer.types` dit d'un glissement venu de l'ordinateur
 
@@ -154,6 +156,10 @@ export class FileDrop {
 export function mountImports({ root, refs, opts, may, here, list }) {
   const drop = new FileDrop({ root, zone: refs.main, may, here, entries: () => opts.importTypes(), t: opts.i18n.t,
     onDrop: (planned, folder) => opts.onDrop(planned, folder), onImport: entry => opts.onImport(entry) });
-  if (opts.imports) void new ImportList({ host: refs.main, queue: opts.imports, t: opts.i18n.t, focus: () => list.focus(), onHelp: item => drop.help(item) });
+  // Les panneaux qui flottent en bas à droite de la liste (la liste d'import, le « Télécharger en ZIP ») : l'un au-dessus de l'autre quand les deux sont là.
+  const dock = h('div', { class: 'imp-dock' });
+  refs.main.append(dock);
+  if (opts.imports) void new ImportList({ host: dock, queue: opts.imports, t: opts.i18n.t, focus: () => list.focus(), onHelp: item => drop.help(item) });
+  if (opts.downloadJobs) void new DownloadPanel({ host: dock, jobs: opts.downloadJobs, t: opts.i18n.t, focus: () => list.focus() });
   return drop;
 }

@@ -350,3 +350,15 @@ test('« Suivre » : grisé pendant un choix et sans notifications, absent du me
   assert.equal(labels(rowItems(shortcut, 'publipostage:7')).includes(t('wa.menu')), false, 'le menu d\'un raccourci a le sien : on suit le fichier d\'origine');
   assert.equal(labels(rowItems(context(), 'publipostage:7')).includes(t('wa.menu')), false, 'les essais de l\'explorateur seul ne le montrent pas');
 });
+
+test('« Télécharger le dossier (ZIP) » : l\'article du menu d\'un dossier vient du contrôle du ZIP, juste après « Épingler » ; sans lui le menu est celui d\'avant', () => {
+  const x = context();
+  const seen = [];
+  x.opts.downloads = { folderItem: (path, choice) => { seen.push([path, choice]); return { label: t('zip.menu.folder'), icon: 'download', greyed: false, run: () => x.calls.push(['zip', path]) }; } };
+  x.choice = true;
+  const items = rowItems(x, 'dir:Contrats/2026');
+  assert.deepEqual(labels(items), [t('ex.openFolder'), t('ex.pin'), t('zip.menu.folder'), t('ex.rename'), t('ex.move'), t('share.menu'), '-', t('ex.deleteFolder')]);
+  items[2].run();
+  assert.deepEqual(x.calls, [['zip', 'Contrats/2026']]);
+  assert.deepEqual(seen, [['Contrats/2026', true]], 'le contrôle sait si un choix de fichier est en cours');
+});

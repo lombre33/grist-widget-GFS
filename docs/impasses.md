@@ -14,9 +14,9 @@ vraiment pas** prendre (document en lecture), ni ce que seul Grist peut faire.
 | « Choisir une personne » dans un annuaire sans personne | « Ajouter des personnes… » ; retour au choix avec la personne ajoutée | idem |
 | Le même bouton quand la personne ne peut pas ajouter (elle n'administre pas, copie, document en lecture) | grisé avec sa raison, un clic la redit | idem (fenêtre construite à la main avec la raison du contrôle) |
 | Un document sans annuaire, depuis une app qui pose sa propre carte « Personne » | `GfsLink.createDirectory()` (kit 0.47.0) : la fenêtre « Nouvel annuaire » s'ouvre par-dessus l'app | `labo/run-creer-annuaire.mjs` (fait vérifié 233) ; l'enveloppe du kit a son essai |
-| Une phrase d'app « la langue se choisit dans GFS » / « l'apparence suit GFS » | `GfsLink.openSettings({ section })` (kit 0.49.0) : la fenêtre « Langue » ou « Thème » s'ouvre par-dessus l'app, qui reçoit le choix tout de suite | `labo/run-redirections.mjs`, fait vérifié 297 |
+| Une phrase d'app « la langue se choisit dans GFS » / « l'apparence suit GFS » | `GfsLink.openSettings({ section })` (kit 0.49.0) : la fenêtre « Langue » ou « Thème » s'ouvre par-dessus l'app, qui reçoit le choix tout de suite | `labo/run-redirections.mjs`, faits vérifiés 299 |
 | « Installez l'app dans GFS » quand `install` est refusé | `GfsLink.openApps()` : la fenêtre « Apps et extensions » s'ouvre par-dessus l'app | idem |
-| « Ouvrez Calendar+ dans ce document » | `GfsLink.openApp(id)` : l'app s'ouvre, l'app d'avant s'enregistre ; non installée, la fenêtre des apps s'ouvre sur sa carte (amenée dans la fenêtre, fait 297) | idem |
+| « Ouvrez Calendar+ dans ce document » | `GfsLink.openApp(id)` : l'app s'ouvre, l'app d'avant s'enregistre ; non installée, la fenêtre des apps s'ouvre sur sa carte (amenée dans la fenêtre, fait 299) | idem |
 | « Déplacez le document depuis la liste » | `GfsLink.showFile({ app, id, type })` : l'explorateur s'ouvre sur le dossier du fichier, sa ligne choisie, l'app reste derrière | idem |
 | « Rechargez la page » | `GfsLink.reload()` : l'app s'enregistre (`onClose`, `rechargement`), son cadre est refait, elle retrouve son document | idem |
 | Calendar+ : « créez la table des lieux dans l'explorateur » | `GfsLink.createPlaces()` : la fenêtre « Créer la table des lieux » s'ouvre par-dessus l'app, puis l'annuaire des lieux se pose | idem |
@@ -154,3 +154,23 @@ Le dossier lit les cellules « Pièces jointes » du document en direct (rien n'
 | Une pièce sans nom qui n'est pas un PDF, double-cliquée | « « X » n'est pas un PDF : il est téléchargé sur votre ordinateur. » (`pj.notPdf`) | le fichier part de lui-même, avec l'extension que dit son contenu |
 | Recherche sans résultat dans le dossier ouvert (« Aucun fichier de « X » ne correspond. ») | la phrase nomme le dossier (`ex.emptySearchHere`) | « Chercher partout » dans la liste vide, et « Partout » à côté du fil d'Ariane (mesuré, `labo/run-recherche-dossier.mjs`) |
 | « Partout » dans les pièces jointes pendant que les autres tables se lisent | « Lecture des pièces jointes de toutes les tables… » (`pj.sweeping`), jamais un « Aucun fichier » trompeur | la liste se complète toute seule ; une table qui ne se lit pas est dite (`pj.sweepFailed`) et « Réessayer » de son dossier la relit |
+
+## « Télécharger en ZIP » de l'explorateur (10/12) : chaque état a son bouton, rien ne se perd
+
+Mesuré dans un vrai Grist, à la vraie souris, à 700 × 400, en français clair et en anglais sombre : `labo/run-zip.mjs` (42 vérifications). Rien ne s'écrit dans le document.
+
+| État | Ce que la personne lit | Le bouton ou la sortie |
+|---|---|---|
+| Dossier ou choix sans aucun fichier à télécharger | « Il n'y a aucun fichier à télécharger ici. » (`zip.empty`) | l'article reste là, grisé ; le clic dit la phrase |
+| Que des documents d'apps ou des raccourcis | « Rien de ceci ne peut entrer dans un ZIP : … Un document d'app s'ouvre dans son app. » (`zip.none`) | l'article grisé ; « Ouvrir » ouvre le document dans son app |
+| Une autre tâche en cours | « Un téléchargement en ZIP est déjà en cours : attendez qu'il finisse, ou annulez-le. » (`zip.busy`) | le panneau a « Annuler » |
+| Pendant un choix de fichier pour une app | la phrase de ce choix (`ex.choose.newOff`) | choisir ou annuler le choix |
+| Lecture en cours | « Préparation du ZIP · k sur n », barre, fichier en cours | « Annuler » : rien ne part (`zip.cancelled`) |
+| Un ou plusieurs fichiers que le serveur refuse | « k sur n prêts », le fichier et la raison avec le code du serveur | « Télécharger ce qui est prêt (k) », « Réessayer » (ne relit que les échecs), « Annuler » |
+| Aucun fichier ne s'est lu | « Le ZIP n'est pas prêt », la liste des échecs | « Réessayer », « Fermer » |
+| Le ZIP lui-même ne se fait pas (mémoire, 4 Gio) | la raison (`zip.err.limit` ou le message) | « Réessayer », « Annuler » ; un lot trop gros se coupe en ZIP de 2 Gio |
+| Des documents d'apps ou des raccourcis restés dehors | la phrase de fin les compte (`zip.left.apps`, `zip.left.shortcuts`) | ils s'ouvrent dans leur app |
+| Dans « Pièces jointes de Grist » : une table pas encore lue | l'article reste ouvert ; « Lecture de la table « X »… » | la table se lit au départ ; si elle ne se lit pas : « La table « X » ne se lit pas. » + la raison, le même article réessaie |
+| Dans « Pièces jointes de Grist » : une colonne lue sans pièce | « Il n'y a aucun fichier à télécharger ici. » (`zip.empty`) | l'article est grisé ; ouvrir la colonne montre le vide |
+| Dans « Pièces jointes de Grist » : une pièce que Grist refuse au jeton en lecture seule (règle d'accès) | rien : le jeton qui peut écrire refait la lecture | — ; une pièce refusée pour de bon : le panneau la nomme avec le code du serveur et offre les trois sorties |
+

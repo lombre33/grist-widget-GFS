@@ -5,7 +5,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { isImageFile, pdfNameOf, imageNames, IMAGE_ACCEPT } from '../js/atelier/atelier-images.js';
-import { makeZip, crc32 } from '../js/atelier/zip-store.js';
+import { makeZip, crc32 } from '../js/files/zip-store.js';
 import { AtelierFrame, AtelierError } from '../js/atelier/atelier-frame.js';
 import { Sources } from '../js/atelier/atelier-sources.js';
 import { jobsOf, summaryOf, KEEP } from '../js/atelier/atelier-save-jobs.js';

@@ -349,22 +349,35 @@ button { cursor: pointer; }
 
 /* La liste d'import (js/explorer/import-list.js) : un panneau en bas à droite de la liste, par-dessus ses dernières lignes. La phrase du dépôt (`data-drop`, ci-dessus) passe
    par-dessus lui : elle vient après dans la page et laisse passer les événements. */
-.imp { position: absolute; right: 12px; bottom: 12px; z-index: 5; width: min(320px, calc(100% - 24px)); max-height: 60%; display: flex; flex-direction: column; background: var(--surface);
+.imp, .dl { position: absolute; right: 12px; bottom: 12px; z-index: 5; width: min(320px, calc(100% - 24px)); max-height: 60%; display: flex; flex-direction: column; background: var(--surface);
   border: var(--bw) solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-float); font-size: max(12.5px, var(--fs-min)); }
-.imp[hidden] { display: none; }
-.imp-head { flex: none; display: flex; align-items: center; gap: 4px; padding: 5px 5px 5px 10px; }
-.imp-title { flex: 1; min-width: 0; margin: 0; font-size: inherit; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.imp .rb:hover { background: var(--surface-sunken); }
-.imp-list { list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; border-top: 1px solid var(--border); }
+.imp[hidden], .dl[hidden] { display: none; }
+/* Le support des panneaux flottants (js/explorer/explorer-drop.js, `mountImports`) : la liste d'import et le « Télécharger en ZIP » (js/explorer/download-panel.js) s'y empilent,
+   le dernier arrivé au-dessus ; il laisse passer les événements, sauf sur les panneaux eux-mêmes. */
+.imp-dock { position: absolute; right: 12px; bottom: 12px; z-index: 5; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 24px); display: flex; flex-direction: column;
+  justify-content: flex-end; gap: 8px; pointer-events: none; }
+.imp-dock > :is(.imp, .dl) { position: static; width: auto; max-height: 50vh; min-height: 0; pointer-events: auto; }
+/* Une phrase d'état ne recouvre pas les boutons du panneau du ZIP (« Télécharger ce qui est prêt », « Annuler ») : tant qu'il est là, elle se pose à gauche, à côté de lui. */
+body:has(.imp-dock > .dl:not([hidden])) .toast { left: 12px; transform: none; max-width: calc(100% - 352px); }
+.dl-body { display: flex; flex-direction: column; gap: 6px; padding: 2px 10px 8px; min-height: 0; }
+.dl-bar { width: 100%; height: 6px; accent-color: var(--accent); }
+.dl-current { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-list.dl-failed { border-top: 0; max-height: 96px; }
+.dl-fail { display: flex; flex-direction: column; padding: 3px 0; }
+.dl-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.imp-head, .dl-head { flex: none; display: flex; align-items: center; gap: 4px; padding: 5px 5px 5px 10px; }
+.imp-title, .dl-title { flex: 1; min-width: 0; margin: 0; font-size: inherit; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp .rb:hover, .dl .rb:hover { background: var(--surface-sunken); }
+.imp-list, .dl-list { list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; border-top: 1px solid var(--border); }
 .imp-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--border); }
 .imp-row:first-child { border-top: 0; }
 .imp-kind, .imp-mark { flex: none; width: 15px; height: 15px; color: var(--text-muted); }
 .imp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.imp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.imp-state { font-size: max(11px, var(--fs-min)); color: var(--text-muted); overflow-wrap: anywhere; }
+.imp-name, .dl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-state, .dl-state { font-size: max(11px, var(--fs-min)); color: var(--text-muted); overflow-wrap: anywhere; }
 .imp-row[data-state="done"] .imp-mark { color: var(--accent-ink); }
 .imp-row[data-state="failed"] :is(.imp-state, .imp-mark) { color: var(--danger-ink); }
-.imp-warn { color: var(--warn-ink); }
+.imp-warn, .dl-warn { color: var(--warn-ink); }
 .imp-help { align-self: flex-start; margin-top: 4px; }
 .imp-mark.is-sending { color: var(--accent-ink); animation: imp-spin 1s linear infinite; }
 @keyframes imp-spin { to { transform: rotate(360deg); } }

@@ -10,7 +10,7 @@ const file = (id, extra = {}) => ({ key: `gfs-fichiers:${id}`, app: 'gfs-fichier
 const folderRow = (path, extra = {}) => ({ kind: 'folder', path, count: 0, pinned: false, ...extra });
 
 function setup({ view = 'folder', choice = false, files = [file('a'), file('b'), file('c'), file('d')], trashed = [], rows = [], manage = () => true, lock = () => null,
-  chosenFolder = 'Archives', emptied = true, atelier = false } = {}) {
+  chosenFolder = 'Archives', emptied = true, atelier = false, downloads = null } = {}) {
   const log = { notices: [], groups: 0, trashed: [], restored: [], removed: [], deleted: [], pinned: [], selected: [], words: null, calls: [], atelier: [] };
   const all = [...files.map(item => item.key), ...rows.map(row => `dir:${row.path}`)];
   const filing = {
@@ -20,7 +20,7 @@ function setup({ view = 'folder', choice = false, files = [file('a'), file('b'),
   };
   const x = {
     opts: () => ({ i18n: FR, notice: text => log.notices.push(text), shortcuts: { remove: async item => { log.removed.push(item.key); return true; } }, filing,
-      ...(atelier ? { onAtelier: list => log.atelier.push(list.map(item => item.key)) } : {}) }),
+      ...(atelier ? { onAtelier: list => log.atelier.push(list.map(item => item.key)) } : {}), ...(downloads ? { downloads } : {}) }),
     fileFor: key => files.find(item => item.key === key) || null, kept: () => ({ has: item => item.app === 'gfs-fichiers' }),
     view: () => view, choice: () => choice, files: () => files, trashed: () => trashed, rows: () => rows, keys: () => all,
     bin: () => ({
@@ -187,4 +187,28 @@ test('le menu du choix propose « Atelier PDF (n) » : il rend les fichiers dans
   assert.ok(!setup({ atelier: true, choice: true }).batch.items([A, B]).some(each => each !== '-' && each.label === label));
   const reading = setup({ atelier: true, view: 'pj' });
   assert.equal(reading.batch.items([A, B]).find(each => each !== '-' && each.label === label).greyed, false, 'lire ne change rien : permis dans une vue qui se lit seulement');
+});
+
+test('le menu du choix propose « Télécharger en ZIP (n) » : les lignes (fichiers et dossiers) partent au contrôle du ZIP ; permis dans les pièces jointes de Grist, grisé dans « Partagés avec moi », absent sans le contrôle', () => {
+  const calls = [];
+  const downloads = {
+    rootsOf: (keys, fileFor) => keys.map(key => (key.startsWith('dir:') ? { folder: key.slice(4) } : { file: fileFor(key) })),
+    item: ({ roots, label, choice }) => ({ label, icon: 'download', greyed: choice, run: () => calls.push(['run', roots.map(root => root.folder ?? root.file.key), choice]) }),
+  };
+  const label = FR.t('multi.counted', { label: FR.t('zip.menu.choice'), n: 2 });
+  const find = batch => batch.items([A, 'dir:Compta']).find(each => each !== '-' && each.label === label);
+  const { batch } = setup({ downloads });
+  const item = find(batch);
+  assert.ok(item, 'l\'article est là, avec son nombre');
+  assert.equal(item.greyed, false);
+  item.run();
+  assert.deepEqual(calls, [['run', [A, 'Compta'], false]], 'le fichier et le dossier, dans l\'ordre des lignes');
+  assert.equal(find(setup({ downloads, view: 'pj' }).batch).greyed, false, 'lire ne change rien : permis dans les pièces jointes de Grist');
+  const shared = setup({ downloads, view: 'shared' });
+  const grey = find(shared.batch);
+  assert.equal(grey.greyed, true);
+  grey.run();
+  assert.deepEqual([calls.length, shared.log.notices], [1, [FR.t('multi.viewOne')]], 'le clic dit pourquoi et ne télécharge rien');
+  assert.equal(find(setup({ downloads, choice: true }).batch).greyed, true, 'pendant un choix de fichier pour une app : le contrôle le grise');
+  assert.ok(!find(setup().batch), 'sans le contrôle (essais de l\'explorateur seul), rien n\'est offert');
 });

@@ -449,3 +449,25 @@ test('« Lire » est le geste principal d\'un PDF quand une app le lit (grisé t
   assert.equal(ready.opener.opensIn(pdf), 'Activez l\'extension « Lecture de PDF ».');
   assert.equal(pjItems(ready.x, pdf.key)[0].greyed, true, 'grisé, jamais masqué');
 });
+
+test('« Télécharger le dossier (ZIP) » : l\'article du menu d\'une table ou d\'une colonne vient du contrôle du ZIP, juste après « Ouvrir le dossier » ; sans lui rien ne change', () => {
+  const m = menu();
+  const seen = [];
+  m.x.opts.downloads = { folderItem: (path, choice) => { seen.push([path, choice]); return { label: 'Télécharger le dossier (ZIP)', icon: 'download', greyed: false, run() {} }; } };
+  const folder = pjItems(m.x, 'dir:Contacts/Docs');
+  assert.deepEqual(folder.map(label), ['Ouvrir le dossier', 'Télécharger le dossier (ZIP)', 'Renommer', 'Déplacer vers…', '-', 'Supprimer le dossier']);
+  assert.deepEqual(seen, [['Contacts/Docs', false]]);
+  assert.deepEqual(folder.filter(item => item !== '-').map(item => item.greyed === true), [false, false, true, true, true], 'le ZIP lit seulement : il n\'est pas grisé comme les gestes qui changent les cellules');
+});
+
+test('fetch : le contenu de la pièce, avec l\'extension de son type quand elle n\'a pas de nom ; une erreur du serveur remonte', async () => {
+  const b = bench({ blob: new Blob(['x'], { type: 'image/png' }) });
+  assert.deepEqual((await b.folder.fetch({ pj: { attachment: 7, named: true } })).extension, '', 'une pièce nommée garde son nom');
+  const got = await b.folder.fetch({ pj: { attachment: 8, named: false } });
+  assert.equal(got.extension, 'png');
+  assert.equal(got.blob.size, 1);
+  assert.deepEqual(b.calls.filter(call => call.startsWith('download')), ['download:7', 'download:8']);
+  b.state.failDownload = true;
+  await assert.rejects(b.folder.fetch({ pj: { attachment: 9, named: true } }), error => error.name === 'TransferError' || /403|Cannot access/.test(String(error.message)));
+  assert.deepEqual(b.delivered, [], 'rien n\'est livré à l\'ordinateur : le ZIP le fera');
+});

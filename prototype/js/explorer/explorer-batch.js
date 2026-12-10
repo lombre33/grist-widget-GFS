@@ -199,6 +199,19 @@ export class Batch {
       run: () => (none ? this.#say(this.#t('at.merged.none')) : void onAtelier(files)) }];
   }
 
+  // « Télécharger en ZIP (n) » : les fichiers du choix, et ceux de ses dossiers, dans un ZIP (js/explorer/download-control.js). Il se fait aussi dans les
+  // pièces jointes de Grist (lire ne change rien) ; grisé dans « Partagés avec moi » et pendant un choix de fichier, le clic le dit ; absent des essais de
+  // l'explorateur seul (sans le contrôle).
+  #downloadItem(keys) {
+    const x = this.#x;
+    const { downloads } = x.opts();
+    if (!downloads) return [];
+    const why = x.view() === 'shared' ? this.#t('multi.viewOne') : null; // les pièces jointes de Grist se lisent : un ZIP n'y change rien
+    const roots = downloads.rootsOf(keys, key => x.fileFor(key));
+    const item = downloads.item({ roots, label: this.#t('multi.counted', { label: this.#t('zip.menu.choice'), n: keys.length }), choice: x.choice() });
+    return [why ? { ...item, greyed: true, run: () => this.#say(why) } : item];
+  }
+
   // Les articles du menu (des objets simples, dessinés par js/ui/menu.js).
   items(keys) {
     const x = this.#x;
@@ -211,7 +224,8 @@ export class Batch {
         gesture(t('trash.purge'), 'trash', () => this.purge(keys), t('key.delete'))];
     }
     const single = (label, glyph) => ({ label, icon: glyph, greyed: true, run: () => this.#say(why || t('multi.one')) });
-    return [single(t('ex.open'), 'open'), single(t('otab.menu'), 'tab-open'), ...this.#atelierItem(keys), single(t('share.menu'), 'user'),
+    return [single(t('ex.open'), 'open'), single(t('otab.menu'), 'tab-open'), ...this.#atelierItem(keys), ...this.#downloadItem(keys),
+      single(t('share.menu'), 'user'),
       single(t('ex.rename'), 'edit'),
       gesture(this.#pinPlan(keys).on ? t('ex.pin') : t('ex.unpin'), 'pin', () => this.pin(keys)),
         gesture(t('ex.duplicate'), 'copy', () => this.take(keys, 'duplicate'), 'Ctrl+D'),

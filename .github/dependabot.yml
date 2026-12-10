@@ -23,6 +23,7 @@ updates:
       - dependency-name: marked
       - dependency-name: pdf-lib
       - dependency-name: pdfmake
+      - dependency-name: pptxgenjs
       - dependency-name: qrcode-generator
   - package-ecosystem: gitsubmodule
     directory: /

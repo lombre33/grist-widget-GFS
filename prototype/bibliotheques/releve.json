@@ -1,6 +1,6 @@
 {
   "contrat": 0,
-  "releve": "2026-12-07T16:14:06.138Z",
+  "releve": "2026-12-10T12:47:54.102Z",
   "source": "registry.npmjs.org",
   "bibliotheques": {
     "plotly": [
@@ -55,6 +55,9 @@
     ],
     "leaflet-css": [
       "leaflet"
+    ],
+    "pptxgenjs": [
+      "pptxgenjs"
     ]
   },
   "paquets": {
@@ -170,7 +173,7 @@
     },
     "marked": {
       "version": "15.0.12",
-      "derniere": "18.4.0",
+      "derniere": "18.4.1",
       "ecart": "majeure",
       "avis": [],
       "licence": "MIT",
@@ -231,6 +234,17 @@
       "licence": "MIT",
       "site": "https://github.com/plotly/plotly.js#readme",
       "depot": "https://github.com/plotly/plotly.js",
+      "signature": "valide",
+      "provenance": false
+    },
+    "pptxgenjs": {
+      "version": "4.0.1",
+      "derniere": "4.0.1",
+      "ecart": "a-jour",
+      "avis": [],
+      "licence": "MIT",
+      "site": "https://gitbrent.github.io/PptxGenJS/",
+      "depot": "https://github.com/gitbrent/PptxGenJS",
       "signature": "valide",
       "provenance": false
     },

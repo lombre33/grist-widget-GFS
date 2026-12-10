@@ -19,6 +19,7 @@
     "pdfjs-dist": "6.5.438",
     "pdfmake": "0.2.7",
     "plotly.js-basic-dist-min": "2.13.2",
+    "pptxgenjs": "4.0.1",
     "qrcode-generator": "1.4.4",
     "y-protocols": "1.0.7",
     "yjs": "13.6.33"
@@ -146,6 +147,14 @@
       "leaflet-css": {
         "paquet": "leaflet",
         "fichier": "dist/leaflet.css"
+      },
+      "pptxgenjs": {
+        "natifDe": "bi",
+        "paquet": "pptxgenjs",
+        "fichier": "dist/pptxgen.bundle.js",
+        "embarque": [
+          "jszip"
+        ]
       }
     },
     "publication": {

@@ -124,6 +124,30 @@ test('generate : un paquet sans fichier de licence est accepté quand la liste d
   }
 });
 
+test('generate : un fichier de paquet qui en embarque un autre (PptxGenJS, JSZip) recopie aussi la licence du second, et la liste le garde', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gfs-bibliotheques-test-'));
+  try {
+    const root = join(dir, 'prototype');
+    mkdirSync(join(root, 'bibliotheques'), { recursive: true });
+    const list = embarque => JSON.stringify({ dependencies: { grand: '2.0.0', petit: '1.5.0' }, gfs: { bibliotheques: { grand: { paquet: 'grand', fichier: 'grand.js', ...(embarque ? { embarque } : {}) } } } });
+    const pack = (name, version, extra = {}) => packArchive(dir, { ...extra, 'package.json': JSON.stringify({ name, version, license: 'MIT' }), 'LICENSE': `Licence MIT de ${name}` }, name, version);
+    pack('grand', '2.0.0', { 'grand.js': 'var grand = {};' });
+    pack('petit', '1.5.0');
+    writeFileSync(join(root, 'bibliotheques/package.json'), list(['petit']));
+    await generate(root, join(dir, 'paquets'), () => {});
+    const licences = readFileSync(join(root, 'vendor/grand/2.0.0/LICENCES.txt'), 'utf8');
+    assert.match(licences, /grand@2\.0\.0 · MIT/);
+    assert.match(licences, /petit@1\.5\.0 · MIT/, 'la licence du paquet embarqué est recopiée');
+    assert.match(licences, /Licence MIT de petit/);
+    assert.deepEqual(verify(root).problems, []);
+    writeFileSync(join(root, 'vendor/grand/2.0.0/LICENCES.txt'), licences.replace('petit@1.5.0', 'autre@1.0.0'));
+    assert.match(verify(root).problems.join(' | '), /ne porte pas la licence de petit@1\.5\.0/, 'le contrôle garde que cette licence reste là');
+    assert.throws(() => readList(JSON.parse(list(['absent']))), /embarque/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('checkCdn : le CDN sert le même fichier, un autre, ou ne répond pas', async () => {
   const entry = buildEntry(readList(pkg())[0], BYTES);
   const catalogue = { bibliotheques: [entry] };

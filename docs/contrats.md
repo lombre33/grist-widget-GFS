@@ -580,7 +580,7 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
 13. [D] **La licence suit chaque copie vendorisée** (03/11, avec ECharts). L'outil pose `vendor/<id>/<version>/LICENCES.txt` à côté de toute
     copie : le texte de la licence de chaque paquet contenu et, quand le paquet livre un fichier `NOTICE`, son texte à la suite (la
     licence Apache 2.0, article 4 d, veut que la copie redistribuée porte les deux ; ECharts en livre un). Un paquet sans fichier de
-    licence, ou sans licence déclarée, ne se vendorise pas : l'outil s'arrête en le disant. `--verifier` contrôle que ce fichier est
+    licence, ou sans licence déclarée, ne se vendorise pas : l'outil s'arrête en le disant. Un fichier de paquet qui en embarque un autre (PptxGenJS embarque JSZip 3.10.1, ExcelJS aussi) le dit dans la liste (`embarque`, des paquets de la liste, à version exacte) : l'outil recopie leur licence dans le même `LICENCES.txt` et `--verifier` garde qu'elle y reste (10/12). `--verifier` contrôle que ce fichier est
     là et nomme chaque paquet de la copie (Plotly en a un depuis cette date).
 
 14. [D] **Les copies figées des bibliothèques natives d'une app, chez GFS** (choix du porteur, 11/11 : « chez GFS, comme pour Plotly » ; étude
@@ -592,7 +592,7 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     qui lit la demande. Le catalogue donne à chacune la copie (`vendorise`) et, comme pour toute entrée de paquet npm, l'adresse jsDelivr du
     même fichier (`cdn`) ; **une app ne reçoit jamais cette adresse** : son CDN, en mode CDN, est le sien (celui que sa CSP nomme déjà), la
     copie de GFS passe par `'self'`. Publipostage+ en a neuf (`docx`, `docx-charts`, `exceljs`, `jszip`, `marked`, `pdf-lib`, `pdfmake`,
-    `pdfmake-polices`, `qrcode-generator`), 5,0 Mo de plus dans `vendor/`. **Deux licences que l'outil ne lisait pas** : JSZip livre
+    `pdfmake-polices`, `qrcode-generator`), 5,0 Mo de plus dans `vendor/`. Grist-BI en a une depuis le 10/12 (`pptxgenjs` 4.0.1, la fonction « Export PowerPoint » de son manifeste ; le fichier `dist/pptxgen.bundle.js` du paquet, script classique qui pose `window.PptxGenJS`, forme `script`). **Deux licences que l'outil ne lisait pas** : JSZip livre
     `LICENSE.markdown` (le nom est maintenant reconnu) ; `qrcode-generator` ne livre aucun fichier de licence, l'avis MIT est l'en-tête de
     `qrcode.js` : la liste le dit (`licenceDansLeFichier: true`), l'outil vérifie que l'en-tête nomme la licence que le paquet déclare et le
     dit dans `LICENCES.txt`. **L'éditeur (TipTap, ProseMirror) est le seul morceau dont la copie est dans le dépôt de l'app** (choix du porteur,

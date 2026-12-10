@@ -72,7 +72,17 @@ function readPackageFile(id, spec, deps) {
   const version = deps[spec.paquet];
   if (!EXACT_VERSION_RE.test(version || '')) throw new Error(`${id} : la version de ${spec.paquet} doit être exacte (reçu : ${version})`);
   if (!spec.fichier || spec.fichier.includes('..') || spec.fichier.startsWith('/')) throw new Error(`${id} : fichier hors du paquet`);
-  return { id, paquet: spec.paquet, version, fichier: spec.fichier, ...(spec.licenceDansLeFichier === true ? { licenceDansLeFichier: true } : {}) };
+  return { id, paquet: spec.paquet, version, fichier: spec.fichier, ...(spec.licenceDansLeFichier === true ? { licenceDansLeFichier: true } : {}), ...embeddedOf(id, spec, deps) };
+}
+
+// Les paquets que le fichier d'un paquet embarque (PptxGenJS embarque JSZip, ExcelJS aussi) : `embarque` de la liste, leur version est celle de `dependencies` (exacte). Leur
+// licence est recopiée avec celle du paquet : le fichier minifié n'en garde pas l'avis (la licence MIT veut qu'il suive la copie).
+function embeddedOf(id, spec, deps) {
+  if (spec.embarque === undefined) return {};
+  if (!Array.isArray(spec.embarque) || spec.embarque.some(name => typeof name !== 'string' || !EXACT_VERSION_RE.test(deps[name] || ''))) {
+    throw new Error(`${id} : \`embarque\` est une liste de paquets de la liste, à version exacte`);
+  }
+  return { embarque: spec.embarque.map(paquet => ({ paquet, version: deps[paquet] })) };
 }
 
 // L'entrée du catalogue d'une bibliothèque, d'après les octets du fichier du paquet.
@@ -157,7 +167,7 @@ function scriptProblems(item, entry, read) {
   const found = [];
   if (entry.cdn.src !== `${CDN_BASE}/${item.paquet}@${item.version}/${item.fichier}`) found.push(`${item.id} : adresse du CDN inattendue`);
   if (entry.cdn.integrite !== entry.vendorise.integrite) found.push(`${item.id} : le CDN et la copie vendorisée doivent porter la même empreinte`);
-  found.push(...licenceProblems(item, [{ paquet: item.paquet, version: item.version }], read));
+  found.push(...licenceProblems(item, [{ paquet: item.paquet, version: item.version }, ...(item.embarque || [])], read));
   return found;
 }
 
@@ -226,15 +236,18 @@ async function generateAssembled(root, item, packagesDir, work, log, pin) {
 // La licence d'une bibliothèque qui est le fichier d'un paquet : le même LICENCES.txt que celui d'un fichier assemblé (la licence du paquet et, s'il en livre un, son NOTICE).
 // Seuls ces fichiers et le package.json du paquet sont tirés de l'archive.
 function packLicences(item, packagesDir, work, bytes = null) {
-  const archive = archiveOf(item.paquet, item.version, packagesDir, work);
-  const names = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split('\n');
-  const wanted = ['package/package.json', ...names.filter(name => /^package\/(licen[cs]e|notice)(\.(md|markdown|txt))?$/i.test(name))];
   const dir = join(work, `${item.id}-licences`);
-  const target = join(dir, 'node_modules', ...item.paquet.split('/'));
-  mkdirSync(target, { recursive: true });
-  execFileSync('tar', ['-xzf', archive, '-C', target, '--strip-components=1', ...wanted]);
+  const all = [{ paquet: item.paquet, version: item.version }, ...(item.embarque || [])];
+  for (const { paquet, version } of all) {
+    const archive = archiveOf(paquet, version, packagesDir, work);
+    const names = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split('\n');
+    const wanted = ['package/package.json', ...names.filter(name => /^package\/(licen[cs]e|notice)(\.(md|markdown|txt))?$/i.test(name))];
+    const target = join(dir, 'node_modules', ...paquet.split('/'));
+    mkdirSync(target, { recursive: true });
+    execFileSync('tar', ['-xzf', archive, '-C', target, '--strip-components=1', ...wanted]);
+  }
   const enTete = item.licenceDansLeFichier && bytes ? { enTete: bytes } : {};
-  return licencesText({ id: item.id, version: item.version, paquets: [{ paquet: item.paquet, version: item.version, ...enTete }] }, dir);
+  return licencesText({ id: item.id, version: item.version, paquets: all.map((one, at) => ({ ...one, ...(at === 0 ? enTete : {}) })) }, dir);
 }
 
 function generateScript(root, item, packagesDir, work, log) {

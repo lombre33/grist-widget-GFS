@@ -4594,3 +4594,15 @@ Calendar+ (consigne 019, page du 10/12) a mesuré le défaut dans une copie de G
 - **Piège du labo** : la sonde O se tait et reste cachée (`visibility: hidden`) tant qu'elle ne dit pas « prête » puis « thème posé » ; l'essai le lui fait dire avant de cliquer.
 
 **Ce que cela ne dit pas** : la vraie Calendar+ (la sonde O la remplace) ; l'instance de la DINUM et `docs.getgrist.com`.
+
+## 295. PptxGenJS 4.0.1 pour Grist-BI : GFS en garde la copie figée, la même empreinte que celle que l'app contrôle déjà ; le fichier embarque JSZip (10/12)
+
+Demande de Grist-BI (page d'état, « Demandes à GFS », décision du porteur du 10/12, « oui, demander à GFS »). Code : `prototype/bibliotheques/package.json` (la liste), `prototype/outils/bibliotheques.mjs` (`embarque`), `prototype/vendor/pptxgenjs/4.0.1/`, `prototype/manifestes/bi.json` (`natives`). Essais : `test/natives.test.mjs`, `test/bibliotheques-outil.test.mjs`.
+
+- **Le fichier** : `dist/pptxgen.bundle.js` du paquet npm `pptxgenjs@4.0.1`, **460 889 octets, `sha384-qb0Xhi7LLYpvW1HCK6oMrmDLSY9sy7vwm6ZlV6KjtrlL9yg30+YN4neTwnmX+Kp8`** : exactement ce que `js/loader.js` de Grist-BI contrôle chez jsDelivr (460 889 octets, même empreinte). Une seule empreinte vaut donc pour le CDN, pour la copie de GFS et pour l'app. Script classique (pas un module), forme `script`.
+- **Relevé du registre npm** (refait le 10/12) : 4.0.1 est la dernière version stable (publiée le 25/06/2025), **aucun avis de sécurité**, licence MIT, signature du registre valide, pas de preuve de publication de l'auteur.
+- **Chargé dans Chromium** (page vide, le fichier de la copie posé en script classique) : `window.PptxGenJS` est une fonction, une diapositive avec un texte donne un PPTX de 44 740 octets qui commence par `PK`. **Le fichier pose aussi `window.JSZip`** (il embarque JSZip 3.10.1) : à savoir pour une page qui charge déjà sa propre JSZip.
+- **La licence de JSZip** : le fichier servi est réduit (minifié) et n'a gardé aucun avis de JSZip ; l'outil recopiait la seule licence du paquet. Il sait maintenant `embarque` (des paquets de la liste, à version exacte) : `vendor/pptxgenjs/4.0.1/LICENCES.txt` porte celle de `pptxgenjs@4.0.1` (MIT) et celle de `jszip@3.10.1`, et `--verifier` garde qu'elle y reste. **Même trou chez ExcelJS** (qui embarque JSZip aussi) : pas corrigé, `embarque` n'est pas posé sur sa ligne.
+- **Rangée comme les neuf de Publipostage+** : entrée `natifDe: bi` dans la liste, Dependabot l'ignore (sa version suit celle de l'app), fonction native `pptx` (« Export PowerPoint ») dans le manifeste de Grist-BI : au départ l'app charge jsDelivr comme avant, la copie de GFS est un choix de la personne dans « Apps et extensions ».
+
+**Ce que cela ne dit pas** : l'export PowerPoint de la vraie Grist-BI avec la copie de GFS (il faut sa version qui lit `GfsLink.library('pptxgenjs')`, demandée par la consigne) ; l'instance de la DINUM et `docs.getgrist.com`.

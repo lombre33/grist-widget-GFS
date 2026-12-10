@@ -9,8 +9,9 @@ import { CATALOGUE } from '../js/apps/catalogue.js';
 import { readApps, patchApps, withNativeMode, withExtension } from '../js/apps/settings.js';
 import { AppsState } from '../js/apps/apps-state.js';
 import { buildContext } from '../js/broker/context.js';
-import { publipostage } from './helpers.mjs';
-import { readFileSync } from 'node:fs';
+import { publipostage, bi } from './helpers.mjs';
+import { readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { ROOT } from '../outils/bibliotheques.mjs';
 
@@ -243,4 +244,21 @@ test('Publipostage+ : le manifeste réel déclare l\'éditeur (copie dans l\'app
   assert.deepEqual(copiesInApp(real, { extensions: [], modes: {} }), [], 'rien à demander à l\'app tant que la personne n\'a pas choisi la copie');
   assert.deepEqual(copiesInApp(real, { extensions: [], modes: { [nativeKey('editeur')]: 'vendorise', [nativeKey('word')]: 'vendorise' } }), ['editeur'],
     'la copie choisie part dans l\'adresse du cadre (`copie=editeur`) ; Word et les autres sont servis par GFS, pas rangés dans l\'app');
+});
+
+// Demande de Grist-BI (10/12, « oui, demander à GFS » du porteur) : PptxGenJS 4.0.1, fichier `dist/pptxgen.bundle.js` du paquet npm, une seule fonction native.
+test('Grist-BI : le manifeste réel déclare l\'export PowerPoint, GFS en garde la copie, et l\'empreinte est celle que l\'app contrôle déjà', () => {
+  const real = bi();
+  assert.deepEqual(validateManifest(real).errors, []);
+  assert.deepEqual(nativesOf(real).map(group => [group.id, group.bibliotheques]), [['pptx', [{ id: 'pptxgenjs', version: '4.0.1' }]]]);
+  const full = readCatalogue(JSON.parse(readFileSync(join(ROOT, 'bibliotheques/catalogue.json'), 'utf8')));
+  assert.deepEqual(nativeRows(real, { extensions: [], modes: {} }, full).map(row => [row.group.id, row.missing.length, row.mode]), [['pptx', 0, 'cdn']], 'au départ, l\'app charge jsDelivr comme avant');
+  const raw = JSON.parse(readFileSync(join(ROOT, 'bibliotheques/catalogue.json'), 'utf8')).bibliotheques.find(one => one.id === 'pptxgenjs');
+  const SRI_BI = 'sha384-qb0Xhi7LLYpvW1HCK6oMrmDLSY9sy7vwm6ZlV6KjtrlL9yg30+YN4neTwnmX+Kp8'; // celle que `js/loader.js` de Grist-BI vérifie (page d\'état, 10/12)
+  assert.deepEqual([raw.version, raw.poids, raw.cdn.integrite, raw.vendorise.integrite], ['4.0.1', 460889, SRI_BI, SRI_BI], 'la même empreinte pour le CDN et pour la copie de GFS');
+  assert.equal(raw.cdn.src, 'https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js');
+  const file = join(ROOT, raw.vendorise.chemin);
+  assert.ok(existsSync(file), 'la copie est rangée');
+  assert.equal(`sha384-${createHash('sha384').update(readFileSync(file)).digest('base64')}`, SRI_BI, 'les octets de la copie sont ceux du paquet');
+  assert.match(readFileSync(join(ROOT, 'vendor/pptxgenjs/4.0.1/LICENCES.txt'), 'utf8'), /pptxgenjs@4\.0\.1 · MIT[\s\S]*jszip@3\.10\.1/, 'la licence de JSZip, qui est dans le fichier, suit la copie');
 });

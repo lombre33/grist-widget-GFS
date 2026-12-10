@@ -266,6 +266,19 @@
         "chemin": "vendor/leaflet-css/1.9.4/dist/leaflet.css",
         "integrite": "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
       }
+    },
+    {
+      "id": "pptxgenjs",
+      "version": "4.0.1",
+      "poids": 460889,
+      "cdn": {
+        "src": "https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js",
+        "integrite": "sha384-qb0Xhi7LLYpvW1HCK6oMrmDLSY9sy7vwm6ZlV6KjtrlL9yg30+YN4neTwnmX+Kp8"
+      },
+      "vendorise": {
+        "chemin": "vendor/pptxgenjs/4.0.1/dist/pptxgen.bundle.js",
+        "integrite": "sha384-qb0Xhi7LLYpvW1HCK6oMrmDLSY9sy7vwm6ZlV6KjtrlL9yg30+YN4neTwnmX+Kp8"
+      }
     }
   ]
 }

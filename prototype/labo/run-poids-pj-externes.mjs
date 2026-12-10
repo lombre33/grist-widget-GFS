@@ -2,11 +2,15 @@
 // alors que la liste disait « Avec les pièces jointes du document : 238,9 Mo »). Jouée dans un VRAI serveur Grist 1.7.19 lancé avec un stockage externe (le mode d'essai du serveur : un dossier du
 // disque), à 700 × 400, à la vraie souris :
 //   bash vrai-serveur.sh avec GRIST_DOCKER_ARGS="-e GRIST_EXTERNAL_ATTACHMENTS_MODE=test"   (puis : REPO_DIR="$(realpath ../..)" node run-poids-pj-externes.mjs ; LAB_LANG=fr|en, LAB_SCHEME=light|dark)
-// Le document porte des pièces jointes (dont une envoyée deux fois), toutes passées dans le stockage externe : la base n'en garde plus le contenu (`SQL.stored` = 0). Trois passes, chacune la fenêtre ouverte à la souris :
+// Le document porte des pièces jointes (dont une envoyée deux fois), toutes passées dans le stockage externe : la base n'en garde plus le contenu (`SQL.stored` = 0). Cinq passes, chacune la fenêtre ouverte à la souris :
 //   1. rien ne bloque : la base dit le poids compté par Grist (`SQL.counted`) et 0 o dans le fichier ;
 //   2. le pare-feu de la DINUM refuse `SQL.counted` (sonde du porteur du 25/11) : le poids vient de la table des pièces jointes, lue par l'API des widgets, comme le chiffre de la liste ;
 //   3. la case « + pièces jointes » décochée, le pare-feu toujours là : la fenêtre lit la table à part, la ligne dit le même poids.
-// (La table des pièces jointes illisible ET `SQL.counted` refusée : la ligne dit « — », essai Node `test/explorer-pj.test.mjs` et `test/weight-window.test.mjs`.)
+//   4. la surveillance des 12 Go (js/weight/weight-guard.js ; le porteur, 10/12 : la limite de 15 Go compte toutes les pièces jointes) : le fichier « dit » 12 Go moins 1 Mo (la lecture du fichier est remplacée sur
+//      le réseau, comme dans run-poids-alerte.mjs), le pare-feu refuse `SQL.counted` : les 5,2 Mo de pièces rangées dehors font passer le total au-dessus de 12 Go, le bandeau rouge paraît ; à 12 Go moins 100 Mo : rien ;
+//   5. le réglage « stockage des pièces jointes » du document se lit-il depuis un widget ? (`GET /attachments/store`, `GET /attachments/transferStatus` avec le jeton en lecture seule, depuis le cadre d'envoi, et
+//      `_grist_DocInfo.documentSettings` par l'API des widgets) : mesuré et dit, rien n'est affiché.
+// (La table des pièces jointes illisible ET `SQL.counted` refusée : la ligne dit « — », essai Node `test/explorer-pj.test.mjs` et `test/weight.test.mjs`.)
 import { createServer } from 'node:http';
 import { serve } from './lab-server.mjs';
 import { chromium, say, check } from './lab-common.mjs';
@@ -15,7 +19,8 @@ import { createI18n } from '../js/i18n/i18n.js';
 import { formatBytes } from '../js/weight/weight.js';
 import { PAGE_PORT, contrastProblems, openGfs, shot } from './lab-pdf.mjs';
 import { apply, noise, reopened, sql, upload } from './lab-poids.mjs';
-import { install } from './lab-sql.mjs';
+import { GO } from '../js/weight/weight-guard.js';
+import { alertText } from '../js/weight/weight-alert.js';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -23,7 +28,10 @@ const { t } = createI18n(lang);
 const locale = lang === 'en' ? 'en-GB' : 'fr-FR';
 const show = bytes => formatBytes(bytes, locale, t);
 const FIREWALL = /SUM\(len\)/i; // `SQL.counted` : la sous-requête dérivée que le pare-feu de la DINUM refuse
+const SQL_FILE = 'SELECT page_count * page_size AS octets FROM pragma_page_count(), pragma_page_size()';
 let firewall = false;
+let fakeFile = null; // le poids que la lecture du fichier « dit » (octets), ou null : le vrai
+const BANNER = '.ex-notices .banner--danger';
 
 async function seed(run) {
   await apply(run, [['AddTable', 'Petits', [{ id: 'Nom', type: 'Text' }]]]);
@@ -70,8 +78,22 @@ const pages = createServer(serve(process.env.REPO_DIR, undefined, openConnectIn(
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 try {
   const context = await newContext(browser, pluginApi, { colorScheme: scheme });
-  await install(context, { blocks: q => firewall && FIREWALL.test(q) });
-  const run = await openGfs(context, { lang });
+  // Le pare-feu (la requête n'arrive pas à Grist : la page ne lit rien, comme à la DINUM) et, au besoin, un poids du fichier changé sur le réseau (la requête part de Node avec la même adresse et le même jeton ;
+  // `route.fetch()` ajouterait le cookie de la session, que Grist refuse d'une autre origine).
+  await context.route(/\/api\/docs\/[^/]+\/sql\?/, async route => {
+    const url = route.request().url();
+    const q = new URL(url).searchParams.get('q') || '';
+    if (firewall && FIREWALL.test(q)) { await route.abort('failed'); return; }
+    if (fakeFile === null || q !== SQL_FILE) { await route.continue(); return; }
+    const response = await fetch(url, { headers: { Origin: route.request().headers().origin || 'null' } });
+    const body = await response.json();
+    body.records = [{ fields: { octets: fakeFile } }];
+    const headers = Object.fromEntries(response.headers);
+    delete headers['content-length'];
+    delete headers['content-encoding'];
+    await route.fulfill({ status: response.status, headers, body: JSON.stringify(body) });
+  });
+  const run = await openGfs(context, { lang, query: '&suite=127.0.0.1' }); // l'hôte du serveur d'essai, donné comme instance de La Suite : la surveillance du poids lit
   await seed(run);
   const want = await expected(run);
   say(`  fichier ${want.file} o ; pièces gardées dans le fichier : ${want.stored} o ; comptées par Grist : ${want.counted} o (${want.files} pièces, d'après les lignes : ${want.byRows} o)`);
@@ -107,6 +129,44 @@ try {
   check(`la ligne dit toujours « ${total} · ${inFile} »`, three.value === `${total} · ${inFile}`, three);
   await closeWindow(page, again);
 
+  say('--- 4. la surveillance des 12 Go compte les pièces rangées dehors, même quand le pare-feu refuse le compte de Grist ---');
+  const watched = async fake => {
+    fakeFile = fake;
+    await page.reload();
+    const frame = await reopened(page);
+    await page.waitForTimeout(10000); // la surveillance lit 5 s après le départ
+    return { frame, banner: await frame.locator(BANNER).count() ? (await frame.locator(`${BANNER} .banner-text`).innerText()).replace(/\s+/g, ' ').trim() : null };
+  };
+  const over = await watched(12 * GO - 1024 * 1024);
+  const wantText = alertText(12 * GO - 1024 * 1024 + want.counted, locale, t);
+  check('le fichier dit 12 Go moins 1 Mo, les pièces rangées dehors font 5,2 Mo : le bandeau rouge paraît, avec le poids de Grist (fichier plus pièces)', over.banner === wantText.replace(/\s+/g, ' ').trim(), { vu: over.banner, attendu: wantText });
+  await shot(over.frame, `poids-pj-externes-alerte-${lang}-${scheme}`);
+  const under = await watched(12 * GO - 100 * 1024 * 1024);
+  check('le fichier dit 12 Go moins 100 Mo : 5,2 Mo de pièces de plus restent sous 12 Go, aucun bandeau', under.banner === null, under.banner);
+  fakeFile = null;
+  firewall = false;
+  await page.reload();
+  const last = await reopened(page);
+
+  say('--- 5. le réglage de stockage des pièces jointes se lit-il depuis un widget ? ---');
+  await openWindow(last); // le cadre d'envoi est ouvert par la lecture du poids
+  await closeWindow(page, last);
+  const probe = await last.evaluate(async () => {
+    const { token, baseUrl } = await window.grist.docApi.getAccessToken({ readOnly: true });
+    const info = await window.grist.docApi.fetchTable('_grist_DocInfo');
+    return { token, baseUrl, settings: info.documentSettings ? info.documentSettings[0] : null };
+  });
+  const sender = page.frames().find(frame => /\/transfer\/index\.html/.test(frame.url()));
+  const read = path => sender.evaluate(async url => { try { const reply = await fetch(url); return { status: reply.status, body: (await reply.text()).slice(0, 300) }; } catch (error) { return { error: String(error) }; } },
+    `${probe.baseUrl.replace(/\/+$/, '')}${path}?auth=${encodeURIComponent(probe.token)}`);
+  const store = await read('/attachments/store');
+  const status = await read('/attachments/transferStatus');
+  say('  /attachments/store :', store);
+  say('  /attachments/transferStatus :', status);
+  say('  _grist_DocInfo.documentSettings :', probe.settings);
+  check('le cadre d\'envoi lit `/attachments/store` avec le jeton en lecture seule : { type: "external" }', store.status === 200 && JSON.parse(store.body).type === 'external', store);
+  check('et `/attachments/transferStatus` : où sont les pièces (`locationSummary`)', status.status === 200 && JSON.parse(status.body).locationSummary === 'external', status);
+  check('et `_grist_DocInfo.documentSettings` par l\'API des widgets dit le magasin choisi (`attachmentStoreId`)', Boolean(probe.settings) && /attachmentStoreId/.test(probe.settings), probe.settings);
   const bad = run.problems.filter(problem => ![...run.allow].some(known => known.test(problem)) && !/Failed to load resource|net::ERR/.test(problem));
   check('aucune erreur ni avertissement de GFS dans la console', bad.length === 0, bad);
 } finally {

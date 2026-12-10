@@ -144,6 +144,11 @@ export function otherAttachments(table, own) {
   return { bytes, count };
 }
 
+// Toutes les pièces jointes du document, comptées comme Grist les compte (une par empreinte, sans les supprimées) : { bytes, count }. Ce que lisent la fenêtre
+// « Poids du document » (sa ligne « Pièces jointes ») et la surveillance du poids quand la base ne dit pas ce que Grist compte (js/weight/weight-guard.js).
+const NO_OWN = new Set();
+export const allAttachments = table => otherAttachments(table, NO_OWN);
+
 // Ce que dit la ligne « Pièces jointes » de la fenêtre « Poids du document » (js/weight/weight-window.js ; demande du porteur, 10/12) : leur poids d'abord,
 // comme Grist les compte pour sa limite (une par empreinte, sans les supprimées), puis ce que le fichier du document en garde. `reading` : l'état de
 // js/weight/weight-reader.js (`counted` : la lecture SQL de ce que Grist compte, `stored` : ce que le fichier garde, octets ou null). Le poids vient de la base

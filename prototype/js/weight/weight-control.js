@@ -4,6 +4,7 @@
 
 import { escalating, readWeight } from './weight-reader.js';
 import { openWeight } from './weight-window.js';
+import { allAttachments } from './weight.js';
 import { WeightWatch, inSuite, readTotal } from './weight-guard.js';
 import { alertBar, alertText } from './weight-alert.js';
 
@@ -16,7 +17,9 @@ export class WeightControl {
   //   pour La Suite numérique : le réglage `suite` de l'adresse de GFS, pour les essais), timers? (les minuteurs des essais), deniedBefore? () -> vrai (ou une
   //   promesse) quand Grist a déjà refusé le jeton en lecture seule sur ce document : les lectures du poids partent avec le jeton qui peut écrire, skip? (la
   //   mémoire
-  //   des lectures qu'un pare-feu a refusées, js/weight/weight-guard.js `skipMemory`) }
+  //   des lectures qu'un pare-feu a refusées, js/weight/weight-guard.js `skipMemory`), attachmentsTable? () -> { data } | { error } (la table
+  //   `_grist_Attachments`
+  //   par l'API des widgets, js/explorer/explorer-data.js `loadAttachments` : le poids des pièces jointes quand la base ne dit pas ce que Grist compte) }
   constructor(opts) { this.#opts = opts; }
 
   // Les lectures SQL du poids : le jeton en lecture seule d'abord, celui qui peut écrire après un refus de Grist (`escalating`), ou d'emblée quand GFS a déjà
@@ -24,6 +27,15 @@ export class WeightControl {
   #sql() {
     const { transfer, deniedBefore } = this.#opts;
     return escalating((statement, writable) => transfer.sql(statement, { writable }), deniedBefore);
+  }
+
+  // Le poids de toutes les pièces jointes d'après la table de Grist (js/weight/weight.js `allAttachments`), pour la surveillance quand un pare-feu refuse la
+  // lecture de ce que Grist compte : octets, ou null (rien pour la lire, ou illisible).
+  async #tableTotal() {
+    const { attachmentsTable } = this.#opts;
+    if (!attachmentsTable) return null;
+    const { data } = await attachmentsTable();
+    return data ? allAttachments(data).bytes : null;
   }
 
   // Ouvre la fenêtre. `estimate` : { list (octets), pj (null ou { bytes }) }, ce que l'explorateur montre au moment du clic ; le poids exact se lit à
@@ -46,7 +58,7 @@ export class WeightControl {
     const sql = this.#sql();
     this.#watch = new WeightWatch({
       gate: async () => inSuite(await transfer.baseUrl(), suite),
-      read: () => readTotal(sql, skip),
+      read: () => readTotal(sql, skip, () => this.#tableTotal()),
       visible: () => !container.ownerDocument.hidden,
       ...(timers ? { timers } : {}), // les essais donnent les leurs
       onChange: ({ bytes, entering }) => {

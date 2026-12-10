@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-jjKvCbWXmiD46Nlr5X5S9El99gBLrakFTT6FniT9ckE='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-O6b8uGqJ9vqBSBY6zWJarMIPHhyKgD/AeWXB2LlQ6e8='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=d316dfaa17">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -304,7 +304,7 @@
     "./js/broker/view-link.js": "./js/broker/view-link.js?v=1853f29883",
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=79ce30f54e",
     "./js/broker/within.js": "./js/broker/within.js?v=20b0f6e0d4",
-    "./js/controller.js": "./js/controller.js?v=cccbb441d5",
+    "./js/controller.js": "./js/controller.js?v=68605c10f7",
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
     "./js/explorer/explorer-assembly.js": "./js/explorer/explorer-assembly.js?v=eb77e8b104",
     "./js/explorer/explorer-atelier.js": "./js/explorer/explorer-atelier.js?v=7cf5700059",
@@ -329,7 +329,7 @@
     "./js/explorer/explorer-pj-menus.js": "./js/explorer/explorer-pj-menus.js?v=46efb5458b",
     "./js/explorer/explorer-pj-place.js": "./js/explorer/explorer-pj-place.js?v=0d9b7088f2",
     "./js/explorer/explorer-pj-view.js": "./js/explorer/explorer-pj-view.js?v=e018046143",
-    "./js/explorer/explorer-pj.js": "./js/explorer/explorer-pj.js?v=755a7705fa",
+    "./js/explorer/explorer-pj.js": "./js/explorer/explorer-pj.js?v=42ebea6939",
     "./js/explorer/explorer-place.js": "./js/explorer/explorer-place.js?v=515b908459",
     "./js/explorer/explorer-removal.js": "./js/explorer/explorer-removal.js?v=3744f24386",
     "./js/explorer/explorer-scope.js": "./js/explorer/explorer-scope.js?v=71f05203e8",
@@ -585,11 +585,11 @@
     "./js/ui/sync-children.js": "./js/ui/sync-children.js?v=c910d86552",
     "./js/ui/tabs.js": "./js/ui/tabs.js?v=b412c3fcbc",
     "./js/weight/weight-alert.js": "./js/weight/weight-alert.js?v=1ece7de8c8",
-    "./js/weight/weight-control.js": "./js/weight/weight-control.js?v=cf5ae51683",
-    "./js/weight/weight-guard.js": "./js/weight/weight-guard.js?v=c3c60cc600",
+    "./js/weight/weight-control.js": "./js/weight/weight-control.js?v=0486654d30",
+    "./js/weight/weight-guard.js": "./js/weight/weight-guard.js?v=4de4c8d126",
     "./js/weight/weight-reader.js": "./js/weight/weight-reader.js?v=29bbcd0374",
     "./js/weight/weight-window.js": "./js/weight/weight-window.js?v=27a3813ceb",
-    "./js/weight/weight.js": "./js/weight/weight.js?v=1e5ac7ad58",
+    "./js/weight/weight.js": "./js/weight/weight.js?v=3d2083efac",
     "./kit/js/ambiance-message.js": "./kit/js/ambiance-message.js?v=7578c9862c",
     "./kit/js/ambiance-pose.js": "./kit/js/ambiance-pose.js?v=3435e6e360",
     "./kit/js/ambiance.js": "./kit/js/ambiance.js?v=43f96c6eb9",
@@ -701,7 +701,7 @@
      Le navigateur les demande tous d'un coup au lieu d'un niveau d'imports à la fois (9 niveaux, donc 9 allers-retours de réseau). Après la carte d'importation, jamais avant : une page qui commence à
      charger un module avant elle l'ignore et demande les modules sans leur ?v=. -->
 <!-- préchargement -->
-<link rel="modulepreload" href="./js/controller.js?v=cccbb441d5">
+<link rel="modulepreload" href="./js/controller.js?v=68605c10f7">
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=56102611c3">
 <link rel="modulepreload" href="./js/apps/manifest.js?v=c986d89bd2">
@@ -749,8 +749,8 @@
 <link rel="modulepreload" href="./js/sharing/share-follow.js?v=e57af62f86">
 <link rel="modulepreload" href="./js/sharing/sync-resume.js?v=0100a9b473">
 <link rel="modulepreload" href="./js/sharing/sync-service.js?v=4d0e49a59d">
-<link rel="modulepreload" href="./js/weight/weight-control.js?v=cf5ae51683">
-<link rel="modulepreload" href="./js/weight/weight-guard.js?v=c3c60cc600">
+<link rel="modulepreload" href="./js/weight/weight-control.js?v=0486654d30">
+<link rel="modulepreload" href="./js/weight/weight-guard.js?v=4de4c8d126">
 <link rel="modulepreload" href="./js/files/gfs-files.js?v=8ca20e9210">
 <link rel="modulepreload" href="./js/files/annuaire-files.js?v=a79597cbf5">
 <link rel="modulepreload" href="./js/files/guide-files.js?v=4d7b85fe73">
@@ -857,7 +857,7 @@
 <link rel="modulepreload" href="./js/files/watching.js?v=3ab0c0ec74">
 <link rel="modulepreload" href="./js/files/folder-looks.js?v=f1694513ba">
 <link rel="modulepreload" href="./js/files/gfs-trash.js?v=ee3b41fdab">
-<link rel="modulepreload" href="./js/weight/weight.js?v=1e5ac7ad58">
+<link rel="modulepreload" href="./js/weight/weight.js?v=3d2083efac">
 <link rel="modulepreload" href="./js/sharing/spaces-filing.js?v=0f023b14c9">
 <link rel="modulepreload" href="./js/sharing/direct-shares.js?v=40c1780cfa">
 <link rel="modulepreload" href="./js/sharing/file-access.js?v=9f07e493c1">
@@ -999,7 +999,7 @@
 <link rel="modulepreload" href="./js/sharing/tags.js?v=f640e9aca2">
 <link rel="modulepreload" href="./js/explorer/explorer-tree-favorites.js?v=d4701d9f46">
 <link rel="modulepreload" href="./js/explorer/explorer-view.js?v=f60b2a257f">
-<link rel="modulepreload" href="./js/explorer/explorer-pj.js?v=755a7705fa">
+<link rel="modulepreload" href="./js/explorer/explorer-pj.js?v=42ebea6939">
 <link rel="modulepreload" href="./js/explorer/explorer-pj-view.js?v=e018046143">
 <link rel="modulepreload" href="./js/explorer/explorer-scope.js?v=71f05203e8">
 <link rel="modulepreload" href="./js/explorer/explorer-removal.js?v=3744f24386">

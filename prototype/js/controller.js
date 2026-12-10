@@ -26,7 +26,7 @@ import { ThemeWindow } from './theme/theme-window.js';
 import { AppStorage, browserBackend, memoryBackend, storageHandlers } from './broker/app-storage.js';
 import { StorageSync } from './broker/app-storage-sync.js';
 import { installSprite } from './ui/icons.js';
-import { loadFiles } from './explorer/explorer-data.js';
+import { loadAttachments, loadFiles } from './explorer/explorer-data.js';
 import { createLightReader } from './explorer/explorer-sql.js';
 import { AppLinks } from './broker/links.js';
 import { FileOrigins } from './broker/file-origins.js';
@@ -255,7 +255,8 @@ export class GfsController {
     this.weight = new WeightControl({ transfer: this.transfer, container: this.$('stage'), inertTargets: this.inertTargets, t: this.t,
       locale: () => this.locale, canRead: () => this.fullAccess, repaint: () => this.#reading.show(), notice: text => this.notice(text),
       explorerOpen: () => Boolean(this.explorer && this.explorer.isOpen), suite: (this.params.get('suite') || '').split(',').filter(Boolean),
-      deniedBefore: () => this.sqlGate.denied(), skip: skipMemory({ docId: this.docId, store: key => keyStore(window, key, 'sessionStorage') }) });
+      deniedBefore: () => this.sqlGate.denied(), attachmentsTable: () => loadAttachments(this.port),
+        skip: skipMemory({ docId: this.docId, store: key => keyStore(window, key, 'sessionStorage') }) });
   }
 
   $ = id => this.doc.getElementById(id);

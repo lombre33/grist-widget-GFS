@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { Fabrication, quietState } from '../js/broker/fabrication.js';
 import { BYTES_MAX, checkFile, fileName, readRequest } from '../js/broker/fabrication-file.js';
 import { tablesQuestion } from '../js/broker/quiet-tables-window.js';
-import { ERR } from '../js/broker/filter.js';
+import { ERR, readRefusal, writeRefusal } from '../js/broker/filter.js';
 import { validateManifest } from '../js/apps/manifest.js';
 import { fabricationAsked, fabricationMade } from '../js/apps/manifest-fabrication.js';
 import { createI18n } from '../js/i18n/i18n.js';
@@ -108,6 +108,16 @@ test('contrats 5.4 point 20 : le fichier doit commencer comme le format annoncé
 });
 
 // ---------- les déclarations ----------
+
+// Retour de Publipostage+ (consigne 123, page du 04/12) : `*` ne vaut que les tables de la personne ; les tables d'une autre app se déclarent (contrats 2.7, point 9).
+test('contrats 2.7 point 9 : l\'app qui fabrique lit les tables de l\'app qui demande (`Calendrier_*`), sans pouvoir les écrire', () => {
+  const policy = policyOf(publipostage());
+  for (const table of ['Calendrier_Events', 'Calendrier_Agendas']) {
+    assert.equal(readRefusal(policy, table), null, `Publipostage+ lit ${table} pour fabriquer`);
+    assert.match(writeRefusal(policy, table), /appartient à une autre app/, `et ne l'écrit pas : ${table}`);
+  }
+  assert.match(readRefusal(policy, 'Automation_Rules'), /non déclarée/, 'rien d\'autre d\'une autre app : Automation+ reste fermée à Publipostage+');
+});
 
 test('contrats 2.7 point 9 et 2.8 : `actions.fabriquer` et `actions.fabrique` sont validés ; les deux manifestes livrés les déclarent', () => {
   const ok = patch => validateManifest({ ...calendrier(), ...patch });

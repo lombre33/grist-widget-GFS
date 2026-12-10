@@ -72,7 +72,7 @@
   "reglagesArrivee": ["modeleDeLaVue", "modeleSelonLigne"],
   "permissions": {
     "acces": "full",
-    "lit": ["*"],
+    "lit": ["*", "Calendrier_*"],
     "ecrit": ["*"],
     "gristInterne": [
       {

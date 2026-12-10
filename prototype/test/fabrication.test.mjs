@@ -5,11 +5,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Fabrication, quietState } from '../js/broker/fabrication.js';
-import { BYTES_MAX, checkFile, fileName, readRequest } from '../js/broker/fabrication-file.js';
+import { BYTES_MAX, EXPORT_FORMATS, checkFile, fileName, mimeOf, readExport, readRequest } from '../js/broker/fabrication-file.js';
 import { tablesQuestion } from '../js/broker/quiet-tables-window.js';
 import { ERR, readRefusal, writeRefusal } from '../js/broker/filter.js';
 import { validateManifest } from '../js/apps/manifest.js';
-import { fabricationAsked, fabricationMade } from '../js/apps/manifest-fabrication.js';
+import { EXPORT_FORMAT_LIST, exportFormat, fabricationAsked, fabricationMade } from '../js/apps/manifest-fabrication.js';
 import { createI18n } from '../js/i18n/i18n.js';
 import { calendrier, policyOf, publipostage } from './helpers.mjs';
 
@@ -24,14 +24,14 @@ const code = expected => error => error.code === expected;
 
 // Le contrôleur et le second cadre en doublure : `answer` rend la réponse de l'app qui fabrique (une fonction de l'appel), `served` le dit prête au contexte.
 function setup({ answer = async () => ({ fichier: png(), nom: 'Agenda décembre', modele: { app: 'publipostage', id: '12', type: 'document' } }), served = true,
-  lock = null, agree = true, askDelay = 0, caller = null } = {}) {
+  lock = null, agree = true, askDelay = 0, caller = null, target = publipostage() } = {}) {
   const log = { says: [], opened: [], closed: 0, calls: [], asked: [], second: [], contexts: 0, unlocked: 0 };
   const manifest = calendrier();
   const active = caller || { id: 'calendrier', manifest, policy: policyOf(manifest) };
   const state = { session: active, lock };
   const router = { setSecond: (win, handler) => log.second.push(['set', win, typeof handler]), clearSecond: win => log.second.push(['clear', win]) };
   const host = {
-    session: () => state.session, appById: id => (id === 'publipostage' ? { manifest: publipostage() } : id === 'calendrier' ? { manifest } : null),
+    session: () => state.session, appById: id => (id === 'publipostage' ? { manifest: target } : id === 'calendrier' ? { manifest } : null),
     appName: id => ({ publipostage: 'Publipostage+', calendrier: 'Calendrier+' }[id] || id), t, say: text => log.says.push(text),
     ask: async opts => { log.asked.push(opts); await wait(askDelay); return agree; },
     lockOf: () => state.lock, unlock: async () => { log.unlocked += 1; if (lock && lock.unlocks) state.lock = null; },
@@ -356,4 +356,126 @@ test('l\'état du second cadre rejoue celui de Grist sans abonnement : une ligne
   assert.equal(state.table.tableId, 'U', 'il lit l\'état d\'à présent, pas une copie');
   const stop = state.subscribe(() => assert.fail('aucun abonné ne doit être rappelé'));
   assert.equal(typeof stop, 'function');
+});
+
+// ---------- l'explorateur demande un fichier (contrats 5.4, point 31 ; « Télécharger en ZIP », lot 3 du 10/12) ----------
+
+const DOCX = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 9, 9, 9]);
+const EML = new TextEncoder().encode('From: Marie <marie@example.org>\r\nSubject: Bonjour\r\n\r\nCorps');
+const docx = () => new File([DOCX], 'Courrier.docx', { type: 'application/octet-stream' });
+const exporting = (exporter = { document: 'docx', grille: 'xlsx', presentation: 'pptx', email: 'eml' }) => {
+  const manifest = publipostage();
+  manifest.actions = { ...manifest.actions, exporter };
+  return manifest;
+};
+const wish = (over = {}) => ({ app: 'publipostage', type: 'document', id: 42, nom: 'Courrier', ...over });
+const exportSetup = (over = {}) => setup({ target: exporting(), caller: null, answer: async () => ({ fichier: docx() }), ...over });
+
+test('contrats 5.4 point 31 : `exporter` est lu tel que l\'explorateur l\'écrit ; une forme hors règle est refusée (GFS_REFUSE) avant que rien ne démarre', () => {
+  assert.deepEqual(readExport(wish()), { app: 'publipostage', type: 'document', modele: '42', nom: 'Courrier' });
+  assert.deepEqual(readExport(wish({ nom: undefined, id: '7' })), { app: 'publipostage', type: 'document', modele: '7' });
+  const bad = [[{ app: '' }, /app/], [{ type: '' }, /type/], [{ id: '' }, /id/], [{ id: undefined }, /id/], [{ id: 'x'.repeat(201) }, /id/], [{ nom: '' }, /nom/], [{ nom: 'N'.repeat(121) }, /nom/]];
+  for (const [patch, pattern] of bad) assert.throws(() => readExport({ ...wish(), ...patch }), error => error.code === ERR.REFUSE && pattern.test(error.message), JSON.stringify(patch));
+  assert.throws(() => readExport(null), code(ERR.REFUSE));
+});
+
+test('les formats de l\'explorateur : la liste du manifeste et les en-têtes de GFS sont les mêmes ; Office = archive ZIP, e-mail = ligne d\'en-tête', async () => {
+  assert.deepEqual([...EXPORT_FORMAT_LIST].sort(), Object.keys(EXPORT_FORMATS).sort());
+  for (const format of ['docx', 'xlsx', 'pptx']) {
+    assert.equal(await checkFile(new Blob([DOCX]), format), true, format);
+    assert.equal(await checkFile(new Blob([PDF]), format), false, `un PDF n'est pas du ${format}`);
+    assert.match(mimeOf(format), /^application\/vnd\.openxmlformats-officedocument\./);
+  }
+  assert.equal(await checkFile(new Blob([EML]), 'eml'), true);
+  assert.equal(mimeOf('eml'), 'message/rfc822');
+  for (const bad of [DOCX, PDF, new TextEncoder().encode('Bonjour, voici le texte.\n'), new TextEncoder().encode(': pas de nom\n'), new Uint8Array([0xff, 0xfe, 0, 1])]) {
+    assert.equal(await checkFile(new Blob([bad]), 'eml'), false);
+  }
+  assert.equal(await checkFile(new Blob([]), 'eml'), false);
+  assert.equal(fileName('Courrier', 'docx', 'x'), 'Courrier.docx');
+  assert.equal(fileName('Bilan.XLSX', 'xlsx', 'x'), 'Bilan.xlsx');
+});
+
+test('contrats 2.7 point 9 : `actions.exporter` relie un type de fichier de l\'app à un format ; type inconnu, format hors liste ou forme fausse refusés', () => {
+  const check = exporter => validateManifest(exporting(exporter));
+  assert.equal(check({ document: 'docx', grille: 'xlsx', presentation: 'pptx', email: 'eml' }).ok, true);
+  assert.equal(check({}).ok, true, 'rien à rendre : permis');
+  assert.match(check({ dessin: 'docx' }).errors.join(), /actions\.exporter dessin : type absent de fichiers\[\]\.types/);
+  assert.match(check({ document: 'rtf' }).errors.join(), /format « rtf » inconnu \(docx, xlsx, pptx, eml\)/);
+  assert.match(check({ document: 'pdf' }).errors.join(), /format « pdf » inconnu/, 'le PDF n\'est pas de ce lot');
+  assert.equal(check(['docx']).errors.join(), 'actions.exporter : objet { type: format } attendu');
+  assert.equal(exportFormat(exporting(), 'document'), 'docx');
+  assert.equal(exportFormat(exporting(), 'email'), 'eml');
+  assert.equal(exportFormat(exporting(), 'macro'), null, 'un type que l\'app ne déclare pas');
+  assert.equal(exportFormat(exporting({ document: 'rtf' }), 'document'), null, 'un format hors liste n\'est pas rendu');
+  assert.equal(exportFormat(publipostage(), 'document'), null, 'sans `exporter` : rien');
+  assert.equal(exportFormat(exporting({ document: 'docx' }), '__proto__'), null);
+  assert.equal(exportFormat(null, 'document'), null);
+});
+
+test('contrats 5.4 point 31 : l\'explorateur demande un fichier SANS app active, sans table ni ligne, et GFS rend le fichier vérifié, nommé et typé par GFS', async () => {
+  const { fabrication, log, state } = exportSetup();
+  state.session = null; // aucune app active
+  assert.equal(state.session, null);
+  const reply = await fabrication.exportFile(wish());
+  assert.deepEqual([reply.type, reply.nom, reply.fichier.name, reply.fichier.type, reply.fichier.size], ['docx', 'Courrier.docx', 'Courrier.docx',
+    mimeOf('docx'), DOCX.length], 'le type est celui du format, jamais celui que l\'app a mis');
+  assert.deepEqual(log.calls, [{ de: { app: 'gfs' }, modele: '42', format: 'docx', nom: 'Courrier' }], 'le fichier, son format, `de` : l\'explorateur ; ni table ni ligne');
+  assert.deepEqual(log.says, [], 'aucune ligne d\'état : le panneau du ZIP dit où il en est');
+  assert.equal(log.contexts, 1);
+  assert.equal(log.unlocked, 0);
+  fabrication.callerGone();
+});
+
+test('contrats 5.4 point 31 : le format vient du type du fichier ; un type que l\'app ne déclare pas, une app inconnue ou un fichier qui n\'est pas du bon format sont refusés', async () => {
+  const { fabrication, log } = exportSetup({ answer: async args => ({ fichier: args.format === 'eml' ? new File([EML], 'x.eml') : docx() }) });
+  assert.equal((await fabrication.exportFile(wish({ type: 'email', id: 3 }))).fichier.name, 'Courrier.eml');
+  assert.equal(log.calls[0].format, 'eml');
+  await assert.rejects(() => fabrication.exportFile(wish({ type: 'macro' })), error => error.code === ERR.REFUSE && /actions\.exporter/.test(error.message));
+  await assert.rejects(() => fabrication.exportFile(wish({ app: 'inconnue' })), code(ERR.INTROUVABLE));
+  await assert.rejects(() => fabrication.exportFile({ ...wish(), id: '' }), code(ERR.REFUSE));
+  assert.equal(log.calls.length, 1, 'aucun de ces refus n\'a démarré une app');
+  const wrong = exportSetup({ answer: async () => ({ fichier: new File([PNG], 'faux.docx') }) });
+  await assert.rejects(() => wrong.fabrication.exportFile(wish()), error => error.code === ERR.ECHEC && /n’a pas fabriqué un fichier docx/.test(error.message));
+  const without = setup({ target: publipostage() });
+  await assert.rejects(() => without.fabrication.exportFile(wish()), code(ERR.REFUSE));
+});
+
+test('contrats 5.4 point 31 : une app éteinte est un refus en clair, jamais une fenêtre au milieu d\'un lot ; l\'erreur de l\'app garde son code et sa phrase', async () => {
+  const locked = exportSetup({ lock: { text: 'Publipostage+ n’est pas installée.', unlocks: true } });
+  await assert.rejects(() => locked.fabrication.exportFile(wish()), error => error.code === ERR.REFUSE && error.message === 'Publipostage+ n’est pas installée.');
+  assert.equal(locked.log.unlocked, 0, 'aucune fenêtre');
+  assert.equal(locked.log.opened.length, 0);
+  const refused = exportSetup({ answer: async () => { throw Object.assign(new Error('Ce document a des champs liés à une ligne.'), { code: 'GFS_ECHEC' }); } });
+  await assert.rejects(() => refused.fabrication.exportFile(wish()), error => error.code === ERR.ECHEC && error.message === 'Ce document a des champs liés à une ligne.');
+  refused.fabrication.callerGone();
+});
+
+test('contrats 5.4 point 31 : une suite de fichiers garde le même cadre ; l\'app active qui se ferme ne détruit pas le cadre d\'un fichier de l\'explorateur ; une demande à la fois', async () => {
+  let release;
+  const { fabrication, log } = exportSetup({ answer: args => (args.modele === '1' ? new Promise(resolve => { release = () => resolve({ fichier: docx() }); }) : { fichier: docx() }) });
+  const first = fabrication.exportFile(wish({ id: 1 }));
+  const second = fabrication.exportFile(wish({ id: 2, nom: 'Suite' }));
+  await wait(15);
+  assert.equal(log.calls.length, 1, 'la seconde attend la première');
+  fabrication.callerGone(); // une app active se ferme pendant ce temps
+  assert.equal(log.closed, 0, 'le cadre de l\'explorateur reste');
+  release();
+  await Promise.all([first, second]);
+  assert.deepEqual(log.calls.map(call => call.modele), ['1', '2']);
+  assert.equal(log.opened.length, 1, 'un seul cadre pour toute la suite');
+  await wait(TIMING.idle + 20);
+  assert.equal(log.closed, 1, 'détruit 30 s (ici 25 ms) après la dernière');
+});
+
+test('contrats 5.4 point 31 : la question « Créer des tables ? » nomme l\'explorateur comme demandeur ; refusée, le fichier n\'est pas fabriqué', async () => {
+  const { fabrication, log } = exportSetup({ agree: false, answer: async () => {
+    const [session] = log.opened;
+    if (!(await session.parts.agreeTables(session, ['Publipostage_Cache']))) throw Object.assign(new Error('refusé'), { code: 'GFS_ANNULE' });
+    return { fichier: docx() };
+  } });
+  await assert.rejects(() => fabrication.exportFile(wish()), code(ERR.ANNULE));
+  assert.equal(log.asked.length, 1);
+  assert.match(log.asked[0].message, /à la demande de l’explorateur/);
+  fabrication.callerGone();
 });

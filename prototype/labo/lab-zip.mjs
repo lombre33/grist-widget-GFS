@@ -6,7 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createI18n } from '../js/i18n/i18n.js';
-import { waitForToast } from './lab-pdf.mjs';
+import { waitForToast, rowOf } from './lab-pdf.mjs';
 
 const { t } = createI18n(process.env.LAB_LANG || 'fr');
 export const ME = 'essai@example.com';
@@ -27,7 +27,7 @@ z = zipfile.ZipFile(sys.argv[1])
 out = {'bad': z.testzip(), 'entries': []}
 for info in z.infolist():
     data = z.read(info.filename) if not info.is_dir() else b''
-    out['entries'].append({'name': info.filename, 'dir': info.is_dir(), 'size': info.file_size, 'sha': hashlib.sha256(data).hexdigest(), 'utf8': bool(info.flag_bits & 0x800)})
+    out['entries'].append({'name': info.filename, 'dir': info.is_dir(), 'size': info.file_size, 'sha': hashlib.sha256(data).hexdigest(), 'utf8': bool(info.flag_bits & 0x800), 'head': data[:16].hex()})
 print(json.dumps(out))`;
   const result = spawnSync('python3', ['-I', '-c', script, file], { encoding: 'utf8' });
   if (result.status !== 0) throw new Error(`Python n'a pas lu le ZIP : ${result.stderr}`);
@@ -59,4 +59,15 @@ export async function hookDownloads(context) {
     return route.continue();
   });
   return hook;
+}
+
+// Un premier favori : la table de rangement naît (avec l'accord) et GFS connaît la personne.
+export async function pinFirst(run, name) {
+  const { page, frame } = run;
+  await rowOf(frame, name).hover();
+  await rowOf(frame, name).locator('.rb.pin').click();
+  await frame.locator('.mod.ask').waitFor();
+  await frame.locator('[data-fk="ask-yes"]').click();
+  await frame.waitForFunction(() => document.querySelector('.ls-row .rb.pin.on'), null, { timeout: 20000 });
+  await page.waitForTimeout(500);
 }

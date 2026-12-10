@@ -4,6 +4,7 @@
 export const FABRICATION_STRINGS = Object.freeze({
   fr: {
     'fab.status': 'Fabrication de « {name} » par {app}…',
+    'fab.explorer': 'l’explorateur',
     'fab.tables.title': 'Créer des tables pour fabriquer ce fichier ?',
     'fab.tables.text': '{app}, ouverte en arrière-plan pour fabriquer « {name} » à la demande de {caller}, veut créer {n|une table|des tables} dans ce document :',
     'fab.tables.note': 'Cette question n’est posée qu’une fois pour ce fichier : les autres tables que {app} crée pour cette fabrication ne vous sont plus demandées. Si vous refusez, le fichier n’est pas fabriqué.',
@@ -14,6 +15,7 @@ export const FABRICATION_STRINGS = Object.freeze({
   },
   en: {
     'fab.status': 'Making “{name}” with {app}…',
+    'fab.explorer': 'the explorer',
     'fab.tables.title': 'Create tables to make this file?',
     'fab.tables.text': '{app}, open in the background to make “{name}” for {caller}, wants to create {n|a table|tables} in this document:',
     'fab.tables.note': 'This question is only asked once for this file: the other tables {app} creates for it are not asked about again. If you refuse, the file is not made.',

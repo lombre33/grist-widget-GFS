@@ -7,6 +7,16 @@ export const FORMATS = Object.freeze({
   png: { mime: 'image/png', head: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
   pdf: { mime: 'application/pdf', head: [0x25, 0x50, 0x44, 0x46, 0x2d] },
 });
+// Ce que l'explorateur de GFS demande à une app pour son « Télécharger en ZIP » (contrats 5.4, point 31) : le document dans son format naturel. Les trois
+// formats d'Office sont des archives ZIP (`PK\x03\x04`) ; un e-mail (`eml`) commence par un en-tête (`Nom: valeur`), vérifié par `looksLikeMessage`.
+const ZIP_HEAD = [0x50, 0x4b, 0x03, 0x04];
+export const EXPORT_FORMATS = Object.freeze({
+  docx: { mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', head: ZIP_HEAD },
+  xlsx: { mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', head: ZIP_HEAD },
+  pptx: { mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', head: ZIP_HEAD },
+  eml: { mime: 'message/rfc822', head: null },
+});
+const KNOWN = Object.freeze({ ...FORMATS, ...EXPORT_FORMATS });
 export const BYTES_MAX = 50 * 1024 * 1024;
 export const LINES_MAX = 5000;
 const MODEL_MAX = 200;
@@ -18,13 +28,13 @@ const FILE_NAME_MAX = 200;
 const refuse = message => new Refus(ERR.REFUSE, message);
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-export const mimeOf = format => FORMATS[format].mime;
+export const mimeOf = format => KNOWN[format].mime;
 
 // Un jour `AAAA-MM-JJ` qui existe au calendrier.
 const isDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
 
-function text(value, max, what) {
-  if (typeof value !== 'string' || value.trim() === '' || value.length > max) throw refuse(`fabriquer : ${what} doit être un texte de 1 à ${max} signes.`);
+function text(value, max, what, call = 'fabriquer') {
+  if (typeof value !== 'string' || value.trim() === '' || value.length > max) throw refuse(`${call} : ${what} doit être un texte de 1 à ${max} signes.`);
   return value;
 }
 
@@ -50,6 +60,16 @@ export function readRequest(args) {
   return request;
 }
 
+// `exporter { app, type, id, nom? }` (l'explorateur de GFS) -> la même demande, lue : le fichier de l'app (`id`, la ligne de sa table, en texte) et son type.
+// Une forme hors règle est refusée (GFS_REFUSE) avant que rien ne démarre.
+export function readExport(args) {
+  const given = isObject(args) ? args : {};
+  const ask = (value, max, what) => text(value, max, what, 'exporter');
+  const request = { app: ask(given.app, 64, 'app'), type: ask(given.type, 80, 'type'), modele: ask(String(given.id ?? ''), MODEL_MAX, 'id') };
+  if (given.nom !== undefined) request.nom = ask(given.nom, NAME_MAX, 'nom');
+  return request;
+}
+
 // Le nom du fichier rendu : GFS retire les retours à la ligne et les barres, le borne à 200 signes et lui pose la terminaison du format. `raw` : le nom que
 // l'app a rendu ; `fallback` : le nom de la demande, quand l'app n'en a pas dit.
 export function fileName(raw, format, fallback) {
@@ -60,9 +80,14 @@ export function fileName(raw, format, fallback) {
   return `${base.slice(0, FILE_NAME_MAX - ending.length).trim() || format}${ending}`;
 }
 
+// Un e-mail commence par une ligne d'en-tête : un nom de champ (signes imprimables sauf « : »), deux-points, la valeur.
+const looksLikeMessage = bytes => /^[\x21-\x39\x3b-\x7e]+:/.test(new TextDecoder('utf-8').decode(bytes));
+
 // Un fichier de 1 octet à 50 Mo qui commence comme le format annoncé.
 export async function checkFile(file, format) {
   if (!(file instanceof Blob) || file.size < 1 || file.size > BYTES_MAX) return false;
-  const head = new Uint8Array(await file.slice(0, FORMATS[format].head.length).arrayBuffer());
-  return FORMATS[format].head.every((byte, index) => head[index] === byte);
+  const { head } = KNOWN[format];
+  if (!head) return looksLikeMessage(new Uint8Array(await file.slice(0, 256).arrayBuffer()));
+  const bytes = new Uint8Array(await file.slice(0, head.length).arrayBuffer());
+  return head.every((byte, index) => bytes[index] === byte);
 }

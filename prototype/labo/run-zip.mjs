@@ -16,7 +16,7 @@ import { call, apply } from './lab-rest.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, pdfFile, importPdf, contrastProblems, shot, waitFor, waitForNames, names, rowOf, goTo, pressGreyed, toast, waitForToast, windowFits } from './lab-pdf.mjs';
 import { reloadGfs, attachmentBytes } from './lab-atelier.mjs';
-import { ME, sha, exact, said, folderRow, fileRow, panel, readZip, downloaded, listOf, openMenu, zipItem, closeMenus, stamp, hookDownloads } from './lab-zip.mjs';
+import { ME, sha, exact, said, folderRow, fileRow, panel, readZip, downloaded, listOf, openMenu, zipItem, closeMenus, stamp, hookDownloads, pinFirst } from './lab-zip.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -46,17 +46,6 @@ async function prepare(run) {
   const rows = await rest.rows('GFS_Files');
   run.rows = Object.fromEntries(rows.map(row => [row.Name, row]));
   say('les noms que GFS a donnés :', Object.keys(run.rows));
-}
-
-// Un premier favori : la table de rangement naît (avec l'accord) et GFS connaît la personne.
-async function pinFirst(run, name) {
-  const { page, frame } = run;
-  await rowOf(frame, name).hover();
-  await rowOf(frame, name).locator('.rb.pin').click();
-  await frame.locator('.mod.ask').waitFor();
-  await frame.locator('[data-fk="ask-yes"]').click();
-  await frame.waitForFunction(() => document.querySelector('.ls-row .rb.pin.on'), null, { timeout: 20000 });
-  await page.waitForTimeout(500);
 }
 
 // Range : { nom du fichier dans GFS : dossier }. Les dossiers vides sont des lignes d'état sans fichier. `favorites` : les fichiers mis en favori.

@@ -1,0 +1,58 @@
+{
+  "contrat": 0,
+  "id": "sonde-ze",
+  "nom": {
+    "fr": "Sonde E",
+    "en": "Probe E"
+  },
+  "version": "0.0.1",
+  "texte": {
+    "fr": "Une app écrite avec le kit commun dont les documents s'exportent dans leur format naturel (GfsLink.onFabriquer, sans table ni ligne), comme Publipostage+ après la consigne 129",
+    "en": "An app written with the common kit whose documents export in their natural format (GfsLink.onFabriquer, no table or rows), like Publipostage+ after instruction 129"
+  },
+  "icone": "doc",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "SondeZe_"
+  },
+  "fichiers": [
+    {
+      "table": "SondeZe_Documents",
+      "colonnes": {
+        "id": "id",
+        "nom": "Nom",
+        "type": "Type",
+        "date": "DateModif"
+      },
+      "typeParDefaut": "document",
+      "types": [
+        { "valeur": "document", "nom": { "fr": "Document", "en": "Document" }, "icone": "doc", "couleur": "document" },
+        { "valeur": "grille", "nom": { "fr": "Grille", "en": "Grid" }, "icone": "grid", "couleur": "grille" },
+        { "valeur": "presentation", "nom": { "fr": "Présentation", "en": "Presentation" }, "icone": "slides", "couleur": "presentation" },
+        { "valeur": "email", "nom": { "fr": "E-mail", "en": "Email" }, "icone": "doc", "couleur": "document" },
+        { "valeur": "macro", "nom": { "fr": "Macro-modèle", "en": "Macro template" }, "icone": "doc", "couleur": "document" }
+      ]
+    }
+  ],
+  "reglages": [],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "SondeZe_Documents"
+    ],
+    "ecrit": [
+      "SondeZe_Documents"
+    ]
+  },
+  "extensions": [],
+  "actions": {
+    "ouvrir": [],
+    "choisir": [],
+    "exporter": {
+      "document": "docx",
+      "grille": "xlsx",
+      "presentation": "pptx",
+      "email": "eml"
+    }
+  }
+}

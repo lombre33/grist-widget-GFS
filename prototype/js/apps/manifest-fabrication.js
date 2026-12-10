@@ -4,9 +4,15 @@
 //   "fabriquer": [ { "app": "publipostage", "formats": ["png", "pdf"] } ]     l'app qui demande : une ligne par app interrogée
 //   "fabrique": { "formats": ["png", "pdf"] }                                  l'app qui fabrique : ce qu'elle sait rendre
 //
+//   "exporter": { "document": "docx", "grille": "xlsx", "presentation": "pptx", "email": "eml" } l'app qui sait rendre UN de ses fichiers, sans ligne ni
+//   table : le format
+//   naturel de chaque type de fichier qu'elle déclare dans `fichiers` ; l'explorateur de GFS le demande pour son « Télécharger en ZIP » (contrats 5.4, point
+//   31)
+//
 // `formats` est une liste fermée : un format de plus s'ajoute par un avenant au contrat, avec les premiers octets que GFS vérifiera.
 
 export const FABRICATION_FORMATS = Object.freeze(['png', 'pdf']);
+export const EXPORT_FORMAT_LIST = Object.freeze(['docx', 'xlsx', 'pptx', 'eml']);
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -35,10 +41,26 @@ function checkAsked(asked, selfId, errors) {
   }
 }
 
-// Les deux déclarations, dans le manifeste `m` (l'id de l'app sert à refuser qu'elle se demande un fichier à elle-même).
+// Les types de fichier que l'app déclare dans `fichiers` (leur `valeur`).
+const fileTypesOf = m => (Array.isArray(m.fichiers) ? m.fichiers : []).flatMap(spec => (isObject(spec) && Array.isArray(spec.types) ? spec.types : []))
+  .map(type => (isObject(type) ? type.valeur : null)).filter(value => typeof value === 'string');
+
+// `actions.exporter` : un type de fichier que l'app déclare, un format de la liste fermée.
+function checkExport(exporter, m, errors) {
+  if (!isObject(exporter)) { errors.push('actions.exporter : objet { type: format } attendu'); return; }
+  const types = fileTypesOf(m);
+  for (const [type, format] of Object.entries(exporter)) {
+    if (!types.includes(type)) errors.push(`actions.exporter ${type.slice(0, 40)} : type absent de fichiers[].types`);
+    if (!EXPORT_FORMAT_LIST.includes(format)) errors.push(
+      `actions.exporter ${type.slice(0, 40)} : format « ${String(format).slice(0, 20)} » inconnu (${EXPORT_FORMAT_LIST.join(', ')})`);
+  }
+}
+
+// Les déclarations, dans le manifeste `m` (l'id de l'app sert à refuser qu'elle se demande un fichier à elle-même).
 export function checkFabrication(m, errors) {
   const actions = isObject(m.actions) ? m.actions : {};
   if (actions.fabriquer !== undefined) checkAsked(actions.fabriquer, m.id, errors);
+  if (actions.exporter !== undefined) checkExport(actions.exporter, m, errors);
   if (actions.fabrique === undefined) return;
   if (!isObject(actions.fabrique)) { errors.push('actions.fabrique : objet { formats } attendu'); return; }
   for (const problem of formatProblems(actions.fabrique.formats)) errors.push(`actions.fabrique : ${problem}`);
@@ -55,4 +77,11 @@ export function fabricationAsked(manifest, appId) {
 export function fabricationMade(manifest) {
   const made = manifest && manifest.actions && manifest.actions.fabrique;
   return isObject(made) && Array.isArray(made.formats) ? made.formats.filter(format => FABRICATION_FORMATS.includes(format)) : [];
+}
+
+// Le format dans lequel l'app rend un fichier de ce type pour l'explorateur de GFS, ou null (type non déclaré, format hors liste).
+export function exportFormat(manifest, type) {
+  const exporter = manifest && manifest.actions && manifest.actions.exporter;
+  const format = isObject(exporter) && Object.hasOwn(exporter, type) ? exporter[type] : null;
+  return EXPORT_FORMAT_LIST.includes(format) ? format : null;
 }

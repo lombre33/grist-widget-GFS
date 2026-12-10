@@ -23,7 +23,8 @@ export class Sources {
   // opts : { work() -> le plan, frame() -> Promise<AtelierFrame> (le moteur, prêt), kept (js/files/kept-files.js), files() -> les fichiers de l'explorateur, t,
   //   locale(), container,
   //   inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), doc, onRead(id, blob) (un PDF lu : le brouillon en garde les octets),
-  //   attachments (js/atelier/atelier-attachments.js : les PDF des colonnes « Pièces jointes » ; sans lui, l'article n'est pas offert) }
+  //   attachments (js/atelier/atelier-attachments.js : les PDF des colonnes « Pièces jointes » ; sans lui, l'article n'est pas offert),
+  //   reading?(phrase | null) (un PDF se lit, ou n'en lit plus : l'atelier le dit à la place de son accueil tant qu'il n'a aucune ligne) }
   constructor(opts) { this.#o = opts; }
 
   // Les PDF du document que l'atelier peut lire : ceux que GFS garde, hors corbeille, par nom.
@@ -57,9 +58,17 @@ export class Sources {
   }
 
   async fromDocument(file, lenient = false) {
-    const blob = await this.#o.kept.load(file);
-    if (!blob) return null;
-    return this.#read(blob, file.name, { kind: 'kept', file }, lenient);
+    return this.#waiting(this.#o.t('at.waiting', { name: file.name }), async () => {
+      const blob = await this.#o.kept.load(file);
+      return blob ? this.#read(blob, file.name, { kind: 'kept', file }, lenient) : null;
+    });
+  }
+
+  // Pendant qu'un PDF se télécharge puis passe au moteur, l'atelier dit « Ouverture de X… » (jamais son accueil, qui dirait qu'il n'y a aucun PDF) ; la phrase
+  // part quand la lecture finit, réussie ou non.
+  async #waiting(text, read) {
+    if (this.#o.reading) this.#o.reading(text);
+    try { return await read(); } finally { if (this.#o.reading) this.#o.reading(null); }
   }
 
   // Plusieurs PDF choisis dans l'explorateur, lus l'un après l'autre dans l'ordre de la liste (`items` : { pdf } pour un PDF que GFS garde, { piece } pour une
@@ -108,6 +117,10 @@ export class Sources {
   // Un PDF d'une colonne « Pièces jointes » : téléchargé (le serveur refuse ce que la personne ne peut pas lire), jugé sur son contenu, puis lu. L'original
   // reste dans sa cellule : « Tout conserver » ne le copie pas.
   async fromAttachment(item, name, lenient = false) {
+    return this.#waiting(this.#o.t('at.waiting', { name }), () => this.#attachment(item, name, lenient));
+  }
+
+  async #attachment(item, name, lenient) {
     const { t, notice, attachments } = this.#o;
     notice(t('at.reading', { name }));
     let blob;
@@ -137,6 +150,10 @@ export class Sources {
   // `generated` : il n'a pas d'original, « Tout conserver » ne le garde pas à part. Une image que le moteur ne lit pas est nommée, avec un bouton pour en
   //   choisir d'autres.
   async fromImages(files) {
+    return this.#waiting(this.#o.t('at.waiting.images', { n: files.length }), () => this.#imageFiles(files));
+  }
+
+  async #imageFiles(files) {
     const { t, notice } = this.#o;
     notice(t('at.images.reading', { n: files.length }));
     let pdf;
@@ -160,10 +177,12 @@ export class Sources {
   }
 
   async fromComputer(file) {
-    const { t, notice } = this.#o;
-    const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
-    if (file.size === 0 || !looksLikePdf(head)) { notice(t('at.notPdf', { name: file.name })); return null; }
-    return this.#read(file, file.name, { kind: 'computer', blob: file });
+    return this.#waiting(this.#o.t('at.waiting', { name: file.name }), async () => {
+      const { t, notice } = this.#o;
+      const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
+      if (file.size === 0 || !looksLikePdf(head)) { notice(t('at.notPdf', { name: file.name })); return null; }
+      return this.#read(file, file.name, { kind: 'computer', blob: file });
+    });
   }
 
   // Le PDF au moteur ; le plan l'apprend (`addSource`). Rend { src, name, pages } ou null.

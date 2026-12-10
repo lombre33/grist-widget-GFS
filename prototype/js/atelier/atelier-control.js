@@ -51,6 +51,7 @@ export class AtelierControl {
   #draft; // le brouillon gardé sur le navigateur (js/atelier/atelier-draft.js)
   #pictures; // les images posées sur les pages (js/atelier/atelier-pictures.js), une réserve par travail
   #loading = null; // la reprise du brouillon, tant qu'elle dure
+  #reading = ''; // la phrase d'un PDF en cours de lecture (« Ouverture de X… »), dite à la place de l'accueil quand l'atelier n'a encore aucune ligne
 
   // opts : { doc, container (la scène), t, locale(), inertTargets(), ask(opts), notice(texte), kept, files() -> les fichiers de l'explorateur, readonly(),
   //   fullAccess(),
@@ -63,7 +64,8 @@ export class AtelierControl {
     this.#draft = opts.draft || new DraftStore({ backend: idbBackend(opts.doc.defaultView), docKey: opts.docId, onState: state => this.#draftState(state) });
     if (!opts.draft) this.#draft.watch(opts.doc);
     this.#pictures = this.#newPictures();
-    this.#sources = new Sources({ ...opts, work: () => this.#S.work, frame: () => this.#ensureFrame(), onRead: (id, blob) => this.#draft.hold(id, blob) });
+    this.#sources = new Sources({ ...opts, work: () => this.#S.work, frame: () => this.#ensureFrame(), onRead: (id, blob) => this.#draft.hold(id, blob),
+      reading: text => { this.#reading = text || ''; this.#paint(); } });
     this.#exporter = new ImageExport({ ...opts, S: () => this.#S, engine: () => this.#engine });
     this.#compression = new Compression({ ...opts, S: () => this.#S, engine: () => this.#engine,
       apply: (line, decor, level) => this.#compress(line, decor, level) });
@@ -507,7 +509,7 @@ export class AtelierControl {
     parts.grid.render(work, { selection: S.selection, active: S.active || this.#firstPage() });
     const final = plan.finalLine(work);
     parts.win.paint({ canUndo: plan.canUndo(work), canRedo: plan.canRedo(work), selected: S.selection.size, final: final ? final.name : '',
-      hasLines: work.lines.length > 0 });
+      hasLines: work.lines.length > 0, reading: this.#reading });
     parts.win.paintEmpty({ onDocument: () => void this.addPdf('document'), onComputer: () => void this.addPdf('computer'),
       onImages: () => void this.addPdf('images') });
   }

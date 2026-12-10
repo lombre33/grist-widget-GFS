@@ -3292,6 +3292,13 @@ rangée d'un fichier, selon ce qui vient d'abord.
       (le code les prend, comme le bouton le fait pour une seule), Firefox, de très gros PDF (lecture l'un après l'autre : le temps croît avec leur nombre), le toucher.
       **À savoir** : les PDF assemblés ne forment pas chacun leur ligne (pour retrouver un PDF seul, « Ajouter un PDF » le remet) ; pas de choix de l'ordre avant l'ouverture (on le change dans l'atelier).
 
+29. [T] **Ce que dit l'Atelier PDF pendant qu'un PDF se lit (retour du porteur du 10/12 : « on voit en fond la page d'accueil de l'atelier, c'est assez perturbant »)**.
+    - Tant que l'atelier n'a **aucune ligne** et qu'un PDF se lit (celui qu'on vient de choisir dans l'explorateur, un PDF choisi dans « Ajouter un PDF », un PDF de l'ordinateur, des images, une pièce jointe de Grist),
+      le corps de la fenêtre dit **« Ouverture de X… »** (ou « Lecture de n images… ») avec un tourniquet, **à la place de l'accueil** : l'accueil dirait « Aucun PDF dans l'atelier » et proposerait d'en ajouter un alors
+      que le PDF arrive. La phrase vient de `Sources` (option `reading`, dite avant le téléchargement, retirée quand la lecture finit, réussie ou non, même sur une erreur).
+    - **L'accueil reste** quand rien ne se lit (l'atelier ouvert sans PDF, ou après « Abandonner ce travail ») et pendant qu'on choisit dans la fenêtre « Ajouter un PDF ». Avec des lignes déjà là, rien ne change.
+    - [M] vrai Grist 1.7.19, 700 × 400, téléchargement ralenti à 4 s (`labo/run-atelier-fond.mjs`, 14 vérifications, français et anglais, clair et sombre) : faits vérifiés, 290.
+
 ### 6.5 Préserver l'inconnu
 
 1. [T] Le socle de chaque app connaît la forme de tous ses objets, même ceux d'une extension absente. Un graphique dans un

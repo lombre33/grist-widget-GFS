@@ -4527,3 +4527,14 @@ Lot 3 du choix de plusieurs fichiers (réponse du porteur le 08/12 : « Ranger, 
 - **Limites** : les PDF assemblés ne forment pas chacun leur ligne (« Ajouter un PDF » remet l'un d'eux seul) ; l'ordre est celui de la liste, on le change dans l'atelier ; les PDF se lisent l'un après l'autre. **Pas mesurés** : des pièces jointes de Grist choisies à plusieurs (le code les prend), Firefox, de très gros PDF, le toucher.
 
 **Ce que cela ne dit pas** : l'instance de la DINUM et `docs.getgrist.com`.
+
+## 290. L'accueil de l'Atelier PDF se voyait derrière le PDF qu'on ouvre : il dit maintenant « Ouverture de X… » (10/12, mesuré dans un vrai Grist 1.7.19)
+
+Retour du porteur : en ouvrant l'atelier depuis un document, « on voit en fond la page d'accueil de l'atelier, c'est assez perturbant ». Contrat : 6.4 point 29. Code : `prototype/js/atelier/atelier-sources.js` (`#waiting`, option `reading`), `atelier-control.js` (`#reading`, passé à `paint`), `atelier-window.js` (l'élément `.at-waiting`), `css/atelier.css`, textes `at.waiting`, `at.waiting.images`. Essais : `test/atelier-waiting.test.mjs` (4), `labo/run-atelier-fond.mjs` (vrai Grist, 700 × 400, vraie souris, téléchargement ralenti à 4 s ; **14 vérifications par passe, quatre passes vertes**).
+
+- **Reproduit avant de corriger** : un PDF choisi puis « Atelier PDF », à 0,7 s : l'atelier montrait « Aucun PDF dans l'atelier » et ses trois boutons (« Un PDF de ce document… », « Un PDF de mon ordinateur… », « Des images… ») pendant que « Ouverture de « A.pdf » … » s'affichait en bas. L'accueil mentait (un PDF arrivait) et invitait à cliquer.
+- **Après** : pendant la lecture, « Ouverture de A.pdf… » avec un tourniquet, sans accueil ni boutons ; la fenêtre tient à 700 × 400, contrastes 4,5:1 ; une fois lu, la ligne de A ; avec deux PDF choisis, la phrase du premier puis la ligne assemblée ; l'atelier ouvert sans PDF montre toujours son accueil (trois boutons) ; « Un PDF de ce document… » garde l'accueil derrière la fenêtre de choix, puis « Ouverture de B.pdf… » à la place de l'accueil.
+- **Rejoués verts** : `run-atelier.mjs` (79), `run-atelier-merge.mjs` (29), `run-atelier-images.mjs` (29).
+- **Limite** : la toute première ouverture charge d'abord le module de l'atelier (un instant où rien ne s'affiche encore) ; l'attente du moteur lui-même (réseau lent vers le CDN) est couverte par la phrase de lecture, pas par un message à part.
+
+**Ce que cela ne dit pas** : l'instance de la DINUM et `docs.getgrist.com`.

@@ -83,11 +83,13 @@
   color: var(--on-neutral); font-size: max(12px, var(--fs-min)); white-space: nowrap; }
 
 /* Aucun PDF : de quoi commencer, par deux boutons. */
-.at-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex: 1 1 auto; padding: 24px 16px; text-align: center; background: var(--surface); }
-.at-empty[hidden] { display: none; }
-.at-empty h3 { margin: 0; font-size: max(15px, var(--fs-min)); }
+.at-empty, .at-waiting { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex: 1 1 auto; padding: 24px 16px; text-align: center; background: var(--surface); }
+.at-empty[hidden], .at-waiting[hidden] { display: none; }
+.at-empty h3, .at-waiting h3 { margin: 0; font-size: max(15px, var(--fs-min)); }
 .at-empty p { max-width: 48ch; margin: 0; color: var(--text-muted); }
 .at-empty-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.at-waiting .at-spin { width: 24px; height: 24px; color: var(--accent-ink); animation: at-spin 1s linear infinite; }
+@keyframes at-spin { to { transform: rotate(360deg); } }
 .at-foot-note { overflow: hidden; text-overflow: ellipsis; }
 
 /* « Enregistrer le PDF » : la largeur de formulaire de la charte ; le titre et les boutons restent en place, le corps défile. */

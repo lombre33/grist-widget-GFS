@@ -72,13 +72,14 @@ export class AtelierWindow {
         icon('plus'), h('span', { class: 'at-tool-t' }, t('at.addPdf'))),
       addBlank: button('addBlank', 'line-plus', 'at.addBlankLine'), count: h('span', { class: 'at-count', 'aria-live': 'polite' }),
       note: h('p', { class: 'mod-note at-foot-note', 'aria-live': 'polite' }), empty: h('div', { class: 'at-empty', hidden: true }),
+      waiting: h('div', { class: 'at-waiting', role: 'status', hidden: true }, icon('refresh', 'at-spin'), h('h3')),
       body: h('div', { class: 'mod-body at-body' }),
       discard: button('discard', 'trash', 'at.discard'),
       close: h('button', { type: 'button', class: 'btn', dataset: { fk: 'at-close' } }, t('at.close')),
       save: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-save' } }, icon('check'), t('at.save')),
     };
     refs.tools = [...PAGE_TOOLS, ...LINE_TOOLS].map(([key, glyph, text]) => button(key, glyph, text));
-    refs.body.append(refs.empty);
+    refs.body.append(refs.empty, refs.waiting);
     refs.host = h('div', { class: 'at-host' });
     const section = h('section', { class: 'mod at', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'at-title' },
       h('header', { class: 'mod-head at-head' },
@@ -120,7 +121,8 @@ export class AtelierWindow {
 
   // ---------- ce qui se voit ----------
 
-  // L'état des outils : `s` = { canUndo, canRedo, selected (le nombre de pages choisies), final (le nom du document final, ou ''), hasLines, saveWhy }. Un
+  // L'état des outils : `s` = { canUndo, canRedo, selected (le nombre de pages choisies), final (le nom du document final, ou ''), hasLines, reading (la phrase
+  // d'un PDF en lecture, ou ''), saveWhy }. Un
   // outil qui n'a rien à faire est grisé (`aria-disabled`), jamais masqué : le contrôle dit pourquoi à son clic.
   paint(s) {
     const { t } = this.#o;
@@ -138,7 +140,10 @@ export class AtelierWindow {
     refs.count.textContent = s.selected ? t('at.sel', { n: s.selected }) : t('at.selNone');
     refs.final.textContent = s.final ? `· ${s.final}` : '';
     refs.final.title = s.final ? t('at.line.final') : t('at.final.none');
-    refs.empty.hidden = s.hasLines;
+    // Un PDF se lit (`reading`, la phrase) : c'est elle qui se voit à la place de l'accueil (qui dirait « aucun PDF » et proposerait d'en ajouter un).
+    refs.empty.hidden = s.hasLines || Boolean(s.reading);
+    refs.waiting.hidden = s.hasLines || !s.reading;
+    refs.waiting.querySelector('h3').textContent = s.reading || '';
     refs.body.classList.toggle('is-empty', !s.hasLines);
   }
 

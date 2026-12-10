@@ -50,6 +50,12 @@ export const reservationOpening = ({ lieu, debut, fin }) => ({ fichier: null, ty
 // être null (une app absente ou invalide).
 export const acceptsOpening = (manifest, kind) => Boolean(manifest && manifest.ouverture && manifest.ouverture[kind] === true);
 
+// L'ouverture que GFS passe à l'app qu'il rouvre lui-même (la personne change la table de travail : le cadre est refait, contrats 4.5, point 3 et 5.2, point
+// 3). Une app qui déclare `ouverture.rechargement` sait quel document elle avait à l'écran, GFS non : elle reçoit la raison `rechargement`, sans fichier, et
+// rouvre ce document. Les autres reçoivent ce que GFS avait gardé, comme avant.
+export const reopeningFor = (opening, manifest) => (acceptsOpening(manifest, 'rechargement') ?
+  { fichier: null, type: null, dossier: '', raison: 'rechargement' } : opening);
+
 // L'ouverture porte-t-elle un fichier du navigateur (`importation`, `lecture`), une personne de l'annuaire (`personne`) ou une réservation (`reservation`) ?
 // Cela part une seule fois, avec l'ouverture ou avec l'appel `ouvrir` : une réouverture de l'app ne le reprend pas.
 export const carriesFile = opening => Boolean(opening && (opening.importation || opening.lecture || opening.personne || opening.reservation));

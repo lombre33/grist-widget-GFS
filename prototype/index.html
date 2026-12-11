@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-0WbGKPlqXgCovBPv5/++CSSVPbvtKDOCglvezp0ZYBs='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-qU9KFUoiogE7hrdiJHdyKApQeaagmGIQZruBiotwo7k='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -454,7 +454,7 @@
     "./js/i18n/i18n-annuaire.js": "./js/i18n/i18n-annuaire.js?v=0f5e113015",
     "./js/i18n/i18n-atelier-compress.js": "./js/i18n/i18n-atelier-compress.js?v=e4e836dcfa",
     "./js/i18n/i18n-atelier-decor.js": "./js/i18n/i18n-atelier-decor.js?v=60fccb8c29",
-    "./js/i18n/i18n-atelier-document.js": "./js/i18n/i18n-atelier-document.js?v=da5cbc3fbd",
+    "./js/i18n/i18n-atelier-document.js": "./js/i18n/i18n-atelier-document.js?v=e53c27e8e1",
     "./js/i18n/i18n-atelier-edit.js": "./js/i18n/i18n-atelier-edit.js?v=a1c78573be",
     "./js/i18n/i18n-atelier-form.js": "./js/i18n/i18n-atelier-form.js?v=ada7bfbdee",
     "./js/i18n/i18n-atelier-picture.js": "./js/i18n/i18n-atelier-picture.js?v=e733df8584",
@@ -861,7 +861,7 @@
 <link rel="modulepreload" href="./js/i18n/i18n-atelier-edit.js?v=a1c78573be">
 <link rel="modulepreload" href="./js/i18n/i18n-atelier-retext.js?v=e49b5126ab">
 <link rel="modulepreload" href="./js/i18n/i18n-atelier-form.js?v=ada7bfbdee">
-<link rel="modulepreload" href="./js/i18n/i18n-atelier-document.js?v=da5cbc3fbd">
+<link rel="modulepreload" href="./js/i18n/i18n-atelier-document.js?v=e53c27e8e1">
 <link rel="modulepreload" href="./js/i18n/i18n-atelier-picture.js?v=e733df8584">
 <link rel="modulepreload" href="./js/i18n/i18n-pj.js?v=a33ca1bce0">
 <link rel="modulepreload" href="./js/i18n/i18n-lazy.js?v=ae652caeaa">

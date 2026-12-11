@@ -1,5 +1,5 @@
 // Des lignes aux paragraphes (« Ouvrir un PDF comme document dans Publipostage+ », lot 1) : quelles lignes n'en font qu'un, son alignement (gauche, centré, droite, justifié), ses retraits,
-// les listes (puces et numéros), les titres. Script classique (`window.GfsDocConv`), sans bibliothèque.
+// les listes (puces et numéros), les titres. Script classique (`window.GfsDocConv`), sans bibliothèque. Un bloc déjà fait (`block` : tableau, image) passe tel quel, entre deux paragraphes.
 //
 // Une ligne rejoint le paragraphe en cours quand elle a la même taille et que l'écart avec la précédente ne dépasse pas 1,25 fois celui des deux premières lignes (1,65 fois sa taille
 // pour la deuxième). Une ligne qui commence par une puce ou un numéro ouvre toujours un paragraphe. Une ligne qui finit loin avant la marge ne se prolonge pas.
@@ -27,7 +27,7 @@
     var rows = [];
     items.forEach(function (it) {
       var prev = rows[rows.length - 1];
-      if (prev && Math.abs(prev.l.y - it.l.y) < 0.2 * Math.max(prev.l.size, it.l.size) && it.l.x0 > prev.l.x1) {
+      if (prev && prev.l && it.l && Math.abs(prev.l.y - it.l.y) < 0.2 * Math.max(prev.l.size, it.l.size) && it.l.x0 > prev.l.x1) {
         prev.tabbed = (prev.tabbed || []).concat([it.l]);
         prev.x1 = Math.max(prev.x1, it.x1);
       } else rows.push(it);
@@ -84,6 +84,12 @@
     var blocks = [];
     var cur = null;
     rowsOf(items).forEach(function (it) {
+      if (it.block) {
+        if (cur) blocks.push(cur);
+        cur = null;
+        blocks.push(it.block);
+        return;
+      }
       var list = listOf(it.l, body);
       if (!list && joins(cur, it, box, body)) { cur.lines.push(it.l); return; }
       if (cur) blocks.push(cur);
@@ -141,33 +147,35 @@
     var sizes = [];
     var rounded = function (p) { return Math.round(p.size * 2) / 2; };
     blocks.forEach(function (p) {
+      if (p.t !== 'p') return;
       p.cand = isHeadingCandidate(p, body);
       if (p.cand && sizes.indexOf(rounded(p)) < 0) sizes.push(rounded(p));
     });
     sizes.sort(function (a, b) { return b - a; });
-    blocks.forEach(function (p) { if (p.cand) p.heading = Math.min(3, sizes.indexOf(rounded(p)) + 1); });
+    blocks.forEach(function (p) { if (p.t === 'p' && p.cand) p.heading = Math.min(3, sizes.indexOf(rounded(p)) + 1); });
   }
 
-  // Les listes qui se suivent : le niveau (retrait du marqueur) et le numéro de liste (une nouvelle liste numérotée recommence à 1).
-  function markLists(blocks) {
+  // Les listes qui se suivent : le niveau (retrait du marqueur) et le numéro de liste (une nouvelle liste numérotée recommence à 1). `state` : { n } partagé par tous les appels du document,
+  // pour que deux listes numérotées de deux endroits (une colonne, une case de tableau) n'aient jamais le même numéro de liste.
+  function markLists(blocks, state) {
     var run = [];
-    var instance = 0;
+    var shared = state || { n: 0 };
     var close = function () {
       var base = run.reduce(function (m, p) { return Math.min(m, p.list.x); }, 1e9);
       run.forEach(function (p) { var d = p.list.x - base; p.list.level = d > 40 ? 2 : (d > 8 ? 1 : 0); });
       run = [];
     };
     blocks.forEach(function (p, i) {
-      if (!p.list) { close(); return; }
+      if (p.t !== 'p' || !p.list) { close(); return; }
       var before = blocks[i - 1];
-      if (p.list.kind === 'number' && !(before && before.list && before.list.kind === 'number')) instance += 1;
-      p.list.instance = instance || 1;
+      if (p.list.kind === 'number' && !(before && before.t === 'p' && before.list && before.list.kind === 'number')) shared.n += 1;
+      p.list.instance = shared.n || 1;
       run.push(p);
     });
     close();
   }
 
-  NS.paragraphs = function (items, box, body) { return paragraphsOf(items, box, body).map(finish); };
+  NS.paragraphs = function (items, box, body) { return paragraphsOf(items, box, body).map(function (b) { return b.t === 'p' ? finish(b) : b; }); };
   NS.markHeadings = markHeadings;
   NS.markLists = markLists;
   NS.median = median;

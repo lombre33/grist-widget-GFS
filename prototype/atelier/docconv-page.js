@@ -1,5 +1,5 @@
-// Des pages lues au modèle du document (« Ouvrir un PDF comme document dans Publipostage+ », lot 1) : la taille du corps, l'en-tête et le pied de page (les lignes qui se répètent en haut et
-// en bas des pages), les marges, puis, page par page, l'ordre de lecture et les paragraphes. Script classique (`window.GfsDocConv`), sans bibliothèque.
+// Des pages lues au modèle du document (« Ouvrir un PDF comme document dans Publipostage+ », lots 1 et 2) : la taille du corps, l'en-tête et le pied de page (les lignes qui se répètent en haut
+// et en bas des pages), les marges, puis, page par page, les tableaux, les images, l'ordre de lecture, les colonnes côte à côte et les paragraphes. Script classique (`window.GfsDocConv`), sans bibliothèque.
 (function () {
   'use strict';
 
@@ -84,31 +84,105 @@
 
   // ---------- une page ----------
 
-  function itemOf(l) { return { l: l, x0: l.x0, x1: l.x1, y0: NS.lineTop(l), y1: NS.lineBottom(l) }; }
+  var MAX_COLUMNS = 4; // plus de colonnes que cela ne se posent pas côte à côte : elles se lisent l'une après l'autre
+  var BACKDROP = 0.9; // un fond qui prend plus de 90 % de la page est le papier, pas une colonne colorée
+  var byRow = function (a, b) { return a.y0 - b.y0 || a.x0 - b.x0; };
 
-  // Les paragraphes d'une page, dans l'ordre de lecture ; `columns` : la page a des colonnes (remises à la suite).
-  function pageBlocks(pg, body, box) {
-    var lines = NS.mergeScripts(pg.lines);
-    NS.underlines(lines, pg.rules);
-    var groups = NS.readingOrder(lines.map(itemOf), body, box);
-    var blocks = [];
-    groups.forEach(function (g) { Array.prototype.push.apply(blocks, NS.paragraphs(g.items, g.box, body)); });
-    blocks.forEach(function (b) { b.pageIndex = pg.n - 1; });
-    return { n: pg.n, w: pg.w, h: pg.h, blocks: blocks, columns: groups.some(function (g) { return g.column; }) };
+  function itemOf(l) { return { l: l, x0: l.x0, x1: l.x1, y0: NS.lineTop(l), y1: NS.lineBottom(l) }; }
+  function blockItem(b, box) { return { block: b, x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1 }; }
+  function tableItem(t) { t.top = t.box.y0; t.bottom = t.box.y1; return blockItem(t, t.box); }
+  function picItem(pic) {
+    var b = { t: 'img', file: pic.file, x0: pic.x0, x1: pic.x1, y0: pic.y0, y1: pic.y1, top: pic.y0, bottom: pic.y1 };
+    return blockItem(b, pic);
   }
 
-  // Le modèle : { body, w, h, margins, header, footer, pages: [{ n, w, h, blocks, columns }] }. `pages` : les pages lues (docconv-read.js), modifiées (l'en-tête et le pied en sortent).
+  // Le contenu de chaque case d'un tableau : ses paragraphes et ses images (`cell.blocks`).
+  function cellBlocks(t, body, state) {
+    t.cells.forEach(function (c) {
+      var items = (c.lines || []).map(itemOf).concat((c.pics || []).map(picItem)).sort(byRow);
+      c.blocks = NS.paragraphs(items, { x0: c.x0 + 2, x1: c.x1 - 2 }, body);
+      NS.markLists(c.blocks, state);
+    });
+  }
+
+  // Le fond plein qui s'étend derrière une colonne (la colonne latérale colorée d'un CV) : le plus petit rectangle plein qui contient toute la colonne ; { color, rect }, ou null.
+  function backdropOf(rects, area, box, top, bottom, page) {
+    var size = function (r) { return (r.x1 - r.x0) * (r.y1 - r.y0); };
+    var found = rects.filter(function (r) {
+      return r.fill && r.x0 <= box.x0 + 2 && r.x1 >= box.x1 - 2 && r.y0 <= top + 2 && r.y1 >= bottom - 2 && size(r) < BACKDROP * page.w * page.h && r.x1 - r.x0 <= area.x1 - area.x0 + 2 * (box.x1 - box.x0);
+    }).sort(function (a, b) { return size(a) - size(b); })[0];
+    return found ? { color: found.fill, rect: found } : null;
+  }
+
+  // Des colonnes côte à côte : { t: 'cols', cols: [{ box, blocks, fill }], box, top, bottom }.
+  function colsBlock(set, body, state, pg, area) {
+    var cols = set.map(function (g) {
+      var blocks = NS.paragraphs(g.items, g.box, body);
+      NS.markLists(blocks, state);
+      return { box: g.box, blocks: blocks };
+    });
+    var top = Math.min.apply(null, cols.map(function (c) { return c.blocks.length ? c.blocks[0].top : 1e9; }));
+    var bottom = Math.max.apply(null, cols.map(function (c) { return c.blocks.length ? c.blocks[c.blocks.length - 1].bottom : -1e9; }));
+    cols.forEach(function (c) { c.fill = backdropOf(pg.rects, area, c.box, top, bottom, pg); });
+    return { t: 'cols', cols: cols, box: { x0: cols[0].box.x0, x1: cols[cols.length - 1].box.x1 }, top: top, bottom: bottom };
+  }
+
+  // Les blocs d'une page d'après ses groupes de lecture : les colonnes d'un même ensemble ne font qu'un bloc `cols` (si elles sont assez peu nombreuses).
+  function placeGroups(groups, body, state, pg, area) {
+    var blocks = [];
+    var flat = false;
+    var i = 0;
+    while (i < groups.length) {
+      var g = groups[i];
+      var set = [g];
+      i += 1;
+      while (g.column && i < groups.length && groups[i].column && groups[i].set === g.set) { set.push(groups[i]); i += 1; }
+      if (g.column && set.length <= MAX_COLUMNS) { blocks.push(colsBlock(set, body, state, pg, area)); continue; }
+      flat = flat || g.column;
+      set.forEach(function (one) { Array.prototype.push.apply(blocks, NS.paragraphs(one.items, one.box, body)); });
+    }
+    return { blocks: blocks, flat: flat };
+  }
+
+  // Les blocs d'une page, dans l'ordre de lecture : paragraphes, tableaux, images, colonnes côte à côte. `state` : { n }, le compte des listes numérotées du document.
+  function pageBlocks(pg, body, box, state) {
+    var lines = NS.mergeScripts(pg.lines);
+    var found = NS.findTables(pg);
+    var readable = NS.readableTables(found, lines);
+    readable.forEach(function (t) { t.rules.forEach(function (r) { if (r.source) r.source.used = true; }); });
+    NS.underlines(lines, pg.rules);
+    var free = NS.intoTables(lines, readable);
+    var pics = NS.picsIntoTables(pg.pics, readable);
+    var tables = NS.withContent(readable);
+    tables.forEach(function (t) { cellBlocks(t, body, state); });
+    var groups = NS.readingOrder(free.map(itemOf).concat(tables.map(tableItem), pics.map(picItem)), body, box);
+    var placed = placeGroups(groups, body, state, pg, box);
+    placed.blocks.forEach(function (b) { b.pageIndex = pg.n - 1; });
+    return { n: pg.n, w: pg.w, h: pg.h, blocks: placed.blocks, columns: placed.flat, tablesLost: found.length - tables.length, tables: tables.length, images: pics.length };
+  }
+
+  // Les paragraphes du corps du texte (hors cases de tableau), colonnes comprises : ceux qui peuvent être des titres.
+  function bodyParagraphs(blocks, out) {
+    blocks.forEach(function (b) {
+      if (b.t === 'p') out.push(b); else if (b.t === 'cols') b.cols.forEach(function (c) { bodyParagraphs(c.blocks, out); });
+    });
+    return out;
+  }
+
+  // Le modèle : { body, w, h, margins, header, footer, pages: [{ n, w, h, blocks, columns, tablesLost }] }. `pages` : les pages lues (docconv-read.js), modifiées (l'en-tête et le pied en sortent).
   function analyse(pages) {
     var body = bodySize(pages);
     var edges = takeEdges(pages);
     var margins = marginsOf(pages);
     var box = { x0: margins.left, x1: pages[0].w - margins.right };
     var model = { body: body, w: pages[0].w, h: pages[0].h, margins: margins, header: edges.header, footer: edges.footer, pages: [] };
-    pages.forEach(function (pg) { model.pages.push(pageBlocks(pg, body, box)); });
+    var state = { n: 0 };
+    pages.forEach(function (pg) { model.pages.push(pageBlocks(pg, body, box, state)); });
     var all = [];
-    model.pages.forEach(function (pg) { Array.prototype.push.apply(all, pg.blocks); });
+    var flow = [];
+    model.pages.forEach(function (pg) { bodyParagraphs(pg.blocks, all); Array.prototype.push.apply(flow, pg.blocks); });
     NS.markHeadings(all, body);
-    NS.markLists(all);
+    NS.markLists(flow, state);
     return model;
   }
 

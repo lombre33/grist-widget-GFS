@@ -1,4 +1,4 @@
-// Le fichier Word d'un modèle de document (« Ouvrir un PDF comme document dans Publipostage+ », lot 1) : la page (format, marges), les sauts de page, l'en-tête et le pied, les listes, puis le
+// Le fichier Word d'un modèle de document (« Ouvrir un PDF comme document dans Publipostage+ », lots 1 et 2) : la page (format, marges), les sauts de page, l'en-tête et le pied, les listes, puis le
 // fichier lui-même, écrit par la bibliothèque `docx` (`D`, passée par `docconv.js` : une copie de GFS, chargée au premier besoin). Script classique (`window.GfsDocConv`).
 //
 // Sauts de page : le PDF d'origine a ses pages, le document les reflue. Un saut est posé au début d'une page seulement quand la page d'avant n'était pas pleine (plus de 3,84 fois le corps libres
@@ -25,16 +25,13 @@
   function breakBefore(model, pi) {
     if (pi === 0) return false;
     var last = -Infinity;
-    model.pages[pi - 1].blocks.forEach(function (b) { last = Math.max(last, b.baseLast); });
+    model.pages[pi - 1].blocks.forEach(function (b) { last = Math.max(last, b.t === 'p' ? b.baseLast : b.bottom); });
     return (model.h - model.margins.bottom) - last > FREE_LINES * model.body;
   }
 
   function bodyOf(ctx, model) {
     var out = [];
-    model.pages.forEach(function (pg, pi) {
-      var forced = breakBefore(model, pi);
-      pg.blocks.forEach(function (b, i) { out.push(NS.paragraphFor(ctx, b, i ? pg.blocks[i - 1] : null, i === 0, i === 0 && forced)); });
-    });
+    model.pages.forEach(function (pg, pi) { Array.prototype.push.apply(out, NS.emitBlocks(ctx, pg.blocks, breakBefore(model, pi))); });
     if (!out.length) out.push(new ctx.D.Paragraph({ children: [] }));
     return out;
   }
@@ -59,7 +56,11 @@
 
   // Le fichier : { buffer (ArrayBuffer), report: { headings, lists, links, tabs, fonts: { police du PDF: police du document } } }.
   async function write(D, model, pages) {
-    var ctx = { D: D, fonts: {}, links: linksByPage(pages), report: { headings: 0, lists: 0, links: 0, tabs: 0, pale: 0 }, marginTop: Math.max(MIN_MARGIN, model.margins.top) };
+    var m = model.margins;
+    var ctx = {
+      D: D, fonts: {}, links: linksByPage(pages), report: { headings: 0, lists: 0, links: 0, tabs: 0, pale: 0, images: 0, tables: 0, columns: 0 }, marginTop: Math.max(MIN_MARGIN, m.top),
+      box: { x0: m.left, x1: model.w - m.right }, maxHeight: Math.max(40, model.h - Math.max(MIN_MARGIN, m.top) - Math.max(MIN_MARGIN, m.bottom) - 6)
+    };
     var children = bodyOf(ctx, model);
     var section = { properties: { page: pageOf(D, model) }, children: children };
     section.headers = NS.edgeOf(ctx, model.header, false, model);

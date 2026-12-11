@@ -1,11 +1,12 @@
-// « Ouvrir un PDF comme document dans Publipostage+ » (lot 1, décidé le 11/12) : le moteur de l'atelier lit un PDF et en écrit un fichier Word, que Publipostage+ relit par son importation
+// « Ouvrir un PDF comme document dans Publipostage+ » (lots 1 et 2, décidés le 11/12) : le moteur de l'atelier lit un PDF et en écrit un fichier Word, que Publipostage+ relit par son importation
 // de Word. Script classique (`window.GfsDocConv`), chargé après les modules `docconv-*.js` et avant `moteur.js`, dans le cadre isolé de l'atelier.
 //
 // Message `document` : { type: 'document', req, src } → réponse { type: 'document', req, buffer (le .docx, transféré), report } ou { type: 'document', req, failed: true, reason }.
 // Raisons : 'notext' (aucun texte : un scan ou un dessin), 'big' (plus de MAX_PAGES pages), 'library' (la bibliothèque `docx` ne se charge pas), 'error' (autre échec).
 //
 // `report` dit ce que le fichier garde et ce qu'il perd, pour la fenêtre de compte rendu : { pages, words, headings, lists, links, tabs, header, footer, fonts: [{ from, to }],
-//   lost: { images, tables, columns, rotated, mismatch, pale }, slides }. Au lot 1 le fichier n'a ni tableau, ni image, ni colonne côte à côte : `lost` les compte pour le dire.
+//   kept: { tables, images, columns (ensembles de colonnes côte à côte) }, lost: { images (fonds, trop lourdes, illisibles), tables (grilles non reprises), columns (pages à colonnes remises
+//   à la suite : plus de quatre), rotated, mismatch, pale }, slides }.
 (function () {
   'use strict';
 
@@ -17,15 +18,6 @@
 
   var whole = function (value, min, max) { return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max; };
 
-  // Un quadrillage de traits (au moins trois traits posés et deux debout) : un tableau à bordures, que le lot 1 ne reprend pas.
-  function gridsOf(pages) {
-    return pages.filter(function (pg) {
-      var h = pg.rules.filter(function (r) { return r.h; }).length;
-      var v = pg.rules.filter(function (r) { return r.v; }).length;
-      return h >= 3 && v >= 2;
-    }).length;
-  }
-
   var wordsIn = function (pg) { return pg.lines.reduce(function (n, l) { return n + (l.text.match(/\S+/g) || []).length; }, 0); };
 
   // Les pages ressemblent-elles à des diapositives (paysage, peu de mots par page) ?
@@ -35,15 +27,27 @@
     return pages.length >= 2 && landscape && counts[Math.floor(counts.length / 2)] < SLIDE_WORDS;
   }
 
+  // Les mots d'une suite de blocs : paragraphes, colonnes côte à côte, cases de tableau.
+  function wordsOf(blocks) {
+    var inLines = function (lines) { return lines.reduce(function (n, l) { return n + (l.text.match(/\S+/g) || []).length; }, 0); };
+    var inBlocks = function (list) { return list.reduce(function (n, x) { return n + wordsOf(x.blocks); }, 0); };
+    return blocks.reduce(function (n, b) {
+      if (b.t === 'p') return n + inLines(b.lines);
+      if (b.t === 'cols') return n + inBlocks(b.cols);
+      return n + (b.t === 'table' ? inBlocks(b.cells) : 0);
+    }, 0);
+  }
+
   function reportOf(pages, model, written) {
-    var words = 0;
-    model.pages.forEach(function (pg) { pg.blocks.forEach(function (b) { b.lines.forEach(function (l) { words += (l.text.match(/\S+/g) || []).length; }); }); });
+    var words = model.pages.reduce(function (n, pg) { return n + wordsOf(pg.blocks); }, 0);
     var fonts = Object.keys(written.report.fonts).slice(0, MAX_FONTS).map(function (from) { return { from: from, to: written.report.fonts[from] }; });
     return {
       pages: pages.length, words: words, headings: written.report.headings, lists: written.report.lists, links: written.report.links, tabs: written.report.tabs,
       header: !!model.header, footer: !!model.footer, fonts: fonts,
+      kept: { tables: written.report.tables, images: written.report.images, columns: written.report.columns },
       lost: {
-        images: pages.reduce(function (n, pg) { return n + pg.images; }, 0), tables: gridsOf(pages), columns: model.pages.filter(function (pg) { return pg.columns; }).length,
+        images: pages.reduce(function (n, pg) { return n + (pg.picsLost || 0); }, 0), tables: model.pages.reduce(function (n, pg) { return n + pg.tablesLost; }, 0),
+        columns: model.pages.filter(function (pg) { return pg.columns; }).length,
         rotated: pages.reduce(function (n, pg) { return n + pg.rotated; }, 0), mismatch: pages.filter(function (pg) { return pg.mismatch; }).length, pale: written.report.pale
       },
       slides: slidesLike(pages)

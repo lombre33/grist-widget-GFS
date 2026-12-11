@@ -25,18 +25,16 @@ export const FIELD = 'field';
 export const MAX_FIELD_NAME = 200;
 export const MAX_FIELD_VALUE = 4000;
 
-// Les couleurs proposées : jamais en dur dans l'interface (charte), mais ce sont des couleurs DU PDF, pas de l'interface ; chacune a son nom pour les lecteurs
-// d'écran.
-export const INKS = Object.freeze([['#000000', 'black'], ['#d92d20', 'red'], ['#1d4ed8', 'blue'], ['#15803d', 'green'], ['#ea580c', 'orange'],
-  ['#7e22ce', 'purple']]);
-export const WASHES = Object.freeze([['#fde047', 'yellow'], ['#86efac', 'green'], ['#f9a8d4', 'pink'], ['#93c5fd', 'blue']]);
 export const WIDTHS = Object.freeze([['thin', 1], ['medium', 2], ['thick', 4]]);
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export const REF = /^[a-z0-9]{1,24}$/;
 const finite = (value, min, max) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
-const tint = value => (typeof value === 'string' && HEX.test(value) ? value.toLowerCase() : null);
-const tintOrNone = value => (value === '' ? '' : tint(value));
+
+// Les couleurs d'un ajout sont celles DU PDF (n'importe quel #rrggbb, retour du porteur du 11/12 : « j'ai même pas de blanc »), choisies avec le sélecteur de
+// couleur de GFS (js/atelier/atelier-color-field.js) : jamais en dur dans l'interface (charte). Une forme peut n'avoir ni contour ni remplissage ('').
+export const tint = value => (typeof value === 'string' && HEX.test(value) ? value.toLowerCase() : null);
+export const tintOrNone = value => (value === '' ? '' : tint(value));
 const LIMIT = 100000;
 const round = value => Math.round(value * 100) / 100;
 
@@ -46,9 +44,9 @@ const newId = () => `e${Date.now().toString(36)}${(serial++).toString(36)}`;
 // Ce que chaque outil pose quand on clique, sans rien régler : de quoi voir tout de suite quelque chose de lisible.
 export const DEFAULTS = Object.freeze({
   text: { w: 220, size: 14, color: '#000000', text: '', bold: false, italic: false },
-  rect: { stroke: '#d92d20', fill: '', width: 2 },
-  ellipse: { stroke: '#d92d20', fill: '', width: 2 },
-  line: { color: '#d92d20', width: 2, arrow: false },
+  rect: { stroke: '#b91c1c', fill: '', width: 2 },
+  ellipse: { stroke: '#b91c1c', fill: '', width: 2 },
+  line: { color: '#b91c1c', width: 2, arrow: false },
   hilite: { color: '#fde047' },
   image: {},
   redact: {},

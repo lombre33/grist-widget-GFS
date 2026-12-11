@@ -17,6 +17,7 @@ export class PageEditing {
   #timer = null;
 
   // opts : { S() -> l'état de l'atelier, engine() -> AtelierFrame | null, pictures() -> la réserve d'images posées (js/atelier/atelier-pictures.js), t,
+  //   lang() -> 'fr' | 'en' (le sélecteur de couleur),
   //   container,
   //   inertTargets(), notice(texte),
   //   apply(ligne, page, ajouts, premier) -> vrai quand le plan a changé (le contrôle pose les ajouts, le point de retour, le brouillon),
@@ -36,7 +37,7 @@ export class PageEditing {
   }
 
   async #start() {
-    const { S, engine, t, container, inertTargets, notice, askEdit } = this.#o;
+    const { S, engine, t, lang, container, inertTargets, notice, askEdit } = this.#o;
     const state = S();
     const line = state.selLine && state.selection.size ? plan.lineOf(state.work, state.selLine) : null;
     if (!line || !line.pages.length) { notice(t('at.needSel')); return; }
@@ -51,7 +52,8 @@ export class PageEditing {
     const first = this.#firstPage(state, line);
     session.go(Math.max(0, line.pages.findIndex(page => page === first)));
     const none = { promise: Promise.resolve(null), cancel() {} };
-    await askEdit({ container, inertTargets, t, name: line.name, session, pictures: this.#o.pictures(), rotated: at => Boolean(pages()[at] && pages()[at].rot),
+    await askEdit({ container, inertTargets, t, lang, name: line.name, session, pictures: this.#o.pictures(),
+      rotated: at => Boolean(pages()[at] && pages()[at].rot),
       base: at => {
         const page = pages()[at];
         const frame = engine();

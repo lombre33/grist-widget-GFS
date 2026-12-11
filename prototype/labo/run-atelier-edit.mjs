@@ -13,7 +13,7 @@ import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { PAGE_PORT, openGfs, waitForNames, rowOf, contrastProblems, shot, waitFor, pressGreyed } from './lab-pdf.mjs';
 import { PDFDocument, StandardFonts, attachmentBytes, rowsByName, atelier, chromeFits, tiles, tool, openFromToolbar, importPdf, drawnTexts, reloadGfs, draftCounts, draftText, drawPdf,
-  geometry, drag, click, near, hex, sheetPng, boxInSheet, boxInPdf, sameBox } from './lab-atelier.mjs';
+  geometry, drag, click, near, hex, sheetPng, boxInSheet, boxInPdf, sameBox, pickColor } from './lab-atelier.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -140,12 +140,13 @@ async function playMouse(run) {
   check('la poignée du coin tire la forme (haut gauche immobile)', near(num(list[0], 'x'), num(list[0], 'x'), 0) && near(num(list[0], 'x'), moved0.x + 40, TOL)
     && near(num(list[0], 'width'), 240, TOL) && near(num(list[0], 'height'), 110, TOL), list[0].attrs);
   // le régler : contour bleu, fond vert clair, épaisseur forte
-  await fk(frame, 'at-ed-stroke-ink-blue').click();
-  await fk(frame, 'at-ed-fill-wash-green').click();
+  await pickColor(frame, 'at-ed-stroke', '#1d4ed8');
+  await pickColor(frame, 'at-ed-fill', '#86efac');
   await fk(frame, 'at-ed-width-thick').click();
   list = await items(frame);
   check('contour bleu, fond vert clair, trait épais, dans la fenêtre', list[0].attrs.stroke === '#1d4ed8' && list[0].attrs.fill === '#86efac' && num(list[0], 'stroke-width') === 4, list[0].attrs);
-  check('les pastilles disent ce qui est pris (aria-pressed)', await pressed(frame, 'at-ed-stroke-ink-blue') === 'true' && await pressed(frame, 'at-ed-stroke-ink-red') === 'false' && await pressed(frame, 'at-ed-width-thick') === 'true');
+  check('les boutons de couleur disent ce qui est pris (le code, la pastille)', /#1D4ED8/.test(await fk(frame, 'at-ed-stroke').textContent()) && /#86EFAC/.test(await fk(frame, 'at-ed-fill').textContent())
+    && await pressed(frame, 'at-ed-width-thick') === 'true');
   // un texte : un clic, la frappe, le premier caractère est déjà dans le brouillon
   await fk(frame, 'at-ed-tool-text').click();
   await click(page, g, [60, 460]);
@@ -160,7 +161,7 @@ async function playMouse(run) {
   list = await items(frame);
   const note = list.find(item => item.tag === 'text');
   check('le texte est écrit sur plusieurs lignes dans la page, à la boîte de 220 points', Boolean(note) && note.lines.length >= 2 && note.lines.join(' ').startsWith('Bonjour le monde'), note && note.lines);
-  await fk(frame, 'at-ed-color-ink-blue').click();
+  await pickColor(frame, 'at-ed-color', '#1d4ed8');
   await fk(frame, 'at-ed-size').fill('16');
   const sized = (await items(frame)).find(item => item.tag === 'text');
   check('couleur bleue et taille 16 appliquées au texte choisi', sized.attrs.fill === '#1d4ed8' && num(sized, 'font-size') === 16, sized.attrs);
@@ -233,8 +234,8 @@ async function playKeyboard(run) {
   await page.keyboard.press('Escape');
   list = await items(frame);
   check('Entrée sur la page avec l\'outil Texte ouvre la frappe, Échap la termine', list.some(item => item.lines.join(' ').startsWith('Clavier')) && await ed(frame).isVisible());
-  await fk(frame, 'at-ed-color-ink-purple').click();
-  check('la couleur se règle au clic sur la pastille, violet pris', await pressed(frame, 'at-ed-color-ink-purple') === 'true' && await pressed(frame, 'at-ed-color-ink-blue') === 'false');
+  await pickColor(frame, 'at-ed-color', '#6d28d9');
+  check('la couleur se règle dans le sélecteur de GFS, violet pris', /#6D28D9/.test(await fk(frame, 'at-ed-color').textContent()) && !/#1D4ED8/.test(await fk(frame, 'at-ed-color').textContent()));
   // une frappe vide est retirée, pas gardée
   const count = list.length;
   await frame.locator('.at-ed-sheet').focus();
@@ -359,7 +360,7 @@ async function playSaved(run) {
     Boolean(typed.box) && typed.box[0] >= note.x - 1.5 && typed.box[0] <= note.x + 3 && typed.box[1] >= note.y + 1 && typed.box[1] <= note.y + note.size * 0.5, [typed.box, note.x, note.y, note.size]);
   const shown = (run.windowLines || []).length;
   check('il fait autant de lignes que dans la fenêtre, à l\'interligne de 1,2', shown >= 2 && typed.box[3] - typed.box[1] > (shown - 1) * note.size * 1.2 && typed.box[3] - typed.box[1] < shown * note.size * 1.2 + 2, [shown, typed.box]);
-  const reds = boxInPdf(png, '#d92d20');
+  const reds = boxInPdf(png, '#b91c1c');
   const union = [Math.min(arrow.x1, arrow.x2, oval.x) - arrow.width, Math.min(arrow.y1, arrow.y2) - arrow.width, Math.max(arrow.x1, arrow.x2, oval.x + oval.w) + oval.width, oval.y + oval.h + oval.width / 2];
   check('la flèche et l\'ellipse (rouge par défaut) sont dans le PDF, dans la boîte que la fenêtre garde (à trois points près)', sameBox(reds.box, union, 3), [reds.box, union]);
   const onSecond = of(two, 'rect');
@@ -369,7 +370,7 @@ async function playSaved(run) {
   check('la page 2, tournée à droite dans l\'atelier, porte son rectangle tourné avec elle, au point près (il garde les réglages du précédent : contour bleu)',
     sameBox(second.box, turned, 2.5), [second.box, turned, onSecond]);
   const keyed = of(one, 'text', edit => edit.text.startsWith('Clavier'));
-  const violet = boxInPdf(png, '#7e22ce');
+  const violet = boxInPdf(png, '#6d28d9');
   check('le texte tapé au clavier (violet, « 中 » devenu « ? ») est dans le PDF, à la place que la fenêtre garde',
     Boolean(violet.box) && violet.box[0] >= keyed.x - 1.5 && violet.box[0] <= keyed.x + 3 && violet.box[1] >= keyed.y + 1 && violet.box[1] <= keyed.y + keyed.size * 0.5, [violet.box, keyed.x, keyed.y]);
   check('le PDF d\'origine n\'a pas de bleu : l\'ajout ne vient que de la fenêtre', boxInPdf(drawPdf(original, 1), '#1d4ed8').n === 0);

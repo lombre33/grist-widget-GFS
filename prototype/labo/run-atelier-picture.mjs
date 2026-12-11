@@ -20,7 +20,7 @@ import { chromium, say, check as report } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { PAGE_PORT, openGfs, waitForNames, rowOf, contrastProblems, shot, waitFor } from './lab-pdf.mjs';
 import { PDFDocument, PDFName, StandardFonts, attachmentBytes, rowsByName, atelier, chromeFits, tiles, tool, openFromToolbar, importPdf, reloadGfs, draftText, drawPdf,
-  geometry, drag, near, colorBox, hex, boxInPdf, sameBox } from './lab-atelier.mjs';
+  geometry, drag, near, colorBox, hex, boxInPdf, sameBox, pickColor } from './lab-atelier.mjs';
 
 // Les adresses data: d'une image remplissent le journal sans rien dire : on les raccourcit dans le détail d'un contrôle.
 const shorten = value => JSON.parse(JSON.stringify(value, (key, item) => (typeof item === 'string' && item.length > 90 ? `${item.slice(0, 40)}… (${item.length} car.)` : item)) ?? 'null');
@@ -315,8 +315,8 @@ async function playSignature(run) {
   check('une fois dessinée, « Placer » et « Effacer » sont actifs', await fk(frame, 'at-sg-place').getAttribute('aria-disabled') === 'false' && await fk(frame, 'at-sg-clear').getAttribute('aria-disabled') === 'false');
   const inked = await fk(frame, 'at-sg-pad').evaluate(canvas => { const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; let n = 0; for (let i = 3; i < data.length; i += 4) if (data[i]) n += 1; return n; });
   check('le dessin est sur le cadre (de l\'encre, pas tout le cadre)', inked > 300 && inked < 560 * 150 * 0.4, inked);
-  await fk(frame, 'at-sg-ink-blue').click();
-  check('l\'encre bleue est prise (aria-pressed)', await pressedOf(frame, 'at-sg-ink-blue') === 'true' && await pressedOf(frame, 'at-sg-ink-black') === 'false');
+  await pickColor(frame, 'at-sg-ink', '#1d4ed8');
+  check('l\'encre bleue est prise dans le sélecteur de GFS (le bouton dit le code)', /#1D4ED8/.test(await fk(frame, 'at-sg-ink').textContent()));
   await shot(frame, `atelier-signature-${lang}-${scheme}`);
   const before = (await images(frame)).length;
   await fk(frame, 'at-sg-place').click();

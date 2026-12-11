@@ -3392,6 +3392,14 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - [M] vrai Grist 1.7.19, vraie Publipostage+, Chromium 700 × 400, vraie souris, un PDF de 700 Ko à 150 Ko/s puis un Word (`labo/run-import-avancement.mjs`, français clair et sombre, anglais clair et sombre) : faits
       vérifiés, 305.
 
+32. [T] **Les couleurs de l'Atelier PDF : le sélecteur de couleur de GFS, et « sans contour » (retour du porteur du 11/12 : « partout pour les couleurs il faut reprendre le code de GFS, j'ai même pas de blanc » ; « ici aussi l'option de ne pas avoir de contour »)**.
+    - **Un seul sélecteur** : tout réglage de couleur de l'atelier (le texte, le surlignage, le contour et le fond d'un rectangle ou d'une ellipse, le trait et la flèche, l'encre de la signature) est un **bouton qui dit la couleur prise** (le code `#RRGGBB`, ou « Sans contour » / « Sans remplissage ») et ouvre le sélecteur du kit (`js/ui/color-pick.js`, le même que la fenêtre « Thème ») : la palette de cinquante pastilles du noir au **blanc**, « Personnalisé… » (n'importe quel `#rrggbb`, par la fenêtre « Couleur personnalisée » posée par-dessus), et, pour le contour et le fond d'une forme seulement, « Sans contour » / « Sans remplissage ». Le texte, le trait, la flèche, le surlignage et l'encre ont toujours une couleur : pas de bouton « sans couleur ».
+    - **Rien ne change dans le modèle** : une couleur est `#rrggbb` (minuscules), `''` pour « sans » (`tintOrNone`, `atelier-edits.js`) ; le moteur n'écrit ni trait sans contour ni fond sans remplissage. Une forme **sans contour ni remplissage** reste permise (elle ne se voit pas dans le PDF ; la fenêtre le dit tant que c'est le cas) : elle se choisit par son bord.
+    - **Les couleurs de départ sont des pastilles du sélecteur** (le rouge `#b91c1c`, le jaune `#fde047`, le noir) : `test/atelier-edits.test.mjs` le garde, avec les cinquante pastilles acceptées partout.
+    - **Fermeture** : un second clic sur le bouton, Échap (le clavier revient au bouton, la fenêtre reste ouverte) ou un clic ailleurs referme le menu ; la fenêtre « Couleur personnalisée » ne se ferme que par « Appliquer », « Annuler » ou Échap.
+    - **Sans le sélecteur du kit** (fichier non servi) : le bouton dit « Le sélecteur de couleur ne se charge pas. Rechargez la page pour le retrouver. » ; le reste de la fenêtre marche.
+    - [M] vrai Grist 1.7.19, 700 × 400 (`labo/run-atelier-couleurs.mjs`, français et anglais, clair et sombre) : faits vérifiés, 307.
+
 ### 6.5 Préserver l'inconnu
 
 1. [T] Le socle de chaque app connaît la forme de tous ses objets, même ceux d'une extension absente. Un graphique dans un

@@ -271,6 +271,9 @@ button { cursor: pointer; }
   box-shadow: var(--shadow-float); font-size: max(12.5px, var(--fs-min)); }
 /* Un panneau flottant sous un bouton (js/ui/menu.js, openPanel) : du contenu que l'appelant donne (la palette de couleur du kit, kit/css/color-picker.css), sans la largeur d'une liste d'articles ni de défilement. */
 .menu-panel { min-width: 0; max-height: none; overflow: visible; padding: 8px; }
+/* Le sélecteur de couleur du kit (fenêtre « Thème », atelier PDF) sans rangée de couleurs gardées : dans un panneau court il réserve à droite une colonne pour elles, que rien
+   ne remplit ici ; sans elle le menu a la largeur de sa palette. */
+.menu-panel .cp-body:has(> .cp-rows:empty) { grid-template-columns: auto; grid-template-areas: "main" "foot"; }
 .menu-item { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: calc(var(--radius-xs) + 1px); background: transparent; text-align: left; color: var(--text); }
 .menu-item:hover, .menu-item:focus-visible { background: var(--surface-sunken); }
 .menu-item[aria-disabled="true"] { color: var(--text-muted); }

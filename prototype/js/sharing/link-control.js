@@ -20,7 +20,8 @@ export class LinkControl {
   // opts : { port, reader, t, container, inertTargets(), fullAccess(), writeBlock(), spaces() → ce que disent les espaces (js/sharing/spaces-filing.js) ou
   //   null,
   //   files() → les fichiers montrés, notice(texte), refresh() → relire les fichiers de l'explorateur, pick, askName, ask (pour les essais),
-  //   manage (js/sharing/manage-control.js : `activate(onglet)`, `open(onglet)`, ce que « Activer le partage… » et « Créer un espace… » appellent) }
+  //   manage (js/sharing/manage-control.js : `activate(onglet)`, `open(onglet)`, ce que « Activer le partage… » et « Créer un espace… » appellent),
+  //   authorless? (js/sharing/authorless-control.js : `offer(chemin, nom)`) }
   constructor(opts) { this.#o = opts; }
 
   // Ce qui empêche de lier depuis ici : 'access' (pas l'accès complet), 'off' (le partage n'est pas activé : pas de table d'espaces), 'space' (aucun espace),
@@ -81,7 +82,8 @@ export class LinkControl {
     return { spaces: spacesOf(spaceRows, shareRows), shareRows, placeRows };
   }
 
-  // L'assistant : `source` { target (la clé du fichier ou `dossier:<clé>/<chemin>`), name, kind ('folder' ou 'file') }. Rend true quand le lien est écrit.
+  // L'assistant : `source` { target (la clé du fichier ou `dossier:<clé>/<chemin>`), name, kind ('folder' ou 'file'), mine et path (un dossier de « Moi » : son
+  //   chemin) }. Rend true quand le lien est écrit.
   async open(source) {
     const { t, notice } = this.#o;
     const cause = this.#cause();
@@ -100,7 +102,11 @@ export class LinkControl {
     const plan = planLink({ source: source.target, space, folder, right, shareRows: state.shareRows, placeRows: state.placeRows, kind: source.kind });
     if (!plan.ok) { notice(t(`slink.err.${plan.reason}`, { space: space.name })); return false; }
     const done = await this.#write(plan.actions);
-    notice(done.ok ? t('slink.done', { name: source.name, space: space.name, right: t(`slink.right.${right}.short`) }) : done.message);
+    // Un dossier de « Moi » : ses fichiers sans auteur ne le suivraient pas, la personne peut les attribuer d'un clic (js/sharing/authorless-control.js). La
+    // phrase du lien se dit après la fenêtre : posée avant, elle couvrirait ses boutons.
+    const extra = done.ok && source.mine && this.#o.authorless ? await this.#o.authorless.offer(source.path, source.name).catch(() => null) : null;
+    const said = done.ok ? t('slink.done', { name: source.name, space: space.name, right: t(`slink.right.${right}.short`) }) : done.message;
+    notice(extra && extra.note ? `${said} ${extra.note}` : said);
     return done.ok;
   }
 

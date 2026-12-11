@@ -24,7 +24,8 @@ export function fakeGrist(tables = {}, { renameTo = null, email = null, fail = {
     // aucune cellule (le vrai le fait à sa façon : labo/run-annuaire-champ-ui.mjs) ; une colonne absente est refusée.
     if (verb === 'ModifyColumn') {
       const home = tables._grist_Tables && tables._grist_Tables.rows.find(row => row.tableId === name);
-      const meta = home && tables._grist_Tables_column.rows.find(row => row.parentId === home.id && row.colId === a);
+      // Sans les tables internes, la colonne est celle que le faux Grist a lui-même ajoutée (`specs`) : ses options changent.
+      const meta = home ? tables._grist_Tables_column.rows.find(row => row.parentId === home.id && row.colId === a) : (specs[name] || {})[a];
       if (!meta) throw new Error(`Invalid column ${a}`);
       Object.assign(meta, b);
       return null;

@@ -6,6 +6,7 @@
 import { RightsReader } from './rights-reader.js';
 import { RightsWriter, RESUME_KEY } from './rights-writer.js';
 import { targetsOf } from '../sharing/sharing-model.js';
+import { AuthorlessControl } from '../sharing/authorless-control.js';
 import { fileSpecsOf } from '../files/file-specs.js';
 import { IndexControl } from './index-control.js';
 import { ShareControl } from '../sharing/share-control.js';
@@ -32,11 +33,13 @@ export class RightsControl {
     this.writer = new RightsWriter({ port: opts.port, reader: this.reader, store: opts.container ?
       keyStore(opts.container.ownerDocument.defaultView, RESUME_KEY) : { read: () => null, write: () => false } });
     // « Partager » : le même lecteur et le même écrivain, pour la fenêtre du fichier (js/sharing/share-control.js).
-    this.manage = new ManageControl({ ...opts, reader: this.reader, writer: this.writer });
+    // Les fichiers sans auteur (js/sharing/authorless-control.js) : le bouton des Options et la proposition qui suit un lien ou un partage.
+    this.authorless = new AuthorlessControl({ ...opts, targets: this.targets, reader: this.reader });
+    this.manage = new ManageControl({ ...opts, reader: this.reader, writer: this.writer, authorless: this.authorless });
     this.sharing = new ShareControl({ ...opts, targets: this.targets, reader: this.reader, writer: this.writer, other: opts.other || (() => null),
-      manage: this.manage });
+      manage: this.manage, authorless: this.authorless });
     // Les liens entre espaces (js/sharing/link-control.js).
-    this.links = new LinkControl({ ...opts, reader: this.reader, manage: this.manage });
+    this.links = new LinkControl({ ...opts, reader: this.reader, manage: this.manage, authorless: this.authorless });
     // L'index des noms (js/rights/index-control.js) : le geste du propriétaire, « Index des noms… » du menu « Réglages ».
     this.index = new IndexControl({ ...opts, writer: this.writer });
   }

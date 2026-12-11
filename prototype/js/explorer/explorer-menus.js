@@ -165,7 +165,7 @@ function shareFolderItem(x, path) {
 async function linkFolder(sharing, links, path) {
   const folder = sharing.folderFile(path);
   const target = sharing.keyOf ? await sharing.keyOf(folder) : folder.key;
-  return links.open({ target, name: folder.name, kind: 'folder' });
+  return links.open({ target, name: folder.name, kind: 'folder', mine: folder.mine === true, path: folder.path });
 }
 
 // « Lier dans un espace… » d'un dossier (js/sharing/link-control.js) : un dossier d'espace ou de « Moi » se montre dans un autre espace ; les autres, l'article

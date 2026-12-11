@@ -41,7 +41,9 @@ test('un premier PDF : la table naît avec ses colonnes (accord donné), le fich
   assert.deepEqual(grist.transfer.calls.uploads, [{ name: 'Facture.pdf', size: 1234 }]);
   const create = grist.actions.find(action => action[0] === 'AddTable');
   assert.equal(create[1], filesNames().table);
-  assert.deepEqual(create[2].map(column => [column.id, column.type]), [['FileId', 'Text'], ['Name', 'Text'], ['Type', 'Text'], ['Date', 'DateTime:UTC'], ['Author', 'Text'], ['Content', 'Attachments'], ['Size', 'Int'], ['Origin', 'Text'], ['DeletedAt', 'DateTime:UTC'], ['DeletedBy', 'Text']]);
+  assert.deepEqual(create[2].map(column => [column.id, column.type]), [['FileId', 'Text'], ['Name', 'Text'], ['Type', 'Text'], ['Date', 'DateTime:UTC'], ['Author', 'Text'], ['Content', 'Attachments'], ['Size', 'Int'], ['Origin', 'Text'], ['DeletedAt', 'DateTime:UTC'], ['DeletedBy', 'Text'], ['GFS_Author', 'Text']]);
+  const stamp = create[2].find(column => column.id === 'GFS_Author');
+  assert.deepEqual([stamp.isFormula, stamp.formula, stamp.recalcWhen, stamp.recalcDeps, 'backfill' in stamp], [false, 'user.Email', 0, null, false], 'Grist écrit l\'auteur dès la création de la table');
   const [row] = rowsOf(grist);
   assert.deepEqual([row.FileId, row.Name, row.Type, row.Content, row.Date, row.Author, row.Size, row.Origin], [result.id, 'Facture.pdf', 'pdf', ['L', 1], 1762000123, 'marie@exemple.fr', 1234, 'import']);
   assert.equal(result.row, row.id);
@@ -103,7 +105,7 @@ test('une table d\'une version plus ancienne reçoit d\'abord ses colonnes absen
   const grist = setup({ tables: { [filesNames().table]: { columns: ['id', 'FileId', 'Name'], rows: [] } } });
   await grist.store.add({ file: file(), name: 'Facture.pdf', decide: () => assert.fail() });
   const added = grist.actions.filter(action => action[0] === 'AddColumn').map(action => [action[2], action[3].type]);
-  assert.deepEqual(added, [['Type', 'Text'], ['Date', 'DateTime:UTC'], ['Author', 'Text'], ['Content', 'Attachments'], ['Size', 'Int'], ['Origin', 'Text'], ['DeletedAt', 'DateTime:UTC'], ['DeletedBy', 'Text']]);
+  assert.deepEqual(added, [['Type', 'Text'], ['Date', 'DateTime:UTC'], ['Author', 'Text'], ['Content', 'Attachments'], ['Size', 'Int'], ['Origin', 'Text'], ['DeletedAt', 'DateTime:UTC'], ['DeletedBy', 'Text'], ['GFS_Author', 'Text']]);
   assert.ok(grist.actions.findIndex(action => action[0] === 'AddRecord') > grist.actions.findLastIndex(action => action[0] === 'AddColumn'));
   assert.equal(rowsOf(grist)[0].Name, 'Facture.pdf');
 });
@@ -338,4 +340,37 @@ test('rename : le fichier change de nom sur sa ligne, un nom pris par un autre f
   assert.equal(await grist.store.rename({ id: 'cc' }, 'Neuf.pdf'), null, 'un fichier à la corbeille ne se renomme pas');
   assert.equal(await grist.store.rename({ id: 'zz' }, 'Neuf.pdf'), null, 'un fichier absent non plus');
   assert.equal(rowsOf(grist).find(row => row.FileId === 'cc').Name, 'Vieux.pdf');
+});
+
+// L'auteur écrit par Grist (11/12, choix du porteur : « auteur dès l'import ») : une table d'avant le reçoit au premier fichier, avec les auteurs déjà écrits ; un éditeur, qui ne change pas le schéma, ajoute
+// son fichier comme avant ; une table qui l'a déjà n'est pas touchée ; une table d'avant l'anglais (Sync+) a le nom d'avant.
+test('une table d\'avant sans `GFS_Author` le reçoit au premier fichier : la colonne naît en formule qui reprend `Author`, puis devient la formule déclenchée de Grist', async () => {
+  const grist = setup({ tables: tableWith([present('Devis.pdf', 'dd', 1)]) });
+  await grist.store.add({ file: file(), name: 'Facture.pdf', decide: () => assert.fail() });
+  const stamp = grist.actions.filter(action => action[2] === 'GFS_Author');
+  assert.deepEqual(stamp.map(action => action[0]), ['AddColumn', 'ModifyColumn']);
+  assert.deepEqual([stamp[0][3].isFormula, stamp[0][3].formula], [true, '$Author'], 'les auteurs déjà écrits sont repris');
+  assert.deepEqual([stamp[1][3].isFormula, stamp[1][3].formula, stamp[1][3].recalcWhen, stamp[1][3].recalcDeps], [false, 'user.Email', 0, null]);
+  assert.ok(grist.actions.findIndex(action => action[0] === 'AddRecord') > grist.actions.findIndex(action => action[2] === 'GFS_Author'), 'la colonne est là avant la ligne');
+});
+
+test('un éditeur ne change pas le schéma : la colonne d\'auteur ne s\'ajoute pas, et le fichier est ajouté comme avant', async () => {
+  const grist = setup({ tables: tableWith([present('Devis.pdf', 'dd', 1)]) });
+  const real = grist.port.doc.applyUserActions;
+  grist.port.doc.applyUserActions = async list => {
+    if (list.some(action => action[0] === 'AddColumn' && action[2] === 'GFS_Author')) throw new Error('[Sandbox] Access denied');
+    return real(list);
+  };
+  const result = await grist.store.add({ file: file(), name: 'Facture.pdf', decide: () => assert.fail() });
+  assert.equal(result.status, 'added');
+  assert.deepEqual(rowsOf(grist).map(row => row.Name), ['Devis.pdf', 'Facture.pdf']);
+});
+
+test('une table qui a déjà `GFS_Author` (ou `GFS_Auteur`, le nom d\'avant) n\'est pas touchée ; renoncer ne change rien', async () => {
+  const grist = setup({ tables: { [filesNames().table]: { columns: ['id', ...filesColumnIds(), 'GFS_Author'], rows: [] } } });
+  await grist.store.add({ file: file(), name: 'Facture.pdf', decide: () => assert.fail() });
+  assert.ok(!grist.actions.some(action => action[2] === 'GFS_Author'));
+  const before = setup({ tables: tableWith([present('Facture.pdf', 'aa', 1)]) });
+  assert.equal(await before.store.add({ file: file(), name: 'Facture.pdf', decide: () => null }), null);
+  assert.deepEqual(before.actions, [], 'la personne renonce : aucune colonne ajoutée');
 });

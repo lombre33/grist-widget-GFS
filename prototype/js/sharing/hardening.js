@@ -23,6 +23,7 @@ import { rule, isSharingNote, onTable, onColumns } from './rules-notes.js';
 import { inSet } from './helper-names.js';
 import { isReceivedTable, markColumns } from './received-table.js';
 import { duplicatesStep } from './duplicates.js';
+import { appFolderStep } from './app-folder.js';
 
 // La corbeille : les propriétaires font tout ; chacun lit et retire les entrées qu'il a mises (`DeletedBy`) ; un éditeur n'y met une entrée qu'à son nom ; le
 // reste est refusé. Mesuré dans un vrai Grist (7 cas sur 7, audit du 25/11), puis dans GFS.
@@ -75,12 +76,15 @@ export function validCreateFormula(formulaText, validColumn) {
   return CREATE_RULE.test(text) && !new RegExp(`newRec\\.${validColumn}\\b`).test(text) ? `${text} and newRec.${validColumn}` : null;
 }
 
-// Ce que le document n'a pas encore : { kinds, actions, groups, creates }. `kinds` : 'valid', 'identifier', 'trash' (ce que la question dit à la personne) ;
+// Ce que le document n'a pas encore : { kinds, actions, groups, creates }. `kinds` : 'valid', 'identifier', 'trash', 'appfolder' (ce que la question dit à la
+// personne) ;
 // `actions` : les écritures hors règles (la table de la corbeille, la règle de création complétée) ; `groups` : les groupes de règles à ajouter ; `creates` :
 //   les tables créées. `names` : { shares, trash } les noms de table du document ; `targets` : les tables de fichiers à traiter (celles que le plan retient) ;
 // `isFiles(target)` : la table des PDF de GFS (seule dont l'identifiant se fige : une app tient ses jetons). `shared` : la table des partages est déjà là.
+// `folderOf(target)` : la formule d'arrivée de `GFS_Folder` d'une cible (un fichier que son app range elle-même, js/sharing/app-folder.js : 'appfolder').
 // `reposed` : les tables dont le plan retire les règles pour les reposer (ses règles de colonne partent avec les autres : elles sont à reposer).
-export function hardeningPlan(existing, view, { targets = [], isFiles = () => false, shares = 'GFS_Shares', shared = false, reposed = new Set() } = {}) {
+export function hardeningPlan(existing, view, { targets = [], isFiles = () => false, shares = 'GFS_Shares', shared = false, reposed = new Set(),
+  folderOf = () => '' } = {}) {
   const out = { kinds: [], actions: [], groups: [], creates: [] };
   const create = validCreateUpdate(existing, view, shares, shared);
   if (create) { out.kinds.push('valid'); out.actions.push(create); }
@@ -91,7 +95,7 @@ export function hardeningPlan(existing, view, { targets = [], isFiles = () => fa
     out.groups.push({ tableId: target.table, colIds: target.id, rules: frozenIdRules() });
   }
   for (const step of [trashStep(existing, view), receivedStep(existing, view, shares), listsStep(existing, targets, reposed),
-    duplicatesStep(existing, view, { targets, isFiles, reposed })]) {
+    duplicatesStep(existing, view, { targets, isFiles, reposed }), appFolderStep(existing, targets, reposed, folderOf)]) {
     out.kinds.push(...step.kinds);
     out.actions.push(...step.actions);
     out.groups.push(...step.groups);

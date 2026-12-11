@@ -1,11 +1,13 @@
 // Les réglages de la fenêtre « Modifier la page » (lot 4 de l'atelier PDF) : la couleur, l'épaisseur, la taille du texte, gras et italique, la pointe de la
 // flèche, du seul ajout choisi ; quand aucun n'est choisi et qu'un outil de tracé est pris, ceux que cet outil posera ensuite (retenus d'un ajout à l'autre).
 // Un réglage ne change que ce qu'il dit : la séance (js/atelier/atelier-edit-session.js) le pose et le garde. Les couleurs sont celles DU PDF
-// (js/atelier/atelier-edits.js), pas celles de l'interface : chacune a son nom pour les lecteurs d'écran.
+// (js/atelier/atelier-edits.js), pas celles de l'interface : un bouton qui montre la couleur prise et ouvre le sélecteur de couleur de GFS
+// (js/atelier/atelier-color-field.js), avec « sans contour » et « sans remplissage » pour une forme.
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { INKS, WASHES, WIDTHS, toolOf } from './atelier-edits.js';
+import { WIDTHS, toolOf } from './atelier-edits.js';
+import { ColorField } from './atelier-color-field.js';
 
 const SIZE_MIN = 6;
 const SIZE_MAX = 144;
@@ -15,7 +17,7 @@ export class Props {
   #signature = '';
   #syncs = [];
 
-  // opts : { t, session, on: { set(réglages), remove() } }
+  // opts : { t, session, colors (ColorMenus : le sélecteur de couleur de la fenêtre), on: { set(réglages), remove() } }
   constructor(opts) {
     this.#o = opts;
     this.element = h('div', { class: 'at-ed-props', role: 'group', 'aria-label': opts.t('at.ed.props') });
@@ -37,6 +39,7 @@ export class Props {
     const { t, on } = this.#o;
     this.#signature = signature;
     this.#syncs = [];
+    this.#o.colors.close();
     const groups = tool === 'select' ? [h('p', { class: 'mod-note' }, t('at.ed.propsNone'))] : this.#groups(tool);
     if (chosen) {
       groups.push(h('button', { type: 'button', class: 'btn sm at-ed-del', dataset: { fk: 'at-ed-delete' }, on: { click: () => on.remove() } }, icon('trash'),
@@ -48,30 +51,30 @@ export class Props {
   #groups(tool) {
     if (tool === 'image') return [h('p', { class: 'mod-note' }, this.#o.t('at.ed.propsImage'))];
     if (tool === 'redact') return [h('p', { class: 'mod-note' }, this.#o.t('at.ed.propsRedact'))];
-    if (tool === 'text') return [this.#size(), this.#styles(), this.#swatches('at.ed.color', INKS, 'color')];
-    if (tool === 'hilite') return [this.#swatches('at.ed.color', WASHES, 'color')];
+    if (tool === 'text') return [this.#size(), this.#styles(), this.#color('at.ed.color', 'color')];
+    if (tool === 'hilite') return [this.#color('at.ed.color', 'color')];
     if (tool === 'rect' || tool === 'ellipse') {
-      return [this.#swatches('at.ed.stroke', INKS, 'stroke'), this.#swatches('at.ed.fill', [['', 'none'], ...WASHES, ...INKS], 'fill'), this.#widths()];
+      return [this.#color('at.ed.stroke', 'stroke', 'at.ed.strokeNone'), this.#color('at.ed.fill', 'fill', 'at.ed.fillNone'), this.#invisible(),
+        this.#widths()];
     }
-    return [this.#swatches('at.ed.color', INKS, 'color'), this.#widths(), this.#head(tool)];
+    return [this.#color('at.ed.color', 'color'), this.#widths(), this.#head(tool)];
   }
 
-  // Une rangée de couleurs ; `palette` : [[#rrggbb, nom]], le nom '' + 'none' pour « Aucun ».
-  #swatches(label, palette, key) {
-    const { t, on } = this.#o;
-    const buttons = palette.map(([color, name]) => {
-      const family = WASHES.some(one => one[0] === color) ? 'wash' : 'ink';
-      const text = color === '' ? t('at.ed.fillNone') : t(`at.ed.${family}.${name}`);
-      const button = h('button', { type: 'button', class: color === '' ? 'at-ed-sw is-none' : 'at-ed-sw', title: text, 'aria-label': text,
-        'aria-pressed': 'false',
-        dataset: { fk: `at-ed-${key}-${color === '' ? 'none' : `${family}-${name}`}` }, vars: color === '' ? {} : { '--sw': color },
-          on: { click: () => on.set({ [key]: color }) } });
-      return [button, color];
-    });
-    this.#syncs.push(values => {
-      for (const [button, color] of buttons) button.setAttribute('aria-pressed', String(Boolean(values) && values[key] === color)); });
-    return h('div', { class: 'at-ed-group', role: 'group', 'aria-label': t(label) }, h('span', { class: 'at-ed-label' }, t(label)),
-      h('div', { class: 'at-ed-row' }, ...buttons.map(([button]) => button)));
+  // Un réglage de couleur : le bouton qui montre la couleur prise et ouvre le sélecteur de GFS ; `none` : le texte de « sans couleur » (rien : le réglage
+  // a toujours une couleur).
+  #color(label, key, none = null) {
+    const { t, on, colors } = this.#o;
+    const field = new ColorField({ t, menus: colors, label: t(label), fk: `at-ed-${key}`, noneLabel: none ? t(none) : null,
+      onChoose: color => on.set({ [key]: color }) });
+    this.#syncs.push(values => field.sync(values ? values[key] : undefined));
+    return field.element;
+  }
+
+  // Une forme sans contour ni remplissage ne se voit pas dans le PDF : la phrase le dit tant que c'est le cas (le choix reste permis).
+  #invisible() {
+    const note = h('p', { class: 'mod-note at-ed-invisible', role: 'status', hidden: true }, this.#o.t('at.ed.invisible'));
+    this.#syncs.push(values => { note.hidden = !(values && values.stroke === '' && values.fill === ''); });
+    return note;
   }
 
   #widths() {

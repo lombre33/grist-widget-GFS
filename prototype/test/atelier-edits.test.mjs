@@ -158,7 +158,7 @@ test('poser, régler, déplacer et retirer un ajout : chaque geste est rendu au 
   const first = pages[0].edits;
   session.set({ stroke: '#1d4ed8' });
   assert.notEqual(pages[0].edits, first, 'la liste est remplacée, jamais changée sur place (les points de retour la partagent)');
-  assert.equal(first[0].stroke, '#d92d20');
+  assert.equal(first[0].stroke, '#b91c1c');
   assert.equal(pages[0].edits[0].stroke, '#1d4ed8');
   session.update(added.id, edits.moved(session.current, 5, 5));
   assert.equal(pages[0].edits[0].x, 15);
@@ -467,4 +467,45 @@ test('moteur : les polices du gras et de l\'italique sont celles de la famille H
   const list = GfsEdits.clean([text({ id: 'a', bold: true }), text({ id: 'b', bold: true, y: 50 }), text({ id: 'c', italic: true, y: 80 }), text({ id: 'd', y: 110 })]);
   await GfsEdits.draw(PDFLib, doc, page, list, { ...view, W: 300, H: 300, w: 300, h: 300 }, toUser, store);
   assert.deepEqual(Object.keys(store).sort(), ['Helvetica', 'HelveticaBold', 'HelveticaOblique']);
+});
+
+// ---------- les couleurs (retour du porteur du 11/12 : « partout pour les couleurs il faut reprendre le code de GFS, j'ai même pas de blanc ») ----------
+
+test('couleurs : toute pastille du sélecteur de GFS (le blanc compris) est acceptée partout, et les couleurs de départ en sont une', async () => {
+  const kit = await import('../kit/js/color-palette.js').catch(() => null);
+  assert.ok(kit, 'le sous-module du kit n\'est pas là : git submodule update --init prototype/kit');
+  const swatches = kit.COLOR_ROWS.flat();
+  assert.equal(swatches.length, 50);
+  assert.ok(swatches.includes('#ffffff'), 'le blanc est dans le sélecteur');
+  for (const color of swatches) {
+    const list = [text({ color }), rect({ stroke: color, fill: color }), edits.newEdit('line', { x1: 0, y1: 0, x2: 9, y2: 9, color }), edits.newEdit('hilite', { x: 0, y: 0, w: 9, h: 9, color })];
+    assert.deepEqual(edits.cleanEdits(list), list, `${color} est gardé tel quel par le texte, la forme, le trait et le surlignage`);
+  }
+  for (const [kind, key] of [['text', 'color'], ['rect', 'stroke'], ['ellipse', 'stroke'], ['line', 'color'], ['hilite', 'color']]) {
+    assert.ok(swatches.includes(edits.DEFAULTS[kind][key]), `la couleur de départ de « ${kind} » est une pastille du sélecteur (sinon « Personnalisé… » est marqué d'emblée)`);
+  }
+});
+
+test('couleurs : « sans contour » et « sans remplissage » (\'\') sont gardés, même ensemble ; une couleur qui n\'en est pas une est refusée', () => {
+  const kept = edits.cleanEdits([rect({ stroke: '', fill: '#336699' }), rect({ stroke: '#ffffff', fill: '' }), rect({ stroke: '', fill: '' }),
+    edits.newEdit('ellipse', { x: 0, y: 0, w: 30, h: 30, stroke: '', fill: '#ABCDEF' })]);
+  assert.deepEqual(kept.map(edit => [edit.stroke, edit.fill]), [['', '#336699'], ['#ffffff', ''], ['', ''], ['', '#abcdef']], 'une forme sans contour ni fond reste dans la page (on la voit choisie)');
+  assert.equal(edits.tintOrNone(''), '');
+  assert.equal(edits.tintOrNone('#FFFFFF'), '#ffffff');
+  for (const bad of ['white', '#fff', '#12345', '#gggggg', 12, null, undefined]) assert.equal(edits.tintOrNone(bad), null, `${String(bad)} n'est pas une couleur`);
+  assert.equal(edits.cleanEdits([text({ color: '' })]).length, 0, 'un texte a toujours une couleur');
+  assert.equal(edits.cleanEdits([edits.newEdit('line', { x1: 0, y1: 0, x2: 9, y2: 9, color: '' })]).length, 0, 'un trait aussi');
+});
+
+test('couleurs, moteur : le blanc s\'écrit ; sans contour le fond seul est écrit, sans remplissage le trait seul, avec les deux la forme est pleine et tracée', async () => {
+  const only = props => drawn([rect({ x: 50, y: 200, w: 100, h: 40, ...props })]).then(done => done.text);
+  const fill = await only({ stroke: '', fill: '#ffffff' });
+  assert.match(fill, /1 1 1 rg/, 'le blanc de remplissage');
+  assert.match(fill, /\nf\n/, 'le fond seul est rempli');
+  assert.doesNotMatch(fill, /\n(S|B)\n|RG/, 'aucun trait n\'est écrit sans contour');
+  const stroke = await only({ stroke: '#ffffff', fill: '' });
+  assert.match(stroke, /1 1 1 RG/, 'le blanc de contour');
+  assert.match(stroke, /\nS\n/, 'le trait seul est tracé');
+  assert.doesNotMatch(stroke, /\n(f|B)\n|\brg\b/, 'aucun fond n\'est écrit sans remplissage');
+  assert.match(await only({ stroke: '#b91c1c', fill: '#336699' }), /\nB\n/, 'les deux : rempli et tracé');
 });

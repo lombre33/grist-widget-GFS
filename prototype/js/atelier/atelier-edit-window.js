@@ -12,6 +12,7 @@ import { openModal } from '../ui/modal.js';
 import { TOOLS } from './atelier-edit-session.js';
 import { Stage } from './atelier-edit-stage.js';
 import { Props } from './atelier-edit-props.js';
+import { ColorMenus } from './atelier-color-field.js';
 import { Inserter } from './atelier-edit-insert.js';
 import { unsupportedIn } from './atelier-edits.js';
 
@@ -32,6 +33,7 @@ class EditWindow {
   #session;
   #stage;
   #props;
+  #colors;
   #inserter;
   #refs;
   #modal = null;
@@ -39,7 +41,8 @@ class EditWindow {
   #generation = 0;
   #held = false; // une phrase du pied qui reste (« Ajouté : Rectangle ») jusqu'au prochain geste
 
-  // opts : { container, inertTargets(), t, name (le document), session (js/atelier/atelier-edit-session.js), pictures (la réserve d'images posées,
+  // opts : { container, inertTargets(), t, lang() → 'fr' | 'en' (le sélecteur de couleur), name (le document), session (js/atelier/atelier-edit-session.js),
+  //   pictures (la réserve d'images posées,
   //   js/atelier/atelier-pictures.js), base(at) -> { promise, cancel } : la page `at` de
   //   la ligne telle
   //   que le moteur la dessine SANS ses ajouts, droite, à PREVIEW_WIDTH pixels ; la promesse vaut { bitmap, w, h, pw, ph } (pw et ph : sa taille en points) ou
@@ -67,13 +70,17 @@ class EditWindow {
     const { t, name } = this.#o;
     const stage = new Stage({ doc: this.#o.container.ownerDocument, t, session: this.#session, pictures: this.#o.pictures,
       on: { changed: () => this.#repaint(), said: text => this.#say(text) } });
-    const props = new Props({ t, session: this.#session, on: { set: values => { this.#session.set(values); this.#after(); },
+    // Les couleurs : le sélecteur de GFS, dont le menu se pose sur le voile de cette fenêtre (js/atelier/atelier-color-field.js).
+    this.#colors = new ColorMenus({ lang: this.#o.lang, container: this.#o.container, inertTargets: this.#o.inertTargets,
+      host: () => this.#refs.section.parentNode });
+    const props = new Props({ t, session: this.#session, colors: this.#colors, on: { set: values => { this.#session.set(values); this.#after(); },
       remove: () => stage.removeCurrent() } });
     this.#stage = stage;
     this.#props = props;
     this.#inserter = new Inserter({ doc: this.#o.container.ownerDocument, container: this.#o.container, inertTargets: this.#o.inertTargets, t,
       session: this.#session,
-      stage, pictures: this.#o.pictures, say: text => this.#say(text), changed: () => this.#repaint(), open: () => Boolean(this.#modal), ...this.#o.insert });
+      stage, pictures: this.#o.pictures, say: text => this.#say(text), changed: () => this.#repaint(), open: () => Boolean(this.#modal), lang: this.#o.lang,
+      ...this.#o.insert });
     const button = (key, glyph, text, click) => h('button', { type: 'button', class: 'btn sm at-ib2', dataset: { fk: `at-ed-${key}` }, title: t(text),
       'aria-label': t(text),
       on: { click } }, icon(glyph));
@@ -184,6 +191,7 @@ class EditWindow {
 
   #cleanup() {
     this.#generation++;
+    this.#colors.close();
     if (this.#job) this.#job.cancel();
     this.#stage.close();
     this.#modal = null;

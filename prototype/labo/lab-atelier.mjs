@@ -241,3 +241,13 @@ export function boxInSheet(png, color, W, H) {
 }
 export const boxInPdf = (png, color, crop = null) => { const found = colorBox(png, hex(color), 45, crop); return found.box ? { n: found.n, box: found.box } : { n: 0, box: null }; };
 export const sameBox = (a, b, tolerance) => Boolean(a && b) && a.every((value, i) => near(value, b[i], tolerance));
+
+// Prend une couleur dans le sélecteur de GFS (le menu du kit sous le bouton de couleur), à la vraie souris : ouvre le bouton `key`, clique la pastille de `color`
+// (#rrggbb) ou, avec null, « sans couleur ». Le menu se referme de lui-même.
+export async function pickColor(frame, key, color) {
+  await frame.locator(`[data-fk="${key}"]`).click();
+  const panel = frame.locator('.menu-panel .cp-body');
+  await panel.waitFor();
+  await (color === null ? panel.locator('.cp-none') : panel.locator(`.cp-grid .cp-swatch[data-color="${color}"]`)).click();
+  await panel.waitFor({ state: 'detached' });
+}

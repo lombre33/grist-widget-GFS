@@ -53,7 +53,8 @@ export class AtelierControl {
   #loading = null; // la reprise du brouillon, tant qu'elle dure
   #reading = ''; // la phrase d'un PDF en cours de lecture (« Ouverture de X… »), dite à la place de l'accueil quand l'atelier n'a encore aucune ligne
 
-  // opts : { doc, container (la scène), t, locale(), inertTargets(), ask(opts), notice(texte), kept, files() -> les fichiers de l'explorateur, readonly(),
+  // opts : { doc, container (la scène), t, lang() -> 'fr' | 'en', locale(), inertTargets(), ask(opts), notice(texte), kept, files() -> les fichiers de
+  //   l'explorateur, readonly(),
   //   fullAccess(),
   //   writeBlock() -> pourquoi rien ne s'écrit (ou null), folder() -> le dossier ouvert ('' : aucun), producer() -> le nom de la suite (écrit dans le PDF),
   //   refresh() (l'explorateur relit sa liste), askDecor?(opts) (la fenêtre des repères : les essais la remplacent), docId() -> Promise<string> (le brouillon
@@ -521,7 +522,8 @@ export class AtelierControl {
 }
 
 export function createAtelier(c) {
-  return new AtelierControl({ doc: c.doc, container: c.$('stage'), t: c.t, locale: () => c.locale, inertTargets: c.inertTargets, ask: opts => c.ask(opts),
+  return new AtelierControl({ doc: c.doc, container: c.$('stage'), t: c.t, lang: () => c.lang, locale: () => c.locale, inertTargets: c.inertTargets,
+    ask: opts => c.ask(opts),
     notice: text => c.notice(text),
     kept: c.kept, docId: () => c.docId(),
     attachments: new AttachmentPdfs({ schema: () => new DocTools(c.port).schema(), fetchTable: name => c.port.doc.fetchTable(name),

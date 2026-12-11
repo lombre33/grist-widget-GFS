@@ -20,7 +20,8 @@ export class Inserter {
   #o;
   #busy = false;
 
-  // opts : { doc, container, inertTargets(), t, session, stage (js/atelier/atelier-edit-stage.js), pictures, say(texte) (la phrase du pied), changed() (la
+  // opts : { doc, container, inertTargets(), t, lang() (le sélecteur de couleur de la signature), session, stage (js/atelier/atelier-edit-stage.js), pictures,
+  //   say(texte) (la phrase du pied), changed() (la
   //   fenêtre se
   //   redessine), open() -> la fenêtre est encore ouverte, askSign?(opts) (la fenêtre de la signature, que les essais remplacent), pick?(doc, accept) (le choix
   //   du fichier) }
@@ -37,10 +38,10 @@ export class Inserter {
   // « Signature » : le dessin de la personne (ou celui qu'elle a déjà fait dans ce travail, qu'elle reprend sans le redessiner), posé au milieu de la page.
   async signature() {
     if (this.#busy) return;
-    const { session, pictures, container, inertTargets, t, askSign } = this.#o;
+    const { session, pictures, container, inertTargets, t, lang, askSign } = this.#o;
     session.finishEditing();
     const last = pictures.lastSignature();
-    const got = await askSign({ container, inertTargets, t, previous: Boolean(last) });
+    const got = await askSign({ container, inertTargets, t, lang, previous: Boolean(last) });
     if (!got) return;
     if (got.reuse && last) await this.#put(async () => ({ ref: last, ...pictures.meta(last) }), signWidth);
     else if (got.blob) await this.#put(() => pictures.add(got.blob, { name: 'signature', sign: true }), signWidth);

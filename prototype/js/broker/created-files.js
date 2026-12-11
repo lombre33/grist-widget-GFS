@@ -41,13 +41,26 @@ export class CreatedFiles {
   //   fois le rangement fini, pour un seul fichier) }
   constructor(opts) { this.#opts = opts; }
 
-  // L'app vient d'ouvrir ce que la personne demandait (`opening` : js/files/import-file.js ; `session` : l'app qui l'a ouvert). Une création (« Nouveau », un
-  // modèle de départ, « Importer ») attend l'écriture de l'app et retient `opening.dossier` (le dossier ouvert, vide à la racine) ; tout autre geste, ou rien
-  // (`null`), fait oublier l'attente : ce que l'app créerait ensuite n'est plus ce « Nouveau ».
-  opened(appId, opening, session) {
+  // GFS vient de demander à l'app ce que la personne voulait (`opening` : js/files/import-file.js ; `session` : l'app qui l'ouvre) ; elle n'a pas encore
+  // répondu. Une création (« Nouveau », un modèle de départ, « Importer ») attend l'écriture de l'app et retient `opening.dossier` (le dossier ouvert, vide à
+  // la racine) ; tout autre geste, ou rien (`null`), fait oublier l'attente : ce que l'app créerait ensuite n'est plus ce « Nouveau ».
+  // L'attente se pose AVANT la réponse de l'app : une app déjà ouverte peut ne répondre à `ouvrir` qu'une fois son fichier écrit (Calendrier+ : la fenêtre
+  // « Nouvel agenda » attend « Créer l'agenda »), et l'écriture arrive alors avant la réponse (un agenda créé depuis un dossier restait à la racine, 11/12).
+  // `answered` : la réponse de l'app (une promesse, ou une valeur) ; le fichier neuf ne devient le fichier ouvert qu'après elle (GFS note alors que « Nouveau »
+  // n'a rien ouvert de précis, `Openings#remember`, puis le fichier neuf s'y met). Rend l'attente posée (`abandon` la retire si l'app refuse).
+  opened(appId, opening, session, answered = null) {
     const creating = Boolean(opening) && KINDS.has(openingKind(opening));
+    const previous = this.#waiting;
+    if (previous) previous.previous = null; // l'attente d'avant ne revient qu'une fois : la chaîne ne s'allonge pas
     // Un import en coulisse n'ouvre rien : le fichier qu'il écrit n'est pas celui que la personne a sous les yeux (`shown` faux).
-    this.#waiting = creating ? { app: appId, folder: opening.dossier || '', session, shown: opening.raison !== QUIET } : null;
+    this.#waiting = creating ? { app: appId, folder: opening.dossier || '', session, shown: opening.raison !== QUIET, answered, previous } : null;
+    return this.#waiting;
+  }
+
+  // L'app n'a pas ouvert la création (la personne a annulé dans l'app, l'app ne connaît pas l'appel) : rien n'est attendu de ce « Nouveau », l'attente d'avant
+  // revient. Sans effet quand l'attente a déjà été prise par l'écriture de l'app, ou remplacée par un autre geste.
+  abandon(waiting) {
+    if (waiting && this.#waiting === waiting) this.#waiting = waiting.previous || null;
   }
 
   // Le courtier a appliqué ce lot pour l'app `session`. Le premier ajout à une table de fichiers, tant que cette app est celle que la personne a ouverte, est
@@ -72,9 +85,12 @@ export class CreatedFiles {
   settled() { return this.#shelving; }
 
   // Le rangement d'abord (la liste que GFS relit ensuite montre le fichier à sa place), puis le fichier neuf devient le fichier ouvert.
-  async #follow({ app, folder, session, shown }, ids) {
+  async #follow({ app, folder, session, shown, answered }, ids) {
     if (folder) await this.#shelve(app, ids, folder);
-    if (shown) await this.#adopt(app, ids, session);
+    if (shown) {
+      if (answered) await answered;
+      await this.#adopt(app, ids, session);
+    }
   }
 
   // Une création qui n'a fait qu'un fichier : c'est celui que la personne a sous les yeux. Plusieurs (une importation) : aucun n'est « le » fichier ouvert.

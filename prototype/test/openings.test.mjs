@@ -145,6 +145,40 @@ test('le fichier qu\'une app crée après « Nouveau » est rangé dans le dossi
   assert.equal(placed.length, 1, 'après l\'ouverture d\'un fichier précis, ce que l\'app crée n\'est plus ce « Nouveau »');
 });
 
+// 11/12 : l'app déjà ouverte (cadre gardé vivant) qui demande d'abord un nom ne répond à `ouvrir` qu'une fois son fichier écrit (Calendrier+ : la fenêtre « Nouvel agenda » attend
+// « Créer l'agenda »). Le lot de l'app arrive donc au courtier AVANT la réponse : l'attente du dossier se pose avant, sinon l'agenda reste à la racine, hors du dossier où la personne était.
+test('une app déjà ouverte qui n\'écrit son fichier qu\'avant de répondre à `ouvrir` : le fichier neuf va dans le dossier ouvert ; annulée, rien n\'est attendu', async () => {
+  const apps = { calendrier: { ouverture: { fichier: true, nouveau: true }, fichiers: [{ table: 'Calendrier_Agendas' }] } };
+  const placed = [];
+  const { c, openings } = host({ apps });
+  c.filing = { rangeNew: async entries => { placed.push(entries); } };
+  openings.openNew({ app: 'calendrier', type: 'agenda' });
+  await new Promise(resolve => setImmediate(resolve));
+  const session = c.session;
+  assert.equal(session.id, 'calendrier', 'l\'app est ouverte, son contexte lu');
+  openings.created.cancel(); // la première création (l'app qui démarre) n'écrit rien dans cet essai
+  // la personne revient à l'explorateur, dans un dossier, et refait « Nouveau > Agenda » : l'app, déjà là, reçoit `ouvrir` ; elle écrit l'agenda puis répond
+  session.openFile = async () => {
+    await new Promise(resolve => setImmediate(resolve)); // l'écriture de l'app arrive au courtier plus tard, comme un message
+    openings.created.written(session, [['AddRecord', 'Calendrier_Agendas', null, { Name: 'Réunions', Kind: 'agenda' }]], { retValues: [31] });
+    return { ouvert: true };
+  };
+  assert.equal(await openings.openIn('calendrier', { fichier: null, type: 'agenda', dossier: 'Dossier', raison: 'nouveau' }, 'ex.notice.new'), true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(placed, [[{ app: 'calendrier', file: '31', pinned: false, folder: 'Dossier' }]], 'l\'agenda est dans le dossier où la personne était');
+  // la personne annule la fenêtre : rien n'est écrit, rien n'est attendu ; ce que l'app écrit plus tard n'est pas ce « Nouveau »
+  session.openFile = async () => ({ ouvert: false });
+  assert.equal(await openings.openIn('calendrier', { fichier: null, type: 'agenda', dossier: 'Dossier', raison: 'nouveau' }, 'ex.notice.new'), false);
+  assert.equal(openings.created.waiting, false, 'annulé : plus d\'attente');
+  openings.created.written(session, [['AddRecord', 'Calendrier_Agendas', null, { Name: 'Plus tard' }]], { retValues: [32] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(placed.length, 1, 'l\'agenda créé après l\'annulation n\'est pas rangé dans l\'ancien dossier');
+  // l'app qui plante pendant l'attente : rien n'est attendu non plus
+  session.openFile = async () => { throw refusal(ERR.INCONNU); };
+  assert.equal(await openings.openIn('calendrier', { fichier: null, type: 'agenda', dossier: 'Dossier', raison: 'nouveau' }, 'ex.notice.new'), false);
+  assert.equal(openings.created.waiting, false);
+});
+
 test('openTemplate : l\'article grisé dit sa raison ; sinon l\'app s\'ouvre sur le modèle choisi, une seule fois, avec l\'identifiant du modèle ; une app qui ne sait pas l\'ouvrir le dit', async () => {
   const grey = host();
   grey.openings.openTemplate({ greyed: true, reason: 'Demande l\'extension Graphique', focus: 'ext:publipostage/graphique' });

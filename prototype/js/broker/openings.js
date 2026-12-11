@@ -144,13 +144,16 @@ export class Openings {
     if (!knows) c.notice(c.t(noticeKey, { app: c.appName(appId) }));
     const session = c.session;
     const asked = running && knows ? this.#askToOpen(session, opening, noticeKey) : true;
+    // une création (« Nouveau », un modèle de départ, « Importer ») retient le dossier où l'app rangera son fichier neuf ; tout autre geste l'oublie. Elle se
+    // retient AVANT la réponse de l'app : une app déjà ouverte ne répond à `ouvrir` qu'une fois son fichier écrit quand elle demande d'abord un nom
+    // (Calendrier+ : « Nouvel agenda »), et ce fichier-là serait resté à la racine.
+    const waiting = this.created.opened(appId, knows ? opening : null, session, asked);
     // le fichier part une seule fois, avec l'appel : une réouverture de l'app (`activate` avec l'ouverture gardée) ne le reprend pas
     if (running && carriesFile(opening)) c.opening = null;
     const opened = await asked;
     // « Ouverts » n'apprend que ce que l'app a ouvert (pas un refus de la personne, ni une app qui ne connaît pas l'appel)
     if (opened && knows) this.#remember(appId, opening, session);
-    // une création (« Nouveau », un modèle de départ, « Importer ») retient le dossier où l'app rangera son fichier neuf ; tout autre geste l'oublie
-    if (opened) this.created.opened(appId, knows ? opening : null, session);
+    if (!opened) this.created.abandon(waiting); // la personne a annulé dans l'app : aucun fichier n'est attendu
     return opened;
   }
 

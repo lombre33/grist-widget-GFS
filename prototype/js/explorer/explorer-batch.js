@@ -80,7 +80,7 @@ export class Batch {
     const next = this.#nextAfter(keys);
     const done = { files: 0, shortcuts: 0, folders: 0 };
     await x.undo().grouped(async () => {
-      for (const file of plan.files) await x.bin().move(file, () => { done.files++; });
+      await x.bin().moveMany(plan.files, () => { done.files++; }); // une lecture et une écriture pour tout le lot, pas un tour complet par fichier (fait 311)
       for (const file of plan.shortcuts) if (await x.opts().shortcuts.remove(file)) done.shortcuts++;
       // les fichiers sont déjà partis de la liste (affichés d'avance) : un dossier qui n'avait plus qu'eux est vide, et se supprime
       if (plan.folders.length && typeof x.opts().filing.settled === 'function') await x.opts().filing.settled();

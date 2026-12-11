@@ -296,3 +296,18 @@ test('une partie qui échoue n\'arrête pas les autres : l\'échec est dit, les 
   assert.deepEqual(ran, ['a', 'c']);
   assert.deepEqual(notices, ['undo.failed:Grist refuse']);
 });
+
+test('défaire ou refaire un geste groupé dont les parties déposent après coup (la corbeille affichée d\'avance) : ce qu\'elles déposent reste UNE entrée (UN Ctrl+Z, UN Ctrl+Y)', async () => {
+  let writing = Promise.resolve();
+  const stack = new UndoStack({ t, notice: () => {}, settle: () => writing });
+  const part = name => ({ run: async () => {
+    const deposit = stack.later();
+    writing = Promise.all([writing, new Promise(resolve => setTimeout(() => { deposit(part(name)); resolve(); }, 5))]);
+  } });
+  await stack.grouped(async () => { stack.push(part('a')); stack.push(part('b')); });
+  assert.deepEqual([stack.size, stack.redoSize], [1, 0]);
+  await stack.undo();
+  assert.deepEqual([stack.size, stack.redoSize], [0, 1], 'ce que l\'annulation dépose pour se refaire est UNE entrée, pas une par fichier');
+  await stack.redo();
+  assert.deepEqual([stack.size, stack.redoSize], [1, 0], 'et le rétablissement dépose UNE entrée à défaire');
+});

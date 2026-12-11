@@ -65,6 +65,89 @@ export class Trash {
     return ok;
   }
 
+  // Mettre plusieurs fichiers à la corbeille (Suppr sur un choix, demande du porteur du 11/12 : « les suppressions, ça devrait aller vite »). Les fichiers dont
+  // le gardien sait en écrire plusieurs d'un coup (`trashMany(fichiers)`, js/files/app-files.js) et peut le faire sans rien demander (`instant`) partent de la
+  // liste ensemble et s'écrivent en UNE tâche de la file des écritures : une lecture de leurs tables, un lot d'écriture, une relecture de la liste, au lieu
+  // d'un tour complet par fichier (fait 311). Les autres (un seul fichier, un gardien sans cette capacité, une table à créer, une app qui doit répondre)
+  // passent un à un par `move` ; après chacun, ce qui reste est jugé de nouveau (la table de la corbeille vient de naître : tout le reste peut partir en un
+  // lot). `onDone(fichier)` : rappelée pour chaque fichier vraiment à la corbeille.
+  async moveMany(files, onDone = () => {}) {
+    let rest = files;
+    while (rest.length) {
+      const groups = this.#batchGroups(rest);
+      const alone = new Set();
+      for (const [manager, group] of groups) {
+        if (manager && group.length > 1) this.#moveManyLater(manager, group, onDone);
+        else group.forEach(file => alone.add(file));
+      }
+      const ordered = rest.filter(file => alone.has(file));
+      if (!ordered.length) return;
+      await this.move(ordered[0], () => onDone(ordered[0]));
+      rest = ordered.slice(1);
+    }
+  }
+
+  // Les fichiers rangés par gardien quand ils peuvent partir en lot (le gardien sait écrire un lot et n'a rien à demander), sous null sinon.
+  #batchGroups(files) {
+    const { later } = this.#opts;
+    const groups = new Map();
+    for (const file of files) {
+      const manager = this.managerOf(file);
+      const batchable = later && manager && typeof manager.trashMany === 'function' && typeof manager.instant === 'function' && manager.instant(file);
+      const key = batchable ? manager : null;
+      groups.set(key, [...(groups.get(key) || []), file]);
+    }
+    return groups;
+  }
+
+  // Le même geste que `#moveLater`, pour plusieurs fichiers d'un même gardien : chaque ligne part de la liste (le dossier qu'elle laisse vide reste), puis UNE
+  // tâche de la file écrit le lot. Chaque fichier a son propre sort : à la corbeille (confirmé, `onDone`), plus dans la table de l'app (il reste hors de la
+  // liste), ou refusé (il revient, la phrase dit pourquoi). Seul un échec est dit fichier par fichier ; la phrase de ce qui est parti est celle du geste
+  // (js/explorer/explorer-batch.js).
+  #moveManyLater(manager, files, onDone) {
+    const { notice, later } = this.#opts;
+    const lock = manager.lock(files[0], 'trash');
+    if (lock) { notice(lock.text); return; }
+    // une ligne après l'autre : le dossier qu'un fichier laisse vide se compte d'après la liste déjà amputée de ceux qui sont partis avant lui
+    const shown = files.map(file => {
+      const left = later.left(file);
+      return { file, left, change: later.pending.add([{ op: 'leave', app: file.app, id: file.id },
+        ...(left.length ? [{ op: 'addFolders', paths: left }] : [])]) };
+    });
+    void later.queue(async () => {
+      let outcomes;
+      try {
+        outcomes = await manager.trashMany(files);
+      } catch (error) {
+        if (!(error && error.expected)) console.warn('GFS : le geste sur la corbeille a échoué', error);
+        outcomes = files.map(() => ({ error }));
+      }
+      // les partages de ceux qui sont partis (ou qui n'étaient plus là) se retirent ensemble ; le reste se règle dans l'ordre des fichiers, pour que la pile
+      // d'annulation les reçoive dans cet ordre
+      await Promise.all(files.map((file, i) => (typeof outcomes[i] === 'boolean' ? this.#forget(file) : 0)));
+      for (const [i, item] of shown.entries()) await this.#settleOne(item, outcomes[i], onDone);
+      await later.refresh({ quiet: true });
+    }).catch(() => {});
+  }
+
+  // Le sort d'un fichier d'un lot : ce qui se passe après l'écriture (le dossier gardé, la phrase d'un échec ou d'un fichier qui n'est plus là, la liste des
+  // changements en attente). Ses partages sont déjà retirés.
+  async #settleOne({ file, left, change }, outcome, onDone) {
+    const { t, notice, later } = this.#opts;
+    const failed = outcome && typeof outcome === 'object' ? outcome : null;
+    if (failed) {
+      const { error } = failed;
+      if (!(error && error.expected)) console.warn('GFS : le geste sur la corbeille a échoué', error);
+      notice(t('trash.failed', { name: nameOf(file, t), reason: reasonOf(error) }));
+      later.pending.cancel(change);
+      return;
+    }
+    if (outcome === true && left.length) await this.#keepFolders(file, later.keep);
+    if (outcome === true) onDone(file);
+    else notice(t('trash.gone', { name: nameOf(file, t) }));
+    later.pending.confirm(change);
+  }
+
   // Le geste lui-même : le gardien met le fichier à la corbeille, le dossier qu'il laisse vide est gardé. Rend { ok, gone?, text } : la phrase à dire ;
   // `gone` : le fichier n'est plus dans la table de l'app (rien à mettre à la corbeille, mais il n'est plus vivant non plus).
   async #trashTask(manager, file, keep) {

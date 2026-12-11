@@ -61,6 +61,12 @@ export function undoable({ stack, bin, copying, trashed, live, t, appName, revea
         const deposit = later();
         return bin.move(file, () => { deposit({ run: fromBin(file, 'undo') }); onDone(); });
       },
+      // plusieurs fichiers d'un coup (js/files/trash.js, `moveMany`) : chacun dépose de quoi se défaire quand il est à la corbeille, et `onDone(fichier)` le
+      // compte
+      moveMany(files, onDone = () => {}) {
+        const deposit = later();
+        return bin.moveMany(files, file => { deposit({ run: fromBin(file, 'undo') }); onDone(file); });
+      },
       async restore(file) {
         const before = new Set(live().map(item => item.key));
         const done = await bin.restore(file);

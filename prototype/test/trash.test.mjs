@@ -392,3 +392,102 @@ test('supprimer pour de bon quelques fichiers choisis : la question et la phrase
   assert.deepEqual(managers[0].calls, [['empty', ['a', 'b']]]);
   assert.deepEqual(log.notices, ['2 supprimés']);
 });
+
+// Plusieurs fichiers à la corbeille d'un coup (js/files/trash.js, `moveMany` ; fait 311) : un gardien qui sait écrire un lot (`trashMany`) reçoit tous les fichiers en UNE
+// demande, au lieu d'un tour complet par fichier. Les lignes partent de la liste ensemble, la liste se relit une fois.
+function lot({ outcomes = null, many = true, lock = null, left = file => [], shares = async () => 0, hold = null, instant = () => true } = {}) {
+  const log = { notices: [], refreshes: [], order: [], kept: [], done: [], asked: [], shares: [] };
+  const pending = new Pending();
+  let queue = Promise.resolve();
+  const base = guardian({ lock });
+  const manager = { ...base, instant: item => instant(item),
+    ...(many ? { trashMany: async files => { if (hold) await hold; log.asked.push(files.map(item => item.id)); log.order.push('écrire le lot'); return outcomes ? outcomes(files) : files.map(() => true); } } : {}) };
+  const bin = new Trash({
+    managers: [manager], ask: async () => true, t: FR.t, notice: text => log.notices.push(text), refresh: async () => { log.order.push('relire'); },
+    forgetShares: async item => { log.shares.push(item.id); return shares(item); },
+    later: { pending, queue: task => { queue = queue.then(task); return queue; }, left, keep: async item => { log.kept.push(item.id); log.order.push(`garder ${item.id}`); },
+      refresh: async opts => { log.order.push('relire'); log.refreshes.push(opts); } },
+  });
+  const lists = () => ({ files: [file('aa'), file('bb'), file('cc'), file('dd')], folders: [] });
+  return { bin, log, pending, manager, shown: () => pending.apply(lists()).files.map(item => item.id), settled: () => queue, onDone: item => log.done.push(item.id) };
+}
+
+test('plusieurs fichiers : ils partent de la liste ensemble, le gardien les écrit en UNE demande, la liste est relue UNE fois', async () => {
+  const { hold, go } = waiting();
+  const run = lot({ hold });
+  await run.bin.moveMany([file('aa'), file('bb'), file('cc')], run.onDone);
+  assert.deepEqual(run.shown(), ['dd'], 'rendu avant l\'écriture : les trois lignes sont déjà parties');
+  assert.deepEqual(run.log.asked, [], 'rien n\'est encore écrit');
+  go();
+  await run.settled();
+  assert.deepEqual(run.log.asked, [['aa', 'bb', 'cc']], 'une seule demande pour les trois');
+  assert.deepEqual(run.manager.calls, [], 'le gardien n\'a pas été appelé fichier par fichier');
+  assert.deepEqual(run.log.order, ['écrire le lot', 'relire']);
+  assert.deepEqual(run.log.refreshes, [{ quiet: true }]);
+  assert.deepEqual(run.log.done, ['aa', 'bb', 'cc'], 'chacun est compté, dans l\'ordre');
+  assert.deepEqual(run.log.notices, [], 'la phrase de ce qui est parti est celle du geste, pas une par fichier');
+  assert.deepEqual(run.shown(), ['dd'], 'ils restent hors de la liste jusqu\'à la lecture qui les porte');
+  assert.equal(run.pending.size, 3);
+});
+
+test('plusieurs fichiers : chacun a son sort : refusé il revient et dit pourquoi, plus là il reste parti, les autres sont à la corbeille', async () => {
+  const refused = Object.assign(new Error('une pièce jointe'), { expected: true });
+  const run = lot({ outcomes: () => [true, { error: refused }, false] });
+  await run.bin.moveMany([file('aa'), file('bb', 'Contrat.pdf'), file('cc', 'Reçu.pdf')], run.onDone);
+  await run.settled();
+  assert.deepEqual(run.shown(), ['bb', 'dd'], 'le refusé est revenu ; le fichier qui n\'était plus là reste parti');
+  assert.deepEqual(run.log.done, ['aa']);
+  assert.deepEqual(run.log.notices, [FR.t('trash.failed', { name: 'Contrat.pdf', reason: 'une pièce jointe' }), FR.t('trash.gone', { name: 'Reçu.pdf' })]);
+  assert.deepEqual(run.log.shares, ['aa', 'cc'], 'les partages partent avec ceux qui sont partis ou qui n\'étaient plus là, jamais avec le refusé');
+});
+
+test('plusieurs fichiers : si le lot entier échoue, tous reviennent, la phrase de chacun dit pourquoi, rien n\'est à défaire', async () => {
+  const run = lot({ many: true });
+  run.manager.trashMany = async () => { throw Object.assign(new Error('Grist refuse'), { expected: true }); };
+  await run.bin.moveMany([file('aa'), file('bb')], run.onDone);
+  await run.settled();
+  assert.deepEqual(run.shown(), ['aa', 'bb', 'cc', 'dd']);
+  assert.deepEqual([run.log.done, run.pending.size], [[], 0]);
+  assert.equal(run.log.notices.length, 2);
+  assert.deepEqual(run.log.refreshes, [{ quiet: true }]);
+});
+
+test('plusieurs fichiers : le dossier qu\'ils laissent vide reste, gardé une fois, d\'après la liste déjà amputée de ceux qui partent avant lui', async () => {
+  const gone = new Set();
+  const run = lot({ left: item => { gone.add(item.id); return gone.size === 3 ? ['Rapports'] : []; } });
+  await run.bin.moveMany([file('aa'), file('bb'), file('cc')], run.onDone);
+  assert.deepEqual(run.pending.apply({ files: [], folders: [] }).folders, ['Rapports'], 'affiché d\'avance');
+  await run.settled();
+  assert.deepEqual(run.log.kept, ['cc'], 'écrit une seule fois : par le fichier qui a vidé le dossier');
+});
+
+test('plusieurs fichiers : rien ne peut s\'écrire (lecture seule) : la phrase le dit une fois, rien ne part de la liste, rien n\'est demandé', async () => {
+  const lock = { text: FR.t('trash.readonly') };
+  const run = lot({ lock });
+  await run.bin.moveMany([file('aa'), file('bb')], run.onDone);
+  await run.settled();
+  assert.deepEqual([run.log.notices, run.shown().length, run.pending.size, run.log.asked], [[lock.text], 4, 0, []]);
+});
+
+test('plusieurs fichiers : un gardien qui ne sait pas écrire un lot, ou un seul fichier, passent par le geste d\'un fichier, un à la fois', async () => {
+  const bare = lot({ many: false });
+  await bare.bin.moveMany([file('aa'), file('bb')], bare.onDone);
+  await bare.settled();
+  assert.deepEqual(bare.manager.calls, [['trash', 'aa'], ['trash', 'bb']]);
+  assert.deepEqual(bare.log.done, ['aa', 'bb']);
+  const single = lot();
+  await single.bin.moveMany([file('aa')], single.onDone);
+  await single.settled();
+  assert.deepEqual([single.manager.calls, single.log.asked, single.log.done], [[['trash', 'aa']], [], ['aa']]);
+});
+
+test('plusieurs fichiers : la table de la corbeille est à créer (le premier geste de la personne) : le premier fichier s\'écrit d\'abord, tout le reste part ensuite en UN lot', async () => {
+  let born = false;
+  const run = lot({ instant: () => born });
+  run.manager.trash = async item => { run.manager.calls.push(['trash', item.id]); born = true; return true; };
+  await run.bin.moveMany([file('aa'), file('bb'), file('cc'), file('dd')], run.onDone);
+  await run.settled();
+  assert.deepEqual(run.manager.calls, [['trash', 'aa']], 'le premier : le geste d\'un fichier (la question de la table, puis son écriture)');
+  assert.deepEqual(run.log.asked, [['bb', 'cc', 'dd']], 'les trois autres : un seul lot, la table existe');
+  assert.deepEqual(run.log.done, ['aa', 'bb', 'cc', 'dd']);
+});

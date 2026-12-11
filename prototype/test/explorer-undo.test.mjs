@@ -28,6 +28,11 @@ function harness({ restoreAs = null, lock = null, handles = true } = {}) {
       onDone();
       return true;
     },
+    // plusieurs fichiers d'un coup (js/files/trash.js, `moveMany`) : chacun est compté quand il est à la corbeille
+    async moveMany(files, onDone = () => {}) {
+      calls.push(['moveMany', files.map(file => file.key)]);
+      for (const file of files) await this.move(file, () => onDone(file));
+    },
     async restore(file) {
       calls.push(['restore', file.key, file.trashed.ts]);
       const at = trashed.indexOf(file);
@@ -319,4 +324,18 @@ test('un fichier qui n\'est pas allé à la corbeille n\'appelle pas `onDone` et
   assert.deepEqual(h.live.map(item => item.name).sort(), ['Deux', 'Un']);
   await h.stack.undo();
   assert.equal(h.said.at(-1), 'undo.nothing');
+});
+
+test('plusieurs fichiers d\'un coup (Suppr sur un choix) : chacun dépose de quoi se défaire, dans UNE entrée de la pile ; un seul Ctrl+Z les ramène tous', async () => {
+  const h = harness();
+  h.live.push(entry(3, 'Trois'));
+  const counted = [];
+  await h.stack.grouped(async () => { await h.bin.moveMany([h.live[0], h.live[1]], file => counted.push(file.name)); });
+  assert.deepEqual(counted, ['Un', 'Deux'], 'chacun est compté quand il est à la corbeille');
+  assert.deepEqual(h.live.map(item => item.name), ['Trois']);
+  assert.equal(h.stack.size, 1, 'une seule entrée');
+  await h.stack.undo();
+  assert.deepEqual(h.live.map(item => item.name).sort(), ['Deux', 'Trois', 'Un']);
+  assert.equal(h.stack.size, 0);
+  assert.equal(h.stack.redoSize, 1, 'un seul Ctrl+Y les remet');
 });

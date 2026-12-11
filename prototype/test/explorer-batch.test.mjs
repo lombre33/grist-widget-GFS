@@ -11,7 +11,7 @@ const folderRow = (path, extra = {}) => ({ kind: 'folder', path, count: 0, pinne
 
 function setup({ view = 'folder', choice = false, files = [file('a'), file('b'), file('c'), file('d')], trashed = [], rows = [], manage = () => true, lock = () => null,
   chosenFolder = 'Archives', emptied = true, atelier = false, downloads = null } = {}) {
-  const log = { notices: [], groups: 0, trashed: [], restored: [], removed: [], deleted: [], pinned: [], selected: [], words: null, calls: [], atelier: [] };
+  const log = { notices: [], groups: 0, trashed: [], many: [], restored: [], removed: [], deleted: [], pinned: [], selected: [], words: null, calls: [], atelier: [] };
   const all = [...files.map(item => item.key), ...rows.map(row => `dir:${row.path}`)];
   const filing = {
     settled: async () => log.calls.push('settled'), deleteFolder: async path => { log.deleted.push(path); return !path.startsWith('Plein'); },
@@ -26,6 +26,7 @@ function setup({ view = 'folder', choice = false, files = [file('a'), file('b'),
     bin: () => ({
       handles: manage, appLockOf: lock,
       move: async (item, onDone) => { log.trashed.push(item.key); onDone(); return true; },
+      moveMany: async (list, onDone) => { log.many.push(list.map(item => item.key)); for (const item of list) { log.trashed.push(item.key); onDone(item); } },
       restore: async item => { log.restored.push(item.key); return item.key !== 'gfs-fichiers:perdu'; },
       empty: async (list, words) => { log.words = { title: words.title, list: list.map(item => item.key), done: words.done(list.length) }; return emptied; },
     }),
@@ -49,6 +50,7 @@ test('Suppr sur plusieurs fichiers : tous partent à la corbeille en UN geste, l
   const { batch, log } = setup();
   await batch.trash([A, B]);
   assert.deepEqual(log.trashed, [A, B]);
+  assert.deepEqual(log.many, [[A, B]], 'les fichiers partent ENSEMBLE : un seul appel à la corbeille, pas un par fichier');
   assert.equal(log.groups, 1, 'un seul Ctrl+Z');
   assert.deepEqual(log.notices, [FR.t('multi.trashed', { n: 2 })]);
   assert.deepEqual(log.selected, [[C, true]]);

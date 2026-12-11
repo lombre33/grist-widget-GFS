@@ -376,3 +376,123 @@ test('le fichier peut partir de la liste avant d\'être écrit à la corbeille s
   composite.trash.noteBin('GFS_Trash');
   assert.equal(composite.trash.instant({ app: 'form', table: 'FormPlus_Formulaires', id: '1' }), false, 'un formulaire se ferme par l\'app ouverte, qui peut refuser : on attend sa réponse');
 });
+
+// Les lectures et les écritures d'une mise à la corbeille (fait 311 : 7 fichiers dans une table de 17 Mo = 32 s, 190 Mo échangés, parce que chaque fichier relisait la table de
+// l'app deux fois et la corbeille entière, qui grossit de la copie de chaque fichier supprimé).
+// Les tables internes de Grist (`_grist_Tables`, `_grist_Tables_column`), telles que le vrai Grist les donne pour les tables du faux : de quoi lire les colonnes d'une table sans
+// la lire.
+const internalsOf = tables => {
+  const names = Object.keys(tables).filter(name => !name.startsWith('_grist_'));
+  const columns = names.flatMap((name, at) => tables[name].columns.map(colId => ({ parentId: at + 1, colId })));
+  return {
+    _grist_Tables: { id: names.map((_, at) => at + 1), tableId: names },
+    _grist_Tables_column: { id: columns.map((_, i) => i + 1), parentId: columns.map(column => column.parentId), colId: columns.map(column => column.colId) },
+  };
+};
+const counting = run => {
+  const reads = [];
+  const fetchTable = run.port.doc.fetchTable;
+  run.port.doc.fetchTable = async name => {
+    reads.push(name);
+    return name.startsWith('_grist_') ? internalsOf(run.tables)[name] : fetchTable(name);
+  };
+  return { reads, count: name => reads.filter(each => each === name).length, reset: () => { reads.length = 0; } };
+};
+
+test('mettre à la corbeille un fichier : la table de l\'app est lue UNE fois, la corbeille jamais en entier (elle grossit à chaque fichier supprimé)', async () => {
+  const run = setup();
+  await trashed(run, 2); // la table de la corbeille naît (la personne a répondu à une question)
+  const seen = counting(run);
+  const { files } = await run.load();
+  seen.reset();
+  assert.equal(await run.trash.trash(files.find(file => file.id === '3')), true);
+  assert.equal(seen.count('Publipostage_Modeles'), 1, 'la ligne n\'est pas relue : rien n\'a été demandé à la personne ni à l\'app entre-temps');
+  assert.equal(seen.count(BIN_TABLE), 0, 'les lignes de la corbeille ne servent pas à écrire une copie de plus');
+  assert.deepEqual(run.live().map(each => each.id), [1, 4]);
+  assert.equal(run.bin().rows.length, 2);
+});
+
+test('la table de la corbeille naît pendant le geste (la personne a répondu à une question) : la ligne est relue après la réponse', async () => {
+  const run = setup();
+  const seen = counting(run);
+  const { files } = await run.load();
+  seen.reset();
+  assert.equal(await run.trash.trash(files.find(file => file.id === '2')), true);
+  assert.equal(seen.count('Publipostage_Modeles'), 2, 'une autre personne a pu modifier la ligne pendant la question');
+});
+
+// La liste des lignes d'un lot de fichiers de l'app, telle que l'explorateur la donne.
+const fromList = async (run, ids) => {
+  const { files } = await run.load();
+  return ids.map(id => files.find(file => file.id === String(id)));
+};
+
+test('plusieurs fichiers d\'un coup : une lecture de la table, UN lot d\'écriture, les copies sont celles de chaque ligne, et la corbeille n\'est pas relue', async () => {
+  const run = setup({ rows: [...models(), row(5, { Nom: 'Rappel' }), row(6, { Nom: 'Courrier' })] });
+  await trashed(run, 2);
+  const seen = counting(run);
+  const batch = await fromList(run, [1, 3, 5]);
+  seen.reset();
+  assert.deepEqual(await run.trash.trashMany(batch), [true, true, true]);
+  assert.equal(seen.count('Publipostage_Modeles'), 1, 'la table n\'est lue qu\'une fois pour trois fichiers');
+  assert.equal(seen.count(BIN_TABLE), 0);
+  const last = run.batches[run.batches.length - 1];
+  assert.deepEqual(last.map(action => action[0]), ['AddRecord', 'RemoveRecord', 'AddRecord', 'RemoveRecord', 'AddRecord', 'RemoveRecord'], 'un seul lot : tout ou rien pour chaque fichier');
+  assert.deepEqual(last.filter(action => action[0] === 'RemoveRecord').map(action => action[2]), [1, 3, 5]);
+  assert.deepEqual(run.live().map(each => each.id), [4, 6]);
+  assert.deepEqual(run.bin().rows.map(each => each.Name), ['Attestation', 'Convocation', 'Relance', 'Rappel']);
+  const [copy] = run.bin().rows.filter(each => each.FileId === '3');
+  assert.deepEqual(parseSnapshot(copy.Snapshot).valeurs.Nom, 'Relance');
+  assert.deepEqual([copy.App, copy.DeletedBy, copy.DeletedAt], ['publipostage', 'paul@exemple.fr', NOW / 1000]);
+});
+
+test('plusieurs fichiers d\'un coup : chacun a son sort : une ligne qui n\'est plus là rend false, une ligne avec des pièces jointes est refusée sans arrêter les autres', async () => {
+  const run = setup({ rows: [...models(), row(5, { Nom: 'Rappel', Pieces: ['L', 9] })] });
+  await trashed(run, 2);
+  const batch = await fromList(run, [1, 3, 5]);
+  run.live().splice(run.live().findIndex(each => each.id === 3), 1); // une autre personne l'a supprimée
+  const outcomes = await run.trash.trashMany(batch);
+  assert.equal(outcomes[0], true);
+  assert.equal(outcomes[1], false);
+  assert.equal(outcomes[2].error.message, FR.t('trash.attachments'));
+  assert.equal(outcomes[2].error.expected, true);
+  assert.deepEqual(run.live().map(each => each.id), [4, 5], 'le fichier refusé est resté');
+  assert.deepEqual(run.bin().rows.map(each => each.FileId), ['2', '1']);
+});
+
+test('plusieurs fichiers d\'un coup : sans l\'accord de la personne pour la table, rien n\'est écrit et chacun dit le refus ; un lot que Grist refuse n\'en laisse aucun à moitié', async () => {
+  const declined = setup({ consent: async () => false });
+  const [a, b] = await fromList(declined, [1, 2]);
+  const refused = await declined.trash.trashMany([a, b]);
+  assert.deepEqual(refused.map(each => each.error.message), [FR.t('trash.table.declined'), FR.t('trash.table.declined')]);
+  assert.deepEqual([declined.live().length, BIN_TABLE in declined.tables], [4, false]);
+  const failing = setup({ grist: { fail: { RemoveRecord: 'Grist refuse' } } });
+  await failing.trash.trashMany([]); // rien à faire : rien n'est lu
+  const [c, d] = await fromList(failing, [1, 3]);
+  const lost = await failing.trash.trashMany([c, d]);
+  assert.deepEqual(lost.map(each => each.error.message), ['Grist refuse', 'Grist refuse']);
+  assert.equal(failing.live().length, 4, 'les lignes sont toujours dans la table de l\'app');
+  assert.equal(failing.bin().rows.length, 0, 'et aucune copie n\'est restée dans la corbeille');
+});
+
+test('plusieurs fichiers d\'un coup : des copies très lourdes s\'écrivent en plusieurs lots (jamais un message de dizaines de Mo), chaque fichier tout ou rien', async () => {
+  const heavy = 'x'.repeat(5000000);
+  const run = setup({ rows: [...models(), row(5, { Nom: 'Lourd A', Contenu: heavy }), row(6, { Nom: 'Lourd B', Contenu: heavy }), row(7, { Nom: 'Léger' })] });
+  await trashed(run, 2);
+  const before = run.batches.length;
+  assert.deepEqual(await run.trash.trashMany(await fromList(run, [5, 6, 7])), [true, true, true]);
+  const lots = run.batches.slice(before);
+  assert.equal(lots.length, 2, 'les deux lourds ne tiennent pas dans le même envoi ; le léger se joint au second');
+  assert.deepEqual(lots.map(lot => lot.map(action => action[0])), [['AddRecord', 'RemoveRecord'], ['AddRecord', 'RemoveRecord', 'AddRecord', 'RemoveRecord']]);
+  assert.deepEqual(run.live().map(each => each.id), [1, 3, 4]);
+});
+
+test('plusieurs fichiers d\'un coup : un fichier que seule son app sait fermer n\'est jamais écrit sans elle (refus voulu), les autres partent', async () => {
+  const run = setup({ over: { apps: () => [{ manifest: publipostage() }, { manifest: form() }] } });
+  await trashed(run, 2);
+  const [plain] = await fromList(run, [1]);
+  const composite = { app: 'form', table: 'FormPlus_Formulaires', id: '1', type: 'formulaire', name: 'Inscription' };
+  const outcomes = await run.trash.trashMany([composite, plain]);
+  assert.equal(outcomes[0].error.expected, true);
+  assert.equal(outcomes[1], true);
+});

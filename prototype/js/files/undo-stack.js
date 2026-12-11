@@ -101,6 +101,8 @@ export class UndoStack {
             }
           }
         } finally {
+          // les parties qui rejouent un geste affiché d'avance (la corbeille) déposent une fois leur écriture finie : l'entrée les attend, comme `grouped`
+          try { if (this.#opts.settle) await this.#opts.settle(); } catch (error) { /* une écriture qui échoue l'a dit : les dépôts arrivés suffisent */ }
           this.#closeGroup(group);
         }
         entry.parts = later;

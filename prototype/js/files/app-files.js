@@ -26,6 +26,8 @@ import { isTable } from '../apps/doc-names.js';
 
 const APP_PATIENCE_MS = 20000; // l'app répond sans question à la personne : au bout de ce délai, GFS ne l'attend plus et n'écrit rien
 const SAID_MAX = 200;
+// un lot de fichiers mis à la corbeille d'un coup s'écrit en plusieurs envois quand les copies pèsent plus (jamais un message de dizaines de Mo)
+const LOT_CHARS = 8000000;
 
 // Un refus voulu (la personne n'a pas créé la table, la ligne a des pièces jointes) : la phrase le dit à la personne (js/files/trash.js), la console n'a rien à
 // en dire.
@@ -156,10 +158,11 @@ export class AppFiles {
     return this.#opts.columnsOf(this.#opts.port.doc, spec.table);
   }
 
-  // La table de la corbeille, prête à être écrite : sans elle, l'accord de la personne ; un refus dit ce qui n'a pas été fait.
+  // La table de la corbeille, prête à être écrite : sans elle, l'accord de la personne ; un refus dit ce qui n'a pas été fait. Ses lignes ne sont pas relues
+  // (`data: false`) : elle garde la copie de chaque fichier supprimé et grossit à chaque geste, et une écriture n'en a pas besoin (fait 311).
   async #readyBin() {
     try {
-      return await this.#bin.ready(BIN_COLUMN_IDS);
+      return await this.#bin.ready(BIN_COLUMN_IDS, { data: false });
     } catch (error) {
       if (error instanceof TableDeclined) throw new Refusal(this.#opts.t('trash.table.declined'));
       throw error;
@@ -195,30 +198,124 @@ export class AppFiles {
   // Met le fichier à la corbeille. Rend true, ou { said } quand l'app a ajouté sa phrase ; false quand sa ligne n'est plus dans la table de l'app ; { declined
   // } quand l'app ne ferme pas le fichier. Lève quand
   // la personne refuse la table, quand la ligne a des pièces jointes, ou quand l'app ne répond pas. La ligne est relue
-  // après la table : la personne a pu être longue à répondre à la question, et une autre a pu modifier ou supprimer la ligne entre-temps (la copie garde l'état
-  // d'après, jamais celui d'avant).
+  // après la table ou l'app quand elles ont pris du temps : la personne a pu être longue à répondre à la question, et une autre a pu modifier ou supprimer la
+  // ligne entre-temps (la copie garde l'état d'après, jamais celui d'avant).
   trash(file) {
     return this.#exclusive(async () => {
-      const { port, identity, now } = this.#opts;
+      const { port } = this.#opts;
       const spec = this.#specOf(file);
       let found = spec ? await this.#found(spec, file) : null;
       if (!found) return false;
       const columns = await this.#columns(spec);
       this.#refuseAttachments(columns, found);
-      await this.#readyBin();
+      const bin = await this.#readyBin();
       const asked = asksApp(spec) ? await this.#askApp(file, 'supprimer', { fichier: { id: file.id, type: file.type }, raison: 'corbeille' }) : null;
       if (asked && asked.fait !== true) return { declined: said(asked.dit) }; // l'app ne ferme pas ce fichier : rien n'est écrit
-      found = await this.#found(spec, file);
-      if (!found) return false;
-      this.#refuseAttachments(columns, found);
+      // La ligne n'est relue que si du temps a passé sans que GFS le maîtrise (la personne a répondu à la question de la table, l'app a répondu) ; sinon la
+      // lecture qui vient d'être faite est celle d'il y a quelques millisecondes, et la relire coûtait la table entière (fait 311).
+      if (asked || bin.created) {
+        found = await this.#found(spec, file);
+        if (!found) return false;
+        this.#refuseAttachments(columns, found);
+      }
       const { table, at } = found;
-      const snapshot = snapshotOf(table.data, at, writable(table.data, columns.map(column => column.id)), spec);
-      const name = text(cell(table.data, spec.colonnes.nom, at));
-      const record = entryRecord({ id: newId(), app: file.app, spec, file: { id: file.id, name, type: file.type, ts: file.ts, by: file.by }, snapshot,
-        now: now(), author: identity() });
-      await port.doc.applyUserActions([['AddRecord', this.#bin.id, null, record], ['RemoveRecord', table.id, table.data.id[at]]]);
+      await port.doc.applyUserActions(this.#binActions(this.#bin.id, this.#copyOf(file, spec, table, at, columns)));
       return asked && said(asked.dit) ? { said: said(asked.dit) } : true;
     });
+  }
+
+  // Les deux actions d'un fichier mis à la corbeille, dans le même lot : sa copie est ajoutée à `GFS_Trash`, sa ligne est retirée de la table de l'app.
+  // `entry` : { record, table, row } (`#copyOf`).
+  #binActions(binId, { record, table, row }) {
+    return [['AddRecord', binId, null, record], ['RemoveRecord', table.id, row]];
+  }
+
+  // La copie à garder du fichier (`at` : sa place dans `table.data`) : { record (la ligne de `GFS_Trash`), table, row (le numéro de sa ligne dans la table de
+  // l'app) }.
+  #copyOf(file, spec, table, at, columns) {
+    const { identity, now } = this.#opts;
+    const snapshot = snapshotOf(table.data, at, writable(table.data, columns.map(column => column.id)), spec);
+    const name = text(cell(table.data, spec.colonnes.nom, at));
+    const record = entryRecord({ id: newId(), app: file.app, spec, file: { id: file.id, name, type: file.type, ts: file.ts, by: file.by }, snapshot,
+      now: now(), author: identity() });
+    return { record, table, row: table.data.id[at] };
+  }
+
+  // Met plusieurs fichiers à la corbeille d'un coup (Suppr sur un choix, demande du porteur du 11/12 : « les suppressions, ça devrait aller vite ») : chaque
+  // table de l'app est lue UNE fois, la table de la corbeille est préparée UNE fois, et les copies s'écrivent en un seul lot (plusieurs seulement quand elles
+  // pèsent trop lourd), au lieu de relire ces tables entières à chaque fichier (7 fichiers dans une table de 17 Mo : 32 s, fait 311). Pour des fichiers dont
+  // `instant(fichier)` est vrai : sans question à la personne ni à l'app. Rend, dans l'ordre de `files`, pour chacun : true (à la corbeille), false (plus dans
+  // la table de l'app) ou { error } (refusé : pièces jointes, Grist a refusé ce lot…). Chaque fichier garde son « tout ou rien » : la copie et le retrait de sa
+  // ligne sont dans le même lot ; un fichier qui échoue n'arrête pas les autres. Lève quand rien n'a pu se lire.
+  trashMany(files) {
+    return this.#exclusive(async () => {
+      const outcomes = files.map(() => false);
+      const reads = await this.#readMany(files, outcomes);
+      if (!reads.length) return outcomes;
+      try {
+        await this.#readyBin();
+      } catch (error) {
+        for (const { i } of reads) outcomes[i] = { error };
+        return outcomes;
+      }
+      const entries = reads.map(item => ({ i: item.i, ...this.#copyOf(files[item.i], item.spec, item.table, item.at, item.columns) }));
+      for (const lot of this.#lots(entries)) {
+        try {
+          await this.#opts.port.doc.applyUserActions(lot.flatMap(entry => this.#binActions(this.#bin.id, entry)));
+          for (const { i } of lot) outcomes[i] = true;
+        } catch (error) {
+          for (const { i } of lot) outcomes[i] = { error };
+        }
+      }
+      return outcomes;
+    });
+  }
+
+  // Ce que `trashMany` lit : chaque table de l'app une fois, ses colonnes une fois ; la place de chaque fichier dedans. `outcomes` reçoit tout de suite ce qui
+  // est réglé (une table illisible, une ligne avec des pièces jointes, un fichier qui demande son app) ; rend [{ i, spec, table, at, columns }] pour le reste.
+  async #readMany(files, outcomes) {
+    const bySpec = new Map();
+    files.forEach((file, i) => {
+      const spec = this.#specOf(file);
+      if (spec && asksApp(spec)) outcomes[i] = { error: new Refusal(this.#opts.t('trash.openApp', { app: this.#opts.appName(file.app) })) };
+      else if (spec) bySpec.set(spec, [...(bySpec.get(spec) || []), i]);
+    });
+    const reads = [];
+    for (const [spec, indexes] of bySpec) {
+      let table = null;
+      let columns = [];
+      try {
+        table = await this.#read(spec);
+        columns = table ? await this.#columns(spec) : [];
+      } catch (error) {
+        for (const i of indexes) outcomes[i] = { error };
+        continue;
+      }
+      for (const i of indexes) {
+        const at = table ? this.#rowOf(spec, table.data, files[i]) : -1;
+        if (at < 0) continue; // plus dans la table de l'app : `false`
+        try {
+          this.#refuseAttachments(columns, { table, at });
+          reads.push({ i, spec, table, at, columns });
+        } catch (error) {
+          outcomes[i] = { error };
+        }
+      }
+    }
+    return reads;
+  }
+
+  // Les copies réparties en lots d'au plus LOT_CHARS signes (une copie plus lourde part seule).
+  #lots(entries) {
+    const lots = [];
+    let weight = 0;
+    for (const entry of entries) {
+      const size = String(entry.record.Snapshot || '').length;
+      if (!lots.length || weight + size > LOT_CHARS) { lots.push([]); weight = 0; }
+      lots[lots.length - 1].push(entry);
+      weight += size;
+    }
+    return lots;
   }
 
   // Copie le fichier : sa ligne, relue, est ajoutée à la table de l'app sous le premier nom libre, avec les valeurs de la recette (jeton vidé, étoile éteinte :

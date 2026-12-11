@@ -75,10 +75,12 @@ export class OwnTable {
 
   // La table telle qu'elle est : { exists, columns, data, legacy }. Ne crée rien. `legacy` : elle est encore sous la forme d'avant (js/files/gfs-names.js). Une
   // table déjà vue est lue en même temps que la liste des tables qui confirme son nom (un aller-retour de réseau de moins avant chaque écriture) : la liste
-  // fait foi, et la lecture d'avance est jetée si la table a changé de nom ou disparu.
-  async load() {
+  // fait foi, et la lecture d'avance est jetée si la table a changé de nom ou disparu. `data: false` : seulement l'existence et les colonnes (lues dans les
+  // tables internes de Grist), jamais les lignes ; `data` vaut alors null. Pour une écriture qui n'a pas besoin des lignes : la corbeille garde la copie de
+  // chaque fichier et grossit à chaque geste, la relire en entier avant chaque écriture coûtait des mégaoctets par fichier supprimé (fait 311).
+  async load({ data: withData = true } = {}) {
     const known = this.#seen;
-    const guess = known === null ? null : this.#port.doc.fetchTable(known).catch(() => null);
+    const guess = withData && known !== null ? this.#port.doc.fetchTable(known).catch(() => null) : null;
     const tables = (await this.#port.doc.listTables()).map(String);
     const found = tables.find(name => sameName(name, this.#name));
     if (!found) {
@@ -87,23 +89,39 @@ export class OwnTable {
     }
     this.#tableId = found;
     this.#seen = found;
-    const fetched = (guess && found === known && (await guess)) || (await this.#port.doc.fetchTable(found));
-    const columns = Object.keys(fetched || {});
+    const fetched = withData ? (guess && found === known && (await guess)) || (await this.#port.doc.fetchTable(found)) : null;
+    const columns = withData ? Object.keys(fetched || {}) : await this.#columnIds(found);
     // Les colonnes d'aide d'une table que Sync+ tient gardent leur nom d'avant dans `columns` ; `data` les rend aussi sous celui d'arrivée
     // (js/sharing/helper-names.js).
-    return { exists: true, columns, data: aliased(fetched), legacy: isLegacyForm(this.#name, tables, columns) };
+    return { exists: true, columns, data: withData ? aliased(fetched) : null, legacy: isLegacyForm(this.#name, tables, columns) };
+  }
+
+  // Les colonnes de la table `tableId`, lues dans les tables internes de Grist (deux lectures qui partent ensemble, petites : une ligne par colonne du
+  // document). Sans elles (accès refusé, table introuvable), la table est lue en entier : le résultat est le même, seulement plus lourd.
+  async #columnIds(tableId) {
+    const { doc } = this.#port;
+    try {
+      const [tables, columns] = await Promise.all([doc.fetchTable('_grist_Tables'), doc.fetchTable('_grist_Tables_column')]);
+      const at = (tables.tableId || []).findIndex(name => sameName(name, tableId));
+      if (at >= 0) {
+        const ids = ['id'];
+        (columns.id || []).forEach((_, i) => { if (columns.parentId[i] === tables.id[at] && columns.colId[i]) ids.push(String(columns.colId[i])); });
+        return ids;
+      }
+    } catch (error) { /* le repli ci-dessous donne les mêmes colonnes */ }
+    return Object.keys((await doc.fetchTable(tableId)) || {});
   }
 
   // La table prête à être écrite, relue juste avant, avec les colonnes `needed` : sans table, l'accord de la personne, puis la création. `created` : la table
   // vient de naître (ou la personne vient d'être interrogée) : ce que l'appelant a lu pendant ce temps est à relire.
-  async ready(needed = []) {
-    let state = await this.load();
+  async ready(needed = [], { data = true } = {}) {
+    let state = await this.load({ data });
     let created = false;
     if (state.legacy) throw new LegacyNames(this.#name);
     if (!state.exists) {
       created = true;
       if (!(await this.#consent())) throw new TableDeclined(this.#name);
-      state = await this.load(); // la table a pu naître pendant la question
+      state = await this.load({ data }); // la table a pu naître pendant la question
       if (!state.exists) state = await this.#create();
     }
     for (const column of needed.filter(name => !state.columns.includes(name))) await this.addColumn(column);

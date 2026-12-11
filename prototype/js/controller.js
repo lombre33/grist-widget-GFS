@@ -254,6 +254,7 @@ export class GfsController {
         otherStop: link => this.otherDocuments.stop(link), otherNew: () => this.otherDocuments.link(), refresh: () => this.refreshFiles(),
       notice: text => this.notice(text), files: () => this.explorer.files, tidy: () => this.pageTree.tidy(),
       orgGroup: () => createOrgGroup(this), openDirectory: group => openGroupLevel(this, group),
+      sql: statement => this.sqlGate.read(statement),
     });
     this.weight = new WeightControl({ transfer: this.transfer, container: this.$('stage'), inertTargets: this.inertTargets, t: this.t,
       locale: () => this.locale, canRead: () => this.fullAccess, repaint: () => this.#reading.show(), notice: text => this.notice(text),

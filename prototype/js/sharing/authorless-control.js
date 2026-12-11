@@ -60,6 +60,17 @@ export class AuthorlessControl {
     return yes ? this.#write(plan, address) : null;
   }
 
+  // L'attribution de l'ouverture, SANS question ni phrase (js/sharing/upkeep-control.js ; choix du porteur, 11/12 : « Sans question », puis « sans message » ;
+  // GFS n'est encore chez personne d'autre) : tous les fichiers sans auteur du document, à l'adresse du propriétaire. Rend le nombre de fichiers attribués : 0
+  // quand GFS n'a pas l'adresse ou qu'il n'y a plus rien, null quand l'écriture est refusée.
+  async assign() {
+    const address = await this.#address();
+    if (!address) return 0;
+    const plan = planAuthorless({ targets: this.#o.targets(), tables: await this.#tables(), address });
+    if (!plan.ok) return 0;
+    return (await this.#write(plan, address)).ok ? plan.count : null;
+  }
+
   // Les fichiers que l'explorateur montre dans ce dossier de « Moi » (sous-dossiers compris), par table : { table: ensemble de numéros de ligne }. Ni ceux d'un
   // espace, ni les copies d'un lien, ni ceux qu'on a donnés par leur adresse : ce ne sont pas les siens à ranger.
   #inside(path) {

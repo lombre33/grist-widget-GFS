@@ -30,19 +30,23 @@ export const liveFiling = (filing, view) => {
 
 // Les lignes de la formule de `GFS_Folder` qui lisent la table de l'app : le fichier est rangé chez l'app (la ligne de l'auteur pour ce fichier, la première :
 // GFS lit la première, comme l'explorateur) ; sinon `miss` dit où chercher ensuite (`GFS_Filing`). `id` : l'expression de l'identifiant du fichier. Un
-// identifiant entier est cherché en nombre (la colonne du fichier de l'app en est un) puis en texte.
+// identifiant entier est cherché en nombre (la colonne du fichier de l'app en est un) puis en texte. La variable de boucle de la table de l'app n'est JAMAIS
+// `r`, `p` ni `l` : la mise à jour des noms de GFS (js/files/gfs-names.js, `rewriteFormula`) réécrit `r.<ancien nom>` en nom d'arrivée pour la table du
+// rangement de GFS, et casserait la colonne de l'app (`r.Utilisateur` devenait `r.User` : la formule tombait en erreur, mesuré dans un vrai Grist,
+// labo/run-remise-en-ordre.mjs).
 export function appFolderLines(filing, id, miss) {
   return [
     '  found = None', `  fid = str(${id})`, '  for k in ([int(fid)] if fid.isdigit() else []) + [fid]:',
-    `    for r in ${filing.table}.lookupRecords(${filing.file}=k):`,
-    `      if str(r.${filing.user} or "").strip().lower() == author:`, '        found = r', '        break',
+    `    for own in ${filing.table}.lookupRecords(${filing.file}=k):`,
+    `      if str(own.${filing.user} or "").strip().lower() == author:`, '        found = own', '        break',
     '    if found is not None:', '      break', '  if found is not None:',
     `    out = "/".join(x for x in str(found.${filing.folder} or "").split("/") if x)`,
     '  else:', ...miss.map(line => `    ${line}`)];
 }
 
-// La formule de `GFS_Folder` d'un fichier qui a un rangement chez son app est-elle à jour ? Elle l'est quand elle nomme la table de l'app.
-const reads = (formulaText, filing) => String(formulaText || '').includes(`${filing.table}.lookupRecords(`);
+// La formule de `GFS_Folder` d'un fichier qui a un rangement chez son app est-elle à jour ? Elle l'est quand elle est celle que GFS écrirait aujourd'hui (au
+// blanc près) : une formule d'avant (sans la table de l'app), ou abîmée depuis (une colonne de l'app réécrite à tort), est reprise.
+const same = (a, b) => String(a || '').replace(/\r\n/g, '\n').trim() === String(b || '').replace(/\r\n/g, '\n').trim();
 
 // Les formules de `GFS_Folder` à reprendre dans un document déjà partagé : celles des tables dont l'app range elle-même et dont la table est là (avec ses
 // quatre colonnes) alors que la formule ne la lit pas. { kinds, actions, groups, creates } comme les autres étapes de `hardeningPlan`. `build(target)` : la
@@ -54,7 +58,7 @@ export function appFolderStep(existing, targets, reposed, build) {
     const table = existing.tables.find(row => row.tableId === target.table);
     const folder = inSet('GFS_Folder', target.set);
     const column = table && existing.columns.find(col => col.parentId === table.id && col.colId === folder);
-    if (!column || reads(column.formula, target.filing)) continue;
+    if (!column || same(column.formula, build(target))) continue;
     out.kinds.push('appfolder');
     out.actions.push(['ModifyColumn', target.table, folder, { formula: build(target) }]);
   }

@@ -1,6 +1,6 @@
 // Les fichiers sans auteur (js/sharing/authorless.js et authorless-control.js ; contrats 11.7, point 13.p) : ce qui n'a pas d'auteur, l'attribution à la personne qui la demande,
 // et la proposition qui suit un lien ou un partage de dossier de « Moi ». Ce que Grist en fait (le fichier suit alors le dossier lié) se mesure dans un vrai Grist :
-// labo/run-fichiers-sans-auteur.mjs.
+// labo/run-remise-en-ordre.mjs (l’ouverture) et le banc k20 des deux comptes (hors dépôt).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { authorlessRows, planAuthorless, authorTargets } from '../js/sharing/authorless.js';

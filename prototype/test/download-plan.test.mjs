@@ -100,6 +100,7 @@ test('ce que GFS ne télécharge pas reste dehors et se compte : documents d\'ap
   const plan = planDownload({ roots: [{ folder: 'D' }], files: [doc, link, kept], can: file => file === kept });
   assert.deepEqual(plan.items.map(item => item.path), ['D/Ok.pdf']);
   assert.deepEqual(plan.left, { apps: 1, shortcuts: 1 });
+  assert.deepEqual([plan.leftFiles.apps, plan.leftFiles.shortcuts], [[doc], [link]], 'les fichiers laissés dehors, pour dire lesquels et offrir de les ouvrir');
   const none = planDownload({ roots: [{ file: doc }], files: [doc], can: () => false });
   assert.deepEqual([none.items.length, none.left.apps], [0, 1]);
 });

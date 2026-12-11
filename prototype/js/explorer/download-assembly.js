@@ -25,7 +25,8 @@ async function exportApp(c, file) {
   return { blob: made.fichier, extension: endsWith(file.name, made.type) ? undefined : made.type };
 }
 
-export function buildDownloads(c) {
+// `offerOpen(fichier, texte)` : la phrase « rien ne peut entrer » avec son bouton « Ouvrir le fichier » (js/explorer/explorer-assembly.js).
+export function buildDownloads(c, offerOpen) {
   const jobs = new Downloads({
     read: file => (file.pj ? c.pjFolder.fetch(file) : (c.kept.has(file) ? c.kept.fetch(file) : exportApp(c, file))),
       deliver: (name, blob) => saveText(c.doc, name, blob, 'application/zip'), t: c.t,
@@ -35,7 +36,7 @@ export function buildDownloads(c) {
   const control = new DownloadControl({
     jobs, files: () => (c.explorer ? c.explorer.files : []), folders: () => (c.explorer ? c.explorer.folders : []),
     can: file => !file.shortcut && !file.trashed && (c.kept.has(file) || exportable(c, file)), view: () => (c.explorer ? c.explorer.state.view : 'folder'),
-      pj: c.pjFolder, t: c.t,
+      pj: c.pjFolder, t: c.t, locale: c.locale, appName: c.appName, lockOf: file => c.lockOf(file), offerOpen,
       notice: text => c.notice(text), now: () => new Date(),
   });
   return { jobs, control };

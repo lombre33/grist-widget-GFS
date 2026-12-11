@@ -395,6 +395,8 @@ const exporting = (exporter = { document: 'docx', grille: 'xlsx', presentation: 
   manifest.actions = { ...manifest.actions, exporter };
   return manifest;
 };
+// Le manifeste de Publipostage+ sans `actions.exporter` : celui d'avant sa consigne 130 (GFS le déclare depuis le 11/12), ou d'une app qui ne sait pas.
+const withoutExport = () => { const manifest = publipostage(); delete manifest.actions.exporter; return manifest; };
 const wish = (over = {}) => ({ app: 'publipostage', type: 'document', id: 42, nom: 'Courrier', ...over });
 const exportSetup = (over = {}) => setup({ target: exporting(), caller: null, answer: async () => ({ fichier: docx() }), ...over });
 
@@ -435,7 +437,7 @@ test('contrats 2.7 point 9 : `actions.exporter` relie un type de fichier de l\'a
   assert.equal(exportFormat(exporting(), 'email'), 'eml');
   assert.equal(exportFormat(exporting(), 'macro'), null, 'un type que l\'app ne déclare pas');
   assert.equal(exportFormat(exporting({ document: 'rtf' }), 'document'), null, 'un format hors liste n\'est pas rendu');
-  assert.equal(exportFormat(publipostage(), 'document'), null, 'sans `exporter` : rien');
+  assert.equal(exportFormat(withoutExport(), 'document'), null, 'sans `exporter` : rien');
   assert.equal(exportFormat(exporting({ document: 'docx' }), '__proto__'), null);
   assert.equal(exportFormat(null, 'document'), null);
 });
@@ -464,7 +466,7 @@ test('contrats 5.4 point 29 : le format vient du type du fichier ; un type que l
   assert.equal(log.calls.length, 1, 'aucun de ces refus n\'a démarré une app');
   const wrong = exportSetup({ answer: async () => ({ fichier: new File([PNG], 'faux.docx') }) });
   await assert.rejects(() => wrong.fabrication.exportFile(wish()), error => error.code === ERR.ECHEC && /n’a pas fabriqué un fichier docx/.test(error.message));
-  const without = setup({ target: publipostage() });
+  const without = setup({ target: withoutExport() });
   await assert.rejects(() => without.fabrication.exportFile(wish()), code(ERR.REFUSE));
 });
 

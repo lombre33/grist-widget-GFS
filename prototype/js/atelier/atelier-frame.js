@@ -6,7 +6,9 @@
 //
 // Ce que GFS lui demande : lire un PDF (`open`), dessiner la vignette d'une page (`thumb`), dessiner une page avec ses repères (`preview`), fabriquer le PDF
 // d'un plan (`build`), mesurer le poids de ce PDF compressé (`measure`), rendre une page en image (`render`), mettre des images en PDF (`images`), lire les
-// lignes de texte d'une page (`lines`, lot 4d), préparer une image à poser sur une page (`prepare`, lot 4b), oublier un PDF (`forget`). Ce que le cadre rend
+// lignes de texte d'une page (`lines`, lot 4d), préparer une image à poser sur une page (`prepare`, lot 4b), écrire le PDF en fichier Word (`document`,
+// js/atelier/atelier-document.js),
+// oublier un PDF (`forget`). Ce que le cadre rend
 // est contrôlé ici, jamais pris tel quel. Les octets passent par
 // transfert : aucune copie de plus.
 
@@ -82,6 +84,7 @@ export function buildFrame(doc, url) {
   return frame;
 }
 
+const MAX_DOCUMENT_BYTES = 64 * 1024 * 1024; // le fichier Word d'un PDF : au-delà, le moteur est tenu pour fautif
 const isBuffer = value => Boolean(value) && Object.prototype.toString.call(value) === '[object ArrayBuffer]';
 
 export class AtelierFrame {
@@ -265,6 +268,18 @@ export class AtelierFrame {
     });
   }
 
+  // Le PDF `src` en fichier Word (« Ouvrir comme document dans Publipostage+ », atelier/docconv.js) : { buffer (le .docx), report (ce qu'il garde et perd,
+  // brut : js/atelier/atelier-document-report.js le contrôle) }, ou { failed: true, reason, images } ('notext', 'big', 'library', 'error').
+  async document(src) {
+    await this.#ready;
+    if (!this.#port) throw new AtelierError('closed');
+    const req = ++this.#serial;
+    return new Promise((resolve, reject) => {
+      this.#waiting.set(`document:${req}`, { resolve, reject });
+      this.#port.postMessage({ type: 'document', req, src });
+    });
+  }
+
   // Une image à poser sur une page (`buffer` : un ArrayBuffer, transféré), préparée par le moteur (atelier/pictures.js) : droite, de 3000 pixels de côté au
   // plus, en PNG ou en JPEG. Rend { bytes, mime, w, h, preview, previewMime } (`bytes` et `preview` : des ArrayBuffer) ; refuse avec `AtelierError('image')`
   // quand elle ne se lit pas.
@@ -323,7 +338,7 @@ export class AtelierFrame {
         preview: () => this.#thumbed(message, 'preview'), built: () => this.#built(message), rendered: () => this.#rendered(message),
           imaged: () => this.#imaged(message),
         measured: () => this.#measured(message), lines: () => this.#lined(message), pictured: () => this.#pictured(message),
-        fields: () => this.#fielded(message) };
+        fields: () => this.#fielded(message), document: () => this.#documented(message) };
       if (Object.hasOwn(answers, message.type)) answers[message.type]();
     }
   }
@@ -334,6 +349,19 @@ export class AtelierFrame {
     if (!one) return;
     one.resolve(!message.failed && Array.isArray(message.fields) && message.fields.length <= 500 ? { w: message.w, h: message.h, fields: message.fields } :
       null);
+  }
+
+  // Le fichier Word du PDF : le tampon et son compte rendu bruts (la page contrôle le compte rendu), ou { failed: true, reason }.
+  #documented(message) {
+    const one = this.#take(`document:${message.req}`);
+    if (!one) return;
+    const reasons = ['notext', 'big', 'library', 'error'];
+    if (message.failed || !isBuffer(message.buffer) || message.buffer.byteLength > MAX_DOCUMENT_BYTES) {
+      one.resolve({ failed: true, reason: reasons.includes(message.reason) ? message.reason : 'error',
+        images: Number.isInteger(message.images) ? message.images : 0 });
+      return;
+    }
+    one.resolve({ buffer: message.buffer, report: message.report });
   }
 
   #lined(message) {

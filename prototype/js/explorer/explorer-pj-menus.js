@@ -5,6 +5,8 @@
 //
 // x : le même objet que js/explorer/explorer-menus.js (`t`, `opts` (notice, onAtelier), `shown`, `openAs`, `pjReader`, `act.activate`, `act.pjDownload`).
 
+import { documentItem } from './explorer-document.js';
+
 const item = (label, glyph, run, hint) => ({ label, icon: glyph, run, hint });
 
 export function pjItems(x, key) {
@@ -21,7 +23,7 @@ export function pjItems(x, key) {
   if (!file) return null;
   const why = t('pj.readOnly');
   // « Atelier PDF » : pour un PDF, ou une pièce dont le nom ne dit rien (c'est le contenu qui juge, à l'ouverture)
-  const atelier = opts.onAtelier && file.pj.pdf !== false ? [item(t('at.menu'), 'atelier', () => opts.onAtelier(file))] : [];
+  const atelier = opts.onAtelier && file.pj.pdf !== false ? [item(t('at.menu'), 'atelier', () => opts.onAtelier(file)), ...documentItem(x, file)] : [];
   // le geste principal : « Lire » dans l'app qui lit les PDF (grisé tant qu'elle n'est pas prête : le clic dit ce qui la débloque), sinon « Télécharger » ;
   // quand le geste est de lire, « Télécharger » reste juste après (demande du porteur du 08/12)
   const open = x.openAs(file);

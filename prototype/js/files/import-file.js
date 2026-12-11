@@ -18,6 +18,14 @@ export const acceptsFile = (name, extensions) => extensions.some(extension => St
 export const importOpening = (entry, file, folder) => ({ fichier: null, type: entry.type, dossier: folder, raison: 'importer',
   importation: { valeur: entry.valeur, fichier: file } });
 
+// L'article « Word » de « Importer » qui reçoit un PDF converti (« Ouvrir comme document », demande du porteur du 11/12) : celui d'une app prête s'il y en a
+// un, sinon le premier (grisé, avec sa raison), sinon null (aucune app ne déclare la valeur `word`). `entries` : la liste de `importTypes`
+// (js/broker/entries.js).
+export function wordEntryOf(entries) {
+  const words = entries.filter(entry => entry.valeur === 'word' && !entry.action && !entry.kind);
+  return words.find(entry => !entry.greyed) || words[0] || null;
+}
+
 // Le genre d'ouverture, tel que `ouverture` du manifeste le range : ouvrir un fichier précis, en créer un vierge (« Nouveau »), en créer un d'après un fichier
 // (« Importer »), en créer un d'après un modèle de départ de l'app (« Depuis un modèle », contrats 5.4, point 13) ou lire un fichier que GFS garde
 // (js/broker/reading.js), recevoir une personne de l'annuaire (« Insérer dans… », contrats 5.4, point 16) ou une salle et un créneau (« Réserver », contrats

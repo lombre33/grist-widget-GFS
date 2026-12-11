@@ -13,6 +13,7 @@ import { offerOpen } from './explorer-offer.js';
 import { SPACES_ROOT } from '../sharing/spaces-filing.js';
 import { lostSentence } from './explorer-lost.js';
 import { pjItems } from './explorer-pj-menus.js';
+import { documentItem } from './explorer-document.js';
 
 const item = (label, glyph, run, hint) => ({ label, icon: glyph, run, hint });
 
@@ -212,7 +213,7 @@ function sharedItems(x, file) {
   if (file.direct) return fileItems(x, file);
   const open = x.openAs(file);
   return x.shared.menu(file) || [{ label: open.label, icon: open.icon, hint: x.t('key.enter'), greyed: open.greyed, run: () => x.act.activate(file.key) },
-    ...x.kept.extras(file), ...atelierItem(x, file), ...shortcutCreateItem(x, file)];
+    ...x.kept.extras(file), ...atelierItem(x, file), ...documentKept(x, file), ...shortcutCreateItem(x, file)];
 }
 
 // Pourquoi un geste (la corbeille ou la copie) est grisé pour ce fichier : { text, offer } (la phrase, et vrai quand elle renvoie à l'app : le clic propose
@@ -249,6 +250,9 @@ function atelierItem(x, file) {
   return [{ label: t('at.menu'), icon: 'atelier', run: () => opts.onAtelier(file) }];
 }
 
+// « Ouvrir comme document » : sur un PDF que GFS garde, juste après « Atelier PDF » (le même fichier, le même PDF).
+const documentKept = (x, file) => (x.kept.has(file) ? documentItem(x, file) : []);
+
 function fileItems(x, file) {
   const { t, opts, choice, act } = x;
   const { filing, sharing } = opts;
@@ -275,7 +279,7 @@ function fileItems(x, file) {
   const linkTo = opts.links ? [linkFileItem(x, file, whyShare)] : [];
   return [{ ...item(open.label, open.icon, () => act.activate(file.key), t('key.enter')), greyed: open.greyed }, ...newTabItem(x, file.key), ...drop, ...extras,
     ...downloadFileItem(x, file),
-    ...atelierItem(x, file),
+    ...atelierItem(x, file), ...documentKept(x, file),
     share,
     ...linkTo,
     ...watchItem(x, file), ...shortcutCreateItem(x, file),

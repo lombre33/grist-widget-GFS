@@ -31,6 +31,7 @@ import { ATELIER_COMPRESS_STRINGS } from './i18n-atelier-compress.js';
 import { ATELIER_EDIT_STRINGS } from './i18n-atelier-edit.js';
 import { ATELIER_RETEXT_STRINGS } from './i18n-atelier-retext.js';
 import { ATELIER_FORM_STRINGS } from './i18n-atelier-form.js';
+import { ATELIER_DOCUMENT_STRINGS } from './i18n-atelier-document.js';
 import { ATELIER_PICTURE_STRINGS } from './i18n-atelier-picture.js';
 import { PJ_STRINGS } from './i18n-pj.js';
 import { LAZY_STRINGS } from './i18n-lazy.js';
@@ -61,6 +62,7 @@ const STRINGS = {
     ...ATELIER_EDIT_STRINGS.fr,
     ...ATELIER_RETEXT_STRINGS.fr,
     ...ATELIER_FORM_STRINGS.fr,
+    ...ATELIER_DOCUMENT_STRINGS.fr,
     ...ATELIER_PICTURE_STRINGS.fr,
     ...PJ_STRINGS.fr,
     ...LAZY_STRINGS.fr,
@@ -280,6 +282,7 @@ const STRINGS = {
     ...ATELIER_EDIT_STRINGS.en,
     ...ATELIER_RETEXT_STRINGS.en,
     ...ATELIER_FORM_STRINGS.en,
+    ...ATELIER_DOCUMENT_STRINGS.en,
     ...ATELIER_PICTURE_STRINGS.en,
     ...PJ_STRINGS.en,
     ...LAZY_STRINGS.en,

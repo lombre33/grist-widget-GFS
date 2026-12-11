@@ -3,7 +3,8 @@
 // les 600 lignes de code de l'outil d'audit. Le contrôleur (`c`) garde l'app active et ses cadres : ce module lui demande `activate`, `isOpen`, `openable`,
 // `unlock` et `ask`, lit `session`, `opening` et `contextServed`, et n'écrit que `opening` (le fichier part une seule fois).
 
-import { importOpening, templateOpening, personOpening, reservationOpening, openingKind, acceptsOpening, carriesFile, pickFile } from '../files/import-file.js';
+import { importOpening, templateOpening, personOpening, reservationOpening, openingKind, acceptsOpening, carriesFile, pickFile,
+  wordEntryOf } from '../files/import-file.js';
 import { readOpening, pieceReadingId } from './reading.js';
 import { judgePicked, legacyText, pickerAccept } from '../files/legacy-formats.js';
 import { redirect } from '../ui/redirect.js';
@@ -107,6 +108,18 @@ export class Openings {
     const verdict = await judgePicked(file, entry);
     if (verdict.kind !== 'ok') { await this.#refusePicked(entry, file, verdict); return; }
     void this.openIn(entry.app, importOpening(entry, file, this.#here()), 'ex.notice.import');
+  }
+
+  // « Ouvrir comme document » (js/shell/document-entry.js) : le PDF converti en fichier Word s'ouvre dans l'app qui reçoit le Word, comme si la personne
+  // l'avait choisi dans « Importer » (le même appel `ouvrir`, le même fichier du navigateur) ; GFS n'écrit rien dans le document Grist (c'est l'app qui range
+  // ce qu'elle a reçu : Publipostage+ le nomme d'après le fichier et l'enregistre aussitôt). Rend vrai quand le document s'est ouvert, faux quand l'app ne le
+  // reçoit pas (absente, grisée) ou que la personne a annulé dans l'app.
+  openDocumentFile(file) {
+    const { c } = this;
+    const entry = wordEntryOf(c.importTypes());
+    if (!entry) { c.notice(c.t('pdoc.noApp')); return Promise.resolve(false); }
+    if (entry.greyed) { void c.unlock({ text: entry.reason || entry.hint, focus: entry.focus }); return Promise.resolve(false); }
+    return this.openIn(entry.app, importOpening(entry, file, this.#here()), 'ex.notice.import');
   }
 
   // Un fichier choisi qui n'est pas du format (« Tous les fichiers » du sélecteur), ou un ancien format d'Office (`.doc`) : « jamais d'impasse » (décision du

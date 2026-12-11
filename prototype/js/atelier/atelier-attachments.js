@@ -13,6 +13,7 @@
 // GFS.
 
 import { idsOf, rowName, skipTable, namesOf } from '../files/attachment-cells.js';
+import { DocTools } from '../files/doc-tools.js';
 
 export { idsOf };
 
@@ -65,3 +66,8 @@ export class AttachmentPdfs {
   // Les octets d'une pièce choisie ; le serveur dit non à une pièce qui n'est plus lisible pour la personne (la phrase est celle de l'appelant).
   download(item) { return this.#o.download(item.attachment); }
 }
+
+// Les PDF des pièces jointes du document, lus avec les interfaces du contrôleur (`c`) : un seul montage pour l'Atelier PDF (js/atelier/atelier-control.js) et
+// pour « Ouvrir comme document » (js/shell/document-entry.js), qui télécharge la même pièce.
+export const attachmentsOf = c => new AttachmentPdfs({ schema: () => new DocTools(c.port).schema(), fetchTable: name => c.port.doc.fetchTable(name),
+  download: id => c.transfer.download(id) });

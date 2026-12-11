@@ -16,8 +16,7 @@ import { AtelierWindow } from './atelier-window.js';
 import { Sources } from './atelier-sources.js';
 import { Pictures } from './atelier-pictures.js';
 import { keepPictures } from './atelier-draft.js';
-import { AttachmentPdfs } from './atelier-attachments.js';
-import { DocTools } from '../files/doc-tools.js';
+import { attachmentsOf } from './atelier-attachments.js';
 import { AtelierSave } from './atelier-save.js';
 import { openDecorWindow } from './atelier-decor.js';
 import { ImageExport } from './atelier-export.js';
@@ -526,8 +525,7 @@ export function createAtelier(c) {
     ask: opts => c.ask(opts),
     notice: text => c.notice(text),
     kept: c.kept, docId: () => c.docId(),
-    attachments: new AttachmentPdfs({ schema: () => new DocTools(c.port).schema(), fetchTable: name => c.port.doc.fetchTable(name),
-      download: id => c.transfer.download(id) }), files: () => (c.explorer ? c.explorer.files : []), readonly: () => c.readonly, fullAccess: () => c.fullAccess,
+    attachments: attachmentsOf(c), files: () => (c.explorer ? c.explorer.files : []), readonly: () => c.readonly, fullAccess: () => c.fullAccess,
       writeBlock: () => c.writeBlock(),
     folder: () => (c.explorer && c.explorer.state.view === 'folder' ? c.explorer.state.path : ''), producer: () => c.t('at.producer'),
       refresh: () => c.refreshFiles() });

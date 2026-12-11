@@ -7,6 +7,8 @@
 //      document sous son nom et l'extension de son format, les premiers octets sont ceux du format, le macro-modèle reste dehors et la phrase le dit ; rien n'est écrit dans le document.
 //   2. Un dossier avec une présentation (l'extension « diapositives » n'est pas installée : GFS la laisse dehors, comme toute app que son extension fait attendre) et un document : le ZIP
 //      porte le document seul, la phrase le dit.
+//   4. « Télécharger » d'un SEUL document, du menu de son fichier (décidé le 11/12 : un fichier = un fichier, comme un PDF) : le document part seul (un .docx, un .xlsx, un .eml, jamais un ZIP), sous son
+//      nom et l'extension de son format, le panneau n'a plus rien à dire ; un macro-modèle laisse l'article grisé, dont le clic nomme l'app sans parler de ZIP ; rien n'est écrit dans le document.
 //   3. Un dossier de deux macro-modèles (que l'app ne fabrique pas) : l'article est grisé, le clic ouvre la fenêtre « À faire dans l'app » qui nomme l'app et le document ; « Annuler » rend
 //      l'explorateur, « Ouvrir le fichier » ouvre le document dans l'app (jamais d'impasse).
 import { createServer } from 'node:http';
@@ -180,6 +182,68 @@ async function playGreyed(run) {
   await shot(frame, 'zip-pp-ouvert');
 }
 
+// ----- 4. « Télécharger » d'un seul document : le menu de son fichier, sans ZIP
+const downloadItem = frame => frame.getByRole('menuitem', { name: new RegExp(`^${t('files.download').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) });
+async function playSingle(run) {
+  const { page, frame } = run;
+  say('--- 4. « Télécharger » d\'un seul document : le menu de son fichier, sans ZIP ---');
+  await openFolder(run, 'Formation');
+  const before = await snapshot(run);
+  const one = async (name, extension, headOf) => {
+    await openMenu(frame, fileRow(frame, name));
+    const item = downloadItem(frame);
+    check(`« ${name} » : un seul article « Télécharger » dans son menu, actif`, await item.count() === 1 && await item.getAttribute('aria-disabled') !== 'true', await item.count());
+    check(`« ${name} » : le menu tient dans les 400 px`, await frame.locator('.menu').evaluate(menu => { const box = menu.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; }));
+    if (name === 'Notes de session') await shot(frame, 'telecharger-pp-menu');
+    const waiting = page.waitForEvent('download', { timeout: 150000 });
+    waiting.catch(() => {});
+    await item.click();
+    let seen = '';
+    for (let at = 0; at < 40 && !seen; at++) { seen = (await panel(frame).textContent().catch(() => '')).trim(); if (!seen) await page.waitForTimeout(250); }
+    if (seen) say('  le panneau dit :', seen);
+    const download = await waiting;
+    const file = join(dir, `un-${counter++}-${download.suggestedFilename()}`);
+    await download.saveAs(file);
+    const bytes = readFileSync(file);
+    check(`« ${name} » part seul, sous le nom « ${name}.${extension} » (pas de ZIP)`, download.suggestedFilename() === `${name}.${extension}`, download.suggestedFilename());
+    check(`« ${name} » : les premiers octets sont ceux du format, et le fichier a un vrai poids`, headOf(bytes) && bytes.length > 100, [bytes.subarray(0, 12).toString('latin1'), bytes.length]);
+    if (seen) check(`« ${name} » : le panneau a nommé le document, sans parler de ZIP`, seen.includes(name) && !/zip/i.test(seen), seen);
+    const sentence = await waitForToast(frame, new RegExp(name.replace(/[()]/g, '.')));
+    check(`« ${name} » : la phrase le dit, sans ZIP`, sentence.includes(`${name}.${extension}`) && !/zip/i.test(sentence), sentence);
+    check(`« ${name} » : le panneau a disparu`, await panel(frame).isHidden());
+    return bytes;
+  };
+  const docx = await one('Notes de session', 'docx', bytes => bytes.subarray(0, 4).toString('latin1') === 'PK\x03\x04');
+  const archive = readZip(join(dir, `un-${counter - 1}-Notes de session.docx`));
+  check('« Notes de session.docx » est un vrai document Word (son contenu, pas une archive de documents)', archive.bad === null && archive.entries.some(each => each.name === 'word/document.xml'), archive.entries.map(each => each.name));
+  await one('Émargement (grille)', 'xlsx', bytes => bytes.subarray(0, 4).toString('latin1') === 'PK\x03\x04');
+  await one('Convocation de session', 'eml', bytes => /^[A-Za-z-]+:/.test(bytes.subarray(0, 40).toString('latin1')));
+  check('le premier document pèse comme celui du ZIP (même fabrication)', docx.length > 1500, docx.length);
+  const after = await snapshot(run);
+  check('rien n\'est écrit dans le document : mêmes documents, même rangement, mêmes tables, mêmes fichiers gardés', JSON.stringify(after) === JSON.stringify(before), [before, after]);
+  await closeMenus(page, frame);
+  // un macro-modèle : l'article est là, grisé ; le clic nomme l'app, sans parler de ZIP, et ne télécharge rien
+  await openFolder(run, 'Macros');
+  let downloads = 0;
+  const count = () => { downloads++; };
+  page.on('download', count);
+  await openMenu(frame, fileRow(frame, 'Macro A'));
+  const grey = downloadItem(frame);
+  check('« Macro A » : l\'article « Télécharger » est là, grisé', await grey.count() === 1 && await grey.getAttribute('aria-disabled') === 'true', await grey.count());
+  await pressGreyed(page, grey);
+  const dialog = frame.locator('.mod.ask');
+  await dialog.waitFor({ timeout: 10000 });
+  const said = (await dialog.textContent()).replace(/\s+/g, ' ');
+  check('la fenêtre nomme l\'app et le document, sans parler de ZIP', said.includes(t('zip.one.none.apps', { app: 'Publipostage+', name: 'Macro A' })) && !/zip/i.test(said), said);
+  check('elle offre « Ouvrir le fichier » et « Annuler », contraste d\'au moins 4,5:1', await dialog.locator('[data-fk="ask-yes"]').textContent() === t('imp.open.label')
+    && await dialog.locator('[data-fk="ask-no"]').count() === 1 && (await contrastProblems(frame, '.mod.ask')).length === 0, await dialog.locator('button').allTextContents());
+  await shot(frame, 'telecharger-pp-grise');
+  await dialog.locator('[data-fk="ask-no"]').click();
+  await dialog.waitFor({ state: 'detached', timeout: 5000 });
+  check('« Annuler » rend l\'explorateur : rien n\'a été téléchargé', downloads === 0 && await frame.locator('.ls-row').count() > 0, downloads);
+  page.off('download', count);
+}
+
 // ----- 2. Un dossier avec une présentation sans l'extension « diapositives »
 async function playPresentation(run) {
   const { page, frame } = run;
@@ -198,7 +262,8 @@ async function playPresentation(run) {
 
 const server = await requireServer();
 const pages = createServer(serve(process.env.REPO_DIR, undefined, openConnectIn(/prototype[/\\]transfer[/\\]index\.html$/))).listen(PAGE_PORT, '127.0.0.1');
-const browser = await chromium.launch({ args: ['--no-sandbox'] });
+// UTF-8 : sans lui (le conteneur n'a pas de langue), Chromium nomme « download » un téléchargement dont le nom porte une lettre accentuée (« Émargement.xlsx ») : un défaut de la mesure, pas de GFS.
+const browser = await chromium.launch({ args: ['--no-sandbox'], env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });
 let run = null;
 try {
   const context = await newContext(browser, server, { colorScheme: scheme, acceptDownloads: true });
@@ -212,6 +277,7 @@ try {
   await prepare(run);
   await playFolder(run);
   await playPresentation(run);
+  await playSingle(run);
   await playGreyed(run); // en dernier : « Ouvrir le fichier » ouvre l'app, qui cache l'explorateur
   say('Console (tout ce que GFS et l\'app ont dit) :', run.problems.map(problem => problem.slice(0, 300)));
 } catch (error) {

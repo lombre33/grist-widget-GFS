@@ -235,6 +235,12 @@ function linkFileItem(x, file, whyShare) {
     void opts.links.open({ target: file.key, name: file.name, kind: 'file' })) };
 }
 
+// « Télécharger » d'un document d'app (js/explorer/download-control.js, `fileItem` ; décidé le 11/12 : un fichier = un fichier) : le document sort seul dans le
+// format que son app fabrique, sans ZIP, grisé avec sa raison quand son app ne sait pas l'exporter. Le PDF que GFS garde a déjà le sien (`kept.extras`).
+function downloadFileItem(x, file) {
+  return x.opts.downloads && !x.kept.has(file) ? [x.opts.downloads.fileItem(file, x.choice)] : [];
+}
+
 // « Atelier PDF » (js/atelier/) : sur un PDF que GFS garde, juste après ses gestes d'ouverture ; pas pendant un choix, ni sans la porte de l'atelier (les
 // essais de l'explorateur seul).
 function atelierItem(x, file) {
@@ -268,6 +274,7 @@ function fileItems(x, file) {
   const drop = x.view === 'opened' ? [item(t('ex.openedDrop'), 'x', () => void act.dropOpened(file.key))] : [];
   const linkTo = opts.links ? [linkFileItem(x, file, whyShare)] : [];
   return [{ ...item(open.label, open.icon, () => act.activate(file.key), t('key.enter')), greyed: open.greyed }, ...newTabItem(x, file.key), ...drop, ...extras,
+    ...downloadFileItem(x, file),
     ...atelierItem(x, file),
     share,
     ...linkTo,

@@ -34,6 +34,15 @@ export const ZIP_STRINGS = Object.freeze({
     'zip.retry': 'Réessayer',
     'zip.cancel': 'Annuler',
     'zip.close': 'Fermer',
+    // « Télécharger » d'un seul document d'app (décidé le 11/12), sans ZIP
+    'zip.one.none.apps': '{app} ne sait pas encore exporter ce document. Ouvrez « {name} » dans son app pour l’exporter de là.',
+    'zip.one.none.locked': 'Ce document ne peut pas être téléchargé pour l’instant. {reason}',
+    'zip.one.busy': 'Un téléchargement est déjà en cours : attendez qu’il finisse, ou annulez-le.',
+    'zip.one.running': 'Préparation de « {name} »…',
+    'zip.one.failedTitle': '« {name} » n’est pas prêt',
+    'zip.one.region': 'Téléchargement',
+    'zip.one.done': '« {name} » est téléchargé : {size}.',
+    'zip.one.cancelled': 'Téléchargement annulé.',
   },
   en: {
     'zip.menu.folder': 'Download folder (ZIP)',
@@ -66,5 +75,14 @@ export const ZIP_STRINGS = Object.freeze({
     'zip.retry': 'Try again',
     'zip.cancel': 'Cancel',
     'zip.close': 'Close',
+    // “Download” of a single app document (decided 11/12), no ZIP
+    'zip.one.none.apps': '{app} cannot export this document yet. Open “{name}” in its app to export it from there.',
+    'zip.one.none.locked': 'This document cannot be downloaded right now. {reason}',
+    'zip.one.busy': 'A download is already running: wait for it to finish, or cancel it.',
+    'zip.one.running': 'Preparing “{name}”…',
+    'zip.one.failedTitle': '“{name}” is not ready',
+    'zip.one.region': 'Download',
+    'zip.one.done': '“{name}” is downloaded: {size}.',
+    'zip.one.cancelled': 'Download cancelled.',
   },
 });

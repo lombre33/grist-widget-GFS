@@ -29,7 +29,7 @@ async function exportApp(c, file) {
 export function buildDownloads(c, offerOpen) {
   const jobs = new Downloads({
     read: file => (file.pj ? c.pjFolder.fetch(file) : (c.kept.has(file) ? c.kept.fetch(file) : exportApp(c, file))),
-      deliver: (name, blob) => saveText(c.doc, name, blob, 'application/zip'), t: c.t,
+      deliver: (name, blob, type) => saveText(c.doc, name, blob, type || 'application/zip'), t: c.t,
       notice: text => c.notice(text),
     reason: error => downloadReason(error, c.t), size: bytes => formatBytes(bytes, c.locale, c.t), now: () => new Date(),
   });

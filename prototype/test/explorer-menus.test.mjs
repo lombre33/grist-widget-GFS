@@ -155,6 +155,27 @@ test('un fichier : ouvrir, ce que GFS garde en plus, partager, épingler, renomm
   assert.deepEqual(labels(rowItems(context(), f.key)).slice(0, 3), [t('ex.open'), t('share.menu'), t('ex.pin')], 'sans fichier gardé, pas d\'article en plus');
 });
 
+// « Un fichier = un fichier » (décidé le 11/12) : un document d'app a son « Télécharger », comme le PDF que GFS garde (js/explorer/download-control.js, `fileItem`).
+test('un document d\'app : « Télécharger » juste après ouvrir, avec le choix passé au contrôle ; un PDF gardé n\'en a qu\'un (le sien) ; sans contrôle, pas d\'article', () => {
+  const asked = [];
+  const downloads = { fileItem: (doc, choice) => { asked.push([doc.key, choice]); return { label: t('files.download'), icon: 'download', run: () => asked.push(['run', doc.key]) }; } };
+  const f = file();
+  const x = context({ shown: [f] });
+  x.opts.downloads = downloads;
+  const items = rowItems(x, f.key);
+  assert.deepEqual(labels(items), [t('ex.open'), t('files.download'), t('share.menu'), t('ex.pin'), t('ex.rename'), t('ex.duplicate'), t('ex.move'), '-', t('trash.move')]);
+  items[1].run();
+  assert.deepEqual(asked, [[f.key, false], ['run', f.key]]);
+  const choosing = context({ shown: [f], choice: true });
+  choosing.opts.downloads = downloads;
+  rowItems(choosing, f.key);
+  assert.deepEqual(asked.at(-1), [f.key, true], 'pendant un choix, le contrôle le sait (il grise l\'article)');
+  const kept = context({ shown: [f], kept: { has: () => true, extras: () => [{ label: t('files.download') }] } });
+  kept.opts.downloads = downloads;
+  assert.equal(labels(rowItems(kept, f.key)).filter(label => label === t('files.download')).length, 1, 'un PDF que GFS garde : un seul « Télécharger »');
+  assert.equal(labels(rowItems(context({ shown: [f] }), f.key)).includes(t('files.download')), false, 'l\'explorateur monté sans le contrôle : rien en plus');
+});
+
 test('un fichier : la corbeille et la copie grisées disent pourquoi (aucun gardien, app à ouvrir) ; le clic donne la phrase, rien ne part', () => {
   const x = context({ bin: { handles: () => false }, copying: { handles: () => true, appLockOf: () => ({ text: 'Ouvrez Publipostage+ d\'abord' }) } });
   const items = rowItems(x, 'publipostage:7');

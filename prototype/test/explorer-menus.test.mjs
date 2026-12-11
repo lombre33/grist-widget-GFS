@@ -245,11 +245,12 @@ test('un dossier : « Lier dans un espace… » porte la clé que donne `keyOf` 
   const withId = make(async folder => `dossier:moi:a@b.fr//${folder.path.length}`);
   item(withId).run();
   await new Promise(resolve => setTimeout(resolve, 0));
-  assert.deepEqual(withId.calls, [['link', { target: 'dossier:moi:a@b.fr//8', name: 'Contrats', kind: 'folder' }]]);
+  // `mine` et `path` : de quoi proposer d'attribuer les fichiers sans auteur du dossier, après le lien (js/sharing/authorless-control.js, `offer`).
+  assert.deepEqual(withId.calls, [['link', { target: 'dossier:moi:a@b.fr//8', name: 'Contrats', kind: 'folder', mine: true, path: 'Contrats' }]]);
   const old = make(null);
   item(old).run();
   await new Promise(resolve => setTimeout(resolve, 0));
-  assert.deepEqual(old.calls, [['link', { target: 'ancienne:Contrats', name: 'Contrats', kind: 'folder' }]]);
+  assert.deepEqual(old.calls, [['link', { target: 'ancienne:Contrats', name: 'Contrats', kind: 'folder', mine: true, path: 'Contrats' }]]);
 });
 
 // Les raccourcis de fichiers (js/files/shortcuts.js ; demande du porteur, 27/11) : le bouton est dans le menu de tout fichier, dans toutes les vues.

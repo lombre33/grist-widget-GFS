@@ -5,8 +5,11 @@
 // ce qu'on lit est `read`, et ce qui part est `deliver`. L'écran (js/explorer/download-panel.js) ne fait que montrer son état ; elle continue explorateur
 // fermé.
 //
+// Un seul document (« Télécharger » du menu d'un fichier d'app, décidé le 11/12 : un fichier = un fichier) suit le même chemin, sans ZIP : `single` ; le
+// document part tel que son app l'a fabriqué.
+//
 // opts : { read(file) -> Promise<{ blob, extension? }> (lit un fichier : une erreur dit pourquoi ; `extension` : à ajouter au nom d'une pièce qui n'en a pas),
-//   deliver(name, blob) (offre le ZIP au navigateur), t(clé, variables),
+//   deliver(name, blob, type) (offre le ZIP, ou le document seul, au navigateur ; `type` : celui du blob), t(clé, variables),
 //   notice(texte), reason(error) -> la phrase d'un échec de lecture, size(octets) -> « 2,2 Mo », now() -> Date }
 
 import { zipBlob, planParts, ZipLimitError } from './zip-store.js';
@@ -24,11 +27,12 @@ export class Downloads {
 
   get busy() { return this.#phase !== 'idle'; }
 
-  // Ce que l'écran montre : { phase, name, total, done, current, failed: [{ path, text }], ready, left, error }, ou null quand rien n'est en cours.
+  // Ce que l'écran montre : { phase, name, single, total, done, current, failed: [{ path, text }], ready, left, error }, ou null quand rien n'est en cours.
   get state() {
     const job = this.#job;
     if (!job) return null;
-    return { phase: this.#phase, name: job.name, total: job.plan.items.length, done: job.done, current: job.current, ready: job.got.size, left: job.plan.left,
+    return { phase: this.#phase, name: job.name, single: job.single, total: job.plan.items.length, done: job.done, current: job.current, ready: job.got.size,
+      left: job.plan.left,
       failed: job.failed.map(({ item, text }) => ({ path: item.path, text })), error: job.buildError || '' };
   }
 
@@ -46,10 +50,10 @@ export class Downloads {
   }
 
   // Une tâche à la fois. Rend faux quand une autre est en cours (rien ne démarre) ; sinon la promesse finit avec la tâche (ou quand elle attend la personne).
-  async start(plan, name) {
+  async start(plan, name, { single = false } = {}) {
     if (this.busy || !plan.items.length) return false;
     const run = ++this.#run;
-    this.#job = { plan, name, got: new Map(), extensions: new Map(), failed: [], done: 0, current: '' };
+    this.#job = { plan, name, single, got: new Map(), extensions: new Map(), failed: [], done: 0, current: '' };
     await this.#readAll(plan.items, run);
     return true;
   }
@@ -74,18 +78,19 @@ export class Downloads {
       this.#emit();
     }
     job.current = '';
-    if (!job.failed.length) await this.#build(run);
+    if (!job.failed.length) await (job.single ? this.#deliverOne(run) : this.#build(run));
     else this.#phaseIs(job.got.size ? 'partial' : 'failed');
   }
 
   // La personne renonce : plus rien n'est lu, ce qui avait été lu est oublié.
   cancel() {
     if (!this.busy) return;
+    const single = Boolean(this.#job && this.#job.single);
     this.#run += 1;
     this.#job = null;
     this.#phase = 'idle';
     this.#emit();
-    this.#o.notice(this.#o.t('zip.cancelled'));
+    this.#o.notice(this.#o.t(single ? 'zip.one.cancelled' : 'zip.cancelled'));
   }
 
   // Ferme l'écran d'une tâche qui n'a plus rien à dire (un échec que la personne a lu).
@@ -109,6 +114,20 @@ export class Downloads {
   // « Réessayer » après un ZIP qui n'a pas pu se faire.
   async rebuild() {
     if (this.#job && this.#phase === 'buildFailed') await this.#build(this.#run);
+  }
+
+  // Un seul document : il part tel quel, sous son nom (et l'extension du format que son app a fabriqué).
+  async #deliverOne(run) {
+    const job = this.#job;
+    const [item] = job.plan.items;
+    const blob = job.got.get(item.path);
+    const name = item.path + (job.extensions.has(item.path) ? `.${job.extensions.get(item.path)}` : '');
+    if (run !== this.#run) return;
+    this.#o.deliver(name, blob, blob.type || 'application/octet-stream');
+    this.#o.notice(this.#o.t('zip.one.done', { name, size: this.#o.size(blob.size) }));
+    this.#job = null;
+    this.#phase = 'idle';
+    this.#emit();
   }
 
   // Les ZIP, une partie après l'autre, offerts au navigateur.

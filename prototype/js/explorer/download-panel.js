@@ -26,6 +26,7 @@ export class DownloadPanel {
 
   #title(state) {
     const { t } = this.#opts;
+    if (state.single) return t(state.phase === 'reading' ? 'zip.one.running' : 'zip.one.failedTitle', { name: state.name });
     if (state.phase === 'reading') return t('zip.running', { done: state.done, n: state.total });
     if (state.phase === 'building') return t('zip.building');
     if (state.phase === 'partial') return t('zip.partial', { ready: state.ready, n: state.total });
@@ -47,7 +48,9 @@ export class DownloadPanel {
   #body(state) {
     const { t, jobs } = this.#opts;
     if (state.phase === 'reading') {
-      return [h('progress', { class: 'dl-bar', max: state.total, value: state.done, 'aria-label': t('zip.running', { done: state.done, n: state.total }) }),
+      // un seul document : la barre n'a pas de fin à montrer (indéterminée)
+      const bar = state.single ? { 'aria-label': this.#title(state) } : { max: state.total, value: state.done, 'aria-label': this.#title(state) };
+      return [h('progress', { class: 'dl-bar', ...bar }),
         h('span', { class: 'dl-state dl-current' }, state.current)];
     }
     if (state.phase === 'building') return [h('span', { class: 'dl-state' }, t('zip.buildingText'))];
@@ -69,7 +72,7 @@ export class DownloadPanel {
     this.#root.hidden = !state;
     this.#root.replaceChildren();
     if (!state) { if (held) this.#opts.focus(); return; }
-    this.#root.setAttribute('aria-label', t('zip.region'));
+    this.#root.setAttribute('aria-label', t(state.single ? 'zip.one.region' : 'zip.region'));
     this.#root.append(h('header', { class: 'dl-head' }, h('h2', { class: 'dl-title', 'aria-live': 'polite' }, this.#title(state)),
       state.phase === 'reading' ? this.#button('zip-cancel', t('zip.cancel'), () => jobs.cancel()) : null),
     h('div', { class: 'dl-body' }, ...this.#body(state)));

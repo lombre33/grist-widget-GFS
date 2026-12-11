@@ -59,13 +59,16 @@ export class DownloadControl {
   }
 
   // Rien ne peut entrer, dit avec ce qui reste dehors : le premier document d'une app que son app n'exporte pas (le bouton l'ouvre), ou un raccourci, ou rien.
-  #none(plan) {
+  // `single` : un seul document, « Télécharger » de son menu (aucun ZIP n'est en jeu : la phrase ne le dit pas).
+  #none(plan, single) {
     const { t, locale, appName, lockOf } = this.#x;
     const { apps, shortcuts } = plan.leftFiles;
     if (apps.length) {
       const first = apps[0];
       const lock = typeof lockOf === 'function' ? lockOf(first) : null;
-      if (lock && lock.text) return { text: t('zip.none.locked', { reason: lock.text }), file: first };
+      if (lock && lock.text) return { text: t(single ? 'zip.one.none.locked' : 'zip.none.locked', { reason: lock.text }), file: first };
+      if (single) return { text: t('zip.one.none.apps', { app: typeof appName === 'function' ? appName(first.app) : first.app, name: first.name }),
+        file: first };
       const named = [...new Set(apps.map(file => (typeof appName === 'function' ? appName(file.app) : file.app)))];
       const list = new Intl.ListFormat(locale || 'fr', { style: 'long', type: 'conjunction' }).format(named);
       return { text: t('zip.none.apps', { apps: list, a: named.length, n: apps.length, name: first.name }), file: first };
@@ -75,13 +78,13 @@ export class DownloadControl {
 
   // Pourquoi rien ne se télécharge : { text, file? } (`file` : le document que le bouton ouvre), ou null quand quelque chose part. Pendant un choix de fichier
   // pour une app, pendant une autre tâche, quand rien ne peut entrer (la phrase dit ce qui reste dehors) et quand il n'y a rien du tout.
-  #reason(roots, choice) {
+  #reason(roots, choice, single = false) {
     const { t } = this.#x;
     if (choice) return { text: t('ex.choose.newOff') };
-    if (this.busy) return { text: t('zip.busy') };
+    if (this.busy) return { text: t(single ? 'zip.one.busy' : 'zip.busy') };
     const plan = this.plan(roots);
     if (plan.items.length || this.#unread(roots).length) return null;
-    return this.#none(plan);
+    return this.#none(plan, single);
   }
 
   // La phrase, rendue à la personne : avec son bouton quand elle renvoie à un document, en avis sinon.
@@ -99,13 +102,17 @@ export class DownloadControl {
 
   // L'article de menu : toujours là, grisé avec sa raison quand il ne peut rien faire (le clic la dit, et offre d'ouvrir le document quand c'est lui qui
   // bloque).
-  item({ roots, label, choice = false }) {
-    const reason = this.#reason(roots, choice);
-    return { label, icon: 'download', greyed: reason !== null, run: () => (reason ? this.#say(reason) : void this.start(roots)) };
+  item({ roots, label, choice = false, single = false }) {
+    const reason = this.#reason(roots, choice, single);
+    return { label, icon: 'download', greyed: reason !== null, run: () => (reason ? this.#say(reason) : void this.start(roots, { single })) };
   }
 
   // L'article du menu d'un dossier.
   folderItem(path, choice) { return this.item({ roots: [{ folder: path }], label: this.#x.t('zip.menu.folder'), choice }); }
+
+  // L'article « Télécharger » du menu d'un document d'app (décidé le 11/12 : un fichier = un fichier) : le document sort seul, dans le format que son app
+  // fabrique, sans ZIP ; grisé avec sa raison (et le bouton « Ouvrir le fichier ») quand son app ne sait pas l'exporter.
+  fileItem(file, choice) { return this.item({ roots: [{ file }], label: this.#x.t('files.download'), choice, single: true }); }
 
   // Lit les tables qui ne l'étaient pas (une à la fois, comme la liste) ; rend faux quand l'une ne se lit pas : la phrase le dit, rien ne part.
   async #read(roots) {
@@ -120,15 +127,15 @@ export class DownloadControl {
   }
 
   // Lance la tâche (js/files/downloads.js) : elle dit elle-même où elle en est.
-  async start(roots) {
-    const first = this.#reason(roots, false);
+  async start(roots, { single = false } = {}) {
+    const first = this.#reason(roots, false, single);
     if (first) { this.#say(first); return false; }
     if (this.#unread(roots).length) {
       this.#reading = true;
       try { if (!(await this.#read(roots))) return false; } finally { this.#reading = false; }
-      const again = this.#reason(roots, false);
+      const again = this.#reason(roots, false, single);
       if (again) { this.#say(again); return false; }
     }
-    return this.#x.jobs.start(this.plan(roots), this.name(roots));
+    return this.#x.jobs.start(this.plan(roots), single ? safePart(roots[0].file.name, this.#x.t('zip.folderName')) : this.name(roots), { single });
   }
 }

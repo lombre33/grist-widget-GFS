@@ -154,3 +154,65 @@ test('une panne de l\'app est dite avec sa phrase, sans perdre les autres fichie
   assert.equal(state.ready, 1, 'le PDF est prêt');
   jobs.cancel();
 });
+
+// « Télécharger » d'un seul document d'app (décidé le 11/12 : un fichier = un fichier, comme un PDF) : le document sort seul, sous son nom et l'extension de son format,
+// sans ZIP.
+test('« Télécharger » d\'un document d\'app : il part seul, sous son nom et l\'extension de son format, sans ZIP', async () => {
+  const file = doc('Courrier');
+  const page = fakeDocument();
+  try {
+    const { jobs, control, calls, notices } = build({ files: [file], doc: page.doc });
+    const item = control.fileItem(file, false);
+    assert.equal(item.label, t('files.download'));
+    assert.equal(item.greyed, false);
+    item.run();
+    await settled(jobs);
+    assert.deepEqual(calls.map(call => [call.app, call.type, call.id, call.nom]), [['publipostage', 'document', '12', 'Courrier']]);
+    assert.deepEqual(page.saved.names, ['Courrier.docx'], 'le nom du document et l\'extension de son format, pas « .zip »');
+    assert.equal(await page.saved.blob.text(), 'PK', 'le document lui-même, pas une archive');
+    assert.equal(notices.length, 1, 'une phrase, qui ne parle pas de ZIP');
+    assert.match(notices[0], /^« Courrier\.docx » est téléchargé : /);
+    assert.doesNotMatch(notices[0], /ZIP/);
+    assert.equal(jobs.busy, false);
+  } finally { page.restore(); }
+});
+
+test('« Télécharger » d\'un document d\'app : une app qui ne sait pas l\'exporter grise l\'article, la phrase nomme l\'app, sans parler de ZIP, avec « Ouvrir le fichier »', () => {
+  const macro = doc('Fiche', { type: 'macro' });
+  const { control, notices, offers } = build({ files: [macro] });
+  const item = control.fileItem(macro, false);
+  assert.equal(item.greyed, true, 'grisé, jamais masqué');
+  item.run();
+  assert.deepEqual(notices, []);
+  assert.equal(offers.length, 1);
+  assert.equal(offers[0].file, macro);
+  assert.equal(offers[0].text, t('zip.one.none.apps', { app: 'Publipostage+', name: 'Fiche' }));
+  assert.match(offers[0].text, /Publipostage\+ ne sait pas encore exporter ce document/);
+  assert.doesNotMatch(offers[0].text, /ZIP/);
+  const locked = build({ files: [doc('Courrier')], lock: { text: 'Allumez Publipostage+ pour ouvrir ce fichier.' } });
+  locked.control.fileItem(doc('Courrier'), false).run();
+  assert.equal(locked.offers[0].text, t('zip.one.none.locked', { reason: 'Allumez Publipostage+ pour ouvrir ce fichier.' }));
+  const choosing = build({ files: [doc('Courrier')] }).control.fileItem(doc('Courrier'), true);
+  assert.equal(choosing.greyed, true, 'pendant un choix de fichier pour une app, comme les autres gestes');
+});
+
+test('« Télécharger » d\'un document d\'app : une panne de l\'app se dit dans le panneau avec « Réessayer » ; réessayer livre le document', async () => {
+  const file = doc('Courrier');
+  const page = fakeDocument();
+  try {
+    let fail = true;
+    const { jobs, control } = build({ files: [file], doc: page.doc,
+      exportFile: async () => { if (fail) throw Object.assign(new Error('Ce document a des champs liés à une ligne.'), { code: 'GFS_ECHEC' }); return { fichier: new Blob(['PK']), type: 'docx' }; } });
+    control.fileItem(file, false).run();
+    for (let i = 0; i < 200 && jobs.state?.phase === 'reading'; i++) await new Promise(resolve => setTimeout(resolve, 5));
+    assert.equal(jobs.state.single, true, 'le panneau le sait : il ne parle pas de ZIP');
+    assert.equal(jobs.state.phase, 'failed');
+    assert.deepEqual(jobs.state.failed.map(each => each.text), ['Ce document a des champs liés à une ligne.']);
+    assert.deepEqual(page.saved.names, [], 'rien n\'est livré tant qu\'il n\'est pas prêt');
+    assert.equal(control.fileItem(file, false).greyed, true, 'pendant ce temps, un autre téléchargement attend');
+    fail = false;
+    await jobs.retry();
+    assert.deepEqual(page.saved.names, ['Courrier.docx']);
+    assert.equal(jobs.busy, false);
+  } finally { page.restore(); }
+});

@@ -100,7 +100,7 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   (« Explorer+ »). `test/marque-blanche.test.mjs` refuse un nom en dur dans les tables. Un identifiant n'est pas un nom : tables `GFS_*`, `gfs.json`, `gfs=`, clés `gfs.`, codes `GFS_*`, notes de règles d'accès.
 - Avancement d'un import (décidé le 11/12, « Étapes, secondes et barre ») : la ligne d'un fichier qui part dit son étape, ses secondes (dès la troisième) et une barre ; **un pourcentage seulement quand il se
   mesure** (l'envoi d'un PDF, par `XMLHttpRequest` dans le cadre d'envoi) ; une app n'en a jamais, sa barre est indéterminée (rien d'inventé). `explorer/import-list.js` se met à jour **sur place** : ne jamais
-  redessiner le panneau pour un nombre, une étape ou une seconde (un clic dont le bouton a été enfoncé avant se perd) ; contrats 6.4 point 31, fait 304 ; essai `labo/run-import-avancement.mjs`.
+  redessiner le panneau pour un nombre, une étape ou une seconde (un clic dont le bouton a été enfoncé avant se perd) ; contrats 6.4 point 31, fait 305 ; essai `labo/run-import-avancement.mjs`.
 - Fenêtres sur une seule base (titre et boutons fixes) ; saisies et confirmations par des fenêtres du widget, jamais
   `prompt()` ni `confirm()` ; le dernier menu ouvert passe au-dessus (`Layers.raise`, jetons `--z-*`).
   Un clic sur le voile d'une fenêtre ne ferme rien (charte ; seuls « Annuler », « Fermer » et Échap ferment, décidé le 09/11).

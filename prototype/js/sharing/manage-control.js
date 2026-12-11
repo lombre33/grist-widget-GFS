@@ -303,6 +303,7 @@ export class ManageControl {
         onPickGroup: (state, space) => this.pickGroup(state, space), onNewSpaceGroup: (state, space, name) => this.addSpaceGroup(state, space, name),
           onRoot: (state, who, right) => this.setRoot(state, who, right),
         onStructure: () => this.structure(), onHarden: () => this.harden(), onFormerOwner: state => this.formerOwner(state),
+          onAuthorless: () => (this.#o.authorless ? this.#o.authorless.run() : null),
           onOrgGroup: () => this.#o.orgGroup ? this.#o.orgGroup() : false,
         onOpenDirectory: group => (this.#o.openDirectory ? this.#o.openDirectory(group) : undefined),
       onConfirmRemove: name => ask({ container, inertTargets, title: t('manage.groups.remove.title', { name }), message: t('manage.groups.remove.message'),

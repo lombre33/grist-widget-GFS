@@ -17,7 +17,8 @@
 // corbeille, puis le supprimer pour de bon, n'ôte rien à la copie).
 
 import { OwnTable } from './own-table.js';
-import { filesNames, filesNamesOfColumns, filesColumns, filesColumnIds, trashColumnIds, sameName, freeName, newId, newRecord, replacementRecord, trashRecord,
+import { filesNames, filesNamesOfColumns, filesTableColumns, filesColumnIds, stampColumnId, trashColumnIds, sameName, freeName, newId, newRecord,
+  replacementRecord, trashRecord,
   restoreRecord } from './gfs-files.js';
 
 const cell = (data, column, i) => (Array.isArray(data[column]) ? data[column][i] : undefined);
@@ -84,7 +85,7 @@ export class FilesStore {
   // La table des fichiers sous les noms que le document utilise (`filesNames`, dits à l'ouverture, après la mise à jour des noms).
   get #table() {
     const names = filesNames();
-    if (!this.#tables.has(names)) this.#tables.set(names, new OwnTable({ port: this.#port, name: names.table, columns: filesColumns(names),
+    if (!this.#tables.has(names)) this.#tables.set(names, new OwnTable({ port: this.#port, name: names.table, columns: filesTableColumns(names),
       consent: this.#consent }));
     return this.#tables.get(names);
   }
@@ -119,9 +120,20 @@ export class FilesStore {
     });
   }
 
+  // L'auteur écrit par Grist (js/files/gfs-files.js, `stampColumn`) : une table d'avant le reçoit au premier fichier ajouté, sans perdre les auteurs déjà
+  // écrits. Seul un propriétaire change le schéma : pour un éditeur, l'ajout échoue sans bruit, et le fichier est ajouté comme avant (un propriétaire attribue
+  // plus tard ceux qui n'ont pas d'auteur, js/sharing/authorless.js).
+  async #stamp(state) {
+    const id = stampColumnId();
+    if (state.columns.some(column => sameName(column, id))) return;
+    try { await this.#table.addColumn(id, state.columns); } catch (error) { /* la personne ne change pas le schéma */ }
+  }
+
   // L'écriture, sur la table relue : un fichier à remplacer qui n'est plus là devient un fichier ajouté ; un nom pris entre-temps reçoit son numéro.
   async #write({ choice, existing, file, name, attachment, origin }) {
-    const fresh = filesOf((await this.#table.load()).data).filter(alive);
+    const loaded = await this.#table.load();
+    await this.#stamp(loaded);
+    const fresh = filesOf(loaded.data).filter(alive);
     const values = { attachment, size: file.size, author: this.#identity(), now: this.#now(), origin };
     const target = choice === 'replace' ? fresh.find(other => other.id === existing.id) : null;
     const tableId = this.#table.id;

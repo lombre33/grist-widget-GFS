@@ -12,6 +12,8 @@ import { addressField } from './address-field.js';
 import { splitAddresses } from './group-suggest.js';
 import { otherManageTab } from './manage-other-tab.js';
 import { formerSection } from './manage-former.js';
+import { authorlessSection } from './manage-authorless.js';
+import { optionGestures } from './manage-gestures.js';
 import { replaceKeepingFocus, tabList } from '../ui/tabs.js';
 
 const TABS = Object.freeze(['options', 'groups', 'spaces', 'cats', 'other']);
@@ -57,6 +59,7 @@ function optionsTab(ctx) {
     h('p', { class: 'sg-actions' }, button),
     structure && structure.kind ? h('p', { class: 'fine' }, t(structure.hint)) : null,
     ...hardenSection(ctx),
+    ...authorlessSection(ctx),
     ...formerSection(ctx),
     h('div', { class: 'sec' }, t('manage.options.links')),
     h('p', { class: 'fine' }, t('manage.options.links.text')));
@@ -346,9 +349,7 @@ export function openManage(opts) {
   // Activer le partage d'ici : la phrase de ce qui l'en empêche, ou rien (la question a été posée ; si la personne a dit oui, la page se recharge).
   ctx.activate = async () => { const why = await opts.onActivate(ctx.tab); if (why) ctx.say(why); };
   ctx.root = (who, right) => write(() => opts.onRoot(ctx.state, who, right));
-  ctx.structure = async () => { if (!(await opts.onStructure())) await reload(); };
-  ctx.harden = async () => { if (!(await opts.onHarden())) await reload(); };
-  ctx.former = async () => { const answer = await opts.onFormerOwner(ctx.state); if (answer && report(answer)) await reload(); };
+  optionGestures(ctx, opts, { reload, report });
   void reload();
   return result;
 }

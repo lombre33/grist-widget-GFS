@@ -210,7 +210,12 @@ export class ShareControl {
   // Écrit un partage : un dossier de « Moi » le reçoit par le numéro de sa ligne d'état (`keyOf`), que la fenêtre ne connaît pas encore quand le dossier
   // n'avait aucun partage.
   async add(file, record) {
-    return this.#write([['AddRecord', SHARES_TABLE, null, file.mine ? { ...record, Target: await this.keyOf(file) } : record]]);
+    const done = await this.#write([['AddRecord', SHARES_TABLE, null, file.mine ? { ...record, Target: await this.keyOf(file) } : record]]);
+    // Un dossier de « Moi » : ses fichiers sans auteur ne suivraient pas le partage, la personne peut les attribuer d'un clic
+    // (js/sharing/authorless-control.js).
+    const extra = done.ok && file.mine && this.#o.authorless ? await this.#o.authorless.offer(file.path, file.name).catch(() => null) : null;
+    if (extra && extra.note && this.#o.notice) this.#o.notice(extra.note);
+    return done;
   }
 
   // Ouvre la fenêtre du fichier ; rend la promesse de sa fermeture.

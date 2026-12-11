@@ -16,6 +16,7 @@ import { NOTICES_TABLE, noticeColumns, noticeRules, noticeFixedRules, noticeRead
 import { rule, isSharingNote, isGfsNote, onTable, byResource } from './rules-notes.js';
 import { hardeningPlan, receivedStep } from './hardening.js';
 import { DUP, dupCapable, dupColumn, dupRule } from './duplicates.js';
+import { filingOfSpec, liveFiling, appFolderLines } from './app-folder.js';
 import { isIdent, sourcesOf, NODE_COLUMN, ORG_PREFIX, isOrgSource, orgSourcesOf, orgGroupsOn } from './group-sources.js';
 
 export { isIdent, sourcesOf, NODE_COLUMN, ORG_PREFIX, isOrgSource, orgSourcesOf, orgGroupsOn };
@@ -51,20 +52,23 @@ export const ANNUAIRES_TARGET = Object.freeze({ table: ANNUAIRES_TABLE, prefix: 
 export function appTargets(manifests) {
   const out = [];
   for (const manifest of manifests || []) {
-    for (const spec of (manifest && manifest.fichiers) || []) {
-      if (!spec || !spec.table || !manifest.id) continue;
-      const idColumn = spec.colonnes && spec.colonnes.id;
-      const open = Object.entries(spec.exclure || {}).filter(([, values]) => Array.isArray(values) &&
-        values.length).map(([col, values]) => `rec.${col} in (${values.map(value => JSON.stringify(String(value))).join(', ')},)`).join(' or ');
-      // `partage.liees` : les tables de l'app qui renvoient à la ligne du fichier par une Référence (contrats 2.4, 11.19) et suivent son partage.
-      const linked = ((spec.partage && spec.partage.liees) || []).filter(link => link && link.table &&
-        link.colonne).map(link => Object.freeze({ table: link.table,
-        colonne: link.colonne }));
-      out.push(Object.freeze({ table: spec.table, prefix: `${manifest.id}:`, id: !idColumn || idColumn === 'id' ? null : idColumn, author: STAMP, stamped: true,
-        open, linked }));
-    }
+    for (const spec of (manifest && manifest.fichiers) || []) if (spec && spec.table && manifest.id) out.push(appTarget(manifest, spec));
   }
   return out;
+}
+
+// La cible d'une table de fichiers d'une app. `open` : la condition des lignes qui ne sont pas des fichiers (`exclure`, les réglages de l'app) ; `exclude` :
+// les mêmes, pour qui lit la table côté navigateur ([colonne, valeurs]) ; `linked` : `partage.liees`, les tables de l'app qui renvoient à la ligne du fichier
+// par une Référence (contrats 2.4, 11.19) et suivent son partage ; `filing` : le rangement que l'app tient elle-même et que GFS écrit
+// (js/sharing/app-folder.js).
+function appTarget(manifest, spec) {
+  const idColumn = spec.colonnes && spec.colonnes.id;
+  const excluded = Object.entries(spec.exclure || {}).filter(([, values]) => Array.isArray(values) && values.length);
+  const open = excluded.map(([col, values]) => `rec.${col} in (${values.map(value => JSON.stringify(String(value))).join(', ')},)`).join(' or ');
+  const linked = ((spec.partage && spec.partage.liees) || []).filter(link => link && link.table && link.colonne).map(link => Object.freeze({ table: link.table,
+    colonne: link.colonne }));
+  return Object.freeze({ table: spec.table, prefix: `${manifest.id}:`, id: !idColumn || idColumn === 'id' ? null : idColumn, author: STAMP, stamped: true,
+    open, linked, exclude: excluded.map(([col, values]) => [col, values.map(String)]), filing: filingOfSpec(spec) });
 }
 export const targetsOf = manifests => [filesTarget(), ANNUAIRES_TARGET, ...appTargets(manifests)];
 const idOf = target => (target.id ? `$${target.id}` : '$id');
@@ -193,12 +197,15 @@ export const placeColumns = () => [column('Target', 'Text'), column('Space', 'Te
 // rangé) : le calcul des droits le lit, et c'est aussi ce qui dit à GFS qu'un document partagé avant ce lot est à mettre à jour.
 function folderFormula(target) {
   const app = target.prefix.slice(0, -1);
+  // La ligne de rangement de `GFS_Filing` : celle qui sert quand l'app ne tient pas de rangement, ou n'a pas rangé ce fichier.
+  const miss = [
+    `for r in ${FILING_TABLE}.lookupRecords(App="${app}", File=str(${idOf(target)})):`,
+    '  if str(r.User or "").strip().lower() == author:',
+    '    out = "/".join(x for x in str(r.Folder or "").split("/") if x)',
+    '    break'];
   return [
     `author = str($${target.author}).strip().lower()`, 'out = ""', 'if author:',
-    `  for r in ${FILING_TABLE}.lookupRecords(App="${app}", File=str(${idOf(target)})):`,
-    '    if str(r.User or "").strip().lower() == author:',
-    '      out = "/".join(x for x in str(r.Folder or "").split("/") if x)',
-    '      break',
+    ...(target.filing ? appFolderLines(target.filing, idOf(target), miss) : miss.map(line => `  ${line}`)),
     'return out'].join('\n');
 }
 
@@ -465,7 +472,7 @@ export function planSharing(existing, filesColumns, targets = existing.targets |
   const sharesRules = shared && view.mine(SHARES_TABLE).length > 0;
   // Les protections de l'audit du 25/11 (js/sharing/hardening.js) : celles qui manquent à un document déjà partagé se rattrapent avec le reste.
   const reposed = new Set(todo.filter(hadRules).map(target => target.table));
-  const harden = hardeningPlan(existing, view, { targets: picked.here, isFiles: isFilesTarget, shares: SHARES_TABLE, shared, reposed });
+  const harden = hardeningPlan(existing, view, { targets: picked.here, isFiles: isFilesTarget, shares: SHARES_TABLE, shared, reposed, folderOf });
   const rest = upToDate({ shared, todo, linked, sharesRules, core, filing });
   if (rest && !harden.kinds.length) return { ok: false, reason: 'already' };
   const { actions, creates, adds } = structureActions(existing, view, filesColumns, { shared, core, filing, ...picked });
@@ -484,6 +491,8 @@ export function planSharing(existing, filesColumns, targets = existing.targets |
 }
 
 const isFilesTarget = target => target.prefix === `${FILES_APP}:`;
+// La formule de `GFS_Folder` d'une cible, dans le jeu de noms de sa table (la reprise d'un document déjà partagé, js/sharing/app-folder.js).
+const folderOf = target => helperColumns(target).find(item => item.id === inSet('GFS_Folder', target.set)).formula;
 
 // Ce que le plan lit du document : ses tables et leurs colonnes, les règles de GFS (`mine`) et celles d'un autre auteur (`foreign`) sur une table.
 function sharingView(existing) {
@@ -511,7 +520,8 @@ function sharingView(existing) {
 function pickTargets(view, plain, shared) {
   const { hasTable, columnsOf, mine, foreign } = view;
   // Chaque cible dans le jeu de noms que sa table porte (js/sharing/helper-names.js) : une table que Sync+ tient garde ses colonnes d'aide d'avant.
-  const targets = plain.map(target => ({ ...target, set: helperSetOf([...columnsOf(target.table)]) }));
+  // `filing` : le rangement de l'app, seulement si sa table est là avec ses colonnes (js/sharing/app-folder.js).
+  const targets = plain.map(target => ({ ...target, set: helperSetOf([...columnsOf(target.table)]), filing: liveFiling(target.filing, view) }));
   const skipped = targets.filter(target => !isFilesTarget(target) && hasTable(target.table) && foreign(target.table)).map(target => target.table);
   const here = targets.filter(target => (isFilesTarget(target) ? (!shared || hasTable(target.table)) : hasTable(target.table)) &&
     !skipped.includes(target.table));

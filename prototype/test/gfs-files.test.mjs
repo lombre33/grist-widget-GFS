@@ -5,7 +5,7 @@ import { validateManifest } from '../js/apps/manifest.js';
 import { readFiles } from '../js/explorer/explorer-model.js';
 import { importFormats } from '../js/files/import-file.js';
 import { loadFiles } from '../js/explorer/explorer-data.js';
-import { FILES_APP, filesNames, filesColumns, filesManifest, filesEntry, trashColumnIds, sameName, cleanName, freeName, newId, looksLikePdf, newRecord, replacementRecord, trashRecord, restoreRecord } from '../js/files/gfs-files.js';
+import { FILES_APP, FILES_NAMES, filesNames, filesColumns, filesColumnIds, filesTableColumns, stampColumn, stampColumnId, filesManifest, filesEntry, trashColumnIds, sameName, cleanName, freeName, newId, looksLikePdf, newRecord, replacementRecord, trashRecord, restoreRecord } from '../js/files/gfs-files.js';
 
 test('le manifeste intégré se lit comme celui d\'une app : l\'explorateur y trouve la table, les colonnes déclarées, le type PDF et l\'icône du type', () => {
   const spec = filesManifest().fichiers[0];
@@ -119,4 +119,12 @@ test('la corbeille : le manifeste dit les deux colonnes du marqueur, la table le
   assert.deepEqual(trashRecord({ now: 1762000123456, author: '' }), { DeletedAt: 1762000123, DeletedBy: '' }, 'sans adresse connue, l\'auteur est vide');
   assert.deepEqual(restoreRecord(), { DeletedAt: null, DeletedBy: '' });
   assert.equal(Object.isFrozen(filesManifest().fichiers[0].corbeille), true);
+});
+
+test('l\'auteur que Grist écrit : `GFS_Author` pour les noms d\'arrivée, `GFS_Auteur` pour ceux d\'avant (Sync+) ; il reprend la colonne d\'auteur du jeu', () => {
+  assert.equal(stampColumnId(FILES_NAMES.en), 'GFS_Author');
+  assert.equal(stampColumnId(FILES_NAMES.fr), 'GFS_Auteur');
+  assert.equal(stampColumn(FILES_NAMES.fr).backfill, 'Auteur');
+  assert.deepEqual(filesTableColumns(FILES_NAMES.en).map(column => column.id), [...filesColumnIds(FILES_NAMES.en), 'GFS_Author']);
+  assert.deepEqual(filesColumnIds(FILES_NAMES.en), filesColumns(FILES_NAMES.en).map(column => column.id), 'les colonnes que Sync+ envoie ne changent pas');
 });

@@ -4,6 +4,7 @@
 // l'identifiant d'un fichier et l'enregistrement qu'on écrit. Du code sans effet de bord.
 
 import { Noms } from '../../kit/js/noms.js';
+import { inSet } from '../sharing/helper-names.js';
 
 export const FILES_APP = 'gfs-fichiers';
 export const PDF_TYPE = 'pdf';
@@ -50,6 +51,16 @@ const TYPES = { id: 'Text', name: 'Text', type: 'Text', date: 'DateTime:UTC', au
   deletedBy: 'Text' };
 export const filesColumns = (names = current) => Object.freeze(Object.entries(TYPES).map(([key, type]) => Object.freeze({ id: names[key], type })));
 export const filesColumnIds = (names = current) => filesColumns(names).map(column => column.id);
+// L'auteur que Grist écrit lui-même (11/12, choix du porteur : « auteur dès l'import ») : `GFS_Author`, une formule déclenchée sur `user.Email` qui vaut à la
+// création de la ligne, avant même que GFS connaisse l'adresse de la personne (`Author` reste vide jusque-là). Sans elle, le premier fichier d'un document neuf
+// n'avait pas d'auteur et ne suivait aucun dossier de « Moi » partagé ou lié (js/sharing/app-folder.js, contrats 11.7 point 13.p). C'est la colonne que le
+// partage pose ensuite sans la changer (`helperColumns`, js/sharing/sharing-model.js). `backfill` : la colonne d'auteur d'avant, dont une table plus ancienne
+// reprend les valeurs en la recevant (js/files/own-table.js) ; absente de `AddTable`.
+export const stampColumnId = (names = current) => inSet('GFS_Author', names.language);
+export const stampColumn = (names = current) => Object.freeze({ id: stampColumnId(names), type: 'Text', isFormula: false, formula: 'user.Email', recalcWhen: 0,
+  recalcDeps: null, backfill: names.author });
+// Les colonnes de la table à sa création : celles des fichiers, puis l'auteur écrit par Grist.
+export const filesTableColumns = (names = current) => Object.freeze([...filesColumns(names), stampColumn(names)]);
 export const trashColumnIds = (names = current) => [names.deletedAt, names.deletedBy];
 
 const bilingual = (fr, en) => Object.freeze({ fr, en });

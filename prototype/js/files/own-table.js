@@ -119,15 +119,21 @@ export class OwnTable {
     return state;
   }
 
-  // Ajoute une colonne que la table n'a pas encore, avec le type et la formule que `columns` lui donne.
-  async addColumn(id) {
-    const info = Object.fromEntries(Object.entries(this.#columns.find(column => column.id === id)).filter(([key]) => key !== 'id'));
-    await this.#port.doc.applyUserActions([['AddColumn', this.#tableId, id, info]]);
+  // Ajoute une colonne que la table n'a pas encore, avec le type et la formule que `columns` lui donne. `present` : les colonnes de la table, quand l'appelant
+  // les
+  // connaît : une colonne qui porte `backfill` (la colonne d'avant dont elle reprend les valeurs, déclarée dans `columns`) naît alors en formule qui la
+  //   recopie, puis devient la colonne ordinaire que Grist remplit à la création (mesuré le 09/11 : les valeurs restent), au lieu de naître vide.
+  async addColumn(id, present = []) {
+    const { backfill, id: columnId, type, ...rest } = this.#columns.find(column => column.id === id);
+    const actions = backfill && present.includes(backfill)
+      ? [['AddColumn', this.#tableId, id, { type, isFormula: true, formula: `$${backfill}` }], ['ModifyColumn', this.#tableId, id, rest]]
+      : [['AddColumn', this.#tableId, id, { type, ...rest }]];
+    await this.#port.doc.applyUserActions(actions);
   }
 
   // La table naît avec toutes ses colonnes ; l'identifiant que Grist a vraiment donné est celui des écritures suivantes.
   async #create() {
-    const result = await this.#port.doc.applyUserActions([['AddTable', this.#name, this.#columns.map(column => ({ ...column }))]]);
+    const result = await this.#port.doc.applyUserActions([['AddTable', this.#name, this.#columns.map(({ backfill, ...column }) => column)]]);
     const made = result && Array.isArray(result.retValues) && result.retValues[0];
     this.#tableId = (made && made.table_id) || this.#name;
     this.#seen = this.#tableId;

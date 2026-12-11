@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ImportQueue } from '../js/files/import-queue.js';
+import { elapsedText } from '../js/explorer/import-list.js';
 
 const file = name => ({ name });
 const planned = (...names) => names.map(name => ({ file: file(name), entry: { label: 'PDF' } }));
@@ -165,4 +166,52 @@ test('un refus d\'avance garde son bouton, un échec du travail aussi ; le marqu
   assert.deepEqual(queue.items[1].help, converted);
   await release('c.pdf');
   assert.equal('help' in queue.items[2], false, 'un fichier importé n\'a pas de bouton');
+});
+
+// `run` rend la main au test avec la fonction `report` de chaque fichier.
+function reporting() {
+  const reports = new Map();
+  const run = (item, batch, report) => new Promise(resolve => reports.set(item.name, { report, resolve }));
+  const finish = async name => { reports.get(name).resolve({ state: 'done', how: 'added', name }); await new Promise(resolve => setImmediate(resolve)); };
+  return { run, reports, finish };
+}
+
+test('le fichier qui part dit où il en est : son étape, son pourcentage (borné, arrondi), l\'heure de son départ ; la liste ne se redessine que si cela change', async () => {
+  const { run, reports, finish } = reporting();
+  let clock = 1000;
+  const queue = new ImportQueue({ run, now: () => clock });
+  let drawn = 0;
+  queue.onChange(() => { drawn += 1; });
+  queue.add(planned('a.pdf', 'b.pdf'), '');
+  assert.deepEqual([queue.items[0].since, queue.items[0].step, queue.items[0].percent], [1000, null, null]);
+  assert.equal('since' in queue.items[1], false, 'celui qui attend n\'a pas d\'heure de départ');
+  const { report } = reports.get('a.pdf');
+  report({ key: 'ex.imp.step.uploading', vars: { percent: 41 }, percent: 40.6 });
+  assert.deepEqual([queue.items[0].step, queue.items[0].percent], [{ key: 'ex.imp.step.uploading', vars: { percent: 41 } }, 41]);
+  const before = drawn;
+  report({ key: 'ex.imp.step.uploading', vars: { percent: 41 }, percent: 41 });
+  assert.equal(drawn, before, 'la même étape, le même nombre : rien à redessiner');
+  report({ key: 'ex.imp.step.reading', vars: { app: 'Publipostage+' } });
+  assert.deepEqual([queue.items[0].step.key, queue.items[0].percent], ['ex.imp.step.reading', null], 'une étape qui ne se mesure pas n\'a pas de pourcentage');
+  report({ key: 'ex.imp.step.uploading', percent: 250 });
+  assert.equal(queue.items[0].percent, 100);
+  report({ key: 'ex.imp.step.uploading', percent: 'beaucoup' });
+  assert.equal(queue.items[0].percent, null, 'un nombre qui n\'en est pas un ne fait pas une barre');
+  report({});
+  report(undefined);
+  assert.equal(queue.items[0].step.key, 'ex.imp.step.uploading', 'un message sans phrase est ignoré');
+  clock = 5000;
+  await finish('a.pdf');
+  assert.deepEqual(['since', 'step', 'percent'].map(key => key in queue.items[0]), [false, false, false], 'fini, le fichier ne garde ni étape ni heure');
+  assert.equal(queue.items[1].since, 5000, 'le suivant part à son heure');
+  report({ key: 'ex.imp.step.reading' });
+  assert.equal('step' in queue.items[0], false, 'une étape dite après la fin du fichier n\'est pas gardée');
+  await finish('b.pdf');
+});
+
+test('le temps écoulé : rien avant la troisième seconde, puis « 12 s », puis « 1 min 05 s »', () => {
+  const t = (key, vars) => ({ 'ex.imp.sec': `${vars.s} s`, 'ex.imp.minSec': `${vars.m} min ${vars.s} s` }[key]);
+  assert.deepEqual([0, 2999, 3000, 12400, 59999, 60000, 65000, 125000].map(ms => elapsedText(ms, t)), ['', '', '3 s', '12 s', '59 s', '1 min 00 s', '1 min 05 s', '2 min 05 s']);
+  assert.equal(elapsedText(NaN, t), '');
+  assert.equal(elapsedText(-5000, t), '', 'une horloge qui recule ne montre rien');
 });

@@ -63,6 +63,8 @@ export class FilesStore {
   #identity;
   #now;
   #queue = Promise.resolve();
+  // `onAsk` de l'ajout en cours : la liste d'import dit « en attente de votre réponse » pendant la question de la table (js/explorer/import-work.js)
+  #asking = null;
 
   // opts : { port ({ doc }), transfer (js/broker/transfer.js), consent() -> Promise<boolean> (créer la table ?), identity() -> l'adresse de la personne ou '',
   //   now()
@@ -72,7 +74,11 @@ export class FilesStore {
     this.#transfer = transfer;
     this.#identity = identity;
     this.#now = now;
-    this.#consent = consent;
+    this.#consent = async () => {
+      const told = this.#asking;
+      if (told) told(true);
+      try { return await consent(); } finally { if (told) told(false); }
+    };
   }
 
   // La table des fichiers sous les noms que le document utilise (`filesNames`, dits à l'ouverture, après la mise à jour des noms).
@@ -92,11 +98,14 @@ export class FilesStore {
 
   // Ajoute un PDF. `file` : l'objet File ; `name` : son nom pour GFS (avec « .pdf ») ; `decide(existant, copie)` : appelé seulement quand un fichier porte déjà
   // ce nom (`copie` : le nom libre « Nom (1).pdf »), rend 'replace' (le fichier existant garde sa place et prend ce contenu), 'both' (le nouveau prend le nom
-  // de la copie) ou null (la personne renonce) ; `onUpload()` : appelé juste avant l'envoi. Rend null si elle renonce, sinon { status: 'added' | 'replaced',
-  // id, name, row }. TableDeclined quand la personne refuse de créer la table.
-  add({ file, name, decide, onUpload = () => {}, origin = 'import' }) {
+  // de la copie) ou null (la personne renonce) ; `onUpload()` : appelé juste avant l'envoi ; `onProgress(part)` : la part envoyée, de 0 à 1 ; `onAsk(vrai |
+  // faux)` : la question de la création de la table s'ouvre ou se ferme. Rend null si elle renonce, sinon { status: 'added' | 'replaced', id, name, row }.
+  // TableDeclined quand la personne refuse de créer la table.
+  add({ file, name, decide, onUpload = () => {}, onProgress = null, onAsk = null, origin = 'import' }) {
     return this.#exclusive(async () => {
-      const state = await this.#table.ready(filesColumnIds());
+      this.#asking = onAsk;
+      let state;
+      try { state = await this.#table.ready(filesColumnIds()); } finally { this.#asking = null; }
       const present = filesOf(state.data).filter(alive);
       const existing = present.find(other => sameName(other.name, name)) || null;
       const copy = freeName(name, present.map(other => other.name));
@@ -105,7 +114,7 @@ export class FilesStore {
       // Le nom que Grist garde avec la pièce jointe est celui que la personne verra : celui du fichier remplacé, ou le nom libre d'une copie.
       const wanted = { replace: () => existing.name, both: () => copy, new: () => name }[choice]();
       onUpload();
-      const attachment = await this.#transfer.upload(file, wanted);
+      const attachment = await this.#transfer.upload(file, wanted, onProgress);
       return this.#write({ choice, existing, file, name: wanted, attachment, origin });
     });
   }

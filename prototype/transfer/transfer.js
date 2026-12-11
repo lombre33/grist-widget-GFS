@@ -2,8 +2,9 @@
 // résultat. Script classique : un module de ce cadre isolé demanderait une autorisation d'origine (CORS) à la page qui le sert.
 //
 // Les requêtes :
-//   { id, op: 'upload', url, file, name }  POST multipart (champ `upload`) vers la liste des pièces jointes -> { id, ok: true, value: <numéro de la pièce
-//                                          jointe> }
+//   { id, op: 'upload', url, file, name, progress? }  POST multipart (champ `upload`) vers la liste des pièces jointes -> { id, ok: true, value: <numéro
+//                                          de la pièce jointe> } ; avec `progress: true` l'envoi se fait par XMLHttpRequest (`fetch` ne dit pas où en est
+//                                          l'envoi) et le cadre rend, avant la réponse, des messages { id, progress: <0 à 1> } (la part envoyée)
 //   { id, op: 'download', url }            GET d'une pièce jointe -> { id, ok: true, value: <Blob> }
 //   { id, op: 'status', url }              GET dont seul le code compte (la preuve de propriétaire, contrats 5.2 point 8) -> { id, ok: true, value: <code> } ;
 //                                          le corps de la réponse n'est jamais lu
@@ -42,14 +43,38 @@
     return { id: id, ok: true, value: await read(response) };
   }
 
-  async function upload(request) {
+  // Le numéro de la pièce jointe que Grist rend à l'envoi : une liste d'un seul entier.
+  async function attachmentOf(reply) {
+    var ids = JSON.parse(await reply.text());
+    if (!Array.isArray(ids) || ids.length !== 1 || !Number.isInteger(ids[0])) throw new Error('La réponse du serveur n’est pas un numéro de pièce jointe.');
+    return ids[0];
+  }
+
+  async function upload(request, report) {
     var form = new FormData();
     form.append('upload', request.file, request.name);
+    if (request.progress === true && typeof XMLHttpRequest === 'function') return uploadMeasured(request, form, report);
     var response = await fetch(request.url, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: form });
-    return answer(response, request.id, async function (reply) {
-      var ids = JSON.parse(await reply.text());
-      if (!Array.isArray(ids) || ids.length !== 1 || !Number.isInteger(ids[0])) throw new Error('La réponse du serveur n’est pas un numéro de pièce jointe.');
-      return ids[0];
+    return answer(response, request.id, attachmentOf);
+  }
+
+  // Le même envoi, par XMLHttpRequest : seul lui dit combien du corps est parti. Un échec du réseau est une TypeError, comme celui de `fetch` (`failure`).
+  function uploadMeasured(request, form, report) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', request.url);
+      xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+      xhr.upload.onprogress = function (event) { if (event.lengthComputable && event.total > 0) report(event.loaded / event.total); };
+      var down = function () { reject(new TypeError('NetworkError when attempting to fetch resource.')); };
+      xhr.onerror = down;
+      xhr.ontimeout = down;
+      xhr.onabort = down;
+      xhr.onload = function () {
+        var reply = { ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, statusText: xhr.statusText,
+          text: function () { return Promise.resolve(xhr.responseText); } };
+        answer(reply, request.id, attachmentOf).then(resolve, reject);
+      };
+      xhr.send(form);
     });
   }
 
@@ -96,7 +121,8 @@
     var operation = request && Object.prototype.hasOwnProperty.call(OPERATIONS, request.op) ? OPERATIONS[request.op] : null;
     if (!operation) { port.postMessage({ id: request && request.id, ok: false, network: false, status: 0, message: 'Opération inconnue.' }); return; }
     var reply;
-    try { reply = await operation(request); } catch (error) { reply = failure(request.id, error); }
+    var report = function (fraction) { port.postMessage({ id: request.id, progress: Math.max(0, Math.min(1, fraction)) }); };
+    try { reply = await operation(request, report); } catch (error) { reply = failure(request.id, error); }
     port.postMessage(reply);
   }
 

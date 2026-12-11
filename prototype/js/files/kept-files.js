@@ -116,8 +116,9 @@ export class KeptFiles {
   // js/explorer/explorer-drop.js). Vérifie le format, envoie (`onUpload` dit quand l'envoi part), demande quoi faire d'un nom pris, range le fichier dans
   // `folder` ('' : la racine). `batch` : ce qui vaut pour tout le lot ({ choice, declined, noFolder, more } : `more` quand d'autres fichiers attendent, pour
   // offrir « Faire pareil pour les suivants »). Rend { state: 'done' | 'skipped' | 'failed', how: 'added' | 'replaced' | 'copied', name (le nom gardé), text
-  // (la phrase), warning (le rangement qui a échoué : le fichier est gardé quand même, sans dossier), sent (l'envoi est parti) }.
-  async receive(entry, file, folder, batch = {}, onUpload = () => {}) {
+  // (la phrase), warning (le rangement qui a échoué : le fichier est gardé quand même, sans dossier), sent (l'envoi est parti). `on` dit où en est le fichier à
+  // la liste d'import : { asking(vrai | faux) : la fenêtre du nom pris ou celle de la table s'ouvre ou se ferme, progress(part) : la part envoyée, de 0 à 1 }.
+  async receive(entry, file, folder, batch = {}, onUpload = () => {}, on = {}) {
     const { t } = this.#opts;
     const name = cleanName(file.name);
     const failed = (text, sent = false, help = null) => ({ state: 'failed', text, sent, ...(help ? { help } : {}) });
@@ -126,8 +127,10 @@ export class KeptFiles {
       // un fichier qui n'est pas un PDF, ou vide : la ligne propose d'en choisir un autre (« Jamais d'impasse »)
       if (problem) return failed(problem, false, { label: 'ex.imp.pickOther', accept: entry.extensions.join(',') });
       if (batch.declined) return failed(t('files.declined', { table: filesNames().table }));
-      const result = await this.#store.add({ file, name, onUpload, decide: (existing, copy) =>
-        this.#decideFor(existing, copy, { appName: '', repeat: Boolean(batch.more), batch }) });
+      const result = await this.#store.add({ file, name, onUpload, onProgress: on.progress, onAsk: on.asking, decide: async (existing, copy) => {
+        if (on.asking) on.asking(true);
+        try { return await this.#decideFor(existing, copy, { appName: '', repeat: Boolean(batch.more), batch }); } finally { if (on.asking) on.asking(false); }
+      } });
       if (!result) return { state: 'skipped', text: '' };
       const how = result.status === 'replaced' ? 'replaced' : (result.name === name ? 'added' : 'copied');
       const unfiled = batch.noFolder ? null : await this.#file(result, folder);

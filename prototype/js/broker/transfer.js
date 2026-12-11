@@ -67,10 +67,13 @@ export class Transfer {
   constructor(opts) { this.#opts = { channel: () => new MessageChannel(), ...opts }; }
 
   // Envoie `file` (un objet File) à Grist ; rend le numéro de la pièce jointe, que la cellule d'une colonne Attachments citera (`['L', numéro]`). `name` : le
-  // nom que Grist garde.
-  async upload(file, name) {
+  // nom que Grist garde ; `onProgress(part)` (optionnel) : la part envoyée, de 0 à 1, que le cadre mesure (la liste d'import en fait un pourcentage). Sans lui,
+  // l'envoi se fait comme avant.
+  async upload(file, name, onProgress = null) {
     const { token, baseUrl } = await this.#token(false);
-    const reply = await this.#call('upload', { url: this.#url(baseUrl, '/attachments', token), file, name }, UPLOAD_TIMEOUT_MS);
+    const measured = typeof onProgress === 'function';
+    const reply = await this.#call('upload', { url: this.#url(baseUrl, '/attachments', token), file, name, ...(measured ? { progress: true } : {}) },
+      UPLOAD_TIMEOUT_MS, measured ? onProgress : null);
     if (!Number.isInteger(reply.value)) throw new TransferError('answer', 'Grist n’a pas rendu le numéro de la pièce jointe.');
     return reply.value;
   }
@@ -189,12 +192,12 @@ export class Transfer {
   }
 
   // Une requête au cadre, et sa réponse (ou son échec). `file` passe tel quel : un objet File se copie d'un cadre à l'autre sans être relu en mémoire.
-  async #call(op, fields, timeoutMs) {
+  async #call(op, fields, timeoutMs, onProgress = null) {
     const port = await this.#connect();
     const id = this.#next++;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { this.#calls.delete(id); reject(new TransferError('timeout', 'Le transfert est trop long.')); }, timeoutMs);
-      this.#calls.set(id, { resolve, reject, timer });
+      this.#calls.set(id, { resolve, reject, timer, onProgress });
       port.postMessage({ id, op, ...fields });
     });
   }
@@ -217,7 +220,8 @@ export class Transfer {
       const timer = setTimeout(() => reject(new TransferError('frame', 'Le cadre d’envoi de GFS ne répond pas.')), READY_TIMEOUT_MS);
       port1.onmessage = event => {
         const reply = event.data || {};
-        if (reply.ready === true) { clearTimeout(timer); resolve(); } else this.#answer(reply);
+        if (reply.ready === true) { clearTimeout(timer); resolve(); } else if (typeof reply.progress === 'number') this.#progress(reply);
+          else this.#answer(reply);
       };
     });
     // La cible est '*' : le cadre est un `sandbox` sans `allow-same-origin`, son origine est opaque, aucune adresse ne peut la désigner. Le message ne dit
@@ -226,6 +230,13 @@ export class Transfer {
     await ready;
     this.#port = port1;
     return port1;
+  }
+
+  // Le cadre dit où en est un envoi : la part envoyée, à celui qui l'attend (sa propre erreur ne casse pas l'envoi).
+  #progress(data) {
+    const call = this.#calls.get(data.id);
+    if (!call || typeof call.onProgress !== 'function') return;
+    try { call.onProgress(Math.max(0, Math.min(1, data.progress))); } catch (error) { console.warn('GFS : le suivi d’un envoi a échoué', error); }
   }
 
   #answer(data) {

@@ -56,6 +56,35 @@ test('envoyer : un jeton en écriture, le fichier et son nom au cadre, l\'adress
   finish(run);
 });
 
+test('envoyer avec un suivi : le cadre est prévenu (`progress: true`), ses messages « part envoyée » vont au suivi de cet envoi seul, bornés de 0 à 1, avant la réponse', async () => {
+  let run;
+  const seen = [];
+  run = setup({ frame: { answer: request => {
+    const port = run.frames.ports[0];
+    port.postMessage({ id: request.id + 100, progress: 0.9 }); // l'envoi d'un autre : ignoré
+    for (const part of [0.25, 1.4, -2]) port.postMessage({ id: request.id, progress: part });
+    return { id: request.id, ok: true, value: 31 };
+  } } });
+  assert.equal(await run.transfer.upload({ name: 'x.pdf', size: 3 }, 'x.pdf', part => seen.push(part)), 31);
+  assert.equal(run.frames.requests[0].progress, true);
+  assert.deepEqual(seen, [0.25, 1, 0]);
+  finish(run);
+});
+
+test('envoyer sans suivi : rien ne change (pas de `progress` dans la requête) ; un suivi qui plante ne casse pas l\'envoi', async () => {
+  const plain = setup({ frame: { answer: request => ({ id: request.id, ok: true, value: 4 }) } });
+  assert.equal(await plain.transfer.upload({ name: 'x.pdf', size: 3 }, 'x.pdf'), 4);
+  assert.equal('progress' in plain.frames.requests[0], false);
+  finish(plain);
+  let run;
+  const warn = mock.method(console, 'warn', () => {});
+  run = setup({ frame: { answer: request => { run.frames.ports[0].postMessage({ id: request.id, progress: 0.5 }); return { id: request.id, ok: true, value: 9 }; } } });
+  assert.equal(await run.transfer.upload({ name: 'x.pdf', size: 3 }, 'x.pdf', () => { throw new Error('suivi cassé'); }), 9);
+  assert.equal(warn.mock.callCount(), 1);
+  warn.mock.restore();
+  finish(run);
+});
+
 test('télécharger : un jeton en lecture seule, l\'adresse de la pièce jointe, le Blob revient', async () => {
   const blob = new Blob(['%PDF-1.4']);
   const run = setup({ frame: { answer: request => ({ id: request.id, ok: true, value: blob }) } });

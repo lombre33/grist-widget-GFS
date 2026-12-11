@@ -17,7 +17,7 @@ function fakeTransfer({ failWith = null } = {}) {
   let next = 1;
   return {
     calls,
-    upload: async (sent, name) => { calls.uploads.push({ name, size: sent.size }); if (failWith) throw failWith; return next++; },
+    upload: async (sent, name, onProgress) => { calls.uploads.push({ name, size: sent.size }); calls.progress = onProgress; if (failWith) throw failWith; return next++; },
     download: async attachment => { calls.downloads.push(attachment); return new Blob(['%PDF-1.4']); },
   };
 }
@@ -338,4 +338,29 @@ test('rename : le fichier change de nom sur sa ligne, un nom pris par un autre f
   assert.equal(await grist.store.rename({ id: 'cc' }, 'Neuf.pdf'), null, 'un fichier à la corbeille ne se renomme pas');
   assert.equal(await grist.store.rename({ id: 'zz' }, 'Neuf.pdf'), null, 'un fichier absent non plus');
   assert.equal(rowsOf(grist).find(row => row.FileId === 'cc').Name, 'Vieux.pdf');
+});
+
+test('le suivi de l\'envoi (`onProgress`) passe au cadre d\'envoi, et seulement s\'il est donné', async () => {
+  const seen = setup();
+  const follow = () => {};
+  await seen.store.add({ file: file(), name: 'Facture.pdf', decide: () => assert.fail('aucun nom pris'), onProgress: follow });
+  assert.equal(seen.transfer.calls.progress, follow);
+  const plain = setup();
+  await plain.store.add({ file: file(), name: 'Facture.pdf', decide: () => assert.fail('aucun nom pris') });
+  assert.equal(plain.transfer.calls.progress, null, 'sans suivi, le cadre envoie comme avant');
+});
+
+test('la question de la table (`consent`) est dite à `onAsk` : ouverte puis fermée, même refusée ; rien à dire quand la table existe', async () => {
+  const told = [];
+  const asked = setup({ consent: async () => { told.push('question'); return true; } });
+  await asked.store.add({ file: file(), name: 'Facture.pdf', decide: () => assert.fail('aucun nom pris'), onAsk: open => told.push(`attend:${open}`) });
+  assert.deepEqual(told, ['attend:true', 'question', 'attend:false']);
+  const refused = [];
+  const declined = setup({ consent: async () => false });
+  await assert.rejects(declined.store.add({ file: file(), name: 'Facture.pdf', decide: () => assert.fail('aucun nom pris'), onAsk: open => refused.push(open) }), TableDeclined);
+  assert.deepEqual(refused, [true, false], 'refusée : la ligne ne reste pas à attendre');
+  const there = [];
+  const existing = setup({ tables: { [filesNames().table]: { columns: ['id', ...filesColumnIds()], rows: [] } }, consent: async () => assert.fail('la table existe') });
+  await existing.store.add({ file: file(), name: 'Facture.pdf', decide: () => assert.fail('aucun nom pris'), onAsk: open => there.push(open) });
+  assert.deepEqual(there, []);
 });

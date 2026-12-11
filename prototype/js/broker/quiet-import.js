@@ -17,6 +17,7 @@ const POLL_MS = 150;
 const START_MS = 90000; // l'app démarre derrière l'explorateur : ses bibliothèques peuvent venir de loin
 const ANSWER_MS = 120000; // lire et enregistrer un gros classeur
 const REASON_MAX = 120;
+const noop = () => {};
 
 export class QuietImport {
   #opts;
@@ -25,6 +26,8 @@ export class QuietImport {
   #declined = false;
   #asking = 0; // fenêtres ouvertes : le délai de l'app ne court pas pendant ce temps
   #last = ''; // le dernier fichier déposé, que la question nomme
+  #report = noop; // où en est le fichier en cours, pour la liste d'import (js/files/import-queue.js) : `report({ key, vars })`
+  #step = null; // la dernière étape dite : { key, vars }, redite quand la fenêtre des tables se ferme
 
   // opts : { c (le contrôleur : appName, isOpen, contextServed, session, activateBehind, showExplorer, explorer, ask, t), leave(raison, appId) -> Promise<bool>
   //   (quitter l'app active : js/broker/openings.js), created (js/broker/created-files.js), timing? : { poll, start, answer } en millisecondes (les essais) }
@@ -32,17 +35,30 @@ export class QuietImport {
     this.#opts = { ...opts, timing: { poll: POLL_MS, start: START_MS, answer: ANSWER_MS, ...(opts.timing || {}) } };
   }
 
-  // Un fichier : rend { state: 'done' | 'failed', how, text } comme la liste d'import l'attend (js/files/import-queue.js). `file` est le `File` déposé.
-  async run(entry, file, folder) {
+  // Un fichier : rend { state: 'done' | 'failed', how, text } comme la liste d'import l'attend (js/files/import-queue.js). `file` est le `File` déposé ;
+  // `report` dit où il en est (démarrage de l'app, attente de la personne, lecture, enregistrement du modèle) : une phrase de la liste d'import par étape.
+  async run(entry, file, folder, report = noop) {
     this.#job = { app: entry.app };
     this.#verdict = null;
     this.#declined = false;
     this.#last = file.name;
+    this.#report = report;
+    this.#step = null;
     try {
       return await this.#run(entry, file, folder);
     } finally {
       this.#job = null;
+      this.#report = noop;
     }
+  }
+
+  // L'étape où en est l'import (la clé de sa phrase, `app` y est le nom de l'app) : dite une fois, et pas pendant que la personne lit la fenêtre des tables
+  // (celle-ci a la sienne ; l'étape revient à sa fermeture).
+  #say(key) {
+    if (!this.#job || (this.#step && this.#step.key === key)) return;
+    const { c } = this.#opts;
+    this.#step = { key, vars: { app: c.appName(this.#job.app) } };
+    if (!this.#asking) this.#report(this.#step);
   }
 
   // L'app que la personne ne voit pas veut créer ces tables (le courtier l'appelle avant tout lot qui contient `AddTable`) : GFS le lui demande, une seule fois
@@ -55,9 +71,15 @@ export class QuietImport {
     if (!this.#verdict) {
       const { c } = this.#opts;
       this.#asking += 1;
+      if (this.#job) this.#report({ key: 'ex.imp.step.asking' });
       this.#verdict = Promise.resolve(c.ask(tablesQuestion({ t: c.t, app: c.appName(session.id), name: this.#last, tables: names })))
         .catch(() => false)
-        .then(agreed => { this.#asking -= 1; this.#declined = !agreed; return Boolean(agreed); });
+        .then(agreed => {
+          this.#asking -= 1;
+          this.#declined = !agreed;
+          if (!this.#asking && this.#step) this.#report(this.#step);
+          return Boolean(agreed);
+        });
     }
     return this.#verdict;
   }
@@ -72,6 +94,7 @@ export class QuietImport {
     const started = await this.#start(entry.app);
     if (started !== true) return failed(say(started));
     const session = c.session;
+    this.#say('ex.imp.step.reading');
     const opening = { ...importOpening(entry, file, folder), raison: REASON };
     created.opened(entry.app, opening, session);
     let answer;
@@ -84,15 +107,19 @@ export class QuietImport {
       return failed(say('ex.imp.error', { reason: String((error && error.message) || '').slice(0, REASON_MAX) }));
     }
     const wrote = !created.waiting; // le premier ajout à la table de fichiers de l'app a été vu : le modèle est écrit
+    this.#say('ex.imp.step.saving');
     await created.settled();
     created.cancel();
     if (!answer || answer.ouvert !== true) return failed(say('ex.imp.refused'));
     return wrote ? { state: 'done', how: 'added' } : failed(say('ex.imp.noWrite'));
   }
 
-  // Attend `promise` au plus `limit` millisecondes d'attente de l'app : le temps où la personne lit une fenêtre de GFS ne compte pas.
+  // Attend `promise` au plus `limit` millisecondes d'attente de l'app : le temps où la personne lit une fenêtre de GFS ne compte pas. Dès que l'app a écrit
+  // son modèle (le premier ajout à sa table de fichiers), l'étape passe à « Enregistrement du modèle ».
   #within(promise, limit) {
-    return within(promise, limit, { poll: this.#opts.timing.poll, paused: () => this.#asking > 0 });
+    const { created } = this.#opts;
+    return within(promise, limit, { poll: this.#opts.timing.poll, paused: () => this.#asking > 0,
+      tick: () => { if (!created.waiting) this.#say('ex.imp.step.saving'); } });
   }
 
   // L'app est là, son contexte servi, derrière l'explorateur. Rend `true`, ou la clé de la phrase qui dit pourquoi non. Une autre app active est d'abord
@@ -100,6 +127,7 @@ export class QuietImport {
   // revient.
   async #start(appId) {
     const { c, leave, timing } = this.#opts;
+    if (!(c.isOpen(appId) && c.contextServed)) this.#say('ex.imp.step.starting');
     if (!c.isOpen(appId)) {
       const shown = c.explorer.isOpen;
       if (!(await leave(REASON, appId))) return 'ex.imp.stay';

@@ -375,6 +375,8 @@ body:has(.imp-dock > .dl:not([hidden])) .toast { left: 12px; transform: none; ma
 .imp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .imp-name, .dl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .imp-state, .dl-state { font-size: max(11px, var(--fs-min)); color: var(--text-muted); overflow-wrap: anywhere; }
+/* La barre du fichier qui part : elle avance pour un envoi mesuré (« Envoi… 45 % »), elle tourne pour le reste ; la même teinte que celle du « Télécharger en ZIP ». */
+.imp-bar { width: 100%; height: 6px; margin-top: 3px; accent-color: var(--accent); }
 .imp-row[data-state="done"] .imp-mark { color: var(--accent-ink); }
 .imp-row[data-state="failed"] :is(.imp-state, .imp-mark) { color: var(--danger-ink); }
 .imp-warn, .dl-warn { color: var(--warn-ink); }

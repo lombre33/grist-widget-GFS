@@ -314,3 +314,18 @@ test('saveBlob : un lien invisible, cliqué et retiré ; le nom garde son .pdf',
   assert.match(link.href, /^blob:/);
   t.mock.timers.tick(60000);
 });
+
+test('receive : la part envoyée et la fenêtre du nom pris sont dites à la liste d\'import (`on`) ; sans `on`, rien ne change', async () => {
+  const told = [];
+  const add = async options => {
+    if (options.onProgress) options.onProgress(0.5);
+    const choice = await options.decide({ name: 'Facture.pdf', by: null, ts: null }, 'Facture (1).pdf');
+    return { status: 'added', id: 'aa', name: choice === 'both' ? 'Facture (1).pdf' : 'Facture.pdf', row: 1 };
+  };
+  const { kept } = setup({ add, conflict: async () => { told.push('fenêtre'); return { choice: 'both', again: false }; } });
+  const done = await kept.receive(entryOf(kept), pdf('Facture.pdf'), '', {}, () => {}, { asking: open => told.push(`attend:${open}`), progress: part => told.push(`part:${part}`) });
+  assert.equal(done.state, 'done');
+  assert.deepEqual(told, ['part:0.5', 'attend:true', 'fenêtre', 'attend:false']);
+  const plain = setup({ add, conflict: async () => ({ choice: 'both', again: false }) });
+  assert.equal((await plain.kept.receive(entryOf(plain.kept), pdf('Facture.pdf'), '')).state, 'done');
+});

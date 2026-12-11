@@ -4,11 +4,14 @@
 
 export const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-// opts : { poll (millisecondes entre deux tours), paused() -> vrai quand l'horloge s'arrête }
-export function within(promise, limit, { poll, paused = () => false }) {
+// opts : { poll (millisecondes entre deux tours), paused() -> vrai quand l'horloge s'arrête, tick() (appelée à chaque tour : l'import en coulisse y lit où en
+//   est
+//   l'app, js/broker/quiet-import.js) }
+export function within(promise, limit, { poll, paused = () => false, tick = () => {} }) {
   return new Promise((resolve, reject) => {
     let spent = 0;
     const timer = setInterval(() => {
+      tick();
       if (!paused()) spent += poll;
       if (spent > limit) { clearInterval(timer); reject(Object.assign(new Error('délai'), { late: true })); }
     }, poll);

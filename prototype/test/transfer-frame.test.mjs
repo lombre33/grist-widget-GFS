@@ -10,11 +10,11 @@ import { ROOT } from './helpers.mjs';
 
 const SCRIPT = readFileSync(join(ROOT, 'transfer/transfer.js'), 'utf8');
 
-function load(fetchImpl) {
+function load(fetchImpl, XHR = undefined) {
   const listeners = [];
   const parent = { name: 'GFS' };
   const window = { parent, addEventListener: (type, listener) => listeners.push(listener), removeEventListener: (type, listener) => listeners.splice(listeners.indexOf(listener), 1) };
-  vm.runInNewContext(SCRIPT, { window, fetch: fetchImpl, FormData, TypeError, JSON, Number, Array, Object, Promise, String });
+  vm.runInNewContext(SCRIPT, { window, fetch: fetchImpl, XMLHttpRequest: XHR, FormData, TypeError, JSON, Number, Array, Object, Promise, String, Math });
   // Les objets que le script crée viennent d'un autre contexte (leur prototype n'est pas le nôtre) : une copie superficielle suffit à les comparer.
   const port = { sent: [], postMessage(message) { this.sent.push({ ...message }); } };
   const connect = (source = parent, ports = [port]) => { for (const listener of [...listeners]) listener({ source, data: { gfs: 'transfer' }, ports }); };
@@ -53,6 +53,62 @@ test('envoyer : un POST multipart (champ `upload`, nom donné) avec X-Requested-
   const sent = options.body.get('upload');
   assert.equal(sent.name, 'Facture été (1).pdf');
   assert.equal(await sent.text(), '%PDF-1.4');
+});
+
+// Un faux XMLHttpRequest : `script(xhr)` joue ce que le réseau fait après `send` (des événements d'envoi, puis la réponse ou l'échec).
+function fakeXhr(script) {
+  const made = [];
+  class Xhr {
+    constructor() { this.upload = {}; this.headers = {}; made.push(this); }
+    open(method, url) { this.method = method; this.url = url; }
+    setRequestHeader(name, value) { this.headers[name] = value; }
+    send(body) { this.body = body; setImmediate(() => script(this)); }
+  }
+  return { Xhr, made };
+}
+
+test('envoyer avec `progress: true` : un XMLHttpRequest, la part envoyée remonte (id de la requête) avant la réponse, le numéro revient', async () => {
+  const { Xhr, made } = fakeXhr(xhr => {
+    xhr.upload.onprogress({ lengthComputable: true, loaded: 25, total: 100 });
+    xhr.upload.onprogress({ lengthComputable: false, loaded: 5, total: 0 });
+    xhr.upload.onprogress({ lengthComputable: true, loaded: 100, total: 100 });
+    Object.assign(xhr, { status: 200, statusText: 'OK', responseText: '[21]' });
+    xhr.onload();
+  });
+  const frame = load(async () => { throw new Error('fetch ne doit pas servir'); }, Xhr);
+  frame.connect();
+  const answer = await frame.ask({ id: 8, op: 'upload', url: 'https://g/api/docs/D/attachments?auth=t', file: new Blob(['%PDF']), name: 'a.pdf', progress: true });
+  assert.deepEqual(answer, { id: 8, ok: true, value: 21 });
+  assert.deepEqual(frame.port.sent.slice(1, 3), [{ id: 8, progress: 0.25 }, { id: 8, progress: 1 }], 'un événement dont la taille est inconnue ne dit rien');
+  assert.equal(made[0].method, 'POST');
+  assert.equal(made[0].headers['X-Requested-With'], 'XMLHttpRequest');
+  assert.equal(made[0].body.get('upload').name, 'a.pdf');
+});
+
+test('envoyer avec `progress: true` : un refus du serveur garde son code et son texte, un réseau qui tombe dit « network », une réponse sans numéro n\'est pas « network »', async () => {
+  const modes = {
+    refusal: xhr => { Object.assign(xhr, { status: 413, statusText: 'Too Large', responseText: '{"error":"File too large"}' }); xhr.onload(); },
+    down: xhr => xhr.onerror(),
+    odd: xhr => { Object.assign(xhr, { status: 200, statusText: 'OK', responseText: 'pas du JSON' }); xhr.onload(); },
+  };
+  let mode = 'refusal';
+  const { Xhr } = fakeXhr(xhr => modes[mode](xhr));
+  const frame = load(async () => reply(200, [1]), Xhr);
+  frame.connect();
+  const ask = id => frame.ask({ id, op: 'upload', url: 'https://g/x', file: new Blob([]), name: 'a.pdf', progress: true });
+  assert.deepEqual(await ask(1), { id: 1, ok: false, network: false, status: 413, message: 'File too large' });
+  mode = 'down';
+  const down = await ask(2);
+  assert.deepEqual([down.ok, down.network, down.status], [false, true, 0]);
+  mode = 'odd';
+  const odd = await ask(3);
+  assert.deepEqual([odd.ok, odd.network, odd.status], [false, false, 0]);
+});
+
+test('envoyer avec `progress: true` sans XMLHttpRequest : le cadre retombe sur `fetch`, comme avant', async () => {
+  const frame = load(async () => reply(200, [5]));
+  frame.connect();
+  assert.deepEqual(await frame.ask({ id: 4, op: 'upload', url: 'https://g/x', file: new Blob([]), name: 'a.pdf', progress: true }), { id: 4, ok: true, value: 5 });
 });
 
 test('un refus du serveur : son code et le texte de son champ « error »', async () => {

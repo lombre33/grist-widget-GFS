@@ -11,15 +11,22 @@ export class ImportQueue {
   #next = 1;
   #running = false;
   #batch = {};
+  #now;
 
-  // opts : { run(item, batch) -> Promise<{ state: 'done' | 'skipped' | 'failed', how?, name?, text?, warning? }> (js/files/kept-files.js, `receive`) ; `batch`
-  //   est le même objet pour tout le lot : la réponse retenue à « Faire pareil pour les suivants » y reste, et `more` dit si d'autres fichiers attendent }
-  constructor({ run }) { this.#run = run; }
+  // opts : { run(item, batch, report) -> Promise<{ state: 'done' | 'skipped' | 'failed', how?, name?, text?, warning? }> (js/explorer/import-work.js) ; `batch`
+  //   est le même objet pour tout le lot : la réponse retenue à « Faire pareil pour les suivants » y reste, et `more` dit si d'autres fichiers attendent ;
+  //   `report({ key, vars?, percent? })` dit où en est le fichier (la phrase `key` de la liste, et `percent` de 0 à 100 quand l'envoi se mesure : sans lui,
+  //   la barre de la liste tourne sans dire de nombre) ; now() -> millisecondes (l'heure du départ de chaque fichier) }
+  constructor({ run, now = () => Date.now() }) {
+    this.#run = run;
+    this.#now = now;
+  }
 
-  // La liste, copiée : { id, name, folder, state: 'waiting' | 'sending' | 'done' | 'skipped' | 'failed', how ('added', 'replaced', 'copied' ; 'cancelled' pour
-  // un fichier qui n'est pas parti), finalName (le nom gardé), text (pourquoi un fichier a échoué), help (le bouton d'un échec : { label (la clé du mot),
-  // accept (les extensions d'un autre fichier) ou entry (l'article « Importer » à ouvrir) }, « Jamais d'impasse »), warning (le rangement qui a échoué) } pour
-  // chaque fichier.
+  // La liste, copiée : { id, name, folder, state: 'waiting' | 'sending' | 'done' | 'skipped' | 'failed', since (l'heure du départ, tant que le fichier part),
+  // step ({ key, vars } : l'étape que `run` a dite, tant que le fichier part), percent (0 à 100, ou null quand l'étape ne se mesure pas), how ('added',
+  // 'replaced', 'copied' ; 'cancelled' pour un fichier qui n'est pas parti), finalName (le nom gardé), text (pourquoi un fichier a échoué), help (le bouton
+  // d'un échec : { label (la clé du mot), accept (les extensions d'un autre fichier) ou entry (l'article « Importer » à ouvrir) }, « Jamais d'impasse »),
+  // warning (le rangement qui a échoué) } pour chaque fichier.
   get items() { return this.#items.map(({ file, entry, legacy, ...shown }) => shown); }
 
   // Un fichier est en attente ou part.
@@ -64,7 +71,7 @@ export class ImportQueue {
     this.#running = true;
     try {
       for (let item = this.#waiting(); item; item = this.#waiting()) {
-        item.state = 'sending';
+        Object.assign(item, { state: 'sending', since: this.#now(), step: null, percent: null });
         this.#batch.more = this.#items.some(other => other.state === 'waiting');
         this.#emit();
         await this.#work(item);
@@ -78,9 +85,20 @@ export class ImportQueue {
 
   #waiting() { return this.#items.find(item => item.state === 'waiting') || null; }
 
+  // Ce que `run` dit de l'étape d'un fichier qui part ; une étape dite après la fin du fichier (une app qui répond tard) n'est pas gardée. La liste n'est
+  // redessinée que si ce qu'elle montre change.
+  #report(item, { key, vars = {}, percent = null }) {
+    if (item.state !== 'sending' || typeof key !== 'string') return;
+    const value = Number.isFinite(percent) ? Math.max(0, Math.min(100, Math.round(percent))) : null;
+    const seen = item.step;
+    if (seen && seen.key === key && item.percent === value && JSON.stringify(seen.vars) === JSON.stringify(vars)) return;
+    Object.assign(item, { step: { key, vars }, percent: value });
+    this.#emit();
+  }
+
   async #work(item) {
     try {
-      const done = await this.#run(item, this.#batch);
+      const done = await this.#run(item, this.#batch, update => this.#report(item, update || {}));
       Object.assign(item, { state: done.state, how: done.how, finalName: done.name, text: done.state === 'failed' ? done.text : '', warning: done.warning ||
         '', ...(done.state === 'failed' && done.help ? { help: done.help } : {}) });
     } catch (error) {
@@ -88,6 +106,7 @@ export class ImportQueue {
       Object.assign(item, { state: 'failed', text: String((error && error.message) || error).slice(0, 120) });
     }
     item.file = null; // le fichier lu n'a plus à être gardé en mémoire
+    for (const key of ['since', 'step', 'percent']) delete item[key];
   }
 
   #emit() { for (const listener of this.#listeners) listener(); }

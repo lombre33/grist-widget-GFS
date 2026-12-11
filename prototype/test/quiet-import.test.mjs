@@ -208,3 +208,38 @@ test('une app que la personne avait déjà ouverte n\'est pas gardée hors de l\
   assert.equal(await quiet.agreeTables(session, ['Publipostage_Liens']), true);
   assert.equal(log.asked.length, 0);
 });
+
+// Où en est le fichier (la liste d'import le montre : « Démarrage de Publipostage+… », « … lit le fichier… », « Enregistrement du modèle… »).
+const stepsOf = () => { const keys = []; const vars = []; return { keys, vars, report: update => { keys.push(update.key); vars.push(update.vars); } }; };
+
+test('l\'étape de l\'import : app déjà là, « lit le fichier » puis « enregistrement du modèle » (dit dès que l\'app a écrit, avant sa réponse) ; le nom de l\'app est dit', async () => {
+  const seen = stepsOf();
+  let before = null;
+  const { quiet } = setup({ answer: async () => { await new Promise(resolve => setTimeout(resolve, 15)); before = [...seen.keys]; return { ouvert: true }; } });
+  assert.equal((await quiet.run(ENTRY, FILE, 'Archives', seen.report)).state, 'done');
+  assert.deepEqual(seen.keys, ['ex.imp.step.reading', 'ex.imp.step.saving']);
+  assert.deepEqual(before, ['ex.imp.step.reading', 'ex.imp.step.saving'], 'l\'enregistrement est dit pendant l\'attente de la réponse, pas seulement après');
+  assert.deepEqual(seen.vars[0], { app: 'Publipostage+' });
+  assert.equal(t('ex.imp.step.reading', seen.vars[0]), 'Publipostage+ lit le fichier…');
+});
+
+test('l\'étape de l\'import : une app à démarrer commence par « Démarrage de … » ; sans `report` rien ne change', async () => {
+  const seen = stepsOf();
+  const { quiet } = setup({ open: false, served: false });
+  assert.equal((await quiet.run(ENTRY, FILE, '', seen.report)).state, 'done');
+  assert.deepEqual(seen.keys, ['ex.imp.step.starting', 'ex.imp.step.reading', 'ex.imp.step.saving']);
+  assert.equal(t('ex.imp.step.starting', seen.vars[0]), 'Démarrage de Publipostage+…');
+  const plain = setup();
+  assert.equal((await plain.quiet.run(ENTRY, FILE, '')).state, 'done');
+});
+
+test('l\'étape de l\'import : pendant la fenêtre des tables la ligne dit qu\'on attend la personne, puis revient à l\'étape d\'avant ; une fenêtre tardive de l\'app n\'écrit plus dans la ligne', async () => {
+  const seen = stepsOf();
+  const { quiet, session } = setup({ creates: async (q, s) => q.agreeTables(s, ['Publipostage_Liens']), ask: async () => { await new Promise(resolve => setTimeout(resolve, 10)); return true; } });
+  assert.equal((await quiet.run(ENTRY, FILE, '', seen.report)).state, 'done');
+  assert.deepEqual(seen.keys, ['ex.imp.step.reading', 'ex.imp.step.asking', 'ex.imp.step.reading', 'ex.imp.step.saving']);
+  const count = seen.keys.length;
+  session.behind = true;
+  await quiet.agreeTables(session, ['Publipostage_Autre']);
+  assert.equal(seen.keys.length, count, 'l\'import est fini : sa ligne ne bouge plus');
+});

@@ -3368,6 +3368,25 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris (`labo/run-zip.mjs`, 42 vérifications, français clair et anglais sombre ; chaque ZIP relu par Python `zipfile`, octet pour octet comme le serveur) : faits
       vérifiés, 297 ; pièces jointes de Grist : `labo/run-zip-pj.mjs`, 20 vérifications, mêmes langues et thèmes, faits vérifiés 298). **Mesuré hors Grist** (Chromium) : 200 fichiers de 5 Mo (1 Go) en un ZIP en 3,3 s, tas du script ≈ 120 Mo au plus. **Pas mesurés** : un lot de cette taille lu d'un vrai Grist (les lectures prennent leur temps), Firefox, Safari, le toucher. **Suite décidée** : les documents de Publipostage+ dans leur format Word ou Excel (lot 3, qui demande une consigne à l'app et une nouvelle version du kit).
 
+31. [T] **Où en est un fichier qui part, dans la liste d'import (demande du porteur du 11/12 : un document de 718 Ko a pris une trentaine de secondes sans aucun signe d'avancement, « j'aurais aimé savoir si c'était bloqué ou en progression » ; choix : « Étapes, secondes et barre »)**.
+    - **Ce que dit la ligne** d'un fichier qui part (`explorer/import-list.js`) : sa **phrase d'étape**, les **secondes** écoulées à partir de la troisième (« · 12 s », « · 1 min 05 s » ; `elapsedText`), et une **barre** (`<progress class="imp-bar">`, `max` 100).
+      Les étapes : « Démarrage de {app}… » (l'app n'est pas encore ouverte), « {app} lit le fichier… », « Enregistrement du modèle… » (une app, en coulisse : `broker/quiet-import.js`) ; « Envoi… {n} % » puis
+      « Enregistrement du fichier… » (un PDF que GFS garde : `files/kept-files.js`, `explorer/import-work.js`) ; « En attente de votre réponse » pendant que **la personne** lit une fenêtre de GFS (le nom pris ; la création de
+      `GFS_Files` ou des tables d'une app) : le compteur de secondes **continue** (la personne voit que ce n'est pas bloqué), et l'étape d'avant revient dès que la fenêtre se ferme, jamais un blanc.
+    - **La barre ne ment pas** : elle porte un `value` **seulement** quand l'envoi se mesure (le pourcentage d'un PDF, ci-dessous) ; pour une app, rien ne dit où elle en est, la barre est **indéterminée** (sans `value`)
+      et GFS **n'invente aucun pourcentage**. Un pourcentage réel d'une app demanderait une consigne à l'app (carte du 11/12 : option non choisie).
+    - **Le mécanisme** : `ImportQueue` (un fichier à la fois, inchangé) donne à `run(item, batch, report)` une fonction `report({ key, vars, percent })` ; l'élément prend `since`, `step: { key, vars }` et `percent`
+      pendant qu'il part et les perd quand il finit ; un rapport tardif (fichier déjà fini) est ignoré ; `percent` est arrondi dans 0..100 ou `null`. `within()` (`broker/within.js`) a une option `tick` rappelée à chaque tour.
+    - **Le pourcentage d'un PDF est celui du navigateur** : `Transfer.upload(file, name, onProgress)` (`broker/transfer.js`) envoie `progress: true` au cadre d'envoi **seulement si on lui donne un rappel** ; le cadre
+      (`transfer/transfer.js`) fait alors l'envoi par `XMLHttpRequest` (avec `X-Requested-With`, point 6 de 6.6) au lieu de `fetch`, répète `{ id, progress: 0..1 }` sur le canal privé (`xhr.upload.onprogress`), puis
+      répond comme avant. Sans `progress`, ou sans `XMLHttpRequest`, rien ne change (`fetch`). Un rappel qui échoue n'interrompt pas l'envoi (avertissement). **Le dernier pour cent n'est pas « fini »** : le navigateur
+      dit 100 % quand les octets sont partis, avant que Grist ait répondu ; la phrase passe alors à « Enregistrement du fichier… ».
+    - **Un panneau redessiné fait perdre le clic** (trouvé à la mesure) : le compteur, les pour cent et les étapes se **mettent à jour sur place** (`#patch`) ; le panneau ne se redessine que quand sa **forme** change (une
+      ligne de plus, un état, une phrase d'échec, un bouton, le pli). Mesuré : un bouton enfoncé, puis relâché 1,3 s plus tard sur un nœud neuf, ne fait pas de clic ; l'envoi d'un PDF passe de « Envoi… » à
+      « Enregistrement du fichier… » en moins de 100 ms, soit pendant un clic un peu long sur « Réduire ».
+    - [M] vrai Grist 1.7.19, vraie Publipostage+, Chromium 700 × 400, vraie souris, un PDF de 700 Ko à 150 Ko/s puis un Word (`labo/run-import-avancement.mjs`, français clair et sombre, anglais clair et sombre) : faits
+      vérifiés, 304.
+
 ### 6.5 Préserver l'inconnu
 
 1. [T] Le socle de chaque app connaît la forme de tous ses objets, même ceux d'une extension absente. Un graphique dans un
@@ -3428,7 +3447,7 @@ fichier lui-même en pièce jointe de Grist.
    GFS par un canal privé (`MessageChannel`, remis par le premier message, le routeur n'écoute aucune autre fenêtre) ; GFS
    lui donne chaque adresse, avec le jeton d'accès que Grist lui remet (`getAccessToken`, par sa propre connexion : la capacité
    de 3.4 ne concerne que les apps), en `?auth=`. Une app qui veut ranger un PDF le demande à GFS (5.4, point 9) : elle ne reçoit aucun
-   jeton pour cela et n'a aucun accès à ce cadre.
+   jeton pour cela et n'a aucun accès à ce cadre. **L'envoi peut dire où il en est** (6.4, point 31) : demandé par `progress: true`, il passe par `XMLHttpRequest` et répète `{ id, progress }`.
 6. [T] **L'en-tête `X-Requested-With: XMLHttpRequest` à l'envoi.** Sans lui, Grist 1.7.19 répond 401 **sans en-têtes CORS** à toute
    écriture d'une page d'une autre origine : le navigateur ne rapporte que « NetworkError » (c'est ce que la sonde du 03/11 a vu
    chez le porteur). Le cadre l'ajoute à l'envoi ; le téléchargement, une lecture simple, n'en a pas besoin. [M] Mesuré le

@@ -12,7 +12,7 @@
      Le bloc entre « atelier:debut » et « atelier:fin » est écrit par outils/atelier.mjs d'après bibliotheques/catalogue.json : ne pas le modifier à la main. -->
 <!-- atelier:debut -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js; base-uri 'none'; form-action 'none'">
-<script type="application/json" id="atelier-lib">{"pdflib":{"cdn":{"src":"https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js","integrite":"sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"},"copie":{"chemin":"../vendor/pdf-lib/1.17.1/dist/pdf-lib.min.js","integrite":"sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"}},"pdfjs":{"copie":{"chemin":"../vendor/pdfjs/1.0.0/pdfjs.js","integrite":"sha384-c85h+cJ0v9hcBB/KCAKi9ks9OT6CpuFYABNu80MwnzkXHFq5rfH2sWL9CAMzFJ1L"}}}</script>
+<script type="application/json" id="atelier-lib">{"pdflib":{"cdn":{"src":"https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js","integrite":"sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"},"copie":{"chemin":"../vendor/pdf-lib/1.17.1/dist/pdf-lib.min.js","integrite":"sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"}},"pdfjs":{"copie":{"chemin":"../vendor/pdfjs/1.0.0/pdfjs.js","integrite":"sha384-c85h+cJ0v9hcBB/KCAKi9ks9OT6CpuFYABNu80MwnzkXHFq5rfH2sWL9CAMzFJ1L"}},"docx":{"copie":{"chemin":"../vendor/docx/9.15.1/dist/index.iife.js","integrite":"sha384-ud8085E8t6iW4uUom5nN5cpzTZ4OdsNKB/AKWfOsI62tzsoV2X7r7/o4KWESO8rq"}}}</script>
 <!-- atelier:fin -->
 </head>
 <body>
@@ -31,6 +31,14 @@
 <script src="retext-para.js?v=89c281d336"></script>
 <script src="retext-reflow.js?v=9515f017af"></script>
 <script src="retext-write.js?v=aa9ca79bcb"></script>
-<script src="moteur.js?v=6683166779"></script>
+<script src="docconv-read.js?v=f926c1c2c7"></script>
+<script src="docconv-lines.js?v=4aa4cf5fbf"></script>
+<script src="docconv-flow.js?v=33bf74a941"></script>
+<script src="docconv-blocks.js?v=531340c81b"></script>
+<script src="docconv-page.js?v=04c0bd04a7"></script>
+<script src="docconv-write.js?v=13ea76b0df"></script>
+<script src="docconv-doc.js?v=24aab59ae7"></script>
+<script src="docconv.js?v=a1c872a38a"></script>
+<script src="moteur.js?v=312f490515"></script>
 </body>
 </html>

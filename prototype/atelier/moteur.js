@@ -22,6 +22,7 @@
 //   { type: 'lines', req, src, page }                   les lignes de texte de la page `page` du PDF `src` (lot 4d : modifier le texte déjà écrit, atelier/retext-lines.js)
 //   { type: 'picture', req, bytes }                     une image à poser sur une page (lot 4b : ArrayBuffer transféré), préparée et rendue (atelier/pictures.js)
 //   { type: 'fields', req, src, page }                  les champs de formulaire de la page `page` du PDF `src` (lot 4c, atelier/forms.js)
+//   { type: 'document', req, src }                      le PDF `src` en fichier Word (« Ouvrir comme document dans Publipostage+ », atelier/docconv.js ; la copie de `docx` se charge ici au premier besoin)
 //   { type: 'close', src }                              oublier un PDF
 // Ce que le moteur rend :
 //   { type: 'ready' }                                   pdf-lib et pdf.js sont chargés ; { type: 'fail', reason: 'library', which }  l'un des deux n'est pas venu ;
@@ -39,7 +40,8 @@
 //   { type: 'rendered', req, bytes, mime, w, h }        l'image de la page (ArrayBuffer transféré), ou { type: 'rendered', req, failed: true } ;
 //   { type: 'imaged', req, bytes }                      le PDF des images (ArrayBuffer transféré), ou { type: 'imaged', req, failed: true, index } (le rang de l'image refusée) ;
 //   { type: 'fields', req, w, h, fields }               les champs de la page (points, origine en haut à gauche : { name, kind, x, y, w, h, value, option, options, ..., lock }), ou { failed: true } ;
-//   { type: 'pictured', req, bytes, mime, w, h, preview, previewMime }  une image à poser sur une page, prête (atelier/pictures.js ; ArrayBuffer transférés), ou { type: 'pictured', req, failed: true }.
+//   { type: 'pictured', req, bytes, mime, w, h, preview, previewMime }  une image à poser sur une page, prête (atelier/pictures.js ; ArrayBuffer transférés), ou { type: 'pictured', req, failed: true } ;
+//   { type: 'document', req, buffer, report }           le fichier Word (ArrayBuffer transféré) et ce qu'il garde et perd (atelier/docconv.js), ou { type: 'document', req, failed: true, reason }.
 // Les images posées sur les pages (lot 4b) arrivent dans `pics` d'un message `preview`, `render`, `build` ou `measure` : [{ ref, mime, bytes }], une fois par image et par moteur.
 // Rien de ce qui arrive n'est du HTML : le cadre n'écrit rien dans sa page.
 (function () {
@@ -587,6 +589,7 @@
     else if (message.type === 'lines' && whole(message.req, 1, 1e12)) enqueue(function () { return lines(message); });
     else if (message.type === 'picture' && whole(message.req, 1, 1e12)) enqueue(function () { return preparePicture(message); });
     else if (message.type === 'fields' && whole(message.req, 1, 1e12)) enqueue(function () { return window.GfsForms.answer(state, message, send); });
+    else if (message.type === 'document' && whole(message.req, 1, 1e12)) enqueue(function () { return window.GfsDocConv.answer(state, message, send, { load: load, lib: lib, view: viewOf }); });
     else if (message.type === 'close' && whole(message.src, 1, 1e9)) forget(message.src);
   }
 

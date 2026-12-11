@@ -17,7 +17,8 @@ export const PAGE = 'atelier/index.html';
 const BEGIN = '<!-- atelier:debut -->';
 const END = '<!-- atelier:fin -->';
 
-// Le descripteur de moteur.js d'après le catalogue : { pdflib: { cdn: { src, integrite }, copie: { chemin, integrite } }, pdfjs: { copie: { chemin, integrite } } }. Le chemin de
+// Le descripteur de moteur.js d'après le catalogue : { pdflib: { cdn: { src, integrite }, copie: { chemin, integrite } }, pdfjs: { copie: { chemin, integrite } }, docx: { copie: … } }
+// (`docx` : la copie de GFS, chargée au premier « Ouvrir comme document », atelier/docconv.js). Le chemin de
 // la copie est relatif à la page (atelier/ est à côté de vendor/).
 export function descriptorOf(catalogue) {
   const find = id => {
@@ -28,7 +29,7 @@ export function descriptorOf(catalogue) {
   const copy = entry => ({ chemin: `../${entry.vendorise.chemin}`, integrite: entry.vendorise.integrite });
   const lib = find('pdf-lib');
   if (!lib.cdn) throw new Error('pdf-lib : sans adresse de CDN dans le catalogue (node outils/bibliotheques.mjs)');
-  return { pdflib: { cdn: { src: lib.cdn.src, integrite: lib.cdn.integrite }, copie: copy(lib) }, pdfjs: { copie: copy(find('pdfjs')) } };
+  return { pdflib: { cdn: { src: lib.cdn.src, integrite: lib.cdn.integrite }, copie: copy(lib) }, pdfjs: { copie: copy(find('pdfjs')) }, docx: { copie: copy(find('docx')) } };
 }
 
 // La politique de sécurité du contenu du cadre : le fichier de pdf-lib à son adresse exacte, et le reste fermé (ni image, ni connexion, ni style : le cadre ne dessine rien à

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Sonde ZI</title>
+<!-- Politique de l'app sonde ZI : celle d'une app hébergée qui dessine avec ECharts (rien d'en ligne ni d'extérieur, `style-src 'self'` : le module et ECharts posent leurs styles par le CSSOM, jamais par un attribut `style`).
+     Le kit est servi par le labo sous /kit/, même origine que GFS ; ECharts (`echarts.min.js`, celui que GFS sert à Publipostage+) est donné par le labo à l'adresse de ce dossier. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="/kit/css/tokens.css">
+<link rel="stylesheet" href="/kit/css/graphique.css">
+<link rel="stylesheet" href="app.css">
+<script src="echarts.min.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="zone"></div>
+</body>
+</html>

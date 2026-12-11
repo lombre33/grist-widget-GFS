@@ -1,0 +1,27 @@
+{
+  "contrat": 0,
+  "id": "sonde-zi",
+  "nom": {
+    "fr": "Sonde ZI",
+    "en": "Probe ZI"
+  },
+  "version": "0.0.1",
+  "texte": {
+    "fr": "Une app écrite avec le kit commun 0.50.0 qui monte son module graphique (neuf formes et le panneau « Ajouter une visualisation »)",
+    "en": "An app written with the common kit 0.50.0 that mounts its chart module (nine shapes and the « Add a visualization » panel)"
+  },
+  "icone": "doc",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "SondeZi_"
+  },
+  "reglages": [],
+  "permissions": {
+    "acces": "none"
+  },
+  "extensions": [],
+  "actions": {
+    "ouvrir": [],
+    "choisir": []
+  }
+}

@@ -1,0 +1,4 @@
+/* Sonde ZI : la page ne pose que son fond et la place du graphique ; tout le reste vient des jetons du kit et de la feuille du module. */
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
+#zone { box-sizing: border-box; padding: 8px 8px 8px calc(8px + var(--zi-barre, 0px)); }
+.zi-graphique { box-sizing: border-box; width: 100%; height: 280px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }

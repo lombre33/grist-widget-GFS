@@ -111,7 +111,7 @@ test('un PDF sans texte (un scan) est refusé avec sa raison', async () => {
   assert.equal(out.reason, 'notext');
 });
 
-test('deux colonnes : lues l’une après l’autre, et dites perdues', async () => {
+test('deux colonnes : lues l’une après l’autre, posées côte à côte (lot 2)', async () => {
   const column = (x, word) => (page, { text }) => {
     for (let i = 0; i < 6; i++) text(`${word} ligne numéro ${i + 1} de la colonne`, x, 700 - i * 14);
   };
@@ -119,7 +119,8 @@ test('deux colonnes : lues l’une après l’autre, et dites perdues', async ()
   const { out, xml } = await convertPdf(bytes);
   const text = plain(await xml('word/document.xml'));
   assert.ok(text.indexOf('Gauche ligne numéro 6') < text.indexOf('Droite ligne numéro 1'), 'la colonne de gauche se lit en entier avant celle de droite');
-  assert.equal(out.report.lost.columns, 1);
+  assert.equal(out.report.lost.columns, 0, 'elles ne sont plus perdues');
+  assert.equal(out.report.kept.columns, 1);
 });
 
 test('des pages de diapositive (paysage, peu de mots) sont signalées', async () => {

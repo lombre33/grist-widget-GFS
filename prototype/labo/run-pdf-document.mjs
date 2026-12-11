@@ -13,6 +13,7 @@ import { serve } from './lab-server.mjs';
 import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
+import { APP, MODELS, appFrame, shown, menuItems, itemOf, ask, snapshot, toExplorer } from './lab-document.mjs';
 import { pageTitle, ACCENTED_LINE } from './pdf-fixture.mjs';
 import { seedFiles } from './seed.mjs';
 import { apply } from './lab-rest.mjs';
@@ -22,8 +23,6 @@ import { PAGE_PORT, openGfs, importPdf, pdfFile, waitForToast, shot, rowOf, open
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
 const { t } = createI18n(lang);
-const APP = 'Publipostage+';
-const MODELS = 'Publipostage_Templates'; // les noms anglais, le cas normal depuis la 104 de l'app : sans eux, elle pose d'abord sa question « Mise à jour des noms de vos tables »
 const ITEM = new RegExp(`^${t('pdoc.menu', { app: APP }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 const WORD_STATUS = lang === 'fr' ? /Word importé\./ : /Word imported\./;
 
@@ -53,23 +52,7 @@ const SLIDES = { name: 'Diaporama.pdf', mimeType: 'application/pdf', buffer: han
   'BT /F1 40 Tf 60 300 Td (Bilan de la session) Tj ET\nBT /F1 20 Tf 60 250 Td (Trois points cles) Tj ET',
   'BT /F1 40 Tf 60 300 Td (Prochaines etapes) Tj ET\nBT /F1 20 Tf 60 250 Td (Un calendrier simple) Tj ET'] }) };
 
-const appFrame = page => page.frames().find(each => /\/prototype\/apps\/publipostage\//.test(each.url()) && !each.isDetached());
-// Ce que la personne voit dans l'app : le texte du document, ses titres, son nom, sa phrase d'état.
-const shown = page => { const app = appFrame(page); return app ? app.evaluate(() => ({ text: document.querySelector('.ProseMirror').textContent, status: document.getElementById('status-msg').textContent,
-  name: document.getElementById('template-name').value, headings: Array.from(document.querySelectorAll('.ProseMirror h1, .ProseMirror h2, .ProseMirror h3')).map(node => node.textContent) })).catch(() => null) : Promise.resolve(null); };
-const menuItems = frame => frame.locator('.menu .menu-item').evaluateAll(nodes => nodes.map(node => ({ label: node.querySelector('.menu-label').textContent, greyed: node.getAttribute('aria-disabled') === 'true' })));
-const documentItem = frame => frame.locator('.menu .menu-item', { hasText: ITEM });
-const ask = frame => frame.locator('.mod.ask');
-const snapshot = async run => ({ models: (await run.rest.rows(MODELS)).map(row => ({ id: row.id, name: row.Name, content: row.Content, type: row.TemplateType })), files: JSON.stringify((await run.rest.rows('GFS_Files')).map(row => [row.id, row.Name])) });
-// Le GFS qui repart : l'app ouverte revient d'elle-même, l'explorateur se rouvre à la main (le bouton « Fichiers » du bandeau).
-async function toExplorer(run) {
-  run.frame = await reloadGfs(run);
-  // Le rangement de GFS (favoris, dossiers) demande son accord pour créer sa table, une fois : la personne l'accorde.
-  if (await run.frame.locator('.mod.ask').count()) await run.frame.locator('[data-fk="ask-yes"]').click();
-  await run.page.waitForTimeout(600);
-  if (!(await run.frame.locator('.ex').isVisible().catch(() => false))) await run.frame.locator('#floater-files').click({ timeout: 8000 }).catch(() => {});
-  await run.frame.locator('.ex').waitFor();
-}
+const documentItem = frame => itemOf(frame, ITEM);
 
 async function prepare(run) {
   const { page } = run;

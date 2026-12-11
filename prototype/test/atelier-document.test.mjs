@@ -38,10 +38,12 @@ test('on ne demande rien quand rien ne se perd ; sinon une phrase par perte, pui
   const items = reportItems(report, t);
   assert.equal(items.length, 5);
   assert.match(items[0], /présentation/);
-  assert.match(items[1], /1 image n’est pas reprise\./);
+  assert.match(items[1], /1 image n’est pas reprise \(image de fond/);
   assert.match(items[2], /2 pages/);
   assert.match(items[4], /Garamond → Times New Roman/);
   assert.match(reportItems(cleanReport({ ...calm, lost: { ...calm.lost, images: 3 } }), EN.t)[0], /3 images are not kept/);
+  assert.match(reportItems(cleanReport({ ...calm, lost: { ...calm.lost, tables: 2 } }), t)[0], /2 tableaux ne sont pas repris : le texte reste, sans les cases/);
+  assert.match(reportItems(cleanReport({ ...calm, lost: { ...calm.lost, tables: 1 } }), EN.t)[0], /1 table is not kept: the text stays, without the cells/);
 });
 
 test('le fichier Word porte le nom du PDF sans son extension', () => {

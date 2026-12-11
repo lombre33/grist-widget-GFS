@@ -57,9 +57,10 @@
   }
 
   function textRun(D, r, font, extra, ctx) {
-    if (ctx && isPale(r.color)) ctx.report.pale += 1;
+    var keep = ctx && ctx.onDark;
+    if (ctx && !keep && isPale(r.color)) ctx.report.pale += 1;
     var o = {
-      text: r.text, font: font, size: Math.round(r.size * 2), color: inkOf(r.color), bold: r.bold || undefined, italics: r.italic || undefined,
+      text: r.text, font: font, size: Math.round(r.size * 2), color: keep ? hex6(r.color) : inkOf(r.color), bold: r.bold || undefined, italics: r.italic || undefined,
       underline: r.underline ? {} : undefined, superScript: r.script === 'sup' || undefined, subScript: r.script === 'sub' || undefined
     };
     return new D.TextRun(Object.assign(o, extra || {}));
@@ -83,10 +84,13 @@
 
   // ---------- un paragraphe ----------
 
+  // L'espace avant un paragraphe : l'écart avec la ligne de base précédente moins l'interligne, ou avec le bas du tableau ou de l'image d'avant ; au début d'une page, d'une case ou d'une
+  // colonne : l'écart avec le haut de la zone. L'espace après ne sert que devant un tableau (Word n'en met pas avant lui).
   function spacingOf(D, p, prev, first, ctx) {
     var pitch = p.pitch || (prev && prev.pitch) || p.size * 1.2;
-    var before = (!first && prev) ? p.baseFirst - prev.baseLast - pitch : p.top - ctx.marginTop;
-    return { before: tw(Math.max(0, before)), after: 0, line: tw(pitch), lineRule: D.LineRuleType.AT_LEAST };
+    var before = p.top - ctx.marginTop;
+    if (!first && prev) before = prev.t === 'p' ? p.baseFirst - prev.baseLast - pitch : p.top - prev.bottom;
+    return { before: tw(Math.max(0, before)), after: tw(Math.max(0, p.gapAfter || 0)), line: tw(pitch), lineRule: D.LineRuleType.AT_LEAST };
   }
 
   function indentOf(p) {

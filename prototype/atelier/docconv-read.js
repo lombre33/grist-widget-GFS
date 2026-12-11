@@ -1,8 +1,9 @@
 // Lire une page du PDF pour en faire un document (« Ouvrir un PDF comme document dans Publipostage+ », lot 1, décidé le 11/12). Script classique (`window.GfsDocConv`), dans le cadre isolé de
 // l'atelier : il se sert de pdf.js, de pdf-lib et de la lecture des lettres de l'atelier (`window.GfsRetext`), jamais du réseau.
 //
-// Une page donne : ses lignes de texte (avec leurs suites de style : police, taille, couleur, gras, italique), les traits fins (pour les soulignements), les liens, le nombre d'images
-// et le nombre de lignes qu'on ne lit pas (texte penché). Tout est dans le repère de la page vue : points, origine en haut à gauche, y vers le bas.
+// Une page donne : ses lignes de texte (avec leurs suites de style : police, taille, couleur, gras, italique), les traits fins (pour les soulignements et les tableaux), les rectangles
+// (fonds et cadres), les liens, les images (leur place ; leurs octets sont lus par `docconv-images.js`) et le nombre de lignes qu'on ne lit pas (texte penché). Tout est dans le repère
+// de la page vue : points, origine en haut à gauche, y vers le bas.
 //
 // Les lignes sont coupées aux « gouttières » : un blanc large qui se répète d'une ligne à l'autre (colonnes, tableaux sans bordure) ou plus large que 2,2 fois la taille. Une ligne n'est jamais
 // coupée juste après un marqueur de liste (trois lettres ou moins avant le blanc).
@@ -16,6 +17,8 @@
   var SKEW = 0.02; // le sinus de l'angle au-delà duquel une ligne est penchée
   var MIN_DOT = 1.5; // une puce dessinée mesure de 1,5 à 8 points de côté
   var MAX_DOT = 8;
+  var MAX_RECTS = 4000; // une page qui dessine plus de formes (une carte, un graphique) n'en garde que les premières
+  var WHITE = 0.97; // un fond plus clair que cela est le papier : on ne le garde pas
 
   var hex = function (rgb) {
     return '#' + rgb.map(function (v) { var n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); }).join('');
@@ -238,30 +241,75 @@
     return { x0: x0, x1: x1, y0: y0, y1: y1 };
   }
 
+  var FILLS = ['fill', 'eoFill', 'fillStroke', 'eoFillStroke', 'closeFillStroke', 'closeEOFillStroke'];
+  var STROKES = ['stroke', 'closeStroke', 'fillStroke', 'eoFillStroke', 'closeFillStroke', 'closeEOFillStroke'];
+  var isOp = function (OPS, names, paint) { return names.some(function (k) { return OPS[k] === paint; }); };
+
+  // Le rectangle (ou la forme à angles droits) d'un sous-chemin droit : { x0, y0, x1, y1, fill (#rrggbb ou null), stroked, points }.
+  function rectOf(sub, filled, stroked, st) {
+    if (sub.curved || sub.pts.length < 2) return null;
+    var xs = sub.pts.map(function (p) { return p[0]; });
+    var ys = sub.pts.map(function (p) { return p[1]; });
+    var r = { x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), y0: Math.min.apply(null, ys), y1: Math.max.apply(null, ys), fill: null, stroked: stroked, points: sub.pts.length };
+    if (r.x1 - r.x0 <= 0.2 && r.y1 - r.y0 <= 0.2) return null;
+    var tilted = sub.pts.some(function (p, i) { var q = sub.pts[(i + 1) % sub.pts.length]; return Math.abs(p[0] - q[0]) > 0.5 && Math.abs(p[1] - q[1]) > 0.5; });
+    if (tilted) return null;
+    if (filled && st.fill.some(function (v) { return v < WHITE; })) r.fill = st.fill.slice();
+    return r;
+  }
+
   function paintedPath(args, OPS, st, view, out) {
     var paint = args[0];
     var data = args[1] && args[1][0];
     if (!data || paint === OPS.endPath || paint === OPS.clip || paint === OPS.eoClip) return;
-    var filled = paint === OPS.fill || paint === OPS.eoFill || paint === OPS.fillStroke || paint === OPS.eoFillStroke || paint === OPS.closeFillStroke || paint === OPS.closeEOFillStroke;
+    var filled = isOp(OPS, FILLS, paint);
+    var stroked = isOp(OPS, STROKES, paint);
     subpaths(data, st.ctm, view).forEach(function (sub) {
       var rule = ruleOf(sub);
       if (rule) out.rules.push(rule);
       var dot = filled && dotOf(sub);
       if (dot) out.dots.push(dot);
+      var rect = out.rects.length < MAX_RECTS && (filled || stroked) && rectOf(sub, filled, stroked, st);
+      if (rect && (rect.fill || stroked)) out.rects.push(rect);
     });
   }
 
+  // La couleur de remplissage d'un opérateur pdf.js : « #rrggbb », ou des octets, ou un niveau de gris.
+  function fillOf(fn, args, OPS) {
+    var a = args || [];
+    if (typeof a[0] === 'string') return [1, 3, 5].map(function (k) { return parseInt(a[0].slice(k, k + 2), 16) / 255; });
+    if (fn === OPS.setFillGray) return [a[0] / 255, a[0] / 255, a[0] / 255];
+    return [a[0] / 255, a[1] / 255, a[2] / 255];
+  }
+
+  // Une image peinte : sa boîte (l'image unité passée à la matrice courante) dans le repère de la page vue.
+  function pictureOf(args, st, view) {
+    var corners = [[0, 0], [1, 0], [0, 1], [1, 1]].map(function (c) {
+      return window.GfsRetext.toView(view, st.ctm[0] * c[0] + st.ctm[2] * c[1] + st.ctm[4], st.ctm[1] * c[0] + st.ctm[3] * c[1] + st.ctm[5]);
+    });
+    var xs = corners.map(function (p) { return p[0]; });
+    var ys = corners.map(function (p) { return p[1]; });
+    var box = { x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), y0: Math.min.apply(null, ys), y1: Math.max.apply(null, ys) };
+    // Une image dans le flux de la page (« inline ») porte ses octets : pdf.js la donne à la place de son nom.
+    return Object.assign(box, args[0] && typeof args[0] === 'object' ? { inline: args[0], w: args[0].width, h: args[0].height } : { id: args[0], w: args[1], h: args[2] });
+  }
+
+  var bigEnough = function (ctm) { return Math.hypot(ctm[0], ctm[1]) >= MIN_IMAGE && Math.hypot(ctm[2], ctm[3]) >= MIN_IMAGE; };
+
   function stepRules(fn, args, OPS, st, view, out) {
-    if (fn === OPS.save) st.stack.push(st.ctm.slice());
-    else if (fn === OPS.restore) { if (st.stack.length) st.ctm = st.stack.pop(); } else if (fn === OPS.transform) st.ctm = mul(args, st.ctm);
-    else if (fn === OPS.paintImageXObject || fn === OPS.paintJpegXObject) {
-      if (Math.hypot(st.ctm[0], st.ctm[1]) >= MIN_IMAGE && Math.hypot(st.ctm[2], st.ctm[3]) >= MIN_IMAGE) out.images++;
+    if (fn === OPS.save) st.stack.push({ ctm: st.ctm.slice(), fill: st.fill.slice() });
+    else if (fn === OPS.restore) { if (st.stack.length) { var back = st.stack.pop(); st.ctm = back.ctm; st.fill = back.fill; } } else if (fn === OPS.transform) st.ctm = mul(args, st.ctm);
+    else if (fn === OPS.setFillRGBColor || fn === OPS.setFillGray) st.fill = fillOf(fn, args, OPS);
+    else if (fn === OPS.paintImageXObject || fn === OPS.paintJpegXObject || fn === OPS.paintInlineImageXObject) {
+      if (bigEnough(st.ctm)) { out.images++; out.pics.push(pictureOf(args, st, view)); }
+    } else if (fn === OPS.paintImageMaskXObject) {
+      if (bigEnough(st.ctm)) { out.images++; out.masks++; }
     } else if (fn === OPS.constructPath) paintedPath(args, OPS, st, view, out);
   }
 
   async function readShapes(page, OPS, view, out) {
     var ops = await page.getOperatorList();
-    var st = { ctm: [1, 0, 0, 1, 0, 0], stack: [] };
+    var st = { ctm: [1, 0, 0, 1, 0, 0], fill: [0, 0, 0], stack: [] };
     ops.fnArray.forEach(function (fn, i) { stepRules(fn, ops.argsArray[i], OPS, st, view, out); });
   }
 
@@ -292,16 +340,17 @@
     return links;
   }
 
-  // La page `n` (à partir de 1) : { n, w, h, lines, rules, dots, links, images, rotated, mismatch }. `env` : { PDFLib, pdfjs, doc (pdf.js), lib (pdf-lib), view (la page vue) }.
+  // La page `n` (à partir de 1) : { n, w, h, lines, rules, rects, dots, links, images (le nombre), masks (images en masque, qu'on ne reprend pas), pics (leurs places et octets), rotated, mismatch }. `env` : { PDFLib, pdfjs, doc (pdf.js), lib (pdf-lib), view (la page vue) }.
   async function readPage(env, n) {
     var page = await env.doc.getPage(n);
     var libPage = env.lib.getPage(n - 1);
     var view = env.view(libPage);
-    var out = { n: n, w: view.w, h: view.h, lines: [], rules: [], dots: [], links: [], images: 0, rotated: 0, mismatch: false };
+    var out = { n: n, w: view.w, h: view.h, lines: [], rules: [], rects: [], dots: [], links: [], images: 0, masks: 0, pics: [], rotated: 0, mismatch: false };
     await readText(env, n, libPage, view, out);
     await readShapes(page, env.pdfjs.OPS, view, out);
     markBullets(out.lines, out.dots);
     out.links = await readLinks(page, view);
+    if (NS.readPictures) await NS.readPictures(env, page, out);
     return out;
   }
 

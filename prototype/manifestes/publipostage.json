@@ -195,7 +195,7 @@
         "en": "16:9 presentations, written with the same editor as documents."
       },
       "icone": "slides",
-      "poids": 668,
+      "poids": 697,
       "dossier": "extensions/diapositives/",
       "pointsEntree": [{ "genre": "type", "id": "presentation" }, { "genre": "menu", "id": "nouveau" }]
     },
@@ -291,6 +291,7 @@
     "joindre": ["pdf"],
     "inserer": { "produit": [], "recoit": [] },
     "personnes": { "choisir": true },
-    "fabrique": { "formats": ["png", "pdf"] }
+    "fabrique": { "formats": ["png", "pdf"] },
+    "exporter": { "document": "docx", "grille": "xlsx", "presentation": "pptx", "email": "eml" }
   }
 }

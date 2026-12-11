@@ -221,3 +221,37 @@ test('un retour qui échoue ne fait pas échouer l\'app : un avertissement, le f
     console.warn = original;
   }
 });
+
+// 11/12 (« j'ai créé un calendrier depuis GFS en faisant Nouveau et il n'apparaît pas dans l'explorateur ») : une app déjà ouverte qui demande d'abord un nom (Calendrier+,
+// « Nouvel agenda ») ne répond à `ouvrir` qu'une fois son fichier écrit ; l'attente se pose donc avant la réponse, et l'adoption du fichier neuf attend cette réponse.
+test('`opened` rend l\'attente posée ; `abandon` la retire (l\'app a refusé) et rend celle d\'avant ; sans effet quand l\'écriture l\'a déjà prise', async () => {
+  const { created, placed, session, creation } = setup();
+  const first = created.opened('publipostage', creation('A'), session);
+  const second = created.opened('publipostage', creation('B'), session);
+  assert.ok(first && second);
+  created.abandon(first); // une attente remplacée : l'ancien billet n'en retire pas une autre
+  assert.equal(created.waiting, true);
+  created.abandon(second);
+  assert.equal(created.waiting, true, 'l\'attente d\'avant revient');
+  created.written(session, [add('Publipostage_Templates')], { retValues: [1] });
+  await settle();
+  assert.deepEqual(placed, [[{ app: 'publipostage', file: '1', pinned: false, folder: 'A' }]]);
+  created.abandon(first);
+  assert.equal(created.waiting, false, 'rien ne revient après l\'écriture');
+  assert.equal(created.opened('publipostage', null, session), null, 'un autre geste que la création ne laisse aucune attente');
+  assert.equal(created.waiting, false);
+});
+
+test('la réponse de l\'app vient APRÈS l\'écriture de son fichier : il est rangé dans le dossier, puis devient le fichier ouvert, une fois la réponse donnée', async () => {
+  const order = [];
+  let answer;
+  const answered = new Promise(resolve => { answer = resolve; });
+  const { created, session, creation } = setup({ place: async () => { order.push('range'); }, adopt: async () => { order.push('adopte'); } });
+  created.opened('publipostage', { ...creation('Réunions'), type: 'agenda' }, session, answered);
+  created.written(session, [add('Publipostage_Templates')], { retValues: [8] });
+  await settle();
+  assert.deepEqual(order, ['range'], 'rangé tout de suite ; le fichier n\'est pas encore « ouvert » : l\'app n\'a pas répondu');
+  answer(true);
+  await created.settled();
+  assert.deepEqual(order, ['range', 'adopte']);
+});

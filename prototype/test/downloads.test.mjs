@@ -175,14 +175,15 @@ test('le contrôle : le nom du ZIP, la raison d\'un article grisé, le départ',
   assert.equal(control.name([{ folder: 'A' }, { folder: 'B' }]), 'zip.chosenName {"date":"2026-12-03"}');
   assert.equal(control.why([{ folder: 'D' }], false), null);
   assert.equal(control.why([{ folder: 'D' }], true), 'ex.choose.newOff', 'pendant un choix de fichier pour une app');
-  assert.equal(control.why([{ file: app }, { file: link }], false), 'zip.none', 'rien ne peut entrer : la raison le dit');
+  const none = 'zip.none.apps {"apps":"publipostage","a":1,"n":1,"name":"Contrat.docx"}';
+  assert.equal(control.why([{ file: app }, { file: link }], false), none, 'rien ne peut entrer : la raison nomme l\'app et le document');
   assert.equal(control.why([{ folder: 'Vide' }], false), 'zip.empty');
   const item = control.folderItem('D', false);
   assert.deepEqual([item.label, item.greyed, item.icon], ['zip.menu.folder', false, 'download']);
   const grey = control.item({ roots: [{ file: app }], label: 'x' });
   assert.equal(grey.greyed, true);
   grey.run();
-  assert.deepEqual(noticed, ['zip.none'], 'un clic sur un article grisé dit pourquoi, sans rien lancer');
+  assert.deepEqual(noticed, [none], 'un clic sur un article grisé dit pourquoi, sans rien lancer (sans le bouton : l\'explorateur monté seul)');
   assert.equal(r.reads.length, 0);
   await control.start([{ folder: 'D' }]);
   assert.deepEqual(r.reads, ['a.pdf']);

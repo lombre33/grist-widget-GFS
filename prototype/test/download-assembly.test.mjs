@@ -24,16 +24,20 @@ function fakeDocument() {
   return { saved, restore: () => { URL.createObjectURL = original; globalThis.setTimeout = timer; }, doc: { createElement: () => link, body: { append() {} } } };
 }
 
-// Le contrôleur en doublure : `lock` éteint l'app, `exportFile` est ce que fait son cadre caché, `calls` garde ce qu'on lui a demandé.
-function build({ files, lock = null, apps = ['publipostage'], exportFile = async () => ({ fichier: new Blob(['PK']), type: 'docx' }), doc: page = null }) {
+// Le contrôleur en doublure : `lock` éteint l'app, `exportFile` est ce que fait son cadre caché, `calls` garde ce qu'on lui a demandé, `notices` les avis, `offers` les
+// phrases offertes avec leur bouton « Ouvrir le fichier » (`offer: false` : l'explorateur monté sans le contrôleur de GFS, la phrase reste un avis).
+const NAMES = { publipostage: 'Publipostage+', autre: 'Autre+' };
+function build({ files, lock = null, apps = ['publipostage'], exportFile = async () => ({ fichier: new Blob(['PK']), type: 'docx' }), doc: page = null, offer = true }) {
   const calls = [];
+  const notices = [];
+  const offers = [];
   const c = {
-    t, locale: 'fr', doc: page, notice: () => {}, explorer: { files, folders: [], state: { view: 'folder' } }, pjFolder: null,
+    t, locale: 'fr', doc: page, notice: text => notices.push(text), appName: id => NAMES[id] || id, explorer: { files, folders: [], state: { view: 'folder' } }, pjFolder: null,
     kept: { has: file => file.app === 'gfs.files', fetch: async () => ({ blob: new Blob(['%PDF-']) }) },
     appById: id => (apps.includes(id) ? { manifest: { id, actions: { exporter: FORMATS } } } : null), lockOf: () => lock,
     fabrication: { exportFile: async args => { calls.push(args); return exportFile(args); } },
   };
-  return { ...buildDownloads(c), calls };
+  return { ...buildDownloads(c, offer ? (file, text) => offers.push({ file, text }) : undefined), calls, notices, offers };
 }
 
 // Les noms du répertoire central d'un ZIP.
@@ -66,8 +70,51 @@ test('l\'article de menu reste ouvert quand un document d\'app peut partir, gris
   const { control } = build({ files: [doc('Courrier')] });
   assert.equal(control.why(roots([doc('Courrier')]), false), null);
   const macro = doc('Fiche', { type: 'macro' });
-  assert.equal(build({ files: [macro] }).control.why(roots([macro]), false), t('zip.none'));
-  assert.match(t('zip.none'), /documents des apps qui savent les exporter/);
+  assert.equal(build({ files: [macro] }).control.why(roots([macro]), false), t('zip.none.apps', { apps: 'Publipostage+', a: 1, n: 1, name: 'Fiche' }));
+});
+
+// « Jamais d'impasse » (contrats 1.6) : « Rien de ceci ne peut entrer dans un ZIP » sans dire quelle app ni quoi faire était un cul-de-sac. La phrase nomme l'app et le document,
+// et son bouton « Ouvrir le fichier » ouvre le document dans son app, où la personne l'exporte elle-même.
+test('rien ne peut entrer dans le ZIP : la phrase nomme l\'app et le document, et le bouton ouvre le document dans son app', () => {
+  const first = doc('Fiche', { type: 'macro' });
+  const second = doc('Autre fiche', { id: '13', type: 'macro' });
+  const files = [first, second];
+  const { control, notices, offers } = build({ files });
+  const item = control.item({ roots: roots(files), label: 'Télécharger en ZIP' });
+  assert.equal(item.greyed, true, 'l\'article reste là, grisé : jamais masqué');
+  item.run();
+  assert.deepEqual(notices, [], 'pas un simple avis');
+  assert.equal(offers.length, 1);
+  assert.equal(offers[0].file, first, 'le bouton ouvre le premier document laissé dehors');
+  assert.equal(offers[0].text, t('zip.none.apps', { apps: 'Publipostage+', a: 1, n: 2, name: 'Fiche' }));
+  assert.match(offers[0].text, /Publipostage\+ ne sait pas encore exporter ces documents/);
+  assert.match(offers[0].text, /Ouvrez « Fiche » dans son app/);
+});
+
+test('rien ne peut entrer : deux apps sont nommées ensemble, au pluriel ; une app éteinte dit sa raison, avec le même bouton', () => {
+  const files = [doc('Fiche', { type: 'macro' }), doc('Plan', { app: 'autre', id: '3', type: 'macro' })];
+  const both = build({ files, apps: ['publipostage', 'autre'] }).control.why(roots(files), false);
+  assert.match(both, /Publipostage\+ et Autre\+ ne savent pas encore exporter ces documents/);
+  const locked = build({ files: [doc('Courrier')], lock: { text: 'Allumez Publipostage+ pour ouvrir ce fichier.' } });
+  const one = [doc('Courrier')];
+  locked.control.item({ roots: roots(one), label: 'ZIP' }).run();
+  assert.equal(locked.offers.length, 1);
+  assert.equal(locked.offers[0].text, t('zip.none.locked', { reason: 'Allumez Publipostage+ pour ouvrir ce fichier.' }));
+  assert.doesNotMatch(locked.offers[0].text, /ne sait pas encore exporter/, 'une app éteinte ne « ne sait pas » : elle est éteinte');
+});
+
+test('rien ne peut entrer : un raccourci dit où aller, sans bouton ; l\'explorateur seul garde l\'avis ; un dossier vide dit qu\'il est vide', () => {
+  const link = doc('Lien', { shortcut: true });
+  const short = build({ files: [link] });
+  short.control.item({ roots: roots([link]), label: 'ZIP' }).run();
+  assert.deepEqual([short.offers.length, short.notices], [0, [t('zip.none.shortcuts', { n: 1 })]]);
+  const macro = doc('Fiche', { type: 'macro' });
+  const alone = build({ files: [macro], offer: false });
+  alone.control.item({ roots: roots([macro]), label: 'ZIP' }).run();
+  assert.deepEqual(alone.notices, [t('zip.none.apps', { apps: 'Publipostage+', a: 1, n: 1, name: 'Fiche' })], 'sans le contrôleur de GFS, la phrase reste un avis');
+  const nothing = build({ files: [] });
+  nothing.control.item({ roots: [{ folder: 'Vide' }], label: 'ZIP' }).run();
+  assert.deepEqual([nothing.offers.length, nothing.notices], [0, [t('zip.empty')]]);
 });
 
 test('lire un document d\'app : l\'app le fabrique (type, identifiant, nom) ; l\'extension du format est posée au nom, sauf s\'il la porte déjà', async () => {

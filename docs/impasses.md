@@ -157,12 +157,14 @@ Le dossier lit les cellules « Pièces jointes » du document en direct (rien n'
 
 ## « Télécharger en ZIP » de l'explorateur (10/12) : chaque état a son bouton, rien ne se perd
 
-Mesuré dans un vrai Grist, à la vraie souris, à 700 × 400, en français clair et en anglais sombre : `labo/run-zip.mjs` (42 vérifications), `labo/run-zip-pj.mjs` (20) et `labo/run-zip-app.mjs` (33, avec une sonde qui joue Publipostage+). Rien ne s'écrit dans le document.
+Mesuré dans un vrai Grist, à la vraie souris, à 700 × 400, en français clair et en anglais sombre : `labo/run-zip.mjs` (42 vérifications), `labo/run-zip-pj.mjs` (20) et `labo/run-zip-app.mjs` (33, avec une sonde) et `labo/run-zip-pp.mjs` (la vraie Publipostage+). Rien ne s'écrit dans le document.
 
 | État | Ce que la personne lit | Le bouton ou la sortie |
 |---|---|---|
 | Dossier ou choix sans aucun fichier à télécharger | « Il n'y a aucun fichier à télécharger ici. » (`zip.empty`) | l'article reste là, grisé ; le clic dit la phrase |
-| Que des documents d'apps ou des raccourcis | « Rien de ceci ne peut entrer dans un ZIP : … Un document d'app s'ouvre dans son app. » (`zip.none`) | l'article grisé ; « Ouvrir » ouvre le document dans son app |
+| Que des documents d'apps que leur app ne sait pas exporter | « Rien de ceci ne peut entrer dans un ZIP : Publipostage+ ne sait pas encore exporter ces documents. Ouvrez « Fiche » dans son app pour l'exporter de là. » (`zip.none.apps` : l'app et le document sont nommés) | l'article grisé, puis la fenêtre « À faire dans l'app » : « Ouvrir le fichier » ouvre ce document dans son app, « Annuler » rend l'explorateur (corrigé le 11/12 : la phrase générique d'avant ne nommait ni l'app ni le document, et n'avait aucun bouton) |
+| Que des documents dont l'app est éteinte ou absente | « Rien de ceci ne peut entrer dans un ZIP. » puis la raison de l'app (`zip.none.locked`) | le même bouton « Ouvrir le fichier » : l'ouverture demande d'abord d'allumer l'app |
+| Que des raccourcis | « Ce raccourci n'entre pas dans un ZIP : il renvoie à un autre fichier. Cherchez le fichier lui-même dans son dossier d'origine » (`zip.none.shortcuts`) | la phrase dit où aller ; pas de bouton (le raccourci s'ouvre par son propre double-clic) |
 | Une autre tâche en cours | « Un téléchargement en ZIP est déjà en cours : attendez qu'il finisse, ou annulez-le. » (`zip.busy`) | le panneau a « Annuler » |
 | Pendant un choix de fichier pour une app | la phrase de ce choix (`ex.choose.newOff`) | choisir ou annuler le choix |
 | Lecture en cours | « Préparation du ZIP · k sur n », barre, fichier en cours | « Annuler » : rien ne part (`zip.cancelled`) |

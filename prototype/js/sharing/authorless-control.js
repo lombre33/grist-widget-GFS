@@ -60,20 +60,15 @@ export class AuthorlessControl {
     return yes ? this.#write(plan, address) : null;
   }
 
-  // La proposition de l'ouverture (js/sharing/upkeep-control.js, 11/12 : « bien plus fluide ») : la lecture légère a compté `count` fichiers sans auteur ; une
-  // seule question, sur tous. Rend 'later' quand la personne dit « Plus tard » (celui qui appelle s'en souvient), null quand GFS n'a pas l'adresse ou qu'il n'y
-  // a plus rien à attribuer, sinon { ok, note } comme `offer`.
-  async suggest(count) {
-    const { t } = this.#o;
+  // L'attribution de l'ouverture, SANS question ni phrase (js/sharing/upkeep-control.js ; choix du porteur, 11/12 : « Sans question », puis « sans message » ;
+  // GFS n'est encore chez personne d'autre) : tous les fichiers sans auteur du document, à l'adresse du propriétaire. Rend le nombre de fichiers attribués : 0
+  // quand GFS n'a pas l'adresse ou qu'il n'y a plus rien, null quand l'écriture est refusée.
+  async assign() {
     const address = await this.#address();
-    if (!address) return null;
-    const yes = await this.#question({ title: t('authorless.start.title'), message: t('authorless.start.message', { n: count, address }),
-      confirmLabel: t('authorless.ask.confirm'), cancelLabel: t('authorless.later') });
-    if (!yes) return 'later';
+    if (!address) return 0;
     const plan = planAuthorless({ targets: this.#o.targets(), tables: await this.#tables(), address });
-    if (!plan.ok) return null;
-    const done = await this.#write(plan, address);
-    return { ok: done.ok, note: done.ok ? done.note : done.message };
+    if (!plan.ok) return 0;
+    return (await this.#write(plan, address)).ok ? plan.count : null;
   }
 
   // Les fichiers que l'explorateur montre dans ce dossier de « Moi » (sous-dossiers compris), par table : { table: ensemble de numéros de ligne }. Ni ceux d'un

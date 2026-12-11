@@ -7,8 +7,6 @@ import { STAMP } from './sharing-model.js';
 import { authorTargets } from './authorless.js';
 import { isIdent } from './group-sources.js';
 
-export const LATER_MS = 7 * 24 * 60 * 60 * 1000; // un « Plus tard » vaut une semaine, pour ce document, sur ce navigateur
-
 const quote = value => `'${String(value).replace(/'/g, "''")}'`;
 
 // Les lectures légères qui comptent les fichiers sans auteur, une par table : [{ table, statement }]. Ni l'annuaire, ni une table qui n'a pas (encore) sa
@@ -43,11 +41,4 @@ export async function countAuthorless(existing, targets, sql) {
     }
   } catch (error) { return null; }
   return total;
-}
-
-// « Plus tard » encore valable : le souvenir est l'heure où la personne l'a dit (`text`), au plus d'une semaine ; une valeur étrangère ou une horloge changée
-// n'en est pas un.
-export function postponed(text, now) {
-  const at = Number(text);
-  return typeof text === 'string' && /^\d{10,14}$/.test(text) && Number.isFinite(at) && at <= now && now - at < LATER_MS;
 }

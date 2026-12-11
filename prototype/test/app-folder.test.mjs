@@ -1,10 +1,12 @@
 // Le dossier d'un fichier que son app range elle-même (js/sharing/app-folder.js, contrats 11.7 point 13.n.b) : la formule de `GFS_Folder` lit la table de l'app avant
 // `GFS_Filing`, seulement quand cette table est là avec ses quatre colonnes ; un document déjà partagé reprend la formule à « Renforcer le partage… ». Ce que Grist en fait
-// (le fichier suit le dossier lié ou partagé) se mesure dans un vrai Grist : labo/run-fichiers-sans-auteur.mjs.
+// (le fichier suit le dossier lié ou partagé) se mesure dans un vrai Grist : labo/run-remise-en-ordre.mjs (l’ouverture) et le banc k20 des deux comptes (hors dépôt).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planSharing, targetsOf, helperColumns, appTargets } from '../js/sharing/sharing-model.js';
 import { filesColumns } from '../js/files/gfs-files.js';
+import { rewriteFormula } from '../js/files/gfs-names.js';
+import { appFolderPlan } from '../js/sharing/sharing-model.js';
 import { createI18n } from '../js/i18n/i18n.js';
 import { base, withFormulas } from './sharing-fixtures.mjs';
 
@@ -75,4 +77,23 @@ test('la table des PDF et une table d\'app sans rangement à elle ne reçoivent 
   const existing = { ...base(), tables: [{ id: 9, tableId: 'X_Files' }], columns: [{ parentId: 9, colId: 'Nom' }], targets: targetsOf([plain]), files: { X_Files: [1] } };
   const shared = withFormulas(existing, planOf(existing).actions);
   assert.equal(planOf(shared).reason, 'already');
+});
+
+test('la mise à jour des noms de GFS ne touche pas à la colonne de l\'app : la variable de boucle de sa table n\'est ni `r`, ni `p`, ni `l` (mesuré dans un vrai Grist : `r.Utilisateur` devenait `r.User`)', () => {
+  const formula = folderOf(planOf(doc(FILING_COLUMNS)));
+  assert.match(formula, /for own in Publipostage_PreferencesModeles\.lookupRecords\(ModeleId=k\):\n {6}if str\(own\.Utilisateur or ""\)/, 'la colonne de l\'app, sous un nom que la mise à jour ne connaît pas');
+  assert.equal(rewriteFormula(formula), formula, 'rien à reprendre : le nom de colonne de l\'app reste celui du document');
+  assert.match(formula, /for r in GFS_Filing\.lookupRecords\(App="publipostage"/, 'la boucle de GFS_Filing garde `r`, que la mise à jour sait reprendre');
+});
+
+test('une formule du dossier abîmée (une colonne de l\'app réécrite par la mise à jour des noms) ou d\'avant est reprise ; la bonne, jamais', () => {
+  const later = withFormulas(doc(null), planOf(doc(null)).actions);
+  const arrived = { ...later, tables: [...later.tables, { id: 80, tableId: RANGE.table }], columns: [...later.columns, ...FILING_COLUMNS.map(colId => ({ parentId: 80, colId }))] };
+  const fixed = withFormulas(arrived, appFolderPlan(arrived).actions);
+  assert.deepEqual(appFolderPlan(fixed), { ok: false, reason: 'already' }, 'la bonne formule n\'est pas réécrite');
+  const damaged = { ...fixed, columns: fixed.columns.map(column => (column.colId === 'GFS_Folder' && /lookupRecords\(ModeleId/.test(column.formula || '')
+    ? { ...column, formula: column.formula.replace('own.Utilisateur', 'own.User') } : column)) };
+  const plan = appFolderPlan(damaged);
+  assert.equal(plan.ok, true, 'une formule qui nomme la table de l\'app mais plus sa colonne est reprise');
+  assert.ok(plan.actions[0][3].formula.includes('own.Utilisateur'));
 });

@@ -3,11 +3,11 @@
 // son code leur donne (`apps/publipostage/js/schema-columns.js` : Utilisateur, ModeleId, Epingle, Dossier, Replie). Le décor est celui du retour du porteur : un document partagé AVANT les
 // corrections (la formule du dossier des modèles ne lit pas la table de l'app, des fichiers sans auteur), dont le dossier « Groupe 1 » ne montrait pas ses fichiers.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-remise-en-ordre.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
-//   1. le document d'avant, à l'ouverture, sans rien toucher : la formule des modèles est reprise EN SILENCE (une phrase), puis UNE question sur les fichiers sans auteur (le bon nombre, la bonne
-//      adresse, les réglages de l'app jamais comptés) ; « Attribuer à mon nom » : tous les fichiers ont leur auteur et leur dossier (calculé par Grist) ;
-//   2. rouvert : rien à reprendre, rien à demander, rien d'écrit ;
-//   3. « Plus tard » : rien n'est écrit, le choix se retient pour ce document (le navigateur), la question ne revient pas à l'ouverture suivante ; sans ce souvenir, elle revient ;
-//   4. un document dont le partage n'est pas activé : rien n'est demandé, rien n'est écrit.
+//   1. le document d'avant, à l'ouverture, sans rien toucher : la formule des modèles est reprise et les fichiers sans auteur sont attribués au propriétaire, SANS question ni phrase
+//      (choix du porteur : « Sans question », puis « sans message ») ; les réglages de l'app ne sont jamais comptés ; le dossier de chaque fichier est calculé par Grist ;
+//   2. rouvert : rien à reprendre, rien d'écrit, et la formule garde la colonne « Utilisateur » de la table de l'app (défaut trouvé par cet essai : la mise à jour des noms de GFS réécrivait `r.Utilisateur`
+//      en `r.User` à chaque ouverture et cassait le dossier des modèles d'un document aux noms d'avant ; la boucle de l'app s'appelle maintenant `own`) ;
+//   3. un document dont le partage n'est pas activé : rien n'est écrit.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { serve } from './lab-server.mjs';
@@ -38,8 +38,8 @@ const oldFormula = (() => {
   return helperColumns({ ...target, set: 'en', filing: null }).find(column => column.id === 'GFS_Folder').formula;
 })();
 const readsApp = async run => (await rowsOf(run, '_grist_Tables_column')).some(column => column.colId === 'GFS_Folder' && /PreferencesModeles\.lookupRecords\(/.test(column.formula || ''));
-const authorOf = async run => ({ files: (await rowsOf(run, 'GFS_Files')).map(row => [row.Name, row.GFS_Author, row.GFS_Folder]),
-  models: (await rowsOf(run, MODELS)).map(row => [row.Nom, row.TypeModele, row.GFS_Author, row.GFS_Folder]) });
+const authorOf = async run => ({ files: ((await rowsOf(run, 'GFS_Files')) || []).map(row => [row.Name, row.GFS_Author, row.GFS_Folder]),
+  models: ((await rowsOf(run, MODELS)) || []).map(row => [row.Nom, row.TypeModele, row.GFS_Author, row.GFS_Folder]) });
 const blankOf = async (run, names) => {
   const files = (await rowsOf(run, 'GFS_Files')).map(row => row.id);
   const models = (await rowsOf(run, MODELS)).filter(row => names.includes(row.Nom)).map(row => row.id);
@@ -80,79 +80,47 @@ async function before(run) {
 
 // ----- 1. l'ouverture
 async function opening(run) {
-  say('--- 1. ouverture du document d\'avant : rien à chercher, une phrase, une question ---');
+  say('--- 1. ouverture du document d\'avant : rien à chercher, rien à répondre, rien d\'affiché ---');
   const started = Date.now();
   await reopen(run);
-  const { frame, page } = run;
-  await asking(frame).waitFor({ timeout: 40000 });
+  const { frame } = run;
+  const done = await until(async () => (await authorOf(run)).files.every(([, author, folder]) => author === ME && folder === 'Groupe 1'), 40000);
   const seconds = Math.round((Date.now() - started) / 100) / 10;
-  say(`  la question est là ${seconds} s après le rechargement`);
-  check('la question vient dans les dix secondes qui suivent la liste (sans retarder la liste)', seconds < 10, seconds);
-  check('la formule des modèles lit déjà la table de l\'app, SANS question avant (reprise silencieuse)', await readsApp(run));
-  check('la phrase l\'a dit', (await run.toasts()).includes(t('upkeep.appfolder.done')), await run.toasts());
-  const text = (await asking(frame).innerText()).replace(/\s+/g, ' ');
-  say('  la question :', text);
-  check('la question dit le titre, 4 fichiers et l\'adresse', text.includes(t('authorless.start.title')) && /\b4 (fichiers|files)\b/.test(text) && text.includes(ME), text);
-  check('un seul bouton pour attribuer, un pour plus tard', (await frame.locator('[data-fk="ask-yes"]').innerText()).trim() === t('authorless.ask.confirm') &&
-    (await frame.locator('[data-fk="ask-no"]').innerText()).trim() === t('authorless.later'));
-  check('la question tient à 700 × 400, boutons visibles, contraste de 4,5:1', await fits(frame, '.mod.ask') && await frame.locator('[data-fk="ask-yes"]').isVisible() &&
-    (await contrastProblems(frame, '.mod.ask')).length === 0, await contrastProblems(frame, '.mod.ask'));
-  await shot(frame, '1-question');
-  const rowsBefore = await authorOf(run);
-  check('rien n\'est encore attribué : la question précède l\'écriture', rowsBefore.files.every(([, author]) => !author));
-  await frame.locator('[data-fk="ask-yes"]').click();
-  await asking(frame).waitFor({ state: 'detached', timeout: 20000 });
-  const done = await until(async () => (await authorOf(run)).files.every(([, author, folder]) => author === ME && folder === 'Groupe 1'), 20000);
+  say(`  tout est en ordre ${seconds} s après le rechargement`);
   const state = await authorOf(run);
   check('les deux PDF ont leur auteur et leur dossier (calculé par Grist) : « Groupe 1 »', done, JSON.stringify(state.files));
+  check('la formule des modèles lit la table de rangement de l\'app, par la colonne du document (Utilisateur)', await readsApp(run) && (await appColumn(run)) === 'Utilisateur', await appColumn(run));
   const filed = ['Contrat de prestation', 'Convocation de session'].map(name => state.models.find(([n]) => n === name));
-  check('les deux modèles de l\'app aussi (le dossier vient de la table de l\'app, calculé par Grist)', filed.every(([, , author, folder]) => author === ME && folder === 'Groupe 1'), JSON.stringify(filed));
+  check('les deux modèles de l\'app aussi : auteur et dossier de la table de l\'app (calculé par Grist)', filed.every(([, , author, folder]) => author === ME && folder === 'Groupe 1'), JSON.stringify(filed));
   check('la ligne de réglages de l\'app n\'est pas un fichier : jamais attribuée', state.models.filter(([, type]) => type === 'reglages').every(([, , author]) => !author), JSON.stringify(state.models));
-  check('la phrase du résultat dit 4 fichiers à la bonne adresse', await until(async () => (await run.toasts()).includes(t('authorless.done', { n: 4, address: ME })), 8000), await run.toasts());
-  await shot(frame, '2-apres');
-  await page.waitForTimeout(300);
+  check('les modèles qui avaient déjà leur auteur le gardent', state.models.filter(([name, type]) => type !== 'reglages' && !['Contrat de prestation', 'Convocation de session'].includes(name))
+    .every(([, , author]) => author === ME));
+  await run.page.waitForTimeout(1500);
+  check('aucune question, aucune phrase : rien n\'a été affiché', (await asking(frame).count()) === 0 && (await run.toasts()).length === 0, await run.toasts());
+  await shot(frame, '1-apres');
 }
 
 // ----- 2. rouvert : plus rien
+// Le nom de colonne que la formule du dossier des modèles lit dans la table de l'app (`own.<colonne>`) : celui du document, jamais réécrit par la mise à jour des noms de GFS.
+const appColumn = async run => ((await rowsOf(run, '_grist_Tables_column')) || []).filter(column => column.colId === 'GFS_Folder' && /PreferencesModeles/.test(column.formula || ''))
+  .map(column => (/own\.(\w+) or/.exec(column.formula) || [])[1]).join();
 async function reopened(run) {
-  say('--- 2. rouvert : rien à reprendre, rien à demander, rien d\'écrit ---');
+  say('--- 2. rouvert : rien à reprendre, rien d\'écrit, la colonne de l\'app garde son nom ---');
   const columns = JSON.stringify((await rowsOf(run, '_grist_Tables_column')).filter(column => column.colId === 'GFS_Folder').map(column => column.formula));
   const state = JSON.stringify(await authorOf(run));
   await reopen(run);
   await run.page.waitForTimeout(9000);
-  check('aucune question, aucune phrase d\'entretien', (await asking(run.frame).count()) === 0 && !(await run.toasts()).includes(t('upkeep.appfolder.done')), await run.toasts());
-  check('rien n\'est écrit : formules et fichiers identiques', JSON.stringify((await rowsOf(run, '_grist_Tables_column')).filter(column => column.colId === 'GFS_Folder')
-    .map(column => column.formula)) === columns && JSON.stringify(await authorOf(run)) === state);
-}
-
-// ----- 3. « Plus tard »
-async function later(run) {
-  say('--- 3. « Plus tard » : le choix se retient pour ce document ---');
-  await blankOf(run, ['Contrat de prestation']);
-  const state = JSON.stringify(await authorOf(run));
-  await reopen(run);
-  await asking(run.frame).waitFor({ timeout: 40000 });
-  check('trois fichiers sans auteur : la question le dit', /\b3 (fichiers|files)\b/.test(await asking(run.frame).innerText()));
-  await run.frame.locator('[data-fk="ask-no"]').click();
-  await asking(run.frame).waitFor({ state: 'detached' });
-  check('« Plus tard » n\'écrit rien', JSON.stringify(await authorOf(run)) === state);
-  const keys = await run.frame.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('gfs.upkeep.')));
-  check('le navigateur a retenu « Plus tard » pour ce document, sous une seule clé', keys.length === 1, keys);
-  await reopen(run);
-  await run.page.waitForTimeout(9000);
-  check('rouvert : la question ne revient pas', (await asking(run.frame).count()) === 0);
-  await run.frame.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith('gfs.upkeep.')) localStorage.removeItem(key); });
-  await reopen(run);
-  await asking(run.frame).waitFor({ timeout: 40000 });
-  check('sans le souvenir, la question revient (c\'est bien lui qui la tait)', true);
-  await shot(run.frame, '3-question-revenue');
-  await run.frame.locator('[data-fk="ask-yes"]').click();
-  await asking(run.frame).waitFor({ state: 'detached' });
+  check('rien n\'est affiché', (await asking(run.frame).count()) === 0 && (await run.toasts()).length === 0, await run.toasts());
+  check('la formule lit toujours la colonne « Utilisateur » de la table de l\'app (la mise à jour des noms de GFS ne la réécrit pas)', (await appColumn(run)) === 'Utilisateur', await appColumn(run));
+  const formulasAfter = JSON.stringify((await rowsOf(run, '_grist_Tables_column')).filter(column => column.colId === 'GFS_Folder').map(column => column.formula));
+  const stateAfter = JSON.stringify(await authorOf(run));
+  check('rien n\'est écrit : les formules du dossier sont identiques', formulasAfter === columns, formulasAfter === columns ? '' : { avant: columns.slice(0, 600), apres: formulasAfter.slice(0, 600) });
+  check('rien n\'est écrit : les fichiers sont identiques, et les modèles gardent leur dossier', stateAfter === state, stateAfter === state ? '' : { avant: state.slice(0, 900), apres: stateAfter.slice(0, 900) });
 }
 
 // ----- 4. le partage n'est pas activé
 async function unshared(context) {
-  say('--- 4. un document dont le partage n\'est pas activé : rien ne se demande ---');
+  say('--- 3. un document dont le partage n\'est pas activé : rien n\'est écrit ---');
   const run = await openGfs(context, { lang });
   await importSamples(run);
   const files = (await rowsOf(run, 'GFS_Files')).map(row => row.id);
@@ -160,7 +128,7 @@ async function unshared(context) {
   const state = JSON.stringify(await authorOf(run));
   await reopen(run);
   await run.page.waitForTimeout(9000);
-  check('aucune question, aucune écriture', (await asking(run.frame).count()) === 0 && JSON.stringify(await authorOf(run)) === state);
+  check('rien n\'est affiché ni écrit', (await asking(run.frame).count()) === 0 && JSON.stringify(await authorOf(run)) === state);
   check('aucune erreur de GFS dans la console', unexpected(run).length === 0, unexpected(run));
 }
 
@@ -173,7 +141,6 @@ try {
   await before(run);
   await opening(run);
   await reopened(run);
-  await later(run);
   check('aucune erreur de GFS dans la console (le document d\'avant)', unexpected(run).length === 0, unexpected(run));
   await unshared(context);
 } finally {

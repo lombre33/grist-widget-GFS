@@ -1,11 +1,11 @@
 // La remise en ordre à l'ouverture (js/sharing/upkeep.js, upkeep-control.js ; contrats 11.7, point 13.p ; 11/12, « bien plus fluide ») : la formule des fichiers que leur app
-// range elle-même reprise en silence, les fichiers sans auteur comptés par une lecture légère, une seule question, « Plus tard » retenu pour le document. Ce que Grist en
-// fait (le fichier suit le dossier lié) se mesure dans un vrai Grist : labo/run-remise-en-ordre.mjs.
+// range elle-même reprise, les fichiers sans auteur comptés par une lecture légère puis attribués au propriétaire, le tout SANS question ni phrase (choix du porteur). Ce que
+// Grist en fait (le fichier suit le dossier lié) se mesure dans un vrai Grist : labo/run-remise-en-ordre.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planSharing, appFolderPlan, targetsOf } from '../js/sharing/sharing-model.js';
-import { authorlessStatements, countAuthorless, postponed, LATER_MS } from '../js/sharing/upkeep.js';
-import { UpkeepControl, UPKEEP_TRIES, UPKEEP_RETRY_MS } from '../js/sharing/upkeep-control.js';
+import { authorlessStatements, countAuthorless } from '../js/sharing/upkeep.js';
+import { UpkeepControl } from '../js/sharing/upkeep-control.js';
 import { AuthorlessControl } from '../js/sharing/authorless-control.js';
 import { filesColumns } from '../js/files/gfs-files.js';
 import { createI18n } from '../js/i18n/i18n.js';
@@ -63,71 +63,54 @@ test('compter : la somme des tables ; une lecture refusée ou une réponse sans 
   assert.equal(await countAuthorless(sharedDoc(), targets, async () => []), null);
 });
 
-test('« Plus tard » : valable une semaine, jamais une valeur étrangère ni une date à venir', () => {
-  const now = 1_800_000_000_000;
-  assert.equal(postponed(String(now - 1000), now), true);
-  assert.equal(postponed(String(now - LATER_MS + 1), now), true);
-  assert.equal(postponed(String(now - LATER_MS), now), false);
-  for (const odd of [null, '', 'abc', String(now + 5000), '12', 42]) assert.equal(postponed(odd, now), false, String(odd));
-});
-
-// Le contrôleur : un faux Grist (les lignes que le lecteur rend, les écritures gardées), la lecture légère réglée, une fenêtre ouverte ou non.
-function make({ owner = true, existing = sharedDoc({ arrived: true }), counts = { GFS_Files: 0, Publipostage_Modeles: 0 }, blocked = null, answers = ['yes'], remembered = null,
-  modals = 0, failWrite = false, address = 'alice@x.fr' } = {}) {
-  const written = []; const notices = []; const asked = []; const reads = []; const waits = []; const memory = { value: remembered }; let open = modals;
-  const sql = async statement => { reads.push(statement); return [{ n: counts[/FROM "(\w+)"/.exec(statement)[1]] }]; };
+// Le contrôleur : un faux Grist (les lignes que le lecteur rend, les écritures gardées) et la lecture légère réglée.
+function make({ owner = true, existing = sharedDoc({ arrived: true }), counts = { GFS_Files: 0, Publipostage_Modeles: 0 }, blocked = null, failWrite = false, address = 'alice@x.fr',
+  sql = null } = {}) {
+  const written = []; const asked = []; const notices = []; const reads = []; const waits = [];
+  const light = sql || (async statement => { reads.push(statement); return [{ n: counts[/FROM "(\w+)"/.exec(statement)[1]] }]; });
   const authorless = new AuthorlessControl({ t, container: null, inertTargets: () => [], targets: () => targets, files: () => [], identity: () => address,
-    reader: { owner: async () => owner }, writeBlock: () => null, refresh: () => {}, notice: () => {},
-    port: { doc: { fetchTable: async name => (name === 'GFS_Files' ? { id: [1, 2], GFS_Author: ['', ''] } : { id: [10], TypeModele: ['document'], GFS_Author: [''] }), applyUserActions: async actions => { written.push(['authorless', actions]); } } },
-    ask: async options => { asked.push(options); return answers.shift() === 'yes'; } });
-  const container = { querySelector: () => (open > 0 ? {} : null) };
-  const control = new UpkeepControl({ t, container, targets: () => targets, authorless, sql, notice: text => notices.push(text), writeBlock: () => blocked,
-    reader: { owner: async () => owner, raw: async () => existing }, now: () => 1_800_000_000_000,
-    store: async () => ({ read: () => memory.value, write: value => { memory.value = value; } }),
-    delay: async ms => { waits.push(ms); if (ms === UPKEEP_RETRY_MS) open = Math.max(0, open - 1); },
+    reader: { owner: async () => owner }, writeBlock: () => null, refresh: () => { written.push(['refresh']); }, notice: text => notices.push(text),
+    port: { doc: { fetchTable: async name => (name === 'GFS_Files' ? { id: [1, 2], GFS_Author: ['', ''] } : { id: [10], TypeModele: ['document'], GFS_Author: [''] }),
+      applyUserActions: async actions => { written.push(['authorless', actions]); } } },
+    ask: async options => { asked.push(options); return true; } });
+  const control = new UpkeepControl({ targets: () => targets, authorless, sql: light, writeBlock: () => blocked, reader: { owner: async () => owner, raw: async () => existing },
+    delay: async ms => { waits.push(ms); },
     port: { doc: { applyUserActions: async actions => { if (failWrite) throw new Error('refusé par Grist'); written.push(['upkeep', actions]); } } } });
-  return { control, written, notices, asked, reads, waits, memory };
+  return { control, written, notices, asked, reads, waits };
 }
 
-test('à l\'ouverture, un document dont la table de l\'app est arrivée après : la formule est reprise en silence (une seule ModifyColumn) et la phrase le dit ; aucune question quand tout a un auteur', async () => {
+test('à l\'ouverture, un document dont la table de l\'app est arrivée après : la formule est reprise (une seule ModifyColumn), sans phrase ni question ; tout a un auteur : rien de plus', async () => {
   const run = make();
   const out = await run.control.once();
-  assert.deepEqual(out, { folders: true, asked: 0 });
+  assert.deepEqual(out, { folders: true, assigned: 0 });
   assert.equal(run.written.length, 1);
   assert.deepEqual(run.written[0][1].map(action => action.slice(0, 3)), [['ModifyColumn', 'Publipostage_Modeles', 'GFS_Folder']]);
-  assert.deepEqual(run.notices, [t('upkeep.appfolder.done')]);
-  assert.deepEqual(run.asked, [], 'rien à demander : tout a un auteur');
+  assert.deepEqual([run.notices, run.asked], [[], []], 'aucune phrase, aucune question');
   assert.equal(run.reads.length, 2, 'une lecture légère par table, jamais la table en entier');
+  assert.deepEqual(run.waits, [2500], 'la liste d\'abord : l\'attente avant tout');
 });
 
-test('des fichiers sans auteur : une seule question, qui dit combien et à quelle adresse ; « Attribuer » écrit une fois et le dit', async () => {
+test('des fichiers sans auteur : attribués à l\'adresse du propriétaire, en une écriture, sans question ni phrase ; la liste de l\'explorateur est relue', async () => {
   const run = make({ counts: { GFS_Files: 2, Publipostage_Modeles: 1 } });
   const out = await run.control.once();
-  assert.equal(out.asked, 3);
-  assert.equal(run.asked.length, 1, 'une seule question');
-  assert.equal(run.asked[0].title, t('authorless.start.title'));
-  assert.match(run.asked[0].message, /^3 fichiers n’ont pas d’auteur/);
-  assert.match(run.asked[0].message, /alice@x\.fr/);
-  assert.equal(run.asked[0].cancelLabel, t('authorless.later'));
-  assert.deepEqual(run.written.map(item => item[0]), ['upkeep', 'authorless'], 'la formule, puis l\'attribution');
-  assert.equal(run.notices.length, 2);
-  assert.equal(run.notices[1], t('authorless.done', { n: 3, address: 'alice@x.fr' }));
+  assert.deepEqual(out, { folders: true, assigned: 3 });
+  assert.deepEqual(run.written.map(item => item[0]), ['upkeep', 'authorless', 'refresh'], 'la formule, l\'attribution, la relecture');
+  const [, actions] = run.written[1];
+  assert.deepEqual(actions.filter(action => action[0] === 'BulkUpdateRecord' && 'GFS_Author' in action[3]).map(action => [action[1], action[3].GFS_Author]),
+    [['GFS_Files', ['alice@x.fr', 'alice@x.fr']], ['Publipostage_Modeles', ['alice@x.fr']]]);
+  assert.deepEqual([run.notices, run.asked], [[], []], 'ni phrase ni question (choix du porteur)');
 });
 
-test('« Plus tard » : rien n\'est écrit, le choix se retient pour ce document ; l\'ouverture suivante ne redemande pas avant une semaine, puis redemande', async () => {
-  const first = make({ counts: { GFS_Files: 2, Publipostage_Modeles: 0 }, answers: ['later'], existing: sharedDoc() });
+test('rouvert, tout est en ordre : plus rien ne s\'écrit (la remise en ordre est idempotente)', async () => {
+  const later = sharedDoc({ arrived: true });
+  const first = make({ existing: later, counts: { GFS_Files: 1, Publipostage_Modeles: 0 } });
   await first.control.once();
-  assert.deepEqual(first.written, [], 'rien écrit : pas de formule à reprendre, pas d\'attribution');
-  assert.equal(first.memory.value, '1800000000000');
-  const next = make({ counts: { GFS_Files: 2, Publipostage_Modeles: 0 }, existing: sharedDoc(), remembered: first.memory.value });
-  await next.control.once();
-  assert.deepEqual([next.asked.length, next.reads.length], [0, 0], 'pas de question, pas même de lecture');
-  const week = make({ counts: { GFS_Files: 2, Publipostage_Modeles: 0 }, existing: sharedDoc(), remembered: String(1_800_000_000_000 - LATER_MS - 1) });
-  await week.control.once();
-  assert.equal(week.asked.length, 1, 'une semaine après, la question revient');
+  const next = make({ existing: withFormulas(later, first.written[0][1]), counts: { GFS_Files: 0, Publipostage_Modeles: 0 } });
+  assert.deepEqual(await next.control.once(), { folders: false, assigned: 0 });
+  assert.deepEqual(next.written, []);
 });
 
-test('rien pour un non-propriétaire, un partage non activé ou une écriture bloquée ; rien non plus sans lecture légère ; une seule fois par ouverture', async () => {
+test('rien pour un non-propriétaire, un partage non activé ou une écriture bloquée ; une seule fois par ouverture', async () => {
   const counts = { GFS_Files: 2, Publipostage_Modeles: 1 };
   for (const options of [{ owner: false }, { existing: sharedDoc({ activated: false }) }, { blocked: 'lecture seule' }]) {
     const run = make({ counts, ...options });
@@ -136,38 +119,22 @@ test('rien pour un non-propriétaire, un partage non activé ou une écriture bl
   }
   const once = make({ counts });
   await once.control.once();
+  const writes = once.written.length;
   assert.equal(await once.control.once(), null, 'la seconde fois ne fait rien');
-  assert.equal(once.asked.length, 1);
+  assert.equal(once.written.length, writes);
 });
 
-test('une lecture légère refusée : la formule est reprise, aucune question (le bouton des Options reste) ; une écriture refusée arrête tout, sans phrase', async () => {
-  const run = make({ counts: { GFS_Files: 1, Publipostage_Modeles: 1 } });
-  run.control = new UpkeepControl({ t, container: null, targets: () => targets, authorless: { suggest: async () => assert.fail('pas de question') },
-    sql: async () => { throw new Error('refusé'); }, notice: text => run.notices.push(text), writeBlock: () => null, now: () => 1,
-    reader: { owner: async () => true, raw: async () => sharedDoc({ arrived: true }) }, delay: async () => {},
-    port: { doc: { applyUserActions: async actions => { run.written.push(actions); } } } });
-  const out = await run.control.once();
-  assert.deepEqual(out, { folders: true, asked: 0 });
-  assert.deepEqual(run.notices, [t('upkeep.appfolder.done')]);
+test('une lecture légère refusée : la formule est reprise, rien n\'est attribué (le bouton des Options reste) ; une écriture refusée arrête tout', async () => {
+  const noLight = make({ sql: async () => { throw new Error('refusé'); } });
+  assert.deepEqual(await noLight.control.once(), { folders: true, assigned: 0 });
+  assert.deepEqual(noLight.written.map(item => item[0]), ['upkeep']);
   const refused = make({ counts: { GFS_Files: 1, Publipostage_Modeles: 1 }, failWrite: true });
-  const result = await refused.control.once();
-  assert.deepEqual([result, refused.notices, refused.asked, refused.reads], [{ folders: false, asked: 0 }, [], [], []]);
+  assert.deepEqual(await refused.control.once(), { folders: false, assigned: 0 });
+  assert.deepEqual([refused.written, refused.reads], [[], []]);
 });
 
-test('une fenêtre ouverte : la question attend (trois essais) et ne passe jamais par-dessus ; fermée entre-temps, elle part', async () => {
-  const counts = { GFS_Files: 2, Publipostage_Modeles: 0 };
-  const stuck = make({ counts, modals: 99, existing: sharedDoc() });
-  await stuck.control.once();
-  assert.equal(stuck.asked.length, 0, 'toujours une fenêtre : pas de question');
-  assert.equal(stuck.waits.filter(ms => ms === UPKEEP_RETRY_MS).length, UPKEEP_TRIES);
-  assert.equal(stuck.memory.value, null, 'et rien retenu : l\'ouverture suivante redemande');
-  const freed = make({ counts, modals: 1, existing: sharedDoc() });
-  await freed.control.once();
-  assert.equal(freed.asked.length, 1, 'fermée après un essai : la question part');
-});
-
-test('la proposition de l\'ouverture sans adresse connue ne demande rien ; « Plus tard » ne se retient que pour la question', async () => {
-  const run = make({ counts: { GFS_Files: 2, Publipostage_Modeles: 0 }, existing: sharedDoc(), address: '' });
-  await run.control.once();
-  assert.deepEqual([run.asked, run.written, run.memory.value], [[], [], null]);
+test('sans adresse connue, rien n\'est attribué (le bouton des Options réessaie) ; la formule est reprise quand même', async () => {
+  const run = make({ counts: { GFS_Files: 2, Publipostage_Modeles: 0 }, existing: sharedDoc({ arrived: true }), address: '' });
+  assert.deepEqual(await run.control.once(), { folders: true, assigned: 0 });
+  assert.deepEqual(run.written.map(item => item[0]), ['upkeep']);
 });

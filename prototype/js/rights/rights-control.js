@@ -37,10 +37,7 @@ export class RightsControl {
     // Les fichiers sans auteur (js/sharing/authorless-control.js) : le bouton des Options et la proposition qui suit un lien ou un partage.
     this.authorless = new AuthorlessControl({ ...opts, targets: this.targets, reader: this.reader });
     // La remise en ordre d'un document déjà partagé, à l'ouverture (js/sharing/upkeep-control.js) : le propriétaire n'a pas à chercher les boutons des Options.
-    this.upkeep = new UpkeepControl({ ...opts, targets: this.targets, reader: this.reader, authorless: this.authorless, store: async () => {
-      const id = opts.docId && opts.container ? await opts.docId() : null;
-      return id ? keyStore(opts.container.ownerDocument.defaultView, `gfs.upkeep.${id}`) : null;
-    } });
+    this.upkeep = new UpkeepControl({ ...opts, targets: this.targets, reader: this.reader, authorless: this.authorless });
     this.manage = new ManageControl({ ...opts, reader: this.reader, writer: this.writer, authorless: this.authorless });
     this.sharing = new ShareControl({ ...opts, targets: this.targets, reader: this.reader, writer: this.writer, other: opts.other || (() => null),
       manage: this.manage, authorless: this.authorless });

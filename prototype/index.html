@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-ZYg3mW31+1NLq2Opqt5C0YRJ6c90UZDUK5TmUua44fc='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-xsAMcKBXrnC4eUU+r0sy6BV06sEyThRhvbuuX/LyuOY='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=7d9afe8dca">
 <link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
@@ -305,7 +305,7 @@
     "./js/broker/view-link.js": "./js/broker/view-link.js?v=1853f29883",
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=79ce30f54e",
     "./js/broker/within.js": "./js/broker/within.js?v=6952b7dd8d",
-    "./js/controller.js": "./js/controller.js?v=0834692575",
+    "./js/controller.js": "./js/controller.js?v=51bb88cd27",
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
     "./js/explorer/download-assembly.js": "./js/explorer/download-assembly.js?v=347a8a5e3c",
     "./js/explorer/download-control.js": "./js/explorer/download-control.js?v=f864d5eed1",
@@ -455,7 +455,7 @@
     "./js/i18n/i18n-atelier-picture.js": "./js/i18n/i18n-atelier-picture.js?v=e733df8584",
     "./js/i18n/i18n-atelier-retext.js": "./js/i18n/i18n-atelier-retext.js?v=e49b5126ab",
     "./js/i18n/i18n-atelier.js": "./js/i18n/i18n-atelier.js?v=d3969caeae",
-    "./js/i18n/i18n-authorless.js": "./js/i18n/i18n-authorless.js?v=6082393114",
+    "./js/i18n/i18n-authorless.js": "./js/i18n/i18n-authorless.js?v=1168553a0d",
     "./js/i18n/i18n-dependencies.js": "./js/i18n/i18n-dependencies.js?v=7f1e908e60",
     "./js/i18n/i18n-explorer.js": "./js/i18n/i18n-explorer.js?v=de874ae819",
     "./js/i18n/i18n-fabrication.js": "./js/i18n/i18n-fabrication.js?v=a027641e76",
@@ -493,14 +493,14 @@
     "./js/i18n/i18n.js": "./js/i18n/i18n.js?v=58ffb188f1",
     "./js/rights/index-control.js": "./js/rights/index-control.js?v=5f2f0698e0",
     "./js/rights/rights-actions.js": "./js/rights/rights-actions.js?v=7b7b2f8884",
-    "./js/rights/rights-control.js": "./js/rights/rights-control.js?v=9a8364300b",
+    "./js/rights/rights-control.js": "./js/rights/rights-control.js?v=c450dd77c5",
     "./js/rights/rights-plan.js": "./js/rights/rights-plan.js?v=31e9a0fe65",
     "./js/rights/rights-reader.js": "./js/rights/rights-reader.js?v=ffec8a84c8",
     "./js/rights/rights-writer.js": "./js/rights/rights-writer.js?v=5648a1140b",
     "./js/rights/rights.js": "./js/rights/rights.js?v=e23059be21",
     "./js/sharing/address-field.js": "./js/sharing/address-field.js?v=ad7b0dfabb",
     "./js/sharing/app-folder.js": "./js/sharing/app-folder.js?v=95a73563a7",
-    "./js/sharing/authorless-control.js": "./js/sharing/authorless-control.js?v=ae20571fe0",
+    "./js/sharing/authorless-control.js": "./js/sharing/authorless-control.js?v=57d1673122",
     "./js/sharing/authorless.js": "./js/sharing/authorless.js?v=b94f23b845",
     "./js/sharing/comments-reader.js": "./js/sharing/comments-reader.js?v=563162d12f",
     "./js/sharing/direct-shares.js": "./js/sharing/direct-shares.js?v=40c1780cfa",
@@ -550,7 +550,7 @@
     "./js/sharing/share-receive.js": "./js/sharing/share-receive.js?v=a03b1c0e22",
     "./js/sharing/share-window.js": "./js/sharing/share-window.js?v=e451afed51",
     "./js/sharing/sharing-linked.js": "./js/sharing/sharing-linked.js?v=f16a952821",
-    "./js/sharing/sharing-model.js": "./js/sharing/sharing-model.js?v=b42e4ba097",
+    "./js/sharing/sharing-model.js": "./js/sharing/sharing-model.js?v=1005faba59",
     "./js/sharing/space-links.js": "./js/sharing/space-links.js?v=9e4af9335e",
     "./js/sharing/space-looks.js": "./js/sharing/space-looks.js?v=e89fd638a9",
     "./js/sharing/spaces-filing.js": "./js/sharing/spaces-filing.js?v=0f023b14c9",
@@ -561,6 +561,8 @@
     "./js/sharing/sync-rules.js": "./js/sharing/sync-rules.js?v=7c89a0d3cc",
     "./js/sharing/sync-service.js": "./js/sharing/sync-service.js?v=4d0e49a59d",
     "./js/sharing/tags.js": "./js/sharing/tags.js?v=f640e9aca2",
+    "./js/sharing/upkeep-control.js": "./js/sharing/upkeep-control.js?v=3821ec57ed",
+    "./js/sharing/upkeep.js": "./js/sharing/upkeep.js?v=abe1332ae7",
     "./js/sharing/watch-model.js": "./js/sharing/watch-model.js?v=b269450fe4",
     "./js/shell/about.js": "./js/shell/about.js?v=283e7ddf86",
     "./js/shell/annuaire-entry.js": "./js/shell/annuaire-entry.js?v=4f43b15fe0",
@@ -723,7 +725,7 @@
      Le navigateur les demande tous d'un coup au lieu d'un niveau d'imports à la fois (9 niveaux, donc 9 allers-retours de réseau). Après la carte d'importation, jamais avant : une page qui commence à
      charger un module avant elle l'ignore et demande les modules sans leur ?v=. -->
 <!-- préchargement -->
-<link rel="modulepreload" href="./js/controller.js?v=0834692575">
+<link rel="modulepreload" href="./js/controller.js?v=51bb88cd27">
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=56102611c3">
 <link rel="modulepreload" href="./js/apps/manifest.js?v=e11cd65fdb">
@@ -765,7 +767,7 @@
 <link rel="modulepreload" href="./js/files/structure.js?v=0fb5b524df">
 <link rel="modulepreload" href="./js/files/names-update.js?v=530124dcb8">
 <link rel="modulepreload" href="./js/files/app-filing.js?v=6a1875e0f5">
-<link rel="modulepreload" href="./js/rights/rights-control.js?v=9a8364300b">
+<link rel="modulepreload" href="./js/rights/rights-control.js?v=c450dd77c5">
 <link rel="modulepreload" href="./js/shell/annuaire-entry.js?v=4f43b15fe0">
 <link rel="modulepreload" href="./js/sharing/share-other.js?v=21012c2a69">
 <link rel="modulepreload" href="./js/sharing/share-follow.js?v=e57af62f86">
@@ -819,7 +821,7 @@
 <link rel="modulepreload" href="./kit/js/synchro/logic/common.js?v=6e8041af84">
 <link rel="modulepreload" href="./js/files/gfs-names.js?v=c7db6e7f8b">
 <link rel="modulepreload" href="./js/sharing/helper-names.js?v=50d3acb092">
-<link rel="modulepreload" href="./js/sharing/sharing-model.js?v=b42e4ba097">
+<link rel="modulepreload" href="./js/sharing/sharing-model.js?v=1005faba59">
 <link rel="modulepreload" href="./js/broker/rpc.js?v=d54b5c5f33">
 <link rel="modulepreload" href="./js/broker/envelope.js?v=761782e0d4">
 <link rel="modulepreload" href="./js/i18n/i18n-trash.js?v=c3a6f3e0f0">
@@ -861,7 +863,7 @@
 <link rel="modulepreload" href="./js/i18n/i18n-marque.js?v=760dceefd0">
 <link rel="modulepreload" href="./js/i18n/i18n-fabrication.js?v=a027641e76">
 <link rel="modulepreload" href="./js/i18n/i18n-impasses.js?v=65c2c3345e">
-<link rel="modulepreload" href="./js/i18n/i18n-authorless.js?v=6082393114">
+<link rel="modulepreload" href="./js/i18n/i18n-authorless.js?v=1168553a0d">
 <link rel="modulepreload" href="./kit/js/noms.js?v=3c82c4c470">
 <link rel="modulepreload" href="./js/theme/ambiance.js?v=43f867c94a">
 <link rel="modulepreload" href="./js/theme/ambiance-grist.js?v=ec9b34812d">
@@ -898,7 +900,8 @@
 <link rel="modulepreload" href="./js/ui/names-window.js?v=19688016dd">
 <link rel="modulepreload" href="./js/rights/rights-reader.js?v=ffec8a84c8">
 <link rel="modulepreload" href="./js/rights/rights-writer.js?v=5648a1140b">
-<link rel="modulepreload" href="./js/sharing/authorless-control.js?v=ae20571fe0">
+<link rel="modulepreload" href="./js/sharing/authorless-control.js?v=57d1673122">
+<link rel="modulepreload" href="./js/sharing/upkeep-control.js?v=3821ec57ed">
 <link rel="modulepreload" href="./js/rights/index-control.js?v=5f2f0698e0">
 <link rel="modulepreload" href="./js/sharing/share-control.js?v=9518226a5b">
 <link rel="modulepreload" href="./js/sharing/manage-control.js?v=d7ad5eea3c">
@@ -1020,6 +1023,7 @@
 <link rel="modulepreload" href="./js/rights/rights-plan.js?v=31e9a0fe65">
 <link rel="modulepreload" href="./js/rights/rights-actions.js?v=7b7b2f8884">
 <link rel="modulepreload" href="./js/sharing/authorless.js?v=b94f23b845">
+<link rel="modulepreload" href="./js/sharing/upkeep.js?v=abe1332ae7">
 <link rel="modulepreload" href="./js/sharing/folder-identity.js?v=a358bcf620">
 <link rel="modulepreload" href="./js/sharing/share-window.js?v=e451afed51">
 <link rel="modulepreload" href="./js/sharing/manage-window.js?v=8c9579c563">

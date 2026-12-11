@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { planSharing, targetsOf, helperColumns, appTargets } from '../js/sharing/sharing-model.js';
 import { filesColumns } from '../js/files/gfs-files.js';
 import { createI18n } from '../js/i18n/i18n.js';
-import { base, applied } from './sharing-fixtures.mjs';
+import { base, withFormulas } from './sharing-fixtures.mjs';
 
 const RANGE = { table: 'Publipostage_PreferencesModeles', utilisateur: 'Utilisateur', fichier: 'ModeleId', dossier: 'Dossier', epingle: 'Epingle', ecriture: { dossiers: 0 } };
 const PP = { id: 'publipostage', fichiers: [{ table: 'Publipostage_Modeles', colonnes: { id: 'id' }, exclure: { TypeModele: ['reglages'] }, rangement: RANGE }] };
@@ -18,19 +18,6 @@ const doc = filing => ({ ...base(), tables: [{ id: 7, tableId: 'Publipostage_Mod
   columns: [{ parentId: 7, colId: 'Nom' }, ...(filing || []).map(colId => ({ parentId: 8, colId }))], targets: targetsOf([PP]), files: { Publipostage_Modeles: [1, 2] } });
 const planOf = existing => planSharing(existing, filesColumns());
 const folderOf = plan => plan.actions.find(action => action[0] === 'AddColumn' && action[1] === 'Publipostage_Modeles' && action[2] === 'GFS_Folder')[3].formula;
-
-// `applied` ne garde pas les formules : on les reporte ici, pour rejouer un second passage.
-function withFormulas(existing, actions) {
-  const next = applied(existing, actions);
-  const formulas = new Map();
-  for (const [name, table, id, values] of actions) {
-    if (name === 'AddColumn' && values && values.formula) formulas.set(`${table}.${id}`, values.formula);
-    if (name === 'ModifyColumn' && values && values.formula) formulas.set(`${table}.${id}`, values.formula);
-  }
-  const tableOf = parentId => next.tables.find(row => row.id === parentId).tableId;
-  return { ...next, columns: next.columns.map(column => (formulas.has(`${tableOf(column.parentId)}.${column.colId}`)
-    ? { ...column, formula: formulas.get(`${tableOf(column.parentId)}.${column.colId}`) } : column)) };
-}
 
 test('le manifeste d\'une app qui laisse GFS écrire son rangement le donne à la cible ; sans `ecriture`, ou avec un nom qui n\'est pas un identifiant, rien', () => {
   const [target] = appTargets([PP]);

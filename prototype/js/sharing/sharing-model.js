@@ -16,7 +16,7 @@ import { NOTICES_TABLE, noticeColumns, noticeRules, noticeFixedRules, noticeRead
 import { rule, isSharingNote, isGfsNote, onTable, byResource } from './rules-notes.js';
 import { hardeningPlan, receivedStep } from './hardening.js';
 import { DUP, dupCapable, dupColumn, dupRule } from './duplicates.js';
-import { filingOfSpec, liveFiling, appFolderLines } from './app-folder.js';
+import { filingOfSpec, liveFiling, appFolderLines, appFolderStep } from './app-folder.js';
 import { isIdent, sourcesOf, NODE_COLUMN, ORG_PREFIX, isOrgSource, orgSourcesOf, orgGroupsOn } from './group-sources.js';
 
 export { isIdent, sourcesOf, NODE_COLUMN, ORG_PREFIX, isOrgSource, orgSourcesOf, orgGroupsOn };
@@ -488,6 +488,17 @@ export function planSharing(existing, filesColumns, targets = existing.targets |
       legacy: legacy.length, appTables,
       ...(linked.length ? { linkedTables: linked.map(({ link }) => link.table) } : {}),
     skipped, extends: shared, filing: !filing.covered };
+}
+
+// La reprise des formules de `GFS_Folder` d'un document déjà partagé, seule (js/sharing/upkeep-control.js, 11/12 : « bien plus fluide ») : celles des fichiers
+// que leur app range elle-même, dont la table de rangement est là alors que la formule ne la lit pas. Rien d'autre n'est touché (ni règle, ni table, ni autre
+// colonne) : ce sont des colonnes d'aide de GFS, et la personne a déjà accepté le partage. { ok: true, actions } ou { ok: false, reason } : 'inactive' (le
+// partage n'est pas activé), 'already' (rien à reprendre).
+export function appFolderPlan(existing, targets = existing.targets || defaultTargets()) {
+  const view = sharingView(existing);
+  if (!view.hasTable(SHARES_TABLE)) return { ok: false, reason: 'inactive' };
+  const step = appFolderStep(existing, pickTargets(view, targets, true).here, new Set(), folderOf);
+  return step.actions.length ? { ok: true, actions: step.actions } : { ok: false, reason: 'already' };
 }
 
 const isFilesTarget = target => target.prefix === `${FILES_APP}:`;

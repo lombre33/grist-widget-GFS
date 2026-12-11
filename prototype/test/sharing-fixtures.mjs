@@ -21,3 +21,16 @@ export const applied = (existing, actions) => {
   }
   return next;
 };
+
+// `applied` ne garde pas les formules : on les reporte ici (celles que `AddColumn` et `ModifyColumn` posent), pour rejouer un second passage.
+export function withFormulas(existing, actions) {
+  const next = applied(existing, actions);
+  const formulas = new Map();
+  for (const [name, table, id, values] of actions) {
+    if (name === 'AddColumn' && values && values.formula) formulas.set(`${table}.${id}`, values.formula);
+    if (name === 'ModifyColumn' && values && values.formula) formulas.set(`${table}.${id}`, values.formula);
+  }
+  const tableOf = parentId => next.tables.find(row => row.id === parentId).tableId;
+  return { ...next, columns: next.columns.map(column => (formulas.has(`${tableOf(column.parentId)}.${column.colId}`)
+    ? { ...column, formula: formulas.get(`${tableOf(column.parentId)}.${column.colId}`) } : column)) };
+}

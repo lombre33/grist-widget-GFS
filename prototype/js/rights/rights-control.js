@@ -7,6 +7,7 @@ import { RightsReader } from './rights-reader.js';
 import { RightsWriter, RESUME_KEY } from './rights-writer.js';
 import { targetsOf } from '../sharing/sharing-model.js';
 import { AuthorlessControl } from '../sharing/authorless-control.js';
+import { UpkeepControl } from '../sharing/upkeep-control.js';
 import { fileSpecsOf } from '../files/file-specs.js';
 import { IndexControl } from './index-control.js';
 import { ShareControl } from '../sharing/share-control.js';
@@ -35,6 +36,11 @@ export class RightsControl {
     // « Partager » : le même lecteur et le même écrivain, pour la fenêtre du fichier (js/sharing/share-control.js).
     // Les fichiers sans auteur (js/sharing/authorless-control.js) : le bouton des Options et la proposition qui suit un lien ou un partage.
     this.authorless = new AuthorlessControl({ ...opts, targets: this.targets, reader: this.reader });
+    // La remise en ordre d'un document déjà partagé, à l'ouverture (js/sharing/upkeep-control.js) : le propriétaire n'a pas à chercher les boutons des Options.
+    this.upkeep = new UpkeepControl({ ...opts, targets: this.targets, reader: this.reader, authorless: this.authorless, store: async () => {
+      const id = opts.docId && opts.container ? await opts.docId() : null;
+      return id ? keyStore(opts.container.ownerDocument.defaultView, `gfs.upkeep.${id}`) : null;
+    } });
     this.manage = new ManageControl({ ...opts, reader: this.reader, writer: this.writer, authorless: this.authorless });
     this.sharing = new ShareControl({ ...opts, targets: this.targets, reader: this.reader, writer: this.writer, other: opts.other || (() => null),
       manage: this.manage, authorless: this.authorless });
@@ -44,13 +50,14 @@ export class RightsControl {
     this.index = new IndexControl({ ...opts, writer: this.writer });
   }
 
-  // Au retour du rechargement que Grist impose après une pose (contrats 11.5, point 3).
-  // Ce que GFS avait retenu de rouvrir : « Gérer les partages », ou la fenêtre « Partager » d'un fichier (que l'explorateur a peut-être pas encore lu : on
-  // attend ses
-  // fichiers un instant).
+  // À chaque affichage de l'explorateur : la remise en ordre d'un document déjà partagé (`upkeep.once()`, une fois par ouverture), puis le retour du
+  // rechargement que Grist impose après une pose (contrats 11.5, point 3).
+  // Ce que GFS avait retenu de rouvrir : « Gérer les partages », ou la fenêtre « Partager » d'un fichier (que l'explorateur n'a peut-être pas encore lu : on
+  // attend ses fichiers un instant).
   // `again` : ce que d'autres gestes de GFS rouvrent, par le mot que `RightsWriter.apply` a retenu (`annuaire` : le module Annuaire,
   //   js/annuaire/annuaire-sub-control.js).
   resume(explorer, again = {}) {
+    void this.upkeep.once(); // le document d'avant se remet en ordre seul, une fois par ouverture (js/sharing/upkeep-control.js)
     const wanted = this.writer.take();
     if (wanted === 'manage' || (wanted && wanted.startsWith('manage:'))) void this.manage.open(wanted.slice(7) || undefined);
     else if (wanted && typeof again[wanted] === 'function') again[wanted]();

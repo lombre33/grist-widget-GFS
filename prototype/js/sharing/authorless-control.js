@@ -60,6 +60,22 @@ export class AuthorlessControl {
     return yes ? this.#write(plan, address) : null;
   }
 
+  // La proposition de l'ouverture (js/sharing/upkeep-control.js, 11/12 : « bien plus fluide ») : la lecture légère a compté `count` fichiers sans auteur ; une
+  // seule question, sur tous. Rend 'later' quand la personne dit « Plus tard » (celui qui appelle s'en souvient), null quand GFS n'a pas l'adresse ou qu'il n'y
+  // a plus rien à attribuer, sinon { ok, note } comme `offer`.
+  async suggest(count) {
+    const { t } = this.#o;
+    const address = await this.#address();
+    if (!address) return null;
+    const yes = await this.#question({ title: t('authorless.start.title'), message: t('authorless.start.message', { n: count, address }),
+      confirmLabel: t('authorless.ask.confirm'), cancelLabel: t('authorless.later') });
+    if (!yes) return 'later';
+    const plan = planAuthorless({ targets: this.#o.targets(), tables: await this.#tables(), address });
+    if (!plan.ok) return null;
+    const done = await this.#write(plan, address);
+    return { ok: done.ok, note: done.ok ? done.note : done.message };
+  }
+
   // Les fichiers que l'explorateur montre dans ce dossier de « Moi » (sous-dossiers compris), par table : { table: ensemble de numéros de ligne }. Ni ceux d'un
   // espace, ni les copies d'un lien, ni ceux qu'on a donnés par leur adresse : ce ne sont pas les siens à ranger.
   #inside(path) {

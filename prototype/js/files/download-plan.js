@@ -39,9 +39,11 @@ const partsOf = path => String(path ?? '').split('/').filter(Boolean);
 //   roots : [{ folder: 'Chemin/du/dossier' } | { file }] dans l'ordre de la liste ; un dossier désigné prend tous ses fichiers, sous-dossiers compris
 //   files : les fichiers que la liste connaît ({ folder, name, weight, ts, shortcut, … }) ; spare : les dossiers que la personne garde sans fichier
 //   can(file) : ce que GFS sait télécharger (un PDF qu'il garde, une pièce jointe)
-// Rend { items: [{ path, file, size, date }], dirs: ['Dossier/Vide'], left: { apps, shortcuts }, size }, `size` étant le poids estimé de ce qui part.
+// Rend { items: [{ path, file, size, date }], dirs: ['Dossier/Vide'], left: { apps, shortcuts }, leftFiles: { apps: [fichier], shortcuts: [fichier] }, size },
+// `size` étant le poids estimé de ce qui part ; `leftFiles` garde ce qui reste dehors, pour dire quel document et quelle app, et offrir de l'ouvrir (jamais
+// d'impasse).
 export function planDownload({ roots, files, spare = [], can, topFallback = 'Dossier' }) {
-  const left = { apps: 0, shortcuts: 0 };
+  const leftFiles = { apps: [], shortcuts: [] };
   const picked = [];
   const tops = roots.map(root => (root.folder !== undefined ? safePart(partsOf(root.folder).pop(), topFallback) : safePart(root.file.name, 'fichier')));
   const topNames = uniqueNames(tops);
@@ -54,11 +56,11 @@ export function planDownload({ roots, files, spare = [], can, topFallback = 'Dos
   });
   const kept = [];
   for (const entry of picked) {
-    if (entry.file.shortcut) left.shortcuts++;
-    else if (!can(entry.file)) left.apps++;
+    if (entry.file.shortcut) leftFiles.shortcuts.push(entry.file);
+    else if (!can(entry.file)) leftFiles.apps.push(entry.file);
     else kept.push(entry);
   }
-  return { ...pathsOf(kept, roots, topNames, spare), left };
+  return { ...pathsOf(kept, roots, topNames, spare), left: { apps: leftFiles.apps.length, shortcuts: leftFiles.shortcuts.length }, leftFiles };
 }
 
 // Les chemins : un dossier désigné porte son nom ; dans chaque dossier, les noms qui se répètent prennent un numéro.

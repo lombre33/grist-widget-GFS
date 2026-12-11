@@ -46,7 +46,7 @@ export const IMPASSE_STRINGS = Object.freeze({
     'imp.place.noAnnuaire': 'Places are entered in a places directory, whose table is “{table}”: the document does not have one yet. Do you want to create one? In the settings, choose the “{table}” table.',
     'imp.place.create': 'Create the places directory…',
     'imp.place.title': 'No places directory yet',
-    'imp.open.title': 'Done in the app',
+    'imp.open.title': 'To do in the app',
     'imp.open.label': 'Open the file',
   },
 });

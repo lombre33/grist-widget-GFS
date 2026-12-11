@@ -156,7 +156,7 @@ export function buildExplorer(c) {
   c.watching = buildWatching(c, filing);
   c.lookGestures = buildLooks(c, filing);
   c.pjFolder = buildPj(c);
-  c.downloads = buildDownloads(c);
+  c.downloads = buildDownloads(c, (file, text) => offerToOpen(c, file, text));
   const labelOf = file => (file.received ? c.received.typeLabel(file) : c.typeLabel(file));
   c.explorer = new Explorer({
     container: c.$('stage'), i18n: c.i18n, locale: c.locale, now: () => new Date(), appName: c.appName, received: c.received, notices: c.notices,

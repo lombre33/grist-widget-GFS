@@ -291,6 +291,7 @@
     "joindre": ["pdf"],
     "inserer": { "produit": [], "recoit": [] },
     "personnes": { "choisir": true },
-    "fabrique": { "formats": ["png", "pdf"] }
+    "fabrique": { "formats": ["png", "pdf"] },
+    "exporter": { "document": "docx", "grille": "xlsx", "presentation": "pptx", "email": "eml" }
   }
 }

@@ -795,3 +795,14 @@ test('`securite.exceptions` (contrats 2.6, point 19) : une adresse large voulue 
   assert.match(refused(() => ({ exceptions: [{ ...entry, note: 'x' }] })), /champ inconnu/);
   assert.match(refused(() => ({ autre: [] })), /champ inconnu/);
 });
+
+// « Télécharger en ZIP » (contrats 2.7 point 9, 5.4 point 29) : Publipostage+ a fait la consigne 130 (11/12, `e6ebc5f`), GFS déclare donc ses quatre formats naturels, et pas
+// le macro-modèle (que l'app refuse : sa phrase le dit).
+test('Publipostage+ déclare actions.exporter pour ses quatre types, et pas pour le macro-modèle', async () => {
+  const { exportFormat } = await import('../js/apps/manifest-fabrication.js');
+  const manifest = publipostage();
+  assert.deepEqual(manifest.actions.exporter, { document: 'docx', grille: 'xlsx', presentation: 'pptx', email: 'eml' });
+  for (const [type, format] of [['document', 'docx'], ['grille', 'xlsx'], ['presentation', 'pptx'], ['email', 'eml']]) assert.equal(exportFormat(manifest, type), format);
+  assert.equal(exportFormat(manifest, 'macro'), null);
+  assert.deepEqual(validateManifest(manifest), { ok: true, errors: [] });
+});

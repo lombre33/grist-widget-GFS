@@ -2016,7 +2016,12 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
    retenu, une seule fois (`Filing.rangeNew` : la ligne de rangement de la personne, ou celle que la table de rangement de l'app déclare ; **un dossier d'espace
    devient une ligne de `GFS_Placement`, par un propriétaire seulement**, sinon le fichier reste à la racine et la phrase du refus est dite). L'app n'attend pas
    le rangement, qui s'écrit derrière elle ; un rangement qui échoue laisse le fichier à la racine (un avertissement). Rien n'est écrit tant que l'app n'a pas
-   créé son fichier : un modèle vierge qu'on n'enregistre pas ne laisse rien. L'attente s'oublie quand la personne ouvre autre chose (un fichier précis, un
+   créé son fichier : un modèle vierge qu'on n'enregistre pas ne laisse rien. **L'attente se pose quand GFS envoie l'ouverture, avant la réponse de l'app**
+   (11/12, demande du porteur : « j'ai créé un calendrier depuis GFS en faisant Nouveau et il n'apparaît pas dans l'explorateur » ; faits vérifiés, 303) : une app
+   déjà ouverte qui demande d'abord un nom (Calendrier+, fenêtre « Nouvel agenda ») ne répond à `ouvrir` qu'une fois son fichier écrit (`{ ouvert: true }`) ou
+   annulé (`{ ouvert: false }`) ; son lot arrive donc au courtier AVANT la réponse, et une attente posée à la réponse l'aurait manqué : l'agenda restait à la
+   racine alors que la personne était dans un dossier. Une réponse `{ ouvert: false }` (ou une erreur) retire l'attente et rend celle d'avant ; le fichier neuf ne
+   devient « le fichier ouvert » qu'une fois la réponse donnée. L'attente s'oublie quand la personne ouvre autre chose (un fichier précis, un
    PDF à lire, une personne à insérer), quand l'app active change, et après le premier fichier. Aucune app n'a rien à changer ; une app qui lirait un jour
    `dossier` et le rangerait elle-même ne gêne pas (la même ligne est réécrite). `js/broker/created-files.js`, crochet `onApplied` de `js/broker/broker.js`.
    Quand l'app est déjà active, GFS (prototype V0.3) n'envoie l'appel qu'à une app qui a déjà demandé son `contexte` : avant, elle

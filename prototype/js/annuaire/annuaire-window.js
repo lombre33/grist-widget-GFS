@@ -65,7 +65,9 @@ export class AnnuaireWindow {
   #store;
   #orgPeople = false; // l'organigramme des structures dessine aussi les personnes (le bouton « Personnes »)
 
-  // opts : { container, t, locale() (la langue des dates), inertTargets(), writeBlock() (ce qui empêche d'écrire : le texte, ou rien), onSwitch(),
+  // opts : { container, mount (facultatif : la pose de la fenêtre, `mountWindow` au départ ; l'aperçu d'un nouveau répertoire la pose sans rien retenir :
+  //   js/annuaire/repertoire-preview.js),
+  //   t, locale() (la langue des dates), inertTargets(), writeBlock() (ce qui empêche d'écrire : le texte, ou rien), onSwitch(),
   //   onGroup(niveau) (« Groupe » : un groupe du partage depuis ce niveau), onLevels(phrase) (la vue Organigramme sans niveau : « Régler l'organigramme… »),
   //   onConfigure(), onMergePick(ligne) -> Promise<faux si c'était le dernier annuaire
   //   coché> (la vue fusionnée),
@@ -92,7 +94,7 @@ export class AnnuaireWindow {
   open() {
     if (this.#root) return;
     this.#build();
-    this.#mounted = mountWindow({ container: this.#o.container, root: this.#root, inertTargets: () => this.#o.inertTargets(),
+    this.#mounted = (this.#o.mount || mountWindow)({ container: this.#o.container, root: this.#root, inertTargets: () => this.#o.inertTargets(),
       onKey: event => this.#keydown(event) });
     this.#paint();
     this.#refs.search.focus({ preventScroll: true });

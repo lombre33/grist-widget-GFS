@@ -13,7 +13,7 @@ import { QuietImport } from './quiet-import.js';
 import { leaveApp, leaveQuestion } from './leave.js';
 import { FILES_APP } from '../files/gfs-files.js';
 import { ANNUAIRES_APP } from '../files/annuaire-files.js';
-import { openAnnuaire, newAnnuaire } from '../shell/annuaire-entry.js';
+import { openAnnuaire, newAnnuaire, newRepertoire } from '../shell/annuaire-entry.js';
 import { GUIDES_APP } from '../files/guide-files.js';
 import { openGuide, newGuide, newGuideDemo } from '../shell/guide-entry.js';
 import { fileKey } from '../explorer/explorer-model.js';
@@ -70,6 +70,7 @@ export class Openings {
     if (entry.greyed) { void c.unlock({ text: entry.reason || entry.hint, focus: entry.focus }); return; }
     if (entry.kind === 'guide') { void newGuide(c); return; } // le guide : le module de GFS, aucune app n'est ouverte
     if (entry.kind === 'annuaire') { void newAnnuaire(c); return; } // l'annuaire : le module de GFS, aucune app n'est ouverte
+    if (entry.kind === 'repertoire') { void newRepertoire(c); return; } // le répertoire : la fenêtre « Répertoire… » (js/annuaire/repertoire-window.js)
     void this.openIn(entry.app, { fichier: null, type: entry.type, dossier: this.#here(), raison: 'nouveau' }, 'ex.notice.new');
   }
 

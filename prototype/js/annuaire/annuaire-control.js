@@ -40,6 +40,7 @@ import { writePlanImage } from './annuaire-plan-image.js';
 import { imageWhy, traceWhy } from './annuaire-plan-pane.js';
 import { traceRooms } from './annuaire-trace-go.js';
 import { createPlacesDirectory } from './annuaire-places-create.js';
+import { runRepertoire } from './repertoire-create.js';
 
 const NEW = '__new__';
 const NEW_SUB = '__new_sub__';
@@ -109,7 +110,8 @@ export class AnnuaireControl {
   // Ouvre la fenêtre sur « Lecture… », puis lit les annuaires du document. `row` : le numéro de la ligne de l'annuaire à montrer (celui qu'on a choisi dans
   // l'explorateur) ; sans lui, le dernier vu, sinon le premier.
   async open(row = null) {
-    if (this.#window.isOpen) return;
+    // déjà ouverte : elle montre l'annuaire demandé (le répertoire qu'on vient de créer)
+    if (this.#window.isOpen) { if (Number.isFinite(row)) await this.#reload(row); return; }
     if (Number.isFinite(row)) this.#row = row;
     this.#proof();
     this.#window.show({ state: 'loading', error: '' });
@@ -642,6 +644,10 @@ export class AnnuaireControl {
   createPlaces() {
     return createPlacesDirectory({ ...this.#o, store: this.#store });
   }
+
+  // « Nouveau > Répertoire… » (js/annuaire/repertoire-create.js) : ce qu'on répertorie, puis le réglage qui convient. Rend 'guide' quand la personne veut des
+  // démarches.
+  createRepertoire() { return runRepertoire({ ...this.#o, store: this.#store }, this); }
 
   // Le réglage de l'annuaire montré.
   async #configure() {

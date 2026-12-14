@@ -112,9 +112,10 @@ export class AnnuaireStore {
   // a dit ce qui s'écrit (js/annuaire/annuaire-setup-path.js). Une référence montre la colonne `show` de sa table (le nom de la personne, pas son numéro).
   addColumn(table, name, type, show = '', choices = []) { return this.#then(() => this.#tools.addColumn(table, name, type, show, choices)); }
 
-  // Crée la table des personnes `name` avec son nom et son adresse e-mail : { id, columns: [{ id, type }] }. Le geste vient d'une fenêtre qui a dit ce qui
-  // s'écrit (js/annuaire/annuaire-setup-table.js).
-  addTable(name) { return this.#then(() => this.#tools.addTable(name, PEOPLE_COLUMNS)); }
+  // Crée la table `name` : { id, columns: [{ id, type }] }, avec son nom et son adresse e-mail (la table des personnes) ou les colonnes que la fenêtre a dites
+  // (`columns`, « Nouveau > Répertoire… » : js/annuaire/repertoire-create.js). Le geste vient d'une fenêtre qui a dit ce qui s'écrit
+  // (js/annuaire/annuaire-setup-table.js).
+  addTable(name, columns = PEOPLE_COLUMNS) { return this.#then(() => this.#tools.addTable(name, columns)); }
 
   // Crée la table des lieux du plan `name` : { id, name, parent } (l'identifiant réel de la table, la colonne du nom, la colonne `Parent`). `Parent` s'ajoute
   // juste après, une référence à la table qu'on vient de créer qui montre `Name` (Grist ne connaît pas la table avant qu'elle naisse ; `visibleCol` : sans lui,

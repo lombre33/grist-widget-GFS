@@ -82,7 +82,7 @@ export class Entries {
         }
       }
     }
-    entries.push(this.#annuaireEntry(), this.#guideEntry());
+    entries.push(this.#annuaireEntry(), this.#guideEntry(), this.#repertoireEntry());
     return entries;
   };
 
@@ -105,6 +105,16 @@ export class Entries {
     const lock = this.lockOf({ app: GUIDES_APP, known: true, typeInfo: type });
     return { ...this.#entry(GUIDES_MANIFEST, type, lock), kind: 'guide', label: label(type.nom, c.lang),
       hint: lock ? (lock.hint || lock.text) : c.t('gd.newMenuHint') };
+  }
+
+  // L'article « Répertoire… » de « Nouveau » (14/12, première version du répertoire) : la porte qui demande ce qu'on veut répertorier (des personnes, des
+  // lieux, des démarches, autre chose ; js/annuaire/repertoire-window.js). Le module de GFS, aucune app ; il prend le type et les droits de l'annuaire.
+  #repertoireEntry() {
+    const { c } = this;
+    const type = ANNUAIRES_MANIFEST.fichiers[0].types[0];
+    const lock = this.lockOf({ app: ANNUAIRES_APP, known: true, typeInfo: type });
+    return { ...this.#entry(ANNUAIRES_MANIFEST, type, lock), kind: 'repertoire', label: c.t('rp.menu'),
+      hint: lock ? (lock.hint || lock.text) : c.t('rp.menuHint') };
   }
 
   // Le sous-menu « Importer » : un article par format que le manifeste d'une app déclare (`actions.importer`, contrats 2.7, point 4), au nom du format ; le

@@ -3,6 +3,7 @@
 // (`c.annuaire`) pour que la langue le suive.
 
 import { reportLoadFailure } from './lazy-failure.js';
+import { newGuide } from './guide-entry.js';
 
 // Le contrôle de l'annuaire, monté au premier besoin : le module ne se charge qu'au premier geste.
 async function control(c) {
@@ -33,6 +34,18 @@ export async function newAnnuaire(c) {
     await c.annuaire.createNew();
   } catch (error) {
     console.error('GFS : l\'annuaire ne se crée pas', error);
+    await reportLoadFailure(c, error, 'an.loadFailed');
+  }
+}
+
+// « Nouveau > Répertoire… » de l'explorateur (14/12) : la fenêtre qui demande ce qu'on répertorie (js/annuaire/repertoire-window.js). Des démarches : le
+// réglage du guide, comme « Nouveau > Guide » (le module du guide reste tel qu'il est dans cette première version).
+export async function newRepertoire(c) {
+  try {
+    await control(c);
+    if ((await c.annuaire.createRepertoire()) === 'guide') await newGuide(c);
+  } catch (error) {
+    console.error('GFS : le répertoire ne se crée pas', error);
     await reportLoadFailure(c, error, 'an.loadFailed');
   }
 }

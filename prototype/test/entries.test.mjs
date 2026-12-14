@@ -78,7 +78,7 @@ test('reserveTargets : les apps dont le manifeste dit où elles posent une rése
 
 test('newTypes : un article par type que l\'app sait ouvrir ; grisé avec sa raison si l\'app n\'est pas là ; le nom de l\'app s\'ajoute quand il y en a plusieurs', () => {
   const one = host({ installed: { publipostage: { extensions: [] } } }).entries.newTypes();
-  assert.ok(one.filter(entry => entry.app !== 'publipostage' && entry.kind !== 'annuaire' && entry.kind !== 'guide').every(entry => entry.greyed), 'les apps absentes sont grisées, jamais masquées');
+  assert.ok(one.filter(entry => entry.app !== 'publipostage' && entry.kind !== 'annuaire' && entry.kind !== 'guide' && entry.kind !== 'repertoire').every(entry => entry.greyed), 'les apps absentes sont grisées, jamais masquées');
   const mine = one.filter(entry => entry.app === 'publipostage');
   assert.deepEqual(mine.map(entry => [entry.type, entry.greyed]), [['document', false], ['grille', false], ['presentation', true], ['email', false], ['macro', false]], 'les présentations attendent l\'extension Diapositives');
   assert.ok(mine.filter(entry => !entry.greyed).every(entry => entry.hint === ''), 'une seule app installée : pas de nom d\'app sous l\'article');
@@ -95,18 +95,22 @@ test('newTypes : un article par type que l\'app sait ouvrir ; grisé avec sa rai
   assert.equal(two.filter(entry => entry.app === 'automation').length, [...canOpen].length, 'seuls les types de `actions.ouvrir` sont proposés');
 });
 
-test('newTypes : « Annuaire » puis « Guide » sont les derniers articles, les modules de GFS (aucune app à installer) ; grisé seulement sans l\'accès complet', () => {
+test('newTypes : « Annuaire », « Guide » puis « Répertoire… » sont les derniers articles, les modules de GFS (aucune app à installer) ; grisé seulement sans l\'accès complet', () => {
   const entries = host({ installed: { publipostage: { extensions: [] } } }).entries.newTypes();
-  const last = entries.at(-2);
+  const last = entries.at(-3);
   assert.deepEqual([last.kind, last.app, last.type, last.icon, last.family, last.greyed, last.label, last.hint], ['annuaire', 'gfs-annuaires', 'annuaire', 'annuaire', 'annuaire', false,
     'Annuaire', 'an.newMenuHint'], 'aucune app installée n\'y change rien : un seul article, sans nom d\'app');
   assert.equal(entries.filter(entry => entry.kind === 'annuaire').length, 1);
-  assert.deepEqual([entries.at(-1).kind, entries.at(-1).app, entries.at(-1).family, entries.at(-1).greyed], ['guide', 'gfs-guides', 'guide', false]);
-  assert.equal(host({}).entries.newTypes().at(-2).greyed, false, 'même sans aucune app');
-  const noAccess = host({ installed: { publipostage: { extensions: [] } }, fullAccess: false }).entries.newTypes().at(-2);
-  assert.equal(noAccess.greyed, true, 'sans l\'accès complet, il est grisé comme tout le reste, avec sa raison');
-  assert.equal(noAccess.reason, 'gfs.needsFullAccess');
-  assert.equal(noAccess.family, null);
+  assert.deepEqual([entries.at(-2).kind, entries.at(-2).app, entries.at(-2).family, entries.at(-2).greyed], ['guide', 'gfs-guides', 'guide', false]);
+  const repertoire = entries.at(-1);
+  assert.deepEqual([repertoire.kind, repertoire.app, repertoire.family, repertoire.greyed, repertoire.label, repertoire.hint], ['repertoire', 'gfs-annuaires', 'annuaire', false,
+    'rp.menu', 'rp.menuHint'], 'la porte « Répertoire… » : le module de GFS, aucune app, les droits de l\'annuaire');
+  assert.equal(host({}).entries.newTypes().at(-3).greyed, false, 'même sans aucune app');
+  const noAccess = host({ installed: { publipostage: { extensions: [] } }, fullAccess: false }).entries.newTypes();
+  assert.equal(noAccess.at(-3).greyed, true, 'sans l\'accès complet, il est grisé comme tout le reste, avec sa raison');
+  assert.equal(noAccess.at(-3).reason, 'gfs.needsFullAccess');
+  assert.equal(noAccess.at(-3).family, null);
+  assert.equal(noAccess.at(-1).greyed, true, 'le répertoire aussi');
 });
 
 test('importTypes : un article par format, grisé tant que l\'app ne reçoit pas le fichier ; puis les PDF de GFS, puis l\'arrivée d\'un autre document', () => {

@@ -28,12 +28,14 @@ test('config : les options (À vérifier, Ma présence, Écrire au groupe) ont l
   const bare = readConfig({});
   assert.deepEqual(bare.checks, ['dup', 'mail', 'att', 'resp'], 'tous les contrôles sauf « départ dépassé », qui demande une colonne');
   assert.deepEqual(bare.mail, { per: 40, to: 'bcc' });
-  assert.deepEqual(bare.presence, { on: false, col: '' });
+  assert.deepEqual(bare.presence, { on: false, col: '', mode: 'hide' });
   assert.equal(bare.leave, '');
   const set = readConfig({ checks: ['dep', 'dup', 'inconnu', 'dup'], leave: ' Depart ', presence: { on: true, col: ' Visible ' }, mail: { per: 12.4, to: 'to' } });
   assert.deepEqual(set.checks, ['dup', 'dep'], 'l\'ordre est celui de la fenêtre, sans inconnu ni doublon');
   assert.equal(set.leave, 'Depart');
-  assert.deepEqual(set.presence, { on: true, col: 'Visible' });
+  assert.deepEqual(set.presence, { on: true, col: 'Visible', mode: 'hide' }, 'sans sens écrit, la case cochée masque (les réglages d’avant ne changent pas)');
+  assert.equal(readConfig({ presence: { on: true, col: 'V', mode: 'show' } }).presence.mode, 'show');
+  assert.equal(readConfig({ presence: { on: true, col: 'V', mode: 'autre' } }).presence.mode, 'hide', 'un sens inconnu vaut le sens d’avant');
   assert.deepEqual(set.mail, { per: 12, to: 'to' });
   assert.equal(readConfig({ presence: { on: true, col: '' } }).presence.on, false, 'sans colonne, « Ma présence » ne peut pas être allumée');
   assert.equal(readConfig({ mail: { per: 1 } }).mail.per, 5);
@@ -369,4 +371,33 @@ test('config : l\'affichage des filtres (panneau ou barre) est un choix de l\'an
   assert.equal(readConfig({ filterMode: 'bar' }).filterMode, 'bar');
   assert.equal(readConfig({ filterMode: 'horizontal' }).filterMode, 'panel');
   assert.equal(readConfig(writeConfig({ ...configFixture(), filterMode: 'bar' })).filterMode, 'bar', 'il survit à l\'écriture dans la ligne de l\'annuaire');
+});
+
+// ---------- les groupes de valeurs d'un filtre (14/12) ----------
+
+test('un champ qui range ses valeurs en groupes donne un filtre à groupes ; sans groupe, le filtre reste à plat', () => {
+  const people = [
+    { row: 1, levels: [], fields: { Actions: ['Sobriété', 'Marchés'] } },
+    { row: 2, levels: [], fields: { Actions: ['Marchés'] } },
+    { row: 3, levels: [], fields: { Actions: ['Audit'] } },
+    { row: 4, levels: [], fields: { Actions: ['Libre'] } }];
+  const schema = { Personnes: { columns: [{ id: 'Actions', genre: 'choicelist' }] } };
+  const groups = [{ name: 'Achats', values: ['Marchés'], groups: [] }, { name: 'Numérique', values: ['Sobriété'], groups: [{ name: 'Audit', values: ['Audit'], groups: [] }] }];
+  const base = { levels: [], fields: [{ col: 'Actions', filter: true }] };
+  const [flat] = filterOptions(people, base, schema, 'Personnes');
+  assert.equal(flat.groups, undefined, 'sans groupe, rien ne change');
+  const [grouped] = filterOptions(people, { ...base, fields: [{ col: 'Actions', filter: true, groups }] }, schema, 'Personnes');
+  assert.deepEqual(grouped.values.map(entry => entry.value).sort(), ['Audit', 'Libre', 'Marchés', 'Sobriété'], 'les valeurs à plat restent les mêmes');
+  assert.deepEqual(grouped.groups.map(group => [group.name, group.count]), [['Achats', 2], ['Numérique', 2]], 'une personne compte une fois par groupe, même avec deux valeurs dedans');
+  assert.deepEqual(grouped.groups[1].groups.map(group => [group.name, group.path, group.count]), [['Audit', '1.0', 1]]);
+  assert.deepEqual(grouped.loose.map(entry => entry.value), ['Libre'], 'une valeur qu\'aucun groupe ne range reste à plat');
+});
+
+test('les groupes d\'un champ se relisent et se réécrivent à l\'identique ; un champ sans groupe n\'en garde pas la clé', () => {
+  const groups = [{ name: 'Actions', values: ['A', 'B'], groups: [{ name: 'Sous', values: ['C'], groups: [] }] }];
+  const read = readConfig({ fields: [{ col: 'Actions', filter: true, groups }, { col: 'Autre', groups: [] }, { col: 'Dernier', groups: [{ values: ['x'] }] }] });
+  assert.deepEqual(read.fields[0].groups, groups);
+  assert.equal('groups' in read.fields[1], false, 'une liste vide ne s\'écrit pas : une ligne écrite avant se réécrit à l\'identique');
+  assert.equal('groups' in read.fields[2], false, 'un groupe sans nom est écarté');
+  assert.deepEqual(JSON.parse(writeConfig(read)).fields[0].groups, groups);
 });

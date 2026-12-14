@@ -149,13 +149,13 @@ async function reviewProblems(page, t, note, click, snapNow, { mode }) {
   if (title && (title.now !== 'Cheffe du budget' || title.was !== 'Cheffe du service Budget')) note('modifier', `${where} : le poste dit « ${title.was} » puis « ${title.now} »`);
   if (snap.changes.some(change => change.decoration.indexOf('line-through') < 0)) note('modifier', `${where} : une valeur d'avant n'est pas barrée`);
   if (snap.changes.some(change => change.box.left < snap.body.left - 1 || change.box.right > snap.body.right + 1)) note('modifier', `${where} : un changement sort de la fenêtre`);
-  if (snap.next.text !== t('an.edit.save') || snap.cancel !== t('an.edit.back')) note('modifier', `${where} : les boutons disent « ${snap.cancel} » et « ${snap.next.text} »`);
+  if (snap.next.text !== t('an.edit.save') || snap.cancel !== t('an.edit.backCard')) note('modifier', `${where} : les boutons disent « ${snap.cancel} » et « ${snap.next.text} »`);
   if (snap.sideways > 1) note('modifier', `${where} : la relecture défile de côté`);
   await readable(page, note, `${where} (${mode})`);
   await click('[data-fk="ed-cancel"]');
   snap = await snapNow();
   const row = snap && snap.rows.find(each => each.fk === 'ef:title');
-  if (!snap || snap.title !== t('an.edit.title') || !row || row.value !== 'Cheffe du budget') note('modifier', `${where} : « ${t('an.edit.back')} » ne rend pas le formulaire avec ce qui était écrit`);
+  if (!snap || snap.title !== t('an.edit.title') || !row || row.value !== 'Cheffe du budget') note('modifier', `${where} : « ${t('an.edit.backCard')} » ne rend pas le formulaire avec ce qui était écrit`);
   await click('[data-fk="ed-next"]');
   await delay(100);
 }

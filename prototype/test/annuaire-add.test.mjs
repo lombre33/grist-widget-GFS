@@ -79,6 +79,16 @@ test('l\'action écrite : une seule `BulkAddRecord`, une ligne par fiche non vid
   assert.deepEqual(one[3], { Poste: ['Léa'], Nom: ['Garnier'] }, 'le prénom d\'une colonne à part s\'écrit dans sa colonne');
 });
 
+test('la case de « Ma présence » (sens « apparaît ») s\'écrit pour chaque fiche ajoutée, jamais pour une fiche vide, et ne remplace pas ce que la personne a tapé', () => {
+  const drafts = [draft({ name: 'Léa Garnier' }), draft(), draft({ name: 'Noé Petit' })];
+  const action = bulkAddOf('Personnes', drafts, fields, { Visible: true });
+  assert.deepEqual(action[3].Visible, [true, true], 'une valeur par fiche gardée, la fiche vide est ignorée');
+  assert.deepEqual(action[3].Nom, ['Léa Garnier', 'Noé Petit']);
+  assert.deepEqual(bulkAddOf('Personnes', [draft(), draft()], fields, { Visible: true })[3], {}, 'rien de saisi : rien à écrire, pas même la case');
+  assert.deepEqual(bulkAddOf('Personnes', drafts, fields, { Nom: 'X' })[3].Nom, ['Léa Garnier', 'Noé Petit'], 'une colonne déjà écrite garde ce qui a été tapé');
+  assert.equal('Visible' in bulkAddOf('Personnes', drafts, fields)[3], false, 'sans demande, aucune colonne de plus');
+});
+
 test('les valeurs d\'une personne déjà là ne sont pas celles d\'une fiche vide ; une colonne calculée reste grisée, hors de l\'action', () => {
   assert.equal(isBlank(fields, personValues(fields, doc.Personnes, 1)), false);
   const calculated = schemaOf(doc._grist_Tables, { ...doc._grist_Tables_column, isFormula: doc._grist_Tables_column.id.map(id => id === 12) });

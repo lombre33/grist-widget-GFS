@@ -64,12 +64,15 @@ export function firstProblem(drafts, fields, people, config) {
 }
 
 // L'action de Grist qui écrit les fiches préparées : une seule, `BulkAddRecord`, rien que les colonnes où une fiche au moins a une valeur (jamais une colonne
-// absente : `editableFields` n'en propose pas). Les fiches vides sont ignorées.
-export function bulkAddOf(table, drafts, fields) {
+// absente : `editableFields` n'en propose pas). Les fiches vides sont ignorées. `extra` : { colonne: valeur } écrit pour chaque fiche (la case de « Ma
+//   présence » en sens « apparaît », pour que les personnes ajoutées se voient aussitôt) ; une colonne que la fenêtre écrit déjà garde ce que la personne a
+//   tapé.
+export function bulkAddOf(table, drafts, fields, extra = {}) {
   const kept = drafts.filter(draft => !isBlank(fields, draft.values));
   const used = fields.filter(field => kept.some(draft => changesOf([field], blankValues([field]), draft.values).length));
-  return ['BulkAddRecord', table, kept.map(() => null), Object.fromEntries(used.map(field =>
-    [field.col, kept.map(draft => cellOf(field, draft.values[field.key]))]))];
+  const cells = Object.fromEntries(used.map(field => [field.col, kept.map(draft => cellOf(field, draft.values[field.key]))]));
+  if (kept.length) for (const [col, value] of Object.entries(extra)) if (!(col in cells)) cells[col] = kept.map(() => value);
+  return ['BulkAddRecord', table, kept.map(() => null), cells];
 }
 
 // Ce qui empêche d'ajouter des personnes : le texte, ou ''. `data` : ce que la fenêtre de l'annuaire montre ; `blocked` : ce qui empêche d'écrire dans le

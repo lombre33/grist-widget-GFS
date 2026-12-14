@@ -8,7 +8,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { CHECK_KINDS, MAIL_PER, FILTER_MODES, EDIT_LEVELS, effectiveConfig } from './annuaire-config.js';
+import { CHECK_KINDS, MAIL_PER, FILTER_MODES, EDIT_LEVELS, PRESENCE_MODES, effectiveConfig } from './annuaire-config.js';
 import { checkNeeds } from './annuaire-check.js';
 import { pickColumn } from './annuaire-setup-path.js';
 import { chooser, switchButton, switchRow, iconButton, formRow, block } from './annuaire-setup-shared.js';
@@ -19,9 +19,14 @@ const PER_STEP = 5; // d'un cran du compteur « Par message »
 function presenceBlock(host) {
   const { t, draft } = host;
   const { presence } = draft.config;
+  const show = presence.mode === 'show';
+  const choice = mode => h('button', { type: 'button', class: 'an-ob-seg-b', 'aria-pressed': String(presence.mode === mode),
+    dataset: { act: 'opt-presence-mode', mode, fk: `op:${mode}` } }, t(mode === 'show' ? 'an.opt.presenceShow' : 'an.opt.presenceHide'));
   return block(t('an.opt.presence'), t('an.opt.presenceSub'),
     switchRow({ on: presence.on, label: t('an.opt.presenceOn'), sub: t('an.opt.presenceOnSub'), fk: 'op:on', data: { act: 'opt-presence' } }),
-    formRow(t('an.opt.presenceCol'), chooser(t, 'op:col', presence.col, { act: 'opt-presence-col' })),
+    formRow(t('an.opt.presenceMode'), h('span', { class: 'an-ob-seg', role: 'group', 'aria-label': t('an.opt.presenceMode') }, ...PRESENCE_MODES.map(choice)),
+      t(show ? 'an.opt.presenceModeShowSub' : 'an.opt.presenceModeHideSub')),
+    formRow(t(show ? 'an.opt.presenceColShow' : 'an.opt.presenceCol'), chooser(t, 'op:col', presence.col, { act: 'opt-presence-col' })),
     h('p', { class: 'an-set-hint an-ob-note' }, t('an.opt.presenceNote')));
 }
 
@@ -113,8 +118,9 @@ function pickOption(host, { title, text, type, genre, label, current }) {
 async function presenceColumn(host) {
   const { t, draft } = host;
   const { presence } = draft.config;
-  const col = await pickOption(host, { title: t('an.opt.presencePick'), text: t('an.opt.presencePickText'), type: 'Bool', genre: 'bool', label: 'an.type.bool',
-    current: presence.col });
+  const show = presence.mode === 'show';
+  const col = await pickOption(host, { title: t(show ? 'an.opt.presencePickShow' : 'an.opt.presencePick'),
+    text: t(show ? 'an.opt.presencePickTextShow' : 'an.opt.presencePickText'), type: 'Bool', genre: 'bool', label: 'an.type.bool', current: presence.col });
   if (col === null) return false;
   presence.col = col;
   if (!col) presence.on = false;
@@ -159,6 +165,11 @@ async function leaveColumn(host) {
 const ACTS = Object.freeze({
   'opt-presence': host => void presenceSwitch(host),
   'opt-presence-col': host => void presenceColumn(host),
+  'opt-presence-mode': (host, data) => {
+    host.draft.config.presence.mode = PRESENCE_MODES.includes(data.mode) ? data.mode : PRESENCE_MODES[0];
+    host.repaint();
+    host.focus(`op:${host.draft.config.presence.mode}`);
+  },
   'opt-leave': host => void leaveColumn(host),
   'opt-edit-role': host => void editRole(host),
   'opt-edit-group': host => void chooseGroup(host),

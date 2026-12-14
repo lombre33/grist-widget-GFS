@@ -22,6 +22,24 @@ export function checkButton(state, t) {
     dataset: { act: 'check', fk: 'check' } }, icon('warning'), flagged ? h('b', { class: 'an-chk-n', 'aria-hidden': 'true' }, String(total)) : null);
 }
 
+const VIEWS = Object.freeze([['list', 'list', 'an.view.list'], ['cards', 'tiles', 'an.view.cards'], ['org', 'org', 'an.view.org'],
+  ['plan', 'plan', 'an.view.plan']]);
+
+// Les boutons des vues (liste, cartes, organigramme, plan) ; `current` : la vue montrée ; `why(id)` : la clé de la phrase qui dit pourquoi une vue est grisée,
+// ou ''.
+export const viewButtons = (current, why, t) => VIEWS.map(([id, glyph, key]) => h('button',
+  { type: 'button', class: 'an-seg-b', 'aria-pressed': String(current === id),
+  'aria-disabled': why(id) ? 'true' : null, title: why(id) ? t(why(id)) : t(key), 'aria-label': t(key), dataset: { act: 'view', view: id, fk: `v:${id}` } },
+  icon(glyph), h('span', { class: 'an-seg-t' }, t(key))));
+
+// Le bouton « Ma fiche » de la barre (14/12) : ouvre la fiche de la personne qui lit, d'où « Modifier ». `state` : { row } ou { why } (voir `mineState`) ;
+// grisé, avec sa raison au survol, quand la personne n'est pas reconnue : un clic la redit dans le pied et mène à la recherche.
+export function mineButton(state, t) {
+  const label = state.why ? t(state.why, { email: state.email || '' }) : t('an.mine.tip');
+  return h('button', { type: 'button', class: 'btn sm an-tbtn an-minebtn', title: label, 'aria-label': label, 'aria-disabled': state.why ? 'true' : null,
+    dataset: { act: 'mine', fk: 'mine' } }, icon('user'), h('span', { class: 'an-tb-t' }, t('an.mine')));
+}
+
 // Le bouton « Ajouter » de la barre de la liste et de l'organigramme : ajouter des personnes à cet annuaire (la fenêtre « Modifier », à vide). Grisé, avec sa
 // raison au survol, quand la personne qui lit ne peut pas ajouter (administrateurs seuls, copie, liste fusionnée, document en lecture) : un clic la redit dans
 // le pied.

@@ -49,6 +49,7 @@ export class FilterMenu {
   #content = null;
   #openCol = null; // le filtre dont le menu est ouvert (la barre), ou null pour le panneau
   #opened = new Map(); // colonne -> filtre déplié ou non, quand la personne l'a décidé
+  #groupOpen = new Map(); // « colonne|chemin » -> groupe de valeurs ouvert ou non, quand la personne l'a décidé
   #search = new Map(); // colonne -> ce qui est tapé dans la recherche du filtre (jusqu'à la fermeture)
   #model = { options: [], active: 0, mode: 'panel', toggle: false, tints: new Map() };
   #filters = {};
@@ -175,6 +176,15 @@ export class FilterMenu {
     this.#refresh(`fs:${col}`);
   }
 
+  // Un groupe de valeurs qu'on ouvre ou replie (14/12, menus à niveaux) : ce que la personne a décidé prend le pas sur « ouvert quand une valeur dessous est
+  // cochée ».
+  toggleGroup(col, path) {
+    const head = this.#content && this.#content.querySelector(`[data-fk="fgo:${col}:${path}"]`);
+    if (!head) return;
+    this.#groupOpen.set(`${col}|${path}`, head.getAttribute('aria-expanded') !== 'true');
+    this.#refresh(`fgo:${col}:${path}`);
+  }
+
   // Les filtres ont changé (une case, une autre recherche, une autre langue) : le panneau ouvert se redessine sur place, sans perdre sa position ni le clavier.
   refresh() { this.#refresh(); }
 
@@ -187,7 +197,7 @@ export class FilterMenu {
   }
 
   #fill() {
-    const ctx = { t: this.#o.t(), locale: this.#o.locale(), opened: this.#opened, search: this.#search, tints: this.#model.tints };
+    const ctx = { t: this.#o.t(), locale: this.#o.locale(), opened: this.#opened, search: this.#search, tints: this.#model.tints, groupOpen: this.#groupOpen };
     const option = this.#openCol === null ? null : this.#model.options.find(each => each.col === this.#openCol);
     if (this.#openCol !== null && !option) { this.close(); return; }
     this.#content.replaceChildren(option ? filterMenuContent(option, this.#filters, ctx) : filterPanel(this.#model.options, this.#filters, ctx));

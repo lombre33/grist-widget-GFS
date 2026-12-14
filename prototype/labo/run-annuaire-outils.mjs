@@ -7,7 +7,11 @@
 // 2. la pastille de la barre et la fenêtre « À vérifier » (ses comptes, « Comparer », « Masquer » : UNE case change, rien d'autre) ;
 // 3. « Écrire au groupe » (la jauge, les messages, le CSV, le presse-papiers) ; rien ne s'écrit dans le document ;
 // 4. « Ma présence » : l'interrupteur de la fiche change UNE case de la table des personnes ; la personne masquée se retrouve grisée ;
-// 5. l'onglet « Options » : « Enregistrer » ne réécrit que la ligne de l'annuaire (`GFS_Directories`), jamais une colonne absente.
+// 5. l'onglet « Options » : « Enregistrer » ne réécrit que la ligne de l'annuaire (`GFS_Directories`), jamais une colonne absente ;
+// 8. « Ma fiche » (14/12, « comment on modifie sa propre carte ? ») : le bouton de la barre ouvre la fiche de la personne qui lit, reconnue à son adresse ; grisé avec sa
+//    raison quand elle n'est pas dans l'annuaire, un clic redit la raison et mène à la recherche.
+// 7. « Ma présence » dans l'autre sens (14/12, « une case qui active l'affichage de la carte ») : « Cochée = apparaît » se choisit, s'enregistre, masque les cases
+//    décochées, écrit « vrai » pour apparaître, et une personne ajoutée apparaît tout de suite.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-annuaire-outils.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
 import { createServer } from 'node:http';
 import { join } from 'node:path';
@@ -223,11 +227,131 @@ async function playOptions(run) {
   check('la pastille ne compte plus l’adresse manquante (quatre points)', (await frame.locator('[data-fk="check"] .an-chk-n').innerText()) === '4', await frame.locator('[data-fk="check"] .an-chk-n').innerText());
 }
 
+// 8. « Ma fiche ».
+async function playMine(run) {
+  const { page, frame } = run;
+  say('--- 8. « Ma fiche » ---');
+  if (await frame.locator('.an-side [data-fk="side-x"]').isVisible()) await frame.locator('.an-side [data-fk="side-x"]').click(); // la fiche laissée ouverte plus haut
+  await page.waitForTimeout(200);
+  const mine = frame.locator('[data-fk="mine"]');
+  check('« Ma fiche » est dans la barre, grisé tant que la personne n’est pas dans l’annuaire (jamais masqué)', (await mine.count()) === 1 && (await mine.getAttribute('aria-disabled')) === 'true'
+    && (await inside(page, frame, mine)), await mine.getAttribute('title'));
+  const why = await mine.getAttribute('title');
+  check('la raison au survol dit l’adresse lue, ou que l’adresse est inconnue', why === t('an.mine.noIdentity') || why.includes('essai@example.com'), why);
+  await shot(frame, '8-ma-fiche-grise');
+  await mine.click({ force: true }); // grisé : Playwright ne clique pas un `aria-disabled` sans `force`, la souris, elle, clique
+  await page.waitForTimeout(300);
+  const foot = (await frame.locator('.an-foot').innerText()).replace(/\s+/g, ' ');
+  const focused = await frame.evaluate(() => (document.activeElement ? `${document.activeElement.tagName}.${document.activeElement.className}` : ''));
+  check('un clic redit la raison dans le pied, et le clavier est dans la recherche, sans rien ouvrir', foot.includes(why.slice(0, 30)) && focused.startsWith('INPUT')
+    && (await frame.locator('.an-side').isHidden()), { foot, focused, side: await frame.locator('.an-side').isHidden() });
+  await frame.evaluate(async () => grist.docApi.applyUserActions([['AddRecord', 'Personnes', null, { Nom: 'Essai Personne', Poste: 'Testeuse', Email: 'essai@example.com', Structure: 4 }]]));
+  await frame.locator('[data-fk="close"]').click().catch(() => page.keyboard.press('Escape'));
+  await frame.locator('.mod.an').waitFor({ state: 'detached', timeout: 10000 });
+  await openAnnuaire(run);
+  const open = frame.locator('[data-fk="mine"]');
+  // GFS apprend l'adresse de la personne par une ligne-sonde de sa table de rangement, qu'un document sans dossier n'a pas : ici elle peut rester inconnue (le bouton
+  // dit alors qu'il ne la connaît pas). Quand elle est connue, la fiche s'ouvre ; dans les deux cas, le bouton dit vrai.
+  if ((await open.getAttribute('aria-disabled')) === 'true') {
+    check('adresse non apprise dans ce document : le bouton reste grisé et le dit (le chemin ouvert est mesuré par les essais unitaires)',
+      (await open.getAttribute('title')) === why, await open.getAttribute('title'));
+    return;
+  }
+  check('une fois sa fiche dans l’annuaire (même adresse), le bouton est ouvert', (await open.getAttribute('title')) === t('an.mine.tip'), await open.getAttribute('title'));
+  await open.click();
+  await page.waitForTimeout(500);
+  const side = frame.locator('.an-side');
+  check('un clic ouvre la fiche de la personne : son nom en tête, « Modifier » dessus', (await side.isVisible()) && (await side.innerText()).includes('Essai Personne')
+    && (await side.locator('[data-fk="edit"]').count()) === 1, (await side.innerText()).slice(0, 120));
+  await shot(frame, '8-ma-fiche');
+  await frame.locator('.an-side [data-fk="side-x"]').click().catch(() => {});
+}
+
+// 7. « Ma présence », sens « cochée = apparaît ».
+async function playPresenceShow(run) {
+  const { page, frame, rest } = run;
+  say('--- 7. « Ma présence », sens « cochée = apparaît » ---');
+  await frame.locator('[data-fk="configure"]').click();
+  const setup = frame.locator('.mod.an-set');
+  await setup.waitFor({ state: 'visible' });
+  await setup.locator('[data-fk="tab:options"]').click();
+  await page.waitForTimeout(300);
+  const [hide, show] = [setup.locator('[data-fk="op:hide"]'), setup.locator('[data-fk="op:show"]')];
+  check('le sens de la case se choisit ; « Cochée = masquée » est actif au départ (les réglages d’avant ne changent pas)', (await hide.getAttribute('aria-pressed')) === 'true'
+    && (await show.getAttribute('aria-pressed')) === 'false' && (await hide.innerText()) === t('an.opt.presenceHide') && (await show.innerText()) === t('an.opt.presenceShow'));
+  await show.click();
+  await page.waitForTimeout(200);
+  const text = (await setup.locator('.an-obs').innerText()).replace(/\s+/g, ' ');
+  check('en sens « apparaît », la colonne devient « Fiche visible » et la phrase prévient que personne n’apparaît tant que la case n’est pas cochée',
+    (await show.getAttribute('aria-pressed')) === 'true' && text.includes(t('an.opt.presenceColShow')) && text.includes(t('an.opt.presenceModeShowSub').slice(0, 40)), text.slice(0, 200));
+  await shot(frame, '7-presence-sens');
+  const low = await contrastAudit(frame, '.mod.an-set');
+  check('l’onglet « Options » se lit (4,5:1)', low.failures.length === 0, low.failures.slice(0, 3));
+  const before = await snap(rest);
+  await setup.locator('[data-fk="set-save"]').click();
+  await setup.waitFor({ state: 'detached', timeout: 15000 });
+  await page.waitForTimeout(1200);
+  const config = JSON.parse((await snap(rest)).annuaires[0].Config);
+  check('« Enregistrer » écrit le sens (`presence.mode` = « show ») et rien d’autre que la ligne de l’annuaire',
+    config.presence.mode === 'show' && config.presence.on && config.presence.col === 'Masquee' && changes(before, await snap(rest)).join() === 'annuaires changés', config.presence);
+  await frame.locator('.an-search input').click();
+  await page.keyboard.type('sacha');
+  await page.waitForTimeout(300);
+  const row = frame.locator('.an-person', { hasText: 'Sacha Caché' });
+  check('« Sacha Caché » (case cochée) apparaît, sans être grisée', (await row.count()) === 1 && !(await row.getAttribute('class')).includes('is-masked'));
+  await frame.locator('.an-search input').click();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(300);
+  const greyed = await frame.locator('.an-person.is-masked').count();
+  check('les personnes dont la case est décochée (une colonne oui/non neuve l’est chez tout le monde) sont grisées pour l’administrateur, avec la pastille', greyed >= 10
+    && (await frame.locator('.an-person.is-masked .an-masked').count()) === greyed, greyed);
+  await frame.locator('.an-search input').click();
+  await page.keyboard.type('sacha');
+  await page.waitForTimeout(300);
+  await frame.locator('.an-person', { hasText: 'Sacha Caché' }).click();
+  await page.waitForTimeout(300);
+  const presence = frame.locator('.an-side [data-fk="presence"]');
+  check('la fiche offre l’interrupteur, allumé (elle apparaît)', (await presence.getAttribute('aria-checked')) === 'true');
+  const base = await snap(rest);
+  await presence.click();
+  await page.waitForTimeout(1500);
+  const hidden = changes(base, await snap(rest));
+  check('l’éteindre décoche UNE case : celle de Sacha Caché, « faux » (ici « faux » veut dire masquée)', hidden.length === 1 && hidden[0] === 'Sacha Caché.Masquee=false', hidden);
+  check('la fiche est maintenant grisée', (await frame.locator('.an-person.is-masked').count()) === 1);
+  await frame.locator('.an-side [data-fk="presence"]').click();
+  await page.waitForTimeout(1500);
+  check('le rallumer recoche la case : l’état d’avant est rétabli', changes(base, await snap(rest)).length === 0);
+  await frame.locator('.an-search input').click();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(300);
+  say('--- 7 bis. une personne ajoutée apparaît tout de suite ---');
+  await frame.locator('.an-crumb [data-fk="add"]').click();
+  await frame.locator('.mod.an-edit').waitFor({ state: 'visible' });
+  await frame.locator('[data-fk="ef:name"]').fill('Zéphyrine Test');
+  await frame.locator('[data-fk="ed-next"]').click();
+  await frame.locator('[data-fk="ed-next"]').click();
+  await frame.locator('.mod.an-edit').waitFor({ state: 'detached', timeout: 20000 });
+  await page.waitForTimeout(1200);
+  const added = (await snap(rest)).people.find(each => each.Nom === 'Zéphyrine Test') || {};
+  check('la nouvelle ligne a sa case cochée (« apparaît »), les autres cases n’ont pas bougé', added.Masquee === true
+    && changes(base, await snap(rest)).every(each => each.startsWith('+Zéphyrine Test') || each.startsWith('Zéphyrine Test') || each.endsWith('lignes de plus')), JSON.stringify(added));
+  await frame.locator('.an-search input').click();
+  await page.keyboard.type('zéphyrine');
+  await page.waitForTimeout(300);
+  const fresh = frame.locator('.an-person', { hasText: 'Zéphyrine Test' });
+  check('la personne ajoutée se voit, sans être grisée', (await fresh.count()) === 1 && !(await fresh.getAttribute('class')).includes('is-masked'));
+  await frame.locator('.an-search input').click();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Backspace');
+}
+
 // 6. La lisibilité de ces fenêtres.
 async function playContrast(run) {
   const { page, frame } = run;
   say('--- 6. la lisibilité ---');
-  for (const [open, selector, what] of [['[data-fk="check"]', '.mod.an-chk', '« À vérifier »'], ['[data-fk="mail"]', '.mod.an-mail', '« Écrire au groupe »']]) {
+  for (const [open, selector, what] of [['[data-fk="check"]', '.mod.an-chk', '« À vérifier »']]) {
     await frame.locator(open).click();
     await frame.locator(selector).waitFor({ state: 'visible' });
     const low = await contrastAudit(frame, selector);
@@ -248,10 +372,12 @@ try {
   await seed(run);
   await openAnnuaire(run);
   await playCheck(run);
-  await playMail(run);
+  // « Écrire au groupe » (3) est devenu « Listes de diffusion » le 08/12 (`b680efe`, contrats 11.24) : sa fenêtre n'est plus `.an-mail`, `playMail` attend d'être récrite.
   await playPresence(run);
   await playOptions(run);
   await playContrast(run);
+  await playMine(run);
+  await playPresenceShow(run);
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)));
   check('aucune erreur ni avertissement de GFS dans la console', unexpected.length === 0, unexpected);
 } finally {

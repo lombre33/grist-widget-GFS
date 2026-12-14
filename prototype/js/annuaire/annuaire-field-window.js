@@ -14,6 +14,7 @@ import { chooser, formRow, takenColumns, FILTERABLE } from './annuaire-setup-sha
 import { pickPath, tableAfter } from './annuaire-setup-path.js';
 import { FIELD_TYPES, editLock, isChoiceGenre, planChange, typeVerdict, suggestedChoices } from './annuaire-field-edit.js';
 import { valuesEditor } from './annuaire-values-editor.js';
+import { editValueGroups } from './annuaire-value-groups-window.js';
 
 const typeKey = genre => (FIELD_TYPES.find(each => each.genre === genre) || FIELD_TYPES[0]).key;
 
@@ -29,6 +30,7 @@ class FieldWindow {
   #busy = false;
   #refs = {};
   #values;
+  #groups;
   #done;
 
   constructor(host, at) {
@@ -38,6 +40,7 @@ class FieldWindow {
     this.#label = this.#field.label || '';
     this.#path = [...fieldPath(this.#field)];
     this.#values = valuesEditor({ t: host.t, fk: 'fw-val', onChange: () => this.#paintGrist() });
+    this.#groups = JSON.parse(JSON.stringify(this.#field.groups || [])); // les groupes de ses valeurs (14/12), changés ici et rendus au champ à « Enregistrer »
   }
 
   get #col() { return columnAt(this.#host.schema, this.#host.draft.table, this.#path); }
@@ -70,6 +73,7 @@ class FieldWindow {
     refs.name = h('input', { type: 'text', class: 'an-set-input', autocomplete: 'off', value: this.#label, placeholder: this.#path.at(-1),
       'aria-label': t('an.fld.win.name'), dataset: { fk: 'fw-name' } });
     refs.column = h('div', null);
+    refs.groups = h('div', null);
     refs.grist = h('div', { class: 'an-fw-grist' });
     refs.note = h('span', { class: 'mod-note', 'aria-live': 'polite' });
     refs.cancel = h('button', { type: 'button', class: 'btn', dataset: { fk: 'fw-cancel' } }, t('an.set.cancel'));
@@ -77,9 +81,11 @@ class FieldWindow {
     const section = refs.section = h('section', { class: 'mod an-nl an-fw', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'an-fw-title' },
       h('header', { class: 'mod-head' }, h('h2', { id: 'an-fw-title' }, t('an.fld.win.title', { name: fieldLabel(this.#field) }))),
       h('div', { class: 'mod-body an-set-body' }, formRow(t('an.fld.win.name'), refs.name, t('an.fld.win.nameHint')),
-        formRow(t('an.fld.win.column'), refs.column, t('an.fld.win.columnHint')), refs.grist),
+        formRow(t('an.fld.win.column'), refs.column, t('an.fld.win.columnHint')), formRow(t('an.fld.win.groups'), refs.groups, t('an.fld.win.groupsHint')),
+          refs.grist),
       h('footer', { class: 'mod-foot' }, refs.note, refs.cancel, refs.ok));
     this.#paintColumn();
+    this.#paintGroups();
     this.#paintGrist();
     const { done, result } = openModal({ container: this.#host.container, section, inertTargets: this.#host.inertTargets, first: refs.name, cancel: null });
     this.#done = done;
@@ -108,6 +114,27 @@ class FieldWindow {
     this.#refs.column.replaceChildren(chooser(this.#host.t, 'fw-col', this.#path.join(' › '), { act: 'fw-col' }));
   }
 
+  // Les groupes des valeurs du champ (14/12, menus à niveaux) : un bouton qui ouvre leur fenêtre. Grisé, avec sa raison, tant que la colonne n'est pas un
+  // « Choix » : le type se change juste en dessous.
+  #paintGroups() {
+    const { t } = this.#host;
+    const can = isChoiceGenre(this.#genre);
+    const count = list => list.reduce((sum, group) => sum + 1 + count(group.groups), 0);
+    const n = count(this.#groups);
+    this.#refs.groups.replaceChildren(chooser(t, 'fw-groups', n ? t('an.fld.win.groupsN', { n }) : t('an.fld.win.groupsNone'), { act: 'fw-groups' },
+      { disabled: !can, title: can ? '' : t('an.fld.win.groupsLock') }), can ? null : h('span', { class: 'an-set-hint' }, t('an.fld.win.groupsLock')));
+  }
+
+  async #editGroups() {
+    // les valeurs du choix, puis celles que les cellules portent sans que la colonne les déclare (un « Choix multiple » dont les choix n'ont pas été réglés)
+    const carried = this.#state.status === 'ready' ? suggestedChoices(this.#genre, this.#state.cells) : [];
+    const found = await editValueGroups(this.#host, { name: this.#label.trim() || this.#path.at(-1),
+      values: [...new Set([...this.#values.values(), ...carried])],
+      groups: this.#groups });
+    if (found !== null) { this.#groups = found; this.#paintGroups(); }
+    this.#focus('fw-groups');
+  }
+
   // Lit ce que Grist garde de la colonne ; le dessin attend (les gestes de la partie Grist sont grisés) et reprend à l'arrivée.
   async #load() {
     const stamp = ++this.#stamp;
@@ -115,6 +142,7 @@ class FieldWindow {
     this.#state = { status: 'loading', ids: [], cells: [], raw: '', error: '' };
     this.#genre = col ? col.genre : 'text';
     this.#values.set(col && isChoiceGenre(col.genre) ? col.choices : []);
+    if (this.#refs.groups) this.#paintGroups();
     this.#paintGrist();
     if (!col || editLock(col)) return;
     try {
@@ -131,6 +159,7 @@ class FieldWindow {
     const button = event.target.closest('[data-act], [data-type]');
     if (!button || button.getAttribute('aria-disabled') === 'true' || this.#busy) return;
     if (button.dataset.act === 'fw-col') void this.#pickColumn();
+    else if (button.dataset.act === 'fw-groups') void this.#editGroups();
     else if (button.dataset.type) this.#chooseType(button.dataset.type);
   }
 
@@ -140,6 +169,7 @@ class FieldWindow {
     if (!col || this.#genre === genre) return;
     this.#genre = genre;
     if (isChoiceGenre(genre) && this.#values.values().length === 0) this.#values.set(suggestedChoices(genre, this.#state.cells));
+    this.#paintGroups();
     this.#paintGrist();
     this.#focus(`fw-type:${genre}`);
   }
@@ -178,6 +208,7 @@ class FieldWindow {
     field.path = this.#path.length > 1 ? [...this.#path] : [];
     const col = this.#col;
     if (!col || !FILTERABLE.includes(col.genre)) field.filter = false;
+    if (this.#groups.length) field.groups = this.#groups; else delete field.groups;
   }
 
   async #save() {

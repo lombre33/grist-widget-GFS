@@ -12,21 +12,23 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
 import { pickFrom } from '../ui/pick-window.js';
-import { GROUPS, changesOf, problemOf, updateOf, refOptions, choiceOptions } from './annuaire-edit.js';
+import { GROUPS, PHOTO, changesOf, problemOf, updateOf, refOptions, choiceOptions } from './annuaire-edit.js';
 import { controlOf, lockedRow, say, labelsOf } from './annuaire-edit-controls.js';
+import { GROUP_TITLES, cardModel, headOf, topBlock, paintLive, markChanged, reviewCard } from './annuaire-edit-card.js';
 import { formRow } from './annuaire-setup-shared.js';
 import { draftName, duplicatesOf, firstProblem, bulkAddOf } from './annuaire-add.js';
 import { draftsRow, addReviewNodes } from './annuaire-add-view.js';
 import { initials } from './annuaire-items.js';
 import { prepareImage, uploadImage, rememberImage, IMAGE_MAX } from './annuaire-images.js';
 
-const GROUP_TITLES = Object.freeze({ identity: 'an.edit.identity', contact: 'an.fiche.contact', relations: 'an.tab.relations', info: 'an.fiche.fields' });
+const BLANK_PHOTO = Object.freeze({ id: 0, pick: 0, name: '' });
 const NONE = '__none';
 // Les phrases du bouton, du titre et du pied : celles de « Modifier », ou celles de « Ajouter ».
 const EDIT_WORDS = Object.freeze({ title: 'an.edit.title', reviewTitle: 'an.edit.reviewTitle', review: 'an.edit.review', save: 'an.edit.save',
-  count: 'an.edit.count',
+  back: 'an.edit.backCard', count: 'an.edit.count',
   nothing: 'an.edit.nothing', saving: 'an.edit.saving', refused: 'an.edit.refused' });
-const ADD_WORDS = Object.freeze({ title: 'an.add.title', reviewTitle: 'an.add.reviewTitle', review: 'an.add.review', save: 'an.add.go', count: 'an.add.count',
+const ADD_WORDS = Object.freeze({ title: 'an.add.title', reviewTitle: 'an.add.reviewTitle', review: 'an.add.review', save: 'an.add.go', back: 'an.edit.back',
+  count: 'an.add.count',
   nothing: 'an.add.nothing', saving: 'an.add.saving', refused: 'an.add.refused' });
 
 export class EditWindow {
@@ -54,11 +56,27 @@ export class EditWindow {
   }
 
   get #host() {
-    const name = this.#adding ? draftName(this.#values, this.#o.add.config) : this.#o.person.name;
-    return { t: this.#o.t, locale: this.#o.locale, labels: this.#labels, initials: initials(name),
+    return { t: this.#o.t, locale: this.#o.locale, labels: this.#labels, initials: initials(this.#nameOf(this.#values)),
       previews: new Map([...this.#picks].map(([number, pick]) => [number, pick.url])) };
   }
   get #adding() { return Boolean(this.#o.add); }
+
+  // Le nom que la fiche porte pour ces valeurs : comme l'annuaire le compose (`opts.nameOf`), sinon celui de la personne (elle n'a pas changé de nom).
+  #nameOf(values) {
+    if (this.#o.nameOf) return this.#o.nameOf(values);
+    return this.#adding ? draftName(values, this.#o.add.config) : this.#o.person.name;
+  }
+
+  // L'en-tête de la fiche (le nom et le poste) pour les valeurs du moment.
+  #head(values = this.#values) {
+    const { fields, locked, lockedText } = this.#o;
+    return headOf({ fields, locked, lockedText, values, nameOf: each => this.#nameOf(each) });
+  }
+
+  // Le champ a-t-il changé depuis la fiche d'avant ? (« Ajouter » n'a rien d'avant : jamais de marque.)
+  #isChanged(field) {
+    return !this.#adding && changesOf([field], this.#drafts[this.#at].before, this.#values).length > 0;
+  }
   get #words() { return this.#adding ? ADD_WORDS : EDIT_WORDS; }
   get #values() { return this.#drafts[this.#at].values; }
 
@@ -114,7 +132,7 @@ export class EditWindow {
     const review = this.#mode === 'review';
     const words = this.#words;
     title.textContent = t(review ? words.reviewTitle : words.title);
-    cancel.textContent = t(review ? 'an.edit.back' : 'an.set.cancel');
+    cancel.textContent = t(review ? words.back : 'an.set.cancel');
     next.textContent = review ? t(words.save, { n: this.#count() }) : t(words.review);
     body.replaceChildren(...(review ? this.#reviewNodes() : this.#formNodes()));
     body.scrollTop = top;
@@ -143,25 +161,43 @@ export class EditWindow {
   #formNodes() {
     const { fields, locked, t } = this.#o;
     const host = this.#host;
-    const rows = group => [...fields.filter(field => field.group === group).map(field => formRow(field.label, controlOf(field, this.#values[field.key], host))),
+    const control = field => controlOf(field, this.#values[field.key], host);
+    const row = field => {
+      const node = formRow(field.label, control(field));
+      markChanged(node, this.#isChanged(field), t);
+      return node;
+    };
+    const rows = group => [...fields.filter(field => field.group === group && field.key !== PHOTO).map(row),
       ...locked.filter(entry => entry.group === group).map(entry => lockedRow(entry, this.#o.lockedText(entry), t))];
-    return [...(this.#adding ? [this.#draftsNode()] : []), ...GROUPS.map(group => {
+    return [...(this.#adding ? [this.#draftsNode()] : []), this.#topNode(host, control), ...GROUPS.map(group => {
       const list = rows(group);
       return list.length ? h('section', { class: 'an-sec an-ed-sec' }, h('h3', null, t(GROUP_TITLES[group])), ...list) : null;
     }).filter(Boolean)];
   }
 
-  // La relecture : pour chaque champ changé, la valeur d'avant (barrée) et celle d'après.
+  // Le haut du formulaire : la photo (quand l'annuaire en a une), le nom et le poste qui suivent la frappe.
+  #topNode(host, control) {
+    const { fields, t } = this.#o;
+    const field = fields.find(each => each.key === PHOTO);
+    const head = this.#head();
+    const node = topBlock({ photo: field ? control(field) : null, name: head.name, title: head.title, host,
+      empty: t(this.#adding ? 'an.add.draft' : 'an.edit.noName') });
+    if (field) markChanged(node, this.#isChanged(field), t, { label: '.an-ed-photo-body', text: 'an.edit.photoChanged' });
+    return node;
+  }
+
+  // La relecture : la fiche telle qu'elle sera, chaque champ changé montrant sa valeur d'avant (barrée) et celle d'après.
   #reviewNodes() {
     if (this.#adding) return this.#addReview();
-    const { t, locale, table } = this.#o;
+    const { t, locale, table, fields, locked, lockedText } = this.#o;
     const labels = this.#labels;
     const changes = this.#changes();
-    const nothing = t('an.fiche.empty');
-    const text = (field, value) => say(field, value, { t, locale, labels }) || nothing;
+    const draft = this.#drafts[this.#at];
+    const model = cardModel({ fields, locked, lockedText, before: draft.before, after: draft.values, changes,
+      speak: (field, value) => say(field, value, { t, locale, labels }) });
     return [h('p', { class: 'an-set-help an-ed-intro' }, t('an.edit.reviewText', { n: changes.length, table })),
-      h('dl', { class: 'an-ed-review' }, ...changes.map(({ field, before, after }) => h('div', { class: 'an-ed-change' }, h('dt', null, field.label),
-        h('dd', null, h('s', { class: 'an-ed-was' }, text(field, before)), icon('chev-right'), h('b', { class: 'an-ed-now' }, text(field, after))))))];
+      h('p', { class: 'an-set-hint an-ed-legend' }, t('an.edit.cardLegend')),
+      reviewCard({ model, head: this.#head(), photo: draft.values[PHOTO] || BLANK_PHOTO, host: this.#host, t })];
   }
 
   // La relecture des ajouts : une carte par fiche préparée (les fiches vides sont ignorées), avec le nom déjà pris que la fiche porte peut-être.
@@ -273,7 +309,7 @@ export class EditWindow {
     const { table, fields, person } = this.#o;
     if (!this.#adding) return updateOf(table, person.row, this.#changes());
     this.#added = this.#drafts.filter(draft => this.#changes(draft).length).map(draft => draftName(draft.values, this.#o.add.config));
-    return bulkAddOf(table, this.#drafts, fields);
+    return bulkAddOf(table, this.#drafts, fields, this.#o.add.extra);
   }
 
   #input(event) {
@@ -282,7 +318,15 @@ export class EditWindow {
     this.#values[input.dataset.input] = input.value;
     input.removeAttribute('aria-invalid');
     if (this.#adding) this.#paintDrafts();
+    this.#paintLive(input);
     this.#paintFoot();
+  }
+
+  // Ce que la frappe change sans redessiner le formulaire : le nom et le poste du haut, la marque « Modifié » de la ligne.
+  #paintLive(input) {
+    const field = this.#o.fields.find(each => each.key === input.dataset.input);
+    paintLive(this.#refs.body, this.#head(), this.#o.t(this.#adding ? 'an.add.draft' : 'an.edit.noName'));
+    if (field && !this.#adding) markChanged(input.closest('.an-set-row'), this.#isChanged(field), this.#o.t);
   }
 
   #click(event) {

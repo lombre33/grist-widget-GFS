@@ -18,14 +18,14 @@ import { FilterMenu, place } from './annuaire-filters.js';
 import { sortPeople, nextSort, sortKeys, sortButton } from './annuaire-sort.js';
 import { subButton, openSubMenu } from './annuaire-sub-menu.js';
 import { MergePanel } from './annuaire-merge-panel.js';
-import { checkButton, mailButton, addButton, groupButton, footNodes, peopleToggle, sideCloser } from './annuaire-tools.js';
+import { checkButton, mineButton, viewButtons, mailButton, addButton, groupButton, footNodes, peopleToggle, sideCloser } from './annuaire-tools.js';
 import { addBlock } from './annuaire-add.js';
 import { insertFrom, reserveFrom } from './annuaire-link-tools.js';
 import { listKeys, treeKeys, searchKeys, isCovered } from './annuaire-keys.js';
 import { rowFactory, frameList, listNotes } from './annuaire-vitrine.js';
 import { listDecor } from './annuaire-vitrine-head.js';
 import { barLook } from './annuaire-look.js';
-import { presenceState } from './annuaire-presence.js';
+import { presenceState, mineState } from './annuaire-presence.js';
 import { editBlock } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
 import { ACTIONS } from './annuaire-actions.js';
@@ -33,9 +33,10 @@ import { windowRefs } from './annuaire-window-refs.js';
 import { AVAILABLE_KEY, slotsIn, withSlot } from './annuaire-occupation.js';
 import { placesWording, stampAvailability, placesExtra } from './annuaire-places.js';
 import { ficheCtx } from './annuaire-fiche-ctx.js';
+import { cardOffset, keepCardAt } from './annuaire-side-scroll.js';
+import { stateNodes, paintTag, paintConfig } from './annuaire-window-state.js';
+import { toggledMany } from './annuaire-value-groups.js';
 
-const VIEWS = Object.freeze([['list', 'list', 'an.view.list'], ['cards', 'tiles', 'an.view.cards'], ['org', 'org', 'an.view.org'],
-  ['plan', 'plan', 'an.view.plan']]);
 const PEOPLE_KEY = 'gfs.annuaire.orgPeople'; // le choix « Personnes » de l'organigramme, retenu sur le navigateur (js/shell/stored-choice.js)
 
 export class AnnuaireWindow {
@@ -53,6 +54,7 @@ export class AnnuaireWindow {
   #view = 'list';
   #mode = 'structures';
   #person = null; // le numéro de ligne de la personne dont la fiche est ouverte
+  #cardAt = null; // la distance de sa carte au haut de la liste quand la fiche s'est ouverte (js/annuaire/annuaire-side-scroll.js)
   #struct = null; // l'identifiant du nœud dont la fiche est ouverte (l'organigramme des structures)
   #open = new Set(['']);
   #menu; // le bouton « Filtres » et son panneau (js/annuaire/annuaire-filters.js)
@@ -197,9 +199,7 @@ export class AnnuaireWindow {
     const { title, name, tag, search, views, config, close, tools } = this.#refs;
     const { current, data } = this.#show;
     const sub = this.#show.state === 'ready' && data && data.sub ? data.sub : null; // la copie verrouillée d'un sous-annuaire (js/annuaire/annuaire-sub.js)
-    tag.hidden = !sub;
-    tag.replaceChildren(...(sub ? [icon('lock'), h('span', { class: 'an-tb-t' }, t('an.sub.tag'))] : []));
-    tag.title = sub ? t('an.sub.of', { name: sub.parent }) : '';
+    paintTag(tag, sub, t);
     title.textContent = t('an.title');
     name.replaceChildren(h('span', { class: 'an-name-t' }, current ? current.name : t('an.none.name')), icon('chev-down'));
     name.title = this.#merged() ? t('an.merge.menu') : t('an.switch');
@@ -207,16 +207,11 @@ export class AnnuaireWindow {
     search.placeholder = t('an.search');
     search.setAttribute('aria-label', t('an.searchLabel'));
     views.setAttribute('aria-label', t('an.views'));
-    const why = id => this.#viewWhy(id); // grisé, jamais masqué : un clic dit comment l'allumer
-    views.replaceChildren(...VIEWS.map(([id, glyph, key]) => h('button', { type: 'button', class: 'an-seg-b', 'aria-pressed': String(this.#view === id),
-      'aria-disabled': why(id) ? 'true' : null, title: why(id) ? t(why(id)) : t(key), 'aria-label': t(key),
-      dataset: { act: 'view', view: id, fk: `v:${id}` } }, icon(glyph), h('span', { class: 'an-seg-t' }, t(key)))));
-    tools.replaceChildren(...(this.#show.state === 'ready' && data ? [checkButton(data.checks, t), sub ? subButton(t) : null].filter(Boolean) : []));
+    views.replaceChildren(...viewButtons(this.#view, id => this.#viewWhy(id), t)); // grisé, jamais masqué : un clic dit comment l'allumer
+    tools.replaceChildren(...(this.#show.state === 'ready' && data ? [mineButton(mineState(data), t), checkButton(data.checks, t),
+      sub ? subButton(t) : null].filter(Boolean) : []));
     const merged = this.#merged();
-    const configLabel = merged ? t('an.merge.noConfig') : t('an.configure');
-    config.title = configLabel;
-    config.setAttribute('aria-label', configLabel);
-    if (merged) config.setAttribute('aria-disabled', 'true'); else config.removeAttribute('aria-disabled');
+    paintConfig(config, merged, t);
     name.setAttribute('aria-haspopup', merged ? 'true' : 'dialog');
     close.textContent = t('an.close');
   }
@@ -254,20 +249,9 @@ export class AnnuaireWindow {
     this.#paintSide();
   }
 
-  // Ce que la fenêtre dit quand elle n'a rien à montrer : la lecture en cours, aucun annuaire encore (avec le moyen d'en créer un), ou ce qui a mal tourné.
+  // Ce que la fenêtre dit quand elle n'a rien à montrer (js/annuaire/annuaire-window-state.js).
   #paintState() {
-    const t = this.#o.t;
-    const { state, error } = this.#show;
-    const create = () => h('button', { type: 'button', class: 'btn primary', dataset: { act: 'new', fk: 'new' } }, icon('plus'), t('an.new'));
-    const [glyph, head, text, action] = {
-      loading: ['clock', t('an.loading'), '', null],
-      none: ['annuaire', t('an.none.title'), t('an.none.text'), create()],
-      error: ['warning', t('an.error.title'), error, state === 'error' ? h('button', { type: 'button', class: 'btn', dataset: { act: 'configure', fk: 'fix' } },
-        icon('sliders'),
-        t('an.configure')) : null],
-    }[state] || ['clock', '', '', null];
-    this.#refs.state.replaceChildren(icon(glyph, 'an-state-ic'), h('p', { class: 'an-state-title' }, head), text ? h('p', { class: 'an-note' }, text) : null,
-      action);
+    this.#refs.state.replaceChildren(...stateNodes(this.#show, this.#o.t));
   }
 
   #paintTree() {
@@ -543,6 +527,14 @@ export class AnnuaireWindow {
     void this.#o.onMail(people, { node: whole ? '' : this.#scope().node.id, filters: this.#filters });
   }
 
+  // « Ma fiche » : la fiche de la personne qui lit s'ouvre ; sinon la phrase dit pourquoi, et le clavier va à la recherche (un nom se cherche).
+  mineClick() {
+    const mine = mineState(this.#show.data);
+    if (mine.row !== undefined) { this.showPerson(mine.row); return; }
+    this.#say(this.#o.t(mine.why, { email: mine.email || '' }));
+    this.#refs.search.focus();
+  }
+
   // Une fiche qu'un autre écran demande (le bouton « Ouvrir la fiche » de « À vérifier ») : la fiche s'ouvre sur la liste, la recherche et le nœud remis à
   // zéro.
   showPerson(row) {
@@ -552,6 +544,7 @@ export class AnnuaireWindow {
     this.#node = '';
     this.#struct = null;
     this.#person = row;
+    this.#cardAt = null;
     this.#note = '';
     if (this.#view === 'org') this.#view = 'list';
     this.#paint();
@@ -608,11 +601,16 @@ export class AnnuaireWindow {
   }
 
   pickPerson(row) {
-    this.#person = this.#person === row ? null : row;
+    const key = `pe:${row}`;
+    const closing = this.#person === row;
+    const offset = closing ? this.#cardAt : cardOffset(this.#refs.list, key);
+    this.#cardAt = closing ? null : offset;
+    this.#person = closing ? null : row;
     this.#struct = null;
     this.#note = '';
     this.#paintBody();
-    this.#focus(`pe:${row}`, 'side-x');
+    keepCardAt(this.#refs.list, key, offset);
+    this.#focus(key, 'side-x');
   }
 
   // Les personnes d'un nœud, dans la liste (le bouton « Voir les personnes » de la fiche d'une structure).
@@ -678,6 +676,14 @@ export class AnnuaireWindow {
     this.#focus(`fl:${col}:${value}`);
   }
 
+  // Un groupe de valeurs d'un filtre (14/12) : sa case coche ou décoche toutes les valeurs dessous ; sa flèche l'ouvre ou le replie.
+  toggleFilterGroup(col, path, values) {
+    this.#refilter({ ...this.#filters, [col]: toggledMany(this.#filters[col], values) });
+    this.#focus(`fg:${col}:${path}`);
+  }
+
+  toggleGroupOpen(col, path) { this.#menu.toggleGroup(col, path); }
+
   // Un segment d'un interrupteur à deux valeurs (lot 3) : il choisit sa valeur et retire l'autre ; un clic sur le seul segment choisi le retire.
   switchFilter(col, value) {
     const only = this.#filters[col] && this.#filters[col].size === 1 && this.#filters[col].has(value);
@@ -719,6 +725,8 @@ export class AnnuaireWindow {
     this.#struct = null;
     this.#paintBody();
     this.#paintFoot();
+    keepCardAt(this.#refs.list, back, this.#cardAt);
+    this.#cardAt = null;
     this.#focus(back, 'search');
   }
 

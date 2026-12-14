@@ -10,6 +10,7 @@
 // personne.
 
 import { ANNUAIRES_TABLE } from '../files/annuaire-files.js';
+import { readGroups } from './annuaire-value-groups.js';
 import { listOf } from '../sharing/direct-shares.js';
 import { TINTS } from './annuaire-look.js';
 import { readLookWithOrg } from './annuaire-org-look.js';
@@ -52,6 +53,9 @@ export const FIXED_COLUMNS = Object.freeze(['email', 'phone']);
 // Comment l'annuaire montre ses filtres (retour du porteur, 25/11 : « une option pour choisir par annuaire ») : « panel », un bouton qui ouvre un panneau avec
 // un titre par filtre (le premier), ou « bar », une barre de menus, un par filtre, sous le nom de chaque champ (comme l'annuaire PUI).
 export const FILTER_MODES = Object.freeze(['panel', 'bar']);
+// Le sens de la case de « Ma présence » : `hide`, cochée = fiche masquée (au départ, voir js/annuaire/annuaire-presence.js) ; `show`, cochée = la fiche
+// apparaît.
+export const PRESENCE_MODES = Object.freeze(['hide', 'show']);
 // Qui modifie les fiches, en plus des administrateurs (retour du porteur, 25/11 : « par défaut les admins, mais aussi chacun sa propre fiche, son niveau
 // hiérarchique avec en option le niveau en dessous, ou un rôle désigné ») : `level` vaut '' (aucun), 'own' (les personnes de sa structure) ou 'below' (sa
 // structure et celles qui sont dessous). Voir js/annuaire/annuaire-edit-rights.js.
@@ -79,7 +83,8 @@ function readOptions(input) {
     group: readEditGroup(edit.group) },
     filterMode: FILTER_MODES.includes(input.filterMode) ? input.filterMode : FILTER_MODES[0], leave: text(input.leave),
     checks: Array.isArray(input.checks) ? CHECK_KINDS.filter(kind => input.checks.includes(kind)) : [...DEFAULT_CHECKS],
-    presence: { on: presence.on === true && Boolean(text(presence.col)), col: text(presence.col) },
+    presence: { on: presence.on === true && Boolean(text(presence.col)), col: text(presence.col),
+      mode: PRESENCE_MODES.includes(presence.mode) ? presence.mode : 'hide' },
     mail: { per: Number.isFinite(per) ? Math.min(MAIL_PER.max, Math.max(MAIL_PER.min, per)) : MAIL_DEFAULT.per, to: mail.to === 'to' ? 'to' : 'bcc' },
     plan: { table: text(object(input.plan).table), office: text(object(input.plan).office), map: object(input.plan).map === true } };
 }
@@ -108,7 +113,9 @@ function readSub(input) {
 // en
 // pointillés, appui en trait plein) : voir js/annuaire/annuaire-links-config.js, absents quand la personne n'en a pas voulu.
 // `checks` (demande du porteur du 25/11 : « À vérifier ») : les contrôles allumés ; `leave` : la colonne de la date de départ (pour « départ dépassé ») ;
-// `presence` (« Ma présence », une option de l'administrateur) : { on, col } : `col` est une colonne oui/non de la personne, « apparaître dans l'annuaire » ;
+// `presence` (« Ma présence », une option de l'administrateur) : { on, col, mode } : `col` est une colonne oui/non de la personne, « apparaître dans
+// l'annuaire » ;
+//   `mode` : le sens de la case (voir PRESENCE_MODES, `hide` au départ) ;
 // `mail` : { per, to } (« Écrire au groupe ») ; `filterMode` : « panel » ou « bar » (voir FILTER_MODES) ; `edit` : { self, level, role, group } (qui modifie
 //   les
 //   fiches, voir EDIT_LEVELS ; `role` est une colonne oui/non de la personne : les personnes dont la case est cochée modifient toutes les fiches ; `group` : un
@@ -118,7 +125,9 @@ function readSub(input) {
 // `org` : l'apparence
 //   de l'organigramme, demande du 08/12, voir js/annuaire/annuaire-org-look.js) ; `card`
 // et `tint`
-//   d'un champ : sa place sur la carte « Vitrine » et sa teinte. Sans rien choisir, rien ne change.
+//   d'un champ : sa place sur la carte « Vitrine » et sa teinte ; `groups` d'un champ (14/12) : ses valeurs rangées en groupes à plusieurs niveaux pour son
+//   filtre
+//   (js/annuaire/annuaire-value-groups.js). Sans rien choisir, rien ne change.
 // `lists` (demande du porteur du 08/12 : les listes de diffusion, gérées par les administrateurs, lues par tous) : [{ id, name, include, except }], voir
 // js/annuaire/annuaire-lists.js ; `[]` quand il n'y en a pas.
 // `plan` (le plan des bâtiments, décision du porteur du 27/11 : « le plan comme base ») : { table, office, map } : `table` est la table des lieux
@@ -166,7 +175,13 @@ function readField(field) {
   const steps = route.length ? route : [text(field && field.col)].filter(Boolean);
   return { col: steps.join(FIELD_SEPARATOR), path: steps.length > 1 ? steps : [], label: text(field && field.label), filter: Boolean(field && field.filter),
     list: Boolean(field && field.list), column: Boolean(field && field.column), ...(field && field.card === true ? { card: true } : {}),
-    ...(field && TINTS.includes(field.tint) ? { tint: field.tint } : {}) };
+    ...(field && TINTS.includes(field.tint) ? { tint: field.tint } : {}), ...groupsPart(field) };
+}
+
+// `groups` d'un champ (14/12 : des menus à niveaux) : les groupes de ses valeurs, seulement quand il y en a (js/annuaire/annuaire-value-groups.js).
+function groupsPart(field) {
+  const groups = readGroups(field && field.groups);
+  return groups.length ? { groups } : {};
 }
 
 // Les colonnes que suit une clé de la personne (`name`, `title`…) : « Poste › Intitulé » donne ['Poste', 'Intitulé'], une colonne seule [colonne], rien [].

@@ -61,3 +61,42 @@
 .an-ed-new h3 { margin: 0 0 4px; overflow-wrap: anywhere; }
 .an-ed-warn { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0 0; color: var(--warn-ink); font-size: max(12.5px, var(--fs-min)); }
 .an-ed-warn .ic { flex: none; width: 13px; height: 13px; margin-top: 2px; }
+
+/* Un formulaire plus soigné et la relecture EN FICHE (14/12, demande du porteur : « une fois les modifications faites, on valide une première fois : la carte s'affiche avec
+   ce qui a changé, avant et après, et on peut valider ou revenir en arrière ») ; js/annuaire/annuaire-edit-card.js. Le haut du formulaire porte la photo, le nom et le poste
+   (ils suivent la frappe) ; une ligne dont la valeur n'est plus celle de la fiche prend un filet et le mot « Modifié » (jamais la couleur seule) ; à partir de 760 px de
+   large les groupes se posent sur deux colonnes. Jetons seulement, aucun attribut `style`. */
+.mod.an-set.an-edit { width: min(920px, 100%); }
+.an-ed-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 12px 0 10px; border-bottom: 1px solid var(--border); }
+.an-ed-top .an-ed-photo { flex: 0 1 auto; }
+.an-ed-top-id { display: flex; flex-direction: column; gap: 2px; flex: 1 1 180px; min-width: 0; }
+.an-ed-top-name { font-size: max(15px, var(--fs-min)); overflow-wrap: anywhere; }
+.an-ed-top-title { margin: 0; color: var(--text-muted); font-size: max(12.5px, var(--fs-min)); overflow-wrap: anywhere; }
+.an-edit .an-ed-sec .an-set-row { margin: 0 -8px; padding: 3px 8px; border-radius: var(--radius-sm); }
+.an-edit .an-set-row.is-changed { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent-solid); }
+.an-ed-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px solid var(--accent-soft-border); border-radius: 999px; background: var(--surface); color: var(--accent-ink);
+  font-size: max(11.5px, var(--fs-min)); font-weight: 600; vertical-align: 1px; white-space: nowrap; }
+.an-ed-top.is-changed .an-ed-tag { margin-left: 0; }
+
+.an-ed-legend { margin: 0 0 8px; }
+.an-ed-card { margin: 0 0 8px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
+.an-ed-card-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--surface-sunken); }
+.an-ed-card-name { margin: 0; font-size: max(15px, var(--fs-min)); overflow-wrap: anywhere; }
+.an-ed-card-sec { padding: 8px 14px 6px; min-width: 0; }
+.an-ed-card-sec h4 { margin: 0 0 4px; font-size: max(11px, var(--fs-min)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.an-ed-card .an-ed-review { margin: 0; gap: 2px; }
+.an-ed-card :is(.an-ed-change, .an-ed-same) { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px; align-items: baseline; margin: 0 -8px; padding: 4px 8px; border: 0;
+  border-radius: var(--radius-sm); background: transparent; }
+.an-ed-same dt { font-size: max(12.5px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
+.an-ed-same dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.an-ed-card .an-ed-change.is-changed { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent-solid); }
+@container anset (max-width: 560px) { .an-ed-card :is(.an-ed-change, .an-ed-same) { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+
+@container anset (min-width: 760px) {
+  .mod-body.an-ed-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; align-content: start; }
+  .an-ed-body > * { grid-column: 1 / -1; }
+  .an-ed-body > .an-ed-sec { grid-column: auto; }
+  .an-ed-body .an-ed-sec .an-set-row { grid-template-columns: 118px minmax(0, 1fr); }
+  .an-ed-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .an-ed-card-head { grid-column: 1 / -1; }
+}

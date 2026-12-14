@@ -4,6 +4,10 @@
 
 export const ANNUAIRE_ADD_STRINGS = Object.freeze({
   fr: {
+    'an.mine': 'Ma fiche',
+    'an.mine.tip': 'Ouvrir ma fiche (reconnue à mon adresse e-mail)',
+    'an.mine.noIdentity': '{nom.gfs} ne connaît pas votre adresse e-mail : cherchez votre nom dans la liste pour ouvrir votre fiche.',
+    'an.mine.notIn': 'Votre adresse ({email}) ne figure pas dans cet annuaire : cherchez votre nom dans la liste, ou demandez à un administrateur de vous ajouter.',
     'an.add': 'Ajouter',
     'an.add.tip': 'Ajouter des personnes à cet annuaire',
     'an.add.whyAdmins': 'Seuls les administrateurs du document ajoutent des personnes.',
@@ -29,6 +33,10 @@ export const ANNUAIRE_ADD_STRINGS = Object.freeze({
     'an.add.dupNameDraft': 'Une autre fiche préparée porte déjà le nom {name} : vérifiez que ce n’est pas un doublon.',
   },
   en: {
+    'an.mine': 'My card',
+    'an.mine.tip': 'Open my card (found by my e-mail address)',
+    'an.mine.noIdentity': '{nom.gfs} does not know your e-mail address: look for your name in the list to open your card.',
+    'an.mine.notIn': 'Your address ({email}) is not in this directory: look for your name in the list, or ask an administrator to add you.',
     'an.add': 'Add',
     'an.add.tip': 'Add people to this directory',
     'an.add.whyAdmins': 'Only the document’s administrators add people.',

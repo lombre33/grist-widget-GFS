@@ -12,6 +12,7 @@ import { idsOf } from './annuaire-relations.js';
 import { WINDOW_IDS, AVAILABLE_KEY } from './annuaire-occupation.js';
 import { blankCapacity, isThreshold, placeGenre, isPlacesTable, thresholdCol, thresholdKey, thresholdsOf, sharedAt } from './annuaire-places.js';
 import { normalize, words, matchesWords } from '../ui/search.js';
+import { groupLayout } from './annuaire-value-groups.js';
 
 const MAX_DEPTH = 4; // les références qu'on suit pour montrer une valeur (une colonne visible qui est elle-même une référence)
 
@@ -249,17 +250,25 @@ const availableOptions = (people, data, t, chosen) => {
   return [{ ...option, values: ids.map(value => option.values.find(entry => entry.value === value) || { value, count: 0 }) }];
 };
 
+// Un filtre dont le champ range ses valeurs en groupes (14/12) : le même filtre, plus `groups` et `loose` (js/annuaire/annuaire-value-groups.js
+// `groupLayout`) ; sans groupe qui ait une valeur présente, le filtre reste tel quel.
+function withGroups(people, option, groups) {
+  if (!groups || !groups.length) return option;
+  const countOf = set => people.filter(person => valuesFor(person, option.col).some(value => set.has(value))).length;
+  return { ...option, ...groupLayout(option.values, groups, countOf) };
+}
+
 // Les genres de colonne qui donnent un filtre (une pastille de la carte « Vitrine » ne filtre que sur eux : js/annuaire/annuaire-vitrine.js).
 export const FILTER_GENRES = Object.freeze(['choice', 'choicelist', 'bool', 'ref', 'reflist']);
 
 export function filterOptions(people, config, schema, tableId) {
-  const counted = (key, label, genre) => countOption(people, key, label, genre);
+  const counted = (key, label, genre, groups = []) => withGroups(people, countOption(people, key, label, genre), groups);
   const places = isPlacesTable(schema, tableId);
   const options = config.levels.map((level, at) => counted(levelKey(at), levelLabel(level), 'text'));
   for (const field of config.fields.filter(each => each.filter)) {
     const col = columnAt(schema, tableId, fieldPath(field));
     if (col && FILTER_GENRES.includes(col.genre)) options.push(
-      counted(field.col, fieldLabel(field), placeGenre(places, field.col, col.genre)));
+      counted(field.col, fieldLabel(field), placeGenre(places, field.col, col.genre), field.groups));
     else if (isThreshold(schema, tableId, field.col)) options.push(counted(thresholdKey(field.col), fieldLabel(field), 'min'));
   }
   return options;

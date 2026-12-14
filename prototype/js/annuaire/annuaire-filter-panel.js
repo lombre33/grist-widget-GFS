@@ -14,6 +14,7 @@ import { icon } from '../ui/icons.js';
 import { normalize, words, matchesWords } from '../ui/search.js';
 import { shown } from './annuaire-panes.js';
 import { FILTER_GENRES } from './annuaire-model.js';
+import { groupState } from './annuaire-value-groups.js';
 
 // Combien de valeurs un filtre montre dans le panneau avant « Voir les n autres… » (le reste se choisit dans la liste avec recherche, ou en tapant dans la
 // recherche du filtre).
@@ -86,13 +87,47 @@ function searchBox(option, query, ctx) {
 
 // Une ligne du panneau des filtres : une case, la valeur, son nombre de personnes (retour du porteur, 25/11 : le bouton « Filtres » ouvre un panneau, comme la
 // maquette de l'annuaire, au lieu d'une barre de pastilles).
-function valueRow(option, entry, on, ctx) {
+function valueRow(option, entry, on, ctx, depth = 0) {
   const text = shown(entry.value, option.genre, ctx);
   return h('button', { type: 'button', class: 'an-fv', role: 'checkbox', 'aria-checked': String(on), title: text,
-    dataset: { act: 'filter', col: option.col, value: entry.value, fk: `fl:${option.col}:${entry.value}` } },
+    dataset: { act: 'filter', col: option.col, value: entry.value, fk: `fl:${option.col}:${entry.value}`, ...(depth ? { depth: String(depth) } : {}) } },
   h('span', { class: 'an-box', 'aria-hidden': 'true' }, on ? icon('check') : null), h('span', { class: 'an-fv-t' }, text),
     h('span', { class: 'an-fv-n' }, String(entry.count)));
 }
+
+// Un groupe de valeurs ouvert ou replié (14/12, « des menus à n niveaux ») : ce que la personne a décidé (`ctx.groupOpen`, clé « colonne|chemin »), sinon
+// ouvert quand une valeur dessous est cochée.
+export function groupIsOpen(col, node, on, ctx) {
+  const key = `${col}|${node.path}`;
+  return ctx.groupOpen && ctx.groupOpen.has(key) ? ctx.groupOpen.get(key) : node.all.some(value => on.has(value));
+}
+
+// La ligne d'un groupe : une flèche qui l'ouvre ou le replie, puis une case qui coche tout ce qui est dessous (« mixed » quand une partie l'est) avec son nom
+// et le nombre de personnes ; ouvert, il montre ses valeurs puis ses sous-groupes, plus à droite à chaque niveau.
+function groupRows(option, node, on, ctx, depth) {
+  const open = groupIsOpen(option.col, node, on, ctx);
+  const state = groupState(node.all, on);
+  const at = { col: option.col, path: node.path };
+  const head = h('div', { class: 'an-gv', dataset: { depth: String(depth) } },
+    h('button', { type: 'button', class: 'an-gv-x', 'aria-expanded': String(open),
+      'aria-label': ctx.t(open ? 'an.filter.groupFold' : 'an.filter.groupOpen', { name: node.name }),
+      title: ctx.t(open ? 'an.filter.groupFold' : 'an.filter.groupOpen', { name: node.name }),
+        dataset: { act: 'filter-gopen', ...at, fk: `fgo:${option.col}:${node.path}` } },
+    icon(open ? 'chev-down' : 'chev-right')),
+    h('button', { type: 'button', class: 'an-fv an-gv-b', role: 'checkbox', 'aria-checked': state === 'mixed' ? 'mixed' : state,
+      title: ctx.t('an.filter.groupTip', { name: node.name }),
+      dataset: { act: 'filter-group', ...at, values: JSON.stringify(node.all), fk: `fg:${option.col}:${node.path}` } },
+    h('span', { class: 'an-box', 'aria-hidden': 'true' }, state === 'true' ? icon('check') : (state === 'mixed' ? icon('minus') : null)),
+    h('span', { class: 'an-fv-t' }, node.name), h('span', { class: 'an-fv-n' }, String(node.count))));
+  return open ? [head, ...node.own.map(entry => valueRow(option, entry, on.has(entry.value), ctx, depth + 1)),
+    ...node.groups.flatMap(child => groupRows(option, child, on, ctx, depth + 1))] : [head];
+}
+
+// Les groupes d'un filtre, sans rien taper dans sa recherche (taper montre les valeurs à plat) ; `[]` pour un filtre sans groupe.
+const groupNodes = (option, on, ctx, query) => (option.groups && !query.trim() ? option.groups.flatMap(node => groupRows(option, node, on, ctx, 0)) : []);
+
+// Les valeurs qu'aucun groupe ne range (tout le filtre quand il n'a pas de groupe).
+const flatValues = (option, found, query) => (option.groups && !query.trim() ? option.loose : found);
 
 // La phrase d'un filtre dont la recherche ne trouve rien.
 const noMatch = (query, found, ctx) => (query.trim() && !found.length ? h('p', { class: 'an-fnone', role: 'status' }, ctx.t('an.filter.noMatch')) : null);
@@ -109,7 +144,7 @@ function sectionOf(option, index, filters, ctx) {
   const open = sectionOpen(option, index, filters, ctx.opened);
   const label = option.label || option.col;
   const query = ctx.search.get(option.col) || '';
-  const found = valuesMatching(option, query, ctx);
+  const found = flatValues(option, valuesMatching(option, query, ctx), query);
   const visible = query.trim() ? found : found.filter((entry, at) => at < VALUES_SHOWN || on.has(entry.value));
   const rest = found.length - visible.length;
   const head = h('button', { type: 'button', class: 'an-fsec-h', 'aria-expanded': String(open),
@@ -117,8 +152,9 @@ function sectionOf(option, index, filters, ctx) {
   icon(open ? 'chev-down' : 'chev-right'), dotNode(ctx.tints && ctx.tints.get(option.col)), h('span', { class: 'an-fsec-t' }, label),
   on.size ? h('b', { class: 'an-badge' }, String(on.size)) : h('span', { class: 'an-fsec-n' }, ctx.t('an.filter.values', { n: option.values.length })));
   return h('section', { class: 'an-fsec' }, head, open ? h('div', { class: 'an-fvals', role: 'group', 'aria-label': label },
-    searchBox(option, query, ctx), ...visible.map(entry => valueRow(option, entry, on.has(entry.value), ctx)), noMatch(query, found, ctx),
-    rest > 0 ? h('button', { type: 'button', class: 'an-fv an-fmore', dataset: { act: 'filter-more', col: option.col, fk: `fm:${option.col}` } },
+    searchBox(option, query, ctx), ...groupNodes(option, on, ctx, query), ...visible.map(entry => valueRow(option, entry, on.has(entry.value), ctx)),
+    noMatch(query, found, ctx), rest > 0 ? h('button', { type: 'button', class: 'an-fv an-fmore',
+      dataset: { act: 'filter-more', col: option.col, fk: `fm:${option.col}` } },
       h('span', { class: 'an-fv-t' }, ctx.t('an.filter.more', { n: rest })), icon('chev-right')) : null, slotButton(option, ctx)) : null);
 }
 
@@ -138,11 +174,11 @@ export function filterPanel(options, filters, ctx) {
 export function filterMenuContent(option, filters, ctx) {
   const on = filters[option.col] || new Set();
   const query = ctx.search.get(option.col) || '';
-  const found = valuesMatching(option, query, ctx);
+  const found = flatValues(option, valuesMatching(option, query, ctx), query);
   const visible = found.filter((entry, at) => at < MENU_SHOWN || on.has(entry.value));
   const rest = found.length - visible.length;
   return h('div', { class: 'an-fp an-fmenu' }, searchBox(option, query, ctx),
     h('div', { class: 'an-fvals', role: 'group', 'aria-label': option.label || option.col },
-      ...visible.map(entry => valueRow(option, entry, on.has(entry.value), ctx)),
+      ...groupNodes(option, on, ctx, query), ...visible.map(entry => valueRow(option, entry, on.has(entry.value), ctx)),
       noMatch(query, found, ctx), rest > 0 ? h('p', { class: 'an-fnone' }, ctx.t('an.filter.refine', { n: rest })) : null, slotButton(option, ctx)));
 }

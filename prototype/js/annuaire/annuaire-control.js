@@ -13,10 +13,11 @@ import { shown } from './annuaire-panes.js';
 import { EditWindow } from './annuaire-edit-window.js';
 import { openAdd } from './annuaire-add-window.js';
 import { addBlock } from './annuaire-add.js';
+import { liveNameOf } from './annuaire-edit-card.js';
 import { editableFields, personValues } from './annuaire-edit.js';
 import { CheckWindow } from './annuaire-check-window.js';
 import { runChecks, checkNeeds } from './annuaire-check.js';
-import { presenceView, presenceCol } from './annuaire-presence.js';
+import { presenceView, presenceCol, presenceCell } from './annuaire-presence.js';
 import { isPlacesTable, placesPlan, occupantsOf, placesWording } from './annuaire-places.js';
 import { occupationSource, eventsOf } from './annuaire-occupation.js';
 import { editRight, editorRows, editWhy } from './annuaire-edit-rights.js';
@@ -405,6 +406,7 @@ export class AnnuaireControl {
     const saved = await new EditWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, locale: this.#o.locale(), person, table, fields,
       locked,
       values: personValues(fields, read.data[table], row), options: { data: read.data, people: read.people, table, plan: read.plan },
+      nameOf: liveNameOf({ fields, config: read.config, person }),
       lockedText: entry => (['name', 'title', 'email', 'phone'].includes(entry.key) ? person[entry.key] : (person.fields[entry.key] || []).join(', ')),
       save: action => this.#store.update(action) }).run();
     if (!saved) return false;
@@ -479,7 +481,7 @@ export class AnnuaireControl {
     const table = read.annuaire.table;
     try {
       if (!columnOf(read.schema, table, col)) throw new Error(t('an.tableGone', { table: `${table}.${col}` })); // jamais une colonne qui n'existe plus
-      await this.#store.update(updateAction(table, row, { [col]: !on })); // la case cochée dit « masquée »
+      await this.#store.update(updateAction(table, row, { [col]: presenceCell(read.config, on) })); // « masquée » ou « apparaît » : le sens de la case
     } catch (error) {
       this.#window.say(t('an.pres.refused', { reason: String(error && error.message ? error.message : error) }));
       return false;

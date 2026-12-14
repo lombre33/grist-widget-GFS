@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkNeeds, runChecks, compareRows } from '../js/annuaire/annuaire-check.js';
-import { presenceView, maskedRows, mineOf, canSwitch, presenceCol } from '../js/annuaire/annuaire-presence.js';
+import { presenceView, maskedRows, mineOf, canSwitch, presenceCol, presenceCell, appearsOnAdd, mineState } from '../js/annuaire/annuaire-presence.js';
 import { readConfig } from '../js/annuaire/annuaire-config.js';
 
 const person = (row, name, extra = {}) => ({ row, name, sort: name, title: '', email: `${name.split(' ')[0].toLowerCase()}@x.fr`, phone: '', levels: ['Pôle A'], fields: {},
@@ -122,6 +122,37 @@ test('ma présence : éteinte, ou sans colonne, rien n\'est masqué', () => {
   assert.equal(presenceView(off, {}).people.length, 3);
 });
 
+// La table de pacotille a six lignes (`table`) : les trois dernières sont cochées, il ne reste que les trois personnes à regarder.
+const showing = cells => withPresence(THREE, [...cells, true, true, true], { presence: { on: true, col: 'Visible', mode: 'show' } });
+
+test('ma présence, sens « cochée = apparaît » : la case décochée, vide ou fausse masque, la case cochée montre', () => {
+  const data = showing([true, false, null]);
+  assert.deepEqual([...maskedRows(data)], [2, 3], 'décochée et vide sont masquées : une colonne oui/non neuve est décochée chez tout le monde');
+  const view = presenceView(data, { admin: false, identity: '' });
+  assert.deepEqual(view.people.map(each => each.row), [1]);
+  const admin = presenceView(data, { admin: true });
+  assert.deepEqual(admin.people.map(each => each.row), [1, 2, 3], 'un administrateur voit tout le monde');
+  assert.deepEqual([...admin.masked], [2, 3], 'les masqués restent grisés pour lui');
+  const self = presenceView(data, { admin: false, identity: 'cleo@x.fr' });
+  assert.deepEqual(self.people.map(each => each.row), [1, 3], 'la personne masquée se retrouve pour revenir');
+  assert.deepEqual(maskedRows(showing([true, true, true])).size, 0);
+});
+
+test('ma présence : ce qu\'on écrit dans la case dépend du sens (« apparaît » : tel quel ; « masquée » : l\'inverse)', () => {
+  const hide = readConfig({ presence: { on: true, col: 'Visible' } });
+  const show = readConfig({ presence: { on: true, col: 'Visible', mode: 'show' } });
+  assert.equal(presenceCell(hide, true), false, 'apparaître : la case « masquée » se décoche');
+  assert.equal(presenceCell(hide, false), true);
+  assert.equal(presenceCell(show, true), true, 'apparaître : la case « apparaît » se coche');
+  assert.equal(presenceCell(show, false), false);
+});
+
+test('ma présence : une fiche ajoutée apparaît tout de suite en sens « apparaît », rien à écrire dans l\'autre sens', () => {
+  assert.deepEqual(appearsOnAdd(readConfig({ presence: { on: true, col: 'Visible', mode: 'show' } })), { Visible: true });
+  assert.deepEqual(appearsOnAdd(readConfig({ presence: { on: true, col: 'Visible' } })), {});
+  assert.deepEqual(appearsOnAdd(readConfig({ presence: { on: false, col: 'Visible', mode: 'show' } })), {}, 'option éteinte : rien');
+});
+
 test('ma présence : la case cochée masque, une case décochée ou vide montre', () => {
   const data = withPresence(THREE, [false, true, null]);
   assert.deepEqual([...maskedRows(data)], [2]);
@@ -156,4 +187,13 @@ test('ma présence : qui peut changer l\'interrupteur : un administrateur, chacu
   assert.equal(canSwitch(ana, { admin: false, identity: 'ana@x.fr', people: THREE }), true);
   assert.equal(canSwitch(bob, { admin: false, identity: 'ana@x.fr', people: THREE }), false, 'pas de la fiche d\'un autre');
   assert.equal(canSwitch(ana, { admin: false, identity: '', people: THREE }), false, 'adresse inconnue : personne ne s\'y retrouve');
+});
+
+test('« Ma fiche » : la fiche de la personne qui lit, reconnue à son adresse ; sinon la phrase dit pourquoi', () => {
+  assert.deepEqual(mineState({ people: THREE, identity: ' CLEO@x.fr ' }), { row: 3 }, 'la casse et les espaces ne comptent pas');
+  assert.deepEqual(mineState({ people: THREE, identity: '' }), { why: 'an.mine.noIdentity' }, 'adresse inconnue : rien à deviner');
+  assert.deepEqual(mineState({ people: THREE }), { why: 'an.mine.noIdentity' });
+  assert.deepEqual(mineState({ people: THREE, identity: 'inconnu@x.fr' }), { why: 'an.mine.notIn', email: 'inconnu@x.fr' }, 'la phrase redit l\'adresse lue');
+  assert.deepEqual(mineState(null), { why: 'an.mine.noIdentity' });
+  assert.deepEqual(mineState({ identity: 'ana@x.fr' }), { why: 'an.mine.notIn', email: 'ana@x.fr' }, 'sans liste de personnes, la personne n\'y est pas');
 });

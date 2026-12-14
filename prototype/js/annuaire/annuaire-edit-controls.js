@@ -74,15 +74,21 @@ function refChips(field, value, t, names) {
       t('an.edit.add')));
 }
 
+// L'aperçu d'une photo : l'image choisie dans la fenêtre et pas encore envoyée (`host.previews`), sinon celle de la fiche, sinon les initiales. Le rond de la
+// fiche relue (js/annuaire/annuaire-edit-card.js) est le même.
+export function photoPreview(value, host, cls = 'an-av-xl') {
+  return value.pick && host.previews.get(value.pick) ?
+    h('span', { class: `an-av ${cls} has-img` }, h('img', { class: 'an-av-img', src: host.previews.get(value.pick), alt: '', draggable: 'false' })) :
+    avatarNode({ id: value.id, text: host.initials, cls });
+}
+
 // La photo : l'aperçu (celle de la fiche, ou l'image choisie et pas encore envoyée), « Choisir une image » (ou « Remplacer ») et « Retirer ». Sans envoi
 // possible (le cadre d'envoi de GFS absent) les gestes sont grisés et disent pourquoi. `host.previews` : { numéro du choix: image réduite en `data:` }.
 function photoControl(field, value, host) {
   const { t } = host;
   const can = canUpload();
   const has = Boolean(value.pick || value.id);
-  const preview = value.pick && host.previews.get(value.pick) ?
-    h('span', { class: 'an-av an-av-xl has-img' }, h('img', { class: 'an-av-img', src: host.previews.get(value.pick), alt: '', draggable: 'false' })) :
-    avatarNode({ id: value.id, text: host.initials, cls: 'an-av-xl' });
+  const preview = photoPreview(value, host);
   const act = (name, glyph, text, fk) => h('button', { type: 'button', class: 'btn sm', 'aria-disabled': String(!can && name === 'ed-file'),
     dataset: { act: name, key: field.key, fk } }, icon(glyph), text);
   const note = !can ? t('an.img.noUpload') : (value.pick ? t('an.img.picked', { name: value.name }) : t('an.img.hint'));

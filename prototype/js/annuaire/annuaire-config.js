@@ -44,7 +44,8 @@ const path = value => (Array.isArray(value) ? value.map(text).filter(Boolean) : 
 export const PERSON_KEYS = Object.freeze(['name', 'first', 'title', 'email', 'phone', 'lead', 'manager', 'avatar', 'logo']);
 // `avatar` et `logo` (demande du porteur, 27/11 : « un avatar » et « un logo en haut à droite de la carte ») sont des colonnes « Pièces jointes » : `avatar`,
 // la photo, est une colonne de la personne ; `logo` est un chemin (« Structure › Direction › Logo », écrit comme `title`) : la colonne peut être celle de la
-// personne ou celle d'une table qu'une de ses références vise. Le niveau de la hiérarchie qui porte le logo se déduit du chemin (`logoLevelOf`).
+// personne ou celle d'une table qu'une de ses références vise. Le niveau de la hiérarchie qui porte le logo se déduit du chemin (`logoLevelOf`), ou se choisit
+// (`logoLevel`, 14/12 : le chemin du niveau, voir js/annuaire/annuaire-logo-level.js).
 // L'ordre dans lequel le nom s'écrit quand le prénom est une colonne à part : « Camille Durand », « Durand Camille », « Durand, Camille » ; `upper` (un oui/non
 // à côté) met le nom de famille en capitales (« Camille DURAND », retour du porteur, 25/11).
 export const NAME_ORDERS = Object.freeze(['first-last', 'last-first', 'last-comma']);
@@ -157,7 +158,7 @@ export function readConfig(source) {
   config.relations = relations.map(rel => ({ col: text(rel && rel.col), label: text(rel && rel.label), inverse: text(rel && rel.inverse),
     card: !(rel && rel.card === false), ...(lineOf(rel && rel.link) ? { link: rel.link } : {}) }))
     .filter(rel => rel.col && !used.has(rel.col) && used.add(rel.col));
-  Object.assign(config, readOptions(input), readLinks(input));
+  Object.assign(config, readOptions(input), readLinks(input), logoLevelPart(input));
   const sub = readSub(input.sub);
   if (sub) config.sub = sub;
   config.look = readLookWithOrg(input.look);
@@ -167,6 +168,9 @@ export function readConfig(source) {
   config.fields = fields.map(readField).filter(field => field.col && !seen.has(field.col) && seen.add(field.col));
   return config;
 }
+
+// Le niveau du logo (14/12, js/annuaire/annuaire-logo-level.js) : écrit seulement quand il est choisi, pour qu'une ligne écrite avant se relise à l'identique.
+const logoLevelPart = input => (text(input.logoLevel) ? { logoLevel: text(input.logoLevel) } : {});
 
 // Un champ lu : `card` (le champ s'écrit sur la carte du style « Vitrine ») et `tint` (sa teinte, une de `TINTS` ; vide : « Auto ») ne s'écrivent que s'ils ont
 // été choisis, pour qu'une ligne écrite avant eux se relise et se réécrive à l'identique.

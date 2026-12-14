@@ -10,6 +10,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { LOOK_STYLES, LAYOUTS, HEAD_MAX, LOGO_SIZES, COLS_CHOICES } from './annuaire-look.js';
 import { fieldLabel } from './annuaire-config.js';
+import { chosenLogoLevel, logoLevelChoices } from './annuaire-logo-level.js';
 import { switchRow, block, formRow, chooser } from './annuaire-setup-shared.js';
 import { orgBlocks, orgAct, groupTitle } from './annuaire-setup-org.js';
 
@@ -114,11 +115,27 @@ function segRow(host, { key, label, sub, values, text, vitrine }) {
   return formRow(label, h('span', { class: 'an-ob-seg', role: 'group', 'aria-label': label }, ...values.map(button)), reason || sub);
 }
 
-// Le bloc « Logos et largeur des cartes » : la taille des logos et le nombre de cartes par ligne (lot du 14/12 : « des logos plus gros, et des fiches plus
-// larges »).
+// Le niveau du logo (14/12 : « une personne d'un laboratoire, à rattacher à l'établissement ») : la liste avec recherche des niveaux de la hiérarchie. Grisée,
+// avec sa raison et le bouton qui la dégrise, tant qu'aucun logo ni aucun niveau n'est réglé ; sans le style Vitrine elle sert aussi (le logo se voit sur la
+// carte classique).
+function logoLevelRow(host) {
+  const { t, draft } = host;
+  const { config } = draft;
+  const choices = logoLevelChoices(config);
+  const needLogo = !config.logo;
+  const reason = needLogo ? t('an.look.logoLevelNeedLogo') : (choices.length ? '' : t('an.look.logoLevelNeedLevels'));
+  const rank = chosenLogoLevel(config);
+  const action = reason ? h('button', { type: 'button', class: 'btn sm', dataset: { act: 'tab', tab: needLogo ? 'people' : 'hier', fk: 'll-fix' } },
+    t(needLogo ? 'an.look.logosNeedBtn' : 'an.look.logoLevelNeedBtn')) : null;
+  return formRow(t('an.look.logoLevel'), chooser(t, 'll:level', rank >= 0 ? choices[rank].label : t('an.look.logoLevelAuto'), { act: 'look-logo-level' },
+    { disabled: Boolean(reason), title: reason }), reason || t('an.look.logoLevelSub'), action);
+}
+
+// Le bloc « Logos et largeur des cartes » : le niveau du logo, sa taille et le nombre de cartes par ligne (lot du 14/12 : « des logos plus gros, et des fiches
+// plus larges »).
 const sizeBlock = (host, vitrine) => {
   const { t } = host;
-  return block(t('an.look.size'), t('an.look.sizeSub'),
+  return block(t('an.look.size'), t('an.look.sizeSub'), logoLevelRow(host),
     segRow(host, { key: 'logoSize', label: t('an.look.logoSize'), sub: t('an.look.logoSizeSub'), values: LOGO_SIZES,
       text: value => t(`an.look.logo${value.toUpperCase()}`), vitrine }),
     segRow(host, { key: 'cols', label: t('an.look.cols'), sub: t('an.look.colsSub'), values: COLS_CHOICES,
@@ -195,6 +212,24 @@ const ACTS = Object.freeze({
     if (chosen !== null) look.aside = chosen;
     host.repaint();
     host.focus('la:aside');
+  },
+  // le niveau du logo : la liste avec recherche des niveaux (« Celui du chemin du logo » en tête : rien n'est imposé) ; rien ne change quand la personne
+  // renonce
+  'look-logo-level': async host => {
+    const { t, draft } = host;
+    const { config } = draft;
+    const choices = logoLevelChoices(config);
+    if (!config.logo || !choices.length) return; // grisé : la phrase de la ligne dit pourquoi
+    const items = [{ value: '', label: t('an.look.logoLevelAuto'), glyph: 'x', fk: 'pick-none' },
+      ...choices.map(choice => ({ value: choice.key, label: choice.label, glyph: 'list' }))];
+    const chosen = await host.list({ title: t('an.look.logoLevel'), text: t('an.look.logoLevelPickText'), items, current: config.logoLevel || '',
+      none: t('an.set.noColumn') });
+    if (chosen !== null) {
+      if (chosen) config.logoLevel = chosen;
+      else delete config.logoLevel;
+    }
+    host.repaint();
+    host.focus('ll:level');
   },
   // le bouton de la case « Interrupteur » quand les filtres ne sont pas en barre
   'look-bar-on': host => {

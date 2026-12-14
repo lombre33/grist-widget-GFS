@@ -6,7 +6,8 @@
 // rangée au niveau qu'elle a (« niveau sauté »).
 
 import { columnOf, columnAt } from './annuaire-schema.js';
-import { fieldPath, fieldLabel, keyPath, logoLevelOf } from './annuaire-config.js';
+import { fieldPath, fieldLabel, keyPath } from './annuaire-config.js';
+import { logoOf } from './annuaire-logo-level.js';
 import { initials, levelLabel } from './annuaire-items.js';
 import { idsOf } from './annuaire-relations.js';
 import { WINDOW_IDS, AVAILABLE_KEY } from './annuaire-occupation.js';
@@ -120,12 +121,12 @@ export function buildPeople(config, tableId, data, schema) {
   const table = data[tableId];
   if (!table || !Array.isArray(table.id)) return [];
   const one = (key, i) => (config[key] ? followPath(ctx, tableId, i, keyPath(config[key]))[0] || '' : '');
-  const logoLevel = logoLevelOf(config);
   const people = table.id.map((row, i) => {
     const managerCell = config.manager && Array.isArray(table[config.manager]) ? table[config.manager][i] : null;
     const lead = config.lead ? followPath(ctx, tableId, i, [config.lead]) : [];
     const photo = attachmentOf(ctx, tableId, i, keyPath(config.avatar));
-    const logo = attachmentOf(ctx, tableId, i, keyPath(config.logo));
+    const found = logoOf(config, route => attachmentOf(ctx, tableId, i, route));
+    const logo = found && found.att;
     return { row, ...nameOf(one('first', i), one('name', i), config.order, config.upper), title: one('title', i), email: one('email', i),
       phone: one('phone', i),
       levels: config.levels.map(level => followPath(ctx, tableId, i, level.path)[0] || ''),
@@ -133,7 +134,8 @@ export function buildPeople(config, tableId, data, schema) {
       rel: Object.fromEntries((config.relations || []).map(rel => [rel.col, idsOf(Array.isArray(table[rel.col]) ? table[rel.col][i] : null)])),
       links: Object.fromEntries((config.structLinks || []).map(link => [link.col, followPath(ctx, tableId, i, [link.col])])),
       lead: lead.length > 0 && lead[0] !== 'false', manager: typeof managerCell === 'number' && managerCell > 0 ? managerCell : null,
-      avatar: photo ? photo.id : 0, logo: logo ? logo.id : 0, logoAt: logo ? { table: logo.table, col: logo.col, row: logo.row } : null, logoLevel };
+      avatar: photo ? photo.id : 0, logo: logo ? logo.id : 0, logoAt: logo ? { table: logo.table, col: logo.col, row: logo.row } : null,
+      logoLevel: found ? found.level : -1 };
   });
   return people.filter(person => person.name).sort(bySort);
 }

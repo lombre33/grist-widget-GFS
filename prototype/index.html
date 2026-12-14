@@ -11,10 +11,10 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-16IT/7mQwUuMCOPN8Z1xB8zvcIOGqieiaZcNjudY2C0='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-GVTy7m2RDWQ2WuSw9S12LA2f6t0Whde+iARkjuFFooc='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
-<link rel="stylesheet" href="css/modules.css?v=dcbf3e09ce">
+<link rel="stylesheet" href="css/modules.css?v=4c57a710ad">
 <link rel="stylesheet" href="css/templates.css?v=48d8b4f22f">
 <link rel="stylesheet" href="css/rights.css?v=bece849c11">
 <link rel="stylesheet" href="css/share.css?v=38a561c890">
@@ -316,7 +316,7 @@
     "./js/broker/view-link.js": "./js/broker/view-link.js?v=1853f29883",
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=79ce30f54e",
     "./js/broker/within.js": "./js/broker/within.js?v=6952b7dd8d",
-    "./js/controller.js": "./js/controller.js?v=0cb3db0596",
+    "./js/controller.js": "./js/controller.js?v=a5a4581b23",
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
     "./js/explorer/download-assembly.js": "./js/explorer/download-assembly.js?v=347a8a5e3c",
     "./js/explorer/download-control.js": "./js/explorer/download-control.js?v=f864d5eed1",
@@ -405,7 +405,7 @@
     "./js/files/names-update.js": "./js/files/names-update.js?v=530124dcb8",
     "./js/files/own-table.js": "./js/files/own-table.js?v=656f1c532d",
     "./js/files/page-tree.js": "./js/files/page-tree.js?v=816d56ea60",
-    "./js/files/rangement.js": "./js/files/rangement.js?v=8a70e55cef",
+    "./js/files/rangement.js": "./js/files/rangement.js?v=a695b21147",
     "./js/files/received-pins.js": "./js/files/received-pins.js?v=d581619965",
     "./js/files/shortcuts.js": "./js/files/shortcuts.js?v=90ccc8cd3c",
     "./js/files/space-pins.js": "./js/files/space-pins.js?v=5965fe7cc3",
@@ -503,7 +503,7 @@
     "./js/i18n/i18n-watch.js": "./js/i18n/i18n-watch.js?v=f29c2dc9de",
     "./js/i18n/i18n-weight.js": "./js/i18n/i18n-weight.js?v=a7a78cc8f0",
     "./js/i18n/i18n-zip.js": "./js/i18n/i18n-zip.js?v=131362dcc0",
-    "./js/i18n/i18n.js": "./js/i18n/i18n.js?v=3445ab04d6",
+    "./js/i18n/i18n.js": "./js/i18n/i18n.js?v=690b2e8036",
     "./js/rights/index-control.js": "./js/rights/index-control.js?v=5f2f0698e0",
     "./js/rights/rights-actions.js": "./js/rights/rights-actions.js?v=7b7b2f8884",
     "./js/rights/rights-control.js": "./js/rights/rights-control.js?v=9d05a9ae16",
@@ -601,11 +601,15 @@
     "./js/theme/ambiance.js": "./js/theme/ambiance.js?v=43f867c94a",
     "./js/theme/grist-sheet.js": "./js/theme/grist-sheet.js?v=f6443922db",
     "./js/theme/oklch.js": "./js/theme/oklch.js?v=7ef04e0793",
-    "./js/theme/theme-apply.js": "./js/theme/theme-apply.js?v=7d10a50788",
+    "./js/theme/theme-apply.js": "./js/theme/theme-apply.js?v=8ff11959ce",
+    "./js/theme/theme-assembly.js": "./js/theme/theme-assembly.js?v=6f05d04c4e",
     "./js/theme/theme-color.js": "./js/theme/theme-color.js?v=251edb2306",
-    "./js/theme/theme-open.js": "./js/theme/theme-open.js?v=cf16dfed00",
-    "./js/theme/theme-window.js": "./js/theme/theme-window.js?v=f838ffb838",
-    "./js/theme/theme.js": "./js/theme/theme.js?v=145d92a766",
+    "./js/theme/theme-document.js": "./js/theme/theme-document.js?v=c25863b9fb",
+    "./js/theme/theme-layers.js": "./js/theme/theme-layers.js?v=83aed63623",
+    "./js/theme/theme-open.js": "./js/theme/theme-open.js?v=db337dca39",
+    "./js/theme/theme-sync.js": "./js/theme/theme-sync.js?v=59674ec55a",
+    "./js/theme/theme-window.js": "./js/theme/theme-window.js?v=c77fdb9811",
+    "./js/theme/theme.js": "./js/theme/theme.js?v=026e4bf6d8",
     "./js/ui/ask-window.js": "./js/ui/ask-window.js?v=924567a0b8",
     "./js/ui/color-pick.js": "./js/ui/color-pick.js?v=08ef9c1580",
     "./js/ui/dom.js": "./js/ui/dom.js?v=7847ab7084",
@@ -740,7 +744,7 @@
      Le navigateur les demande tous d'un coup au lieu d'un niveau d'imports à la fois (9 niveaux, donc 9 allers-retours de réseau). Après la carte d'importation, jamais avant : une page qui commence à
      charger un module avant elle l'ignore et demande les modules sans leur ?v=. -->
 <!-- préchargement -->
-<link rel="modulepreload" href="./js/controller.js?v=0cb3db0596">
+<link rel="modulepreload" href="./js/controller.js?v=a5a4581b23">
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=56102611c3">
 <link rel="modulepreload" href="./js/apps/manifest.js?v=e11cd65fdb">
@@ -758,11 +762,10 @@
 <link rel="modulepreload" href="./js/broker/app-status.js?v=651007029f">
 <link rel="modulepreload" href="./js/broker/frames.js?v=0d91186a60">
 <link rel="modulepreload" href="./kit/js/host.js?v=771e95a4f9">
-<link rel="modulepreload" href="./js/i18n/i18n.js?v=3445ab04d6">
+<link rel="modulepreload" href="./js/i18n/i18n.js?v=690b2e8036">
 <link rel="modulepreload" href="./js/shell/language.js?v=fdc529d628">
-<link rel="modulepreload" href="./js/theme/theme.js?v=145d92a766">
-<link rel="modulepreload" href="./js/theme/theme-apply.js?v=7d10a50788">
-<link rel="modulepreload" href="./js/theme/theme-open.js?v=cf16dfed00">
+<link rel="modulepreload" href="./js/theme/theme-assembly.js?v=6f05d04c4e">
+<link rel="modulepreload" href="./js/theme/theme-open.js?v=db337dca39">
 <link rel="modulepreload" href="./js/broker/app-storage.js?v=22d40be671">
 <link rel="modulepreload" href="./js/broker/app-storage-sync.js?v=5886d2a8c8">
 <link rel="modulepreload" href="./js/ui/icons.js?v=fe7ca164bd">
@@ -778,7 +781,7 @@
 <link rel="modulepreload" href="./js/broker/sql-gate.js?v=9cb1720289">
 <link rel="modulepreload" href="./js/broker/arrival.js?v=7694fcdfd6">
 <link rel="modulepreload" href="./js/broker/arrival-table.js?v=58ba2ca762">
-<link rel="modulepreload" href="./js/files/rangement.js?v=8a70e55cef">
+<link rel="modulepreload" href="./js/files/rangement.js?v=a695b21147">
 <link rel="modulepreload" href="./js/files/structure.js?v=0fb5b524df">
 <link rel="modulepreload" href="./js/files/names-update.js?v=530124dcb8">
 <link rel="modulepreload" href="./js/files/app-filing.js?v=6a1875e0f5">
@@ -881,13 +884,11 @@
 <link rel="modulepreload" href="./js/i18n/i18n-impasses.js?v=65c2c3345e">
 <link rel="modulepreload" href="./js/i18n/i18n-authorless.js?v=6082393114">
 <link rel="modulepreload" href="./kit/js/noms.js?v=3c82c4c470">
-<link rel="modulepreload" href="./js/theme/ambiance.js?v=43f867c94a">
-<link rel="modulepreload" href="./js/theme/ambiance-grist.js?v=ec9b34812d">
-<link rel="modulepreload" href="./js/theme/oklch.js?v=7ef04e0793">
-<link rel="modulepreload" href="./js/theme/ambiance-forme.js?v=835f945b5d">
-<link rel="modulepreload" href="./js/theme/ambiance-types.js?v=f1f0b3ba08">
-<link rel="modulepreload" href="./js/theme/grist-sheet.js?v=f6443922db">
-<link rel="modulepreload" href="./js/theme/theme-window.js?v=f838ffb838">
+<link rel="modulepreload" href="./js/theme/theme.js?v=026e4bf6d8">
+<link rel="modulepreload" href="./js/theme/theme-layers.js?v=83aed63623">
+<link rel="modulepreload" href="./js/theme/theme-apply.js?v=8ff11959ce">
+<link rel="modulepreload" href="./js/theme/theme-sync.js?v=59674ec55a">
+<link rel="modulepreload" href="./js/theme/theme-window.js?v=c77fdb9811">
 <link rel="modulepreload" href="./js/files/app-choices.js?v=46f683bf1e">
 <link rel="modulepreload" href="./js/ui/icons-looks.js?v=7ff4cd850c">
 <link rel="modulepreload" href="./js/ui/icons-atelier.js?v=499f5e86d0">
@@ -1032,9 +1033,14 @@
 <link rel="modulepreload" href="./js/i18n/i18n-guide-starter.js?v=7d697ace9c">
 <link rel="modulepreload" href="./js/i18n/i18n-guide-demo.js?v=be807a6387">
 <link rel="modulepreload" href="./kit/js/once.js?v=11c957f00b">
-<link rel="modulepreload" href="./js/theme/ambiance-limits.js?v=e1138be4a4">
-<link rel="modulepreload" href="./kit/js/color-math.js?v=e9650179cf">
+<link rel="modulepreload" href="./js/theme/ambiance.js?v=43f867c94a">
+<link rel="modulepreload" href="./js/theme/ambiance-grist.js?v=ec9b34812d">
+<link rel="modulepreload" href="./js/theme/oklch.js?v=7ef04e0793">
+<link rel="modulepreload" href="./js/theme/ambiance-forme.js?v=835f945b5d">
+<link rel="modulepreload" href="./js/theme/ambiance-types.js?v=f1f0b3ba08">
+<link rel="modulepreload" href="./js/theme/grist-sheet.js?v=f6443922db">
 <link rel="modulepreload" href="./js/theme/theme-color.js?v=251edb2306">
+<link rel="modulepreload" href="./js/theme/theme-document.js?v=c25863b9fb">
 <link rel="modulepreload" href="./js/files/trash-table.js?v=d163496df9">
 <link rel="modulepreload" href="./kit/js/color-strings.js?v=1bae4317a5">
 <link rel="modulepreload" href="./js/rights/rights-plan.js?v=31e9a0fe65">
@@ -1100,6 +1106,8 @@
 <link rel="modulepreload" href="./js/apps/dependencies-list.js?v=71954c0bbf">
 <link rel="modulepreload" href="./js/apps/dependencies-foot.js?v=b69746e725">
 <link rel="modulepreload" href="./js/apps/dependencies-security-view.js?v=9485c9179a">
+<link rel="modulepreload" href="./js/theme/ambiance-limits.js?v=e1138be4a4">
+<link rel="modulepreload" href="./kit/js/color-math.js?v=e9650179cf">
 <link rel="modulepreload" href="./js/ui/color-pick.js?v=08ef9c1580">
 <link rel="modulepreload" href="./js/sharing/share-mail-button.js?v=8c02b43117">
 <link rel="modulepreload" href="./js/sharing/share-other-tab.js?v=7f478b9ea4">

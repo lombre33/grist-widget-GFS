@@ -21,7 +21,8 @@ const ITEMS = lang === 'fr'
   : [['form', /^Form/], ['bi', /^BI report/], ['agenda', /^Calendar/]];
 const rgbOf = hex => `rgb(${[1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
 
-const lab = await startLab({ lang, colorScheme: scheme });
+const ANA = { Email: 'ana@exemple.org', Name: 'Ana', IsLoggedIn: true, UserID: 101 };
+const lab = await startLab({ lang, colorScheme: scheme, user: ANA });
 const { page } = lab;
 await lab.fitPanel(undefined, 700, 400);
 let frame = lab.frame;
@@ -74,15 +75,22 @@ check('les trois couleurs sont différentes l\'une de l\'autre et de celle du te
 const others = TYPES.filter(type => !ITEMS.some(([family]) => family === type)).map(type => rgbOf(typeTokens('defaut', mode)[`--t-${type}`]));
 check('et de celles des sept autres familles', ITEMS.every(([family]) => !others.includes(state[family].color)), others);
 
+// Le choix de la personne, tel que GFS le garde dans le document (sa ligne `gfs-choix` / `gfs` de `GFS_Filing`, contrats 5.2 point 10) : posé là, sans passer par la fenêtre « Thème ».
+const keepTheme = values => frame.evaluate(async ([email, value]) => {
+  const data = await grist.docApi.fetchTable('GFS_Filing');
+  const at = data.id.findIndex((id, i) => data.User[i] === email && data.App[i] === 'gfs-choix' && data.File[i] === 'gfs');
+  await grist.docApi.applyUserActions([at >= 0 ? ['UpdateRecord', 'GFS_Filing', data.id[at], { Value: value }] : ['AddRecord', 'GFS_Filing', null, { User: email, App: 'gfs-choix', File: 'gfs', Value: value }]]);
+}, [ANA.Email, JSON.stringify(values)]);
+
 // ----- 3. Le thème « Pop » : les icônes suivent l'ambiance.
-await frame.evaluate(() => { try { localStorage.setItem('gfs.theme', 'pop'); } catch { /* sans stockage */ } });
+await keepTheme({ theme: 'pop' });
 await restart();
 state = await menuState();
 say('Pop :', JSON.stringify(state));
 check('avec « Pop », l\'icône de chaque article prend le jeton de Pop', sameTokens(state, 'pop'), { attendu: ITEMS.map(([family]) => rgbOf(typeTokens('pop', mode)[`--t-${family}`])), vu: ITEMS.map(([family]) => state[family].color) });
 
 // ----- 4. Les fichiers eux-mêmes : un formulaire, un rapport et un agenda dans la liste de l'explorateur (lignes semées comme celles d'une version d'avant), au thème d'origine.
-await frame.evaluate(() => { try { localStorage.removeItem('gfs.theme'); } catch { /* sans stockage */ } });
+await keepTheme({});
 await frame.evaluate(async () => {
   const run = actions => grist.docApi.applyUserActions(actions);
   await run([['AddTable', 'FormPlus_Formulaires', [{ id: 'Nom', type: 'Text' }, { id: 'TypeFormulaire', type: 'Text' }, { id: 'DateModif', type: 'Numeric' }, { id: 'ModifiePar', type: 'Text' }]]]);

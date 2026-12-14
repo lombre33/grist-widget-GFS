@@ -1,9 +1,10 @@
-// Le choix de thème de GFS (décision du porteur, 03/11) : retenu sur le navigateur (trois clés : l'ambiance, la couleur, l'accessibilité renforcée du 04/11), un seul geste pour revenir à l'origine (qui
-// laisse l'accessibilité), suivi d'un autre onglet ; le message que les apps reçoivent ; l'ambiance posée sur la page par le CSSOM, au mode de la page, et reposée quand il change.
+// Le choix de thème de GFS (décision du porteur, 03/11) : trois magasins (l'ambiance, la couleur, l'accessibilité renforcée du 04/11), un seul geste pour revenir à l'origine (qui
+// laisse l'accessibilité) ; depuis le 14/12 l'ambiance et la couleur choisies s'écrivent toujours en toutes lettres (js/theme/theme-layers.js) ; le message que les apps reçoivent ; l'ambiance posée sur la page par le CSSOM, au mode de la page, et reposée quand il change.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ACCESS_KEY, AMBIANCE_KEY, COLOR_KEY, ThemeSetting, ambianceMessage, browserStores, previewMessage } from '../js/theme/theme.js';
+import { ThemeSetting, ambianceMessage, previewMessage } from '../js/theme/theme.js';
+import { ThemeLayers } from '../js/theme/theme-layers.js';
 import { ThemeHost, modeOf, paint, watchAppearance } from '../js/theme/theme-apply.js';
 import { AMBIANCES, COLOR_TOKENS, GRIST, ORIGIN } from '../js/theme/ambiance.js';
 import { gristPalette } from '../js/theme/ambiance-grist.js';
@@ -35,7 +36,7 @@ test('rien de retenu : l\'ambiance d\'origine, sans couleur ; une valeur étrang
   assert.equal(setting('pop', '#0f766e').setting.color, '#0f766e');
 });
 
-test('choose : retient l\'ambiance (l\'ambiance d\'origine est la clé absente), prévient une fois, ignore ce qui n\'en est pas une', () => {
+test('choose : retient l\'ambiance (celle d\'origine aussi, en toutes lettres), prévient une fois, ignore ce qui n\'en est pas une', () => {
   const { setting: theme, ambianceStore } = setting();
   const heard = [];
   theme.onChange(event => heard.push(event));
@@ -47,8 +48,8 @@ test('choose : retient l\'ambiance (l\'ambiance d\'origine est la clé absente),
   assert.equal(heard.length, 1);
   assert.equal(theme.isOrigin, false);
   theme.choose('defaut');
-  assert.equal(ambianceStore.writes.at(-1), null, 'revenir à l\'origine retire la clé');
-  assert.equal(ambianceStore.value, null);
+  assert.equal(ambianceStore.writes.at(-1), 'defaut', 'revenir à l\'origine s\'écrit : qui le veut le garde quand le document a un autre thème');
+  assert.equal(ambianceStore.value, 'defaut');
   assert.equal(heard.length, 2);
 });
 
@@ -64,7 +65,7 @@ test('chooseColor : une couleur `#rrggbb` (le texte d\'une personne est remis en
   for (const odd of ['rose', '', '#12345', undefined, 12, {}]) theme.chooseColor(odd);
   assert.equal(theme.color, '#00ff77');
   theme.chooseColor(null);
-  assert.deepEqual(colorStore.writes, ['#d6336c', '#00ff77', null]);
+  assert.deepEqual(colorStore.writes, ['#d6336c', '#00ff77', 'aucune'], 'la couleur de l\'ambiance s\'écrit « aucune » : un choix, pas une absence');
   assert.equal(theme.color, null);
   assert.equal(heard.length, 3);
 });
@@ -76,7 +77,7 @@ test('reset : ambiance d\'origine et pas de couleur, en un seul avertissement (l
   assert.equal(theme.reset(), true);
   assert.deepEqual(heard, [{ ambiance: 'defaut', color: null, access: false }]);
   assert.equal(theme.isOrigin, true);
-  assert.deepEqual([ambianceStore.writes, colorStore.writes], [[null], [null]]);
+  assert.deepEqual([ambianceStore.writes, colorStore.writes], [['defaut'], ['aucune']]);
   theme.reset();
   assert.equal(heard.length, 1, 'déjà à l\'origine : rien à dire');
 });
@@ -92,46 +93,6 @@ test('un navigateur qui refuse de retenir : le choix vaut pour la page, et `choo
   const denied = () => ({ read() { throw new Error('SecurityError'); }, write: () => false });
   const broken = new ThemeSetting({ ambianceStore: denied(), colorStore: denied(), accessStore: denied() });
   assert.equal(broken.isOrigin, true, 'une lecture qui échoue : l\'aspect d\'origine, sans erreur');
-});
-
-test('un autre onglet change une clé (événement `storage`) : on relit, une seule fois, et on s\'arrête quand on le demande', () => {
-  const { setting: theme, ambianceStore, colorStore, accessStore } = setting();
-  const heard = [];
-  theme.onChange(event => heard.push(event));
-  const handlers = [];
-  const win = { addEventListener: (type, handler) => handlers.push([type, handler]), removeEventListener: (type, handler) => handlers.splice(handlers.findIndex(entry => entry[1] === handler), 1) };
-  const stop = theme.watch(win);
-  assert.deepEqual(handlers.map(([type]) => type), ['storage', 'storage', 'storage']);
-  ambianceStore.value = 'papier';
-  colorStore.value = '#1d4ed8';
-  accessStore.value = 'renforcee';
-  for (const [, handler] of handlers) handler({ key: AMBIANCE_KEY });
-  assert.deepEqual(heard, [{ ambiance: 'papier', color: '#1d4ed8', access: true }], 'les trois relus d\'un coup, un seul avertissement');
-  for (const [, handler] of handlers) handler({ key: 'gfs.langue' });
-  for (const [, handler] of handlers) handler({ key: COLOR_KEY });
-  assert.equal(heard.length, 1, 'une autre clé, ou rien de changé : rien à dire');
-  ambianceStore.value = null;
-  for (const [, handler] of handlers) handler({ key: null });
-  assert.equal(theme.ambiance, 'defaut');
-  stop();
-  assert.equal(handlers.length, 0);
-});
-
-test('browserStores : les trois clés du localStorage de GFS, et un navigateur qui refuse n\'arrête rien', () => {
-  const kept = new Map();
-  const win = { localStorage: { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: key => kept.delete(key) } };
-  const { ambianceStore, colorStore, accessStore } = browserStores(win);
-  assert.equal(ambianceStore.write('pop'), true);
-  assert.equal(colorStore.write('#d6336c'), true);
-  assert.equal(accessStore.write('renforcee'), true);
-  assert.deepEqual([...kept], [['gfs.theme', 'pop'], ['gfs.couleur', '#d6336c'], ['gfs.acces', 'renforcee']]);
-  assert.equal(colorStore.write(null), true);
-  assert.deepEqual([...kept.keys()], ['gfs.theme', 'gfs.acces']);
-  const refusing = browserStores({ get localStorage() { throw new Error('SecurityError'); } });
-  assert.equal(refusing.ambianceStore.read(), null);
-  assert.equal(refusing.accessStore.read(), null);
-  assert.equal(refusing.colorStore.write('#d6336c'), false);
-  assert.equal(refusing.accessStore.write('renforcee'), false);
 });
 
 test('le message aux apps : null à l\'origine ; sinon l\'ambiance, la couleur, les deux modes et la forme', () => {
@@ -362,7 +323,7 @@ test('reset ne touche pas à l\'accessibilité renforcée : c\'est un besoin et 
   assert.equal(theme.access, true);
   assert.equal(theme.hasOwnLook, false, 'rien à défaire : le bouton « Revenir à Grist Factory » est grisé');
   assert.equal(theme.isOrigin, false, 'mais l\'aspect n\'est pas celui d\'origine : les apps reçoivent un message');
-  assert.deepEqual([ambianceStore.writes, colorStore.writes, accessStore.writes], [[null], [null], []]);
+  assert.deepEqual([ambianceStore.writes, colorStore.writes, accessStore.writes], [['defaut'], ['aucune'], []]);
   theme.reset();
   assert.equal(heard.length, 1);
 });

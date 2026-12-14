@@ -20,8 +20,7 @@ import { readPreferences, liveSwitch } from './broker/frames.js';
 import { whiteLabel } from '../kit/js/host.js';
 import { createI18n } from './i18n/i18n.js';
 import { LanguageSetting, browserStore, languageOfGrist, localeFor, watchStorage } from './shell/language.js';
-import { ThemeSetting, browserStores } from './theme/theme.js';
-import { ThemeHost } from './theme/theme-apply.js';
+import { createTheme, createThemeSync } from './theme/theme-assembly.js';
 import { openThemeWindow } from './theme/theme-open.js';
 import { AppStorage, browserBackend, memoryBackend, storageHandlers } from './broker/app-storage.js';
 import { StorageSync } from './broker/app-storage-sync.js';
@@ -122,11 +121,10 @@ export class GfsController {
     // La langue de GFS et de ses apps : le choix de la personne, retenu sur ce navigateur ; à défaut celle de Grist, ou du navigateur (contrats 5.2).
     this.language = new LanguageSetting({ grist: languageOfGrist(this.params.get('language'), navigator.language), store: browserStore(window) });
     this.#useLanguage();
-    // Le thème de GFS et de ses apps : l'ambiance et la couleur que la personne a choisies, retenues sur ce navigateur comme la langue (js/theme/theme.js) ;
-    // posées sur la page tout de suite, dites à l'app ouverte.
-    this.theme = new ThemeSetting(browserStores(window));
-    this.themeHost = new ThemeHost({ win: window, setting: this.theme, onMessage: message => { if (this.session) this.session.sendAmbiance(message); } });
-    this.themeHost.start();
+    // Le thème de GFS et de ses apps : celui que la personne a choisi, sinon celui du document, sinon l'aspect d'origine (js/theme/theme-layers.js) ; posé sur
+    // la page, dit à l'app ouverte. Il se lit dans le document au démarrage (`themeSync`, plus bas).
+    const theme = createTheme(window, message => { if (this.session) this.session.sendAmbiance(message); });
+    ({ layers: this.themeLayers, setting: this.theme, host: this.themeHost } = theme);
     this.state = new GristState();
     // Les choix de chaque app (contrats 5.3) : un espace par app, en mémoire ; il est rangé dans le document, dans la ligne de la personne (`storageSync`).
     this.appStorage = new AppStorage({ backend: memoryBackend() });
@@ -157,6 +155,7 @@ export class GfsController {
     this.rangement = new Rangement({ port: this.port, consent: () => this.#askTableConsent(), canWrite: () => !this.writeBlock(),
       onIdentity: () => this.#onIdentity(), appFilings: () => this.manifests().map(appFilingOf).filter(Boolean) });
     this.registry = new AppsState({ store: this.rangement, onChange: () => this.#onRegistryChange() });
+    this.themeSync = createThemeSync(this);
     // Ce que l'explorateur et les liens demandent (grisé, types de « Nouveau » et d'« Importer », qui lit un fichier : js/broker/entries.js), et les ouvertures
     // (js/broker/openings.js).
     const entries = new Entries(this);
@@ -321,6 +320,7 @@ export class GfsController {
     // L'adresse de la personne s'apprend pendant que le reste se lit : la sonde coûte plusieurs allers-retours de réseau, et la liste des fichiers n'en a
     // besoin qu'au moment de ranger (js/explorer/explorer-data.js). Une app qui s'ouvre d'emblée, et « prêt », l'attendent.
     const identified = this.fullAccess ? this.rangement.identify() : Promise.resolve('');
+    const themed = this.themeSync.start(); // le thème du document et celui de la personne, lus pendant que le reste se lit (js/theme/theme-sync.js)
     if (this.fullAccess) await this.#updateNames();
     if (this.fullAccess) await this.registry.load();
     if (isNewer(this.registry.structure)) this.notice(this.t('doc.newer'));
@@ -329,6 +329,7 @@ export class GfsController {
     buildDock(this);
     const arrived = await this.#arrive(identified);
     await identified;
+    await themed; // la page prend son thème avant de se montrer : pas d'aspect d'origine qui change sous les yeux
     this.resume.begin(); // d'ici, où la personne est se retient
     doc.body.dataset.gfs = 'ready';
     removeSkeleton(doc);

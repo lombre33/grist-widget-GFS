@@ -63,7 +63,6 @@ export class ThemeHost {
     this.#paint();
     const stops = [
       this.#setting.onChange(() => { this.#paint(); this.#onMessage(this.#setting.message()); }),
-      this.#setting.watch(this.#win),
       watchAppearance(this.#win, mode => this.#setMode(mode)),
       watchGristTheme(this.#win, () => this.#readGrist()),
     ];

@@ -698,7 +698,8 @@ enregistrée par l'autre app.
 - Un choix gardé (thème, zoom, raccourcis) reste un confort : l'app marche sans lui.
 - **Le thème non plus** (décision du 03/11) : l'ambiance et la couleur choisies sont un seul choix par personne, gardé par GFS dans son
   propre stockage (clés `gfs.theme`, `gfs.couleur` et, depuis le 04/11, `gfs.acces` pour l'accessibilité renforcée), que les apps lisent dans le contexte et suivent par l'événement `ambiance`
-  (contrats 5.2, point 10). L'app seule garde ses couleurs.
+  (contrats 5.2, point 10). L'app seule garde ses couleurs. **Depuis le 14/12, le choix est gardé dans le document** (la ligne de la personne, comme celui des apps) et un
+  administrateur peut poser un thème par défaut pour le document : le choix de la personne passe devant, puis celui du document, puis l'aspect d'origine (contrats 5.2, point 10).
 - **La langue n'en fait plus partie** (décision du 20/10) : un seul choix par personne, gardé par GFS dans son propre
   stockage, que les apps lisent dans le contexte et suivent par un événement (contrats 5.2, point 6). L'app seule garde le
   sien.

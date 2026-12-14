@@ -2,12 +2,29 @@
 // avertissements de GFS, attendre un état, remplir les tables de fichiers d'une sonde, rouvrir GFS après un semis, lire une sonde. Une correction de l'un se fait ici, une fois.
 import { say } from './lab-common.mjs';
 import { isGfsWarning } from './sondes-muettes.mjs';
+import { COLUMNS } from '../js/files/rangement.js';
 
 // Les avertissements de la console que la passe compte (`accept` : le filtre, celui qui écarte les sondes muettes par défaut, sondes-muettes.mjs).
 export function collectWarnings(page, accept = isGfsWarning) {
   const warnings = [];
   page.on('console', message => { if (message.type() === 'warning' && accept(message.text())) warnings.push(message.text()); });
   return warnings;
+}
+
+// La table du rangement, telle que GFS la crée (js/files/rangement.js `COLUMNS`), posée avant le geste : un choix de la personne ne s'écrit sans table que pour un propriétaire prouvé
+// (broker/app-storage-sync.js), et grist-static n'en prouve aucun. Sans effet quand elle existe.
+export const seedFiling = frame => frame.evaluate(async columns => {
+  if (!(await grist.docApi.listTables()).includes('GFS_Filing')) await grist.docApi.applyUserActions([['AddTable', 'GFS_Filing', columns]]);
+}, COLUMNS.map(({ id, type, ...more }) => ({ id, type, ...more })));
+
+// La question « créer la table ? » de GFS (js/files/own-table.js) : la personne répond « Créer » à la vraie souris, si elle est posée (un document qui a déjà la table ne la pose pas).
+// Rend `true` quand la question a été posée et close.
+export async function acceptTableAsk(frame, wait = 2500) {
+  const yes = frame.locator('[data-fk="ask-yes"]');
+  try { await yes.waitFor({ state: 'visible', timeout: wait }); } catch (error) { return false; }
+  await yes.click();
+  await frame.locator('.ask').waitFor({ state: 'detached' }).catch(() => {});
+  return true;
 }
 
 // `waitFor(label, test, tries)` : attend que `test()` soit vrai (un coup de 100 ms par essai, `tries` essais), sinon le dit et rend faux.

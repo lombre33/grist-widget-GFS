@@ -382,6 +382,34 @@ export class Rangement {
     return { data, identity: this.identity };
   }
 
+  // Une ligne réservée du document autre que celle des apps (`@document` / `gfs` / `file`, par exemple le thème du document : js/theme/theme-layers.js) : sa
+  // valeur JSON, ou null (pas de table, pas de ligne, texte illisible). Ne crée rien, n'écrit rien et ne demande pas l'adresse : tout le monde la lit.
+  async readReserved(file) {
+    const { exists, data } = await this.#table.load();
+    if (!exists || !data || !data.Value) return null;
+    const at = findRow(data, { User: RESERVED.User, App: RESERVED.App, File: file });
+    return at >= 0 ? parseValue(data.Value[at]) : null;
+  }
+
+  // Pose (`value`) ou retire (null) la ligne réservée `file` ; sans table, l'accord de la personne est demandé comme pour tout rangement (`TableDeclined` s'il
+  // est refusé). Rend true quand un lot est parti. Réservé aux propriétaires par les règles de « Partagé » (contrats 11.4, point 2) : Grist refuse aux autres.
+  async writeReserved(file, value) {
+    const state = await this.#ready([...FILING, 'Value']);
+    const key = { User: RESERVED.User, App: RESERVED.App, File: file };
+    const at = findRow(state.data, key);
+    const tableId = this.#table.id;
+    if (value === null) {
+      if (at < 0) return false;
+      await this.#port.doc.applyUserActions([['RemoveRecord', tableId, state.data.id[at]]]);
+      return true;
+    }
+    const record = { Value: JSON.stringify(value) };
+    await this.#port.doc.applyUserActions([at >= 0 ? ['UpdateRecord', tableId, state.data.id[at], record] :
+      ['AddRecord', tableId, null, { ...key, ...record }]]);
+    await this.#stamp(state.data);
+    return true;
+  }
+
   // Écrit les choix de la personne : une ligne de plus du rangement, sous l'app `gfs-choix`. Mêmes règles que les raccourcis (l'accord pour créer la table,
   // rien sans l'adresse de la personne : `false`).
   writeChoices(make) { return this.#writeRows(make); }

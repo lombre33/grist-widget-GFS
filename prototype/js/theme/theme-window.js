@@ -18,6 +18,7 @@ import { AMBIANCES, GRIST, seedOf, weakestContrast, weakestEdge } from './ambian
 import { previewMessage } from './theme.js';
 import { paint } from './theme-apply.js';
 import { ColorPicking } from './theme-color.js';
+import { DocumentWindow } from './theme-document.js';
 
 // La petite scène d'une vignette : le titre et un bouton plein, puis une carte à deux lignes (un avatar, un trait de texte, une pastille de type) ; elle prend
 // les jetons de couleur et de forme de son ambiance.
@@ -73,12 +74,14 @@ function buildWindow() {
       note: h('p', { class: 'mod-note', 'aria-live': 'polite' }),
     grid: h('div', { class: 'amb-grid', role: 'radiogroup' }, ...tiles.map(item => item.node)),
     check: line('th-check', 'check', h('span')), adjusted: line('th-adj', 'info', h('span')), later: line('th-adj', 'info', h('span')),
+    docOpen: h('button', { type: 'button', class: 'btn sm th-doc-open', 'aria-haspopup': 'dialog', dataset: { fk: 'doc:open' } }),
     reset: h('button', { type: 'button', class: 'btn', dataset: { fk: 'reset' } }),
       close: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'close' } }),
   };
   refs.section = h('section', { class: 'mod th-win', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'th-title' },
     h('header', { class: 'mod-head' }, refs.title, refs.text),
-    h('div', { class: 'mod-body th-body' }, refs.grid, refs.color.node, refs.access.node, refs.check.node, refs.adjusted.node, refs.later.node),
+    h('div', { class: 'mod-body th-body' }, refs.grid, refs.color.node, h('div', { class: 'th-line' }, refs.access.node, refs.docOpen), refs.check.node,
+      refs.adjusted.node, refs.later.node),
     h('footer', { class: 'mod-foot' }, refs.note, refs.reset, refs.close));
   return refs;
 }
@@ -87,11 +90,14 @@ export class ThemeWindow {
   #opts;
   #refs = null;
   #modal = null;
-  #stop = null;
   #kept = true; // le navigateur a retenu le dernier choix (sinon la fenêtre le dit : il vaut pour la page)
   #picking = null; // le sélecteur de couleur du kit (js/theme/theme-color.js), le temps que la fenêtre est ouverte
+  #document = null; // la fenêtre « Thème du document » (js/theme/theme-document.js), posée par-dessus celle-ci
+  #stops = []; // ce que la fenêtre écoute (le choix, les couches) le temps qu'elle est ouverte
 
-  // opts : { container, i18n, locale, setting (ThemeSetting), mode() → 'clair' | 'sombre' (celui que montre la page), inertTargets() → [élément], onClose()? }
+  // opts : { container, i18n, locale, setting (ThemeSetting), sync (ThemeSync : isOwner(), setDocument(thème | null)), mode() → 'clair' | 'sombre' (celui que
+  //   montre
+  //   la page), inertTargets() → [élément], onClose()? }
   constructor(opts) { this.#opts = opts; }
 
   get isOpen() { return this.#modal !== null; }
@@ -104,19 +110,23 @@ export class ThemeWindow {
     const refs = buildWindow();
     this.#refs = refs;
     this.#kept = true;
+    this.#document = this.#documentFor();
     this.#picking = this.#pickingFor();
     this.#label();
     this.refresh();
     this.#bind(refs);
     this.#modal = openModal({ container, section: refs.section, inertTargets, first: refs.tiles.find(item => item.id === setting.ambiance).input,
       cancel: null });
-    this.#stop = setting.onChange(() => this.refresh()); // un autre onglet de la personne change aussi le choix
+    // le choix change de l'extérieur (le thème du document arrive, le document refuse un choix) : la fenêtre se redessine
+    this.#stops = [setting.onChange(() => this.refresh()), setting.onLayers(() => this.refresh()),
+      setting.onUnsaved(() => { this.#kept = false; this.refresh(); })];
     void this.#picking.load(); // le sélecteur de couleur du kit : chargé maintenant, pour qu'il soit prêt au premier clic
     void this.#modal.result.then(() => this.#closed());
   }
 
   close() {
     if (this.#picking) this.#picking.close();
+    if (this.#document) this.#document.close();
     if (this.#modal) this.#modal.done(null);
   }
 
@@ -130,10 +140,19 @@ export class ThemeWindow {
     });
   }
 
+  // La fenêtre du thème du document, reliée à celle-ci : elle lit le même réglage et la même langue, se pose par-dessus et redit à celle-ci si le choix a été
+  // gardé.
+  #documentFor() {
+    const { setting, sync, container, inertTargets } = this.#opts;
+    return new DocumentWindow({ setting, sync, container, inertTargets, i18n: () => this.#opts.i18n, host: () => this.element,
+      onChoice: kept => { this.#kept = kept; this.refresh(); } });
+  }
+
   #closed() {
     this.#picking = null;
-    this.#stop();
-    this.#stop = null;
+    this.#document = null;
+    for (const stop of this.#stops) stop();
+    this.#stops = [];
     this.#modal = null;
     this.#refs = null;
     if (this.#opts.onClose) this.#opts.onClose();
@@ -144,6 +163,7 @@ export class ThemeWindow {
     this.#opts = { ...this.#opts, i18n, locale };
     if (!this.#refs) return;
     this.#picking.close();
+    this.#document.relocalize();
     this.#label();
     this.refresh();
   }
@@ -158,6 +178,7 @@ export class ThemeWindow {
     });
     refs.color.pick.addEventListener('click', () => { if (setting.ambiance !== GRIST) void this.#picking.toggle(); });
     refs.reset.addEventListener('click', () => { this.#kept = setting.reset(); this.refresh(); });
+    refs.docOpen.addEventListener('click', () => this.#document.open());
     refs.close.addEventListener('click', () => this.close());
   }
 
@@ -179,6 +200,7 @@ export class ThemeWindow {
     }
     color.ambText.textContent = t('theme.color.amb');
     color.ownText.textContent = t('theme.color.own');
+    refs.docOpen.textContent = t('theme.doc.open');
     refs.reset.textContent = t('theme.reset');
     refs.close.textContent = t('theme.close');
   }

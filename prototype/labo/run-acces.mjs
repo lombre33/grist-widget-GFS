@@ -6,8 +6,9 @@
 //   3. la barre de GFS au-dessus d'une app : 36 px par bouton, et la zone que l'app doit laisser libre (`contexte.barre`) dit exactement la barre mesurée et 4 px autour ;
 //   4. la page est sans mouvement ; la ligne choisie a sa barre de 6 px en vraie bordure ; éteint, tout est comme avant (ligne de 28 px, barre d'ombre) ;
 //   5. le contraste forcé du système (Chromium : `forcedColors: 'active'`) : la ligne choisie se lit sans couleur ni ombre (une bordure).
-// Rien de tout cela n'écrit dans le document (ni table, ni ligne de GFS_Filing) : seule la clé `gfs.acces` du navigateur.
+// Le choix de l'interrupteur est à la personne seule (jamais dans le thème du document) : il se garde dans sa ligne du document (`GFS_Filing`, `gfs-choix`, espace `gfs`, clé `acces`).
 import { startLab } from './lab-setup.mjs';
+import { seedFiling } from './lab-gestes.mjs';
 import { seedFiles } from './seed.mjs';
 import { say, check } from './lab-common.mjs';
 import { BAR_WIDTH, MIN_TARGET, MIN_TEXT, barOf, focusStop, forcedLook, forcedTheme, motionOf, ringFaults, sweep } from './mesures-acces.mjs';
@@ -17,11 +18,13 @@ const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
 const run = `acces-${lang}-${scheme}`;
 const GAP = 4;
+const ANA = { Email: 'ana@exemple.org', Name: 'Ana', IsLoggedIn: true, UserID: 101 };
 
-const lab = await startLab({ lang, colorScheme: scheme, probes: true });
+const lab = await startLab({ lang, colorScheme: scheme, probes: true, user: ANA });
 const { page } = lab;
 await lab.fitPanel(undefined, 700, 400);
 say('semis :', await seedFiles(lab.frame));
+await seedFiling(lab.frame);
 await lab.frame.evaluate(() => location.reload());
 await page.waitForTimeout(1000);
 let frame = await lab.gfsFrame(/access=full/);
@@ -37,7 +40,24 @@ const waitFor = async (label, test, tries = 60) => {
   return false;
 };
 const ambiance = () => frame.evaluate(() => document.documentElement.getAttribute('data-ambiance'));
-const stored = () => frame.evaluate(() => { try { return localStorage.getItem('gfs.acces'); } catch (error) { return 'REFUSÉ'; } });
+// Ce que GFS garde pour la personne : la clé `acces` de sa ligne `gfs-choix` / `gfs` du document (l'écriture part un instant après le geste : lue jusqu'à ce qu'elle ne bouge plus).
+const keptAccess = () => frame.evaluate(async ([email]) => {
+  const tables = await grist.docApi.listTables();
+  if (!tables.includes('GFS_Filing')) return null;
+  const data = await grist.docApi.fetchTable('GFS_Filing');
+  const at = data.id.findIndex((id, i) => data.User[i] === email && data.App[i] === 'gfs-choix' && data.File[i] === 'gfs');
+  return at < 0 ? null : (JSON.parse(data.Value[at]).acces ?? null);
+}, [ANA.Email]);
+const stored = async () => {
+  let last = await keptAccess();
+  for (let i = 0; i < 12; i++) {
+    await page.waitForTimeout(350);
+    const now = await keptAccess();
+    if (now === last) return now;
+    last = now;
+  }
+  return last;
+};
 const closeAll = async () => { await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(150); };
 
 // ---------- l'interrupteur, à la souris ----------
@@ -47,7 +67,7 @@ check('sans l\'interrupteur, la ligne choisie garde sa barre d\'ombre de 3 px (a
 await openThemeWindow(frame);
 await frame.locator('.th-acc').click();
 await waitFor('l\'accessibilité renforcée', async () => (await ambiance()) === 'renforcee');
-check('un clic sur l\'interrupteur allume l\'accessibilité renforcée : la page porte `renforcee`, la clé `gfs.acces` est écrite', await ambiance() === 'renforcee' && await stored() === 'renforcee', { ambiance: await ambiance(), stored: await stored() });
+check('un clic sur l\'interrupteur allume l\'accessibilité renforcée : la page porte `renforcee`, la clé `acces` de sa ligne est écrite', await ambiance() === 'renforcee' && await stored() === 'renforcee', { ambiance: await ambiance(), stored: await stored() });
 
 // ---------- 1. le texte et les cibles, dans la fenêtre « Thème » (ouverte), puis ailleurs ----------
 const sizes = async (label, expectOpen) => {
@@ -164,5 +184,5 @@ await frame.locator('.tb-group .tb').nth(0).click();
 await frame.locator('.ls-row').first().waitFor();
 await page.waitForTimeout(300);
 const off = await frame.evaluate(() => ({ row: document.querySelector('.ls-row').getBoundingClientRect().height, size: parseFloat(getComputedStyle(document.querySelector('.ls-row')).fontSize) }));
-check('éteint, la page est celle d\'avant : ligne de 28 px, texte de 12,5 px, plus de `gfs.acces`', await ambiance() === null && off.row === 28 && off.size === 12.5 && await stored() === null, { ...off, stored: await stored() });
+check('éteint, la page est celle d\'avant : ligne de 28 px, texte de 12,5 px, plus de clé `acces`', await ambiance() === null && off.row === 28 && off.size === 12.5 && await stored() === null, { ...off, stored: await stored() });
 await lab.browser.close();

@@ -31,7 +31,8 @@ import { PlanPane, planWhy } from './annuaire-plan-pane.js';
 import { ACTIONS } from './annuaire-actions.js';
 import { windowRefs } from './annuaire-window-refs.js';
 import { AVAILABLE_KEY, slotsIn, withSlot } from './annuaire-occupation.js';
-import { placesWording, stampAvailability, placesExtra } from './annuaire-places.js';
+import { stampAvailability, placesExtra } from './annuaire-places.js';
+import { wording, mailBlock } from './annuaire-kind.js';
 import { ficheCtx } from './annuaire-fiche-ctx.js';
 import { cardOffset, keepCardAt } from './annuaire-side-scroll.js';
 import { stateNodes, paintTag, paintConfig } from './annuaire-window-state.js';
@@ -121,7 +122,7 @@ export class AnnuaireWindow {
   }
 
   #words() {
-    const { t, data } = placesWording(this.#baseT, this.#show.data);
+    const { t, data } = wording(this.#baseT, this.#show.data);
     this.#o = { ...this.#o, t };
     this.#show = { ...this.#show, data };
   }
@@ -494,7 +495,7 @@ export class AnnuaireWindow {
   #linkEnv() { return { show: this.#show, root: this.#root, o: this.#o, say: text => this.#say(text), filters: this.#filters }; }
 
   // Ce que « Écrire » sait des personnes affichées : combien.
-  #mailState(people) { return { count: people.length, why: this.#show.data && this.#show.data.places ? this.#o.t('an.mail.noAddress') : null }; }
+  #mailState(people) { return { count: people.length, why: mailBlock(this.#show.data, this.#o.t) }; }
 
   // La ligne « Apparaître dans l'annuaire » d'une fiche : rien quand l'option « Ma présence » est éteinte.
   #presenceOf(person) { return presenceState(this.#show.data, person, this.#o.writeBlock ? this.#o.writeBlock() : null); }

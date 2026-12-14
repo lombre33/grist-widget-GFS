@@ -35,7 +35,7 @@ const ROWS = {
 const COLUMNS = [{ id: 'Intitule', type: 'Text' }, { id: 'Porteur', type: 'Choice', widgetOptions: JSON.stringify({ choices: ['Pôle Est', 'Pôle Ouest'] }) },
   { id: 'Raisons', type: 'Text', widgetOptions: JSON.stringify({ wrap: true }) }, { id: 'Ressources', type: 'Text', widgetOptions: JSON.stringify({ widget: 'HyperLink' }) },
   { id: 'Resume', type: 'Text' }, { id: 'Court', type: 'Text' }, { id: 'Budget', type: 'Numeric' }];
-const CONFIG = { v: 1, name: 'Intitule', hierarchy: false, filterMode: 'bar', look: { style: 'vitrine' },
+const CONFIG = { v: 1, kind: 'items', name: 'Intitule', hierarchy: false, filterMode: 'bar', look: { style: 'vitrine' },
   fields: [{ col: 'Porteur', filter: true, card: true }, { col: 'Raisons' }, { col: 'Ressources' }, { col: 'Resume' }, { col: 'Court' }, { col: 'Budget' }] };
 
 const shot = async (frame, name) => (await frame.frameElement()).screenshot({ path: join(SHOTS, `${TAG}-${name}.png`) });
@@ -105,6 +105,22 @@ async function playFiche(run) {
   check('une très longue adresse sans espace ne fait pas défiler de côté', (await rowOf(frame, 'Resume').locator('a.an-link').count()) === 1 && (await noSideScroll(frame)));
   await rowOf(frame, 'Resume').scrollIntoViewIfNeeded();
   await shot(frame, '1-fiche-longue-adresse');
+}
+
+// Les mots d'un répertoire de fiches (js/annuaire/annuaire-kind.js) : « Répertoire », « 3 fiches », « Rechercher une fiche », « Ajouter des fiches », « Modifier cette fiche ».
+async function playWords(run) {
+  const { frame } = run;
+  say('--- 1b. les mots d\u2019un répertoire de fiches ---');
+  await frame.locator('.an-side [data-fk="side-x"]').click().catch(() => {});
+  check('le titre de la fenêtre est « Répertoire » (« Directory » en anglais)', (await frame.locator('#an-title').innerText()) === t('an.it.title'), await frame.locator('#an-title').innerText());
+  const foot = (await frame.locator('.mod.an .mod-foot, .mod.an .an-foot').first().innerText()).replace(/\s+/g, ' ');
+  check('le pied compte des fiches, pas des personnes', foot.includes(t('an.it.foot.all', { n: 3 })), foot);
+  check('la recherche parle d\u2019une fiche', (await frame.locator('.an-search input').getAttribute('aria-label')) === t('an.it.searchLabel'));
+  check('« Ajouter » parle de fiches', ((await frame.locator('[data-fk="add"], .an-add-b').first().getAttribute('title')) || '').includes(t('an.it.add.tip')),
+    await frame.locator('[data-fk="add"], .an-add-b').first().getAttribute('title'));
+  const wholeText = (await frame.locator('.mod.an').innerText()).toLowerCase();
+  check('aucun mot de personne dans la fenêtre', !/personne|person\b|people/.test(wholeText.replace(/\s+/g, ' ')), wholeText.match(/.{20}(personne|person\b|people).{20}/));
+  await shot(frame, '1b-mots');
 }
 
 async function playSearch(run) {
@@ -181,6 +197,7 @@ try {
   await run.page.waitForTimeout(2500); // le premier montage du widget lit la liste des tables d'avant la pose : on lui laisse le temps (fait 315)
   await openAnnuaire(run.frame, run.page);
   await playFiche(run);
+  await playWords(run);
   await playSearch(run);
   await playEdit(run);
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)) && !/la lecture légère des fichiers est éteinte pour cette session/.test(problem));

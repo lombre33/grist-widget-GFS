@@ -158,7 +158,7 @@ export function readConfig(source) {
   config.relations = relations.map(rel => ({ col: text(rel && rel.col), label: text(rel && rel.label), inverse: text(rel && rel.inverse),
     card: !(rel && rel.card === false), ...(lineOf(rel && rel.link) ? { link: rel.link } : {}) }))
     .filter(rel => rel.col && !used.has(rel.col) && used.add(rel.col));
-  Object.assign(config, readOptions(input), readLinks(input), logoLevelPart(input));
+  Object.assign(config, readOptions(input), readLinks(input), logoLevelPart(input), kindPart(input));
   const sub = readSub(input.sub);
   if (sub) config.sub = sub;
   config.look = readLookWithOrg(input.look);
@@ -168,6 +168,10 @@ export function readConfig(source) {
   config.fields = fields.map(readField).filter(field => field.col && !seen.has(field.col) && seen.add(field.col));
   return config;
 }
+
+// Ce que le répertoire répertorie (14/12, js/annuaire/annuaire-kind.js) : `kind` vaut « items » quand il n'est pas fait de personnes (la fenêtre parle alors de
+// fiches) ; écrit seulement dans ce cas, pour qu'une ligne écrite avant se relise à l'identique.
+const kindPart = input => (input.kind === 'items' ? { kind: 'items' } : {});
 
 // Le niveau du logo (14/12, js/annuaire/annuaire-logo-level.js) : écrit seulement quand il est choisi, pour qu'une ligne écrite avant se relise à l'identique.
 const logoLevelPart = input => (text(input.logoLevel) ? { logoLevel: text(input.logoLevel) } : {});

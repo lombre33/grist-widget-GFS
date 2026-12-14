@@ -18,7 +18,8 @@ import { editableFields, personValues } from './annuaire-edit.js';
 import { CheckWindow } from './annuaire-check-window.js';
 import { runChecks, checkNeeds } from './annuaire-check.js';
 import { presenceView, presenceCol, presenceCell } from './annuaire-presence.js';
-import { isPlacesTable, placesPlan, occupantsOf, placesWording } from './annuaire-places.js';
+import { isPlacesTable, placesPlan, occupantsOf } from './annuaire-places.js';
+import { wording } from './annuaire-kind.js';
 import { occupationSource, eventsOf } from './annuaire-occupation.js';
 import { editRight, editorRows, editWhy } from './annuaire-edit-rights.js';
 import { CHECK_KINDS, updateAction } from './annuaire-config.js';
@@ -396,7 +397,7 @@ export class AnnuaireControl {
   // « Modifier » une fiche : le formulaire des colonnes directes de la personne, la relecture, puis l'écriture (une ligne de la table des personnes, sur le
   // geste « Enregistrer »). Rien d'autre n'est écrit ; la fiche se relit sur place.
   async #edit(row) {
-    const { t, data: read } = placesWording(this.#o.t, this.#data); // les mots d'un lieu dans un annuaire des lieux (js/annuaire/annuaire-places.js)
+    const { t, data: read } = wording(this.#o.t, this.#data); // les mots d'un lieu dans un annuaire des lieux (js/annuaire/annuaire-places.js)
     const person = read && read.people.find(each => each.row === row);
     if (!person) return;
     // la fenêtre grise déjà « Modifier » : une seconde garde
@@ -428,7 +429,7 @@ export class AnnuaireControl {
   // La fenêtre d'ajout sur la lecture `data` d'un annuaire (celui que la fenêtre montre, ou celui d'une liste vide de « Choisir une personne ») ; `say` dit ce
   // qui l'empêche. Rend la phrase « n personnes ajoutées », ou rien quand rien n'est écrit.
   async #addTo(data, say) {
-    const { t, data: read } = placesWording(this.#o.t, data);
+    const { t, data: read } = wording(this.#o.t, data);
     if (!read) return '';
     const blocked = addBlock(read, this.#o.writeBlock ? this.#o.writeBlock() : null, t);
     if (blocked) { say(blocked); return ''; } // le bouton grisé redit sa raison dans le pied

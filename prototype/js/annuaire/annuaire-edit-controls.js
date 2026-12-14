@@ -43,7 +43,10 @@ export function labelsOf(fields, ctx) {
   return labels;
 }
 
+// Un texte long (« Retour à la ligne » réglé dans Grist) s'écrit dans une zone de plusieurs lignes : une ligne de saisie en aplatirait les sauts de ligne.
 function textInput(field, value) {
+  if (field.long) return h('textarea', { class: 'an-set-input an-set-area', rows: '4', autocomplete: 'off', 'aria-label': field.label,
+    dataset: { input: field.key, fk: `ef:${field.key}` } }, value);
   const type = field.genre === 'date' ? 'date' : 'text';
   return h('input', { type, class: 'an-set-input', value, autocomplete: 'off', inputmode: INPUT_MODES[field.key] || INPUT_MODES[field.genre] || null,
     'aria-label': field.label, dataset: { input: field.key, fk: `ef:${field.key}` } });

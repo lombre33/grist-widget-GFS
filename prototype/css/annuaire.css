@@ -275,6 +275,9 @@
 .an-fr dt { font-size: max(11px, var(--fs-min)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 .an-fr dd { display: flex; align-items: center; gap: 4px; margin: 2px 0 0; min-width: 0; font-size: max(13px, var(--fs-min)); overflow-wrap: anywhere; }
 .an-fr-vals { display: flex; flex-wrap: wrap; gap: 4px; }
+/* La fiche se lit (14/12) : un texte long en paragraphes (les sauts de ligne se gardent), chaque adresse un lien. */
+.an-long { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.an-long-p { margin: 0; line-height: 1.45; white-space: pre-line; }
 .an-link, .an-link-b { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
 .an-link-b { padding: 0; border: 0; background: transparent; font: inherit; font-size: max(13px, var(--fs-min)); cursor: pointer; }
 .an-copy { width: 24px; height: 24px; color: var(--text-muted); }
@@ -360,6 +363,7 @@
 .an-set-input { width: 100%; height: 30px; padding: 0 8px; box-sizing: border-box; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-input); background: var(--surface);
   color: var(--text); font: inherit; font-size: max(12.5px, var(--fs-min)); }
 .an-set-input:disabled { background: var(--surface-sunken); color: var(--text-muted); }
+.an-set-area { height: auto; min-height: 72px; padding: 6px 8px; line-height: 1.4; resize: vertical; }
 .an-pickbtn { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 30px; padding: 0 8px; border: var(--bw) solid var(--border-strong);
   border-radius: var(--radius-input); background: var(--surface); color: var(--text); font: inherit; font-size: max(12.5px, var(--fs-min)); text-align: left; cursor: pointer; overflow: hidden; white-space: nowrap; }
 .an-pickbtn .ic { flex: none; width: 13px; height: 13px; color: var(--text-muted); }

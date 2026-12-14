@@ -33,9 +33,9 @@ function tableOfPath(schema, table, steps) {
   return at;
 }
 
-// Les champs d'une fiche : { fields: [{ key, col, label, genre, group, type, choices, ref, visible }], locked: [{ key, label, group, why, table }] }. `why` :
-// 'path' (la valeur vient d'une autre table : `table` dit laquelle), 'formula' ou 'type'. `key` est la clé de la valeur dans la fenêtre : « name », « title »…
-// ou la colonne du champ. `t` dit les libellés des colonnes fixes.
+// Les champs d'une fiche : { fields: [{ key, col, label, genre, group, type, choices, ref, visible, long (« Retour à la ligne » réglé dans Grist) }], locked:
+// [{ key, label, group, why, table }] }. `why` : 'path' (la valeur vient d'une autre table : `table` dit laquelle), 'formula' ou 'type'. `key` est la clé de la
+// valeur dans la fenêtre : « name », « title »… ou la colonne du champ. `t` dit les libellés des colonnes fixes.
 export function editableFields(config, schema, table, t) {
   const fields = [];
   const locked = [];
@@ -47,7 +47,8 @@ export function editableFields(config, schema, table, t) {
     if (!col) return;
     const why = lockOf(col, key);
     if (why) { locked.push({ key, label, group, why, table: '' }); return; }
-    fields.push({ key, col: col.id, label, genre: col.genre, group, type: col.type, choices: col.choices || [], ref: col.ref, visible: col.visible });
+    fields.push({ key, col: col.id, label, genre: col.genre, group, type: col.type, choices: col.choices || [], ref: col.ref, visible: col.visible,
+      long: col.long === true });
   };
   if (config.first) add('first', t('an.set.first'), config.first, 'identity');
   add('name', config.first ? t('an.edit.family') : t('an.col.name'), config.name, 'identity');

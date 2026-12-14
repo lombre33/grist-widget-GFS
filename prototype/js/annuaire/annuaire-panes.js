@@ -14,6 +14,7 @@ import { placeContent } from './annuaire-plan-fiche.js';
 import { guideContent } from './annuaire-guide-link.js';
 import { groupsSections } from './annuaire-fiche-groups.js';
 import { isPlaceGenre, placeWord } from './annuaire-places.js';
+import { shapedNode } from './annuaire-shapes-view.js';
 
 // Combien de personnes une relation montre avant « +n » (une ligne de la fiche).
 export const CHIPS_SHOWN = 6;
@@ -176,14 +177,17 @@ function contactRows(person, ctx) {
   return rows;
 }
 
-// Les champs que le réglage met dans la fiche, en pastilles ; un champ vide garde sa ligne (un tiret).
+// Les champs que le réglage met dans la fiche : un texte long en paragraphes, une adresse en lien (14/12, js/annuaire/annuaire-shapes.js), le reste en
+// pastilles ; un champ vide garde sa ligne (un tiret).
 function fieldRows(person, ctx) {
   const { t, config } = ctx;
   return config.fields.map(field => {
+    const own = shapedNode(person, field, ctx.genres[field.col]);
     const values = (person.fields[field.col] || []).map(value => shown(value, ctx.genres[field.col], ctx));
-    return ficheRow(fieldLabel(field), values.length ? h('span', { class: 'an-fr-vals' }, ...values.map(value => h('span', { class: 'an-pill' }, value))) :
-      emptyValue(t),
-      '', t);
+    return ficheRow(fieldLabel(field), own || (values.length ? h('span', { class: 'an-fr-vals' },
+      ...values.map(value => h('span', { class: 'an-pill' }, value))) :
+      emptyValue(t)),
+    '', t);
   });
 }
 

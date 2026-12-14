@@ -6,7 +6,7 @@
 // jointes : leur numéro se lit pour la photo et le logo, js/annuaire/annuaire-model.js ; leur contenu, js/annuaire/annuaire-images.js). Un type que l'annuaire
 //   ne connaît pas est du texte. Une colonne dit aussi si Grist la calcule (`formula`) et, pour un choix, ses
 //   valeurs
-// (`choices`) : de quoi proposer de la modifier (js/annuaire/annuaire-edit.js).
+// (`choices`) : de quoi proposer de la modifier (js/annuaire/annuaire-edit.js) ; une colonne de texte dit aussi `long` et `link` quand c'est vrai (`textLook`).
 
 import { keyPath } from './annuaire-config.js';
 
@@ -26,15 +26,28 @@ export const targetOf = type => (/^Ref(?:List)?:(.+)$/.exec(String(type ?? '')) 
 // Les tables qu'un annuaire peut choisir : pas celles de Grist, pas celles de GFS, pas les tables de synthèse.
 export const isPeopleTable = tableId => !/^(_grist_|GFS_)/i.test(tableId);
 
-// Les choix qu'une colonne « Choix » ou « Choix multiple » propose, lus dans ses options (un texte JSON : `{"choices": ["Titulaire", …]}`) ; [] quand elle n'en
-// dit pas ou que le texte est illisible.
-function choicesOf(options) {
+// Les options d'une colonne que Grist écrit en JSON (`widgetOptions`) ; {} quand elles manquent ou que le texte est illisible.
+function optionsOf(options) {
   try {
-    const list = (typeof options === 'string' && options ? JSON.parse(options) : {}).choices;
-    return Array.isArray(list) ? list.filter(each => typeof each === 'string' && each) : [];
+    const object = typeof options === 'string' && options ? JSON.parse(options) : {};
+    return object && typeof object === 'object' ? object : {};
   } catch (error) {
-    return [];
+    return {};
   }
+}
+
+// Les choix qu'une colonne « Choix » ou « Choix multiple » propose, lus dans ses options (`{"choices": ["Titulaire", …]}`) ; [] quand elle n'en dit pas.
+function choicesOf(options) {
+  const list = optionsOf(options).choices;
+  return Array.isArray(list) ? list.filter(each => typeof each === 'string' && each) : [];
+}
+
+// Ce que la personne a réglé dans Grist pour une colonne de texte (14/12, « la fiche se lit ») : `long` (« Retour à la ligne » : un texte long, qui se lit en
+// paragraphes dans la fiche) et `link` (le widget « Lien hypertexte » : une adresse qui se clique). N'existent que quand ils sont vrais, pour qu'une colonne
+// ordinaire se lise comme avant.
+function textLook(type, options) {
+  const set = type === 'Text' ? optionsOf(options) : {};
+  return { ...(set.wrap === true ? { long: true } : {}), ...(set.widget === 'HyperLink' ? { link: true } : {}) };
 }
 
 const column = (data, name, i) => (data && Array.isArray(data[name]) ? data[name][i] : undefined);
@@ -57,8 +70,9 @@ export function schemaOf(tablesData, columnsData) {
     const colId = colNames.get(id);
     if (!table || !colId || colId === 'manualSort' || colId.startsWith('gristHelper_')) return;
     const type = String(column(columnsData, 'type', i) ?? 'Any');
+    const options = column(columnsData, 'widgetOptions', i);
     schema[table].columns.push({ id: colId, type, genre: genreOf(type), ref: targetOf(type), visible: colNames.get(column(columnsData, 'visibleCol', i)) ||
-      '', formula: column(columnsData, 'isFormula', i) === true, choices: choicesOf(column(columnsData, 'widgetOptions', i)) });
+      '', formula: column(columnsData, 'isFormula', i) === true, choices: choicesOf(options), ...textLook(type, options) });
   });
   return schema;
 }

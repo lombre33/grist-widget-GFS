@@ -14,6 +14,7 @@ import { WINDOW_IDS, AVAILABLE_KEY } from './annuaire-occupation.js';
 import { blankCapacity, isThreshold, placeGenre, isPlacesTable, thresholdCol, thresholdKey, thresholdsOf, sharedAt } from './annuaire-places.js';
 import { normalize, words, matchesWords } from '../ui/search.js';
 import { groupLayout } from './annuaire-value-groups.js';
+import { longText } from './annuaire-shapes.js';
 
 const MAX_DEPTH = 4; // les références qu'on suit pour montrer une valeur (une colonne visible qui est elle-même une référence)
 
@@ -96,6 +97,14 @@ export function attachmentOf(ctx, tableId, rowAt, columns) {
   return id ? { id, table: end.table, col: end.col.id, row: end.row } : null;
 }
 
+// Le texte long d'un champ (« la fiche se lit », js/annuaire/annuaire-shapes.js) : [le texte, sauts de ligne gardés] quand la dernière colonne du chemin est un
+// texte qui se lit en paragraphes, [] sinon. `fields` aplatit ce même texte pour la recherche, la liste et les filtres ; la fiche lit celui-ci.
+function longTexts(ctx, tableId, rowAt, columns) {
+  const end = walkPath(ctx, tableId, rowAt, columns);
+  const text = end ? longText(end.col, end.cell) : '';
+  return text ? [text] : [];
+}
+
 // Le nom qu'une personne porte : `last` seul (la colonne du nom complet), ou le prénom et le nom de famille dans l'ordre que l'annuaire dit quand le prénom est
 // une colonne à part (`order` : voir `NAME_ORDERS`), le nom de famille en capitales quand `upper`. { name (ce qui s'écrit), sort (ce qui trie : le nom de
 // famille d'abord, tel qu'il est écrit dans la table), initials }.
@@ -109,8 +118,8 @@ export function nameOf(first, last, order, upper = false) {
 
 const bySort = (a, b) => (a.sort ?? a.name).localeCompare(b.sort ?? b.name, 'fr');
 
-// Les personnes de la table : [{ row, name, sort, initials, title, email, phone, levels: [texte ou ''], fields: { colonne: [textes] }, lead, manager }], triées
-// par nom (de famille d'abord quand le prénom est une colonne à part).
+// Les personnes de la table : [{ row, name, sort, initials, title, email, phone, levels: [texte ou ''], fields: { colonne: [textes] }, long: { colonne: [texte
+// long] }, lead, manager }], triées par nom (de famille d'abord quand le prénom est une colonne à part).
 // `lead` : la personne est responsable de sa structure (la colonne `lead` de la configuration est un oui/non, ou n'est pas vide) ; `manager` : le numéro de la
 //   ligne de son responsable (la colonne `manager` est une référence à la même table), ou null ; `rel` : { colonne: [numéros de ligne] } pour chaque relation
 //   de la configuration (js/annuaire/annuaire-relations.js) ; `links` : { colonne: [textes] } pour chaque lien à une structure (`structLinks`,
@@ -131,6 +140,7 @@ export function buildPeople(config, tableId, data, schema) {
       phone: one('phone', i),
       levels: config.levels.map(level => followPath(ctx, tableId, i, level.path)[0] || ''),
       fields: Object.fromEntries(config.fields.map(field => [field.col, followPath(ctx, tableId, i, fieldPath(field))])),
+      long: Object.fromEntries(config.fields.map(field => [field.col, longTexts(ctx, tableId, i, fieldPath(field))]).filter(([, texts]) => texts.length)),
       rel: Object.fromEntries((config.relations || []).map(rel => [rel.col, idsOf(Array.isArray(table[rel.col]) ? table[rel.col][i] : null)])),
       links: Object.fromEntries((config.structLinks || []).map(link => [link.col, followPath(ctx, tableId, i, [link.col])])),
       lead: lead.length > 0 && lead[0] !== 'false', manager: typeof managerCell === 'number' && managerCell > 0 ? managerCell : null,

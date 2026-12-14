@@ -73,9 +73,8 @@ export function miniSchema(config, tableId, schema) {
   return out;
 }
 
-const PERSON_KEYS = ['row', 'name', 'sort', 'initials', 'title', 'email', 'phone', 'levels', 'fields', 'rel', 'links', 'lead', 'manager', 'avatar', 'logo',
-  'logoAt',
-  'logoLevel'];
+const PERSON_KEYS = ['row', 'name', 'sort', 'initials', 'title', 'email', 'phone', 'levels', 'fields', 'long', 'rel', 'links', 'lead', 'manager', 'avatar',
+  'logo', 'logoAt', 'logoLevel'];
 
 // Le texte d'une copie : les personnes telles que la lecture les a construites, le schéma minimal et le moment (`at`, un texte ISO).
 export const packFiches = ({ people, schema, at }) => JSON.stringify({ v: FICHES_VERSION, at,
@@ -87,6 +86,10 @@ const number = (value, otherwise) => (Number.isInteger(value) ? value : otherwis
 // La cellule qui porte un logo ({ table, col, row }), ou null.
 const cellOf = value => (value && typeof value === 'object' && typeof value.table === 'string' && typeof value.col === 'string' && Number.isInteger(value.row)
   ? { table: value.table, col: value.col, row: value.row } : null);
+
+// Les textes longs d'une personne relus d'une copie : { colonne: [texte] }.
+const longOf = value => Object.fromEntries(Object.entries(value && typeof value === 'object' && !Array.isArray(value) ? value : {})
+  .map(([col, texts]) => [col, list(texts)]).filter(([, texts]) => texts.length));
 
 // Une personne relue d'une copie, avec tout ce que l'écran lit (jamais d'exception : une valeur absente est vide).
 function personOf(raw, depth) {
@@ -102,6 +105,7 @@ function personOf(raw, depth) {
     rel: Object.fromEntries(Object.entries(rel).map(([col, rows]) => [col, Array.isArray(rows) ? rows.map(Number).filter(Number.isFinite) : []])),
     // une copie d'avant les liens à une structure n'en a pas : aucun lien
     links: Object.fromEntries(Object.entries(links).map(([col, values]) => [col, list(values)])),
+    long: longOf(object.long), // une copie d'avant « la fiche se lit » n'en a pas : les textes longs restent en pastilles
     lead: object.lead === true, manager: Number.isFinite(object.manager) && object.manager > 0 ? object.manager : null,
     avatar: number(object.avatar, 0), logo: number(object.logo, 0), logoAt: cellOf(object.logoAt), logoLevel: number(object.logoLevel, -1) };
 }

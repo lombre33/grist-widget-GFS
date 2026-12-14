@@ -11,6 +11,7 @@ import { icon } from '../ui/icons.js';
 import { fieldLabel } from './annuaire-config.js';
 import { telHref } from './annuaire-items.js';
 import { avatarNode, logoNode } from './annuaire-images.js';
+import { logoFilter } from './annuaire-logo-filter.js';
 import { maskedPill } from './annuaire-tools.js';
 import { FILTER_GENRES } from './annuaire-model.js';
 import { personCard, personRow, shown, pathOf, who } from './annuaire-panes.js';
@@ -86,7 +87,10 @@ function vitrineCard(person, { selected, tabStop, extra = [], masked = false }, 
   // jamais une carte vide
   const plain = sections.length ? [] : [h('span', { class: 'an-pe-pills' }, ...[...pathOf(person).slice(-2), ...extra].slice(0,
     4).map(value => h('span', { class: 'an-pill' }, value)))];
-  return h('article', { class: `an-vcard${selected ? ' is-selected' : ''}${masked ? ' is-masked' : ''}`, vars: ctx.ribbon ? { '--rib': ctx.ribbon } : {} },
+  // le logo d'une structure de la hiérarchie filtre l'annuaire sur elle, comme une pastille ; celui d'une personne reste une image
+  const logo = logoNode(person.logo, '', logoFilter(person.logoLevel, (person.levels || [])[person.logoLevel], ctx, tabStop));
+  return h('article', { class: `an-vcard${selected ? ' is-selected' : ''}${masked ? ' is-masked' : ''}${logo ? ' has-logo' : ''}`,
+    vars: ctx.ribbon ? { '--rib': ctx.ribbon } : {} },
     ctx.look.ribbon ? h('span', { class: 'an-vc-rib', 'aria-hidden': 'true' }) : null,
     h('div', { class: 'an-vc-body' },
       h('button', { type: 'button', class: 'an-vc-open', 'aria-pressed': String(selected), tabindex: tabStop ? '0' : '-1',
@@ -94,7 +98,7 @@ function vitrineCard(person, { selected, tabStop, extra = [], masked = false }, 
       avatarNode({ id: person.avatar, text: who(person), cls: 'an-av-l' }),
       h('span', { class: 'an-vc-id' }, h('span', { class: 'an-pe-name' }, person.name),
         person.title ? h('span', { class: 'an-vc-post' }, person.title) : null)),
-      logoNode(person.logo), masked ? maskedPill(t) : null, ...contactNodes(person, ctx), ...plain, ...sections.map(section => sectionNode(section, opts))));
+      logo, masked ? maskedPill(t) : null, ...contactNodes(person, ctx), ...plain, ...sections.map(section => sectionNode(section, opts))));
 }
 
 // La fonction qui dessine une carte, d'après l'apparence de l'annuaire : la carte « Classique » (celle d'aujourd'hui) ou la Vitrine. `ctx` : { t, locale,
@@ -117,6 +121,12 @@ export function frameList(list, { cards, config, columns, places }) {
   const parts = ['an-list', cards && 'an-grid', cards && isVitrine(config) && 'is-vitrine', columns.length && 'has-cols', places && 'is-places'];
   list.className = parts.filter(Boolean).join(' ');
   list.style.setProperty('--n', String(columns.length));
+  // la taille des logos et le nombre de cartes par ligne ne valent que pour la grille Vitrine (les autres vues ne portent pas ces attributs)
+  const vitrine = cards && isVitrine(config);
+  if (vitrine) list.dataset.logo = config.look.logoSize;
+  else delete list.dataset.logo;
+  if (vitrine && config.look.cols) list.dataset.cols = String(config.look.cols);
+  else delete list.dataset.cols;
 }
 
 // Les phrases au pied de la liste : « il y en a d'autres » quand elle est tronquée, « rien ne correspond » ou « l'annuaire est vide » quand elle n'a personne.

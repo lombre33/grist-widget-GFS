@@ -3,13 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LOOK_DEFAULT, LOOK_STYLES, LAYOUTS, HEAD_MAX, TINTS, TINT_TOKEN, readLook, isVitrine, isWide, fieldTints, ribbonOf, barLook } from '../js/annuaire/annuaire-look.js';
+import { LOOK_DEFAULT, LOOK_STYLES, LAYOUTS, LOGO_SIZES, COLS_CHOICES, HEAD_MAX, TINTS, TINT_TOKEN, readLook, isVitrine, isWide, fieldTints, ribbonOf, barLook } from '../js/annuaire/annuaire-look.js';
 import { readConfig } from '../js/annuaire/annuaire-config.js';
 import { cardSections, cardFactory, rowFactory, frameList, asideText } from '../js/annuaire/annuaire-vitrine.js';
 import { personCard, personRow } from '../js/annuaire/annuaire-panes.js';
 import { searchKeys } from '../js/annuaire/annuaire-keys.js';
 import { hasHead } from '../js/annuaire/annuaire-vitrine-head.js';
 import { bandLogos, bandNodes, BAND_MAX } from '../js/annuaire/annuaire-vitrine-band.js';
+import { logoFilter } from '../js/annuaire/annuaire-logo-filter.js';
 import { isSwitch } from '../js/annuaire/annuaire-filter-panel.js';
 import { createI18n, STRING_TABLES as STRINGS } from '../js/i18n/i18n.js';
 
@@ -17,7 +18,7 @@ const t = createI18n('fr').t;
 const en = createI18n('en').t;
 
 test('sans rien choisi, l’apparence est « Classique » : la carte d’aujourd’hui, rien d’allumé que le liseré et la pastille', () => {
-  assert.deepEqual(readLook(undefined), { style: 'classic', layout: 'side', colors: false, ribbon: true, pills: true, title: '', subtitle: '', slogan: '', count: false, logos: false, aside: '', toggle: false });
+  assert.deepEqual(readLook(undefined), { style: 'classic', layout: 'side', colors: false, ribbon: true, pills: true, title: '', subtitle: '', slogan: '', count: false, logos: false, aside: '', toggle: false, logoSize: 's', cols: 0 });
   assert.deepEqual(readLook(null), readLook({}));
   assert.deepEqual(readLook([1, 2]), readLook({}), 'une liste n’est pas une apparence');
   assert.deepEqual(readLook('vitrine'), readLook({}));
@@ -158,13 +159,18 @@ test('l’en-tête : trois textes libres rognés à leur longueur et vides au d�
 test('la liste dit sa forme : la grille des cartes, celle de la Vitrine, les colonnes réglées, les lieux ; une ligne n’est jamais une carte', () => {
   const classic = readConfig({ name: 'Nom' });
   const vitrine = readConfig({ name: 'Nom', look: { style: 'vitrine' } });
-  const framed = shape => { const list = { className: '', vars: {}, style: { setProperty(name, value) { list.vars[name] = value; } } }; frameList(list, shape); return list; };
+  const framed = shape => { const list = { className: '', vars: {}, dataset: {}, style: { setProperty(name, value) { list.vars[name] = value; } } }; frameList(list, shape); return list; };
   assert.equal(framed({ cards: false, config: classic, columns: [], places: false }).className, 'an-list');
   assert.equal(framed({ cards: true, config: classic, columns: [], places: false }).className, 'an-list an-grid');
   assert.equal(framed({ cards: true, config: vitrine, columns: [], places: false }).className, 'an-list an-grid is-vitrine');
   const columns = framed({ cards: false, config: vitrine, columns: [{}], places: true });
   assert.equal(columns.className, 'an-list has-cols is-places', 'la liste garde ses lignes même en Vitrine');
   assert.equal(columns.vars['--n'], '1', 'le nombre de colonnes réglées');
+  assert.deepEqual(framed({ cards: true, config: vitrine, columns: [], places: false }).dataset, { logo: 's' }, 'la taille des logos, sans nombre de colonnes réglé');
+  const sized = readConfig({ name: 'Nom', look: { style: 'vitrine', logoSize: 'l', cols: 3 } });
+  assert.deepEqual(framed({ cards: true, config: sized, columns: [], places: false }).dataset, { logo: 'l', cols: '3' }, 'au plus 3 cartes par ligne, logos grands');
+  assert.deepEqual(framed({ cards: false, config: sized, columns: [], places: false }).dataset, {}, 'la liste et le Classique ne portent rien');
+  assert.deepEqual(framed({ cards: true, config: readConfig({ name: 'Nom', look: { logoSize: 'l', cols: 3 } }), columns: [], places: false }).dataset, {}, 'Classique : rien');
   assert.equal(rowFactory(false, { config: vitrine }), personRow);
   assert.equal(rowFactory(true, { t, locale: 'fr', config: classic, genres: {}, filters: {} }), personCard);
 });
@@ -205,13 +211,17 @@ test('l’en-tête n’existe que s’il a quelque chose à dire : un texte au m
   assert.equal(hasHead(readLook({ count: true })), true);
 });
 
-test('« Cartes larges » : la hiérarchie s’efface, la fiche prend la place du volet du milieu, qui reste là sans se voir (sa position de défilement est gardée)', () => {
+test('« Cartes larges » : la hiérarchie s’efface, la fiche s’ouvre dans le volet de droite, à côté des cartes (retour du 14/12 : plein écran elle faisait vide)', () => {
   const look = css('annuaire-look.css');
   const views = ':is\\(\\[data-view="list"\\], \\[data-view="cards"\\]\\)';
   const find = tail => look.match(new RegExp(`\\.an-body\\[data-layout="wide"\\]${tail}\\s*\\{([^}]*)\\}`));
   assert.match(find(`${views} \\.an-tree`)[1], /display:\s*none/, 'la hiérarchie : ses niveaux restent des filtres');
-  assert.match(find(`\\[data-side="true"\\]${views} \\.an-main`)[1], /visibility:\s*hidden/, 'jamais `display: none` : le défilement serait perdu');
-  assert.match(find(`\\[data-side="true"\\]${views} :is\\(\\.an-main, \\.an-side\\)`)[1], /grid-column:\s*1;\s*grid-row:\s*1/, 'la fiche et le volet du milieu se superposent');
+  assert.match(find(`\\[data-side="true"\\]${views}`)[1], /grid-template-columns:\s*minmax\(0, 1fr\) minmax\(200px, 250px\)/, 'les cartes, puis la fiche à leur droite');
+  assert.match(look, /@container an \(min-width: 781px\) \{\s*\.an-body\[data-layout="wide"\]\[data-side="true"\][^{]*\{[^}]*minmax\(300px, 380px\)/, 'plus large à grand cadre');
+  assert.match(look, /@container an \(max-width: 540px\) \{\s*\.an-body\[data-layout="wide"\]\[data-side="true"\][^{]*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/,
+    'un cadre étroit : la fiche prend la place des cartes, comme partout');
+  assert.doesNotMatch(look, /\[data-layout="wide"\][^{]*\.an-main\s*\{[^}]*visibility:\s*hidden/, 'les cartes ne se cachent plus sous la fiche');
+  assert.doesNotMatch(look, /\[data-layout="wide"\][^{]*:is\(\.an-main, \.an-side\)/, 'la fiche et les cartes ne se superposent plus');
   assert.match(look, /\.mod-body\.an-body\[data-layout="wide"\]/, 'la colonne unique l’emporte sur les règles du cadre étroit');
 });
 
@@ -226,10 +236,11 @@ const NODE = (name, logo, ch = []) => ({ id: name, name, level: 0, own: [], coun
 test('le bandeau de logos : ceux de la hiérarchie dans son ordre, puis ceux des personnes, chaque image une seule fois', () => {
   const data = { tree: NODE('Racine', 0, [NODE('Direction A', 11, [NODE('Service A1', 12)]), NODE('Direction B', 13), NODE('Direction C', 0)]),
     people: [{ name: 'Camille', logo: 11 }, { name: 'Sacha', logo: 21 }, { name: 'Robin', logo: 0 }, { name: 'Alex', logo: 21 }] };
-  assert.deepEqual(bandLogos(data), [{ id: 11, name: 'Direction A' }, { id: 12, name: 'Service A1' }, { id: 13, name: 'Direction B' }, { id: 21, name: 'Sacha' }],
+  assert.deepEqual(bandLogos(data), [{ id: 11, name: 'Direction A', level: 0 }, { id: 12, name: 'Service A1', level: 0 }, { id: 13, name: 'Direction B', level: 0 },
+    { id: 21, name: 'Sacha', level: -1 }],
     'le logo que des personnes partagent avec leur structure n’est dit qu’une fois, sous le nom de la structure');
   assert.deepEqual(bandLogos({ tree: null, people: [] }), [], 'rien à montrer, rien d’écrit');
-  assert.deepEqual(bandLogos({ people: [{ name: 'Camille', logo: 5 }] }), [{ id: 5, name: 'Camille' }]);
+  assert.deepEqual(bandLogos({ people: [{ name: 'Camille', logo: 5 }] }), [{ id: 5, name: 'Camille', level: -1 }]);
   assert.ok(BAND_MAX >= 12, 'un bandeau de quelques logos, jamais un seul');
 });
 
@@ -339,4 +350,36 @@ test('les textes de l’apparence existent dans les deux langues, avec les même
   }
   assert.equal(t('an.look.vitrine'), 'Vitrine');
   assert.equal(en('an.look.vitrine'), 'Showcase');
+});
+
+test('la taille des logos et le nombre de cartes par ligne : le défaut est celui d’avant ; une valeur inconnue reprend le défaut ; écrit, relu, la même chose', () => {
+  assert.deepEqual([LOOK_DEFAULT.logoSize, LOOK_DEFAULT.cols], ['s', 0], 'petits logos, autant de cartes que la place en donne : rien ne change tant qu’on ne choisit pas');
+  assert.deepEqual(LOGO_SIZES, ['s', 'm', 'l']);
+  assert.deepEqual(COLS_CHOICES, [0, 1, 2, 3, 4]);
+  for (const size of LOGO_SIZES) assert.equal(readLook({ logoSize: size }).logoSize, size);
+  for (const cols of COLS_CHOICES) assert.equal(readLook({ cols }).cols, cols);
+  for (const bad of ['xl', 'l ', 3, null, true, undefined]) assert.equal(readLook({ logoSize: bad }).logoSize, 's', `taille ${JSON.stringify(bad)}`);
+  for (const bad of [5, -1, 2.5, '3', null, true, NaN]) assert.equal(readLook({ cols: bad }).cols, 0, `colonnes ${JSON.stringify(bad)}`);
+  const saved = readConfig(JSON.stringify(readConfig({ name: 'Nom', look: { style: 'vitrine', logoSize: 'l', cols: 2 } })));
+  assert.deepEqual([saved.look.logoSize, saved.look.cols], ['l', 2]);
+});
+
+test('le logo d’une structure filtre l’annuaire sur elle, au niveau qui le porte ; celui d’une personne reste une image', () => {
+  const config = { levels: [{ label: 'Pôle', path: ['P'] }, { label: 'Direction', path: ['D'] }] };
+  const filters = { '@L1': new Set(['Vie étudiante']) };
+  const ctx = { t, config, filters };
+  const one = logoFilter(1, 'Vie étudiante', ctx);
+  assert.equal(one.col, '@L1', 'la clé du filtre du niveau (celle de la case « Direction » des filtres)');
+  assert.equal(one.value, 'Vie étudiante');
+  assert.equal(one.active, true, 'déjà choisi : le bouton est allumé');
+  assert.equal(one.tabStop, true);
+  assert.equal(one.title, t('an.vc.filterBy', { name: 'Direction', value: 'Vie étudiante' }));
+  assert.equal(logoFilter(0, 'Numérique', ctx).active, false, 'un autre nom, un autre niveau : pas allumé');
+  assert.equal(logoFilter(0, 'Numérique', { t, config, filters: null }).active, false, 'sans filtre du tout');
+  assert.equal(logoFilter(1, 'Vie étudiante', ctx, false).tabStop, false, 'une carte où le clavier ne va pas garde ses boutons hors du Tab');
+  assert.equal(logoFilter(-1, 'Camille', ctx), null, 'le logo d’une personne (ou d’une table que la hiérarchie ne suit pas)');
+  assert.equal(logoFilter(5, 'X', ctx), null, 'un niveau qui n’existe plus');
+  assert.equal(logoFilter(1, '', ctx), null, 'sans nom de structure, rien à filtrer');
+  assert.equal(logoFilter(undefined, 'X', ctx), null);
+  assert.equal(logoFilter(0, 'X', { t, config: {}, filters }), null, 'sans niveaux');
 });

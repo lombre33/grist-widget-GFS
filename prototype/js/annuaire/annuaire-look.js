@@ -12,16 +12,20 @@ export const TINTS = Object.freeze(['blue', 'purple', 'orange', 'green', 'teal',
 export const TINT_TOKEN = Object.freeze({ blue: 't-doc', purple: 't-email', orange: 't-slides', green: 't-grid', teal: 't-annuaire', red: 't-pdf',
   gray: 'text-muted' });
 // La disposition : « side » (hiérarchie à gauche, liste ou cartes, fiche à droite : aujourd'hui) ou « wide » (« Cartes larges » : la liste ou les cartes
-// prennent toute la largeur, la fiche s'ouvre à leur place). Elle est indépendante du style : une Vitrine avec fiche et un Classique en cartes larges sont deux
-// combinaisons permises.
+// prennent toute la largeur, sans hiérarchie à gauche ; la fiche s'ouvre dans le volet de droite, à côté des cartes). Elle est indépendante du style : une
+// Vitrine avec fiche et un Classique en cartes larges sont deux combinaisons permises.
 export const LAYOUTS = Object.freeze(['side', 'wide']);
 // Les cases : « colors » (une couleur par champ) éteinte, « ribbon » (le liseré de la carte) et « pills » (une pastille filtre d'un clic) allumées ; l'en-tête
 // de la Vitrine : trois textes libres (titre, sous-titre, slogan, vides), « count » (le nombre de personnes en pastille, éteinte) et « logos » (le bandeau des
 // logos des structures en bas de la liste, éteint) ; « aside » : la clé du champ (`config.fields`) dont la valeur s'écrit à côté de l'adresse sur la carte
 // Vitrine (« ligne libre » : un bureau, un site ; vide : aucune) ; « toggle » : dans la barre des filtres, un filtre à deux valeurs devient un interrupteur à
-// deux segments (éteint). Avec « une couleur par champ », chaque filtre d'un champ de la carte porte un point de sa teinte (`barLook`).
+// deux segments (éteint). Avec « une couleur par champ », chaque filtre d'un champ de la carte porte un point de sa teinte (`barLook`). « logoSize » : la
+// taille des logos de la Vitrine (carte et bandeau), « s » petite (celle d'avant), « m » moyenne, « l » grande ; « cols » : au plus ce nombre de cartes par
+// ligne (0 : autant que la place en donne), pour des cartes plus larges.
+export const LOGO_SIZES = Object.freeze(['s', 'm', 'l']);
+export const COLS_CHOICES = Object.freeze([0, 1, 2, 3, 4]);
 export const LOOK_DEFAULT = Object.freeze({ style: LOOK_STYLES[0], layout: LAYOUTS[0], colors: false, ribbon: true, pills: true, title: '', subtitle: '',
-  slogan: '', count: false, logos: false, aside: '', toggle: false });
+  slogan: '', count: false, logos: false, aside: '', toggle: false, logoSize: LOGO_SIZES[0], cols: COLS_CHOICES[0] });
 // Les textes libres : leur longueur au plus (le réglage les borne de même).
 export const HEAD_MAX = Object.freeze({ title: 80, subtitle: 160, slogan: 160, aside: 240 });
 
@@ -33,7 +37,9 @@ export function readLook(input) {
   return { style: LOOK_STYLES.includes(object.style) ? object.style : LOOK_DEFAULT.style,
     layout: LAYOUTS.includes(object.layout) ? object.layout : LOOK_DEFAULT.layout,
     colors: flag('colors'), ribbon: flag('ribbon'), pills: flag('pills'), title: text('title'), subtitle: text('subtitle'), slogan: text('slogan'),
-      count: flag('count'), logos: flag('logos'), aside: text('aside'), toggle: flag('toggle') };
+      count: flag('count'), logos: flag('logos'), aside: text('aside'), toggle: flag('toggle'),
+    logoSize: LOGO_SIZES.includes(object.logoSize) ? object.logoSize : LOOK_DEFAULT.logoSize,
+    cols: COLS_CHOICES.includes(object.cols) ? object.cols : LOOK_DEFAULT.cols };
 }
 
 export const isVitrine = config => Boolean(config && config.look && config.look.style === 'vitrine');

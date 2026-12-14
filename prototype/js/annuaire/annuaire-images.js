@@ -228,10 +228,16 @@ export function avatarNode({ id = 0, text = '', cls = '' }) {
 }
 
 // La pastille du logo (en haut à droite d'une carte), ou null sans logo. Invisible (mais en place, pour que la visibilité se mesure) tant que l'image n'est pas
-// venue : une pastille blanche vide serait un défaut.
-export function logoNode(id, cls = '') {
+// venue : une pastille blanche vide serait un défaut. Avec `filter` (js/annuaire/annuaire-logo-filter.js : { col, value, active, title, tabStop }), c'est un
+//   bouton qui filtre l'annuaire sur la structure du logo, au même geste qu'une pastille de champ ; sans, une image muette.
+export function logoNode(id, cls = '', filter = null) {
   if (!id || !imagesReady()) return null;
-  const node = h('span', { class: `an-logo is-wait${cls ? ` ${cls}` : ''}`, 'aria-hidden': 'true' });
+  const klass = `an-logo is-wait${cls ? ` ${cls}` : ''}`;
+  const node = filter ? h('button', { type: 'button', class: `${klass} is-btn${filter.active ? ' is-active' : ''}`, title: filter.title,
+    'aria-label': filter.title,
+    'aria-pressed': String(filter.active), tabindex: filter.tabStop ? '0' : '-1',
+    dataset: { act: 'filter', col: filter.col, value: filter.value, fk: `fl:${filter.col}:${filter.value}` } })
+    : h('span', { class: klass, 'aria-hidden': 'true' });
   mount(node, 'logo', id, 'an-logo-img');
   return node;
 }

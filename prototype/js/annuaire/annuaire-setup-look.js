@@ -8,7 +8,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { LOOK_STYLES, LAYOUTS, HEAD_MAX } from './annuaire-look.js';
+import { LOOK_STYLES, LAYOUTS, HEAD_MAX, LOGO_SIZES, COLS_CHOICES } from './annuaire-look.js';
 import { fieldLabel } from './annuaire-config.js';
 import { switchRow, block, formRow, chooser } from './annuaire-setup-shared.js';
 import { orgBlocks, orgAct, groupTitle } from './annuaire-setup-org.js';
@@ -103,6 +103,29 @@ function asideRow(host, vitrine) {
     { disabled: Boolean(reason), title: reason }), reason || t('an.look.asideSub'), action);
 }
 
+// Un choix parmi quelques valeurs, en boutons collés (« Petite, Moyenne, Grande » ; « Automatique, 1, 2, 3, 4 ») : grisé, avec sa raison, sans le style
+// Vitrine. `key` : la clé de `look`, `values` : ses valeurs, `text(value)` : le texte de chacune.
+function segRow(host, { key, label, sub, values, text, vitrine }) {
+  const { t, draft } = host;
+  const reason = vitrine ? '' : t('an.look.needVitrine');
+  const button = value => h('button', { type: 'button', class: 'an-ob-seg-b', 'aria-pressed': String(draft.config.look[key] === value),
+    'aria-disabled': reason ? 'true' : null, title: reason,
+    dataset: { act: 'look-pick', key, value: String(value), fk: `lp:${key}:${value}` } }, text(value));
+  return formRow(label, h('span', { class: 'an-ob-seg', role: 'group', 'aria-label': label }, ...values.map(button)), reason || sub);
+}
+
+// Le bloc « Logos et largeur des cartes » : la taille des logos et le nombre de cartes par ligne (lot du 14/12 : « des logos plus gros, et des fiches plus
+// larges »).
+const sizeBlock = (host, vitrine) => {
+  const { t } = host;
+  return block(t('an.look.size'), t('an.look.sizeSub'),
+    segRow(host, { key: 'logoSize', label: t('an.look.logoSize'), sub: t('an.look.logoSizeSub'), values: LOGO_SIZES,
+      text: value => t(`an.look.logo${value.toUpperCase()}`), vitrine }),
+    segRow(host, { key: 'cols', label: t('an.look.cols'), sub: t('an.look.colsSub'), values: COLS_CHOICES,
+      text: value => (value ? String(value) : t('an.look.colsAuto')),
+      vitrine }));
+};
+
 export function lookTab(host) {
   const { t, draft } = host;
   const { look } = draft.config;
@@ -116,7 +139,7 @@ export function lookTab(host) {
   return h('div', { class: 'an-tabpanel an-obs' }, h('p', { class: 'an-set-help' }, t('an.look.help')), groupTitle(t('an.org.set.groupCards')),
     choice('an.look.style', 'an.look.styleSub', LOOK_STYLES, styleTile), choice('an.look.layout', 'an.look.layoutSub', LAYOUTS, layoutTile),
     block(t('an.look.card'), t('an.look.cardSub'), ...FLAGS.map(row), asideRow(host, vitrine)),
-    block(t('an.look.bar'), t('an.look.barSub'), toggleRow(host, vitrine)),
+    sizeBlock(host, vitrine), block(t('an.look.bar'), t('an.look.barSub'), toggleRow(host, vitrine)),
     block(t('an.look.head'), t('an.look.headSub'), ...TEXTS.map(key => textRow(host, key, vitrine)), row('count'), logosRow(host, vitrine)),
       ...orgBlocks(host));
 }
@@ -149,6 +172,16 @@ const ACTS = Object.freeze({
     look[data.key] = !look[data.key];
     host.repaint();
     host.focus(`lo:${data.key}`);
+  },
+  // un choix de taille ou de nombre : grisé sans le style Vitrine (la phrase du bloc dit pourquoi) ; la valeur doit être de la liste
+  'look-pick': (host, data) => {
+    const { look } = host.draft.config;
+    const allowed = { cols: COLS_CHOICES, logoSize: LOGO_SIZES }[data.key] || [];
+    const value = data.key === 'cols' ? Number(data.value) : data.value;
+    if (look.style !== 'vitrine' || !allowed.includes(value)) return;
+    look[data.key] = value;
+    host.repaint();
+    host.focus(`lp:${data.key}:${data.value}`);
   },
   // la ligne libre : la liste avec recherche des champs de la carte (« Aucune ligne » en tête) ; rien ne change quand la personne renonce
   'look-aside': async host => {

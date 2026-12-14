@@ -4,16 +4,26 @@
 
 /* Les rangées prennent la hauteur de leur carte (`max-content`) : la carte coupe ses coins (`overflow: hidden`), son minimum automatique est donc 0, et dans la grille, de
    hauteur fixée par la fenêtre, les rangées s'écrasaient (cartes à 2 px, puis posées les unes sur les autres : mesuré dans le vrai Grist). */
-.an-grid.is-vitrine { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-rows: max-content; gap: 10px; }
+.an-grid.is-vitrine { --lg-w: 44px; --lg-h: 28px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-rows: max-content; gap: 10px; }
+/* La taille des logos (`look.logoSize`, js/annuaire/annuaire-look.js) et « au plus N cartes par ligne » (`look.cols`) : la colonne ne descend jamais sous 250 px, un
+   cadre étroit garde donc moins de colonnes que le réglage plutôt que des cartes écrasées. Le logo reste en haut à droite ; l'en-tête de la carte prend sa hauteur, pour
+   que l'adresse et les sections passent dessous. */
+.an-grid.is-vitrine[data-logo="m"] { --lg-w: 64px; --lg-h: 40px; }
+.an-grid.is-vitrine[data-logo="l"] { --lg-w: 88px; --lg-h: 56px; }
+.an-grid.is-vitrine[data-cols="1"] { grid-template-columns: minmax(0, 1fr); }
+.an-grid.is-vitrine[data-cols="2"] { grid-template-columns: repeat(auto-fill, minmax(max(250px, calc((100% - 10px) / 2)), 1fr)); }
+.an-grid.is-vitrine[data-cols="3"] { grid-template-columns: repeat(auto-fill, minmax(max(250px, calc((100% - 20px) / 3)), 1fr)); }
+.an-grid.is-vitrine[data-cols="4"] { grid-template-columns: repeat(auto-fill, minmax(max(250px, calc((100% - 30px) / 4)), 1fr)); }
+.an-vcard.has-logo .an-vc-open { min-height: var(--lg-h); padding-right: calc(var(--lg-w) + 12px); }
 .an-vcard { --vt-text: var(--accent-ink); --vt-solid: var(--accent-solid); --vt-on: var(--on-accent); position: relative; display: flex; flex-direction: column; min-width: 0;
   overflow: hidden; border: 1px solid var(--border); border-radius: calc(var(--radius-lg) * 1.5); background: var(--surface); color: var(--text); }
 .an-vcard:hover { border-color: var(--border-strong); }
 .an-vcard.is-selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .an-vc-rib { flex: none; height: 3px; background: var(--rib, var(--accent)); }
 .an-vc-body { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px 12px; }
-.an-vc-body > .an-logo { top: 10px; right: 12px; }
+.an-vc-body > .an-logo { top: 10px; right: 12px; width: var(--lg-w, 44px); height: var(--lg-h, 28px); }
 .an-vc-body > .an-pe-pills { justify-content: flex-start; max-width: 100%; }
-.an-vc-open { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 0 56px 0 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit;
+.an-vc-open { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit;
   font: inherit; text-align: left; cursor: pointer; }
 .an-vc-id { display: flex; flex-direction: column; min-width: 0; }
 .an-vc-post { font-size: max(12px, var(--fs-min)); color: var(--accent-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -202,13 +212,18 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 .an-rel-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .an-sl { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 
-/* « Cartes larges » (js/annuaire/annuaire-look.js, `look.layout`) : la liste ou les cartes prennent toute la largeur (la hiérarchie n'est plus à gauche : ses niveaux restent des filtres) et
-   la fiche s'ouvre à leur place, sur toute la largeur aussi ; son bouton « Fermer la fiche » rend la liste. Le volet du milieu reste sous la fiche, invisible (`visibility`, pas
-   `display`) : sa position de défilement est gardée, le clavier n'y entre pas. Ni l'organigramme ni le plan ne changent. */
+/* « Cartes larges » (js/annuaire/annuaire-look.js, `look.layout`) : la liste ou les cartes prennent toute la largeur (la hiérarchie n'est plus à gauche : ses niveaux restent des
+   filtres) ; la fiche s'ouvre dans le volet de droite, à côté des cartes, comme « Avec fiche » (retour du porteur du 14/12 : plein écran, elle faisait vide). Un cadre étroit
+   (540 px et moins) la met à la place des cartes, comme partout (css/annuaire.css). Ni l'organigramme ni le plan ne changent. */
 .mod-body.an-body[data-layout="wide"]:is([data-view="list"], [data-view="cards"]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .an-body[data-layout="wide"]:is([data-view="list"], [data-view="cards"]) .an-tree { display: none; }
-.an-body[data-layout="wide"][data-side="true"]:is([data-view="list"], [data-view="cards"]) :is(.an-main, .an-side) { grid-column: 1; grid-row: 1; }
-.an-body[data-layout="wide"][data-side="true"]:is([data-view="list"], [data-view="cards"]) .an-main { visibility: hidden; }
+.an-body[data-layout="wide"][data-side="true"]:is([data-view="list"], [data-view="cards"]) { grid-template-columns: minmax(0, 1fr) minmax(200px, 250px); }
+@container an (min-width: 781px) {
+  .an-body[data-layout="wide"][data-side="true"]:is([data-view="list"], [data-view="cards"]) { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); }
+}
+@container an (max-width: 540px) {
+  .an-body[data-layout="wide"][data-side="true"]:is([data-view="list"], [data-view="cards"]) { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* L'en-tête de la Vitrine (js/annuaire/annuaire-vitrine-head.js) : en tête de la liste des cartes, il défile avec elles. Cadre bas : une seule ligne, rien n'est retiré. */
 .an-vh { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 4px 4px 8px; }
@@ -240,6 +255,8 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 /* Le bandeau de logos (js/annuaire/annuaire-vitrine-band.js) : à la fin de la liste des cartes, un filet au-dessus, les logos côte à côte (la pastille blanche de la fiche). */
 .an-vb { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 4px; padding: 10px 4px 4px; border-top: 1px solid var(--border); }
 .an-vb .an-vb-logo { margin-left: 0; }
+.an-vb[data-logo="m"] .an-vb-logo { width: 80px; height: 50px; }
+.an-vb[data-logo="l"] .an-vb-logo { width: 112px; height: 70px; }
 .an-vb-more { font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
 
 /* La barre des filtres (js/annuaire/annuaire-filters.js, annuaire-filter-panel.js ; lot 3) : le point de la teinte du champ (« une couleur par champ » : celle de sa section

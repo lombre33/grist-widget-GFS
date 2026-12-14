@@ -335,7 +335,7 @@ export class AnnuaireWindow {
     const at = Math.max(0, rows.findIndex(person => person.row === this.#person));
     const { list } = this.#refs;
     const make = rowFactory(cards, { t, locale: ctx.locale, config: data.config, genres, filters: this.#filters });
-    const decor = listDecor({ cards, config: data.config, data, t, count: found.length });
+    const decor = listDecor({ cards, config: data.config, data, t, count: found.length, filters: this.#filters });
     frameList(list, { cards, config: data.config, columns, places: data.places });
     list.replaceChildren(...(columns.length ? [columnHead(columns, t, this.#sort)] : []), ...decor.head,
       ...rows.map((person, i) => make(person,

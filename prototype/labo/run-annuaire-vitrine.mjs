@@ -8,7 +8,7 @@
 //    un deuxième défiltre ; le nom ouvre la fiche ; le clavier (↓ depuis la recherche, ← →, Tab dans la carte) ;
 // 6. la lisibilité (4,5:1) des cartes et des deux onglets ;
 // 8. (lot 3) la ligne libre à côté de l'e-mail : le champ se choisit dans la liste avec recherche, la carte l'écrit juste à côté de l'adresse (grisée, avec sa raison, sans la Vitrine) ;
-// 7. (lot 2) « Cartes larges » (la hiérarchie s'efface, la fiche prend la place de la liste, défilement et clavier gardés) et l'en-tête de la Vitrine (titre, sous-titre, slogan, nombre).
+// 7. (lot 2) « Cartes larges » (la hiérarchie s'efface, la fiche s'ouvre dans le volet de droite à côté des cartes, 14/12) et l'en-tête de la Vitrine (titre, sous-titre, slogan, nombre).
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-annuaire-vitrine.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
 import { createServer } from 'node:http';
 import { join } from 'node:path';
@@ -319,19 +319,21 @@ async function playWide(run) {
   await open.click();
   await page.waitForTimeout(400);
   const side = frame.locator('.an-side');
-  check('le nom ouvre la fiche à la place de la liste : toute la largeur, le volet du milieu invisible', (await side.isVisible()) && (await frame.locator('.an-main').evaluate(node => getComputedStyle(node).visibility)) === 'hidden'
-    && Math.abs((await side.boundingBox()).width - ((await body.boundingBox()).width - 20)) <= 2, await side.boundingBox());
+  const mainBox = await frame.locator('.an-main').boundingBox();
+  const sideBox = await side.boundingBox();
+  check('le nom ouvre la fiche dans le volet de droite, à côté des cartes : les cartes restent visibles, la fiche est à leur droite, sans recouvrement',
+    (await side.isVisible()) && (await frame.locator('.an-main').evaluate(node => getComputedStyle(node).visibility)) === 'visible'
+    && sideBox.x >= mainBox.x + mainBox.width - 1 && sideBox.width >= 190 && sideBox.width <= 390 && mainBox.width >= 240
+    && await inside(frame, side) && await inside(frame, frame.locator('.an-main')), { mainBox, sideBox });
+  check('en « Cartes larges », la fiche ouverte laisse au moins une carte entière à côté d’elle', (await frame.locator('.an-vcard').first().boundingBox()).width >= 240
+    && (await frame.locator('.an-vcard').first().boundingBox()).x + 240 <= sideBox.x + 1);
   await shot(frame, '10-fiche-large');
-  const stray = [];
-  for (let i = 0; i < 8; i += 1) {
-    await page.keyboard.press('Tab');
-    if (await frame.evaluate(() => Boolean(document.activeElement && document.activeElement.closest('.an-main')))) stray.push(i);
-  }
-  check('le clavier n’entre pas dans le volet caché (huit fois Tab)', stray.length === 0, stray);
   await side.locator('.an-side-x').click();
   await page.waitForTimeout(400);
-  check('« Fermer la fiche » rend la liste, au même endroit, et le clavier revient sur le nom de la carte', (await frame.locator('.an-main').evaluate(node => getComputedStyle(node).visibility)) === 'visible'
-    && Math.abs((await list.evaluate(node => node.scrollTop)) - keep) <= 2 && await frame.evaluate(() => Boolean(document.activeElement && document.activeElement.classList.contains('an-vc-open'))), [keep, await list.evaluate(node => node.scrollTop)]);
+  const wide = await frame.locator('.an-main').boundingBox();
+  check('« Fermer la fiche » rend toute la largeur aux cartes, au même endroit, et le clavier revient sur le nom de la carte', wide.width >= mainBox.width + 150
+    && Math.abs((await list.evaluate(node => node.scrollTop)) - keep) <= 2 && await frame.evaluate(() => Boolean(document.activeElement && document.activeElement.classList.contains('an-vc-open'))),
+    [keep, await list.evaluate(node => node.scrollTop), wide, mainBox]);
   await frame.locator('[data-fk="v:list"]').click();
   await page.waitForTimeout(400);
   check('en vue Liste, la disposition large vaut aussi (pas de hiérarchie) mais l’en-tête reste aux cartes', (await frame.locator('.an-person').count()) > 0

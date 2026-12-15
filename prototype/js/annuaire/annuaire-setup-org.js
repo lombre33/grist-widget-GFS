@@ -64,7 +64,7 @@ export function orgBlocks(host) {
       tintRow(ctx),
       flagRow(ctx, 'lineColor'), flagRow(ctx, 'nameInk')),
     block(t('an.org.set.lines'), t('an.org.set.linesSub'), grid(ctx, 'lines', 'three', kind => linesMini(kind, look.flow)), weightRow(ctx)),
-    block(t('an.org.set.card'), t('an.org.set.cardSub'), ...['center', 'count', 'avatar', 'sub', 'dots'].map(key => flagRow(ctx, key)))];
+    block(t('an.org.set.card'), t('an.org.set.cardSub'), ...['center', 'count', 'avatar', 'sub', 'names', 'dots'].map(key => flagRow(ctx, key)))];
 }
 
 // ---------- les gestes ----------

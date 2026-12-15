@@ -29,6 +29,7 @@ export class OrgView {
   #size = { width: 0, height: 0 };
   #layout = null;
   #geo = orgGeometry(ORG_DEFAULT);
+  #grow = { title: 0, crew: 0 }; // « Noms entiers » : les lignes de plus qu'il faut aux noms (structures, personnes)
   #look = ORG_DEFAULT;
   #lines = 0;
   #links = [];
@@ -45,7 +46,7 @@ export class OrgView {
     this.#refs = {
       modes: h('div', { class: 'an-seg', role: 'group' }),
       out: button('org-out', 'minus'), zoom: h('span', { class: 'an-zoom', 'aria-live': 'polite' }), in: button('org-in', 'plus'),
-      fit: button('org-fit', 'fit'), all: button('org-all', 'chev-down'),
+      fit: button('org-fit', 'fit'), all: button('org-all', 'plus'),
       tools: h('div', { class: 'an-org-tools' }), filters: h('div', { class: 'an-org-fbar' }),
       canvas: h('div', { class: 'an-org-canvas' }),
       empty: h('p', { class: 'an-org-none', hidden: true }),
@@ -132,7 +133,7 @@ export class OrgView {
     name(zoomIn, 'an.org.in');
     name(fit, 'an.org.fit');
     name(all, this.#allOpen() ? 'an.org.foldAll' : 'an.org.openAll');
-    all.replaceChildren(icon(this.#allOpen() ? 'chev-up' : 'chev-down'));
+    all.replaceChildren(icon(this.#allOpen() ? 'minus' : 'plus'));
     scroll.setAttribute('aria-label', t('an.org.label'));
     modes.setAttribute('aria-label', t('an.org.modes'));
     this.#refs.empty.textContent = this.#emptyText || t('an.org.none');
@@ -145,7 +146,7 @@ export class OrgView {
   #render() {
     const { canvas, empty, scroll } = this.#refs;
     const look = this.#look;
-    this.#geo = orgGeometry(look, this.#lines, LINE);
+    this.#geo = orgGeometry(look, this.#lines, LINE, this.#grow);
     const { box, crew, head } = this.#geo;
     canvas.style.setProperty('--ow', `${box.w}px`);
     canvas.style.setProperty('--oh', `${box.h}px`);
@@ -159,9 +160,25 @@ export class OrgView {
     this.#paintLegend(drawn);
     canvas.style.setProperty('--cw', `${layout.width}px`);
     canvas.style.setProperty('--ch', `${layout.height}px`);
+    if (this.#measureNames()) { this.#render(); return; } // la place des cartes a changé : le dessin se refait une fois
     this.#paintModes();
     this.#paintZoom();
     this.#labels();
+  }
+
+  // « Noms entiers » (14/12 : « les noms entiers doivent pouvoir s'afficher ») : combien de lignes il faut, dans le dessin, au plus long nom d'une structure et
+  // à celui d'une personne ; les cartes grandissent d'autant (`orgGeometry`). Un dessin caché (aucune mesure possible) garde ce qu'on savait. Rend vrai quand
+  // cela change.
+  #measureNames() {
+    const { canvas } = this.#refs;
+    const on = this.#look.names && this.#look.style !== 'band';
+    const next = on ? (canvas.offsetParent ? measureGrow(canvas) : this.#grow) : { title: 0, crew: 0 };
+    const same = next.title === this.#grow.title && next.crew === this.#grow.crew;
+    this.#grow = next;
+    // ce que la feuille de style garde des noms : deux lignes pour une structure, une pour une personne
+    canvas.style.setProperty('--tl', String(TITLE_LINES + next.title));
+    canvas.style.setProperty('--pl', String(CREW_LINES + next.crew));
+    return !same;
   }
 
   // Les traits : ceux de la mise en page (en équerre, un trait commun et une barre), ou un chemin par lien quand l'apparence les veut courbes, droits ou
@@ -229,7 +246,7 @@ export class OrgView {
       ? h('button', { type: 'button', class: 'an-fold', 'aria-expanded': String(opened),
         title: t(opened ? 'an.org.fold' : 'an.org.unfold', { n: item.ch.length }),
         'aria-label': t(opened ? 'an.org.fold' : 'an.org.unfold', { n: item.ch.length }), dataset: { act: 'org-fold', id: item.id, fk: `of:${item.id}` } },
-      foldLabel(opened, item.ch.length, this.#look.flow)) : null;
+      foldLabel(opened, item.ch.length)) : null;
     return h('div', { class: `an-ocw${entry.stack ? ' has-crew' : ''}${entry.h < this.#geo.box.h ? ' is-short' : ''}`, dataset: this.#tint(entry),
       vars: { '--x': `${entry.x}px`, '--y': `${entry.y}px`, ...this.#frame(entry) } }, body, fold);
   }
@@ -345,9 +362,25 @@ export class OrgView {
   }
 }
 
-// Ce que le bouton de repli porte : la flèche qui replie une branche ouverte (vers le haut, ou vers la gauche quand l'organigramme se lit de gauche à droite),
-// ou combien d'enfants une branche repliée cache.
-const foldLabel = (opened, count, flow) => (opened ? icon(flow === 'right' ? 'chev-left' : 'chev-up') : `+${count}`);
+// Ce que le bouton de repli porte (14/12 : « des boutons +/− pour re/dé plier ») : un « − » qui replie une branche ouverte, ou « + » et combien d'enfants une
+// branche repliée cache.
+const foldLabel = (opened, count) => (opened ? icon('minus') : `+${count}`);
+
+// Les lignes qu'un nom prend d'ordinaire dans une carte (la feuille de style les coupe là, sauf « Noms entiers »), et celles qu'on mesure au plus.
+const TITLE_LINES = 2;
+const CREW_LINES = 1;
+const MOST_LINES = 5;
+
+// Combien de lignes de plus il faut aux noms pour s'écrire en entier : { title (les structures), crew (les personnes) }. Les noms sont mesurés sans coupe
+// (`--tl` et `--pl` grands), puis ce que la feuille de style garde est remis par le dessin.
+function measureGrow(canvas) {
+  canvas.style.setProperty('--tl', String(MOST_LINES + 2));
+  canvas.style.setProperty('--pl', String(MOST_LINES + 2));
+  const most = selector => Math.min(MOST_LINES, Math.max(1, ...[...canvas.querySelectorAll(selector)].map(node => Math.round(node.scrollHeight /
+    (parseFloat(getComputedStyle(node).lineHeight) || LINE)))));
+  return { title: Math.max(0, most('.an-oc:not(.is-person) .an-oc-title') - TITLE_LINES),
+    crew: Math.max(0, most('.an-oc.is-person .an-oc-title') - CREW_LINES) };
+}
 
 // L'apparence sur le dessin : le style, les cases et l'épaisseur du trait en classes de la feuille de style, la teinte unique en attribut (aucun attribut
 // `style` : la politique de sécurité le refuse), le fond en points sur la zone qui défile.
@@ -355,7 +388,8 @@ function paintLook(canvas, scroll, look) {
   const colored = look.color !== 'none';
   const classes = ['an-org-canvas', `is-${look.style}`, `w-${look.weight}`, colored && 'is-tinted', colored && look.lineColor && 'has-lc', colored &&
     look.nameInk && 'has-ink',
-    look.flow === 'right' && 'flow-right', look.center && 'is-ctr', !look.count && 'no-count', !look.avatar && 'no-av', !look.sub && 'no-sub'];
+    look.flow === 'right' && 'flow-right', look.center && 'is-ctr', look.names && 'is-names', !look.count && 'no-count', !look.avatar && 'no-av', !look.sub &&
+      'no-sub'];
   canvas.className = classes.filter(Boolean).join(' ');
   if (look.color === 'single') canvas.dataset.tint = look.tint;
   else delete canvas.dataset.tint;

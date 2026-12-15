@@ -16,11 +16,11 @@ export const ORG_LINES = Object.freeze(['elbow', 'curve', 'straight']);
 export const ORG_FLOWS = Object.freeze(['down', 'right']);
 export const ORG_WEIGHTS = Object.freeze(['thin', 'mid', 'thick']);
 // Les cases, dans l'ordre du réglage.
-export const ORG_FLAGS = Object.freeze(['lineColor', 'nameInk', 'center', 'count', 'avatar', 'sub', 'dots']);
+export const ORG_FLAGS = Object.freeze(['lineColor', 'nameInk', 'center', 'count', 'avatar', 'sub', 'names', 'dots']);
 // « center » est allumée au départ parce qu'elle ne sert qu'au style Bandeau (grisée avec les autres) : choisi, le Bandeau est centré comme sa maquette.
 export const ORG_DEFAULT = Object.freeze({ style: ORG_STYLES[0], color: ORG_COLORS[0], tint: TINTS[0], lines: ORG_LINES[0], flow: ORG_FLOWS[0],
   weight: ORG_WEIGHTS[1],
-  lineColor: false, nameInk: false, center: true, count: true, avatar: true, sub: true, dots: false });
+  lineColor: false, nameInk: false, center: true, count: true, avatar: true, sub: true, names: false, dots: false });
 
 // L'apparence lue de la configuration : toujours complète, jamais d'exception ; une valeur inconnue (une version plus récente) reprend le défaut.
 export function readOrgLook(input) {
@@ -49,14 +49,15 @@ export const FLOW_GAP = 14;
 export const FLOW_CREW_TOP = 6;
 
 // Ce que la mise en page prend du style : { box, crew, head }. `lines` : combien de petites lignes de relation les cartes portent (chacune ajoute `lineHeight`
-// à la hauteur) ; `head(hasCrew, item)` : la hauteur de la carte d'un élément (au style Bandeau, le bandeau seul quand l'élément montre ses personnes ou n'a
-// rien à écrire sous son nom).
-export function orgGeometry(look, lines = 0, lineHeight = 15) {
+// à la hauteur) ; `grow` : { title, crew }, les lignes de plus qu'il faut au nom d'une structure et à celui d'une personne pour s'écrire en entier (« Noms
+// entiers », mesurées dans le dessin par js/annuaire/annuaire-org-view.js) ; `head(hasCrew, item)` : la hauteur de la carte d'un élément (au style Bandeau, le
+// bandeau seul quand l'élément montre ses personnes ou n'a rien à écrire sous son nom).
+export function orgGeometry(look, lines = 0, lineHeight = 15, grow = { title: 0, crew: 0 }) {
   const base = ORG_BOXES[look.style] || ORG_BOXES.classic;
   const right = look.flow === 'right';
-  const box = { ...base, h: base.h + lines * lineHeight, gy: base.gy + (right ? FLOW_GAP : 0) };
+  const box = { ...base, h: base.h + (lines + grow.title) * lineHeight, gy: base.gy + (right ? FLOW_GAP : 0) };
   const band = look.style === 'band';
-  const pile = band ? BAND_CREW : CREW;
+  const pile = band ? BAND_CREW : (grow.crew ? { ...CREW, h: CREW.h + grow.crew * lineHeight } : CREW);
   const bare = item => {
     const card = (item && item.card) || {};
     return !look.sub || (!card.head && !card.sub && !(card.lines || []).length);
@@ -87,5 +88,6 @@ export function orgRules(look) {
     center: look.style === 'band' ? '' : 'an.org.set.needBand',
     avatar: look.style === 'compact' || look.style === 'band' ? 'an.org.set.noAvatar' : '',
     sub: look.style === 'compact' ? 'an.org.set.noSub' : '',
+    names: look.style === 'band' ? 'an.org.set.needWrap' : '',
   };
 }

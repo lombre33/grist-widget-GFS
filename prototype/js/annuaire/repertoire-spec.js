@@ -125,8 +125,9 @@ export function configOf(draft, made) {
   const fields = rest.filter(field => !field.rank || field.card).map(field => ({ col: col(field), path: [], label: field.label.trim(),
     filter: canFilter(field) && field.filter && !field.rank, list: false, column: false, ...(field.card ? { card: true } : {}) }));
   const vitrine = rest.some(field => field.card);
+  // les intitulés d'un répertoire sont des phrases : l'organigramme les écrit en entier (« Noms entiers », js/annuaire/annuaire-org-look.js)
   return { v: 1, kind: 'items', name: col(title), hierarchy: levels.length > 0, levels, filterMode: 'bar', fields,
-    ...(vitrine ? { look: { style: 'vitrine' } } : {}) };
+    look: { ...(vitrine ? { style: 'vitrine' } : {}), org: { names: true } } };
 }
 
 // Ce que la fenêtre dit qu'elle va écrire, avant de le faire : le nombre de colonnes et les noms.

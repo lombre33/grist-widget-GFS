@@ -44,7 +44,7 @@ test('une valeur inconnue (une version plus récente) reprend le défaut, jamais
 });
 
 test('l\'apparence se garde telle quelle : lue, écrite, relue donne la même chose, avec les champs de la vue « Cartes »', () => {
-  const org = { style: 'band', color: 'branch', tint: 'purple', lines: 'curve', flow: 'right', weight: 'thin', lineColor: true, nameInk: true, center: false, count: false, avatar: false, sub: false, dots: true };
+  const org = { style: 'band', color: 'branch', tint: 'purple', lines: 'curve', flow: 'right', weight: 'thin', lineColor: true, nameInk: true, center: false, count: false, avatar: false, sub: false, names: true, dots: true };
   const first = readConfig({ name: 'Nom', look: { style: 'vitrine', colors: true, org } });
   assert.deepEqual(first.look.org, org);
   assert.equal(first.look.style, 'vitrine');
@@ -79,10 +79,23 @@ test('la teinte de chaque carte : aucune, une seule, par étage (une personne pr
   assert.deepEqual([-1, 0, 1, 2, 7].map(index => tintOf(branch, entry(2, index))), ['', 'blue', 'purple', 'orange', 'blue']);
 });
 
+test('« Noms entiers » : les cartes grandissent des lignes de plus que mesure le dessin, la pile des personnes aussi ; sans mesure rien ne change', () => {
+  const plain = orgGeometry(look({}), 0, 15);
+  assert.deepEqual(orgGeometry(look({}), 0, 15, { title: 0, crew: 0 }).box, plain.box);
+  assert.equal(orgGeometry(look({}), 0, 15, { title: 2, crew: 0 }).box.h, plain.box.h + 30);
+  assert.equal(orgGeometry(look({}), 1, 15, { title: 1, crew: 0 }).box.h, plain.box.h + 30, 'les lignes de relation et celles du nom s\'ajoutent');
+  assert.equal(orgGeometry(look({}), 0, 15, { title: 0, crew: 2 }).crew.h, CREW.h + 30);
+  assert.equal(orgGeometry(look({}), 0, 15, { title: 0, crew: 0 }).crew, CREW, 'sans ligne de plus, la pile est celle d\'aujourd\'hui');
+  assert.equal(orgRules(look({ style: 'classic' })).names, '', 'libre pour Classique, Vitrine et Compacte');
+  assert.equal(readOrgLook({ names: true }).names, true);
+  assert.equal(readOrgLook({}).names, false, 'éteint au départ : rien ne change pour un annuaire d\'avant');
+});
+
 test('les cases grisées disent pourquoi : la teinte attend « Une seule teinte », les traits et les noms une couleur, le centrage le Bandeau, la photo ni Compacte ni Bandeau', () => {
   assert.deepEqual(orgRules(ORG_DEFAULT), { tint: 'an.org.set.needSingle', lineColor: 'an.org.set.needColor', nameInk: 'an.org.set.needColor', center: 'an.org.set.needBand',
-    avatar: '', sub: '' });
-  assert.deepEqual(orgRules(look({ style: 'band', color: 'single' })), { tint: '', lineColor: '', nameInk: '', center: '', avatar: 'an.org.set.noAvatar', sub: '' });
+    avatar: '', sub: '', names: '' });
+  assert.deepEqual(orgRules(look({ style: 'band', color: 'single' })), { tint: '', lineColor: '', nameInk: '', center: '', avatar: 'an.org.set.noAvatar', sub: '',
+    names: 'an.org.set.needWrap' });
   assert.equal(orgRules(look({ style: 'compact', color: 'level' })).sub, 'an.org.set.noSub');
   assert.equal(orgRules(look({ color: 'branch' })).tint, 'an.org.set.needSingle');
 });

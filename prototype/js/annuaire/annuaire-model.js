@@ -15,6 +15,7 @@ import { blankCapacity, isThreshold, placeGenre, isPlacesTable, thresholdCol, th
 import { normalize, words, matchesWords } from '../ui/search.js';
 import { groupLayout } from './annuaire-value-groups.js';
 import { longText } from './annuaire-shapes.js';
+import { formatPhone, phoneFormatOf } from './annuaire-phone.js';
 
 const MAX_DEPTH = 4; // les références qu'on suit pour montrer une valeur (une colonne visible qui est elle-même une référence)
 
@@ -137,7 +138,7 @@ export function buildPeople(config, tableId, data, schema) {
     const found = logoOf(config, route => attachmentOf(ctx, tableId, i, route));
     const logo = found && found.att;
     return { row, ...nameOf(one('first', i), one('name', i), config.order, config.upper), title: one('title', i), email: one('email', i),
-      phone: one('phone', i),
+      phone: formatPhone(one('phone', i), phoneFormatOf(config)),
       levels: config.levels.map(level => followPath(ctx, tableId, i, level.path)[0] || ''),
       fields: Object.fromEntries(config.fields.map(field => [field.col, followPath(ctx, tableId, i, fieldPath(field))])),
       long: Object.fromEntries(config.fields.map(field => [field.col, longTexts(ctx, tableId, i, fieldPath(field))]).filter(([, texts]) => texts.length)),

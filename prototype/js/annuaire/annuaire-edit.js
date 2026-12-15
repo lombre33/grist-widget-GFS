@@ -8,6 +8,7 @@
 import { columnOf } from './annuaire-schema.js';
 import { keyPath, fieldLabel } from './annuaire-config.js';
 import { officeChoices } from './annuaire-plan.js';
+import { formatPhone, phoneActive, phoneFormatOf } from './annuaire-phone.js';
 
 const WRITABLE = Object.freeze(['text', 'choice', 'choicelist', 'bool', 'date', 'number', 'ref', 'reflist']);
 
@@ -48,7 +49,7 @@ export function editableFields(config, schema, table, t) {
     const why = lockOf(col, key);
     if (why) { locked.push({ key, label, group, why, table: '' }); return; }
     fields.push({ key, col: col.id, label, genre: col.genre, group, type: col.type, choices: col.choices || [], ref: col.ref, visible: col.visible,
-      long: col.long === true });
+      long: col.long === true, ...(key === 'phone' && phoneActive(phoneFormatOf(config)) ? { phone: phoneFormatOf(config) } : {}) });
   };
   if (config.first) add('first', t('an.set.first'), config.first, 'identity');
   add('name', config.first ? t('an.edit.family') : t('an.col.name'), config.name, 'identity');
@@ -80,7 +81,8 @@ const READERS = Object.freeze({
 });
 export function valueOf(field, cell) {
   if (READERS[field.genre]) return READERS[field.genre](cell);
-  return cell === null || cell === undefined || typeof cell === 'object' ? '' : String(cell);
+  if (cell === null || cell === undefined || typeof cell === 'object') return '';
+  return field.phone ? formatPhone(String(cell), field.phone) : String(cell); // le numéro se lit au format réglé (rien n'est écrit pour autant)
 }
 
 // Les valeurs de la personne de la ligne `row` d'une table lue (des tableaux de colonnes) : { clé: valeur de la fenêtre }.

@@ -1,8 +1,13 @@
 // Les textes de la fenêtre « Modifier » de l'annuaire (demande du porteur du 25/11 : modifier une fiche, avec une relecture avant d'écrire), en français
 // (vouvoiement) et en anglais dans le même lot. Ils rejoignent ceux du module par js/i18n/i18n-annuaire.js.
 
+import { ANNUAIRE_PHONE_STRINGS } from './i18n-annuaire-phone.js';
+
+// Les textes du format du numéro (js/i18n/i18n-annuaire-phone.js) y sont joints : c'est la fenêtre « Modifier » qui le met en œuvre, et le fichier du module
+// est plein.
 export const ANNUAIRE_EDIT_STRINGS = Object.freeze({
   fr: {
+    ...ANNUAIRE_PHONE_STRINGS.fr,
     'an.edit': 'Modifier',
     'an.edit.tip': 'Modifier la fiche de cette personne',
     'an.edit.title': 'Modifier la fiche',
@@ -36,6 +41,7 @@ export const ANNUAIRE_EDIT_STRINGS = Object.freeze({
     'an.edit.saved': 'La fiche de {name} est enregistrée.',
   },
   en: {
+    ...ANNUAIRE_PHONE_STRINGS.en,
     'an.edit': 'Edit',
     'an.edit.tip': 'Edit this person’s card',
     'an.edit.title': 'Edit the card',

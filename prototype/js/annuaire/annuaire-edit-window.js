@@ -20,6 +20,7 @@ import { draftName, duplicatesOf, firstProblem, bulkAddOf } from './annuaire-add
 import { draftsRow, addReviewNodes } from './annuaire-add-view.js';
 import { initials } from './annuaire-items.js';
 import { prepareImage, uploadImage, rememberImage, IMAGE_MAX } from './annuaire-images.js';
+import { applyTyping } from './annuaire-phone.js';
 
 const BLANK_PHOTO = Object.freeze({ id: 0, pick: 0, name: '' });
 const NONE = '__none';
@@ -315,6 +316,8 @@ export class EditWindow {
   #input(event) {
     const input = event.target.closest('[data-input]');
     if (!input) return;
+    const field = this.#o.fields.find(each => each.key === input.dataset.input);
+    if (field && field.phone) applyTyping(input, event, field.phone, this.#values[field.key]); // le numéro se met au format réglé à chaque caractère
     this.#values[input.dataset.input] = input.value;
     input.removeAttribute('aria-invalid');
     if (this.#adding) this.#paintDrafts();

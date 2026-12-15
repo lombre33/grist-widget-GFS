@@ -16,6 +16,7 @@ import { TINTS } from './annuaire-look.js';
 import { readLookWithOrg } from './annuaire-org-look.js';
 import { lineOf, readLinks } from './annuaire-links-config.js';
 import { readLists } from './annuaire-lists.js';
+import { phoneFormatPart } from './annuaire-phone.js';
 
 export { ANNUAIRES_TABLE };
 export const ANNUAIRES_COLUMNS = Object.freeze([
@@ -159,6 +160,7 @@ export function readConfig(source) {
     card: !(rel && rel.card === false), ...(lineOf(rel && rel.link) ? { link: rel.link } : {}) }))
     .filter(rel => rel.col && !used.has(rel.col) && used.add(rel.col));
   Object.assign(config, readOptions(input), readLinks(input), logoLevelPart(input), kindPart(input));
+  Object.assign(config, phoneFormatPart(input)); // le format du numéro (js/annuaire/annuaire-phone.js)
   const sub = readSub(input.sub);
   if (sub) config.sub = sub;
   config.look = readLookWithOrg(input.look);

@@ -11,6 +11,7 @@ import { chooser, formRow, switchButton } from './annuaire-setup-shared.js';
 import { pickColumn, pickPath, personName } from './annuaire-setup-path.js';
 import { createTableRow, createTableWindow } from './annuaire-setup-table.js';
 import { nameOf } from './annuaire-model.js';
+import { phoneRows, PHONE_ACTS } from './annuaire-setup-phone.js';
 
 // Le nom du texte et l'aide de chaque colonne lue, et si elle est obligatoire.
 const KEYS = Object.freeze({ name: ['an.set.name', true], first: ['an.set.first', true], email: ['an.set.email', false], phone: ['an.set.phone', false],
@@ -35,8 +36,10 @@ export function peopleTab(host) {
         fixed ? '' : t('an.set.tableHint'))),
     h('section', { class: 'an-sec' }, h('h3', null, t('an.set.persons')), column('name'),
       split ? column('first') : null, ...(split ? orderRows(host) : []), splitDisclosure(host, split), column('email'),
-      phone ? column('phone') : h('div', { class: 'an-set-add' }, h('button', { type: 'button', class: 'an-sug', 'aria-disabled': table ? null : 'true',
-        title: table ? null : t('an.set.needTable'), dataset: { act: 'add-phone', fk: 'add-phone' } }, icon('plus'), t('an.set.phone')))),
+      ...(phone ? [column('phone'), ...(config.phone ? phoneRows(host) : [])] : [h('div', { class: 'an-set-add' },
+        h('button', { type: 'button', class: 'an-sug',
+        'aria-disabled': table ? null : 'true', title: table ? null : t('an.set.needTable'), dataset: { act: 'add-phone', fk: 'add-phone' } },
+        icon('plus'), t('an.set.phone')))])),
     h('section', { class: 'an-sec' }, h('h3', null, t('an.set.images')),
       formRow(t('an.set.avatar'), chooser(t, 'pc:avatar', config.avatar, { act: 'pick-image', key: 'avatar' }, need), t('an.set.avatarHint')),
       formRow(t('an.set.logo'), chooser(t, 'pc:logo', config.logo, { act: 'pick-image', key: 'logo' }, need), t('an.set.logoHint'))));
@@ -82,6 +85,7 @@ const ACTS = Object.freeze({
   },
   order: (host, data) => { host.draft.config.order = data.order; host.repaint(); },
   'upper-toggle': host => { host.draft.config.upper = !host.draft.config.upper; host.repaint(); },
+  ...PHONE_ACTS,
 });
 
 // Rend true quand le geste est de cet onglet.

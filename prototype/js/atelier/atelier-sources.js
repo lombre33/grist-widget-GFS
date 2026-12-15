@@ -80,15 +80,16 @@ export class Sources {
     for (const item of items) {
       const file = item.pdf || item.piece;
       const { table, column, row, attachment } = item.piece ? item.piece.pj : {};
-      const one = (item.pdf && this.#opened(item.pdf)) || await (item.pdf ? this.fromDocument(item.pdf, true) :
+      const one = (item.pdf && this.opened(item.pdf)) || await (item.pdf ? this.fromDocument(item.pdf, true) :
         this.fromAttachment({ table, column, row, attachment }, file.name, true));
       if (one) got.push(one); else failed.push(file.name);
     }
     return { got, failed };
   }
 
-  // Le PDF que GFS garde, s'il est déjà une source du plan : { src, name, pages }, sinon null.
-  #opened(file) {
+  // Le PDF que GFS garde, s'il est déjà une source du plan : { src, name, pages }, sinon null (le plan le sait même quand plus aucune de ses pages n'y est :
+  // `reopenSource`, js/atelier/atelier-plan.js).
+  opened(file) {
     const source = Object.values(this.#o.work().sources).find(each => each.origin.kind === 'kept' && each.origin.file.key === file.key);
     return source ? { src: source.id, name: source.name, pages: source.pages } : null;
   }

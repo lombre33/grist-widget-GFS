@@ -91,6 +91,23 @@ export function addFileLine(work, src, { final = false } = {}) {
   return line;
 }
 
+// Une page de ce PDF (`src`) est-elle encore quelque part dans le plan ? Un PDF dont on a retiré toutes les pages, ou dont la ligne a été retirée, reste une
+// source du plan (le brouillon le garde) mais ne se voit plus.
+export const showsSource = (work, src) => work.lines.some(line => line.pages.some(page => page.src === src));
+
+// Un PDF déjà lu que la personne redemande (depuis l'explorateur) et dont plus aucune page n'est dans le plan : il revient avec toutes ses pages, dans la ligne
+// que ses pages ont quittée (une ligne de ce PDF, vidée) ou, à défaut, dans une ligne de plus. Il devient le document final quand celui-ci n'a plus de page.
+// Rend la ligne.
+export function reopenSource(work, src) {
+  const current = lineOf(work, work.finalId);
+  const final = !current || !current.pages.length;
+  const emptied = work.lines.find(line => line.kind === 'file' && line.src === src && !line.pages.length);
+  if (!emptied) return addFileLine(work, src, { final });
+  emptied.pages = pagesOfSource(work, src);
+  if (final) work.finalId = emptied.id;
+  return emptied;
+}
+
 // Une ligne vierge, sans page, pour y déposer les pages voulues. Rend la ligne.
 export function addBlankLine(work, name, { final = false } = {}) {
   const line = { id: nextId(work, 'l'), kind: 'blank', src: null, name, pages: [] };

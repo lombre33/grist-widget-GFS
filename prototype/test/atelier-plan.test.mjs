@@ -164,3 +164,53 @@ test('insertSource : toutes les pages d\'un PDF ouvert se posent dans une ligne,
   assert.deepEqual(plan.insertSource(work, 'inconnue', b, 0), []);
   assert.deepEqual(plan.insertSource(work, line.id, 99, 0), [], 'un PDF que le plan ne connaît pas ne pose rien');
 });
+
+// Retour du porteur du 15/12 (« j'ouvre un PDF d'une page et là elle a disparu » : une ligne au nom du PDF, « 0 page ») : un PDF que le travail gardé connaît déjà, dont plus aucune page n'est
+// dans le plan, doit revenir avec ses pages quand la personne le demande à l'atelier.
+test('showsSource : un PDF dont les pages ou la ligne ont été retirées n\'est plus montré, une page copiée dans une autre ligne le montre', () => {
+  const { work, a, b, lineA } = twoFiles();
+  assert.equal(plan.showsSource(work, a), true);
+  plan.removePages(work, lineA.id, lineA.pages.map(page => page.uid));
+  assert.equal(plan.showsSource(work, a), false, 'toutes ses pages sont sorties : la ligne reste, vide, au nom du PDF');
+  assert.equal(plan.lineOf(work, lineA.id).pages.length, 0);
+  assert.equal(plan.showsSource(work, b), true);
+  plan.insertSource(work, lineA.id, a, 0);
+  assert.equal(plan.showsSource(work, a), true, 'ses pages posées dans une ligne le montrent à nouveau');
+});
+
+test('reopenSource : les pages reviennent dans la ligne vidée du PDF, qui redevient le document final ; une ligne retirée est remplacée par une neuve', () => {
+  const { work, a, b, lineA, lineB } = twoFiles();
+  plan.removePages(work, lineA.id, lineA.pages.map(page => page.uid));
+  const back = plan.reopenSource(work, a);
+  assert.equal(back.id, lineA.id, 'la ligne qui portait le nom du PDF reçoit ses pages, pas une ligne de plus');
+  assert.equal(work.lines.length, 2);
+  assert.deepEqual(ids(work, lineA.id), ['1.0', '1.1', '1.2', '1.3']);
+  assert.equal(new Set(back.pages.map(page => page.uid)).size, 4, 'des pages neuves');
+  assert.equal(work.finalId, lineA.id, 'le document final n\'avait aucune page : il redevient cette ligne');
+
+  plan.removeLine(work, lineA.id);
+  assert.equal(plan.showsSource(work, a), false);
+  assert.equal(work.finalId, lineB.id);
+  const again = plan.reopenSource(work, a);
+  assert.notEqual(again.id, lineA.id, 'sa ligne n\'existe plus : une ligne neuve');
+  assert.deepEqual(ids(work, again.id), ['1.0', '1.1', '1.2', '1.3']);
+  assert.equal(work.finalId, lineB.id, 'le document final a des pages : il ne change pas');
+  assert.equal(work.lines.length, 2);
+  assert.equal(plan.showsSource(work, b), true);
+});
+
+test('reopenSource : seul PDF du plan retiré, la ligne neuve devient le document final ; « Annuler » rend ce qu\'il y avait', () => {
+  const work = plan.newWork();
+  const a = plan.addSource(work, { name: 'A.pdf', pages: 1, size: 100, ...SIZE, origin: { kind: 'kept', id: 'f1' } });
+  const blank = plan.addBlankLine(work, 'Nouveau PDF');
+  plan.commit(work, { key: 'at.step.open', vars: {} });
+  assert.equal(plan.showsSource(work, a), false, 'connu du plan, mais aucune ligne ne le porte');
+  const line = plan.reopenSource(work, a);
+  plan.commit(work, { key: 'at.step.addLine', vars: { name: 'A.pdf' } });
+  assert.equal(work.finalId, line.id, 'la ligne vierge, sans page, ne gardait pas le document final');
+  assert.deepEqual(ids(work, line.id), ['1.0']);
+  plan.undo(work);
+  assert.equal(plan.showsSource(work, a), false);
+  assert.equal(work.lines.length, 1);
+  assert.equal(work.lines[0].id, blank.id, 'la ligne de la personne est intacte');
+});

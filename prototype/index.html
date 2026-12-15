@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-Kx0mKfriPIZYeDRFhTOh/Z6pbeUajRubmcAdVokPER0='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-lFSzjd2CUjvZLCM/SfOKUZC74UOpTS/oTbDzZWLi36I='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
 <link rel="stylesheet" href="css/modules.css?v=4c57a710ad">
@@ -228,7 +228,7 @@
     "./js/atelier/atelier-color-field.js": "./js/atelier/atelier-color-field.js?v=782fb0cec2",
     "./js/atelier/atelier-compress-window.js": "./js/atelier/atelier-compress-window.js?v=f43f7ac48b",
     "./js/atelier/atelier-compress.js": "./js/atelier/atelier-compress.js?v=94abddbd20",
-    "./js/atelier/atelier-control.js": "./js/atelier/atelier-control.js?v=9dca7056e7",
+    "./js/atelier/atelier-control.js": "./js/atelier/atelier-control.js?v=dc77c148fc",
     "./js/atelier/atelier-decor-panels.js": "./js/atelier/atelier-decor-panels.js?v=0f12af85b9",
     "./js/atelier/atelier-decor-preview.js": "./js/atelier/atelier-decor-preview.js?v=7978a2bb0a",
     "./js/atelier/atelier-decor.js": "./js/atelier/atelier-decor.js?v=3fa9a36d2f",
@@ -261,7 +261,7 @@
     "./js/atelier/atelier-marks.js": "./js/atelier/atelier-marks.js?v=3286c83fa7",
     "./js/atelier/atelier-merge.js": "./js/atelier/atelier-merge.js?v=7d6b566397",
     "./js/atelier/atelier-pictures.js": "./js/atelier/atelier-pictures.js?v=ff6ca5b014",
-    "./js/atelier/atelier-plan.js": "./js/atelier/atelier-plan.js?v=d564b1a78d",
+    "./js/atelier/atelier-plan.js": "./js/atelier/atelier-plan.js?v=006882e329",
     "./js/atelier/atelier-retext-model.js": "./js/atelier/atelier-retext-model.js?v=aa9dd73858",
     "./js/atelier/atelier-retext-session.js": "./js/atelier/atelier-retext-session.js?v=80f777d6cc",
     "./js/atelier/atelier-retext-stage.js": "./js/atelier/atelier-retext-stage.js?v=d43070c86e",
@@ -274,7 +274,7 @@
     "./js/atelier/atelier-sign-model.js": "./js/atelier/atelier-sign-model.js?v=98e888ec7d",
     "./js/atelier/atelier-sign-pad.js": "./js/atelier/atelier-sign-pad.js?v=d5de34c1fc",
     "./js/atelier/atelier-sign-window.js": "./js/atelier/atelier-sign-window.js?v=cd5dadacb4",
-    "./js/atelier/atelier-sources.js": "./js/atelier/atelier-sources.js?v=fc4f02144f",
+    "./js/atelier/atelier-sources.js": "./js/atelier/atelier-sources.js?v=0f7d8abd38",
     "./js/atelier/atelier-thumbs.js": "./js/atelier/atelier-thumbs.js?v=2a0d60f776",
     "./js/atelier/atelier-window.js": "./js/atelier/atelier-window.js?v=dd8426be93",
     "./js/broker/app-calls.js": "./js/broker/app-calls.js?v=b78fa262c3",

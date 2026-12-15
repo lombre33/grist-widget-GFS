@@ -87,7 +87,7 @@ export class AtelierControl {
   // `piece` : une pièce jointe de Grist choisie dans l'explorateur (js/explorer/pj-folder.js), qui y entre comme celle qu'on choisit dans « Ajouter un PDF ».
   async open(file = null, piece = null) {
     if (!(await this.#ready())) return;
-    if (file && !this.#has(file)) await this.#enter(await this.#sources.fromDocument(file));
+    if (file) await this.#bring(file);
     if (piece) await this.#enter(await this.#sources.fromAttachment({ table: piece.pj.table, column: piece.pj.column, row: piece.pj.row,
       attachment: piece.pj.attachment },
       piece.name));
@@ -192,9 +192,19 @@ export class AtelierControl {
     if (state !== 'ok') this.#o.notice(this.#o.t('at.draft.off'));
   }
 
-  // Le même PDF de l'explorateur n'entre pas deux fois comme ligne par ce chemin : l'atelier le montre déjà.
-  #has(file) {
-    return Object.values(this.#S.work.sources).some(source => source.origin.kind === 'kept' && source.origin.file.key === file.key);
+  // Le PDF de l'explorateur demandé à l'atelier : il s'y montre avec ses pages. Lu s'il ne l'était pas ; déjà dans le plan avec des pages, il n'y entre pas
+  // deux fois (l'atelier le montre déjà) ; déjà lu mais sans plus aucune page dans le plan (le travail gardé l'avait vidé de ses pages, ou sa ligne retirée :
+  // retour du porteur du 15/12, « j'ouvre un PDF d'une page et elle a disparu »), il revient avec toutes ses pages, un geste qu'« Annuler » défait.
+  async #bring(file) {
+    const known = this.#sources.opened(file);
+    if (!known) { await this.#enter(await this.#sources.fromDocument(file)); return; }
+    const { work } = this.#S;
+    if (plan.showsSource(work, known.src)) return;
+    plan.reopenSource(work, known.src);
+    plan.commit(work, { key: 'at.step.addLine', vars: { name: known.name } });
+    this.#persist();
+    this.#o.notice(this.#o.t('at.added', { name: known.name, n: known.pages }));
+    this.#paint();
   }
 
   // Le moteur, créé au premier besoin et gardé avec le travail ; un moteur qui n'a pas démarré se recrée à l'essai suivant.

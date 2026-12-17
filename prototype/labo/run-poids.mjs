@@ -78,7 +78,7 @@ async function prepare(run) {
   await waitForNames(frame, ['Devis.pdf', 'Facture.pdf', 'Rapport.pdf']);
   await seedFiles(frame, { heavy: { rows: 3, bytes: 600000 } });
   await frame.evaluate(() => location.reload());
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await page.waitForTimeout(800);
   const files = await expectedFiles(run);
   check('les fichiers sont là : 18 modèles, trois modèles lourds, trois PDF', files.length === 24 && files.filter(file => file.pieces.length).length === 3, files.map(file => file.name));
@@ -265,7 +265,7 @@ async function attachmentsStart(run) {
   const wanted = await exactOthers(run);
   const tablesBefore = (await run.rest.tables()).join();
   await frame.evaluate(() => location.reload());
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await goHome(frame);
   await waitForWeights(frame, 8);
   const opened = Date.now();
@@ -421,7 +421,7 @@ const addVersions = (run, rows) => apply(run, [['BulkAddRecord', VERSIONS, rows.
 const timeLoad = async frame => {
   const started = Date.now();
   await frame.evaluate(() => location.reload());
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await goHome(frame);
   await waitForWeights(frame, 8);
   return Date.now() - started;

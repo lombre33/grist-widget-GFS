@@ -138,7 +138,7 @@ async function reopen(run, wanted) {
   for (let i = 0; i < 80 && !run.frame.isDetached(); i++) await run.page.waitForTimeout(100);
   run.frame = await findFrame(run, wanted);
 }
-const READY = () => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done';
+const READY = () => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done';
 const WINDOW = () => Boolean(document.querySelector('.mod.names'));
 
 const server = await requireServer();
@@ -206,7 +206,7 @@ try {
   say('\n=== La personne rouvre le document : la fenêtre de mise à jour des noms ===');
   await reopen(run, WINDOW);
   await run.page.waitForTimeout(400);
-  const state = await frame().evaluate(() => ({ ready: document.body.dataset.gfs === 'ready', title: document.querySelector('.mod.names h2')?.textContent,
+  const state = await frame().evaluate(() => ({ ready: document.body?.dataset.gfs === 'ready', title: document.querySelector('.mod.names h2')?.textContent,
     buttons: [...document.querySelectorAll('.mod.names button:not([hidden])')].map(button => button.textContent), text: document.querySelector('.names-body')?.textContent || '' }));
   say('   fenêtre :', JSON.stringify(state).slice(0, 600));
   await shot(run, '1-fenetre');

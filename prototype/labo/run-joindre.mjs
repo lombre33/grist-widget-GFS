@@ -207,7 +207,7 @@ async function reconnect(run) {
   const { page } = run;
   for (let i = 0; i < 80 && !(run.frame.isDetached() && page.frames().some(f => f.url().startsWith(GFS_URL) && !f.isDetached() && f !== run.frame)); i++) await page.waitForTimeout(250);
   run.frame = page.frames().find(f => f.url().startsWith(GFS_URL) && !f.isDetached());
-  await run.frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await run.frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await page.waitForTimeout(600);
   if (await run.frame.locator('.mod-scrim').count()) { await page.keyboard.press('Escape'); await run.frame.locator('.mod-scrim').waitFor({ state: 'detached' }); }
   if (!(await openProbe(run))) throw new Error('La sonde J ne s\'est pas rouverte.');

@@ -43,7 +43,7 @@ const gfsFrame = async page => {
 const appFrame = page => page.frames().find(each => each.url().startsWith(APP_URL) && !each.isDetached());
 const shown = page => { const frame = appFrame(page); return frame ? frame.evaluate(() => ({ id: String(Templates.getCurrentId()) })).catch(() => null) : null; };
 const showsFile = async (page, file) => ((await shown(page)) || {}).id === file.id;
-const ready = frame => frame.waitForFunction(() => Boolean(document.body) && document.body.dataset.gfs === 'ready', null, { timeout: 90000 });
+const ready = frame => frame.waitForFunction(() => Boolean(document.body) && document.body?.dataset.gfs === 'ready', null, { timeout: 90000 });
 const where = frame => frame.evaluate(() => ({
   open: window.__gfs.explorer.isOpen, view: window.__gfs.explorer.state.view, path: window.__gfs.explorer.state.path,
   session: window.__gfs.session ? window.__gfs.session.id : null, opened: window.__gfs.opened.keys(), toast: (document.getElementById('toast') || {}).textContent || '',

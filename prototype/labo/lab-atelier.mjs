@@ -75,7 +75,7 @@ export async function reloadGfs(run) {
     frame = run.page.frames().find(each => /prototype\/index\.html/.test(each.url()) && /access=full/.test(each.url())) || null;
     if (!frame) await run.page.waitForTimeout(250);
   }
-  await frame.waitForFunction(() => document.body && document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body && document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await frame.waitForFunction(() => document.body.dataset.gfsFirstRun === 'done', null, { timeout: 30000 }).catch(() => {});
   await run.page.waitForTimeout(1200);
   run.frame = frame;

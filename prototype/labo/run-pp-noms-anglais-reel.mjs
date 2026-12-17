@@ -49,7 +49,7 @@ const fileNames = frame => frame.locator('.ls-row:not(.folder) .t').allInnerText
 const folderRow = (frame, name) => frame.locator('.ls-row.folder', { has: frame.locator('.t', { hasText: new RegExp(`^${name}$`) }) });
 const reload = async run => {
   await run.frame.evaluate(() => location.reload());
-  await run.frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await run.frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await run.page.waitForTimeout(1000);
 };
 

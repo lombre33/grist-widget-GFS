@@ -108,7 +108,7 @@ try {
   lab.frame = await gfsFrame(page);
   const { frame } = lab;
   await frame.locator('.ls-row').first().waitFor();
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 }).catch(() => {});
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 }).catch(() => {});
   if (await frame.locator('.mod-scrim').count()) { await page.keyboard.press('Escape'); await frame.locator('.mod-scrim').waitFor({ state: 'detached' }).catch(() => {}); }
   const dropper = fileDrop(page);
   const outside = { x: 20, y: 20 }; // hors du cadre de GFS : la page de Grist

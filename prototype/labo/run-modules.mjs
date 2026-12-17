@@ -160,7 +160,7 @@ check('retour au CDN : le défaut ne s\'écrit pas', JSON.stringify((await appsO
 // ----- Le cadre de GFS est rechargé (la page de Grist se recharge, ou le niveau d'accès change : le cadre est reconstruit) : les apps reviennent de la table.
 const saved = await rangement();
 await frame.evaluate(() => location.reload());
-await frame.waitForFunction(() => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 });
+await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 });
 await page.waitForTimeout(500);
 check('rechargé : la fenêtre des apps ne s\'ouvre pas toute seule', (await state()).windows === 0);
 await frame.locator('.ex-title-row .tb', { hasText: /Apps/ }).click();

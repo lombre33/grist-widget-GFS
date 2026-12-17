@@ -25,7 +25,7 @@ export const apply = (run, actions) => run.page.evaluate(async ([docId, list]) =
 export async function reopened(page) {
   for (let i = 0; i < 120; i++) {
     const frame = page.frames().find(each => /\/prototype\/index\.html/.test(each.url()) && /access=full/.test(each.url()));
-    if (frame && await frame.evaluate(() => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done').catch(() => false)) {
+    if (frame && await frame.evaluate(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done').catch(() => false)) {
       await page.waitForTimeout(600);
       if (await frame.locator('.mod-scrim').count()) await page.keyboard.press('Escape');
       return frame;

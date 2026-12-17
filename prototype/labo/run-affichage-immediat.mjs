@@ -56,7 +56,7 @@ async function restart(run) {
   await run.page.waitForTimeout(1500);
   let frame = null;
   for (let i = 0; i < 80 && !frame; i++) { frame = gfsFrame(run.page); if (!frame) await run.page.waitForTimeout(250); }
-  await frame.waitForFunction(() => document.body && document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body && document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await frame.waitForFunction(() => document.body.dataset.gfsFirstRun === 'done', null, { timeout: 30000 }).catch(() => {});
   await run.page.waitForTimeout(1500);
   return frame;

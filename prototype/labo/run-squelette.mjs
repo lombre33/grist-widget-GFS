@@ -103,7 +103,7 @@ try {
 
   say('--- 3. le remplacement ---');
   await frame.evaluate(() => { sessionStorage.removeItem('lab.hold'); globalThis.__hold(); });
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 });
   await frame.waitForFunction(() => document.querySelector('.ls-row'), null, { timeout: 30000 });
   await page.waitForTimeout(500);
   const gone = await frame.evaluate(() => ({ skeleton: !!document.getElementById('boot'), explorers: document.querySelectorAll('.ex:not([hidden])').length }));

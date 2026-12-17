@@ -62,12 +62,12 @@ async function chooseAccess(from, to) {
 await checkPanel('sans accès (none)', /access=none/);
 await chooseAccess('No document access', 'Read selected table');
 frame = await lab.gfsFrame(/access=read/);
-await frame.waitForFunction(() => Boolean(document.body) && document.body.dataset.gfs === 'ready', null, { timeout: 30000 });
+await frame.waitForFunction(() => Boolean(document.body) && document.body?.dataset.gfs === 'ready', null, { timeout: 30000 });
 await page.waitForTimeout(600);
 await checkPanel('lecture de la table (read table)', /access=read/);
 await chooseAccess('Read selected table', 'Full document access');
 frame = await lab.gfsFrame(/access=full/);
-await frame.waitForFunction(() => Boolean(document.body) && document.body.dataset.gfs === 'ready', null, { timeout: 30000 });
+await frame.waitForFunction(() => Boolean(document.body) && document.body?.dataset.gfs === 'ready', null, { timeout: 30000 });
 await page.waitForTimeout(800);
 const full = await frame.evaluate(() => ({ banners: document.querySelectorAll('.banner').length, apps: document.querySelectorAll('[data-open]').length }));
 check('accès complet accordé : plus de bandeau', full.banners === 0, full);

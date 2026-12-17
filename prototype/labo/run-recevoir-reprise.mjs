@@ -87,7 +87,7 @@ async function reloadAndWait(run) {
   let frame;
   for (let i = 0; i < 120 && !frame; i += 1) {
     const found = currentFrame(run);
-    if (found && (await found.evaluate(() => document.body.dataset.gfs === 'ready').catch(() => false))) frame = found;
+    if (found && (await found.evaluate(() => document.body?.dataset.gfs === 'ready').catch(() => false))) frame = found;
     else await run.page.waitForTimeout(500);
   }
   await run.page.waitForTimeout(12000);

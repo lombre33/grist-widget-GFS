@@ -40,7 +40,7 @@ const annuaireButton = frame => frame.locator('.ex-title-row button', { has: fra
 async function readyFrame(page) {
   for (let i = 0; i < 120; i++) {
     const [frame] = gfsFrames(page);
-    if (frame && await frame.evaluate(() => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done').catch(() => false)) { await page.waitForTimeout(600); return frame; }
+    if (frame && await frame.evaluate(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done').catch(() => false)) { await page.waitForTimeout(600); return frame; }
     await page.waitForTimeout(500);
   }
   throw new Error('Le cadre de GFS n\'est pas prêt.');

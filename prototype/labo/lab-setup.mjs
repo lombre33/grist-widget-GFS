@@ -91,7 +91,7 @@ export async function startLab(options = {}) {
     return null;
   };
   const gfsReady = async frame => {
-    await frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 }).catch(() => {});
+    await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(500);
   };
   // Grist ajoute ses propres paramètres après ceux de l'adresse (searchParams.append) : le premier `language` gagne, c'est celui du labo.

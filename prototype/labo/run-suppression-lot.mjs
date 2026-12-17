@@ -84,7 +84,7 @@ try {
   lab.frame = await gfsFrame(page);
   const { frame } = lab;
   await frame.locator('.ls-row').first().waitFor();
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 }).catch(() => {});
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 }).catch(() => {});
   if (await frame.locator('.mod-scrim').count()) { await page.keyboard.press('Escape'); await frame.locator('.mod-scrim').waitFor({ state: 'detached' }).catch(() => {}); }
   const warnings = [];
   page.on('console', message => { if (['warning', 'error'].includes(message.type()) && message.text().startsWith('GFS')) warnings.push(message.text()); });

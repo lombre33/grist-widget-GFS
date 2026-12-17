@@ -31,7 +31,7 @@ const saveBars = () => page.locator('.test-section-menu-small-btn-save').count()
 const gfsFrames = () => page.frames().filter(f => f.url().startsWith(ADDRESS) && /access=full/.test(f.url()));
 const appFrames = () => page.frames().filter(f => /^http:\/\/127\.0\.0\.1:8911\/prototype\/apps\/publipostage\//.test(f.url()));
 const settled = async frame => {
-  await frame.waitForFunction(() => document.body && document.body.dataset.gfs === 'ready', null, { timeout: 60000 }).catch(() => {});
+  await frame.waitForFunction(() => document.body && document.body?.dataset.gfs === 'ready', null, { timeout: 60000 }).catch(() => {});
   await frame.waitForFunction(() => document.body.dataset.gfsFirstRun === 'done', null, { timeout: 30000 }).catch(() => {});
   if (await frame.locator('.mod').count()) await page.keyboard.press('Escape');
   await page.waitForTimeout(500);

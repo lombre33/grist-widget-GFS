@@ -36,7 +36,7 @@ try {
   const { page } = lab;
   lab.frame = await gfsFrame(page);
   const { frame } = lab;
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 }).catch(() => {});
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 }).catch(() => {});
   // La fenêtre « Apps et extensions » du premier lancement : on y installe Publipostage+ (sans app installée, GFS ne sait pas à qui envoyer le fichier), puis on la ferme.
   if (await frame.locator('.mod-scrim').count()) {
     await installApp(frame, 'publipostage');

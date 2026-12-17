@@ -52,7 +52,7 @@ const gfsFrame = async page => {
 };
 const appFrames = page => page.frames().filter(each => each.url().startsWith(APP_URL) && !each.isDetached());
 const shown = async page => { const [frame] = appFrames(page); return frame ? frame.evaluate(() => String(Templates.getCurrentId())).catch(() => null) : null; };
-const ready = frame => frame.waitForFunction(() => Boolean(document.body) && document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+const ready = frame => frame.waitForFunction(() => Boolean(document.body) && document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
 const where = frame => frame.evaluate(() => ({
   open: window.__gfs.explorer.isOpen, path: window.__gfs.explorer.state.path, session: window.__gfs.session ? window.__gfs.session.id : null, opened: window.__gfs.opened.keys(),
   toast: (document.getElementById('toast') || {}).textContent || '', toastShown: Boolean(document.getElementById('toast') && document.getElementById('toast').offsetParent),

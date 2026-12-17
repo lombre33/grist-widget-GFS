@@ -48,7 +48,7 @@ async function addSectionAndLook(lab, first, address) {
   const seen = await addSectionAndLook(lab, lab.frame, `${WIDGET}${query}`);
   check('avec GFS : le cadre de GFS est rechargé (l\'ancien document est détaché, la marque a disparu)', seen.detached && seen.changed && !seen.markKept, { detached: seen.detached, changed: seen.changed, markKept: seen.markKept });
   check('avec GFS : c\'est le même élément <iframe>, déplacé par Grist', seen.sameElement);
-  await seen.now.waitForFunction(() => document.body && document.body.dataset.gfs === 'ready', null, { timeout: 60000 }).catch(() => {});
+  await seen.now.waitForFunction(() => document.body && document.body?.dataset.gfs === 'ready', null, { timeout: 60000 }).catch(() => {});
   const facts = await seen.now.evaluate(() => ({ explorateurVisible: !document.querySelector('.ex').hidden, cadresDApp: document.querySelectorAll('.app-frame').length })).catch(() => null);
   say('ce que la personne voit ensuite :', facts);
   check('GFS repart de zéro : l\'explorateur est affiché et l\'app n\'est plus ouverte (contrats 3.1, point 6)', facts && facts.explorateurVisible && facts.cadresDApp === 0 && lab.page.frames().filter(f => /\/apps\/publipostage\//.test(f.url())).length === 0, facts);

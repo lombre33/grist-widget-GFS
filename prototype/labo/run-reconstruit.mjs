@@ -42,7 +42,7 @@ async function chooseAccess(from, to) {
 async function rebuilt(accessRegex, label, clicked) {
   const next = await lab.gfsFrame(accessRegex);
   const found = Date.now();
-  await next.waitForFunction(() => Boolean(document.body) && document.body.dataset.gfs === 'ready', null, { timeout: 60000 }).catch(() => {});
+  await next.waitForFunction(() => Boolean(document.body) && document.body?.dataset.gfs === 'ready', null, { timeout: 60000 }).catch(() => {});
   const ready = Date.now();
   say(`${label} : cadre reconstruit ${found - clicked} ms après le clic, GFS prêt ${ready - clicked} ms après`);
   await page.waitForTimeout(800);

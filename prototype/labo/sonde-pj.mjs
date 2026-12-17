@@ -21,7 +21,7 @@ try {
   const gfsFrame = async () => {
     for (let i = 0; i < 60; i++) {
       const found = page.frames().find(each => /prototype\/index\.html/.test(each.url()) && /access=full/.test(each.url()));
-      if (found) { try { await found.waitForFunction(() => window.grist && document.body.dataset.gfs === 'ready', null, { timeout: 2000 }); return found; } catch (error) { /* encore */ } }
+      if (found) { try { await found.waitForFunction(() => window.grist && document.body?.dataset.gfs === 'ready', null, { timeout: 2000 }); return found; } catch (error) { /* encore */ } }
       await page.waitForTimeout(500);
     }
     throw new Error('Le cadre de GFS ne revient pas.');

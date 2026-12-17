@@ -82,7 +82,7 @@ async function prepare(run) {
   run.attachment = attachment;
   check('les modèles sont là : 19 lignes (dont les réglages), la formule calcule, la pièce jointe est citée', rows.length === 19 && byName(rows, 'Convocation de session').Resume === 'CONVOCATION DE SESSION' && same(byName(rows, 'Quittance de loyer').Pieces, ['L', attachment]), [rows.length, byName(rows, 'Quittance de loyer').Pieces]);
   await frame.evaluate(() => location.reload());
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await page.waitForTimeout(800);
   await rowOf(frame, 'Support de session').hover();
   await rowOf(frame, 'Support de session').locator('.rb.pin').click();

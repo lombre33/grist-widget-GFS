@@ -84,7 +84,7 @@ async function prepare(run) {
   const rows = await modelRows(run);
   check('les modèles sont là : 19 lignes (dont les réglages), la formule calcule, la pièce jointe est citée', rows.length === 19 && byId(rows, 3).Resume === 'CONVOCATION DE SESSION' && same(byId(rows, 17).Pieces, ['L', attachment]), [rows.length, byId(rows, 3).Resume, byId(rows, 17).Pieces]);
   await frame.evaluate(() => location.reload());
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await page.waitForTimeout(800);
   check('l\'explorateur relit la table : GFS ne connaît pas encore la personne, le rangement de la personne ne s\'applique pas (les dix-huit modèles, sans dossier)', (await waitForNames(frame, [])).length === 18 || (await frame.locator('.ls-row:not(.folder)').count()) === 18, await waitForNames(frame, []));
 }

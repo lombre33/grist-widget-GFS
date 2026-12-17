@@ -29,7 +29,7 @@ const probes = rows => rows.filter(row => row.User === '@sonde');
 const noteReadyAt = page => page.addInitScript(() => {
   if (!/\/prototype\/index\.html/.test(location.pathname)) return;
   document.addEventListener('DOMContentLoaded', () => new MutationObserver(() => {
-    if (document.body.dataset.gfs === 'ready' && !window.readyAt) window.readyAt = Date.now();
+    if (document.body?.dataset.gfs === 'ready' && !window.readyAt) window.readyAt = Date.now();
   }).observe(document.body, { attributes: true }));
 });
 

@@ -8,7 +8,7 @@ export async function gfsFrame(page, { keep = false } = {}) {
   for (let i = 0; i < 120; i++) {
     const frame = page.frames().find(each => /\/prototype\/index\.html/.test(each.url()) && /access=full/.test(each.url()));
     if (frame) {
-      const ready = await frame.evaluate(() => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done').catch(() => false);
+      const ready = await frame.evaluate(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done').catch(() => false);
       if (ready) { await page.waitForTimeout(600); if (!keep && await frame.locator('.mod-scrim').count()) await page.keyboard.press('Escape'); return frame; }
     }
     await page.waitForTimeout(500);

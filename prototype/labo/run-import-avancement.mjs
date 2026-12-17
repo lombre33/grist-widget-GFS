@@ -62,7 +62,7 @@ try {
   const { frame } = lab;
   const throttle = throttleBrowserUpload(context, page, 0);
   await frame.locator('.ls-row').first().waitFor();
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 }).catch(() => {});
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 }).catch(() => {});
   if (await frame.locator('.mod-scrim').count()) { await page.keyboard.press('Escape'); await frame.locator('.mod-scrim').waitFor({ state: 'detached' }).catch(() => {}); }
   const dropper = fileDrop(page);
   const target = await centerOf(rowOf(frame, 'Quittance de loyer'));

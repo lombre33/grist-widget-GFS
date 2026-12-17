@@ -38,7 +38,7 @@ page.on('console', message => {
 page.on('pageerror', error => errors.push(error.message));
 // L'instant (depuis le chargement du cadre de GFS) où il se déclare prêt : ce que coûte l'arrivée, lecture de la table comprise.
 await page.addInitScript(() => {
-  new MutationObserver((records, observer) => { if (document.body && document.body.dataset.gfs === 'ready') { window.__gfsReadyAt = Math.round(performance.now()); observer.disconnect(); } }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-gfs'] });
+  new MutationObserver((records, observer) => { if (document.body && document.body?.dataset.gfs === 'ready') { window.__gfsReadyAt = Math.round(performance.now()); observer.disconnect(); } }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-gfs'] });
 });
 await page.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', event => window.__csp.push(`${event.violatedDirective} ${event.blockedURI}`)); });
 await lab.fitPanel(undefined, 700, 400);

@@ -25,7 +25,7 @@ try {
   const context = await newContext(browser, server);
   const run = await openGfs(context);
   const { frame } = run;
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 }).catch(() => {});
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 }).catch(() => {});
 
   // ----- 1. Un document aux tables d'avant et un export Sync+ d'une table de l'app.
   await apply(run, [['AddTable', OLD, ['Nom', 'Contenu', 'Jeton'].map(id => ({ id, type: 'Text' }))]]);

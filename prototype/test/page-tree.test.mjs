@@ -3,7 +3,8 @@
 // se mesure dans un vrai Grist (labo/run-pages-gfs.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PageTree, PAGES_KEY, createdTables, handledOf, planTidy } from '../js/files/page-tree.js';
+import { PageTree, PAGES_KEY, handledOf, planTidy } from '../js/files/page-tree.js';
+import { createdTables } from '../js/broker/table-names.js';
 import { OwnTable, onTableCreated } from '../js/files/own-table.js';
 import { GristState } from '../js/broker/state.js';
 

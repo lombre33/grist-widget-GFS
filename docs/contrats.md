@@ -1010,11 +1010,20 @@ ne lit pas).
    porteur).
 4. [D] **Noms normalisés.** Grist change le nom qu'on lui donne (accents enlevés, caractères autres que lettres et chiffres
    remplacés, « _ » de tête retirés, capitale initiale, numéro si le nom est pris). Le courtier juge donc un nom après avoir
-   retiré les « _ » de tête, sans tenir compte de la casse, **et** contrôle l'identifiant réel que Grist rend : s'il lit
-   `GFS_` ou le préfixe d'une autre app, il retire la table créée et refuse. Après un lot qui crée ou renomme une table, il
-   relit `_grist_Tables` pour le vérifier : cette relecture ne dépend pas de la forme de la réponse (`RenameTable` rend bien
-   l'identifiant réel). Mesuré à l'étape 2 : 27 noms, aucun écart dangereux ; même avec un jugement volontairement affaibli, le
-   contrôle de l'identifiant réel arrête chaque nom réservé et retire la table.
+   retiré les « _ » de tête, sans tenir compte de la casse, **et** contrôle l'identifiant réel que Grist rend pour **chaque table
+   que CE lot crée ou renomme** : s'il lit `GFS_` ou le préfixe d'une autre app, il retire la table créée (ou rend son nom à la
+   table renommée) et refuse. Le contrôle lit **la réponse de Grist** (`js/broker/table-names.js`), pas le document : `AddTable`
+   rend `{ id, table_id, columns, views }`, `RenameTable` l'identifiant réel, en texte (un nom pris reçoit un numéro : `Prise`
+   rend `Prise2`), dans l'ordre des actions. Il ne relit donc plus `_grist_Tables` avant et après le lot, et **une table que
+   quelqu'un d'autre crée au même instant (GFS, une autre app, un collègue) n'est pas celle du lot : elle n'est jamais jugée,
+   ni retirée, ni renommée à sa place** (audit du 15/12, défaut 3). Une réponse qui ne porte pas l'identifiant d'une action de
+   table n'est pas contrôlée : le courtier le dit par un avertissement (`console.warn`). Mesuré à l'étape 2 : 27 noms, aucun écart
+   dangereux ; même avec un jugement volontairement affaibli, le contrôle de l'identifiant réel arrête chaque nom réservé et retire
+   la table. [M] **Mesuré le 17/12** (faits vérifiés, 321 ; `labo/run-noms-concurrence.mjs` dans grist-static avec la vraie
+   Publipostage+, `labo/run-noms-retour-reel.mjs` dans le vrai serveur Grist 1.7.19) : avant la correction, une table `GFS_*`
+   créée par l'hôte pendant le lot d'une app était retirée à chacun des cinq décalages essayés (0 à 100 ms) et l'app recevait
+   `GFS_REFUSE` ; pendant un renommage, la table de l'hôte prenait même l'ancien nom de la table de l'app. Après : aucune table
+   retirée, aucune erreur, le renommage garde le numéro de ligne de sa table.
 5. [D] **Tables internes.** Une écriture dans `_grist_*` n'est permise que par une entrée `gristInterne` qui nomme la table et
    la liste de ses colonnes (`ecrit`). Le courtier compare les clés des objets de valeurs (`AddRecord`, `BulkAddRecord`,
    `UpdateRecord`, `BulkUpdateRecord`, `AddOrUpdateRecord`, `BulkAddOrUpdateRecord` : ses deux objets `require` et `col_values`) à
@@ -1082,8 +1091,8 @@ ne lit pas).
       de GFS (`GFS_`) ni le préfixe d'une autre app ; jamais une table interne (`_grist_*`) ;
     - `RenameColumn` : `[table, ancien, nouveau]`, trois noms ; `ModifyColumn` : **le libellé seul** (`{ "label": … }`), jamais un type, une formule, une option ;
       Grist ne renomme pas le libellé d'une colonne qu'on renomme : l'app le fait, dans le même lot ;
-    - le lot est jugé en entier (point 1) ; après un lot qui renomme une table, le courtier relit `_grist_Tables` et fait retrouver son nom à une table que
-      Grist aurait nommée comme un nom interdit (point 4).
+    - le lot est jugé en entier (point 1) ; après un lot qui renomme une table, le courtier lit le nom que Grist rend pour ce renommage et fait retrouver son nom
+      à une table que Grist aurait nommée comme un nom interdit (point 4).
     [M] **Mesuré le 25/11** dans un vrai Grist (grist-static, 700 × 400 ; `labo/run-noms-courtier.mjs`, 24 vérifications) avec la vraie Publipostage+ : son lot
     (`SchemaColumns.planRenames` : 2 `RenameTable`, 11 `RenameColumn`, 11 `ModifyColumn`) passe par le courtier, en entier ; cinq modèles et deux préférences gardent
     leurs numéros et leur contenu ; les libellés suivent ; neuf refus (table de la personne, colonne d'une table de la personne, nom de GFS, nom d'une autre app,

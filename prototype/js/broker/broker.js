@@ -11,6 +11,7 @@ import { sliceOf, optionOf, checkKey, planSetOptions, planClear } from './option
 import { touchesPublication, publicationOpens, protectedRefusal } from './publication.js';
 import { touchesSharing, judgeSharing } from './sharing.js';
 import { shareStartupReads } from './startup-reads.js';
+import { tableResults, undoActions } from './table-names.js';
 
 // `closeStartup()` met fin au partage des lectures de la structure du démarrage (js/broker/startup-reads.js).
 export function createPort(grist) {
@@ -40,14 +41,13 @@ function minimumLevel(iface, meth) {
 const fail = (code, message) => { throw new Refus(code, message); };
 const guardWrite = env => { if (env.readonly) fail(ERR.LECTURE_SEULE, 'Document ouvert en lecture seule.'); };
 
-// Les identifiants réels des tables et la correspondance numéro de ligne -> identifiant, lus dans _grist_Tables (aucune ligne retirée).
+// La correspondance numéro de ligne -> identifiant réel des tables, lue dans _grist_Tables (aucune ligne retirée).
 async function tableMap(port) {
   const metaTable = await port.doc.fetchTable('_grist_Tables');
   const map = new Map();
   (metaTable.id || []).forEach((rowId, i) => map.set(rowId, metaTable.tableId[i]));
   return map;
 }
-const realIds = async port => [...(await tableMap(port)).values()].filter(Boolean);
 
 // Les colonnes du document, numéro de colonne -> { id, table, type }, lues dans _grist_Tables_column (aucune ligne retirée) : le juge de la colonne d'aide
 // d'une Référence vers l'annuaire (3.4, point 9) a besoin de savoir de quelle table et de quel type est la colonne que la formule nomme.
@@ -59,23 +59,24 @@ async function columnMap(port) {
   return map;
 }
 
-// Après un lot qui crée ou renomme une table : l'identifiant que Grist a vraiment donné est contrôlé (contrats 3.3, point 4). Une table
-// créée qui n'est pas permise est retirée ; une table renommée vers un nom interdit retrouve son nom.
-async function verifyNames(env, before, actions) {
-  const after = await realIds(env.port);
-  const bad = after.filter(id => !before.includes(id) && realNameRefusal(env.policy, id));
+// Après un lot qui crée ou renomme une table : l'identifiant que Grist a vraiment donné à CHACUNE de ces tables, tel qu'il le rend (js/broker/table-names.js),
+// est contrôlé (contrats 3.3, point 4). Une table créée qui n'est pas permise est retirée ; une table renommée vers un nom interdit retrouve son nom. Seules
+// les tables que ce lot a posées sont jugées : une table que quelqu'un d'autre crée au même instant n'est pas la leur (audit du 15/12, défaut 3 ; faits
+// vérifiés 321).
+async function verifyNames(env, actions, result) {
+  const results = tableResults(actions, result);
+  const unread = results.filter(entry => !entry.real);
+  if (unread.length) console.warn(`GFS : Grist n'a pas rendu l'identifiant de ${unread.length} table(s) du lot : le nom réel n'a pas pu être contrôlé.`);
+  const bad = results.filter(entry => entry.real && realNameRefusal(env.policy, entry.real));
   if (!bad.length) return;
-  const renames = actions.filter(a => a[0] === 'RenameTable' && before.includes(a[1]) && !after.includes(a[1])).map(a => a[1]);
-  const undo = bad.map(id => (renames.length ? ['RenameTable', id, renames.shift()] : ['RemoveTable', id]));
-  await env.port.doc.applyUserActions(undo, {});
-  fail(ERR.REFUSE, `Grist a donné à une table le nom ${bad.join(', ')}, qui n'est pas permis à cette app : la table est retirée ou retrouve son nom.`);
+  await env.port.doc.applyUserActions(undoActions(bad), {});
+  fail(ERR.REFUSE,
+    `Grist a donné à une table le nom ${bad.map(entry => entry.real).join(', ')}, qui n'est pas permis à cette app : la table est retirée ou retrouve son nom.`);
 }
 
 async function applyChecked(env, actions, options) {
-  const watch = batchTouchesTables(actions);
-  const before = watch ? await realIds(env.port) : null;
   const result = await env.port.doc.applyUserActions(actions, cleanApplyOptions(options));
-  if (watch) await verifyNames(env, before, actions);
+  if (batchTouchesTables(actions)) await verifyNames(env, actions, result);
   return result;
 }
 

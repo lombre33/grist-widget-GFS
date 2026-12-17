@@ -24,7 +24,7 @@ try {
       const response = await fetch(url).catch(error => ({ status: 0, text: async () => String(error) }));
       const body = (await response.text()).slice(0, 400);
       say(`readOnly=${readOnly} ${path} : ${response.status}`, body.replace(/\s+/g, ' '));
-      if (path === '/usersForViewAs' && !readOnly) check('la liste des personnes du document se lit avec le jeton du widget', response.status === 200, { status: response.status, body });
+      if (path === '/usersForViewAs' && !readOnly) check('la liste des personnes du document ne se lit PAS avec le jeton du widget : 403 (fait 45, mesuré le 06/11 ; la question de l\'essai était la réponse inverse)', response.status === 403, { status: response.status, body });
     }
   }
 } finally {

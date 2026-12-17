@@ -21,8 +21,8 @@ const APP = 'Form+';
 const FORM_URL = /(apps\/form|FormPlus)\//;
 const FIRST = { title: 'Inscription à une formation', question: 'Ville de départ' };
 const SECOND = { title: 'Demande de matériel', question: 'Matériel demandé' };
-// Depuis c1f84a9 (consigne 026, point 3), la phrase de la copie dit aussi le nom de la table née de la copie, sans fenêtre d'accord.
-const COPY_TABLE = 'Clients_copie';
+// Depuis c1f84a9 (consigne 026, point 3), la phrase de la copie dit aussi le nom de la table née de la copie, sans fenêtre d'accord ; Form+ nomme les tables en anglais (« Clients_copy »).
+const COPY_TABLE = 'Clients_copy';
 const SAID = lang === 'fr'
   ? { closed: 'Son lien public est fermé.', notPublished: `Elle n’est pas publiée. Ses réponses iront dans une nouvelle table, « ${COPY_TABLE} », vide.` }
   : { closed: 'Its public link is closed.', notPublished: `It isn’t published. Its answers will go to a new, empty table, “${COPY_TABLE}”.` };
@@ -58,6 +58,16 @@ const said = async text => {
   return (await toast(frame).innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
 };
 const quiet = () => toast(frame).waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
+// Depuis le 04/12 (« Jamais d'impasse ») un geste que seule l'app sait faire, app fermée, ne dit plus sa phrase dans un avis : la fenêtre du widget la dit, avec « Ouvrir le fichier » et « Annuler »
+// (js/explorer/explorer-offer.js). Rend la phrase de la fenêtre, mot pour mot, après avoir répondu « Annuler » : la personne reste là où elle était.
+const askedOpen = async text => {
+  const body = frame.locator('.mod.ask #ask-text');
+  await body.filter({ hasText: exact(text) }).waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+  const said_ = (await body.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+  await frame.locator('.mod.ask [data-fk="ask-no"]').click().catch(() => {});
+  await frame.locator('.mod.ask').waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
+  return said_;
+};
 const waitFor = async (label, test, tries = 100) => {
   for (let i = 0; i < tries; i++) {
     if (await test()) return true;
@@ -124,7 +134,7 @@ await showFiles(FIRST.title);
 await openMenu(FIRST.title);
 check('le menu de la ligne grise « Mettre à la corbeille » et « Dupliquer »', await greyed(t('trash.move')) && await greyed(t('ex.duplicate')), await frame.locator('.menu .menu-item').allInnerTexts());
 await item(t('trash.move')).click({ force: true }); // un article grisé reste cliquable pour la personne : le clic dit pourquoi
-check('un clic sur « Mettre à la corbeille » grisé dit d\'ouvrir l\'app', await said(t('trash.openApp', { app: APP })) === t('trash.openApp', { app: APP }));
+check('un clic sur « Mettre à la corbeille » grisé dit d\'ouvrir l\'app', await askedOpen(t('trash.openApp', { app: APP })) === t('trash.openApp', { app: APP }));
 await quiet();
 check('rien n\'est écrit : toujours deux formulaires, pas de table de corbeille, le lien public reste ouvert', (await forms()).length === 2 && (await bin()) === null && !closed(await sectionOptions(first.form)));
 await lab.shotPanel(run, '0-app-fermee', frame);
@@ -176,8 +186,8 @@ const moved = `${t('trash.moved', { name: FIRST.title })} ${SAID.closed}`;
 check('la phrase de GFS et celle de Form+, bout à bout', await said(moved) === moved);
 check('le lien public du formulaire est fermé', closed(await sectionOptions(first.form)), await sectionOptions(first.form));
 const stored = (await bin()) || [];
-check('GFS_Trash garde la ligne (app, table, fichier, nom, instantané) ; FormPlus_Formulaires garde la copie et le second', stored.length === 1 && stored[0].App === 'form' && stored[0].Table === 'FormPlus_Formulaires' && stored[0].FichierId === String(original.id)
-  && stored[0].Nom === FIRST.title && JSON.parse(stored[0].Instantane).valeurs.Nom === FIRST.title && JSON.stringify((await forms()).map(each => each.Nom).sort()) === JSON.stringify([SECOND.title, copyName].sort()), { stockee: stored, formulaires: (await forms()).map(each => each.Nom) });
+check('GFS_Trash garde la ligne (app, table, fichier, nom, instantané) ; FormPlus_Formulaires garde la copie et le second', stored.length === 1 && stored[0].App === 'form' && stored[0].Table === 'FormPlus_Formulaires' && stored[0].FileId === String(original.id)
+  && stored[0].Name === FIRST.title && JSON.parse(stored[0].Snapshot).valeurs.Nom === FIRST.title && JSON.stringify((await forms()).map(each => each.Nom).sort()) === JSON.stringify([SECOND.title, copyName].sort()), { stockee: stored, formulaires: (await forms()).map(each => each.Nom) });
 const moves = (await lab.actions()).filter(each => /^(AddRecord|RemoveRecord) /.test(each));
 check('la ligne a été copiée puis retirée dans le même lot (AddRecord GFS_Trash, RemoveRecord FormPlus_Formulaires)', JSON.stringify(moves) === JSON.stringify(['AddRecord GFS_Trash', 'RemoveRecord FormPlus_Formulaires']), moves);
 check('la section du formulaire et sa table de réponses sont toujours là (GFS ne les suit pas : restaurer remet la ligne)', (await sectionOptions(first.form)) !== null && JSON.stringify(await table('Clients')) === JSON.stringify(clientsBefore));

@@ -8,96 +8,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import * as acorn from 'acorn';
+import { FUNCTION, MAX_COMPLEXITY, MAX_FILE_LINES, MAX_FUNCTION_LINES, ROOT, complexity, filesUnder, lengthOf, measure, nodesOf, parse } from './hygiene-mesure.mjs';
 import { overlong, publishedScripts, WIDTH } from '../outils/couper-lignes.mjs';
 
-const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
-const MAX_FILE_LINES = 600;
-const MAX_FUNCTION_LINES = 80;
-const MAX_COMPLEXITY = 15;
 // Ce qui est publié par GFS : les modules du courtier et de l'explorateur, et la page de transfert.
 const SOURCES = ['js', 'transfer'];
 // Les prénoms qu'aucun fichier publié ne doit porter, commentaires compris (CLAUDE.md : « aucun prénom de personne dans le code publié »). Ajouter ici celui qu'on découvre.
 const FIRST_NAMES = ['Antoine'];
 // Ce qui est publié et peut se lire : le code, les feuilles de style, les pages, les manifestes.
 const PUBLISHED = [...SOURCES, 'css', 'manifestes', 'index.html'];
-
-const FUNCTION = /Function/;
-const BRANCHES = new Set(['IfStatement', 'ForStatement', 'ForInStatement', 'ForOfStatement', 'WhileStatement', 'DoWhileStatement', 'ConditionalExpression', 'CatchClause', 'LogicalExpression']);
-
-// Les fichiers sous `dir` (relatif à prototype/) dont le nom finit par `ending`, en ordre.
-function filesUnder(dir, endings) {
-  const out = [];
-  const scan = path => {
-    for (const entry of readdirSync(path, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
-      const full = join(path, entry.name);
-      if (entry.isDirectory()) scan(full);
-      else if (endings.some(ending => entry.name.endsWith(ending)) && !entry.name.endsWith('.min.js')) out.push(full);
-    }
-  };
-  try { scan(join(ROOT, dir)); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-  return out;
-}
-
-// Le fichier lu comme module, sinon comme script (`transfer/transfer.js` n'en est pas un) : { ast, codeLines }.
-function parse(source) {
-  for (const sourceType of ['module', 'script']) {
-    const tokens = [];
-    try {
-      const ast = acorn.parse(source, { ecmaVersion: 'latest', sourceType, locations: true, onToken: tokens, allowHashBang: true });
-      const lines = new Set();
-      for (const token of tokens) if (token.type !== acorn.tokTypes.eof) for (let line = token.loc.start.line; line <= token.loc.end.line; line++) lines.add(line); // la fin du fichier n'est pas du code
-      return { ast, codeLines: lines.size };
-    } catch (error) { if (sourceType === 'script') throw error; }
-  }
-  return null;
-}
-
-// Les nœuds enfants d'un nœud.
-function children(node) {
-  const out = [];
-  for (const [key, value] of Object.entries(node)) {
-    if (key === 'loc') continue;
-    for (const item of Array.isArray(value) ? value : [value]) if (item && typeof item.type === 'string') out.push(item);
-  }
-  return out;
-}
-
-// Tous les nœuds, le parent avec chacun : [node, parent].
-function nodesOf(ast) {
-  const out = [];
-  const visit = (node, parent) => { out.push([node, parent]); for (const child of children(node)) visit(child, node); };
-  visit(ast, null);
-  return out;
-}
-
-// La complexité de McCabe du corps propre d'une fonction (une fonction interne se compte à part).
-function complexity(fn) {
-  let total = 1;
-  const visit = (node, top) => {
-    if (!top && FUNCTION.test(node.type)) return;
-    if (BRANCHES.has(node.type) || (node.type === 'SwitchCase' && node.test) || (node.type === 'AssignmentExpression' && /^(&&|\|\||\?\?)=$/.test(node.operator))) total++;
-    for (const child of children(node)) visit(child, false);
-  };
-  visit(fn, true);
-  return total;
-}
-
-// Les lignes d'une fonction : de la première à la dernière ; pour une fonction appelée aussitôt, sans celles des fonctions qu'elle contient.
-function lengthOf(fn, parent) {
-  const whole = fn.loc.end.line - fn.loc.start.line + 1;
-  if (!parent || parent.type !== 'CallExpression' || parent.callee !== fn) return whole;
-  const inner = new Set();
-  const visit = node => {
-    for (const child of children(node)) {
-      if (FUNCTION.test(child.type)) { for (let line = child.loc.start.line; line <= child.loc.end.line; line++) inner.add(line); } else visit(child);
-    }
-  };
-  visit(fn);
-  return whole - inner.size;
-}
 
 // Ce que l'audit trouverait à redire au code publié : une phrase par défaut.
 function overruns() {

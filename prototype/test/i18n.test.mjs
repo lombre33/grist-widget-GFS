@@ -90,3 +90,48 @@ test('le bas de la fenêtre du lien parle de la même « instance » de Grist : 
     assert.doesNotMatch(foot, /(même|same) Grist\.?$/, `${language} : pas « le même Grist » seul`);
   }
 });
+
+// Audit du 15/12 (défauts 10, 11, 14 et 19) : un texte lu par une personne qui découvre GFS ne raconte ni l'histoire du projet ni un état disparu, et ne dit pas
+// faux. Les phrases corrigées ne reviennent pas.
+test('aucun texte ne raconte l\'histoire du projet : ni « comme aujourd\'hui », ni « l\'audit du 25 novembre », ni « preuve de concept »', () => {
+  const histoire = /comme aujourd.hui|\bd.aujourd.hui|(as|like) today|today.s (card|widget)|audit du \d+ \p{L}+|(the )?\p{L}+ \d+ audit|preuve de concept|proof of concept/iu;
+  for (const language of ['fr', 'en']) {
+    for (const [key, text] of Object.entries(STRING_TABLES[language])) assert.doesNotMatch(text, histoire, `${language} ${key}`);
+  }
+  const dir = new URL('../manifestes/', import.meta.url);
+  for (const file of readdirSync(dir).filter(name => name.endsWith('.json'))) {
+    const manifest = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+    for (const language of ['fr', 'en']) assert.doesNotMatch(manifest.texte[language], histoire, `${file} ${language}`);
+  }
+});
+
+test('un texte ne promet pas que GFS ne modifie jamais la table des personnes ou des démarches : « Modifier », « Ajouter » et « Marquer comme vérifiée » y écrivent', () => {
+  const faux = /ne la modifie pas|sans (jamais )?la modifier|never changes? it|reads (it|the table)[^.]*(never|not) chang|without changing it|and never changes/i;
+  for (const key of ['an.none.text', 'an.table.text', 'gd.table.text', 'gd.set.tableHint']) {
+    for (const language of ['fr', 'en']) assert.doesNotMatch(STRING_TABLES[language][key], faux, `${language} ${key}`);
+  }
+});
+
+// Un seul mot pour fermer une fenêtre où tout est déjà enregistré : « Fermer ». « Terminé » reste là où le bouton valide un brouillon (la fenêtre des types du guide, avec
+// son « Annuler ») ou dans l'Atelier PDF, que son chantier traite à part.
+test('« Compris » et « D\'accord » ne ferment plus rien ; « Terminé » n\'est gardé que là où il valide un brouillon', () => {
+  const garde = new Set(['gd.types.done', 'at.decor.done', 'at.ed.done']);
+  for (const [key, text] of Object.entries(STRING_TABLES.fr)) {
+    if (/^(Terminé|Compris|D’accord)$/.test(text)) assert.ok(garde.has(key), `${key} : « ${text} » doit dire « Fermer »`);
+  }
+  assert.equal(STRING_TABLES.fr['share.done'], 'Fermer');
+  assert.equal(STRING_TABLES.en['share.done'], 'Close');
+  assert.equal(STRING_TABLES.fr['rights.ask.ok'], 'Fermer');
+  assert.equal(STRING_TABLES.en['rights.ask.ok'], 'Close');
+});
+
+test('un interrupteur porte ce qu\'il règle, jamais son état : « Ma présence » dit « Chacun peut se masquer », pas « Activée »', () => {
+  assert.match(STRING_TABLES.fr['an.opt.presenceOn'], /masquer/);
+  assert.match(STRING_TABLES.en['an.opt.presenceOn'], /hide/);
+});
+
+// 700 × 400 : la ligne de « Accessibilité renforcée » (fenêtre « Thème ») ne montre que ~50 signes avant de se couper en « … » (mesuré dans un vrai Grist le 17/12).
+test('la description de « Accessibilité renforcée » tient sur sa ligne à 700 px', () => {
+  assert.ok(STRING_TABLES.fr['theme.acces.d'].length <= 48, STRING_TABLES.fr['theme.acces.d']);
+  assert.ok(STRING_TABLES.en['theme.acces.d'].length <= 48, STRING_TABLES.en['theme.acces.d']);
+});

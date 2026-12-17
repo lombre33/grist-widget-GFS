@@ -1,5 +1,5 @@
 {
- "date": "2026-12-17 16:55 UTC",
+ "date": "2026-12-17 17:53 UTC",
  "commit": "fbd9f863",
  "available": 291,
  "mode": "tous",
@@ -632,22 +632,22 @@
   {
    "essai": "run-ambiance-apps",
    "serveur": "static",
-   "verdict": "échoue",
-   "ok": 8,
-   "failed": 1,
-   "constats": 1,
-   "seconds": 39,
-   "first": "l'app ouverte après le choix porte Comme Grist, au mode de l'app {\"--gfs-zone-x\":\"0px\",\"--gfs-zone-w\":\"42px\"}"
+   "verdict": "passe",
+   "ok": 11,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 41,
+   "first": ""
   },
   {
    "essai": "run-ambiance-kit",
    "serveur": "static",
-   "verdict": "échoue",
-   "ok": 14,
-   "failed": 1,
+   "verdict": "passe",
+   "ok": 19,
+   "failed": 0,
    "constats": 0,
    "seconds": 20,
-   "first": "l'app ouverte après le choix reçoit Comme Grist dans son contexte : un seul rappel de l'abonné (à l'arrivée), "
+   "first": ""
   },
   {
    "essai": "run-annuaire",
@@ -882,22 +882,22 @@
   {
    "essai": "run-composite",
    "serveur": "static",
-   "verdict": "échoue",
-   "ok": 3,
-   "failed": 1,
+   "verdict": "passe",
+   "ok": 38,
+   "failed": 0,
    "constats": 0,
-   "seconds": 54,
-   "first": "un clic sur « Mettre à la corbeille » grisé dit d'ouvrir l'app, mot pour mot "
+   "seconds": 109,
+   "first": ""
   },
   {
    "essai": "run-composite-form",
    "serveur": "static",
-   "verdict": "échoue",
-   "ok": 3,
-   "failed": 1,
+   "verdict": "passe",
+   "ok": 25,
+   "failed": 0,
    "constats": 0,
-   "seconds": 59,
-   "first": "un clic sur « Mettre à la corbeille » grisé dit d'ouvrir l'app "
+   "seconds": 43,
+   "first": ""
   },
   {
    "essai": "run-correcteurs",
@@ -1133,10 +1133,10 @@
    "essai": "run-form",
    "serveur": "static",
    "verdict": "échoue",
-   "ok": 26,
-   "failed": 4,
+   "ok": 49,
+   "failed": 7,
    "constats": 0,
-   "seconds": 36,
+   "seconds": 98,
    "first": "Form+ demande deux fois l'accord avant d'écrire : sa table `FormPlus_Formulaires`, puis la publication de la c"
   },
   {
@@ -1172,12 +1172,12 @@
   {
    "essai": "run-glisser-explorateur",
    "serveur": "static",
-   "verdict": "échoue",
-   "ok": 12,
-   "failed": 3,
+   "verdict": "passe",
+   "ok": 30,
+   "failed": 0,
    "constats": 0,
-   "seconds": 76,
-   "first": "sur le volet, « Contrats » s'éclaire []"
+   "seconds": 140,
+   "first": ""
   },
   {
    "essai": "run-graphique",
@@ -1572,12 +1572,12 @@
   {
    "essai": "run-nouveau-clic-droit",
    "serveur": "static",
-   "verdict": "échoue",
-   "ok": 26,
-   "failed": 1,
+   "verdict": "passe",
+   "ok": 27,
+   "failed": 0,
    "constats": 0,
    "seconds": 28,
-   "first": "un second clic droit : toujours un seul menu, déplacé sous le nouveau pointeur {\"moved\":{\"x\":1236,\"y\":106,\"wid"
+   "first": ""
   },
   {
    "essai": "run-ordre",
@@ -1682,12 +1682,12 @@
   {
    "essai": "run-politique",
    "serveur": "autre",
-   "verdict": "échoue",
-   "ok": 5,
-   "failed": 1,
+   "verdict": "passe",
+   "ok": 7,
+   "failed": 0,
    "constats": 0,
-   "seconds": 12,
-   "first": "cadre `blob:` : la politique de GFS (`frame-src 'self'`) le refuse {\"seen\":{\"script\":true,\"inline\":false,\"proc"
+   "seconds": 14,
+   "first": ""
   },
   {
    "essai": "run-pp-noms-anglais",
@@ -1702,12 +1702,12 @@
   {
    "essai": "run-pp-vue-ambigue",
    "serveur": "static",
-   "verdict": "échoue",
-   "ok": 26,
-   "failed": 3,
+   "verdict": "passe",
+   "ok": 29,
+   "failed": 0,
    "constats": 0,
    "seconds": 168,
-   "first": "Publipostage+ du deuxième GFS : « ambiguous » (« plusieurs widgets de cette table ont la même adresse que lui "
+   "first": ""
   },
   {
    "essai": "run-publication",
@@ -1822,12 +1822,12 @@
   {
    "essai": "run-reglages-directs",
    "serveur": "static",
-   "verdict": "échoue",
-   "ok": 34,
-   "failed": 2,
+   "verdict": "passe",
+   "ok": 36,
+   "failed": 0,
    "constats": 0,
-   "seconds": 73,
-   "first": "deux sections de GFS, même adresse, sur la même table [{\"id\":4,\"url\":\"http://127.0.0.1:8911/prototype/index.ht"
+   "seconds": 74,
+   "first": ""
   },
   {
    "essai": "run-routeur",
@@ -1912,12 +1912,12 @@
   {
    "essai": "run-sondes",
    "serveur": "static",
-   "verdict": "échoue",
-   "ok": 21,
-   "failed": 4,
+   "verdict": "passe",
+   "ok": 25,
+   "failed": 0,
    "constats": 0,
-   "seconds": 26,
-   "first": "sonde B : le CDN se charge refuse par la politique de securite"
+   "seconds": 78,
+   "first": ""
   },
   {
    "essai": "run-stockage",
@@ -1972,12 +1972,12 @@
   {
    "essai": "run-trait-seul",
    "serveur": "static",
-   "verdict": "échoue",
-   "ok": 3,
-   "failed": 1,
+   "verdict": "passe",
+   "ok": 4,
+   "failed": 0,
    "constats": 0,
    "seconds": 114,
-   "first": "le détecteur est éprouvé : la classe qui cache le trait retirée à la main, la même mesure voit 0 trait(s) seul"
+   "first": ""
   },
   {
    "essai": "run-travail",

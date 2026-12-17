@@ -6,6 +6,8 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
+import { fieldsChanged } from '../ui/leave-fields.js';
 import { columnOf } from './annuaire-schema.js';
 import { levelLabel } from './annuaire-items.js';
 import { chooser, formRow, switchButton, iconButton, shift } from './annuaire-setup-shared.js';
@@ -202,7 +204,9 @@ function newLevelWindow(host) {
       h('p', { class: 'an-set-hint' }, t('an.lv.placeHint')), slots),
     h('footer', { class: 'mod-foot' }, h('span', { class: 'mod-note' }), cancel, ok));
   paint();
-  const { done, result } = openModal({ container: host.container, section, inertTargets: host.inertTargets, first: input, cancel: null });
+  const guard = leaveGuard({ container: host.container, inertTargets: host.inertTargets, t, dirty: fieldsChanged(section) });
+  const { done, result } = openModal({ container: host.container, section, inertTargets: host.inertTargets, first: input, cancel: null,
+    keepOpen: () => guard.hold(() => done(null)) });
   const confirm = () => { if (input.value.trim()) done({ label: input.value.trim(), at }); };
   input.addEventListener('input', () => { ok.setAttribute('aria-disabled', input.value.trim() ? 'false' : 'true'); paint(); });
   input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); confirm(); } });
@@ -210,7 +214,7 @@ function newLevelWindow(host) {
     const slot = event.target.closest('[data-slot]');
     if (slot) { at = Number(slot.dataset.slot); paint(); }
   });
-  cancel.addEventListener('click', () => done(null));
+  cancel.addEventListener('click', () => guard.request(() => done(null)));
   ok.addEventListener('click', confirm);
   return result;
 }

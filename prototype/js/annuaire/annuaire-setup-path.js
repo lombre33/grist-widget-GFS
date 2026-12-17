@@ -16,6 +16,8 @@
 
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
+import { fieldsChanged } from '../ui/leave-fields.js';
 import { normalize } from '../ui/search.js';
 import { columnOf } from './annuaire-schema.js';
 import { keyPath } from './annuaire-config.js';
@@ -128,7 +130,9 @@ function createWindow(host, { table, types }) {
       h('p', { class: 'an-set-hint' }, t('an.new.why', { table }))),
     h('footer', { class: 'mod-foot' }, note, cancel, ok));
   paint();
-  const { done, result } = openModal({ container: host.container, section, inertTargets: host.inertTargets, first: input, cancel: null });
+  const guard = leaveGuard({ container: host.container, inertTargets: host.inertTargets, t, dirty: fieldsChanged(section), busy: () => busy });
+  const { done, result } = openModal({ container: host.container, section, inertTargets: host.inertTargets, first: input, cancel: null,
+    keepOpen: () => guard.hold(() => done(null)) });
   const create = async () => {
     if (ok.getAttribute('aria-disabled') === 'true') return;
     busy = true;
@@ -148,7 +152,7 @@ function createWindow(host, { table, types }) {
     const button = event.target.closest('[data-type]');
     if (button) { chosen = types.find(each => each.type === button.dataset.type) || chosen; paint(); }
   });
-  cancel.addEventListener('click', () => done(null));
+  cancel.addEventListener('click', () => guard.request(() => done(null)));
   ok.addEventListener('click', () => void create());
   check();
   return result;

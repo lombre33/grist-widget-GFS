@@ -168,8 +168,12 @@ async function otherServerFlow(page, tools, t) {
     s.modal.keys.includes('sr-invite'));
   tools.fits(kind, refused, 'le refus du serveur');
   if (refused.acts.some(act => act[0] === 'accept' || act[0] === 'reply')) tools.run.note(kind, 'un refus dès la lecture ne devait rien créer');
+  // Le code collé est une saisie (règle du porteur, 03/12 ; audit du 15/12) : Échap pose la question, « Abandonner » ferme.
   await page.press('Escape');
-  await tools.expect(kind, 'Échap devait fermer la fenêtre', s => s.modal === null);
+  const asked = await page.until(() => { const yes = document.querySelector('[data-fk="ask-yes"]'); return yes ? yes.getBoundingClientRect().width > 0 : false; }, [], 2000).catch(() => false);
+  if (!asked) tools.run.note(kind, 'Échap sur le code collé devait poser la question « Abandonner la saisie ? »');
+  else await page.click(...await page.run(() => { const box = document.querySelector('[data-fk="ask-yes"]').getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; }));
+  await tools.expect(kind, '« Abandonner » devait fermer la fenêtre', s => s.modal === null);
 }
 
 export async function partagerRecevoirProblems(page, language, tag) {

@@ -289,13 +289,14 @@ async function manageFlow(page, run, t) {
   await seen('une adresse puis Entrée, une autre puis un espace devaient devenir deux pastilles', s => s.modal && s.modal.people.join() === 'lea@example.com,marc@example.com' && s.modal.pending === '');
   await reach('[data-fk="manage-group-save"]');
   await seen('« Créer le groupe » devait écrire le groupe avec ses personnes dans l\'espace, dire combien elles sont, et revenir à l\'espace', s => s.acts.some(act => act[0] === 'newSpaceGroup' && act[1] === 'achats' && act[2] === 'Ventes Sud' && act[3] === 'lea@example.com\nmarc@example.com') && s.modal && !s.modal.form && s.modal.foot === t('manage.spaces.created.people', { name: 'Ventes Sud', n: 2 }));
-  // Au clavier : Entrée dans la recherche crée le groupe quand rien d'autre ne correspond ; « Annuler » revient à l'espace sans rien écrire.
+  // Au clavier : Entrée dans la recherche crée le groupe quand rien d'autre ne correspond ; « Annuler » (et « Abandonner » à la question) revient à l'espace sans rien écrire.
   await reach('[data-fk="manage-space-add-group"]');
   await seenPick('la liste devait s\'ouvrir', p => p.items.length === 1);
   await page.press(...'Zoe'.split(''), 'Enter');
   await seen('Entrée dans la recherche devait ouvrir le formulaire du groupe « Zoe », sans rien écrire', s => s.modal && s.modal.form && s.modal.nameValue === 'Zoe' && !s.acts.some(act => act[2] === 'Zoe'));
   await reach('[data-fk="manage-group-cancel"]');
-  await seen('« Annuler » devait revenir à l\'espace sans rien écrire', s => s.modal && !s.modal.form && s.modal.body.includes(t('manage.spaces.addGroup')) && !s.acts.some(act => act[2] === 'Zoe'));
+  await reach('[data-fk="ask-yes"]'); // un nom écrit est une saisie (règle du porteur, 03/12 ; audit du 15/12) : « Annuler » pose la question, « Abandonner » revient à l'espace
+  await seen('« Annuler » puis « Abandonner » devaient revenir à l\'espace sans rien écrire', s => s.modal && !s.modal.form && s.modal.body.includes(t('manage.spaces.addGroup')) && !s.acts.some(act => act[2] === 'Zoe'));
   // Sans personne : le groupe se crée quand même (vide), et le pied dit où en ajouter.
   await reach('[data-fk="manage-space-add-group"]');
   await seenPick('la liste devait s\'ouvrir', p => p.items.length === 1);

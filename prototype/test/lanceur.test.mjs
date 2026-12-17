@@ -3,16 +3,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { serverOf, sinceOf, tally, verdictOf } from '../labo/lanceur.mjs';
+import { serverOf, settingOf, sinceOf, tally, verdictOf } from '../labo/lanceur.mjs';
 import { WATCH_LINES, nearCeiling } from './hygiene-mesure.mjs';
 
 const LAB = new URL('../labo/', import.meta.url);
 
 test('le serveur qu\'un essai demande se lit dans ses imports', () => {
   assert.equal(serverOf("import { openConnectIn, requireServer } from './lab-serveur.mjs';"), 'reel');
+  assert.equal(serverOf("import { login } from './lab-multi.mjs';"), 'reel', 'une session par personne : le vrai serveur, lancé avec GRIST_MULTI=1');
   assert.equal(serverOf("import { startLab } from './lab-setup.mjs';"), 'static');
   assert.equal(serverOf("import { createServer } from 'node:http';"), 'autre');
   assert.equal(serverOf("import { startLab } from './lab-setup.mjs'; import { requireServer } from './lab-serveur.mjs';"), 'reel');
+});
+
+test('le réglage du serveur qu\'un essai demande se lit dans son en-tête (webhooks, multi), rien sinon', () => {
+  assert.equal(settingOf('// (`GRIST_DOCKER_ARGS="-e ALLOWED_WEBHOOK_DOMAINS=*" bash vrai-serveur.sh`) : deux documents'), 'webhooks');
+  assert.equal(settingOf('//   GRIST_MULTI=1 bash vrai-serveur.sh && node run-annuaire-verrou.mjs'), 'multi');
+  assert.equal(settingOf('// GRIST_MULTI=1 bash vrai-serveur.sh puis ALLOWED_WEBHOOK_DOMAINS=*'), 'multi+webhooks');
+  assert.equal(settingOf('// GRIST_EMAIL=editor@example.com bash vrai-serveur.sh'), '', 'une autre personne d\'essai n\'est pas un réglage du relevé');
+  assert.equal(settingOf("import { requireServer } from './lab-serveur.mjs';"), '');
 });
 
 test('la sortie d\'un essai : les lignes OK, ÉCHEC et CONSTAT se comptent, la première panne se garde', () => {

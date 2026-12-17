@@ -17,7 +17,9 @@
 //   échoue    au moins une ligne « ÉCHEC » (les CONSTAT ne font pas échouer : ils disent ce qu'une app fait sans que GFS y puisse rien)
 //   plante    code de sortie non nul sans ligne « ÉCHEC » : une exception, un essai qui ne sait pas démarrer
 //   délai     l'essai a dépassé `--delai` (900 s par défaut) et a été arrêté avec ses processus
-//   saute     le serveur qu'il demande ne répond pas (code 2 : « Le serveur Grist ne répond pas », ou une connexion refusée au port 8484), ou le mode `--serveur` l'écarte
+//   saute     le serveur qu'il demande ne répond pas (code 2 : « Le serveur Grist ne répond pas », ou une connexion refusée au port 8484), ou le mode `--serveur` l'écarte, ou le réglage du serveur qu'il demande n'est pas
+//             celui du relevé (`webhooks`, `multi` : voir `settingOf`) ; un essai qui en demande un se joue à part : `GRIST_DOCKER_ARGS="-e ALLOWED_WEBHOOK_DOMAINS=*" bash vrai-serveur.sh`, puis
+//             `node lanceur.mjs --serveur reel --reglage webhooks --reprendre` ; de même `GRIST_MULTI=1 bash vrai-serveur.sh` et `--reglage multi`
 //   muet      code de sortie 0 mais aucune ligne « OK » : l'essai ne dit rien, à lire avant de le croire
 // Rien n'est écrit dans Grist ni dans le dépôt, hors `labo/resultats/` ; les journaux de chaque essai sont dans `labo/shots/journaux/` (hors du dépôt).
 // Le lanceur n'arrête que ce qu'il a lancé : le serveur de grist-static (`lab-server.mjs`) s'il ne tournait pas, jamais le vrai serveur Grist.
@@ -36,9 +38,16 @@ const STATIC_PORT = 8911;
 // Le serveur qu'un essai demande, lu dans ses imports : `reel` (le vrai serveur Grist, `lab-serveur.mjs`), `static` (grist-static, `lab-setup.mjs`), `autre` (il lance
 // lui-même ce qu'il lui faut, ou n'a besoin de rien).
 export function serverOf(source) {
-  if (/lab-serveur\.mjs|requireServer/.test(source)) return 'reel';
+  if (/lab-serveur\.mjs|requireServer|lab-multi\.mjs/.test(source)) return 'reel';
   if (/lab-setup\.mjs/.test(source)) return 'static';
   return 'autre';
+}
+
+// Le réglage du serveur qu'un essai du vrai serveur demande en plus (écrit dans son en-tête, avec la commande qui le donne) : `webhooks` (`GRIST_DOCKER_ARGS="-e
+// ALLOWED_WEBHOOK_DOMAINS=*" bash vrai-serveur.sh` : sans lui Grist refuse les webhooks vers 127.0.0.1 et les essais de partage entre documents échouent pour une
+// raison qui n'est pas le code), `multi` (`GRIST_MULTI=1 bash vrai-serveur.sh` : une session par personne). Rien d'autre : un essai qui n'en demande pas se joue sur le serveur ordinaire.
+export function settingOf(source) {
+  return [/GRIST_MULTI=1/.test(source) ? 'multi' : '', /ALLOWED_WEBHOOK_DOMAINS/.test(source) ? 'webhooks' : ''].filter(Boolean).join('+');
 }
 
 // Ce que dit la sortie d'un essai : combien de lignes OK, ÉCHEC et CONSTAT, et la première ligne d'échec (de quoi savoir de quoi il s'agit sans ouvrir le journal).
@@ -71,7 +80,7 @@ export function sinceOf(entry, before) {
 }
 
 function parse(argv) {
-  const options = { serveur: 'tous', seulement: null, delai: 900, reprendre: false, liste: false, demarrerReel: false, dossier: '', rougesDe: '', avant: '' };
+  const options = { serveur: 'tous', seulement: null, delai: 900, reprendre: false, liste: false, demarrerReel: false, dossier: '', rougesDe: '', avant: '', reglage: '' };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--serveur') options.serveur = argv[++i];
@@ -83,9 +92,11 @@ function parse(argv) {
     else if (arg === '--dossier') options.dossier = argv[++i];
     else if (arg === '--rouges-de') options.rougesDe = argv[++i];
     else if (arg === '--avant') options.avant = argv[++i];
+    else if (arg === '--reglage') options.reglage = argv[++i];
     else throw new Error(`Option inconnue : ${arg}`);
   }
   if (!['tous', 'static', 'reel'].includes(options.serveur)) throw new Error('--serveur : tous, static ou reel');
+  if (options.reglage && !/^(multi|webhooks|multi\+webhooks)$/.test(options.reglage)) throw new Error('--reglage : webhooks, multi ou multi+webhooks');
   if (options.dossier && !/^[\w-]+$/.test(options.dossier)) throw new Error('--dossier : un nom simple (lettres, chiffres, tiret)');
   return options;
 }
@@ -141,11 +152,12 @@ async function main() {
   const files = readdirSync(LAB).filter(name => /^run-.*\.mjs$/.test(name)).sort();
   // Seulement les essais rouges d'un relevé (`--rouges-de`), pour les rejouer sur un ancien arbre.
   const reds = options.rougesDe ? new Set(JSON.parse(readFileSync(options.rougesDe, 'utf8')).resultats.filter(entry => RED.has(entry.verdict)).map(entry => entry.essai)) : null;
-  const planned = files.map(file => ({ file, essai: file.replace(/\.mjs$/, ''), serveur: serverOf(readFileSync(join(LAB, file), 'utf8')) }))
+  const planned = files.map(file => { const source = readFileSync(join(LAB, file), 'utf8'); return { file, essai: file.replace(/\.mjs$/, ''), serveur: serverOf(source), reglage: serverOf(source) === 'reel' ? settingOf(source) : '' }; })
     .filter(entry => !options.seulement || options.seulement.test(entry.essai))
+    .filter(entry => !options.reglage || entry.reglage === options.reglage)
     .filter(entry => options.serveur === 'tous' || (options.serveur === 'reel' ? entry.serveur === 'reel' : entry.serveur !== 'reel'))
     .filter(entry => !reds || reds.has(entry.essai));
-  if (options.liste) { for (const entry of planned) process.stdout.write(`${entry.serveur.padEnd(7)} ${entry.essai}\n`); return; }
+  if (options.liste) { for (const entry of planned) process.stdout.write(`${entry.serveur.padEnd(7)} ${(entry.reglage || '-').padEnd(15)} ${entry.essai}\n`); return; }
 
   // Le commit du code MESURÉ : le dernier qui a touché ce que le labo sert (pas un commit d'essais ou de notes), pour qu'un relevé interrompu se reprenne.
   const commit = git('log', '-1', '--format=%h', '--', '../js', '../css', '../atelier', '../transfer', '../manifestes', '../index.html', '../vendor', '../bibliotheques', '../kit', '../apps');
@@ -183,15 +195,17 @@ async function main() {
   };
 
   for (const entry of planned) {
-    if (results.some(done => done.essai === entry.essai && done.verdict !== 'délai')) continue;
-    const skipped = entry.serveur === 'reel' && !reelUp;
+    if (results.some(done => done.essai === entry.essai && done.verdict !== 'délai' && !(done.verdict === 'saute' && options.reglage && reelUp))) continue;
+    // Un essai qui demande un réglage du serveur que celui du relevé n'a pas n'est pas joué : il « saute » en le disant (`--reglage` le joue, serveur relancé avec ce réglage).
+    const wrongSetting = entry.serveur === 'reel' && entry.reglage !== options.reglage;
+    const skipped = entry.serveur === 'reel' && (!reelUp || wrongSetting);
     const played = skipped ? { code: 2, timedOut: false, output: '', seconds: 0 } : await play(entry.file, { delai: options.delai, env });
     const tallied = tally(played.output);
     const verdict = verdictOf({ code: played.code, timedOut: played.timedOut, tallied, skipped });
-    const first = verdict === 'plante' ? (played.output.trim().split('\n').filter(line => /Error|erreur/i.test(line)).at(-1) || '').slice(0, 110) : tallied.first;
+    const first = wrongSetting ? `demande le serveur « ${entry.reglage} » : --reglage ${entry.reglage}` : verdict === 'plante' ? (played.output.trim().split('\n').filter(line => /Error|erreur/i.test(line)).at(-1) || '').slice(0, 110) : tallied.first;
     writeFileSync(join(LOGS, `${entry.essai}.log`), played.output);
     results = results.filter(done => done.essai !== entry.essai);
-    results.push({ essai: entry.essai, serveur: entry.serveur, verdict, ok: tallied.ok, failed: tallied.failed, constats: tallied.constats, seconds: played.seconds, first });
+    results.push({ essai: entry.essai, serveur: entry.serveur, ...(entry.reglage ? { reglage: entry.reglage } : {}), verdict, ok: tallied.ok, failed: tallied.failed, constats: tallied.constats, seconds: played.seconds, first });
     process.stdout.write(`${verdict.padEnd(7)} ${entry.essai} (${tallied.ok} OK, ${tallied.failed} ÉCHEC, ${played.seconds} s)\n`);
     write();
   }

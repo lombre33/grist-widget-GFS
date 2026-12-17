@@ -22,13 +22,18 @@ rend la copie de GFS (`vendor/…`, nommée par `bibliotheques/catalogue.json`),
 
 ```bash
 cd prototype/labo
-REPO_DIR="$(realpath ../..)" node lanceur.mjs --serveur static    # les essais de grist-static (il lance lui-même lab-server.mjs s'il ne tourne pas), une heure environ
-bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node lanceur.mjs --serveur reel    # ceux du vrai serveur Grist (Docker)
+REPO_DIR="$(realpath ../..)" node lanceur.mjs --serveur static    # les essais de grist-static (il lance lui-même lab-server.mjs s'il ne tourne pas) : 138 essais, 93 minutes de jeu le 17/12
+bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node lanceur.mjs --serveur reel    # ceux du vrai serveur Grist (Docker) qui n'ont besoin d'aucun réglage : 117 essais, environ 1 min 30 chacun
+GRIST_DOCKER_ARGS="-e ALLOWED_WEBHOOK_DOMAINS=*" bash vrai-serveur.sh && node lanceur.mjs --serveur reel --reglage webhooks --dossier reel-webhooks    # les 19 qui veulent des webhooks vers 127.0.0.1
+GRIST_MULTI=1 bash vrai-serveur.sh && node lanceur.mjs --serveur reel --reglage multi --dossier reel-multi    # les 9 qui ouvrent une session par personne
 REPO_DIR="$(realpath ../..)" node lanceur.mjs --seulement 'modules|acces' --delai 300     # ceux dont le nom correspond
-node lanceur.mjs --reprendre      # reprend un relevé interrompu (même code mesuré) ; --liste dit le serveur de chaque essai sans rien jouer
+node lanceur.mjs --reprendre      # reprend un relevé interrompu (même code mesuré) ; --liste dit le serveur et le réglage de chaque essai sans rien jouer
+LAB_PAGE_PORT=8928 node lanceur.mjs --serveur reel --dossier autre    # deux lancers du vrai serveur en même temps : un dossier de relevé et un port de page chacun
+REPO_DIR=<un ancien arbre> node lanceur.mjs --dossier avant --rouges-de resultats/resultats.json --serveur static    # rejoue sur un ancien commit (git worktree) seulement les essais rouges d'un relevé,
+node lanceur.mjs --reprendre --seulement '^$' --avant resultats/avant/resultats.json    # puis ajoute au relevé la colonne « Rouge depuis » (déjà sur <commit> / après <commit>) sans rien rejouer
 ```
 
-Verdicts : `passe`, `échoue` (au moins une ligne ÉCHEC ; un CONSTAT ne fait pas échouer), `plante` (sortie non nulle sans ÉCHEC), `délai`, `saute` (le serveur qu'il demande ne répond pas) et `muet` (sortie 0 sans aucune ligne OK). C'est UNE passe par essai (français, clair) : les combinaisons langue × thème ne sont pas toutes jouées. Les journaux sont dans `shots/journaux/` (hors du dépôt). Le lanceur n'est ni dans les Essais GitHub (ils n'ont pas Docker) ni programmé : il se lance à la main, ou par une routine si le porteur le décide.
+Verdicts : `passe`, `échoue` (au moins une ligne ÉCHEC ; un CONSTAT ne fait pas échouer), `plante` (sortie non nulle sans ÉCHEC), `délai`, `saute` (le serveur qu'il demande ne répond pas, ou n'a pas le réglage que son en-tête demande : `webhooks` pour Grist qui refuse sinon les webhooks vers 127.0.0.1, `multi` pour une session par personne ; la ligne dit quelle option les joue) et `muet` (sortie 0 sans aucune ligne OK). C'est UNE passe par essai (français, clair) : les combinaisons langue × thème ne sont pas toutes jouées. Les journaux sont dans `shots/journaux/` (hors du dépôt). Le lanceur n'est ni dans les Essais GitHub (ils n'ont pas Docker) ni programmé : il se lance à la main, ou par une routine si le porteur le décide.
 
 **Quitter une fenêtre avec un texte écrit (17/12, audit du 15/12, défaut n° 1)** : un essai qui clique « Annuler » ou presse Échap dans une fenêtre où il a écrit (un nom, un code collé, un champ ajouté au brouillon du réglage) reçoit la question « Abandonner la saisie ? » : il la vérifie et répond « Abandonner » par `abandonLeave(frame, t, nom)` de `lab-saisie.mjs`, puis lit ce qui n'a pas été écrit. Sans rien d'écrit, la fenêtre se ferme sans question (le brouillon intact ne demande rien).
 

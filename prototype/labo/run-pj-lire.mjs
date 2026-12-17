@@ -18,7 +18,7 @@ import { chromium, say, check, probeDeclares } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { call, apply } from './lab-rest.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
-import { PAGE_PORT, openGfs, pdfFile, shot, waitFor, goTo, waitForToast, pressGreyed, settle, closeModules, contrastProblems } from './lab-pdf.mjs';
+import { PAGE_PORT, openGfs, pdfFile, shot, waitFor, goTo, waitForToast, pressGreyed, inOrder, settle, closeModules, contrastProblems } from './lab-pdf.mjs';
 import { installApp, setExtension, extensionOn } from './lab-gestes.mjs';
 import { upload, PNG, row } from './lab-pj.mjs';
 
@@ -88,9 +88,11 @@ async function playBeforeApp(run) {
   await shot(frame, 'pj-lire-1-grise');
   await openRowMenu(frame, 'contrat.pdf');
   const items = await menuItems(frame);
-  check('le menu de la ligne : Lire (grisé), puis Télécharger, Atelier PDF, puis Renommer, Déplacer, Mettre à la corbeille grisés',
-    JSON.stringify(items.map(item => item.label)) === JSON.stringify([t('files.read'), t('pj.download'), t('at.menu'), t('ex.rename'), t('ex.move'), t('trash.move')])
-      && items[0].greyed && !items[1].greyed && !items[2].greyed, items);
+  const wanted = [t('files.read'), t('pj.download'), t('at.menu'), t('ex.rename'), t('ex.move'), t('trash.move')];
+  const greyedOf = label => items.find(item => item.label === label)?.greyed;
+  check('le menu de la ligne : Lire (grisé) en tête, puis Télécharger, Atelier PDF, puis Renommer, Déplacer, Mettre à la corbeille grisés, dans cet ordre (le menu a gagné « Ouvrir comme document »)',
+    inOrder(items.map(item => item.label), wanted) && items[0].label === t('files.read') && items[0].greyed && greyedOf(t('pj.download')) === false && greyedOf(t('at.menu')) === false
+      && [t('ex.rename'), t('ex.move'), t('trash.move')].every(label => greyedOf(label) === true), items);
   await shot(frame, 'pj-lire-2-menu');
   await page.keyboard.press('Escape');
   await frame.locator('.menu').waitFor({ state: 'detached' });
@@ -185,7 +187,7 @@ async function playBackArrow(run) {
   await page.reload({ waitUntil: 'load' });
   let again = null;
   for (let i = 0; i < 120 && !again; i++) { again = page.frames().find(each => each.url().startsWith(gfsUrl) && /access=full/.test(each.url()) && !each.isDetached()) || null; if (!again) await page.waitForTimeout(250); }
-  await again.waitForFunction(() => Boolean(document.body) && document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await again.waitForFunction(() => Boolean(document.body) && document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await waitFor(page, 'la vue rouverte', async () => (await again.locator('.ex').isVisible()) && (await names(again)).join() === 'contrat.pdf,devis.pdf,logo.png');
   const reopened = await crumbsOf(again);
   check('après un rechargement, la vue rouvre le même dossier des pièces jointes et relit sa table',

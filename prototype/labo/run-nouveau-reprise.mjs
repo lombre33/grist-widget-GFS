@@ -1,8 +1,8 @@
 // Un fichier neuf, dès qu'il existe, est celui que la personne a sous les yeux (décision du porteur du 03/12, après un texte perdu dans un « Nouveau » jamais enregistré : « il faut absolument
 // commencer à sauvegarder au premier caractère tapé » ; contrats 5.4, point 1 ; faits vérifiés 242), joué dans un VRAI serveur Grist (`bash vrai-serveur.sh`) avec la vraie GFS et la vraie
 // Publipostage+ (`bash build-mirror.sh` d'abord), à 700 × 400, à la vraie souris et au vrai clavier ; le rechargement est celui de la page de Grist :
-//   1. le défaut du 03/12, rejoué : du texte tapé dans un « Nouveau » jamais enregistré n'est écrit nulle part dans Grist, et la page rechargée ramène à l'explorateur. CONSTAT tant que
-//      Publipostage+ n'écrit pas son fichier au premier geste (consigne 120) ; passe en vérification avec `PP_ECRIT_AU_PREMIER_GESTE=1`, quand sa page dit « 120 · faite » ;
+//   1. le défaut du 03/12, rejoué : du texte tapé dans un « Nouveau » jamais enregistré n'est écrit nulle part dans Grist, et la page rechargée ramène à l'explorateur. VÉRIFIÉ depuis que
+//      Publipostage+ écrit son fichier au premier geste (consigne 120, faite le 04/12) ; `PP_ECRIT_AU_PREMIER_GESTE=0` rejoue l'ancien constat (avant la 120) ;
 //   2. « Nouveau » enregistré (un nom, « Enregistrer ») : le fichier entre dans « Ouverts » et le souvenir de l'onglet devient { lieu: fichier } ; la page rechargée rouvre CE fichier dans l'app,
 //      avec son texte, sans phrase, l'explorateur fermé ;
 //   3. depuis un dossier : le fichier est rangé dans ce dossier ET retenu comme fichier ouvert ; rechargé, il revient ;
@@ -20,7 +20,8 @@ import { PAGE_PORT, openGfs, folders, names, goTo, waitFor } from './lab-pdf.mjs
 const lang = process.env.LAB_LANG || 'fr';
 const { t } = createI18n(lang);
 const MODELS = ['Publipostage_Templates', 'Publipostage_Modeles']; // les noms que l'app donne aujourd'hui, puis ceux d'avant (le document de labo les porte jusqu'à « Mettre à jour »)
-const ATTENDU = process.env.PP_ECRIT_AU_PREMIER_GESTE === '1';
+// Publipostage+ écrit son fichier au premier geste depuis sa consigne 120 (faite le 04/12) : c'est le cas normal ; `PP_ECRIT_AU_PREMIER_GESTE=0` rejoue l'ancien constat.
+const ATTENDU = process.env.PP_ECRIT_AU_PREMIER_GESTE !== '0';
 const APP_URL = `http://127.0.0.1:${PAGE_PORT}/prototype/apps/publipostage/`;
 const GFS_URL = `http://127.0.0.1:${PAGE_PORT}/prototype/`;
 const exact = text => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
@@ -52,7 +53,7 @@ const gfsFrame = async page => {
   }
   return null;
 };
-const ready = frame => frame.waitForFunction(() => Boolean(document.body) && document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+const ready = frame => frame.waitForFunction(() => Boolean(document.body) && document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
 const reload = async page => {
   await page.reload({ waitUntil: 'load' });
   const frame = await gfsFrame(page);

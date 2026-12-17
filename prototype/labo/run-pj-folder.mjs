@@ -164,9 +164,10 @@ async function playReadOnly(run) {
   await frame.locator('.menu').waitFor();
   const items = await frame.locator('.menu [role="menuitem"]').evaluateAll(list => list.map(node => ({ text: node.textContent.trim(), off: node.getAttribute('aria-disabled') === 'true' })));
   const texts = items.map(item => item.text.replace(/\s+/g, ' '));
+  // Depuis le 11/12 le menu d'un PDF porte aussi « Ouvrir comme document dans … » (dégrisé, il convertit) : les trois derniers articles sont les grisés.
   check('le menu : Télécharger, Atelier PDF, puis Renommer, Déplacer, Mettre à la corbeille grisés (jamais masqués)', /Télécharger|Download/.test(texts[0]) && /Atelier PDF|PDF workshop/.test(texts[1])
-    && items.slice(2).length === 3 && items.slice(2).every(item => item.off) && items.slice(0, 2).every(item => !item.off), items);
-  const grey = frame.locator('.menu [role="menuitem"]').nth(2);
+    && items.slice(-3).every(item => item.off) && items.slice(0, -3).every(item => !item.off), items);
+  const grey = frame.locator('.menu [role="menuitem"]').nth(items.length - 3);
   await pressGreyed(page, grey);
   await page.waitForTimeout(300);
   check('un clic sur un article grisé dit pourquoi', /Grist/.test(await toast(frame)), await toast(frame));

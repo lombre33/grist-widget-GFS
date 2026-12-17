@@ -64,3 +64,45 @@ test('« Nouveau » sans type de fichier ni format à importer : le dossier et �
   const { x } = context({ newTypes: () => [], importTypes: () => [] });
   assert.deepEqual(newItems(x).map(item => (item === '-' ? '-' : item.label)), [t('ex.newFolder'), '-', t('ex.templates')]);
 });
+
+// Quand rien ne peut s'enregistrer (js/explorer/explorer-write-lock.js) : « Nouveau dossier » est grisé comme ses voisins, avec la mention et la raison, et le clic dit la
+// raison au lieu de commencer un geste qui s'arrêterait de lui-même (labo/run-acces-none.mjs, dans un vrai Grist).
+const NO_ACCESS = { text: t('gfs.needsFullAccess'), hint: t('gfs.needsFullAccessHint'), access: true };
+const READ_ONLY = { text: t('mod.readonly'), hint: t('files.readonlyHint'), access: false };
+
+test('« Nouveau » sans l\'accès complet : le dossier, « Depuis un modèle… » et « Importer » sont grisés avec la même mention que les types ; le clic dit la raison, rien ne démarre', () => {
+  const notices = [];
+  const { x, calls } = context({ writeLock: () => NO_ACCESS, notice: text => notices.push(text) });
+  const items = newItems(x);
+  const [folder, , document, , , templates, imports] = items;
+  for (const item of [folder, templates, imports]) assert.deepEqual([item.greyed, item.hint], [true, NO_ACCESS.hint], item.label);
+  assert.equal(folder.title, NO_ACCESS.text, 'l\'infobulle dit la raison en entier');
+  assert.ok(Array.isArray(imports.submenu) && imports.submenu.length === 2, '« Importer » garde son sous-menu : grisé, jamais masqué');
+  folder.run(); templates.run();
+  assert.deepEqual(notices, [NO_ACCESS.text, NO_ACCESS.text]);
+  assert.deepEqual(calls, [], 'ni la fenêtre du dossier ni la galerie ne s\'ouvrent');
+  assert.equal(document.greyed, undefined, 'les types gardent leur grisé à eux (js/broker/entries.js)');
+});
+
+test('« Nouveau » dans un document en lecture seule (ou aux tables d\'avant, ou préparé par une version plus récente) : seul le dossier est grisé, avec « Lecture seule » et la phrase du contrôleur', () => {
+  const notices = [];
+  const { x, calls } = context({ writeLock: () => READ_ONLY, notice: text => notices.push(text) });
+  const items = newItems(x);
+  const folder = items[0];
+  assert.deepEqual([folder.greyed, folder.hint, folder.title], [true, t('files.readonlyHint'), READ_ONLY.text]);
+  folder.run();
+  assert.deepEqual(notices, [READ_ONLY.text]);
+  assert.deepEqual(calls, []);
+  const [, , , , , templates, imports] = items;
+  assert.deepEqual([templates.greyed, templates.hint, imports.greyed, imports.hint], [undefined, undefined, undefined, undefined], 'l\'app que l\'on ouvre sait elle-même qu\'elle est en lecture seule');
+  templates.run();
+  assert.deepEqual(calls, [['templates']]);
+});
+
+test('« Nouveau » quand tout s\'écrit : rien n\'est grisé, le dossier s\'ouvre', () => {
+  const { x, calls } = context({ writeLock: () => null });
+  const [folder] = newItems(x);
+  assert.deepEqual([folder.greyed, folder.hint, folder.title], [undefined, undefined, undefined]);
+  folder.run();
+  assert.deepEqual(calls, [['folder']]);
+});

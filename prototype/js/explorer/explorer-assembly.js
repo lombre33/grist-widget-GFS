@@ -16,6 +16,7 @@ import { buildDownloads } from './download-assembly.js';
 import { askLook } from './look-window.js';
 import { askName, chooseFolder } from './filing-window.js';
 import { folderPaths } from './explorer-model.js';
+import { writeLockOf } from './explorer-write-lock.js';
 import { FolderShares } from '../sharing/folder-shares.js';
 import { FILES_APP, cleanName } from '../files/gfs-files.js';
 import { isTable } from '../apps/doc-names.js';
@@ -155,6 +156,7 @@ export function buildExplorer(c) {
     typeLabel: file => (file.shortcut ? c.shortcuts.typeLabel(file, labelOf) : labelOf(file)),
       lockOf: file => (file.pj ? null : (file.shortcut ? c.shortcuts.lockOf(file) : (file.received ? c.received.lockOf(file) : c.lockOf(file)))),
     newTypes: c.newTypes, importTypes: c.importTypes, canClose: () => Boolean(c.session), notice: text => c.notice(text),
+    writeLock: () => writeLockOf({ t: c.t, fullAccess: c.fullAccess, blocked: c.writeBlock() }),
     opened: { keys: () => c.opened.keys(), shown: () => c.opened.shown(c.session), remove: key => c.opened.remove(key) },
     settings: settingsOf(c), onPlace: () => c.resume.sync(),
     sharing: c.rights.sharing, links: c.rights.links, onWeight: estimate => void c.weight.open(estimate), alerts: ctx => c.weight.alerts(ctx),

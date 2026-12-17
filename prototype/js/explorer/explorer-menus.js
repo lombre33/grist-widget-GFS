@@ -19,17 +19,22 @@ const item = (label, glyph, run, hint) => ({ label, icon: glyph, run, hint });
 
 // Le menu « Nouveau » (le bouton de la barre, le clic droit dans le vide de la liste) : « Nouveau dossier » d'abord, puis un article par type de fichier à
 // créer, « Depuis un modèle… » (la galerie des modèles de départ de toutes les apps : contrats 5.4, point 13 ; toujours là, ses apps sans modèle y sont
-// grisées) et « Importer » (un sous-menu : un article par format qu'une app reçoit d'un autre logiciel, contrats 2.7, point 4).
-// x : { t, opts (newTypes(), importTypes(), onNew(entrée), onImport(entrée), onTemplates()), newFolder() }
+// grisées) et « Importer » (un sous-menu : un article par format qu'une app reçoit d'un autre logiciel, contrats 2.7, point 4). Quand rien ne peut
+// s'enregistrer (`opts.writeLock()`, js/explorer/explorer-write-lock.js) : « Nouveau dossier » est grisé avec la mention et la raison du contrôleur, et, quand
+// c'est l'accès complet qui manque, « Depuis un modèle… » et « Importer » le sont aussi (comme les types) ; le clic dit la raison, rien ne démarre.
+// x : { t, opts (newTypes(), importTypes(), onNew(entrée), onImport(entrée), onTemplates(), notice(texte), writeLock()), newFolder() }
 export function newItems(x) {
   const { t, opts } = x;
+  const lock = opts.writeLock ? opts.writeLock() : null;
+  const grey = (on, run) => (on ? { greyed: true, hint: lock.hint, title: lock.text, run: () => opts.notice(lock.text) } : { run });
   const article = (entry, run) => ({ label: entry.label, icon: entry.icon, family: entry.family, greyed: entry.greyed, hint: entry.hint, run });
   const types = opts.newTypes().map(entry => article(entry, () => opts.onNew(entry)));
-  const items = [{ label: t('ex.newFolder'), icon: 'folder-plus', run: x.newFolder }, ...(types.length ? ['-', ...types] : [])];
+  const items = [{ label: t('ex.newFolder'), icon: 'folder-plus', ...grey(lock, x.newFolder) }, ...(types.length ? ['-', ...types] : [])];
   // Un format grisé garde sa mention courte, coupée si le panneau est étroit : l'infobulle dit la raison en entier (le clic aussi).
   const imports = opts.importTypes().map(entry => ({ ...article(entry, () => opts.onImport(entry)), title: entry.greyed ? entry.reason : null }));
-  items.push('-', { label: t('ex.templates'), icon: 'template', run: () => opts.onTemplates() });
-  if (imports.length) items.push({ label: t('ex.import'), icon: 'import', submenu: imports });
+  const noAccess = lock && lock.access;
+  items.push('-', { label: t('ex.templates'), icon: 'template', ...grey(noAccess, () => opts.onTemplates()) });
+  if (imports.length) items.push({ label: t('ex.import'), icon: 'import', submenu: imports, ...(noAccess ? { greyed: true, hint: lock.hint } : {}) });
   return items;
 }
 

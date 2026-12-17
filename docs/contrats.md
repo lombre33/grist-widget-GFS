@@ -2921,7 +2921,10 @@ rangée d'un fichier, selon ce qui vient d'abord.
       demande le nom et dit où il naît ; un nom vide, ou celui d'un voisin (comparé comme la recherche, point 7), y est refusé. La table
       `GFS_Rangement` est créée avec l'accord de la personne s'il n'y en a pas encore (6.2) ; le geste n'écrit que la ligne d'état. Pendant le
       choix d'un fichier pour une app, « Nouveau dossier » est refusé comme les autres gestes d'écriture, et les dossiers sans fichier ne sont
-      pas montrés. **Le clic droit dans le vide de la liste** (demande du porteur, 02/12, go du 03/12) ouvre ce même menu « Nouveau », sous le
+      pas montrés. **Quand rien ne peut s'enregistrer** (17/12, fait 333 : `writeBlock` : lecture seule, accès incomplet, tables aux anciens noms, version plus récente), l'article est
+      grisé, jamais masqué, avec une mention courte et la raison en infobulle et au clic : sans l'accès complet, la mention et la phrase des types grisés
+      de ses voisins, et « Depuis un modèle… » et « Importer » le sont aussi ; dans les trois autres cas, « Lecture seule » et la phrase de `writeBlock`, et
+      seul le dossier est grisé (les types, la galerie et « Importer » ouvrent l'app, qui sait elle-même qu'elle est en lecture seule). **Le clic droit dans le vide de la liste** (demande du porteur, 02/12, go du 03/12) ouvre ce même menu « Nouveau », sous le
       pointeur, au dossier ouvert : mêmes articles, même ordre, mêmes raisons de grisé, aussi à la corbeille et dans « Partagés avec moi », où le
       bouton l'ouvre déjà. Le vide, c'est la zone de la liste hors d'une ligne, d'un titre de colonne, d'un bouton et de la barre de défilement :
       sous les dernières lignes, entre les vignettes, la phrase d'une liste vide. Ailleurs rien ne change : une ligne garde son menu, le volet des

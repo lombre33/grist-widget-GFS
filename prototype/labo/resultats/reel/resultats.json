@@ -1,0 +1,2027 @@
+{
+ "date": "2026-12-17 19:44 UTC",
+ "commit": "fbd9f863",
+ "available": 291,
+ "mode": "reel",
+ "avant": {
+  "commit": "ec338c16",
+  "resultats": [
+   {
+    "essai": "run-annuaire-ajout-ui",
+    "serveur": "reel",
+    "verdict": "passe",
+    "ok": 25,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 82,
+    "first": ""
+   },
+   {
+    "essai": "run-annuaire-champ-ui",
+    "serveur": "reel",
+    "verdict": "passe",
+    "ok": 31,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 102,
+    "first": ""
+   },
+   {
+    "essai": "run-annuaire-groupes-valeurs",
+    "serveur": "reel",
+    "verdict": "passe",
+    "ok": 25,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 81,
+    "first": ""
+   },
+   {
+    "essai": "run-annuaire-plan",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 47,
+    "failed": 5,
+    "constats": 0,
+    "seconds": 122,
+    "first": "la molette agrandit le plan sous le pointeur {\"x\":0,\"y\":0,\"k\":1}"
+   },
+   {
+    "essai": "run-annuaire-sous",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 10,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 85,
+    "first": "la copie porte les sept personnes du pôle (et non les dix-huit) 0"
+   },
+   {
+    "essai": "run-bi-jeton",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 13,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 73,
+    "first": "aucune erreur ni avertissement de GFS dans la console (hors les deux refus que l'essai a provoqués), ni violat"
+   },
+   {
+    "essai": "run-copie",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 32,
+    "failed": 9,
+    "constats": 0,
+    "seconds": 203,
+    "first": "un premier favori : GFS connaît la personne que Grist donne, les dossiers sont là et la racine a les trois mod"
+   },
+   {
+    "essai": "run-corbeille-apps",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 36,
+    "failed": 4,
+    "constats": 0,
+    "seconds": 204,
+    "first": "le favori est rangé pour la personne que Grist connaît []"
+   },
+   {
+    "essai": "run-depot-ancien-format",
+    "serveur": "reel",
+    "verdict": "plante",
+    "ok": 26,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 117,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-dossiers",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 34,
+    "failed": 10,
+    "constats": 0,
+    "seconds": 124,
+    "first": "le modèle est dans « Contrats/2026 » : une ligne de rangement à l'adresse de la personne ; les lignes d'état n"
+   },
+   {
+    "essai": "run-impasses-gfs",
+    "serveur": "reel",
+    "verdict": "plante",
+    "ok": 45,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 117,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-import-avancement",
+    "serveur": "reel",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 0,
+    "first": "    at emitErrorNT (node:net:1977:8)"
+   },
+   {
+    "essai": "run-invites",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 0,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 69,
+    "first": "la liste des personnes du document se lit avec le jeton du widget {\"status\":403,\"body\":\"{\\\"error\\\":\\\"access de"
+   },
+   {
+    "essai": "run-joindre",
+    "serveur": "reel",
+    "verdict": "plante",
+    "ok": 1,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 71,
+    "first": "TypeError: Cannot read properties of undefined (reading 'Pdf')"
+   },
+   {
+    "essai": "run-joindre-publipostage",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 20,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 182,
+    "first": "Publipostage+ s'ouvre sur le modèle dans son éditeur "
+   },
+   {
+    "essai": "run-lecteur-mesures",
+    "serveur": "reel",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 32,
+    "first": "Error: Le labo ne retrouve pas « frame-src 'self' blob:; connect-src » dans /prototype/index.html"
+   },
+   {
+    "essai": "run-lecteur",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 40,
+    "failed": 3,
+    "constats": 0,
+    "seconds": 176,
+    "first": "Publipostage+ s'ouvre sur le modèle dans son éditeur "
+   },
+   {
+    "essai": "run-lecture-unique",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 11,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 151,
+    "first": "la liste est visible au moins 100 ms plus tôt (médianes, de la création du port à la première ligne) 59 ms"
+   },
+   {
+    "essai": "run-lire",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 44,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 80,
+    "first": "le menu de la ligne : Lire (grisé), puis Télécharger, Épingler, Renommer, Dupliquer (grisé), Déplacer, Mettre "
+   },
+   {
+    "essai": "run-lire-publipostage",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 32,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 83,
+    "first": "aucune erreur ni avertissement dans la console (GFS, Publipostage+, pdf.js), ni violation de politique [\"http:"
+   },
+   {
+    "essai": "run-noms-gfs",
+    "serveur": "reel",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 0,
+    "first": "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/tmp/gfs-avant/prototype/js/sharing/sharing-model.js' import"
+   },
+   {
+    "essai": "run-nouveau-ici",
+    "serveur": "reel",
+    "verdict": "plante",
+    "ok": 3,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 109,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-nouveau-reprise",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 3,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 148,
+    "first": "tant que rien n'est écrit, GFS ne retient aucun fichier : { lieu: app } {\"v\":1,\"who\":\"\",\"lieu\":\"fichier\",\"key\""
+   },
+   {
+    "essai": "run-nouvel-onglet",
+    "serveur": "reel",
+    "verdict": "délai",
+    "ok": 14,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 300,
+    "first": "l'app y montre « Contrat de prestation » "
+   },
+   {
+    "essai": "run-pages-gfs",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 16,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 91,
+    "first": "la marque `gfs.pages` liste les trois tables [\"GFS_Filing\",\"GFS_Groups\",\"GFS_Files\"]"
+   },
+   {
+    "essai": "run-partager-apps",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 17,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 106,
+    "first": "la fenêtre tient dans la page et reste lisible [[{\"text\":\"Prévenir par e-mail\",\"ratio\":3.64}]]"
+   },
+   {
+    "essai": "run-partager-espaces",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 49,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 97,
+    "first": "elle tient à 700 × 400 "
+   },
+   {
+    "essai": "run-partager-fenetre",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 19,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 82,
+    "first": "la fenêtre tient dans la page et reste lisible (4,5:1) [[{\"text\":\"Prévenir par e-mail\",\"ratio\":3.64}]]"
+   },
+   {
+    "essai": "run-partager-groupes",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 27,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 94,
+    "first": "le groupe Lecteurs est lu de la table : une personne, l'adresse nettoyée (espaces, majuscules) "
+   },
+   {
+    "essai": "run-partager-moi",
+    "serveur": "reel",
+    "verdict": "plante",
+    "ok": 26,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 104,
+    "first": "TypeError: Cannot read properties of undefined (reading 'id')"
+   },
+   {
+    "essai": "run-partager-reprise",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 4,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 81,
+    "first": "la version d'avant n'a ni espaces ni placement [\"Table1\",\"Clients\",\"Publipostage_Modeles\",\"Publipostage_Prefer"
+   },
+   {
+    "essai": "run-partages",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 3,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 4,
+    "first": "« Ventes » est lu par l'administrateur du dossier (partage du propriétaire) et l'auteur null"
+   },
+   {
+    "essai": "run-pdf",
+    "serveur": "reel",
+    "verdict": "plante",
+    "ok": 1,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 70,
+    "first": "locator.click: Error: strict mode violation: getByRole('button', { name: 'Nouveau' }) resolved to 2 elements:"
+   },
+   {
+    "essai": "run-pj-folder",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 31,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 106,
+    "first": "le menu : Télécharger, Atelier PDF, puis Renommer, Déplacer, Mettre à la corbeille grisés (jamais masqués) [{\""
+   },
+   {
+    "essai": "run-pj-lire",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 34,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 82,
+    "first": "le menu de la ligne : Lire (grisé), puis Télécharger, Atelier PDF, puis Renommer, Déplacer, Mettre à la corbei"
+   },
+   {
+    "essai": "run-poids-pj-externes",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 8,
+    "failed": 9,
+    "constats": 0,
+    "seconds": 104,
+    "first": "le fichier ne garde plus le contenu des pièces (stockage externe) : 0 o, mais Grist les compte (7,5 Mo en troi"
+   },
+   {
+    "essai": "run-pp-noms-anglais-reel",
+    "serveur": "reel",
+    "verdict": "plante",
+    "ok": 13,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 83,
+    "first": "SyntaxError: \"undefined\" is not valid JSON"
+   },
+   {
+    "essai": "run-raccourcis",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 36,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 89,
+    "first": "le menu d'un raccourci : le geste de son fichier (« Lire » pour un PDF), aller au fichier d'origine, renommer,"
+   },
+   {
+    "essai": "run-ranger-pdf",
+    "serveur": "reel",
+    "verdict": "plante",
+    "ok": 1,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 70,
+    "first": "locator.click: Error: strict mode violation: getByRole('button', { name: /^(Nouveau|New)$/ }) resolved to 2 el"
+   },
+   {
+    "essai": "run-ranger-publipostage",
+    "serveur": "reel",
+    "verdict": "échoue",
+    "ok": 1,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 171,
+    "first": "Publipostage+ s'ouvre sur « Contrat de prestation » dans son éditeur, à 700 × 400 "
+   },
+   {
+    "essai": "run-reprise",
+    "serveur": "reel",
+    "verdict": "délai",
+    "ok": 8,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 300,
+    "first": "Publipostage+ montre « Contrat de prestation » "
+   },
+   {
+    "essai": "run-reprise-tot",
+    "serveur": "reel",
+    "verdict": "délai",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 300,
+    "first": ""
+   },
+   {
+    "essai": "run-permissions-niveaux",
+    "serveur": "reel",
+    "reglage": "multi",
+    "verdict": "échoue",
+    "ok": 23,
+    "failed": 8,
+    "constats": 3,
+    "seconds": 53,
+    "first": "les 38 groupes donnent les mêmes personnes que le calcul fait ici (chain) [[\"Ressources\",0,1501],[\"Ressources "
+   },
+   {
+    "essai": "run-refus-ligne",
+    "serveur": "reel",
+    "reglage": "multi",
+    "verdict": "passe",
+    "ok": 3,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 80,
+    "first": ""
+   },
+   {
+    "essai": "run-dossiers-recus",
+    "serveur": "reel",
+    "reglage": "webhooks",
+    "verdict": "échoue",
+    "ok": 22,
+    "failed": 3,
+    "constats": 0,
+    "seconds": 201,
+    "first": "la cloche nomme le DOSSIER d'une ligne (et le fichier seul d'une autre) [\"Dossier « Contrats » : 2 fichiers à "
+   },
+   {
+    "essai": "run-partages-recus",
+    "serveur": "reel",
+    "reglage": "webhooks",
+    "verdict": "passe",
+    "ok": 30,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 363,
+    "first": ""
+   }
+  ]
+ },
+ "resultats": [
+  {
+   "essai": "run-affichage-immediat",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 29,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 126,
+   "first": ""
+  },
+  {
+   "essai": "run-agenda-ici",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 14,
+   "failed": 0,
+   "constats": 1,
+   "seconds": 116,
+   "first": ""
+  },
+  {
+   "essai": "run-agendas-liees",
+   "serveur": "reel",
+   "reglage": "multi",
+   "verdict": "passe",
+   "ok": 46,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 5,
+   "first": ""
+  },
+  {
+   "essai": "run-agendas-origines",
+   "serveur": "reel",
+   "reglage": "multi",
+   "verdict": "passe",
+   "ok": 15,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 4,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-ajout-ui",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 26,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 82,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-champ-conversions",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 11,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 5,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-champ-ui",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 32,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 102,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-charge-tardive",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 13,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 75,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-fiche-lisible",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 31,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 84,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-groupes-valeurs",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 25,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 81,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-images-ui",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 26,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 130,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-liens",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 26,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 86,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-lists",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 52,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 107,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-logo-niveau",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 45,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 104,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-modifier-fiche",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 31,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 93,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-org-noms",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 12,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 77,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-organigramme",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 29,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 84,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-outils",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 39,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 134,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-plan",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 47,
+   "failed": 5,
+   "constats": 0,
+   "seconds": 122,
+   "first": "la molette agrandit le plan sous le pointeur {\"x\":0,\"y\":0,\"k\":1}"
+  },
+  {
+   "essai": "run-annuaire-sous",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 10,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 85,
+   "first": "la copie porte les sept personnes du pôle (et non les dix-huit) 0"
+  },
+  {
+   "essai": "run-annuaire-telephone",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 40,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 99,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-verrou",
+   "serveur": "reel",
+   "reglage": "multi",
+   "verdict": "passe",
+   "ok": 57,
+   "failed": 0,
+   "constats": 3,
+   "seconds": 4,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-verrou-ui",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 25,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 91,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-vitrine",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 71,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 98,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-vitrine-bandeau",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 46,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 125,
+   "first": ""
+  },
+  {
+   "essai": "run-annuaire-vitrine-filtres",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 35,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 89,
+   "first": ""
+  },
+  {
+   "essai": "run-apparence-espaces",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 28,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 110,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 83,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 144,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-compress",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 32,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 143,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-couleurs",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 45,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 148,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-decor",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 42,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 82,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-edit",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 73,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 86,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-fond",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 14,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 90,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-form",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 53,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 75,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-images",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 29,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 76,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-merge",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 29,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 82,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-picture",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 64,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 90,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-redact",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 45,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 76,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-reouvrir",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 19,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 92,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-retext",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 109,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 180,
+   "first": ""
+  },
+  {
+   "essai": "run-atelier-retext-deplacer",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 53,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 103,
+   "first": ""
+  },
+  {
+   "essai": "run-bi-jeton",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 13,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 73,
+   "first": "aucune erreur ni avertissement de GFS dans la console (hors les deux refus que l'essai a provoqués), ni violat"
+  },
+  {
+   "essai": "run-choisir-sans-impasse",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 25,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 80,
+   "first": ""
+  },
+  {
+   "essai": "run-cle-partage",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 6,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 9,
+   "first": "la même clé n'ouvre pas un second formulaire non publié, d'une autre page {\"status\":200,\"ok\":true}"
+  },
+  {
+   "essai": "run-copie",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 32,
+   "failed": 9,
+   "constats": 0,
+   "seconds": 205,
+   "first": "un premier favori : GFS connaît la personne que Grist donne, les dossiers sont là et la racine a les trois mod"
+  },
+  {
+   "essai": "run-corbeille",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 46,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 93,
+   "first": ""
+  },
+  {
+   "essai": "run-corbeille-apps",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 36,
+   "failed": 4,
+   "constats": 0,
+   "seconds": 203,
+   "first": "le favori est rangé pour la personne que Grist connaît []"
+  },
+  {
+   "essai": "run-depot-ancien-format",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 33,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 92,
+   "first": ""
+  },
+  {
+   "essai": "run-depot-coulisse",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 37,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 237,
+   "first": ""
+  },
+  {
+   "essai": "run-depot-coulisse-neuf",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 4,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 75,
+   "first": ""
+  },
+  {
+   "essai": "run-depot-fichier",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 47,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 85,
+   "first": ""
+  },
+  {
+   "essai": "run-dossier-colonne",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 11,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 162,
+   "first": ""
+  },
+  {
+   "essai": "run-dossiers",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 20,
+   "failed": 4,
+   "constats": 0,
+   "seconds": 163,
+   "first": "le dossier est là, avec les quatre de l'app (l'adresse de la personne est connue : ses modèles retrouvent leur"
+  },
+  {
+   "essai": "run-dossiers-recus",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "échoue",
+   "ok": 22,
+   "failed": 3,
+   "constats": 0,
+   "seconds": 200,
+   "first": "la cloche nomme le DOSSIER d'une ligne (et le fichier seul d'une autre) [\"Dossier « Contrats » : 2 fichiers à "
+  },
+  {
+   "essai": "run-droits-reel",
+   "serveur": "reel",
+   "verdict": "muet",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 69,
+   "first": "",
+   "commit": "a7383441"
+  },
+  {
+   "essai": "run-espace-supprime",
+   "serveur": "reel",
+   "reglage": "multi",
+   "verdict": "passe",
+   "ok": 53,
+   "failed": 0,
+   "constats": 1,
+   "seconds": 5,
+   "first": ""
+  },
+  {
+   "essai": "run-fabriquer",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 40,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 123,
+   "first": ""
+  },
+  {
+   "essai": "run-favoris-dossiers",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 21,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 98,
+   "first": ""
+  },
+  {
+   "essai": "run-favoris-espaces",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 40,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 139,
+   "first": ""
+  },
+  {
+   "essai": "run-favoris-recus",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 34,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 120,
+   "first": ""
+  },
+  {
+   "essai": "run-favoris-volet",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 26,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 104,
+   "first": ""
+  },
+  {
+   "essai": "run-groupes-editeurs",
+   "serveur": "reel",
+   "reglage": "multi",
+   "verdict": "passe",
+   "ok": 37,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 61,
+   "first": ""
+  },
+  {
+   "essai": "run-groupes-organigramme",
+   "serveur": "reel",
+   "reglage": "multi",
+   "verdict": "passe",
+   "ok": 47,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 43,
+   "first": ""
+  },
+  {
+   "essai": "run-groupes-organigramme-ui",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 50,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 103,
+   "first": ""
+  },
+  {
+   "essai": "run-impasses-gfs",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 106,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 381,
+   "first": ""
+  },
+  {
+   "essai": "run-import-avancement",
+   "serveur": "reel",
+   "verdict": "plante",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 0,
+   "first": "    at emitErrorNT (node:net:1977:8)"
+  },
+  {
+   "essai": "run-invites",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 1,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 69,
+   "first": ""
+  },
+  {
+   "essai": "run-joindre",
+   "serveur": "reel",
+   "verdict": "plante",
+   "ok": 1,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 71,
+   "first": "TypeError: Cannot read properties of undefined (reading 'Pdf') · run-joindre.mjs:50"
+  },
+  {
+   "essai": "run-joindre-publipostage",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 23,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 87,
+   "first": ""
+  },
+  {
+   "essai": "run-lecteur",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 26,
+   "failed": 2,
+   "constats": 0,
+   "seconds": 108,
+   "first": "la souris au milieu de la vignette trouve le lecteur, ailleurs elle trouve l'app "
+  },
+  {
+   "essai": "run-lecteur-mesures",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 8,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 79,
+   "first": ""
+  },
+  {
+   "essai": "run-lecture-unique",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 11,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 150,
+   "first": "la liste est visible au moins 100 ms plus tôt (médianes, de la création du port à la première ligne) 28 ms"
+  },
+  {
+   "essai": "run-liens-espaces",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 26,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 103,
+   "first": ""
+  },
+  {
+   "essai": "run-lire",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 45,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 81,
+   "first": ""
+  },
+  {
+   "essai": "run-lire-publipostage",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 33,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 84,
+   "first": ""
+  },
+  {
+   "essai": "run-liste-des-tables",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 2,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 82,
+   "first": ""
+  },
+  {
+   "essai": "run-marque-adresse",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 15,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 209,
+   "first": ""
+  },
+  {
+   "essai": "run-noms-cas",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 17,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 183,
+   "first": ""
+  },
+  {
+   "essai": "run-noms-droits",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 4,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 59,
+   "first": ""
+  },
+  {
+   "essai": "run-noms-gfs",
+   "serveur": "reel",
+   "verdict": "plante",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 0,
+   "first": "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/tmp/gfs-avant/prototype/js/sharing/sharing-model.js' import"
+  },
+  {
+   "essai": "run-noms-retour-reel",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 7,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 5,
+   "first": ""
+  },
+  {
+   "essai": "run-noms-sync",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 7,
+   "failed": 0,
+   "constats": 3,
+   "seconds": 82,
+   "first": ""
+  },
+  {
+   "essai": "run-nouveau-ici",
+   "serveur": "reel",
+   "verdict": "plante",
+   "ok": 3,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 110,
+   "first": "locator.click: Timeout 30000ms exceeded. · attend locator('#btn-rename-template') · run-nouveau-ici.mjs:87"
+  },
+  {
+   "essai": "run-nouveau-reprise",
+   "serveur": "reel",
+   "verdict": "plante",
+   "ok": 4,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 117,
+   "first": "locator.click: Timeout 30000ms exceeded. · attend locator('#floater-files') · run-nouveau-reprise.mjs:161"
+  },
+  {
+   "essai": "run-nouvel-onglet",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 15,
+   "failed": 9,
+   "constats": 0,
+   "seconds": 864,
+   "first": "l'app y montre « Contrat de prestation » "
+  },
+  {
+   "essai": "run-pages-gfs",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 17,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 92,
+   "first": ""
+  },
+  {
+   "essai": "run-partager",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 9,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 5,
+   "first": ""
+  },
+  {
+   "essai": "run-partager-apps",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 17,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 105,
+   "first": "la fenêtre tient dans la page et reste lisible [[{\"text\":\"Prévenir par e-mail\",\"ratio\":3.64}]]"
+  },
+  {
+   "essai": "run-partager-auteur",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 7,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 5,
+   "first": ""
+  },
+  {
+   "essai": "run-partager-autre",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 27,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 185,
+   "first": ""
+  },
+  {
+   "essai": "run-partager-dossier",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "échoue",
+   "ok": 38,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 239,
+   "first": "la fenêtre tient dans le panneau, contraste de 4,5:1 [{\"text\":\"Prévenir par e-mail\",\"ratio\":3.64}]"
+  },
+  {
+   "essai": "run-partager-espaces",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 50,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 98,
+   "first": "elle tient à 700 × 400 "
+  },
+  {
+   "essai": "run-partager-fenetre",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 19,
+   "failed": 2,
+   "constats": 0,
+   "seconds": 82,
+   "first": "la fenêtre tient dans la page et reste lisible (4,5:1) [[{\"text\":\"Prévenir par e-mail\",\"ratio\":3.64}]]"
+  },
+  {
+   "essai": "run-partager-groupes",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 27,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 95,
+   "first": "le groupe Lecteurs est lu de la table : une personne, l'adresse nettoyée (espaces, majuscules) "
+  },
+  {
+   "essai": "run-partager-liens",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "échoue",
+   "ok": 20,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 255,
+   "first": "la fenêtre tient dans le panneau, contraste de 4,5:1 [{\"text\":\"Prévenir par e-mail\",\"ratio\":3.64}]"
+  },
+  {
+   "essai": "run-partager-moi",
+   "serveur": "reel",
+   "verdict": "plante",
+   "ok": 26,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 104,
+   "first": "TypeError: Cannot read properties of undefined (reading 'id') · run-partager-moi.mjs:115"
+  },
+  {
+   "essai": "run-partager-recevoir",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 22,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 171,
+   "first": ""
+  },
+  {
+   "essai": "run-partager-reprise",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 4,
+   "failed": 2,
+   "constats": 0,
+   "seconds": 81,
+   "first": "la version d'avant n'a ni espaces ni placement [\"Table1\",\"Clients\",\"Publipostage_Modeles\",\"Publipostage_Prefer"
+  },
+  {
+   "essai": "run-partager-vitesse",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 5,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 98,
+   "first": ""
+  },
+  {
+   "essai": "run-partages",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 3,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 4,
+   "first": "« Ventes » est lu par l'administrateur du dossier (partage du propriétaire) et l'auteur null"
+  },
+  {
+   "essai": "run-partages-recus",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 30,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 361,
+   "first": ""
+  },
+  {
+   "essai": "run-pdf",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 65,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 205,
+   "first": ""
+  },
+  {
+   "essai": "run-pdf-document",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 25,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 104,
+   "first": ""
+  },
+  {
+   "essai": "run-pdf-document-blocs",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 15,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 103,
+   "first": ""
+  },
+  {
+   "essai": "run-pdf-document-grille",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 20,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 100,
+   "first": ""
+  },
+  {
+   "essai": "run-permissions-annuaire",
+   "serveur": "reel",
+   "reglage": "multi",
+   "verdict": "passe",
+   "ok": 9,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 291,
+   "first": ""
+  },
+  {
+   "essai": "run-permissions-niveaux",
+   "serveur": "reel",
+   "reglage": "multi",
+   "verdict": "échoue",
+   "ok": 23,
+   "failed": 8,
+   "constats": 3,
+   "seconds": 52,
+   "first": "les 38 groupes donnent les mêmes personnes que le calcul fait ici (chain) [[\"Ressources\",0,1501],[\"Ressources "
+  },
+  {
+   "essai": "run-pj-folder",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 48,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 95,
+   "first": ""
+  },
+  {
+   "essai": "run-pj-lire",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 35,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 82,
+   "first": ""
+  },
+  {
+   "essai": "run-poids",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 49,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 153,
+   "first": ""
+  },
+  {
+   "essai": "run-poids-alerte",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 17,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 178,
+   "first": ""
+  },
+  {
+   "essai": "run-poids-fenetre",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 12,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 73,
+   "first": ""
+  },
+  {
+   "essai": "run-poids-pj-externes",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 8,
+   "failed": 9,
+   "constats": 0,
+   "seconds": 103,
+   "first": "le fichier ne garde plus le contenu des pièces (stockage externe) : 0 o, mais Grist les compte (7,5 Mo en troi"
+  },
+  {
+   "essai": "run-pp-noms-anglais-reel",
+   "serveur": "reel",
+   "verdict": "plante",
+   "ok": 13,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 84,
+   "first": "SyntaxError: \"undefined\" is not valid JSON · run-pp-noms-anglais-reel.mjs:155"
+  },
+  {
+   "essai": "run-publier-form",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 21,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 81,
+   "first": ""
+  },
+  {
+   "essai": "run-raccourcis",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 37,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 88,
+   "first": ""
+  },
+  {
+   "essai": "run-ranger-pdf",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 63,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 146,
+   "first": ""
+  },
+  {
+   "essai": "run-ranger-publipostage",
+   "serveur": "reel",
+   "verdict": "plante",
+   "ok": 2,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 74,
+   "first": "Error: ligne introuvable ou masquée : #v2-export-pdf-flyout .v2-hover-row[data-destination=\"gfs\"] · run-ranger-publipostage.mjs:105"
+  },
+  {
+   "essai": "run-recevoir-reprise",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 18,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 197,
+   "first": ""
+  },
+  {
+   "essai": "run-recherche-dossier",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 27,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 96,
+   "first": ""
+  },
+  {
+   "essai": "run-recus-etat",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 10,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 162,
+   "first": ""
+  },
+  {
+   "essai": "run-reel-serveur",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 15,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 74,
+   "first": ""
+  },
+  {
+   "essai": "run-refus-ligne",
+   "serveur": "reel",
+   "reglage": "multi",
+   "verdict": "échoue",
+   "ok": 0,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 81,
+   "first": "locator.click: Timeout 30000ms exceeded."
+  },
+  {
+   "essai": "run-relier-document-neuf",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 20,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 294,
+   "first": ""
+  },
+  {
+   "essai": "run-relier-sans-fichier",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 11,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 200,
+   "first": ""
+  },
+  {
+   "essai": "run-remise-en-ordre",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 18,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 201,
+   "first": ""
+  },
+  {
+   "essai": "run-renommer-dossier",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 46,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 202,
+   "first": ""
+  },
+  {
+   "essai": "run-repertoire-creer",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 40,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 138,
+   "first": ""
+  },
+  {
+   "essai": "run-reprise",
+   "serveur": "reel",
+   "verdict": "délai",
+   "ok": 34,
+   "failed": 7,
+   "constats": 0,
+   "seconds": 900,
+   "first": "Publipostage+ montre « Contrat de prestation » "
+  },
+  {
+   "essai": "run-reprise-tot",
+   "serveur": "reel",
+   "verdict": "délai",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 900,
+   "first": ""
+  },
+  {
+   "essai": "run-saisie-echap-reel",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 47,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 237,
+   "first": ""
+  },
+  {
+   "essai": "run-securite-marques",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 3,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 148,
+   "first": ""
+  },
+  {
+   "essai": "run-securite-synchro",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 4,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 148,
+   "first": ""
+  },
+  {
+   "essai": "run-sonde-restee",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 9,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 96,
+   "first": ""
+  },
+  {
+   "essai": "run-sql-compte",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 5,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 102,
+   "first": ""
+  },
+  {
+   "essai": "run-sql-refuse",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 20,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 306,
+   "first": ""
+  },
+  {
+   "essai": "run-squelette",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 12,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 79,
+   "first": ""
+  },
+  {
+   "essai": "run-suppression-lot",
+   "serveur": "reel",
+   "verdict": "plante",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 0,
+   "first": "    at emitErrorNT (node:net:1977:8)"
+  },
+  {
+   "essai": "run-sync-canal",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 6,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 100,
+   "first": ""
+  },
+  {
+   "essai": "run-sync-partage",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 21,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 161,
+   "first": ""
+  },
+  {
+   "essai": "run-sync-port",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 40,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 80,
+   "first": ""
+  },
+  {
+   "essai": "run-sync-regles",
+   "serveur": "reel",
+   "verdict": "saute",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 0,
+   "first": "",
+   "commit": "a7383441"
+  },
+  {
+   "essai": "run-sync-rest",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 15,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 81,
+   "first": ""
+  },
+  {
+   "essai": "run-sync-retrait",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 12,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 395,
+   "first": ""
+  },
+  {
+   "essai": "run-sync-suite",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 7,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 177,
+   "first": ""
+  },
+  {
+   "essai": "run-sync-webhook",
+   "serveur": "reel",
+   "reglage": "webhooks",
+   "verdict": "passe",
+   "ok": 1,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 4,
+   "first": ""
+  },
+  {
+   "essai": "run-tab-fenetres",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 35,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 108,
+   "first": ""
+  },
+  {
+   "essai": "run-theme-document",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 22,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 93,
+   "first": ""
+  },
+  {
+   "essai": "run-zip",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 42,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 124,
+   "first": ""
+  },
+  {
+   "essai": "run-zip-app",
+   "serveur": "reel",
+   "verdict": "échoue",
+   "ok": 32,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 144,
+   "first": "le clic dit : rien ne peut entrer, un autre document d'app s'ouvre dans son app « Fichiers choisis 2026-12-17."
+  },
+  {
+   "essai": "run-zip-pj",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 20,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 84,
+   "first": ""
+  },
+  {
+   "essai": "run-zip-pp",
+   "serveur": "reel",
+   "verdict": "passe",
+   "ok": 51,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 113,
+   "first": ""
+  }
+ ]
+}

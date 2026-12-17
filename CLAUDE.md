@@ -84,6 +84,12 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
 - Le moteur de l'Atelier PDF (`prototype/atelier/`) est sous les mêmes seuils (17/12, audit du 15/12, défaut 22) : `test/hygiene-atelier.test.mjs` refuse un fichier de plus de 600 lignes de code et toute fonction nouvelle au-dessus de 80 lignes
   ou de la complexité 15, et tient une liste datée de la dette d'aujourd'hui (onze fonctions) qui ne peut que diminuer : une fonction qui grandit, ou qui baisse sans que son chiffre baisse dans la liste, ou qui passe sous les seuils sans que sa
   ligne soit retirée, fait échouer l'essai. L'analyse commune est `test/hygiene-mesure.mjs`.
+- Coupes du 17/12 (audit du 15/12, défaut 23 : sept fichiers à 569-600 lignes de code ; déplacements purs, corps inchangés, essais existants inchangés sauf une expression régulière qui lit le nouveau fichier) :
+  `controller.js` 600 → 527 (`shell/controller-assembly.js` : le montage ; il ne lit `#reading` et `#docApi()` que par deux accesseurs, `#inner`), `explorer/explorer.js` 599 → 524 (`explorer-events.js` : les clics et
+  la pose des écouteurs), `annuaire/annuaire-control.js` 600 → 538 (`annuaire-picker.js` : le choix d'une personne qu'une app demande), `annuaire/annuaire-window.js` 598 → 567 (`annuaire-window-filters.js`,
+  par `window_.filterGestures` dans `annuaire-actions.js`), `i18n/i18n-annuaire.js` 598 → 493 (`i18n-annuaire-set.js`), `sharing/sharing-model.js` 589 → 548 (`sharing-spaces-model.js`) ; `i18n-guide.js` (569) reste à couper
+  avant qu'un texte le fasse buter. **Alerte à 540 lignes (90 %)** : le relevé du labo (`labo/resultats/RESULTATS.md`, écrit par `labo/lanceur.mjs`) liste les fichiers à 540 lignes de code ou plus ; elle ne fait rien
+  échouer : on coupe avant le plafond, pas le jour où `hygiene.test.mjs` échoue. Une coupe d'un fichier que d'autres chantiers modifient se refait sur le nouvel arbre, jamais par une fusion à la main.
 - Lignes de 160 caractères au plus dans `prototype/js/` et `prototype/transfer/` (11/11) : `node prototype/outils/couper-lignes.mjs`
   les coupe sans changer le programme (vérifié sur l'arbre) ; `test/hygiene.test.mjs` refuse celles qu'il sait couper. Les phrases
   des tables `i18n*.js` et les chaînes longues restent permises. Couper ajoute des lignes : une fonction proche de 80 lignes peut

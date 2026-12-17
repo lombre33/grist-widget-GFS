@@ -82,7 +82,7 @@ try {
   check('elle est vide', (await source.rest.rows(FILES_TABLE)).length === 0);
 
   say('--- 2. l\'autre document reçoit, répond, les deux comparent le code ---');
-  await target.frame.getByRole('button', { name: /^(Nouveau|New)$/ }).click();
+  await target.frame.locator('header').getByRole('button', { name: /^(Nouveau|New)$/ }).click();
   await target.frame.getByRole('menuitem', { name: /^(Importer|Import)/ }).click();
   await target.frame.locator('.menu-sub').getByRole('menuitem', { name: new RegExp(`^${t('sr.entry').replace('…', '')}`) }).click();
   await paste(target.page, target.frame, 'sr-invite', code);

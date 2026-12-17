@@ -123,17 +123,33 @@ export class ManageControl {
       refuse: text => (text ? (state.spaceRows.some(row => String(row.Name || '').trim().toLowerCase() === text.toLowerCase()) ? t('manage.spaces.exists') :
         null) : t('manage.spaces.invalid')), clean: text => text.replace(/\s+/g, ' ').trim() });
     if (!name) return null;
-    const plan = planSpaceAdd(state.spaceRows, name, this.#o.identity ? this.#o.identity() : '');
+    // Les trois tables se relisent juste avant d'écrire : le nom et la clé se jugent sur les espaces d'à présent, et les lignes de partage ou de placement qui
+    // visent déjà la clé (des restes sans espace) partent dans la même écriture, pour qu'un espace neuf ne reprenne aucun droit.
+    const fresh = await this.#fresh();
+    if (!fresh) return { ok: false, message: t('manage.unreadable') };
+    const plan = planSpaceAdd(fresh.spaceRows, name, this.#o.identity ? this.#o.identity() : '', fresh);
     return plan.ok ? this.#write(plan.actions) : { ok: false, message: t(`manage.spaces.${plan.reason}`) };
+  }
+
+  // Les espaces, les partages et les placements d'à présent (jamais l'état que la fenêtre a lu à son ouverture : un autre propriétaire, un autre onglet ou un
+  // administrateur d'espace a pu écrire depuis) ; null quand l'une des trois ne se lit pas : rien ne s'écrit d'après un état qu'on ne connaît plus.
+  async #fresh() {
+    const [spaceRows, shareRows, placeRows] = await Promise.all([this.#rows(SPACES_TABLE), this.#rows(SHARES_TABLE), this.#rows(PLACE_TABLE)]);
+    return spaceRows && shareRows && placeRows ? { spaceRows, shareRows, placeRows } : null;
   }
 
   async removeSpace(state, space) {
     const { t, container } = this.#o;
-    if (!(await ask({ container, inertTargets: this.#o.inertTargets, title: t('manage.spaces.remove.title', { name: space.name }),
+    if (!(await (this.#o.ask || ask)({ container, inertTargets: this.#o.inertTargets, title: t('manage.spaces.remove.title', { name: space.name }),
       message: t('manage.spaces.remove.message'), confirmLabel: t('manage.spaces.remove.confirm'), cancelLabel: t('rights.ask.cancel'),
       safeFirst: true }))) return null;
-    const plan = planSpaceRemove(space, state.shareRows, state.placeRows);
-    return plan.ok ? this.#write(plan.actions) : { ok: false, message: t('manage.spaces.invalid') };
+    // Une lecture fraîche, pas `state` : un partage posé depuis l'ouverture de la fenêtre resterait sans espace, et vaudrait pour un espace recréé sous le même
+    // nom.
+    const fresh = await this.#fresh();
+    if (!fresh) return { ok: false, message: t('manage.unreadable') };
+    const plan = planSpaceRemove(space, fresh.shareRows, fresh.placeRows, fresh.spaceRows.filter(row => String(row.Key) === space.key).map(row => row.id));
+    if (!plan.ok) return { ok: false, message: t('manage.spaces.invalid') };
+    return plan.actions.length ? this.#write(plan.actions) : { ok: true };
   }
 
   setSpaceGroup(state, space, group, right) {

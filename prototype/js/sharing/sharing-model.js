@@ -788,28 +788,43 @@ export function spacesOf(spaceRows, shareRows) {
   })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+// Les lignes de partage qui visent un espace (`espace:<clé>`) ou un de ses dossiers (`dossier:<clé>/…`) et les lignes de placement rangées dans sa clé : ce qui
+// n'a de sens que tant que l'espace existe. `Valid` ne dépend pas de l'existence de la cible, et la clé d'un espace recréé sous le même nom est la même : ces
+// lignes restées sans espace vaudraient pour lui (labo/run-espace-supprime.mjs).
+export function aimedAtSpace(key, shareRows, placeRows) {
+  const mine = target => target === spaceTarget(key) || String(target).startsWith(`dossier:${key}/`);
+  return { shares: (shareRows || []).filter(share => mine(share.Target)).map(share => share.id),
+    places: (placeRows || []).filter(place => place.Space === key).map(place => place.id) };
+}
+const removals = ({ shares, places }) => [...(shares.length ? [['BulkRemoveRecord', SHARES_TABLE, shares]] : []),
+  ...(places.length ? [['BulkRemoveRecord', PLACE_TABLE, places]] : [])];
+
 // Créer un espace : la ligne, et la personne qui le crée y entre (écriture : elle le voit, y range des fichiers ; sans cela un espace neuf est « vide de
 // monde » et on ne l'y retrouve pas) ; aucun groupe n'y entre tant qu'on ne l'a pas dit. `creator` : l'adresse de la personne, ou rien. Refuse un nom vide ou
-// déjà pris.
-export function planSpaceAdd(spaceRows, name, creator = '') {
+// déjà pris. `rest` : les lignes de partage et de placement, lues juste avant d'écrire ({ shareRows, placeRows }) ; celles qui visent déjà la clé (les restes
+// d'un espace supprimé avant la correction, ou posés pendant qu'une fenêtre était ouverte) partent dans la même écriture : un espace neuf ne reprend aucun
+// droit.
+export function planSpaceAdd(spaceRows, name, creator = '', rest = {}) {
   const clean = String(name ?? '').replace(/\s+/g, ' ').trim();
   if (!clean || clean.length > 60) return { ok: false, reason: 'invalid' };
   if ((spaceRows || []).some(row => String(row.Name || '').trim().toLowerCase() === clean.toLowerCase())) return { ok: false, reason: 'exists' };
   const key = spaceKey(clean, (spaceRows || []).map(row => row.Key));
   if (!key) return { ok: false, reason: 'invalid' };
   const member = shareRecord({ target: spaceTarget(key), who: String(creator ?? '').trim().toLowerCase(), right: 'ecriture' });
-  return { ok: true, key, actions: [['AddRecord', SPACES_TABLE, null, { Key: key, Name: clean }],
+  return { ok: true, key, actions: [...removals(aimedAtSpace(key, rest.shareRows, rest.placeRows)),
+    ['AddRecord', SPACES_TABLE, null, { Key: key, Name: clean }],
     ...(member ? [['AddRecord', SHARES_TABLE, null, member]] : [])] };
 }
 
-// Supprimer un espace : sa ligne, les partages de l'espace et de ses dossiers, et les placements (les fichiers restent, simplement hors de l'espace).
-export function planSpaceRemove(space, shareRows, placeRows) {
+// Supprimer un espace : sa ligne, les partages de l'espace et de ses dossiers, et les placements (les fichiers restent, simplement hors de l'espace). Les
+// lignes de partage et de placement sont celles que l'appelant vient de lire (jamais l'état d'une fenêtre ouverte depuis un moment : un partage posé
+// entre-temps resterait sans espace) ; `spaceIds` : les lignes de `GFS_Spaces` qui portent la clé, lues en même temps (aucune quand l'espace a déjà été
+// supprimé ailleurs : les restes partent quand même).
+export function planSpaceRemove(space, shareRows, placeRows, spaceIds = [space && space.id]) {
   if (!space) return { ok: false, reason: 'none' };
-  const mine = target => target === spaceTarget(space.key) || String(target).startsWith(`dossier:${space.key}/`);
-  const shares = (shareRows || []).filter(share => mine(share.Target)).map(share => share.id);
-  const places = (placeRows || []).filter(place => place.Space === space.key).map(place => place.id);
-  return { ok: true, actions: [...(shares.length ? [['BulkRemoveRecord', SHARES_TABLE, shares]] : []),
-    ...(places.length ? [['BulkRemoveRecord', PLACE_TABLE, places]] : []), ['RemoveRecord', SPACES_TABLE, space.id]] };
+  const rows = spaceIds.filter(id => id !== undefined && id !== null);
+  return { ok: true, actions: [...removals(aimedAtSpace(space.key, shareRows, placeRows)),
+    ...(rows.length === 1 ? [['RemoveRecord', SPACES_TABLE, rows[0]]] : []), ...(rows.length > 1 ? [['BulkRemoveRecord', SPACES_TABLE, rows]] : [])] };
 }
 
 // Donner à un groupe un rôle dans l'espace (lecture ou écriture), le changer ou le retirer (`right` null). L'administration d'un espace n'est pas encore donnée

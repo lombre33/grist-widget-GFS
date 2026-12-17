@@ -13,7 +13,7 @@ import { serve } from './lab-server.mjs';
 import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
-import { PAGE_PORT, openGfs, importSamples, names, folders, waitForNames, waitForToast, shot, rowOf, goTo } from './lab-pdf.mjs';
+import { PAGE_PORT, openGfs, importSamples, names, folders, waitForNames, waitForToast, shot, rowOf, goTo, inOrder } from './lab-pdf.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -95,8 +95,9 @@ async function playMenu(run) {
   await rowOf(frame, 'Facture.pdf').click({ button: 'right' });
   await frame.locator('.menu').waitFor();
   const entries = await menuLabels(frame);
-  check('le menu d\'un raccourci : le geste de son fichier (« Lire » pour un PDF), aller au fichier d\'origine, renommer, déplacer, retirer ; ni corbeille ni « Créer un raccourci… »',
-    JSON.stringify(entries.map(entry => entry.label)) === JSON.stringify([t('files.read'), t('sc.origin'), t('ex.rename'), t('ex.move'), t('sc.remove')]), entries);
+  const labels = entries.map(entry => entry.label);
+  check('le menu d\'un raccourci : le geste de son fichier (« Lire » pour un PDF), aller au fichier d\'origine, renommer, déplacer, retirer, dans cet ordre ; ni corbeille ni « Créer un raccourci… » (le menu a gagné des articles de fichier)',
+    inOrder(labels, [t('files.read'), t('sc.origin'), t('ex.rename'), t('ex.move'), t('sc.remove')]) && !labels.includes(t('trash.move')) && !labels.includes(t('sc.menu')), entries);
   await shot(frame, `${TAG}-3-menu`);
   await frame.getByRole('menuitem', { name: new RegExp(`^${t('sc.origin')}`) }).click();
   await frame.waitForFunction(() => document.querySelector('.ls-row[aria-selected="true"]'), null, { timeout: 8000 });

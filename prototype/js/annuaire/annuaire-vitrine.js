@@ -10,6 +10,7 @@ import { LIST_SHOWN } from '../ui/modal.js';
 import { icon } from '../ui/icons.js';
 import { fieldLabel } from './annuaire-config.js';
 import { telHref } from './annuaire-items.js';
+import { mailHref } from './annuaire-mail.js';
 import { avatarNode, logoNode } from './annuaire-images.js';
 import { logoFilter } from './annuaire-logo-filter.js';
 import { maskedPill } from './annuaire-tools.js';
@@ -70,7 +71,7 @@ function contactNodes(person, ctx) {
   const { t } = ctx;
   const aside = asideNode(person, ctx);
   const call = telHref(person.phone);
-  const mail = person.email ? h('a', { class: 'an-vc-line', href: `mailto:${person.email}`, target: '_blank', rel: 'noopener',
+  const mail = person.email ? h('a', { class: 'an-vc-line', href: mailHref(person.email), target: '_blank', rel: 'noopener',
     title: t('an.writeTo', { name: person.name }) },
     icon('mail'), h('span', null, person.email)) : null;
   const tel = !person.phone ? null : (call ? h('a', { class: 'an-vc-line', href: call, target: '_blank', rel: 'noopener',

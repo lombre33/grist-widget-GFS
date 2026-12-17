@@ -38,6 +38,13 @@ export function mailLink(addresses, to = 'bcc') {
 
 export const linkLength = (addresses, to = 'bcc') => mailLink(addresses, to).length;
 
+// Le lien « Écrire » d'une personne (sa fiche, sa carte, une démarche du guide) : son adresse, protégée comme celles d'un groupe, à la place de `mailto:` collé
+// devant le texte du document. « a@b.fr?bcc=x@y.fr » ne devient jamais un destinataire en copie cachée (audit du 15/12). null quand il n'y a pas d'adresse.
+export function mailHref(address) {
+  const one = String(address ?? '').trim();
+  return one ? mailLink([one], 'to') : null;
+}
+
 // Les messages qu'il faut ouvrir : des lots d'au plus `per` adresses dont le lien tient sous `limit`. Une adresse seule plus longue que `limit` a son lot.
 export function mailBatches(addresses, { per = 40, to = 'bcc', limit = MAILTO_LIMIT } = {}) {
   const batches = [];

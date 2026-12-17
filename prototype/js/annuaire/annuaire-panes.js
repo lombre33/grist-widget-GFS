@@ -5,6 +5,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { initials, levelLabel, headsOf, telHref } from './annuaire-items.js';
+import { mailHref } from './annuaire-mail.js';
 import { avatarNode, logoNode } from './annuaire-images.js';
 import { fieldLabel } from './annuaire-config.js';
 import { maskedPill, presenceRow } from './annuaire-tools.js';
@@ -167,7 +168,7 @@ function attachment(person, ctx) {
 function contactRows(person, ctx) {
   const { t } = ctx;
   const rows = [];
-  if (person.email) rows.push(ficheRow(t('an.mail'), h('a', { class: 'an-link', href: `mailto:${person.email}`, target: '_blank', rel: 'noopener' },
+  if (person.email) rows.push(ficheRow(t('an.mail'), h('a', { class: 'an-link', href: mailHref(person.email), target: '_blank', rel: 'noopener' },
     person.email),
     person.email, t));
   const call = telHref(person.phone);
@@ -194,7 +195,7 @@ function fieldRows(person, ctx) {
 // Les boutons de l'en-tête de la fiche : « Écrire » (une adresse), « Modifier », « Insérer dans… » et, pour une salle de réunion, « Réserver ».
 function ficheActions(person, ctx) {
   const { t } = ctx;
-  const mail = person.email ? h('a', { class: 'btn sm an-write', href: `mailto:${person.email}`, target: '_blank', rel: 'noopener',
+  const mail = person.email ? h('a', { class: 'btn sm an-write', href: mailHref(person.email), target: '_blank', rel: 'noopener',
     title: t('an.writeTo', { name: person.name }), dataset: { fk: 'write' } }, icon('mail'), t('an.write')) : null;
   // « Modifier » : grisé, jamais masqué, quand le document ne s'écrit pas ou que la règle de l'annuaire ne l'ouvre pas à cette personne (`ctx.editBlock` dit
   // pourquoi) ; un clic le redit dans le pied de la fenêtre

@@ -5,6 +5,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { initials, telHref } from '../annuaire/annuaire-items.js';
+import { mailHref } from '../annuaire/annuaire-mail.js';
 import { ancestors, below } from './guide-model.js';
 import { typeOf, fieldsOfType, fieldLabel, typeLabel, valueOf, dayOf, showsRole } from './guide-types.js';
 
@@ -98,8 +99,8 @@ function contactAction({ glyph, label, href = '', act = '', text = '', fk }) {
 // Une personne dans une carte de rôle : son avatar, son nom, son poste, et de quoi la joindre (écrire, appeler, copier l'adresse).
 function personBlock(person, { t, key }) {
   const call = telHref(person.phone);
-  const actions = [person.email ? contactAction({ glyph: 'mail', label: t('gd.write', { name: person.name }), href: `mailto:${person.email}`,
-    fk: `mail:${key}` }) : null,
+  const write = mailHref(person.email);
+  const actions = [write ? contactAction({ glyph: 'mail', label: t('gd.write', { name: person.name }), href: write, fk: `mail:${key}` }) : null,
     call ? contactAction({ glyph: 'phone', label: t('gd.call', { name: person.name }), href: call, fk: `tel:${key}` }) : null,
     person.email || person.phone ? contactAction({ glyph: 'copy', label: t('gd.copy', { name: person.name }), act: 'copy', text: person.email || person.phone,
       fk: `copy:${key}` }) : null]

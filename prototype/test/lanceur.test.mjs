@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { serverOf, tally, verdictOf } from '../labo/lanceur.mjs';
+import { serverOf, sinceOf, tally, verdictOf } from '../labo/lanceur.mjs';
 import { WATCH_LINES, nearCeiling } from './hygiene-mesure.mjs';
 
 const LAB = new URL('../labo/', import.meta.url);
@@ -50,4 +50,14 @@ test('l\'alerte de taille : les fichiers à 90 % du plafond ou plus, les plus gr
   assert.deepEqual(nearCeiling({ 'a.js': 540, 'b.js': 539, 'c.js': 600, 'd.js': 12 }), [{ name: 'c.js', lines: 600 }, { name: 'a.js', lines: 540 }]);
   assert.deepEqual(nearCeiling(new Map([['x.js', 541], ['y.js', 541]])).map(entry => entry.name), ['x.js', 'y.js'], 'à égalité, par nom');
   assert.deepEqual(nearCeiling({}), []);
+});
+
+test('« rouge depuis » : un essai rouge qui l\'était déjà sur l\'ancien arbre, ou qui y passait, ou qu\'on n\'y a pas joué', () => {
+  const before = { commit: 'ec338c1', essais: new Map([['a', { essai: 'a', verdict: 'échoue' }], ['b', { essai: 'b', verdict: 'passe' }], ['c', { essai: 'c', verdict: 'saute' }]]) };
+  assert.equal(sinceOf({ essai: 'a', verdict: 'échoue' }, before), 'déjà sur ec338c1');
+  assert.equal(sinceOf({ essai: 'b', verdict: 'plante' }, before), 'après ec338c1', 'il passait : il est rouge depuis les lots d\'après');
+  assert.equal(sinceOf({ essai: 'c', verdict: 'échoue' }, before), '?', 'non joué là-bas : on ne dit rien de plus');
+  assert.equal(sinceOf({ essai: 'z', verdict: 'délai' }, before), '?');
+  assert.equal(sinceOf({ essai: 'b', verdict: 'passe' }, before), '', 'un essai vert n\'a rien à dire');
+  assert.equal(sinceOf({ essai: 'a', verdict: 'échoue' }, null), '', 'sans ancien relevé, pas de colonne');
 });

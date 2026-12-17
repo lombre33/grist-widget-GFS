@@ -29,7 +29,10 @@ async function handshakeGfs(source, target, { name, ids, columns }) {
     const { createTargetFlow } = await import('./js/sharing/share-receive-flow.js');
     const port = await import('./kit/js/synchro/port.js');
     const marks = await import('./js/sharing/received-marks.js');
-    const engine = { ...window.__s, tableTaken: async table => (await port.readSchema()).resolve(table) !== null, ensureMarks: table => marks.ensureMarks(grist.docApi, [table]) };
+    const protect = await import('./js/sharing/received-protect.js');
+    // Ce que `js/sharing/sync-service.js` ajoute au moteur pour la réception : l'instance de CE document et les règles de la table reçue (`ownOrigin` et `protectReceived`, appelés par `share-receive-flow.js`).
+    const engine = { ...window.__s, tableTaken: async table => (await port.readSchema()).resolve(table) !== null, ensureMarks: table => marks.ensureMarks(grist.docApi, [table]),
+      ownOrigin: async () => (await port.docIdentity()).origin, protectReceived: () => protect.protectReceived(grist.docApi) };
     window.__flow = createTargetFlow({ engine });
     await window.__flow.read(code);
     await window.__flow.accept();

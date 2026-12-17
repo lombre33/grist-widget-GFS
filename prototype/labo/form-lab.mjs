@@ -13,13 +13,15 @@ export function savedForms(target) {
     const fields = await grist.docApi.fetchTable('_grist_Views_section_field');
     const tableOf = id => meta.tableId[meta.id.indexOf(id)];
     const colOf = id => columns.colId[columns.id.indexOf(id)];
-    const ref = meta.id[meta.tableId.indexOf('FormPlus_Formulaires')];
+    // Form+ nomme ses tables en anglais (`FormPlus_Forms`, colonnes Name, WidgetSectionId) ; un document d'avant garde `FormPlus_Formulaires` (Nom, IdSectionWidget).
+    const forms_ = meta.tableId.includes('FormPlus_Forms') ? 'FormPlus_Forms' : 'FormPlus_Formulaires';
+    const ref = meta.id[meta.tableId.indexOf(forms_)];
     const gates = sections.id.flatMap((id, i) => (ref && sections.tableRef[i] === ref && sections.parentKey[i] === 'form'
       ? [{ id, page: sections.parentId[i], publiee: /"publish":\s*true/.test(sections.shareOptions[i] || ''), champs: fields.parentId.filter(parent => parent === id).length }] : []));
     const forms = sections.id.filter((id, i) => sections.parentKey[i] === 'form').length;
     const ancienne = columns.colId.includes('FormPlusDef');
     if (!ref) return { table: false, gates, forms, rows: [], ancienne };
-    const data = await grist.docApi.fetchTable('FormPlus_Formulaires');
+    const data = await grist.docApi.fetchTable(forms_);
     const parse = text => { try { return JSON.parse(text || '{}'); } catch (error) { return {}; } };
     const rows = [];
     for (let i = 0; i < data.id.length; i++) {
@@ -35,7 +37,7 @@ export function savedForms(target) {
         const small = await grist.docApi.fetchTable(pubTable);
         pub = { lignes: small.id.length, sienne: small.id.length === 1 && parse(small.Definition[0]).vsId === vsId };
       }
-      rows.push({ id: data.id[i], nom: data.Nom[i], widget: data.IdSectionWidget && data.IdSectionWidget[i], vsId, def, champ, cache: champ === 'cache', autres, pub });
+      rows.push({ id: data.id[i], nom: (data.Name || data.Nom)[i], widget: (data.WidgetSectionId || data.IdSectionWidget || [])[i], vsId, def, champ, cache: champ === 'cache', autres, pub });
     }
     return { table: true, gates, forms, rows, ancienne };
   });

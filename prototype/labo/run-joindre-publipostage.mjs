@@ -20,6 +20,7 @@ import { serve } from './lab-server.mjs';
 import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { seedFiles } from './seed.mjs';
+import { forgetTabMemory } from './lab-gestes.mjs';
 import { makePdf } from './pdf-fixture.mjs';
 import { PAGE_PORT, openGfs, sha256, waitFor, rowOf } from './lab-pdf.mjs';
 
@@ -60,13 +61,13 @@ async function openModel(run) {
   const { page, frame } = run;
   say('--- 0. un modèle de Publipostage+ ouvert, une table avec une colonne « Pièces jointes » ---');
   check(DECLARED ? 'le manifeste de GFS déclare `actions.joindre: ["pdf"]` (aucun remplacement du manifeste)' : 'témoin : le manifeste de GFS ne déclare pas encore `actions.joindre` (l\'essai le complète)', true);
-  await seedFiles(frame);
+  await seedFiles(frame, { english: true });
   await page.evaluate(async ([doc, table, column]) => (await fetch(`/api/docs/${doc}/apply`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify([['AddTable', table, [{ id: 'Nom', type: 'Text' }, { id: column, type: 'Attachments' }]], ['BulkAddRecord', table, [null, null, null], { Nom: ['Lot 1', 'Lot 2', 'Lot 3'] }]]),
   })).json(), [run.docId, TABLE, COLUMN]);
   await frame.evaluate(() => location.reload());
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await page.waitForTimeout(800);
   await rowOf(frame, MODEL).dblclick();
   const ready = await waitFor(page, 'Publipostage+ montre le modèle', async () => {
@@ -192,8 +193,9 @@ async function playKept(run) {
   say('réglages de la section :', JSON.stringify(saved).slice(0, 300));
   check('GFS a écrit les deux réglages dans la section de la vue', saved.some(entry => entry.pp_attach_column === COLUMN && entry.pp_attach_mode === 'add'), saved);
   check('Grist ne montre aucune barre « Enregistrer »', (await page.locator('.test-section-menu-small-btn-save').count()) === 0);
+  await forgetTabMemory(frame); // « onglet neuf » : sans cela GFS rouvre l'app d'avant avant que la liste n'existe, et la ligne du modèle ne vient pas
   await frame.evaluate(() => location.reload());
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await page.waitForTimeout(800);
   if (!appFrame(page)) await rowOf(frame, MODEL).dblclick();
   const back = await waitFor(page, 'Publipostage+ retrouve ses deux réglages', async () => {

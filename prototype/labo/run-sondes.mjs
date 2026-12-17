@@ -16,6 +16,7 @@ const probeOf = async app => JSON.parse(await app.evaluate(() => document.body.d
 const waitLoads = (app, n) => app.waitForFunction(count => { const d = document.body.dataset.probe; return d && JSON.parse(d).chargements.length >= count; }, n, { timeout: 40000 });
 const modeOf = record => (/cdn\.jsdelivr\.net/.test(record.src) ? 'CDN' : 'copie de GFS');
 const rows = [];
+const FOLDERS = { a: 'a-self', b: 'b-host', c: 'c-hash', d: 'd-texte', f: 'f-texte-ferme', e: 'e-blob' };
 
 const CSPS = {
   a: "script-src 'self'", b: "script-src 'self' https://cdn.jsdelivr.net", c: "script-src 'self' 'sha384-…' (empreinte de Plotly)",
@@ -33,8 +34,16 @@ for (const key of ['a', 'b', 'c', 'd', 'f', 'e']) {
     await lab.settle();
   }
   await frame.locator(`[data-open="${id}"]`).click();
-  const app = await lab.appFrame(new RegExp(`sondes/`));
-  check(`${id} : l'app est ouverte`, Boolean(app) && app.url().includes('sondes/'));
+  // GFS demande à l'app qui s'en va de se fermer (contrats 5.4, point 27) ; une sonde n'y répond pas : après 10 s la question « Fermer quand même » ou « Attendre » passe devant, et la personne
+  // ferme quand même. On prend ensuite le cadre de CETTE sonde, jamais le premier cadre de sonde trouvé (celui de la sonde A, dont la politique refuse tout).
+  let app = null;
+  for (let i = 0; i < 160 && !app; i++) {
+    const force = frame.locator('.mod.ask [data-fk="ask-yes"]');
+    if (await force.isVisible().catch(() => false)) await force.click();
+    app = page.frames().find(each => each.url().includes(`sondes/${FOLDERS[key]}/`)) || null;
+    if (!app) await page.waitForTimeout(500);
+  }
+  check(`${id} : l'app est ouverte`, Boolean(app) && app.url().includes(`sondes/${FOLDERS[key]}/`));
   await page.waitForTimeout(1500);
   let probe = await probeOf(app);
   say(`${id} contexte :`, probe.contexte);

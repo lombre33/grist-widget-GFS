@@ -56,6 +56,16 @@ const said = async text => {
   return (await toast.innerText().catch(() => '')).trim();
 };
 const quiet = () => toast.waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
+// Depuis le 04/12 (« Jamais d'impasse ») un geste que seule l'app sait faire, app fermée, ne dit plus sa phrase dans un avis : la fenêtre du widget la dit, avec « Ouvrir le fichier » et « Annuler »
+// (js/explorer/explorer-offer.js). Rend la phrase de la fenêtre, mot pour mot, après avoir répondu « Annuler » : la personne reste là où elle était.
+const askedOpen = async text => {
+  const body = frame.locator('.mod.ask #ask-text');
+  await body.filter({ hasText: exact(text) }).waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+  const said_ = (await body.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+  await frame.locator('.mod.ask [data-fk="ask-no"]').click().catch(() => {});
+  await frame.locator('.mod.ask').waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
+  return said_;
+};
 const ready = async () => waitFor('le contexte de la sonde ZF', async () => { const each = frameOf(ZF); return Boolean(each) && (await readProbe(each)).contexte === true; }, 120);
 const answer = (name, value) => frameOf(ZF).evaluate(([key, mode]) => { if (mode) document.body.dataset[key] = mode; else delete document.body.dataset[key]; }, [name, value]);
 const showFiles = async name => { if (!(await frame.locator('.ex').isVisible())) await frame.locator('#floater-files').click(); await row(name).waitFor(); };
@@ -80,15 +90,15 @@ say('=== 1. l\'app n\'est pas ouverte : les deux gestes sont grisés et disent d
 await openMenu('Inscription atelier');
 check('le menu de la ligne grise « Mettre à la corbeille » et « Dupliquer »', await greyed(t('trash.move')) && await greyed(t('ex.duplicate')), await frame.locator('.menu .menu-item').allInnerTexts());
 await item(t('trash.move')).click({ force: true }); // un article grisé reste cliquable pour la personne : le clic dit pourquoi
-check('un clic sur « Mettre à la corbeille » grisé dit d\'ouvrir l\'app, mot pour mot', await said(t('trash.openApp', { app: APP })) === t('trash.openApp', { app: APP }));
+check('un clic sur « Mettre à la corbeille » grisé dit d\'ouvrir l\'app, mot pour mot', await askedOpen(t('trash.openApp', { app: APP })) === t('trash.openApp', { app: APP }));
 await quiet();
 await openMenu('Inscription atelier');
 await item(t('ex.duplicate')).click({ force: true });
-check('un clic sur « Dupliquer » grisé le dit aussi', await said(t('copy.openApp', { app: APP })) === t('copy.openApp', { app: APP }));
+check('un clic sur « Dupliquer » grisé le dit aussi', await askedOpen(t('copy.openApp', { app: APP })) === t('copy.openApp', { app: APP }));
 await quiet();
 await row('Inscription atelier').click();
 await page.keyboard.press('Delete');
-check('Suppr dit la même chose, sans rien mettre à la corbeille', await said(t('trash.openApp', { app: APP })) === t('trash.openApp', { app: APP }) && (await names()).includes('Inscription atelier'));
+check('Suppr dit la même chose, sans rien mettre à la corbeille', await askedOpen(t('trash.openApp', { app: APP })) === t('trash.openApp', { app: APP }) && (await names()).includes('Inscription atelier'));
 await quiet();
 await page.keyboard.press('Control+c');
 await page.keyboard.press('Control+v');
@@ -123,8 +133,8 @@ check('la phrase de GFS et celle de l\'app, bout à bout', await said(moved) ===
 const received = (await readProbe(frameOf(ZF))).supprimer;
 check('l\'app a reçu le fichier et la raison, une fois', JSON.stringify(received) === JSON.stringify([{ fichier: { id: '1', type: 'formulaire' }, raison: 'corbeille' }]), received);
 const stored = (await bin()) || [];
-check('GFS_Trash garde la ligne (app, table, fichier, nom, instantané) et la table n\'a plus que deux formulaires', stored.length === 1 && stored[0].App === 'sonde-zf' && stored[0].Table === 'SondeZf_Fichiers' && stored[0].FichierId === '1'
-  && stored[0].Nom === 'Inscription atelier' && JSON.parse(stored[0].Instantane).valeurs.Nom === 'Inscription atelier' && JSON.stringify((await files()).sort()) === JSON.stringify(['Bilan', 'Enquête']), { stored, fichiers: await files() });
+check('GFS_Trash garde la ligne (app, table, fichier, nom, instantané) et la table n\'a plus que deux formulaires', stored.length === 1 && stored[0].App === 'sonde-zf' && stored[0].Table === 'SondeZf_Fichiers' && stored[0].FileId === '1'
+  && stored[0].Name === 'Inscription atelier' && JSON.parse(stored[0].Snapshot).valeurs.Nom === 'Inscription atelier' && JSON.stringify((await files()).sort()) === JSON.stringify(['Bilan', 'Enquête']), { stored, fichiers: await files() });
 const verbs = (await lab.actions()).filter(each => /^(AddRecord|RemoveRecord) /.test(each));
 check('la ligne a été copiée puis retirée dans le même lot (AddRecord GFS_Trash, RemoveRecord SondeZf_Fichiers)', JSON.stringify(verbs) === JSON.stringify(['AddRecord GFS_Trash', 'RemoveRecord SondeZf_Fichiers']), verbs);
 check('la liste ne montre plus le formulaire', !(await names()).includes('Inscription atelier') && (await row('Enquête').count()) === 1, await names());

@@ -205,7 +205,8 @@
   .an-person.has-cols { grid-template-columns: 32px minmax(0, 1fr); row-gap: 1px; min-width: 0; }
   .an-person.has-cols > .an-pe-col, .an-person.has-cols > .an-pe-pills { grid-column: 1 / -1; padding-left: 42px; }
   .an-person.has-cols > .an-pe-pills { justify-content: flex-start; }
-  .an-pe-col::before { content: attr(data-label) " : "; color: var(--text-muted); }
+  .an-pe-col::before { content: attr(data-label) "\00a0: "; color: var(--text-muted); }
+  :lang(en) .an-pe-col::before { content: attr(data-label) ": "; }
   .an-pe-col:empty { display: none; }
 }
 

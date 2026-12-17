@@ -93,7 +93,7 @@ test('le bas de la fenêtre du lien parle de la même « instance » de Grist : 
 
 // Audit du 15/12 (défauts 10, 11, 14 et 19) : un texte lu par une personne qui découvre GFS ne raconte ni l'histoire du projet ni un état disparu, et ne dit pas
 // faux. Les phrases corrigées ne reviennent pas.
-test('aucun texte ne raconte l\'histoire du projet : ni « comme aujourd\'hui », ni « l\'audit du 25 novembre », ni « preuve de concept »', () => {
+test('aucun texte ne raconte l\'histoire du projet : ni « comme aujourd\'hui », ni « l\'audit du 25 novembre » ; « preuve de concept » reste là où il tient lieu de pastille', () => {
   const histoire = /comme aujourd.hui|\bd.aujourd.hui|(as|like) today|today.s (card|widget)|audit du \d+ \p{L}+|(the )?\p{L}+ \d+ audit/iu;
   for (const language of ['fr', 'en']) {
     for (const [key, text] of Object.entries(STRING_TABLES[language])) assert.doesNotMatch(text, histoire, `${language} ${key}`);
@@ -139,4 +139,12 @@ test('un interrupteur porte ce qu\'il règle, jamais son état : « Ma présence
 test('la description de « Accessibilité renforcée » tient sur sa ligne à 700 px', () => {
   assert.ok(STRING_TABLES.fr['theme.acces.d'].length <= 48, STRING_TABLES.fr['theme.acces.d']);
   assert.ok(STRING_TABLES.en['theme.acces.d'].length <= 48, STRING_TABLES.en['theme.acces.d']);
+});
+
+// Audit du 15/12 (défaut 19) : « Email : adam@… » en anglais gardait l'espace de la ponctuation française. Le séparateur de la liste étroite de l'annuaire vit dans la feuille de
+// style (`content: attr(data-label)`) : il a sa variante anglaise, et l'espace avant les deux-points est insécable en français.
+test('la liste étroite de l\'annuaire écrit « libellé : valeur » en français (espace insécable) et « label: value » en anglais', () => {
+  const css = readFileSync(new URL('../css/annuaire.css', import.meta.url), 'utf8');
+  assert.match(css, /\.an-pe-col::before \{ content: attr\(data-label\) "\\00a0: "/);
+  assert.match(css, /:lang\(en\) \.an-pe-col::before \{ content: attr\(data-label\) ": "/);
 });

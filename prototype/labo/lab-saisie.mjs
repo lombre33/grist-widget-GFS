@@ -44,3 +44,13 @@ export function saisieHelpers(page, frame, t) {
 
   return { ask, focusKey, settle, gone, asked, valueOf, keepOnEscape, leaveWithText };
 }
+
+// Un essai qui quitte une fenêtre avec un texte écrit ou un choix pas encore enregistré : la question « Abandonner la saisie ? » vient (règle du porteur, 03/12 ; audit du
+// 15/12, défaut n° 1), l'essai la vérifie et répond « Abandonner » (le bouton qui perd la saisie ne se prend jamais à Entrée). `name` dit ce qu'on quitte.
+export async function abandonLeave(frame, t, name) {
+  const ask = frame.locator('.mod.ask');
+  await ask.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+  check(`${name} : sortir avec une saisie pas encore enregistrée pose la question « ${t('leave.title')} »`,
+    (await ask.count()) === 1 && (await ask.locator('h2').innerText()) === t('leave.title'));
+  await frame.locator('[data-fk="ask-yes"]').click();
+}

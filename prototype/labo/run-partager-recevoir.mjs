@@ -9,6 +9,7 @@
 import { createServer } from 'node:http';
 import { serve } from './lab-server.mjs';
 import { chromium, say, check } from './lab-common.mjs';
+import { abandonLeave } from './lab-saisie.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, importSamples, openRowMenu, contrastProblems, shot as pdfShot } from './lab-pdf.mjs';
@@ -61,6 +62,7 @@ try {
   await tframe.waitForFunction(() => /./.test(document.querySelector('.mod.so .mod-note').textContent) && document.querySelector('[data-fk="sr-invite"]'), null, { timeout: 15000 });
   check('un code qui n\'en est pas un est refusé par le moteur, la fenêtre reste où elle est', (await tframe.locator('[data-fk="sr-invite"]').count()) === 1 && /./.test(await text(tframe, '.mod.so .mod-note')), await text(tframe, '.mod.so .mod-note'));
   await tpage.keyboard.press('Escape');
+  await abandonLeave(tframe, t, '« Recevoir d\'un autre document » avec un code collé et refusé'); // le code collé est une saisie : Échap pose la question
   await tframe.locator('.mod.so').waitFor({ state: 'detached' });
   check('Échap n\'écrit rien (ni journal ni GFS_Received)', !(await target.rest.tables()).some(name => /^GFS_(Journal|Recus)/.test(name)), await target.rest.tables());
 

@@ -80,7 +80,9 @@ async function openForm(run, at = 0) {
   await tiles(frame).nth(at).click();
   await tool(frame, 'form').click();
   await win(frame).waitFor();
-  await waitFor(page, 'la page est dessinée', async () => await win(frame).locator('.at-ed-sheet:not([hidden])').count() === 1 || await win(frame).locator('.at-ed-msg p').count() === 1, 30000);
+  // « La page se dessine… » est aussi une phrase de `.at-ed-msg` : la page est prête quand la feuille paraît, ou quand la phrase n'est plus celle de l'attente.
+  await waitFor(page, 'la page est dessinée', async () => await win(frame).locator('.at-ed-sheet:not([hidden])').count() === 1
+    || !/se dessine|Drawing the page/i.test(await win(frame).locator('.at-ed-msg p').first().textContent({ timeout: 500 }).catch(() => 'se dessine')), 30000);
 }
 
 async function closeForm(run) {

@@ -15,7 +15,7 @@ import { apply } from './lab-rest.mjs';
 import { reloadGfs } from './lab-atelier.mjs';
 import { APP, appFrame, shown, itemOf, toExplorer } from './lab-document.mjs';
 import { PAGE_PORT, openGfs, importPdf, openRowMenu, waitFor, fitPanel } from './lab-pdf.mjs';
-import { grille, texte, TEXT_LINES } from './pdf-fixture-grille.mjs';
+import { grille, texte, filets, TEXT_LINES, RULE_LINES } from './pdf-fixture-grille.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -25,6 +25,7 @@ const WORD_STATUS = lang === 'fr' ? /Word importé\./ : /Word imported\./;
 const WAIT = Number(process.env.LAB_WAIT_MS) || 120000;
 const NAME = 'Grille.pdf';
 const TEXT = 'Texte.pdf';
+const RULES = 'Filets.pdf';
 
 async function prepare(run) {
   say('--- 0. le PDF de l\'essai ---');
@@ -39,6 +40,8 @@ async function prepare(run) {
   await waitFor(page, `${NAME} est listé`, async () => (await frame.locator('.ls-row:not(.folder) .nm .t').allTextContents()).includes(NAME));
   await importPdf(page, frame, { name: TEXT, mimeType: 'application/pdf', buffer: await texte() });
   await waitFor(page, `${TEXT} est listé`, async () => (await frame.locator('.ls-row:not(.folder) .nm .t').allTextContents()).includes(TEXT));
+  await importPdf(page, frame, { name: RULES, mimeType: 'application/pdf', buffer: await filets() });
+  await waitFor(page, `${RULES} est listé`, async () => (await frame.locator('.ls-row:not(.folder) .nm .t').allTextContents()).includes(RULES));
 }
 
 // Où chaque texte est dans l'éditeur de l'app : { left, top } de chaque morceau de texte cherché, en pixels de l'écran.
@@ -107,23 +110,22 @@ async function play(run) {
   await fitPanel(page, frame, 700, 400);
 }
 
-// Du texte courant : la ligne de base de chaque premier mot, depuis celle du titre, comparée à celle du PDF.
-async function playText(run) {
-  const { page, frame } = run;
-  say('--- 3. du texte courant (titres, paragraphes) ---');
+// Du texte courant, puis une lettre à filets : la ligne de base de chaque premier mot, depuis celle du premier texte, comparée à celle du PDF.
+async function playText(run, { name, lines, title, limit, say: heading }) {
+  const { page } = run;
+  say(heading);
   await toExplorer(run);
-  await openRowMenu(run.frame, TEXT);
+  await openRowMenu(run.frame, name);
   await itemOf(run.frame, ITEM).click();
-  await waitFor(page, `l'app montre ${TEXT}`, async () => { const seen = await shown(page); return Boolean(seen) && WORD_STATUS.test(seen.status) && seen.name === 'Texte'; }, WAIT);
-  const words = TEXT_LINES.map(line => line[0]);
+  await waitFor(page, `l'app montre ${name}`, async () => { const seen = await shown(page); return Boolean(seen) && WORD_STATUS.test(seen.status) && seen.name === name.replace(/\.pdf$/, ''); }, WAIT);
+  const words = lines.map(line => line[0]);
   const at = await placesOf(page, words);
   const missing = words.filter(word => !at[word]);
-  check('chaque premier mot est dans l\'app', missing.length === 0, missing);
+  check(`${title} : chaque premier mot est dans l'app`, missing.length === 0, missing);
   const first = at[words[0]];
-  const bigFirst = TEXT_LINES[0];
-  const rows = TEXT_LINES.map(([word, , , y]) => [word, bigFirst[3] - y, (at[word].base - first.base) / (run.zoom || 1)]);
-  say('hauteur du texte courant', rows.map(([word, expected, got]) => `${word} ${expected} → ${(got * 1).toFixed(1)}`).join(' ; '));
-  check('texte courant : chaque paragraphe (titres, listes) reste à 1,5 pt près de sa place (mesuré : 1 au plus ; avant : 26)', rows.every(([, expected, got]) => Math.abs(got - expected) <= 1.5), rows.map(([word, expected, got]) => [word, expected, +got.toFixed(1)]));
+  const rows = lines.map(([word, , , y]) => [word, lines[0][3] - y, (at[word].base - first.base) / (run.zoom || 1)]);
+  say(`hauteur : ${title}`, rows.map(([word, expected, got]) => `${word} ${expected} → ${(got * 1).toFixed(1)}`).join(' ; '));
+  check(limit, rows.every(([, expected, got]) => Math.abs(got - expected) <= 1.5), rows.map(([word, expected, got]) => [word, expected, +got.toFixed(1)]));
 }
 
 const server = await requireServer();
@@ -136,7 +138,10 @@ try {
   check('GFS est à 700 × 400 dans le vrai Grist', Math.abs(run.box.width - 700) <= 1 && Math.abs(run.box.height - 400) <= 1, run.box);
   await prepare(run);
   await play(run);
-  await playText(run);
+  await playText(run, { name: TEXT, lines: TEXT_LINES, title: 'texte courant', say: '--- 3. du texte courant (titres, paragraphes) ---',
+    limit: 'texte courant : chaque paragraphe (titres, listes) reste à 1,5 pt près de sa place (mesuré : 1 au plus ; avant : 26)' });
+  await playText(run, { name: RULES, lines: RULE_LINES, title: 'lettre à filets', say: '--- 4. des filets (traits sur toute la largeur) ---',
+    limit: 'filets : le texte d\'avant, d\'entre et d\'après les traits reste à 1,5 pt près de sa place (le trait court n\'est pas repris)' });
   const unknown = run.problems.filter(problem => !run.allow.some(known => known.test(problem)) && !/\/prototype\/apps\/|\/o\/docs\/api\//.test(problem));
   check('GFS n\'a dit ni erreur ni avertissement inconnu', unknown.length === 0, unknown);
 } catch (error) {

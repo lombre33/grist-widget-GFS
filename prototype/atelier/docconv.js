@@ -5,7 +5,7 @@
 // Raisons : 'notext' (aucun texte : un scan ou un dessin), 'big' (plus de MAX_PAGES pages), 'library' (la bibliothèque `docx` ne se charge pas), 'error' (autre échec).
 //
 // `report` dit ce que le fichier garde et ce qu'il perd, pour la fenêtre de compte rendu : { pages, words, headings, lists, links, tabs, header, footer, fonts: [{ from, to }],
-//   kept: { tables, images, columns (ensembles de colonnes côte à côte) }, lost: { images (fonds, trop lourdes, illisibles), tables (grilles non reprises), columns (pages à colonnes remises
+//   kept: { tables, images, columns (ensembles de colonnes côte à côte), notes (notes de bas de page) }, lost: { images (fonds, trop lourdes, illisibles), tables (grilles non reprises), columns (pages à colonnes remises
 //   à la suite : plus de quatre), rotated, mismatch, pale }, slides }.
 (function () {
   'use strict';
@@ -44,7 +44,7 @@
     return {
       pages: pages.length, words: words, headings: written.report.headings, lists: written.report.lists, links: written.report.links, tabs: written.report.tabs,
       header: !!model.header, footer: !!model.footer, fonts: fonts,
-      kept: { tables: written.report.tables, images: written.report.images, columns: written.report.columns },
+      kept: { tables: written.report.tables, images: written.report.images, columns: written.report.columns, notes: written.report.notes },
       lost: {
         images: pages.reduce(function (n, pg) { return n + (pg.picsLost || 0); }, 0), tables: model.pages.reduce(function (n, pg) { return n + pg.tablesLost; }, 0),
         columns: model.pages.filter(function (pg) { return pg.columns; }).length,

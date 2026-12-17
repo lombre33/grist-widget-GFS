@@ -147,7 +147,7 @@
 
   // Les blocs d'une page, dans l'ordre de lecture : paragraphes, tableaux, images, colonnes côte à côte. `state` : { n }, le compte des listes numérotées du document.
   function pageBlocks(pg, body, box, state) {
-    var lines = NS.mergeScripts(pg.lines);
+    var lines = NS.takeNotes(NS.mergeScripts(pg.lines), pg);
     var found = NS.findTables(pg);
     var readable = NS.readableTables(found, lines);
     readable.forEach(function (t) { t.rules.forEach(function (r) { if (r.source) r.source.used = true; }); });
@@ -161,6 +161,8 @@
     tables.forEach(function (t) { cellBlocks(t, body, state); });
     var groups = NS.readingOrder(free.map(itemOf).concat(tables.map(tableItem), pics.map(picItem)), body, box);
     var placed = placeGroups(groups, body, state, pg, box);
+    var holes = found.filter(function (t) { return readable.indexOf(t) < 0; }).map(function (t) { return t.box; });
+    placed.blocks = NS.withRules(placed.blocks, pg.rules, box, holes);
     placed.blocks.forEach(function (b) { b.pageIndex = pg.n - 1; });
     return { n: pg.n, w: pg.w, h: pg.h, blocks: placed.blocks, columns: placed.flat, tablesLost: found.length - ruled.length, tables: tables.length, images: pics.length };
   }

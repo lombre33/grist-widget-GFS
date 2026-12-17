@@ -150,6 +150,9 @@
 
   // ---------- la suite des blocs ----------
 
+  // L'espace entre un paragraphe (ou une image) et ce qui le suit quand Word n'en met pas : devant un tableau ou un filet, il va dans le paragraphe d'avant.
+  var gapAfter = function (b, next) { return next && (isTable(next) || next.t === 'rule') ? Math.max(0, next.top - b.bottom) : 0; };
+
   // Les éléments du corps pour `blocks` : `pageStart` : le premier commence une page (saut de page).
   function emitBlocks(ctx, blocks, pageStart) {
     var D = ctx.D;
@@ -158,8 +161,9 @@
       var prev = i ? blocks[i - 1] : null;
       var next = blocks[i + 1];
       var starts = i === 0 && pageStart;
+      if (b.t === 'rule') { out.push.apply(out, NS.ruleElements(ctx, b, prev, starts, isTable(prev || {}) ? spacer : null)); return; }
       if (!isTable(b)) {
-        b.gapAfter = next && isTable(next) ? Math.max(0, next.top - b.bottom) : 0;
+        b.gapAfter = gapAfter(b, next);
         out.push(b.t === 'p' ? NS.paragraphFor(ctx, b, prev, i === 0, starts) : imageFor(ctx, b, prev, i === 0, starts));
         return;
       }

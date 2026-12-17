@@ -63,14 +63,14 @@
   async function write(D, model, pages) {
     var m = model.margins;
     var ctx = {
-      D: D, fonts: {}, lists: {}, links: linksByPage(pages), report: { headings: 0, lists: 0, links: 0, tabs: 0, pale: 0, images: 0, tables: 0, columns: 0 }, marginTop: Math.max(MIN_MARGIN, m.top),
+      D: D, fonts: {}, lists: {}, notes: {}, links: linksByPage(pages), report: { headings: 0, lists: 0, links: 0, tabs: 0, pale: 0, images: 0, tables: 0, columns: 0, notes: 0 }, marginTop: Math.max(MIN_MARGIN, m.top),
       box: { x0: m.left, x1: model.w - m.right }, maxHeight: Math.max(40, model.h - Math.max(MIN_MARGIN, m.top) - Math.max(MIN_MARGIN, m.bottom) - 6)
     };
     var children = bodyOf(ctx, model);
     var section = { properties: { page: pageOf(D, model) }, children: children };
     section.headers = NS.edgeOf(ctx, model.header, false, model);
     section.footers = NS.edgeOf(ctx, model.footer, true, model);
-    var doc = new D.Document({ numbering: numberingOf(D, ctx.lists), sections: [section], creator: '' });
+    var doc = new D.Document({ numbering: numberingOf(D, ctx.lists), footnotes: ctx.notes, sections: [section], creator: '' });
     var buffer = await D.Packer.toArrayBuffer(doc);
     return { buffer: buffer, report: Object.assign(ctx.report, { fonts: ctx.fonts }) };
   }

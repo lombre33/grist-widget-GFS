@@ -52,11 +52,21 @@
     return new D.TextRun(Object.assign(o, extra || {}));
   }
 
+  // Un renvoi de note de bas de page : la note (son texte brut, comme Publipostage+ la lit) va dans `ctx.notes`, le renvoi la désigne par son numéro (docconv-notes.js).
+  function noteRef(ctx, run) {
+    var D = ctx.D;
+    var id = Object.keys(ctx.notes).length + 1;
+    ctx.notes[id] = { children: [new D.Paragraph({ children: [new D.TextRun({ text: run.note.text, size: Math.round(run.note.size * 2) })] })] };
+    ctx.report.notes += 1;
+    return new D.FootnoteReferenceRun(id);
+  }
+
   function runsFor(ctx, line) {
     var D = ctx.D;
     var links = linksOn(ctx, line);
     var out = [];
     line.runs.forEach(function (run) {
+      if (run.note) { out.push(noteRef(ctx, run)); return; }
       (links.length ? splitByLinks(run, links) : [run]).forEach(function (r) {
         if (!r.text) return;
         var font = familyOf(r, ctx.fonts);
@@ -73,9 +83,19 @@
   // L'espace avant un paragraphe : l'écart entre le haut de sa première ligne et le bas de ce qui précède (paragraphe, tableau ou image) ; au début d'une page, d'une case ou d'une colonne :
   // l'écart avec le haut de la zone. Les hauts et les bas sont ceux de Publipostage+ (docconv-metrics.js), pas ceux des lettres : la ligne de base retombe où le PDF la met. L'espace après ne
   // sert que devant un tableau (Word n'en met pas avant lui).
+  // Un filet de Publipostage+ mord sur ses voisins quand le trait est près du texte : ce que le texte d'après doit rendre (`ctx.owed`) se retire des espaces qui suivent, jusqu'à la fin de la zone.
+  function owe(ctx, p, prev, first, want) {
+    if (first) ctx.owed = 0;
+    if (prev && prev.t === 'rule' && !first) ctx.owed = (prev.shift || 0) + Math.max(0, prev.bottom - p.top);
+    if (!ctx.owed || want <= 0) return want;
+    var cut = Math.min(want, ctx.owed);
+    ctx.owed -= cut;
+    return want - cut;
+  }
+
   function spacingOf(D, p, prev, first, ctx) {
-    var before = p.top - (!first && prev ? prev.bottom : ctx.marginTop);
-    return { before: tw(Math.max(0, before)), after: tw(Math.max(0, p.gapAfter || 0)), line: tw(p.lineH), lineRule: D.LineRuleType.AT_LEAST };
+    var want = p.top - (!first && prev ? prev.bottom : ctx.marginTop);
+    return { before: tw(Math.max(0, owe(ctx, p, prev, first, want))), after: tw(Math.max(0, p.gapAfter || 0)), line: tw(p.lineH), lineRule: D.LineRuleType.AT_LEAST };
   }
 
   // Les retraits : ceux du paragraphe, plus l'écart entre sa colonne de texte et la zone où Publipostage+ le pose (la case d'un tableau sans marge, `ctx.box`). Le bord droit ne compte que pour un texte

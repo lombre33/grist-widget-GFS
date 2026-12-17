@@ -135,6 +135,8 @@ Les deux premiers états sont mesurés dans un vrai Grist, à la vraie souris, �
 | Plusieurs fichiers choisis dont certains ne sont pas des PDF (lot 3 du choix de plusieurs fichiers) | les PDF s'assemblent, la phrase compte les autres (« 2 fichiers choisis ne sont pas des PDF et restent de côté », `at.merged.skipped`) | rien ne s'efface : les fichiers restent dans l'explorateur |
 | Un PDF protégé ou abîmé parmi des PDF choisis ensemble (lot 3 du choix de plusieurs fichiers) | aucune fenêtre ne coupe le geste : les autres s'assemblent, la phrase nomme celui qui ne s'est pas lu (« Non lu : X. Ajoutez-le seul à l'atelier pour voir pourquoi. », `at.merged.failed`) | « Ajouter un PDF » le prend seul et dit la raison (mot de passe, fichier abîmé, trop lourd) |
 
+« Enregistrer… » est **grisé** (jamais masqué) tant que les deux premiers états ou l'absence de document final s'appliquent (`plan.canSave`, 17/12, défaut 18 de l'audit) ; son clic ouvre la même fenêtre, qui dit pourquoi. Il se dégrise dès qu'un geste change le document. Essai : `test/atelier-plan.test.mjs` ; mesuré dans `labo/run-atelier.mjs` (clair et sombre).
+
 ## Dossier « Pièces jointes de Grist » de l'explorateur (08/12) : lecture seule, chaque refus dit où se change la chose
 
 Le dossier lit les cellules « Pièces jointes » du document en direct (rien n'est copié, aucune table créée). Mesuré dans un vrai Grist, à la vraie souris, à 700 × 400, en français clair et en anglais sombre : `labo/run-pj-folder.mjs` (48 contrôles, dont la section 5 : un document à règle d'accès) ; le reste est couvert par `test/pj-folder.test.mjs`.

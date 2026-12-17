@@ -1,0 +1,1993 @@
+{
+ "date": "2026-12-17 16:55 UTC",
+ "commit": "fbd9f863",
+ "available": 291,
+ "mode": "tous",
+ "avant": {
+  "commit": "ec338c16",
+  "resultats": [
+   {
+    "essai": "run-acces-none",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 11,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 19,
+    "first": "sans accès (none) : le menu « Nouveau » est grisé, avec la raison [{\"grise\":null,\"texte\":\"Nouveau dossier\"},{\""
+   },
+   {
+    "essai": "run-ambiance-apps",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 8,
+    "failed": 1,
+    "constats": 1,
+    "seconds": 40,
+    "first": "l'app ouverte après le choix porte Comme Grist, au mode de l'app {\"--gfs-zone-x\":\"0px\",\"--gfs-zone-w\":\"42px\"}"
+   },
+   {
+    "essai": "run-ambiance-kit",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 14,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 20,
+    "first": "l'app ouverte après le choix reçoit Comme Grist dans son contexte : un seul rappel de l'abonné (à l'arrivée), "
+   },
+   {
+    "essai": "run-annuaire",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 6,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 44,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-app-muette",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 7,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 73,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-apparence",
+    "serveur": "static",
+    "verdict": "passe",
+    "ok": 55,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 29,
+    "first": ""
+   },
+   {
+    "essai": "run-arrivee",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 42,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-barre-apps",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 2,
+    "failed": 28,
+    "constats": 0,
+    "seconds": 42,
+    "first": "departs, gauche : la barre est à l'écran à ce bord, à la place que dit le contrat {\"mesuree\":{\"x\":4,\"y\":63,\"la"
+   },
+   {
+    "essai": "run-barre-ecartee",
+    "serveur": "static",
+    "verdict": "délai",
+    "ok": 44,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 150,
+    "first": ""
+   },
+   {
+    "essai": "run-barre-publipostage",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 3,
+    "failed": 4,
+    "constats": 0,
+    "seconds": 47,
+    "first": "gauche : la barre est à l'écran à ce bord, à la place que dit le contrat {\"mesuree\":{\"x\":4,\"y\":63,\"largeur\":34"
+   },
+   {
+    "essai": "run-calendrier-reglages",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 7,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 26,
+    "first": "GFS ne refuse aucune clé [\"GFS : calendrier : GristDocAPI.fetchTable refusé (GFS_REFUSE) : Lecture de _grist_V"
+   },
+   {
+    "essai": "run-capacites",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 50,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-composite",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 3,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 54,
+    "first": "un clic sur « Mettre à la corbeille » grisé dit d'ouvrir l'app, mot pour mot "
+   },
+   {
+    "essai": "run-composite-form",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 3,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 59,
+    "first": "un clic sur « Mettre à la corbeille » grisé dit d'ouvrir l'app "
+   },
+   {
+    "essai": "run-correcteurs",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 7,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 45,
+    "first": "le menu « Réglages » a cinq lignes et aucune ne nomme LanguageTool : « Réglages avancés » est entre « Thème » "
+   },
+   {
+    "essai": "run-correcteurs-modes",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 42,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-correcteurs-publipostage",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 6,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 109,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-creer-annuaire",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 0,
+    "first": ""
+   },
+   {
+    "essai": "run-dependances",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 33,
+    "failed": 4,
+    "constats": 0,
+    "seconds": 20,
+    "first": "au départ : seule l'app installée est montrée, avec ses bibliothèques (echarts, plotly…) [\"echarts\",\"plotly.js"
+   },
+   {
+    "essai": "run-diapositives",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 13,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 25,
+    "first": "frame.evaluate: ErrorWithCode"
+   },
+   {
+    "essai": "run-echap-entete",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 48,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-edition",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 32,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 129,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-fermer",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 22,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 73,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-form",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 26,
+    "failed": 4,
+    "constats": 0,
+    "seconds": 35,
+    "first": "Form+ demande deux fois l'accord avant d'écrire : sa table `FormPlus_Formulaires`, puis la publication de la c"
+   },
+   {
+    "essai": "run-form-seul",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 3,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 52,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-glisser-explorateur",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 12,
+    "failed": 3,
+    "constats": 0,
+    "seconds": 76,
+    "first": "sur le volet, « Contrats » s'éclaire []"
+   },
+   {
+    "essai": "run-identite",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 27,
+    "failed": 4,
+    "constats": 0,
+    "seconds": 58,
+    "first": "le moteur reçoit, dans l'ordre : la table, la sonde, son retrait, puis la ligne d'Ana à son adresse [\"AddTable"
+   },
+   {
+    "essai": "run-importer",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 24,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 24,
+    "first": "le clic ouvre le sous-menu : un article par format déclaré (Publipostage+, puis la sonde P), puis le PDF que G"
+   },
+   {
+    "essai": "run-importer-pp",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 72,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-langue",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 23,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 49,
+    "first": "le menu « Réglages » a ses cinq lignes : Langue (sous-menu), Thème, Réglages avancés (sous-menu), Position de "
+   },
+   {
+    "essai": "run-langue-publipostage",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 43,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-liens",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 32,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 35,
+    "first": "la barre d'information explique le geste (double-clic, ou sélectionner puis « Choisir ») Double-cliquez un fic"
+   },
+   {
+    "essai": "run-liens-kit",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 0,
+    "first": ""
+   },
+   {
+    "essai": "run-lieux",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 0,
+    "first": ""
+   },
+   {
+    "essai": "run-live",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 17,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 55,
+    "first": "aucune erreur de GFS pendant le repli [\"GFS : automation : pas de « prête » en 15 s sur le site en ligne (http"
+   },
+   {
+    "essai": "run-mode-ouverture-vue",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 42,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-modeles-bi",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 7,
+    "failed": 3,
+    "constats": 0,
+    "seconds": 38,
+    "first": "rien n'est écrit dans le document par cette ouverture (le rapport n'est pas enregistré) Clients,GFS_Filing,BI_"
+   },
+   {
+    "essai": "run-modeles-pp",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 9,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 35,
+    "first": "Publipostage+ déjà ouverte prend l'autre modèle dans le même cadre (non rechargé) : un modèle non enregistré, "
+   },
+   {
+    "essai": "run-module-graphique",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 0,
+    "first": ""
+   },
+   {
+    "essai": "run-natives",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 0,
+    "first": "Error: REPO_DIR et PP_DIR sont attendus"
+   },
+   {
+    "essai": "run-noms-live",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 2,
+    "failed": 4,
+    "constats": 0,
+    "seconds": 25,
+    "first": "la version publiée crée ses tables sous les noms FRANÇAIS (`Publipostage_Modeles`) [\"Publipostage_TableLinks\","
+   },
+   {
+    "essai": "run-noms-silencieux",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 1,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 28,
+    "first": "le document est renommé en anglais sans qu'aucune fenêtre ne l'ait demandé {\"after\":[\"Publipostage_Modeles\",\"P"
+   },
+   {
+    "essai": "run-nouveau-clic-droit",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 26,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 27,
+    "first": "un second clic droit : toujours un seul menu, déplacé sous le nouveau pointeur {\"moved\":{\"x\":1236,\"y\":106,\"wid"
+   },
+   {
+    "essai": "run-ouvrir-publipostage",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 49,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-personne",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 0,
+    "first": ""
+   },
+   {
+    "essai": "run-polices-publipostage",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 1,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 43,
+    "first": "la ligne « Polices » dit ce qu'elle apporte (Marianne, à la déclaration de la personne), sans choix de bibliot"
+   },
+   {
+    "essai": "run-politique",
+    "serveur": "autre",
+    "verdict": "échoue",
+    "ok": 5,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 12,
+    "first": "cadre `blob:` : la politique de GFS (`frame-src 'self'`) le refuse {\"seen\":{\"script\":true,\"inline\":false,\"proc"
+   },
+   {
+    "essai": "run-pp-vue-ambigue",
+    "serveur": "static",
+    "verdict": "délai",
+    "ok": 21,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 150,
+    "first": "Publipostage+ du deuxième GFS : « ambiguous » (« plusieurs widgets de cette table ont la même adresse que lui "
+   },
+   {
+    "essai": "run-rangement",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 2,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 14,
+    "first": "locator.check: Error: Not a checkbox or radio button"
+   },
+   {
+    "essai": "run-rangement-app",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 11,
+    "failed": 8,
+    "constats": 0,
+    "seconds": 88,
+    "first": "Publipostage+ a la même ligne d'état (ModeleId 0), à l'adresse d'Ana, à côté de « Vide » []"
+   },
+   {
+    "essai": "run-ranger",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 7,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 15,
+    "first": "« Créer la table » : la table naît avec la ligne du fichier (personne vide : commun), favori, sans dossier nul"
+   },
+   {
+    "essai": "run-redirections",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 0,
+    "first": ""
+   },
+   {
+    "essai": "run-reference",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 0,
+    "first": ""
+   },
+   {
+    "essai": "run-reglages-directs",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 34,
+    "failed": 2,
+    "constats": 0,
+    "seconds": 73,
+    "first": "deux sections de GFS, même adresse, sur la même table [{\"id\":4,\"url\":\"http://127.0.0.1:8911/prototype/index.ht"
+   },
+   {
+    "essai": "run-routeur",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 4,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 49,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-securite-relais",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 15,
+    "first": "locator.waitFor: Error: strict mode violation: locator('.dp-sec-alertbox') resolved to 2 elements:"
+   },
+   {
+    "essai": "run-sondes",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 7,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 55,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-stockage-publipostage",
+    "serveur": "static",
+    "verdict": "plante",
+    "ok": 0,
+    "failed": 0,
+    "constats": 0,
+    "seconds": 42,
+    "first": "  name: 'TimeoutError'"
+   },
+   {
+    "essai": "run-structure",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 23,
+    "failed": 3,
+    "constats": 0,
+    "seconds": 29,
+    "first": "la ligne du numéro est là : `{\"structure\":1}` {\"id\":2,\"User\":\"@document\",\"App\":\"gfs\",\"File\":\"structure\",\"Favor"
+   },
+   {
+    "essai": "run-trait-seul",
+    "serveur": "static",
+    "verdict": "échoue",
+    "ok": 3,
+    "failed": 1,
+    "constats": 0,
+    "seconds": 114,
+    "first": "le détecteur est éprouvé : la classe qui cache le trait retirée à la main, la même mesure voit 0 trait(s) seul"
+   }
+  ]
+ },
+ "resultats": [
+  {
+   "essai": "run-acces",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 26,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 19,
+   "first": ""
+  },
+  {
+   "essai": "run-acces-none",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 13,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 18,
+   "first": ""
+  },
+  {
+   "essai": "run-ambiance-apps",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 8,
+   "failed": 1,
+   "constats": 1,
+   "seconds": 39,
+   "first": "l'app ouverte après le choix porte Comme Grist, au mode de l'app {\"--gfs-zone-x\":\"0px\",\"--gfs-zone-w\":\"42px\"}"
+  },
+  {
+   "essai": "run-ambiance-kit",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 14,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 20,
+   "first": "l'app ouverte après le choix reçoit Comme Grist dans son contexte : un seul rappel de l'abonné (à l'arrivée), "
+  },
+  {
+   "essai": "run-annuaire",
+   "serveur": "static",
+   "verdict": "plante",
+   "ok": 6,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 44,
+   "first": "locator.click: Timeout 30000ms exceeded. · attend locator('.wk-item').filter({ hasText: 'Personnes' }).first() · run-annuaire.mjs:40"
+  },
+  {
+   "essai": "run-annuaire-lieux",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 76,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 40,
+   "first": ""
+  },
+  {
+   "essai": "run-annuler",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 42,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 306,
+   "first": ""
+  },
+  {
+   "essai": "run-app-muette",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 12,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 44,
+   "first": ""
+  },
+  {
+   "essai": "run-apparence",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 56,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 29,
+   "first": ""
+  },
+  {
+   "essai": "run-arrivee",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 41,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 122,
+   "first": "aucune phrase d'avertissement de GFS (courtier, refus) pendant tout l'essai [\"GFS : les réglages restent un br"
+  },
+  {
+   "essai": "run-auteur-automation",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 6,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 16,
+   "first": ""
+  },
+  {
+   "essai": "run-automation",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 3,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 18,
+   "first": ""
+  },
+  {
+   "essai": "run-barre",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 82,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 39,
+   "first": ""
+  },
+  {
+   "essai": "run-barre-apps",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 30,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 43,
+   "first": ""
+  },
+  {
+   "essai": "run-barre-ecartee",
+   "serveur": "static",
+   "verdict": "délai",
+   "ok": 287,
+   "failed": 25,
+   "constats": 0,
+   "seconds": 600,
+   "first": "700 × 400, gauche · menu ▾ de « Présenter » : trois lignes, et « Plein écran » coché avec la ligne qui dit que"
+  },
+  {
+   "essai": "run-barre-publipostage",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 7,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 48,
+   "first": ""
+  },
+  {
+   "essai": "run-bi",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 26,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 53,
+   "first": ""
+  },
+  {
+   "essai": "run-bi-docinfo",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 8,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 16,
+   "first": ""
+  },
+  {
+   "essai": "run-bi-extensions",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 22,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 18,
+   "first": ""
+  },
+  {
+   "essai": "run-bi-fermer",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 7,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 65,
+   "first": ""
+  },
+  {
+   "essai": "run-calendrier-agendas",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 23,
+   "failed": 0,
+   "constats": 1,
+   "seconds": 38,
+   "first": ""
+  },
+  {
+   "essai": "run-calendrier-app",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 34,
+   "failed": 0,
+   "constats": 1,
+   "seconds": 52,
+   "first": ""
+  },
+  {
+   "essai": "run-calendrier-kit",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 46,
+   "failed": 0,
+   "constats": 1,
+   "seconds": 26,
+   "first": ""
+  },
+  {
+   "essai": "run-calendrier-reglages",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 7,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 25,
+   "first": "GFS ne refuse aucune clé [\"GFS : calendrier : GristDocAPI.fetchTable refusé (GFS_REFUSE) : Lecture de _grist_V"
+  },
+  {
+   "essai": "run-capacites",
+   "serveur": "static",
+   "verdict": "plante",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 50,
+   "first": "locator.click: Timeout 30000ms exceeded. · attend locator('[data-test=\"lien\"]') · run-capacites.mjs:62"
+  },
+  {
+   "essai": "run-champs-a-remplir-publipostage",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 3,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 12,
+   "first": ""
+  },
+  {
+   "essai": "run-colonnes-perimees-publipostage",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 6,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 29,
+   "first": ""
+  },
+  {
+   "essai": "run-composite",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 3,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 54,
+   "first": "un clic sur « Mettre à la corbeille » grisé dit d'ouvrir l'app, mot pour mot "
+  },
+  {
+   "essai": "run-composite-form",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 3,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 59,
+   "first": "un clic sur « Mettre à la corbeille » grisé dit d'ouvrir l'app "
+  },
+  {
+   "essai": "run-correcteurs",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 7,
+   "failed": 2,
+   "constats": 0,
+   "seconds": 45,
+   "first": "le menu « Réglages » a cinq lignes et aucune ne nomme LanguageTool : « Réglages avancés » est entre « Thème » "
+  },
+  {
+   "essai": "run-correcteurs-modes",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 20,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 49,
+   "first": ""
+  },
+  {
+   "essai": "run-correcteurs-publipostage",
+   "serveur": "static",
+   "verdict": "plante",
+   "ok": 6,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 108,
+   "first": "locator.click: Timeout 30000ms exceeded. · attend locator('#floater-lt') · run-correcteurs-publipostage.mjs:135"
+  },
+  {
+   "essai": "run-couleurs-types",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 9,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 23,
+   "first": ""
+  },
+  {
+   "essai": "run-courtier",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 11,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 17,
+   "first": ""
+  },
+  {
+   "essai": "run-cout-cadre",
+   "serveur": "static",
+   "verdict": "muet",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 17,
+   "first": ""
+  },
+  {
+   "essai": "run-creer-annuaire",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 16,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 18,
+   "first": ""
+  },
+  {
+   "essai": "run-demarrage-garde",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 10,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 28,
+   "first": ""
+  },
+  {
+   "essai": "run-dependances",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 33,
+   "failed": 4,
+   "constats": 0,
+   "seconds": 20,
+   "first": "au départ : seule l'app installée est montrée, avec ses bibliothèques (echarts, plotly…) [\"echarts\",\"plotly.js"
+  },
+  {
+   "essai": "run-diapositives",
+   "serveur": "static",
+   "verdict": "plante",
+   "ok": 13,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 24,
+   "first": "frame.evaluate: ErrorWithCode · run-diapositives.mjs:82"
+  },
+  {
+   "essai": "run-direct",
+   "serveur": "autre",
+   "verdict": "passe",
+   "ok": 12,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 213,
+   "first": ""
+  },
+  {
+   "essai": "run-echap-entete",
+   "serveur": "static",
+   "verdict": "plante",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 47,
+   "first": "locator.click: Timeout 30000ms exceeded. · attend locator('.ProseMirror').first() · run-echap-entete.mjs:28"
+  },
+  {
+   "essai": "run-edition",
+   "serveur": "static",
+   "verdict": "plante",
+   "ok": 32,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 129,
+   "first": "locator.waitFor: Timeout 30000ms exceeded. · attend getByRole('button', { name: /^(Fermer|Close)$/ }).first() to be visible · run-edition.mjs:201"
+  },
+  {
+   "essai": "run-essai-croise",
+   "serveur": "autre",
+   "verdict": "passe",
+   "ok": 22,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 16,
+   "first": ""
+  },
+  {
+   "essai": "run-essai-marque",
+   "serveur": "autre",
+   "verdict": "passe",
+   "ok": 16,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 4,
+   "first": ""
+  },
+  {
+   "essai": "run-essai-marque-firefox",
+   "serveur": "autre",
+   "verdict": "muet",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 0,
+   "first": ""
+  },
+  {
+   "essai": "run-essai-profond",
+   "serveur": "autre",
+   "verdict": "passe",
+   "ok": 14,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 4,
+   "first": ""
+  },
+  {
+   "essai": "run-essai-relance",
+   "serveur": "autre",
+   "verdict": "passe",
+   "ok": 32,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 7,
+   "first": ""
+  },
+  {
+   "essai": "run-essai-relance-firefox",
+   "serveur": "autre",
+   "verdict": "muet",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 0,
+   "first": ""
+  },
+  {
+   "essai": "run-essais-navigateur",
+   "serveur": "autre",
+   "verdict": "passe",
+   "ok": 10,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 38,
+   "first": ""
+  },
+  {
+   "essai": "run-explorer",
+   "serveur": "static",
+   "verdict": "muet",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 27,
+   "first": ""
+  },
+  {
+   "essai": "run-fermer",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 36,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 47,
+   "first": ""
+  },
+  {
+   "essai": "run-fleches",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 54,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 43,
+   "first": ""
+  },
+  {
+   "essai": "run-form",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 26,
+   "failed": 4,
+   "constats": 0,
+   "seconds": 36,
+   "first": "Form+ demande deux fois l'accord avant d'écrire : sa table `FormPlus_Formulaires`, puis la publication de la c"
+  },
+  {
+   "essai": "run-form-seul",
+   "serveur": "static",
+   "verdict": "plante",
+   "ok": 3,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 52,
+   "first": "locator.waitFor: Timeout 30000ms exceeded. · attend locator('#link:visible, #change-source-btn:visible, [data-etab=\"settings\"]:visible, [data-startgo]"
+  },
+  {
+   "essai": "run-formats-reels",
+   "serveur": "autre",
+   "verdict": "passe",
+   "ok": 7,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 2,
+   "first": ""
+  },
+  {
+   "essai": "run-glisser",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 13,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 15,
+   "first": ""
+  },
+  {
+   "essai": "run-glisser-explorateur",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 12,
+   "failed": 3,
+   "constats": 0,
+   "seconds": 76,
+   "first": "sur le volet, « Contrats » s'éclaire []"
+  },
+  {
+   "essai": "run-graphique",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 21,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 25,
+   "first": ""
+  },
+  {
+   "essai": "run-guide",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 82,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 40,
+   "first": ""
+  },
+  {
+   "essai": "run-guide-assistant",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 28,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 23,
+   "first": ""
+  },
+  {
+   "essai": "run-guide-demo",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 36,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 27,
+   "first": ""
+  },
+  {
+   "essai": "run-heavy",
+   "serveur": "static",
+   "verdict": "muet",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 31,
+   "first": ""
+  },
+  {
+   "essai": "run-identite",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 27,
+   "failed": 4,
+   "constats": 0,
+   "seconds": 58,
+   "first": "le moteur reçoit, dans l'ordre : la table, la sonde, son retrait, puis la ligne d'Ana à son adresse [\"AddTable"
+  },
+  {
+   "essai": "run-importer",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 25,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 25,
+   "first": "« budget.xlsx » pour « Texte » : GFS le dit (nom, format, extensions) et n'envoie rien à l'app "
+  },
+  {
+   "essai": "run-importer-pp",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 8,
+   "failed": 4,
+   "constats": 0,
+   "seconds": 129,
+   "first": "l'app démarre et importe le document : sans nom ni modèle courant, avec la phrase « Markdown importé… » {\"curr"
+  },
+  {
+   "essai": "run-impression",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 3,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 54,
+   "first": ""
+  },
+  {
+   "essai": "run-langue",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 23,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 48,
+   "first": "le menu « Réglages » a ses cinq lignes : Langue (sous-menu), Thème, Réglages avancés (sous-menu), Position de "
+  },
+  {
+   "essai": "run-langue-publipostage",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 16,
+   "failed": 3,
+   "constats": 0,
+   "seconds": 118,
+   "first": "F5 sur le cadre de l'app : la page repart dans la langue de son adresse (celle de la création du cadre), puis "
+  },
+  {
+   "essai": "run-lien-grille",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 10,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 25,
+   "first": ""
+  },
+  {
+   "essai": "run-liens",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 34,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 35,
+   "first": ""
+  },
+  {
+   "essai": "run-liens-kit",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 14,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 22,
+   "first": ""
+  },
+  {
+   "essai": "run-liens-publipostage",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 12,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 24,
+   "first": ""
+  },
+  {
+   "essai": "run-lieux",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 23,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 16,
+   "first": ""
+  },
+  {
+   "essai": "run-liste",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 68,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 24,
+   "first": ""
+  },
+  {
+   "essai": "run-liste-clavier",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 25,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 20,
+   "first": ""
+  },
+  {
+   "essai": "run-live",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 17,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 56,
+   "first": "aucune erreur de GFS pendant le repli [\"GFS : automation : pas de « prête » en 15 s sur le site en ligne (http"
+  },
+  {
+   "essai": "run-marque-apps",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 7,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 37,
+   "first": ""
+  },
+  {
+   "essai": "run-marque-gfs",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 35,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 29,
+   "first": ""
+  },
+  {
+   "essai": "run-menu-hors-widget",
+   "serveur": "autre",
+   "verdict": "passe",
+   "ok": 2,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 1,
+   "first": ""
+  },
+  {
+   "essai": "run-mode-ouverture-vue",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 11,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 58,
+   "first": ""
+  },
+  {
+   "essai": "run-modeles",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 18,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 18,
+   "first": ""
+  },
+  {
+   "essai": "run-modeles-automation",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 12,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 39,
+   "first": ""
+  },
+  {
+   "essai": "run-modeles-bi",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 7,
+   "failed": 3,
+   "constats": 0,
+   "seconds": 38,
+   "first": "rien n'est écrit dans le document par cette ouverture (le rapport n'est pas enregistré) Clients,GFS_Filing,BI_"
+  },
+  {
+   "essai": "run-modeles-calendrier",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 20,
+   "failed": 0,
+   "constats": 2,
+   "seconds": 32,
+   "first": ""
+  },
+  {
+   "essai": "run-modeles-form",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 10,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 31,
+   "first": ""
+  },
+  {
+   "essai": "run-modeles-pp",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 9,
+   "failed": 2,
+   "constats": 0,
+   "seconds": 34,
+   "first": "Publipostage+ déjà ouverte prend l'autre modèle dans le même cadre (non rechargé) : un modèle non enregistré, "
+  },
+  {
+   "essai": "run-module-graphique",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 38,
+   "failed": 0,
+   "constats": 1,
+   "seconds": 43,
+   "first": ""
+  },
+  {
+   "essai": "run-modules",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 47,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 26,
+   "first": ""
+  },
+  {
+   "essai": "run-natives",
+   "serveur": "static",
+   "verdict": "plante",
+   "ok": 26,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 0,
+   "first": "Joué seul (il lance son propre serveur, jamais avec celui du lanceur) : frame.evaluate: TypeError: Cannot read properties of null (reading 'hidden') après 26 contrôles"
+  },
+  {
+   "essai": "run-navigateur",
+   "serveur": "autre",
+   "verdict": "passe",
+   "ok": 7,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 10,
+   "first": ""
+  },
+  {
+   "essai": "run-noms-concurrence",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 9,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 26,
+   "first": ""
+  },
+  {
+   "essai": "run-noms-courtier",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 24,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 28,
+   "first": ""
+  },
+  {
+   "essai": "run-noms-fenetre",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 17,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 23,
+   "first": ""
+  },
+  {
+   "essai": "run-noms-live",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 2,
+   "failed": 4,
+   "constats": 0,
+   "seconds": 25,
+   "first": "la version publiée crée ses tables sous les noms FRANÇAIS (`Publipostage_Modeles`) [\"Publipostage_TableLinks\","
+  },
+  {
+   "essai": "run-noms-silencieux",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 1,
+   "failed": 2,
+   "constats": 0,
+   "seconds": 28,
+   "first": "le document est renommé en anglais sans qu'aucune fenêtre ne l'ait demandé {\"after\":[\"Publipostage_Modeles\",\"P"
+  },
+  {
+   "essai": "run-noms-vue",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 6,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 17,
+   "first": ""
+  },
+  {
+   "essai": "run-nouveau-clic-droit",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 26,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 28,
+   "first": "un second clic droit : toujours un seul menu, déplacé sous le nouveau pointeur {\"moved\":{\"x\":1236,\"y\":106,\"wid"
+  },
+  {
+   "essai": "run-ordre",
+   "serveur": "autre",
+   "verdict": "passe",
+   "ok": 1,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 2,
+   "first": ""
+  },
+  {
+   "essai": "run-ouverts",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 22,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 21,
+   "first": ""
+  },
+  {
+   "essai": "run-ouverts-barre",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 55,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 29,
+   "first": ""
+  },
+  {
+   "essai": "run-ouvrir",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 16,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 32,
+   "first": ""
+  },
+  {
+   "essai": "run-ouvrir-form",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 17,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 32,
+   "first": ""
+  },
+  {
+   "essai": "run-ouvrir-publipostage",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 13,
+   "failed": 3,
+   "constats": 0,
+   "seconds": 96,
+   "first": "« Nouveau » quand l'app n'est pas ouverte : elle démarre sur un modèle vierge à la place du ★, son coin d'état"
+  },
+  {
+   "essai": "run-page-ligne",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 19,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 58,
+   "first": ""
+  },
+  {
+   "essai": "run-personne",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 33,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 26,
+   "first": "GFS n'a rien écrit de plus pour la donner : la table, la sonde, son retrait, la ligne d'Ana [\"AddTable GFS_Fil"
+  },
+  {
+   "essai": "run-pieces-jointes-publipostage",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 7,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 14,
+   "first": ""
+  },
+  {
+   "essai": "run-polices-publipostage",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 1,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 42,
+   "first": "la ligne « Polices » dit ce qu'elle apporte (Marianne, à la déclaration de la personne), sans choix de bibliot"
+  },
+  {
+   "essai": "run-politique",
+   "serveur": "autre",
+   "verdict": "échoue",
+   "ok": 5,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 12,
+   "first": "cadre `blob:` : la politique de GFS (`frame-src 'self'`) le refuse {\"seen\":{\"script\":true,\"inline\":false,\"proc"
+  },
+  {
+   "essai": "run-pp-noms-anglais",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 5,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 18,
+   "first": ""
+  },
+  {
+   "essai": "run-pp-vue-ambigue",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 26,
+   "failed": 3,
+   "constats": 0,
+   "seconds": 168,
+   "first": "Publipostage+ du deuxième GFS : « ambiguous » (« plusieurs widgets de cette table ont la même adresse que lui "
+  },
+  {
+   "essai": "run-publication",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 36,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 30,
+   "first": ""
+  },
+  {
+   "essai": "run-rangement",
+   "serveur": "static",
+   "verdict": "plante",
+   "ok": 2,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 14,
+   "first": "locator.check: Error: Not a checkbox or radio button · attend locator('[data-fk=\"app:automation\"]') · run-rangement.mjs:34"
+  },
+  {
+   "essai": "run-rangement-app",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 11,
+   "failed": 8,
+   "constats": 0,
+   "seconds": 88,
+   "first": "Publipostage+ a la même ligne d'état (ModeleId 0), à l'adresse d'Ana, à côté de « Vide » []"
+  },
+  {
+   "essai": "run-ranger",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 7,
+   "failed": 2,
+   "constats": 0,
+   "seconds": 15,
+   "first": "« Créer la table » : la table naît avec la ligne du fichier (personne vide : commun), favori, sans dossier nul"
+  },
+  {
+   "essai": "run-recharge",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 6,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 15,
+   "first": ""
+  },
+  {
+   "essai": "run-rechargement",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 4,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 17,
+   "first": ""
+  },
+  {
+   "essai": "run-reconstruit",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 7,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 30,
+   "first": ""
+  },
+  {
+   "essai": "run-rectangle",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 19,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 141,
+   "first": ""
+  },
+  {
+   "essai": "run-redirections",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 66,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 50,
+   "first": ""
+  },
+  {
+   "essai": "run-reel",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 32,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 17,
+   "first": ""
+  },
+  {
+   "essai": "run-reference",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 34,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 20,
+   "first": ""
+  },
+  {
+   "essai": "run-reglages-directs",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 34,
+   "failed": 2,
+   "constats": 0,
+   "seconds": 73,
+   "first": "deux sections de GFS, même adresse, sur la même table [{\"id\":4,\"url\":\"http://127.0.0.1:8911/prototype/index.ht"
+  },
+  {
+   "essai": "run-routeur",
+   "serveur": "static",
+   "verdict": "plante",
+   "ok": 4,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 49,
+   "first": "locator.click: Timeout 30000ms exceeded. · attend locator('label').filter({ hasText: 'Automation+' }).first() · run-routeur.mjs:112"
+  },
+  {
+   "essai": "run-saisie-echap",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 12,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 15,
+   "first": ""
+  },
+  {
+   "essai": "run-sans-cdn",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 15,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 15,
+   "first": ""
+  },
+  {
+   "essai": "run-section-ajoutee",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 6,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 31,
+   "first": ""
+  },
+  {
+   "essai": "run-securite-relais",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 18,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 50,
+   "first": ""
+  },
+  {
+   "essai": "run-select-by",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 14,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 36,
+   "first": ""
+  },
+  {
+   "essai": "run-selection-multiple",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 55,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 161,
+   "first": ""
+  },
+  {
+   "essai": "run-slice1",
+   "serveur": "static",
+   "verdict": "muet",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 24,
+   "first": ""
+  },
+  {
+   "essai": "run-sondes",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 21,
+   "failed": 4,
+   "constats": 0,
+   "seconds": 26,
+   "first": "sonde B : le CDN se charge refuse par la politique de securite"
+  },
+  {
+   "essai": "run-stockage",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 36,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 32,
+   "first": ""
+  },
+  {
+   "essai": "run-stockage-publipostage",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 2,
+   "failed": 4,
+   "constats": 0,
+   "seconds": 59,
+   "first": "au premier départ chez GFS, la fenêtre des nouveautés s'ouvre toute seule, et GFS garde d'abord « 0 » (aucune "
+  },
+  {
+   "essai": "run-structure",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 26,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 30,
+   "first": ""
+  },
+  {
+   "essai": "run-sync-canal-firefox",
+   "serveur": "autre",
+   "verdict": "saute",
+   "ok": 0,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 0,
+   "first": ""
+  },
+  {
+   "essai": "run-theme",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 139,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 84,
+   "first": ""
+  },
+  {
+   "essai": "run-trait-seul",
+   "serveur": "static",
+   "verdict": "échoue",
+   "ok": 3,
+   "failed": 1,
+   "constats": 0,
+   "seconds": 114,
+   "first": "le détecteur est éprouvé : la classe qui cache le trait retirée à la main, la même mesure voit 0 trait(s) seul"
+  },
+  {
+   "essai": "run-travail",
+   "serveur": "static",
+   "verdict": "passe",
+   "ok": 24,
+   "failed": 0,
+   "constats": 0,
+   "seconds": 33,
+   "first": ""
+  }
+ ]
+}

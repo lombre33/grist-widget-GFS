@@ -98,7 +98,7 @@ async function playLook(run) {
   check('l’onglet « Apparence » tient dans la page de 700 × 400', await inside(frame, setup), await setup.boundingBox());
   check('le groupe « Organigramme » a son titre', (await setup.locator('.an-set-group').allInnerTexts()).some(text => text.toLowerCase().includes(t('an.org.set.group').toLowerCase())), await setup.locator('.an-set-group').allInnerTexts());
   const commands = await setup.locator('[data-fk^="ox:"]').count();
-  check('le groupe « Organigramme » : quatre styles, deux sens, quatre couleurs, trois traits, trois épaisseurs, sept teintes, sept cases (30 commandes)', commands === 30, commands);
+  check('le groupe « Organigramme » : quatre styles, deux sens, quatre couleurs, trois traits, trois épaisseurs, sept teintes, huit cases (31 commandes ; « Noms entiers » ajoutée le 15/12)', commands === 31, commands);
   check('le sens de lecture est « De haut en bas » au départ, « De gauche à droite » est proposé', (await setup.locator('[data-fk="ox:flow:down"]').getAttribute('aria-pressed')) === 'true'
     && (await setup.locator('[data-fk="ox:flow:right"]').getAttribute('aria-pressed')) === 'false', await setup.locator('[data-fk^="ox:flow:"]').count());
   check('« Classique », « Aucune » couleur, « Équerre » et « Normal » sont choisis au départ', (await setup.locator('[data-fk="ox:style:classic"]').getAttribute('aria-pressed')) === 'true'

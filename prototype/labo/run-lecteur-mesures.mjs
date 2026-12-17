@@ -21,7 +21,7 @@ const PROBE_URL = `http://127.0.0.1:${PAGE_PORT}/prototype/labo/sondes/j-joindre
 const ALWAYS = probeDeclares(ID, { permanente: true });
 // Le seul changement de GFS pour cet essai : l'adresse du faux lecteur dans `frame-src` (la ligne de la politique, pas son commentaire).
 const RELAY = process.env.LAB_RELAIS === '1';
-const OPEN_CSP = { chemin: '/prototype/index.html', de: "frame-src 'self' blob:; connect-src", vers: `frame-src 'self' blob: http://localhost:${PAGE_PORT}; connect-src` };
+const OPEN_CSP = { chemin: '/prototype/index.html', de: "frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src", vers: `frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com http://localhost:${PAGE_PORT}; connect-src` };
 const probeFrame = page => page.frames().find(frame => frame.url().startsWith(PROBE_URL) && !frame.isDetached());
 
 async function openProbe({ page, frame }) {

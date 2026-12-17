@@ -44,9 +44,9 @@ async function stubPlayers(page) {
 async function openModel(run) {
   const { page, frame } = run;
   say('--- 0. Publipostage+ ouverte sur un modèle ---');
-  await seedFiles(frame);
+  await seedFiles(frame, { english: true });
   await frame.evaluate(() => location.reload());
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await page.waitForTimeout(800);
   await rowOf(frame, MODEL).dblclick();
   const ready = await waitFor(page, 'Publipostage+ montre le modèle', async () => {

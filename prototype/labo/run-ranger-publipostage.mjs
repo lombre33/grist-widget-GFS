@@ -65,13 +65,13 @@ const cf = frame => ({
 async function openModel(run) {
   const { page, frame } = run;
   say('--- 0. un modèle de Publipostage+ ouvert ---');
-  await seedFiles(frame);
+  await seedFiles(frame, { english: true });
   // Le modèle porte un nom de fichier PDF, comme la personne le règle dans la barre d'outils de l'app (sans lui, l'app nomme l'export « publipostage »).
-  const model = (await run.rest.rows('Publipostage_Modeles')).find(row => row.Nom === MODEL);
-  await page.evaluate(async ([doc, id, template]) => (await fetch(`/api/docs/${doc}/apply`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([['UpdateRecord', 'Publipostage_Modeles', id, { NomFichierPDF: template }]]) })).json(), [run.docId, model.id, FILE_TEMPLATE]);
+  const model = (await run.rest.rows('Publipostage_Templates')).find(row => row.Name === MODEL);
+  await page.evaluate(async ([doc, id, template]) => (await fetch(`/api/docs/${doc}/apply`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([['UpdateRecord', 'Publipostage_Templates', id, { PdfFileName: template }]]) })).json(), [run.docId, model.id, FILE_TEMPLATE]);
   // GFS relit les tables des apps à son démarrage : le cadre repart, comme la personne qui recharge sa page.
   await frame.evaluate(() => location.reload());
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await page.waitForTimeout(800);
   await shot(frame, 'ranger-pp-0-debut');
   await rowOf(frame, MODEL).dblclick();

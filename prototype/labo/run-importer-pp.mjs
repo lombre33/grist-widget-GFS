@@ -13,7 +13,7 @@
 //   8. « HTML » et « OpenDocument » (déclarés le 17/11 à la demande de l'app, `b0dec60`, `54176f8` ; choix du porteur : « Oui, les deux ») : le sélecteur propose les extensions du manifeste ; l'app déjà
 //      ouverte (appel `ouvrir`) : une page HTML, puis un texte OpenDocument (`.fodt`) et un tableur (`.fods`) par la MÊME valeur ; l'app fermée, au démarrage : le HTML et le tableur ; rien n'est écrit.
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark.
-import { closeModules as closeModulesOf, setExtension } from './lab-gestes.mjs';
+import { closeModules as closeModulesOf, setExtension, waitAppStarted } from './lab-gestes.mjs';
 import { readFileSync } from 'node:fs';
 import { startLab } from './lab-setup.mjs';
 import { seedFiles } from './seed.mjs';
@@ -80,9 +80,9 @@ page.on('pageerror', error => errors.push(String(error && error.message).slice(0
 // Un cadre qui se recharge peut proposer « quitter la page ? » : la personne répond oui (GFS repart exprès).
 page.on('dialog', dialog => dialog.accept().catch(() => {}));
 await lab.fitPanel(undefined, 700, 400);
-await seedFiles(lab.frame);
+await seedFiles(lab.frame, { english: true });
 // Un ★ existe : c'est lui que l'app ouvre d'elle-même, le fichier importé doit passer après lui, sans l'écrire.
-await lab.frame.evaluate(() => grist.docApi.applyUserActions([['UpdateRecord', 'Publipostage_Modeles', 1, { EstParDefaut: true }]]));
+await lab.frame.evaluate(() => grist.docApi.applyUserActions([['UpdateRecord', 'Publipostage_Templates', 1, { IsDefault: true }]]));
 
 let frame = lab.frame;
 let app = null;
@@ -119,7 +119,7 @@ const waitStatus = async (phrase, ms = 60000) => {
   return seen;
 };
 const waitStarted = async () => {
-  await app.waitForFunction(() => { const e = document.getElementById('status-msg'); return Boolean(e && e.textContent); }, null, { timeout: 60000 });
+  await waitAppStarted(app, { timeout: 60000 });
   await page.waitForTimeout(600);
 };
 const dialogOf = () => app.evaluate(() => {
@@ -143,7 +143,7 @@ const waitDialog = async () => {
 const pressDialog = async label => { await app.locator('#pp-dialog-modal .pp-modal-actions button', { hasText: label }).first().click(); await page.waitForTimeout(500); };
 // Ce que le document retient : les modèles et les réglages de la section (rien ne doit s'y ajouter avant le premier « Enregistrer »).
 const snapshot = () => frame.evaluate(async () => JSON.stringify({
-  modeles: await grist.docApi.fetchTable('Publipostage_Modeles'), vue: (await grist.docApi.fetchTable('_grist_Views_section')).options,
+  modeles: await grist.docApi.fetchTable('Publipostage_Templates'), vue: (await grist.docApi.fetchTable('_grist_Views_section')).options,
 }));
 
 const diffOf = (a, b) => {

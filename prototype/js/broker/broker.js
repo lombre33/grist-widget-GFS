@@ -11,7 +11,7 @@ import { sliceOf, optionOf, checkKey, planSetOptions, planClear } from './option
 import { touchesPublication, publicationOpens, protectedRefusal } from './publication.js';
 import { touchesSharing, judgeSharing } from './sharing.js';
 import { shareStartupReads } from './startup-reads.js';
-import { tableResults, undoActions } from './table-names.js';
+import { tableResults, unreadTables, badTables, undoActions } from './table-names.js';
 
 // `closeStartup()` met fin au partage des lectures de la structure du démarrage (js/broker/startup-reads.js).
 export function createPort(grist) {
@@ -59,24 +59,44 @@ async function columnMap(port) {
   return map;
 }
 
+// Défaire les tables que le lot a posées sous un nom refusé (js/broker/table-names.js) : d'un seul lot, sinon une par une. Une table qui ne se défait pas (déjà
+// renommée plus loin dans le lot, par exemple) reste dans le document : l'app en reçoit un refus qui le dit, jamais l'erreur de Grist.
+async function undoNames(env, bad) {
+  const names = bad.map(entry => entry.real).join(', ');
+  const left = [];
+  try {
+    await env.port.doc.applyUserActions(undoActions(bad), {});
+  } catch (first) {
+    console.warn('GFS : le retour arrière d\'une table mal nommée a échoué, GFS les reprend une par une', first);
+    for (const entry of [...bad].reverse()) {
+      try { await env.port.doc.applyUserActions(undoActions([entry]), {}); } catch (error) { left.push(entry.real); }
+    }
+  }
+  if (left.length) fail(ERR.REFUSE,
+    `Grist a donné à une table le nom ${names}, qui n'est pas permis à cette app, et GFS n'a pas pu défaire ${left.join(', ')} : la table reste dans le document.`);
+  fail(ERR.REFUSE, `Grist a donné à une table le nom ${names}, qui n'est pas permis à cette app : la table est retirée ou retrouve son nom.`);
+}
+
 // Après un lot qui crée ou renomme une table : l'identifiant que Grist a vraiment donné à CHACUNE de ces tables, tel qu'il le rend (js/broker/table-names.js),
 // est contrôlé (contrats 3.3, point 4). Une table créée qui n'est pas permise est retirée ; une table renommée vers un nom interdit retrouve son nom. Seules
 // les tables que ce lot a posées sont jugées : une table que quelqu'un d'autre crée au même instant n'est pas la leur (audit du 15/12, défaut 3 ; faits
-// vérifiés 321).
-async function verifyNames(env, actions, result) {
+// vérifiés 321). Le contrôle ne s'éteint jamais : si Grist ne dit pas le nom ni le numéro de ligne d'une table du lot, le lot est jugé sur le document
+// (`before`, lu avant le lot, et `after`), par numéro de ligne, avec un avertissement.
+async function verifyNames(env, before, actions, result) {
   const results = tableResults(actions, result);
-  const unread = results.filter(entry => !entry.real);
-  if (unread.length) console.warn(`GFS : Grist n'a pas rendu l'identifiant de ${unread.length} table(s) du lot : le nom réel n'a pas pu être contrôlé.`);
-  const bad = results.filter(entry => entry.real && realNameRefusal(env.policy, entry.real));
-  if (!bad.length) return;
-  await env.port.doc.applyUserActions(undoActions(bad), {});
-  fail(ERR.REFUSE,
-    `Grist a donné à une table le nom ${bad.map(entry => entry.real).join(', ')}, qui n'est pas permis à cette app : la table est retirée ou retrouve son nom.`);
+  const unread = unreadTables(results);
+  const byRow = results.some(entry => !entry.real && entry.ref);
+  const after = unread.length || byRow ? await tableMap(env.port) : null;
+  if (unread.length) console.warn(`GFS : Grist n'a pas rendu l'identifiant de ${unread.length} table(s) du lot : GFS juge le lot sur le document.`);
+  const bad = badTables(results, before, after, name => realNameRefusal(env.policy, name));
+  if (bad.length) await undoNames(env, bad);
 }
 
 async function applyChecked(env, actions, options) {
+  const watch = batchTouchesTables(actions);
+  const before = watch ? await tableMap(env.port) : null;
   const result = await env.port.doc.applyUserActions(actions, cleanApplyOptions(options));
-  if (batchTouchesTables(actions)) await verifyNames(env, actions, result);
+  if (watch) await verifyNames(env, before, actions, result);
   return result;
 }
 

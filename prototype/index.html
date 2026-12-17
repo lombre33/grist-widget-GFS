@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-WkDiBeUBZxlQpV50AatIM4d+vE3ohcA5+Ltw8WCRdpI='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-gdwIPqn/HM4MYRwnAuEFVZz5rbkV4oUWqPnCVsP578M='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
 <link rel="stylesheet" href="css/modules.css?v=4c57a710ad">
@@ -285,7 +285,7 @@
     "./js/broker/arrival-table.js": "./js/broker/arrival-table.js?v=58ba2ca762",
     "./js/broker/arrival.js": "./js/broker/arrival.js?v=7694fcdfd6",
     "./js/broker/attach.js": "./js/broker/attach.js?v=1c1097b59b",
-    "./js/broker/broker.js": "./js/broker/broker.js?v=fad66967f3",
+    "./js/broker/broker.js": "./js/broker/broker.js?v=8e232a224b",
     "./js/broker/context.js": "./js/broker/context.js?v=c1a5b3ee91",
     "./js/broker/created-files.js": "./js/broker/created-files.js?v=7a96367f62",
     "./js/broker/deposit.js": "./js/broker/deposit.js?v=357a730c38",
@@ -295,7 +295,7 @@
     "./js/broker/fabrication-host.js": "./js/broker/fabrication-host.js?v=f73e900f3b",
     "./js/broker/fabrication.js": "./js/broker/fabrication.js?v=47fd289380",
     "./js/broker/file-origins.js": "./js/broker/file-origins.js?v=b178f03f6d",
-    "./js/broker/filter.js": "./js/broker/filter.js?v=e5ac2204f4",
+    "./js/broker/filter.js": "./js/broker/filter.js?v=72ad12d132",
     "./js/broker/frames.js": "./js/broker/frames.js?v=0d91186a60",
     "./js/broker/leave.js": "./js/broker/leave.js?v=5437d0c5dc",
     "./js/broker/links.js": "./js/broker/links.js?v=a0796aac7c",
@@ -324,7 +324,7 @@
     "./js/broker/sql-gate.js": "./js/broker/sql-gate.js?v=9cb1720289",
     "./js/broker/startup-reads.js": "./js/broker/startup-reads.js?v=cd3775dddd",
     "./js/broker/state.js": "./js/broker/state.js?v=69aa288268",
-    "./js/broker/table-names.js": "./js/broker/table-names.js?v=89eabab60e",
+    "./js/broker/table-names.js": "./js/broker/table-names.js?v=34d0378ef6",
     "./js/broker/transfer.js": "./js/broker/transfer.js?v=b8e3d234d1",
     "./js/broker/view-link.js": "./js/broker/view-link.js?v=1853f29883",
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=79ce30f54e",
@@ -765,7 +765,7 @@
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=56102611c3">
 <link rel="modulepreload" href="./js/apps/manifest.js?v=e11cd65fdb">
 <link rel="modulepreload" href="./js/broker/state.js?v=69aa288268">
-<link rel="modulepreload" href="./js/broker/broker.js?v=fad66967f3">
+<link rel="modulepreload" href="./js/broker/broker.js?v=8e232a224b">
 <link rel="modulepreload" href="./js/broker/startup-reads.js?v=cd3775dddd">
 <link rel="modulepreload" href="./js/broker/view-options.js?v=79ce30f54e">
 <link rel="modulepreload" href="./js/broker/own-section.js?v=b4451c0cb2">
@@ -840,7 +840,7 @@
 <link rel="modulepreload" href="./js/apps/templates-control.js?v=2d04c161a5">
 <link rel="modulepreload" href="./js/apps/dependencies-control.js?v=8b4cdf633a">
 <link rel="modulepreload" href="./js/broker/app-context.js?v=6ac3ffa270">
-<link rel="modulepreload" href="./js/broker/filter.js?v=e5ac2204f4">
+<link rel="modulepreload" href="./js/broker/filter.js?v=72ad12d132">
 <link rel="modulepreload" href="./js/broker/player-sites.js?v=79d15fdf51">
 <link rel="modulepreload" href="./js/apps/manifest-names.js?v=c4e17ea272">
 <link rel="modulepreload" href="./js/apps/manifest-carried.js?v=a1c60ab0bd">
@@ -850,7 +850,7 @@
 <link rel="modulepreload" href="./js/broker/options-slice.js?v=63ada0fcde">
 <link rel="modulepreload" href="./js/broker/publication.js?v=fc697bbcec">
 <link rel="modulepreload" href="./js/broker/sharing.js?v=e6dccec1cd">
-<link rel="modulepreload" href="./js/broker/table-names.js?v=89eabab60e">
+<link rel="modulepreload" href="./js/broker/table-names.js?v=34d0378ef6">
 <link rel="modulepreload" href="./js/apps/work-row.js?v=d41fd514ae">
 <link rel="modulepreload" href="./kit/js/synchro/logic/page-order.js?v=6e1140e2ce">
 <link rel="modulepreload" href="./kit/js/synchro/logic/common.js?v=6e8041af84">

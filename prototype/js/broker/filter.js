@@ -272,7 +272,10 @@ export function checkBatch(policy, actions, ctx = {}) {
   return { ok: true };
 }
 
-export const batchTouchesTables = actions => actions.some(a => Array.isArray(a) && TABLE_VERBS.has(a[0]) && a[0] !== 'RemoveTable');
+// Un lot qui crée ou renomme une table : `AddTable`, `RenameTable`, et `CreateViewSection` avec la table 0 (Grist crée alors la table). Son nom réel est
+// contrôlé après coup.
+export const batchTouchesTables = actions => actions.some(a => Array.isArray(a) &&
+  ((TABLE_VERBS.has(a[0]) && a[0] !== 'RemoveTable') || (STRUCTURE_VERBS.has(a[0]) && a[1] === 0)));
 export const batchCreatesSection = actions => actions.some(a => Array.isArray(a) && STRUCTURE_VERBS.has(a[0]));
 export const batchSetsDisplay = actions => actions.some(a => Array.isArray(a) && a[0] === 'SetDisplayFormula');
 

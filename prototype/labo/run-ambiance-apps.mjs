@@ -13,7 +13,8 @@
 // APP=form|automation, LAB_LANG=fr|en, LAB_SCHEME=light|dark.
 import { startLab } from './lab-setup.mjs';
 import { say, check, contrastAudit, constat } from './lab-common.mjs';
-import { themeGestures } from './theme-gestes.mjs';
+import { themeGestures, waitChoiceKept } from './theme-gestes.mjs';
+import { seedFiling, reopenGfs } from './lab-gestes.mjs';
 import { screensOf } from './ecrans-apps.mjs';
 import { ambiancePalette, COLOR_TOKENS } from '../js/theme/ambiance.js';
 import { FORME } from '../js/theme/ambiance-forme.js';
@@ -29,9 +30,12 @@ const APP_URL = new RegExp(`/prototype/apps/${appId}/`);
 // pas à qui conçoit, avec l'accès complet que GFS donne ; il faudrait un lien public ou un accès en lecture.
 const SCOPE = 'body';
 
-const lab = await startLab({ lang, colorScheme: scheme });
+// Le choix de la personne ne vit, après un rechargement, que dans le document (14/12) : une personne connue et la table du rangement, que grist-static ne prouve pas seule.
+const ANA = { Email: 'ana@exemple.org', Name: 'Ana', IsLoggedIn: true, UserID: 101 };
+const lab = await startLab({ lang, colorScheme: scheme, user: ANA });
 const { page } = lab;
-let frame = lab.frame;
+await seedFiling(lab.frame);
+let frame = await reopenGfs(lab);
 const noted = [];
 page.on('console', m => { if (m.type() === 'warning' || m.type() === 'error') noted.push({ text: m.text().slice(0, 200), url: m.location().url || '' }); });
 page.on('pageerror', error => noted.push({ text: error.message.slice(0, 200), url: 'pageerror' }));
@@ -196,7 +200,7 @@ check('« Revenir à Grist Factory » : l\'app retire tout ce que le kit avait p
 
 // ---------- 5. une app ouverte après le choix ----------
 await tile('grist').click();
-await page.waitForTimeout(300);
+check('le document a retenu le choix de la personne (Comme Grist) avant le rechargement', await waitChoiceKept(() => frame, ANA.Email, 'grist'));
 await closeWindow();
 await hideExplorer();
 await page.addInitScript(() => {

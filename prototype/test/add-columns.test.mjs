@@ -6,51 +6,7 @@ import assert from 'node:assert/strict';
 import { applyAddingColumns, renamedForConflict } from '../js/files/add-columns.js';
 import { ensureMarks } from '../js/sharing/received-marks.js';
 import { OwnTable } from '../js/files/own-table.js';
-
-const lower = text => String(text).toLowerCase();
-
-// Un document : { table: [colonnes] }. `hold(n)` : les n prochains lots qui ajoutent une colonne partent ensemble, une fois arrivés tous (deux pages qui ont fini de lire).
-function fakeDocument(tables) {
-  let refs = 100;
-  let waiting = [];
-  let need = 0;
-  const calls = [];
-  const document = {
-    tables,
-    calls,
-    hold(count) { need = count; },
-    docApi: {
-      listTables: async () => Object.keys(tables),
-      fetchTable: async name => {
-        if (name === '_grist_Tables') return { id: Object.keys(tables).map((_, i) => i + 1), tableId: Object.keys(tables) };
-        if (name === '_grist_Tables_column') {
-          const out = { id: [], parentId: [], colId: [] };
-          Object.keys(tables).forEach((table, i) => tables[table].forEach(column => { out.id.push(++refs); out.parentId.push(i + 1); out.colId.push(column); }));
-          return out;
-        }
-        return Object.fromEntries([['id', []], ...tables[name].map(column => [column, []])]);
-      },
-      applyUserActions: async actions => {
-        calls.push(actions.map(action => action.slice(0, 3)));
-        if (need && actions.some(action => action[0] === 'AddColumn')) {
-          await new Promise(resolve => { waiting.push(resolve); if (waiting.length >= need) { const go = waiting; waiting = []; need = 0; go.forEach(each => each()); } });
-        }
-        const retValues = actions.map(([verb, table, id]) => {
-          if (verb === 'AddColumn') {
-            let name = id;
-            for (let n = 2; tables[table].some(column => lower(column) === lower(name)); n += 1) name = `${id}${n}`;
-            tables[table].push(name);
-            return { colRef: ++refs, colId: name };
-          }
-          if (verb === 'RemoveColumn') tables[table].splice(tables[table].findIndex(column => column === id), 1);
-          return null;
-        });
-        return { retValues, isModification: true };
-      },
-    },
-  };
-  return document;
-}
+import { fakeDocument } from './fake-grist-renames.mjs';
 
 test('un nom rendu qui est le nom demandé suivi de chiffres est un doublon, rien d\'autre', () => {
   assert.equal(renamedForConflict('Accepted', 'Accepted2'), true);

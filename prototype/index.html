@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-f4ZEoDVA/B2h8TCkEe81aXP+JA5NgEsaReQ/7hxlOmo='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-kJGv9onZL6SoBsjdoLNyk78ZGNkNMWpv1TbdCND6mRI='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
 <link rel="stylesheet" href="css/modules.css?v=180e89328f">
@@ -422,7 +422,7 @@
     "./js/files/kept-files.js": "./js/files/kept-files.js?v=ec2c620b2e",
     "./js/files/legacy-formats.js": "./js/files/legacy-formats.js?v=810c435ff1",
     "./js/files/names-update.js": "./js/files/names-update.js?v=530124dcb8",
-    "./js/files/own-table.js": "./js/files/own-table.js?v=4bef865651",
+    "./js/files/own-table.js": "./js/files/own-table.js?v=cafa48539d",
     "./js/files/page-tree.js": "./js/files/page-tree.js?v=7fe2fcbc6b",
     "./js/files/rangement.js": "./js/files/rangement.js?v=a695b21147",
     "./js/files/received-pins.js": "./js/files/received-pins.js?v=d581619965",
@@ -788,7 +788,7 @@
 <link rel="modulepreload" href="./js/files/page-tree.js?v=7fe2fcbc6b">
 <link rel="modulepreload" href="./js/files/file-specs.js?v=cddaf0ecc9">
 <link rel="modulepreload" href="./js/explorer/index-model.js?v=8ccf672c9e">
-<link rel="modulepreload" href="./js/files/own-table.js?v=4bef865651">
+<link rel="modulepreload" href="./js/files/own-table.js?v=cafa48539d">
 <link rel="modulepreload" href="./js/broker/session.js?v=a7cdd20f1f">
 <link rel="modulepreload" href="./js/broker/app-status.js?v=651007029f">
 <link rel="modulepreload" href="./js/broker/frames.js?v=0d91186a60">

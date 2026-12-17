@@ -8,7 +8,7 @@
 
 import { isLegacyForm } from './gfs-names.js';
 import { aliased } from '../sharing/helper-names.js';
-import { applyAddingColumns } from './add-columns.js';
+import { applyAddingColumns, renamedForConflict } from './add-columns.js';
 
 const sameName = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
@@ -150,14 +150,33 @@ export class OwnTable {
     await applyAddingColumns(this.#port.doc, actions); // une autre page qui l'ajoute au même instant ne laisse pas de seconde colonne (fait 335)
   }
 
-  // La table naît avec toutes ses colonnes ; l'identifiant que Grist a vraiment donné est celui des écritures suivantes.
+  // La table naît avec toutes ses colonnes ; l'identifiant que Grist a vraiment donné est celui des écritures suivantes. Sauf quand une autre page vient de
+  // créer la même table au même instant (fait 335) : Grist crée alors la seconde sous un nom libre, avec sa page et sa vue (`GFS_Neuve2`), et personne ne la
+  // lit. Si le nom rendu est le nom demandé suivi de chiffres et que la table demandée existe, celle que CET appel vient de créer est retirée (par le nom que
+  // Grist a rendu, page et vue avec elle : mesuré dans un vrai Grist), jamais annoncée, et la page continue sur la table qui existe.
   async #create() {
-    const result = await this.#port.doc.applyUserActions([['AddTable', this.#name, this.#columns.map(({ backfill, ...column }) => column)]]);
+    const { doc } = this.#port;
+    const result = await doc.applyUserActions([['AddTable', this.#name, this.#columns.map(({ backfill, ...column }) => column)]]);
     const made = result && Array.isArray(result.retValues) && result.retValues[0];
-    this.#tableId = (made && made.table_id) || this.#name;
+    const given = (made && made.table_id) || this.#name;
+    if (renamedForConflict(this.#name, given) && (await this.#existsAsAsked())) return this.#adopt(given);
+    this.#tableId = given;
     this.#seen = this.#tableId;
     if (!sameName(this.#tableId, this.#name)) console.warn(`GFS : Grist a nommé la table ${this.#tableId} au lieu de ${this.#name}`);
     announceCreated(this.#tableId);
     return { exists: true, columns: this.#columns.map(column => column.id), data: null };
+  }
+
+  // La table demandée existe-t-elle sous son nom exact (créée par une autre page) ?
+  async #existsAsAsked() {
+    return (await this.#port.doc.listTables()).map(String).some(name => sameName(name, this.#name));
+  }
+
+  // Retire la table en double que Grist a rendue et reprend la table qui existe : un retrait refusé laisse la table en trop (comme avant) sans gêner la suite.
+  async #adopt(duplicate) {
+    try { await this.#port.doc.applyUserActions([['RemoveTable', duplicate]]); }
+      catch (error) { console.warn(`GFS : la table en double ${duplicate} n'a pas pu être retirée`, error); }
+    const state = await this.load({ data: false });
+    return { exists: true, columns: state.columns, data: null };
   }
 }

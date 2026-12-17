@@ -8,6 +8,9 @@
 //   node lanceur.mjs --seulement 'modules|acces' --delai 300            # ceux dont le nom correspond (expression régulière), 300 s au plus chacun
 //   node lanceur.mjs --reprendre                                        # reprend un relevé interrompu : ce qui est déjà noté pour ce commit n'est pas rejoué
 //   node lanceur.mjs --liste                                            # dit, sans rien jouer, le serveur que chaque essai demande
+//   node lanceur.mjs --serveur reel --dossier reel                      # écrit dans resultats/reel/ : deux lancers à la fois (grist-static et vrai serveur : ports différents) n'écrasent pas le même fichier
+//   REPO_DIR=<un ancien arbre> node lanceur.mjs --dossier avant --rouges-de resultats/resultats.json    # rejoue sur un autre arbre (git worktree d'un ancien commit) seulement les essais rouges d'un relevé
+//   node lanceur.mjs --reprendre --seulement '^$' --avant resultats/avant/resultats.json               # ajoute au relevé la colonne « Rouge depuis » (rien n'est rejoué)
 //
 // Chaque essai joue sa passe par défaut (`LAB_LANG=fr`, `LAB_SCHEME=light`) : les quatre combinaisons langue × thème ne sont pas jouées ici. Le verdict d'un essai :
 //   passe     code de sortie 0, au moins une ligne « OK », aucune ligne « ÉCHEC »
@@ -57,8 +60,18 @@ export function verdictOf({ code, timedOut, tallied, skipped }) {
   return tallied.ok > 0 ? 'passe' : 'muet';
 }
 
+const RED = new Set(['échoue', 'plante', 'délai']);
+
+// « Rouge depuis » : un essai rouge qui l'était déjà sur l'ancien arbre (`before` : { commit, essais: Map(essai → entrée) }) ne date pas des derniers lots ; un essai qui y passait date d'après.
+export function sinceOf(entry, before) {
+  if (!before || !RED.has(entry.verdict)) return '';
+  const old = before.essais.get(entry.essai);
+  if (!old || old.verdict === 'saute' || old.verdict === 'muet') return '?';
+  return RED.has(old.verdict) ? `déjà sur ${before.commit}` : `après ${before.commit}`;
+}
+
 function parse(argv) {
-  const options = { serveur: 'tous', seulement: null, delai: 900, reprendre: false, liste: false, demarrerReel: false };
+  const options = { serveur: 'tous', seulement: null, delai: 900, reprendre: false, liste: false, demarrerReel: false, dossier: '', rougesDe: '', avant: '' };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--serveur') options.serveur = argv[++i];
@@ -67,9 +80,13 @@ function parse(argv) {
     else if (arg === '--reprendre') options.reprendre = true;
     else if (arg === '--liste') options.liste = true;
     else if (arg === '--demarrer-reel') options.demarrerReel = true;
+    else if (arg === '--dossier') options.dossier = argv[++i];
+    else if (arg === '--rouges-de') options.rougesDe = argv[++i];
+    else if (arg === '--avant') options.avant = argv[++i];
     else throw new Error(`Option inconnue : ${arg}`);
   }
   if (!['tous', 'static', 'reel'].includes(options.serveur)) throw new Error('--serveur : tous, static ou reel');
+  if (options.dossier && !/^[\w-]+$/.test(options.dossier)) throw new Error('--dossier : un nom simple (lettres, chiffres, tiret)');
   return options;
 }
 
@@ -105,13 +122,16 @@ function sizeWatch() {
 function table(results, meta) {
   const verdicts = ['passe', 'échoue', 'plante', 'délai', 'saute', 'muet'];
   const total = Object.fromEntries(verdicts.map(verdict => [verdict, results.filter(entry => entry.verdict === verdict).length]));
-  const rows = results.map(entry => `| \`${entry.essai}\` | ${entry.serveur} | ${entry.verdict} | ${entry.ok} | ${entry.failed} | ${entry.constats} | ${entry.seconds} | ${entry.first.replace(/\|/g, '/')} |`);
+  const before = meta.avant ? { commit: meta.avant.commit, essais: new Map(meta.avant.resultats.map(entry => [entry.essai, entry])) } : null;
+  const since = entry => (before ? ` ${sinceOf(entry, before)} |` : '');
+  const rows = results.map(entry => `| \`${entry.essai}\` | ${entry.serveur} | ${entry.verdict} | ${entry.ok} | ${entry.failed} | ${entry.constats} | ${entry.seconds} | ${entry.first.replace(/\|/g, '/')} |${since(entry)}`);
   return [
     `# Relevé du labo « vrai Grist » : ${meta.date}`, '',
     `Écrit par \`labo/lanceur.mjs\` (ne pas modifier à la main). Dernier commit du code mesuré : \`${meta.commit}\`. Chromium, passe par défaut de chaque essai (français, clair, 700 × 400 quand il s'agit d'une interface).`,
     `Joués : ${results.length} essais sur ${meta.available} (${meta.mode}). ${verdicts.map(verdict => `${verdict} : ${total[verdict]}`).join(' ; ')}.`, '',
     'Un essai « saute » quand le serveur qu\'il demande ne répond pas ; « muet » : sortie 0 sans aucune ligne OK. Les verdicts sont ceux d\'UNE passe : un échec isolé se rejoue (`node run-….mjs`) avant de conclure.', '',
-    '| Essai | Serveur | Verdict | OK | Échecs | Constats | Secondes | Premier échec |', '| --- | --- | --- | ---: | ---: | ---: | ---: | --- |', ...rows, '',
+    `| Essai | Serveur | Verdict | OK | Échecs | Constats | Secondes | Premier échec |${before ? ' Rouge depuis |' : ''}`, `| --- | --- | --- | ---: | ---: | ---: | ---: | --- |${before ? ' --- |' : ''}`, ...rows, '',
+    ...(before ? [`« Rouge depuis » : l'essai rouge est rejoué sur un ancien arbre (\`${before.commit}\`) : « déjà sur … » = il l'était avant les derniers lots, « après … » = il passait, « ? » = non joué là-bas.`, ''] : []),
     ...sizeWatch(),
   ].join('\n');
 }
@@ -119,16 +139,20 @@ function table(results, meta) {
 async function main() {
   const options = parse(process.argv.slice(2));
   const files = readdirSync(LAB).filter(name => /^run-.*\.mjs$/.test(name)).sort();
+  // Seulement les essais rouges d'un relevé (`--rouges-de`), pour les rejouer sur un ancien arbre.
+  const reds = options.rougesDe ? new Set(JSON.parse(readFileSync(options.rougesDe, 'utf8')).resultats.filter(entry => RED.has(entry.verdict)).map(entry => entry.essai)) : null;
   const planned = files.map(file => ({ file, essai: file.replace(/\.mjs$/, ''), serveur: serverOf(readFileSync(join(LAB, file), 'utf8')) }))
     .filter(entry => !options.seulement || options.seulement.test(entry.essai))
-    .filter(entry => options.serveur === 'tous' || (options.serveur === 'reel' ? entry.serveur === 'reel' : entry.serveur !== 'reel'));
+    .filter(entry => options.serveur === 'tous' || (options.serveur === 'reel' ? entry.serveur === 'reel' : entry.serveur !== 'reel'))
+    .filter(entry => !reds || reds.has(entry.essai));
   if (options.liste) { for (const entry of planned) process.stdout.write(`${entry.serveur.padEnd(7)} ${entry.essai}\n`); return; }
 
   // Le commit du code MESURÉ : le dernier qui a touché ce que le labo sert (pas un commit d'essais ou de notes), pour qu'un relevé interrompu se reprenne.
   const commit = git('log', '-1', '--format=%h', '--', '../js', '../css', '../atelier', '../transfer', '../manifestes', '../index.html', '../vendor', '../bibliotheques', '../kit', '../apps');
   const date = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
-  const jsonPath = join(OUT, 'resultats.json');
-  mkdirSync(OUT, { recursive: true });
+  const out = options.dossier ? join(OUT, options.dossier) : OUT;
+  const jsonPath = join(out, 'resultats.json');
+  mkdirSync(out, { recursive: true });
   mkdirSync(LOGS, { recursive: true });
   let results = [];
   if (options.reprendre && existsSync(jsonPath)) {
@@ -150,11 +174,12 @@ async function main() {
     reelUp = await up(`${GRIST}/status`);
   }
 
+  const avant = options.avant ? JSON.parse(readFileSync(options.avant, 'utf8')) : null;
   const write = () => {
-    const meta = { date, commit, available: files.length, mode: options.serveur };
+    const meta = { date, commit, available: files.length, mode: options.serveur, ...(avant ? { avant: { commit: avant.commit, resultats: avant.resultats } } : {}) };
     const sorted = [...results].sort((a, b) => a.essai.localeCompare(b.essai));
     writeFileSync(jsonPath, `${JSON.stringify({ ...meta, resultats: sorted }, null, 1)}\n`);
-    writeFileSync(join(OUT, 'RESULTATS.md'), table(sorted, meta));
+    writeFileSync(join(out, 'RESULTATS.md'), table(sorted, meta));
   };
 
   for (const entry of planned) {

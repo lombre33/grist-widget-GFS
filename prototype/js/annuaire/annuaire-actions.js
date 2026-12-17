@@ -1,5 +1,6 @@
 // Ce que fait chaque `data-act` de la fenêtre de l'annuaire (hors de l'organigramme, qui lit les siens) : une table qui donne à chaque geste la méthode
-// publique de la fenêtre (js/annuaire/annuaire-window.js) qu'il appelle. Elle est ici pour que la fenêtre reste sous les 600 lignes de code de l'outil d'audit.
+// publique de la fenêtre (js/annuaire/annuaire-window.js ; pour les filtres, de `window_.filterGestures`, js/annuaire/annuaire-window-filters.js) qu'il
+// appelle. Elle est ici pour que la fenêtre reste sous les 600 lignes de code de l'outil d'audit.
 
 export const ACTIONS = Object.freeze({
   close: window_ => window_.close(),
@@ -12,19 +13,19 @@ export const ACTIONS = Object.freeze({
   'tree-pick': (window_, data) => window_.pickNode(data.id),
   'tree-toggle': (window_, data) => window_.toggleNode(data.id),
   person: (window_, data) => window_.pickPerson(Number(data.row)),
-  filters: window_ => window_.toggleFilters(),
+  filters: window_ => window_.filterGestures.toggleFilters(),
   sort: (window_, data) => window_.sortBy(data.key),
   'sort-pick': window_ => window_.pickSort(),
-  fsec: (window_, data) => window_.toggleFilterSection(data.col),
-  'filter-menu': (window_, data) => window_.toggleFilterMenu(data.col),
-  'filters-reset': window_ => window_.resetFilters(),
+  fsec: (window_, data) => window_.filterGestures.toggleFilterSection(data.col),
+  'filter-menu': (window_, data) => window_.filterGestures.toggleFilterMenu(data.col),
+  'filters-reset': window_ => window_.filterGestures.resetFilters(),
   'org-people': window_ => window_.toggleOrgPeople(),
-  filter: (window_, data) => window_.toggleFilter(data.col, data.value),
-  'filter-switch': (window_, data) => window_.switchFilter(data.col, data.value),
-  'filter-more': (window_, data) => window_.moreFilter(data.col),
-  'filter-gopen': (window_, data) => window_.toggleGroupOpen(data.col, data.path),
-  'filter-group': (window_, data) => window_.toggleFilterGroup(data.col, data.path, JSON.parse(data.values)),
-  'filter-slot': window_ => window_.pickSlot(),
+  filter: (window_, data) => window_.filterGestures.toggleFilter(data.col, data.value),
+  'filter-switch': (window_, data) => window_.filterGestures.switchFilter(data.col, data.value),
+  'filter-more': (window_, data) => window_.filterGestures.moreFilter(data.col),
+  'filter-gopen': (window_, data) => window_.filterGestures.toggleGroupOpen(data.col, data.path),
+  'filter-group': (window_, data) => window_.filterGestures.toggleFilterGroup(data.col, data.path, JSON.parse(data.values)),
+  'filter-slot': window_ => window_.filterGestures.pickSlot(),
   copy: (window_, data) => void window_.copy(data.value),
   'side-close': window_ => window_.closeSide(),
   'node-list': (window_, data) => window_.listNode(data.id),

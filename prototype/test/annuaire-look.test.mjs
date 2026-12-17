@@ -317,9 +317,9 @@ test('un filtre est un interrupteur quand c’est un filtre de champ qui a exact
 });
 
 test('l’interrupteur remplace l’autre valeur et se retire d’un second clic ; la case se grise avec sa raison et son bouton, comme les autres', () => {
-  const window_ = readFileSync(new URL('../js/annuaire/annuaire-window.js', import.meta.url), 'utf8');
+  const window_ = readFileSync(new URL('../js/annuaire/annuaire-window-filters.js', import.meta.url), 'utf8'); // les gestes des filtres, sortis de la fenêtre le 17/12
   assert.match(window_, /switchFilter\(col, value\) \{[\s\S]*?only \? new Set\(\) : new Set\(\[value\]\)/, 'un seul segment choisi à la fois, le même clic le retire');
-  assert.match(readFileSync(new URL('../js/annuaire/annuaire-actions.js', import.meta.url), 'utf8'), /'filter-switch': \(window_, data\) => window_\.switchFilter\(data\.col, data\.value\)/);
+  assert.match(readFileSync(new URL('../js/annuaire/annuaire-actions.js', import.meta.url), 'utf8'), /'filter-switch': \(window_, data\) => window_\.filterGestures\.switchFilter\(data\.col, data\.value\)/);
   const source = readFileSync(new URL('../js/annuaire/annuaire-setup-look.js', import.meta.url), 'utf8');
   assert.match(source, /an\.look\.toggleNeed/, 'sans barre, la phrase dit pourquoi');
   assert.match(source, /an\.look\.toggleNeedBtn/, 'et porte le bouton qui met les filtres en barre (jamais d’impasse)');

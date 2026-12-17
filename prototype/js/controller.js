@@ -5,6 +5,7 @@ import { CATALOGUE } from './apps/catalogue.js';
 import { loadAll, label } from './apps/manifest.js';
 import { GristState } from './broker/state.js';
 import { createPort } from './broker/broker.js';
+import { buildLive, buildTemplates, buildLightReads, buildSharing, buildLinks } from './shell/controller-assembly.js';
 import { warmStructure, endOnWrite } from './broker/startup-reads.js';
 import { removeSkeleton } from './shell/boot-skeleton.js';
 import { ViewOptions, addressOf } from './broker/view-options.js';
@@ -25,31 +26,20 @@ import { openThemeWindow } from './theme/theme-open.js';
 import { AppStorage, browserBackend, memoryBackend, storageHandlers } from './broker/app-storage.js';
 import { StorageSync } from './broker/app-storage-sync.js';
 import { installSprite } from './ui/icons.js';
-import { loadAttachments, loadFiles } from './explorer/explorer-data.js';
-import { createLightReader } from './explorer/explorer-sql.js';
-import { AppLinks } from './broker/links.js';
+import { loadFiles } from './explorer/explorer-data.js';
 import { FileOrigins } from './broker/file-origins.js';
 import { readCatalogue } from './apps/libraries.js';
 import { extensionsOf } from './apps/extensions.js';
 import { AppsState } from './apps/apps-state.js';
-import { DocNames } from './apps/doc-names.js';
-import { countRows } from './apps/row-count.js';
-import { createSqlGate } from './broker/sql-gate.js';
 import { arrivalApp, arrivalProbes } from './broker/arrival.js';
 import { arrivalTableApp } from './broker/arrival-table.js';
 import { Rangement, TableDeclined } from './files/rangement.js';
 import { isNewer } from './files/structure.js';
 import { updateNames } from './files/names-update.js';
 import { appFilingOf } from './files/app-filing.js';
-import { RightsControl } from './rights/rights-control.js';
-import { openAnnuaire, pickPerson, cancelPick, directories, places, createDirectory, createPlaces, createOrgGroup,
-  openGroupLevel } from './shell/annuaire-entry.js';
-import { createOtherDocuments } from './sharing/share-other.js';
-import { createFollower } from './sharing/share-follow.js';
+import { openAnnuaire } from './shell/annuaire-entry.js';
 import { resumeSharing } from './sharing/sync-resume.js';
 import { whenReceived } from './sharing/sync-service.js';
-import { WeightControl } from './weight/weight-control.js';
-import { skipMemory } from './weight/weight-guard.js';
 import { FILES_APP, filesManifest, filesNamesOfTables, useFilesNames } from './files/gfs-files.js';
 import { ANNUAIRES_APP, ANNUAIRES_MANIFEST } from './files/annuaire-files.js';
 import { GUIDES_APP, GUIDES_MANIFEST } from './files/guide-files.js';
@@ -66,8 +56,7 @@ import { Resume } from './broker/resume.js';
 import { OpenedFiles } from './explorer/opened-files.js';
 import { FilesReading } from './explorer/files-reading.js';
 import { createHeavyHint } from './explorer/heavy-hint.js';
-import { LiveList } from './explorer/live-list.js';
-import { NoticeStore, noticeStorage, noticeInput } from './sharing/notice-store.js';
+import { noticeInput } from './sharing/notice-store.js';
 import { createReadGuard } from './explorer/read-guard.js';
 import { docKey } from './explorer/doc-key.js';
 import { keyStore } from './shell/stored-choice.js';
@@ -78,7 +67,6 @@ import { buildRedirections } from './shell/redirect-assembly.js';
 import { loadReceived } from './sharing/received-files.js';
 import { publicationQuestion, sharedLinkQuestion } from './broker/publication-window.js';
 import { ModulesWindow, rowKey } from './apps/modules-window.js';
-import { TemplatesControl } from './apps/templates-control.js';
 import { DependenciesControl } from './apps/dependencies-control.js';
 import { AppContext } from './broker/app-context.js';
 import { Refus, ERR, levelOf } from './broker/filter.js';
@@ -107,6 +95,7 @@ export class GfsController {
   #modulesWaiters = [];
   #idleWaiters = []; // ceux qui attendent la fin des écritures des apps installées (`unlock`)
   #reading; // la lecture des fichiers et ce qu'elle dit sous la liste (js/explorer/files-reading.js)
+  #inner = { reading: () => this.#reading, docApi: () => this.#docApi() }; // ce que le montage (js/shell/controller-assembly.js) lit sans le posséder
   #origins = null; // l'appel `origines`, monté à la première demande (contrats 5.4, point 18)
   #storageSync = null; // les choix des apps dans le document, montés à la première demande (contrats 5.3)
   #fabrication = null; // `fabriquer` (contrats 5.4, point 20), monté à la première demande
@@ -148,7 +137,7 @@ export class GfsController {
     this.live = liveSwitch(search);
     const docId = docKey(() => this.port.doc.getDocName()); // demandé une fois à Grist, pour ce qui se garde par document sur le navigateur
     this.docId = docId;
-    this.#buildLightReads(docId);
+    buildLightReads(this, docId);
     // Les apps installées et leurs extensions : ce que le document retient dans la table `GFS_Filing` (contrats 7.4), écrit seulement sur un geste de la
     // personne, et la table seulement avec son accord. Cette table apprend aussi à GFS l'adresse de la personne (6.4, point 6) : sans écriture possible, elle
     // reste inconnue.
@@ -164,7 +153,7 @@ export class GfsController {
     this.opened = new OpenedFiles(); // les fichiers que GFS a ouverts dans une app, pour la vue « Ouverts » de l'explorateur (js/explorer/opened-files.js)
     this.openings = new Openings(this);
     this.resume = new Resume(this); // où la personne en était avant un rechargement de la page (js/broker/resume.js)
-    this.links = this.#buildLinks();
+    this.links = buildLinks(this);
     // Le cadre d'envoi (js/broker/transfer.js) ne s'ouvre qu'à la première requête : les pièces jointes, et la preuve que la personne est propriétaire
     // (js/rights/rights-reader.js).
     this.transfer = new Transfer({ doc: this.port.doc, base: this.doc.baseURI, createFrame: url => buildTransferFrame(this.doc, url) });
@@ -173,7 +162,7 @@ export class GfsController {
     this.attach = new Attach({ doc: this.port.doc, transfer: this.transfer, session: () => this.session, readonly: () => this.readonly });
     // les appels que la politique d'une app bloque, relayés par le kit (contrats 5.4, point 14), pour la session seulement
     this.relay = new SecurityRelay({ appName: this.appName, t: this.t, notice: text => this.notice(text), now: () => new Date() });
-    this.#buildSharing();
+    buildSharing(this, this.#inner);
     this.pending = new Pending(); // les gestes de rangement affichés avant d'être écrits (js/explorer/pending.js) ; l'explorateur se redessine à chacun
     this.#reading = new FilesReading({
       pending: this.pending, noteBin: id => { if (this.appFiles) this.appFiles.noteBin(id); }, port: this.port,
@@ -190,77 +179,12 @@ export class GfsController {
       onNotices: result => void this.notices.update(noticeInput(result)),
       onStats: stats => { this.doc.body.dataset.explorerStats = JSON.stringify(stats); this.liveList.note(stats); },
     });
-    this.#buildLive(docId);
-    this.templates = this.#buildTemplates(entries); // « Nouveau > Depuis un modèle » (js/apps/templates-control.js)
-  }
-
-  // Ce qu'on a donné à la personne dans le document, et « lu » : la table `GFS_Notifications`, ou le navigateur (js/sharing/notice-store.js) ; et la liste qui
-  // se tient à jour toute seule, doucement, sans lire un contenu (js/explorer/live-list.js).
-  #buildLive(docId) {
-    this.notices = new NoticeStore({ doc: this.port.doc, identity: () => this.identity, canWrite: () => this.fullAccess && !this.readonly,
-      owner: () => this.transfer.isOwner(), onChange: state => { if (this.explorer) this.explorer.setNotices(state); },
-      storage: async () => noticeStorage(await docId(), this.identity, key => keyStore(window, key)) });
-    this.liveList = new LiveList({ doc: this.doc, refresh: opts => this.refreshFiles(opts), isOpen: () => Boolean(this.explorer && this.explorer.isOpen),
-      canRead: () => this.fullAccess, loading: () => this.#reading.loading || this.pending.size > 0 });
-  }
-
-  // La galerie commune des modèles de départ des apps (contrats 5.4, point 13) : ses catalogues se lisent à l'ouverture de la fenêtre, pas au démarrage.
-  #buildTemplates(entries) {
-    return new TemplatesControl({
-      container: this.$('stage'), i18n: this.i18n, inertTargets: this.inertTargets, manifests: entries.templateSources, entries: entries.templates, readJson,
-      unlock: lock => this.unlock(lock), onCreate: entry => this.openings.openTemplate(entry),
-    });
-  }
-
-  // Les lectures SQL que GFS fait sans geste de la personne, avec le jeton en lecture seule : le nombre de lignes d'une table que le document porte sous deux
-  // noms, et la lecture des fichiers sans leurs cellules lourdes (js/explorer/explorer-sql.js : d'abord, et tant que le document n'est pas connu léger). Le
-  // premier refus du serveur les ferme toutes les deux, sur la page et sur l'onglet (js/broker/sql-gate.js) : la console de la personne ne reçoit pas la
-  // même requête refusée à chaque affichage, et l'explorateur relit les tables en entier.
-  #buildLightReads(docId) {
-    this.sqlGate = createSqlGate({ sql: (statement, writable) => this.transfer.sql(statement, { writable }), docId,
-      store: key => keyStore(window, key, 'sessionStorage') });
-    // Les noms que le document donne aux tables et aux colonnes des apps (js/apps/doc-names.js) : lus avant chaque lecture des fichiers ; le nombre de lignes
-    // d'une table n'est lu que si le document la porte sous deux noms.
-    this.names = new DocNames({ doc: this.port.doc, count: table => countRows(table, { sql: statement => this.sqlGate.read(statement), doc: this.port.doc }) });
-    this.fileReader = createLightReader({ sql: statement => this.sqlGate.read(statement),
-      warn: error => console.warn('GFS : la lecture légère des fichiers est éteinte pour cette session, l\'explorateur relit les tables en entier', error) });
+    buildLive(this, docId, this.#inner);
+    this.templates = buildTemplates(this, entries, readJson); // « Nouveau > Depuis un modèle » (js/apps/templates-control.js)
   }
 
   // Le moteur de partage écrit par `grist.docApi`, sans passer par le port : sa première écriture met fin au partage des lectures du démarrage.
   #docApi() { return endOnWrite(this.grist.docApi, () => this.port.closeStartup()); }
-
-  // Le partage entre documents, les droits et le poids : ce que les fenêtres du widget lisent du document (js/sharing/, js/rights/, js/weight/).
-  #buildSharing() {
-    // Le partage de fichiers avec d'autres documents Grist (js/sharing/share-other.js) : le moteur du kit, son port et les fenêtres ne se chargent qu'au
-    // premier besoin.
-    this.otherDocuments = createOtherDocuments({
-      t: this.t, container: this.$('stage'), inertTargets: this.inertTargets, docApi: () => this.#docApi(), transfer: this.transfer,
-      language: () => this.lang, notice: text => this.notice(text), writeBlock: () => this.writeBlock(),
-        files: () => (this.explorer ? this.explorer.files : []),
-      following: { follow: (link, path, ids) => this.rangement.follow(link, path, ids), unfollow: (link, path) => this.rangement.unfollow(link, path) },
-    });
-    // Les dossiers partagés « à jour » (js/share-follow.js) : à chaque lecture des fichiers, la condition du lien suit le contenu du dossier.
-    this.followFolders = createFollower({
-      rangement: this.rangement, writeBlock: () => this.writeBlock(), isOwner: () => this.transfer.isOwner(), engine: () => this.otherDocuments.engine(),
-        docApi: () => this.#docApi(),
-    });
-    this.rights = new RightsControl({
-      port: this.port, transfer: this.transfer, manifests: this.manifests, now: () => Date.now(), container: this.$('stage'),
-      inertTargets: this.inertTargets, t: this.t, fullAccess: () => this.fullAccess, rangement: this.rangement,
-      locale: () => this.locale, identity: () => this.identity, writeBlock: () => this.writeBlock(), appName: this.appName, spaces: () => this.spaces,
-      pageLink: () => this.doc.referrer || '',
-      other: (file, state) => this.otherDocuments.tab(file, state), otherLinks: () => this.otherDocuments.links(),
-        otherStop: link => this.otherDocuments.stop(link), otherNew: () => this.otherDocuments.link(), refresh: () => this.refreshFiles(),
-      notice: text => this.notice(text), files: () => this.explorer.files, tidy: () => this.pageTree.tidy(),
-      orgGroup: () => createOrgGroup(this), openDirectory: group => openGroupLevel(this, group),
-      sql: statement => this.sqlGate.read(statement),
-    });
-    this.weight = new WeightControl({ transfer: this.transfer, container: this.$('stage'), inertTargets: this.inertTargets, t: this.t,
-      locale: () => this.locale, canRead: () => this.fullAccess, repaint: () => this.#reading.show(), notice: text => this.notice(text),
-      explorerOpen: () => Boolean(this.explorer && this.explorer.isOpen), suite: (this.params.get('suite') || '').split(',').filter(Boolean),
-      deniedBefore: () => this.sqlGate.denied(), attachmentsTable: () => loadAttachments(this.port),
-        skip: skipMemory({ docId: this.docId, store: key => keyStore(window, key, 'sessionStorage') }) });
-  }
 
   $ = id => this.doc.getElementById(id);
   t = (key, vars) => this.i18n.t(key, vars);
@@ -419,22 +343,6 @@ export class GfsController {
         return loadFiles(this.port, [this.appById(app.app.id) || app], this.rangement.learning);
       } });
     return this.#origins;
-  }
-
-  // Les liens entre apps (js/broker/links.js, contrats 5.4) : ce que le contrôleur prête à `choisir` et `ouvrir`, appelés par une app.
-  #buildLinks() {
-    return new AppLinks({
-      explorer: () => this.explorer, session: () => this.session, manifests: this.manifests, appById: id => this.appById(id), appName: this.appName,
-      fullAccess: () => this.fullAccess, t: this.t, notice: text => this.notice(text), lockOf: this.lockOf, unlock: lock => this.unlock(lock),
-      showExplorer: () => this.showExplorer(), hideExplorer: () => this.hideExplorer(),
-        loadFiles: async apps => {
-          await this.names.refresh(this.apps.filter(item => item.ok));
-          return loadFiles(this.port, apps.map(item => this.appById(item.app.id) || item), this.rangement.learning, this.fileReader);
-        },
-      openIn: (appId, opening) => this.openings.openIn(appId, opening, 'ex.notice.open'), manifestOf: id => this.manifestOf(id),
-      pickPerson: opts => pickPerson(this, opts), cancelPick: () => cancelPick(this), directories: () => directories(this),
-      places: () => places(this), createDirectory: () => createDirectory(this), createPlaces: () => createPlaces(this),
-    });
   }
 
   // ---------- la langue ----------

@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { serverOf, tally, verdictOf } from '../labo/lanceur.mjs';
+import { WATCH_LINES, nearCeiling } from './hygiene-mesure.mjs';
 
 const LAB = new URL('../labo/', import.meta.url);
 
@@ -42,4 +43,11 @@ test('chaque essai du labo se range : un serveur, grist-static ou le vrai, est l
   const counts = { reel: 0, static: 0, autre: 0 };
   for (const file of files) counts[serverOf(readFileSync(new URL(file, LAB), 'utf8'))] += 1;
   assert.ok(counts.reel > 0 && counts.static > 0, JSON.stringify(counts));
+});
+
+test('l\'alerte de taille : les fichiers à 90 % du plafond ou plus, les plus gros d\'abord, sans jamais échouer', () => {
+  assert.equal(WATCH_LINES, 540);
+  assert.deepEqual(nearCeiling({ 'a.js': 540, 'b.js': 539, 'c.js': 600, 'd.js': 12 }), [{ name: 'c.js', lines: 600 }, { name: 'a.js', lines: 540 }]);
+  assert.deepEqual(nearCeiling(new Map([['x.js', 541], ['y.js', 541]])).map(entry => entry.name), ['x.js', 'y.js'], 'à égalité, par nom');
+  assert.deepEqual(nearCeiling({}), []);
 });

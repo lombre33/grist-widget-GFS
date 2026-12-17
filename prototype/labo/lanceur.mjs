@@ -22,6 +22,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MAX_FILE_LINES, WATCH_LINES, codeSizes, nearCeiling } from '../test/hygiene-mesure.mjs';
 
 const LAB = dirname(fileURLToPath(import.meta.url));
 const OUT = join(LAB, 'resultats');
@@ -93,6 +94,14 @@ function play(file, { delai, env }) {
   });
 }
 
+// Les fichiers qui approchent du plafond de taille (alerte, jamais un échec) : la sortie d'un essai vert, personne ne la lit ; le relevé, on le relit.
+function sizeWatch() {
+  const near = nearCeiling(codeSizes(['js', 'transfer', 'atelier']));
+  if (!near.length) return [`Aucun fichier à ${WATCH_LINES} lignes de code ou plus (plafond : ${MAX_FILE_LINES}).`, ''];
+  return [`## Fichiers à ${WATCH_LINES} lignes de code ou plus (alerte à 90 % du plafond de ${MAX_FILE_LINES} ; on coupe avant, \`test/hygiene.test.mjs\` échoue au-delà)`, '',
+    '| Fichier | Lignes de code |', '| --- | ---: |', ...near.map(entry => `| \`${entry.name}\` | ${entry.lines} |`), ''];
+}
+
 function table(results, meta) {
   const verdicts = ['passe', 'échoue', 'plante', 'délai', 'saute', 'muet'];
   const total = Object.fromEntries(verdicts.map(verdict => [verdict, results.filter(entry => entry.verdict === verdict).length]));
@@ -103,6 +112,7 @@ function table(results, meta) {
     `Joués : ${results.length} essais sur ${meta.available} (${meta.mode}). ${verdicts.map(verdict => `${verdict} : ${total[verdict]}`).join(' ; ')}.`, '',
     'Un essai « saute » quand le serveur qu\'il demande ne répond pas ; « muet » : sortie 0 sans aucune ligne OK. Les verdicts sont ceux d\'UNE passe : un échec isolé se rejoue (`node run-….mjs`) avant de conclure.', '',
     '| Essai | Serveur | Verdict | OK | Échecs | Constats | Secondes | Premier échec |', '| --- | --- | --- | ---: | ---: | ---: | ---: | --- |', ...rows, '',
+    ...sizeWatch(),
   ].join('\n');
 }
 

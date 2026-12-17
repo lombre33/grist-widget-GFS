@@ -17,12 +17,23 @@
   var tw = function (pt) { return Math.round(pt * 20); };
   var hex6 = function (c) { return c.map(function (v) { var n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); }).join('').toUpperCase(); };
   var luminance = function (c) { return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+  var NONE = function (D) { return { style: D.BorderStyle.NONE, size: 0, color: 'auto' }; };
   var isTable = function (b) { return b.t === 'table' || b.t === 'cols'; };
 
   // Un paragraphe d'une hauteur fixe (d'au moins un point) : sépare deux tableaux, ferme une cellule, ou porte un saut de page.
   function spacer(D, height, pageBreak) {
     return new D.Paragraph({
       pageBreakBefore: pageBreak || undefined, spacing: { before: 0, after: 0, line: Math.max(20, tw(height)), lineRule: D.LineRuleType.EXACT }, children: [new D.TextRun({ text: '', size: 2 })]
+    });
+  }
+
+  // Publipostage+ ne lit pas le retrait d'un tableau (`w:tblInd`) : un tableau qui ne commence pas à la marge commence par une colonne vide de la largeur de ce retrait (à moins de 1,5 point : rien).
+  var MIN_LEAD_COLUMN = 1.5;
+  var leadOf = function (from, ctx) { var gap = from - ctx.box.x0; return gap >= MIN_LEAD_COLUMN ? tw(gap) : 0; };
+  function leadCell(D, width) {
+    var none = NONE(D);
+    return new D.TableCell({
+      children: [spacer(D, 1)], width: { size: width, type: D.WidthType.DXA }, margins: { top: 0, bottom: 0, left: 0, right: 0 }, borders: { top: none, bottom: none, left: none, right: none }
     });
   }
 
@@ -62,33 +73,38 @@
     return D.VerticalAlign.CENTER;
   }
 
-  function cellFor(ctx, c) {
+  function cellFor(ctx, c, t) {
     var D = ctx.D;
     var dark = !!c.fill && luminance(c.fill) < DARK;
-    var sub = Object.assign({}, ctx, { box: { x0: c.x0 + 2, x1: c.x1 - 2 }, marginTop: c.blocks.length ? c.blocks[0].top : 0, onDark: dark });
+    var flush = t.pad === 0; // un tableau sans bordure : ni marge ni retrait dans les cases, le texte est au bord
+    var sub = Object.assign({}, ctx, { box: { x0: c.x0 + (flush ? 0 : 2), x1: c.x1 - (flush ? 0 : 2) }, marginTop: c.blocks.length ? c.blocks[0].top : 0, onDark: dark });
     var kids = inCell(D, NS.emitBlocks(sub, c.blocks, false));
     var span = c.c1 - c.c0;
     var rows = c.r1 - c.r0;
     return new D.TableCell({
       children: kids, columnSpan: span > 1 ? span : undefined, rowSpan: rows > 1 ? rows : undefined, width: { size: tw(c.x1 - c.x0), type: D.WidthType.DXA },
-      margins: { top: tw(CELL_PAD_Y), bottom: tw(CELL_PAD_Y), left: tw(CELL_PAD_X), right: tw(CELL_PAD_X) },
-      shading: c.fill ? { type: D.ShadingType.CLEAR, fill: hex6(c.fill), color: 'auto' } : undefined, verticalAlign: verticalOf(D, c)
+      margins: flush ? { top: 0, bottom: 0, left: 0, right: 0 } : { top: tw(CELL_PAD_Y), bottom: tw(CELL_PAD_Y), left: tw(CELL_PAD_X), right: tw(CELL_PAD_X) },
+      borders: flush ? { top: NONE(D), bottom: NONE(D), left: NONE(D), right: NONE(D) } : undefined,
+      shading: c.fill ? { type: D.ShadingType.CLEAR, fill: hex6(c.fill), color: 'auto' } : undefined, verticalAlign: flush ? D.VerticalAlign.TOP : verticalOf(D, c)
     });
   }
 
   function tableFor(ctx, t) {
     var D = ctx.D;
-    var widths = t.xs.slice(1).map(function (x, i) { return tw(x - t.xs[i]); });
+    var lead = leadOf(t.box.x0, ctx);
+    var widths = (lead ? [lead] : []).concat(t.xs.slice(1).map(function (x, i) { return tw(x - t.xs[i]); }));
     var rows = [];
     for (var i = 0; i < t.ys.length - 1; i++) {
-      var cells = t.cells.filter(function (c) { return c.r0 === i; }).sort(function (a, b) { return a.c0 - b.c0; }).map(function (c) { return cellFor(ctx, c); });
+      var cells = t.cells.filter(function (c) { return c.r0 === i; }).sort(function (a, b) { return a.c0 - b.c0; }).map(function (c) { return cellFor(ctx, c, t); });
+      if (lead) cells.unshift(leadCell(D, lead));
       rows.push(new D.TableRow({ children: cells, height: { value: tw(t.ys[i + 1] - t.ys[i]), rule: D.HeightRule.ATLEAST } }));
     }
     ctx.report.tables += 1;
-    var line = { style: D.BorderStyle.SINGLE, size: BORDER, color: '000000' };
+    var line = t.borderless ? NONE(D) : { style: D.BorderStyle.SINGLE, size: BORDER, color: '000000' };
     return new D.Table({
       rows: rows, columnWidths: widths, width: { size: widths.reduce(function (a, b) { return a + b; }, 0), type: D.WidthType.DXA }, layout: D.TableLayoutType.FIXED,
-      indent: { size: tw(Math.max(0, t.box.x0 - ctx.box.x0)), type: D.WidthType.DXA }, borders: { top: line, bottom: line, left: line, right: line, insideHorizontal: line, insideVertical: line }
+      borders: { top: line, bottom: line, left: line, right: line, insideHorizontal: line, insideVertical: line },
+      margins: t.pad === 0 ? { marginUnitType: D.WidthType.DXA, top: 0, bottom: 0, left: 0, right: 0 } : undefined // sans marge : Publipostage+ lit celles du tableau (« Sans marge »)
     });
   }
 
@@ -123,10 +139,12 @@
       });
     });
     ctx.report.columns += 1;
-    var widths = edges.slice(1).map(function (x, i) { return tw(x - edges[i]); });
+    var lead = leadOf(edges[0], ctx);
+    var widths = (lead ? [lead] : []).concat(edges.slice(1).map(function (x, i) { return tw(x - edges[i]); }));
+    if (lead) cells.unshift(leadCell(D, lead));
     return new D.Table({
       rows: [new D.TableRow({ children: cells })], columnWidths: widths, width: { size: widths.reduce(function (a, c) { return a + c; }, 0), type: D.WidthType.DXA }, layout: D.TableLayoutType.FIXED,
-      indent: { size: tw(Math.max(0, edges[0] - ctx.box.x0)), type: D.WidthType.DXA }, borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none }
+      borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none }
     });
   }
 

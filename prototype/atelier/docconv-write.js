@@ -100,9 +100,19 @@
     return o;
   }
 
-  // Une deuxième « morceau » sur la même ligne de base : tabulation, alignée à droite quand il touche la marge droite.
+  var MIN_LEAD = 20; // points : sous ce retrait, Publipostage+ ne peut pas faire une colonne vide devant le texte (sa plus étroite en fait 19)
+
+  // Une deuxième « morceau » sur la même ligne de base : tabulation, alignée à droite quand il touche la marge droite. Publipostage+ ne fait des colonnes que d'un paragraphe sans retrait :
+  // un retrait devient une tabulation devant le texte, sur un cran à gauche (un retrait de moins de 20 points est perdu : une colonne vide plus étroite ne tient pas).
   function addTabs(D, p, ctx, o) {
     var stops = [];
+    if (o.indent && !p.list) {
+      if (p.indentLeft >= MIN_LEAD) {
+        stops.push({ type: D.TabStopType.LEFT, position: tw(p.lines[0].x0 - p.box.x0) });
+        o.children.unshift(new D.TextRun({ text: '\t' }));
+      }
+      o.indent = undefined;
+    }
     p.tabbed.forEach(function (l) {
       var right = Math.abs(l.x1 - p.box.x1) < 4;
       stops.push({ type: right ? D.TabStopType.RIGHT : D.TabStopType.LEFT, position: tw((right ? l.x1 : l.x0) - p.box.x0) });

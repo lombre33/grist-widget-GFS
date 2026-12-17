@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import zlib from 'node:zlib';
 import { PDFDocument, PDFLib, StandardFonts, here, pdfjs, rgb, viewOf } from './retext-engine.mjs';
 
-for (const name of ['images', 'read', 'lines', 'flow', 'blocks', 'tables', 'page', 'write', 'emit', 'doc', '']) new Function('window', readFileSync(here(`../atelier/docconv${name ? `-${name}` : ''}.js`), 'utf8'))(globalThis.window);
+for (const name of ['images', 'read', 'lines', 'flow', 'blocks', 'tables', 'grid', 'page', 'write', 'emit', 'doc', '']) new Function('window', readFileSync(here(`../atelier/docconv${name ? `-${name}` : ''}.js`), 'utf8'))(globalThis.window);
 export const DocConv = globalThis.window.GfsDocConv;
 const scope = {};
 new Function('window', 'self', `${readFileSync(here('../vendor/docx/9.15.1/dist/index.iife.js'), 'utf8')}\n;window.docx = docx;`)(scope, scope);

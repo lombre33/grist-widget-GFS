@@ -100,7 +100,8 @@
   function cellBlocks(t, body, state) {
     t.cells.forEach(function (c) {
       var items = (c.lines || []).map(itemOf).concat((c.pics || []).map(picItem)).sort(byRow);
-      c.blocks = NS.paragraphs(items, { x0: c.x0 + 2, x1: c.x1 - 2 }, body);
+      var pad = t.pad === undefined ? 2 : t.pad; // un tableau sans bordure n'a pas de marge dans ses cases : le texte arrive au bord
+      c.blocks = NS.paragraphs(items, { x0: c.x0 + pad, x1: c.x1 - pad }, body);
       NS.markLists(c.blocks, state);
     });
   }
@@ -151,14 +152,17 @@
     var readable = NS.readableTables(found, lines);
     readable.forEach(function (t) { t.rules.forEach(function (r) { if (r.source) r.source.used = true; }); });
     NS.underlines(lines, pg.rules);
-    var free = NS.intoTables(lines, readable);
+    var inRules = NS.intoTables(lines, readable);
     var pics = NS.picsIntoTables(pg.pics, readable);
-    var tables = NS.withContent(readable);
+    var ruled = NS.withContent(readable);
+    var grids = NS.textGrids(inRules, box);
+    var free = grids.free;
+    var tables = ruled.concat(grids.tables);
     tables.forEach(function (t) { cellBlocks(t, body, state); });
     var groups = NS.readingOrder(free.map(itemOf).concat(tables.map(tableItem), pics.map(picItem)), body, box);
     var placed = placeGroups(groups, body, state, pg, box);
     placed.blocks.forEach(function (b) { b.pageIndex = pg.n - 1; });
-    return { n: pg.n, w: pg.w, h: pg.h, blocks: placed.blocks, columns: placed.flat, tablesLost: found.length - tables.length, tables: tables.length, images: pics.length };
+    return { n: pg.n, w: pg.w, h: pg.h, blocks: placed.blocks, columns: placed.flat, tablesLost: found.length - ruled.length, tables: tables.length, images: pics.length };
   }
 
   // Les paragraphes du corps du texte (hors cases de tableau), colonnes comprises : ceux qui peuvent être des titres.

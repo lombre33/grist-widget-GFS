@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-2/sbq5Qj/uWlcp/fkaFL77GAnihwawyQ/fO1lDRcW6Q='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-3fLub7BWD6Rg4fkdKisj9cClj9LV4rO/vDemSVaslkE='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
 <link rel="stylesheet" href="css/modules.css?v=4c57a710ad">
@@ -57,7 +57,7 @@
     "./js/annuaire/annuaire-edit-card.js": "./js/annuaire/annuaire-edit-card.js?v=8c7951aab1",
     "./js/annuaire/annuaire-edit-controls.js": "./js/annuaire/annuaire-edit-controls.js?v=c7b7cd2404",
     "./js/annuaire/annuaire-edit-rights.js": "./js/annuaire/annuaire-edit-rights.js?v=4076837e38",
-    "./js/annuaire/annuaire-edit-window.js": "./js/annuaire/annuaire-edit-window.js?v=e388f207fb",
+    "./js/annuaire/annuaire-edit-window.js": "./js/annuaire/annuaire-edit-window.js?v=7e244c7144",
     "./js/annuaire/annuaire-edit.js": "./js/annuaire/annuaire-edit.js?v=41dafe2fed",
     "./js/annuaire/annuaire-fiche-ctx.js": "./js/annuaire/annuaire-fiche-ctx.js?v=1b7d6299cc",
     "./js/annuaire/annuaire-fiche-groups.js": "./js/annuaire/annuaire-fiche-groups.js?v=faa6101cb1",
@@ -83,7 +83,7 @@
     "./js/annuaire/annuaire-link-tools.js": "./js/annuaire/annuaire-link-tools.js?v=135a6ee1c3",
     "./js/annuaire/annuaire-links-config.js": "./js/annuaire/annuaire-links-config.js?v=e015b6c369",
     "./js/annuaire/annuaire-lists-control.js": "./js/annuaire/annuaire-lists-control.js?v=b863f5428e",
-    "./js/annuaire/annuaire-lists-edit.js": "./js/annuaire/annuaire-lists-edit.js?v=764ed707c6",
+    "./js/annuaire/annuaire-lists-edit.js": "./js/annuaire/annuaire-lists-edit.js?v=f1729a6f03",
     "./js/annuaire/annuaire-lists-pane.js": "./js/annuaire/annuaire-lists-pane.js?v=84fb6a22dd",
     "./js/annuaire/annuaire-lists-pick.js": "./js/annuaire/annuaire-lists-pick.js?v=db2ee1f436",
     "./js/annuaire/annuaire-lists-resolve.js": "./js/annuaire/annuaire-lists-resolve.js?v=336f7c7a56",
@@ -146,7 +146,7 @@
     "./js/annuaire/annuaire-setup-relations.js": "./js/annuaire/annuaire-setup-relations.js?v=1e34bbe5dd",
     "./js/annuaire/annuaire-setup-shared.js": "./js/annuaire/annuaire-setup-shared.js?v=c90581a4e5",
     "./js/annuaire/annuaire-setup-table.js": "./js/annuaire/annuaire-setup-table.js?v=5f5eac48b0",
-    "./js/annuaire/annuaire-setup.js": "./js/annuaire/annuaire-setup.js?v=0f7fb845fa",
+    "./js/annuaire/annuaire-setup.js": "./js/annuaire/annuaire-setup.js?v=19e22b4bcf",
     "./js/annuaire/annuaire-shapes-view.js": "./js/annuaire/annuaire-shapes-view.js?v=0174ecf819",
     "./js/annuaire/annuaire-shapes.js": "./js/annuaire/annuaire-shapes.js?v=a3a7c49396",
     "./js/annuaire/annuaire-side-scroll.js": "./js/annuaire/annuaire-side-scroll.js?v=7397633d1c",
@@ -435,7 +435,7 @@
     "./js/guide/guide-control.js": "./js/guide/guide-control.js?v=df9a1c84ef",
     "./js/guide/guide-demo-run.js": "./js/guide/guide-demo-run.js?v=ed8a293c5a",
     "./js/guide/guide-demo.js": "./js/guide/guide-demo.js?v=4a07fe0ec1",
-    "./js/guide/guide-edit-window.js": "./js/guide/guide-edit-window.js?v=71922f05b3",
+    "./js/guide/guide-edit-window.js": "./js/guide/guide-edit-window.js?v=aa04c61bb3",
     "./js/guide/guide-fill.js": "./js/guide/guide-fill.js?v=60a68e3897",
     "./js/guide/guide-keys.js": "./js/guide/guide-keys.js?v=0b7d574fc8",
     "./js/guide/guide-model.js": "./js/guide/guide-model.js?v=48ad905f91",
@@ -494,6 +494,7 @@
     "./js/i18n/i18n-guide.js": "./js/i18n/i18n-guide.js?v=4fdbd8dc77",
     "./js/i18n/i18n-impasses.js": "./js/i18n/i18n-impasses.js?v=65c2c3345e",
     "./js/i18n/i18n-lazy.js": "./js/i18n/i18n-lazy.js?v=ae652caeaa",
+    "./js/i18n/i18n-leave.js": "./js/i18n/i18n-leave.js?v=cb0e36d15b",
     "./js/i18n/i18n-looks.js": "./js/i18n/i18n-looks.js?v=a4eefd79a9",
     "./js/i18n/i18n-manage.js": "./js/i18n/i18n-manage.js?v=e864f7df9d",
     "./js/i18n/i18n-marque.js": "./js/i18n/i18n-marque.js?v=760dceefd0",
@@ -518,7 +519,7 @@
     "./js/i18n/i18n-watch.js": "./js/i18n/i18n-watch.js?v=f29c2dc9de",
     "./js/i18n/i18n-weight.js": "./js/i18n/i18n-weight.js?v=a7a78cc8f0",
     "./js/i18n/i18n-zip.js": "./js/i18n/i18n-zip.js?v=131362dcc0",
-    "./js/i18n/i18n.js": "./js/i18n/i18n.js?v=d2327ceba4",
+    "./js/i18n/i18n.js": "./js/i18n/i18n.js?v=bb8907857f",
     "./js/rights/index-control.js": "./js/rights/index-control.js?v=5f2f0698e0",
     "./js/rights/rights-actions.js": "./js/rights/rights-actions.js?v=7b7b2f8884",
     "./js/rights/rights-control.js": "./js/rights/rights-control.js?v=9d05a9ae16",
@@ -526,7 +527,7 @@
     "./js/rights/rights-reader.js": "./js/rights/rights-reader.js?v=ffec8a84c8",
     "./js/rights/rights-writer.js": "./js/rights/rights-writer.js?v=5648a1140b",
     "./js/rights/rights.js": "./js/rights/rights.js?v=e23059be21",
-    "./js/sharing/address-field.js": "./js/sharing/address-field.js?v=ad7b0dfabb",
+    "./js/sharing/address-field.js": "./js/sharing/address-field.js?v=2502d88f1f",
     "./js/sharing/app-folder.js": "./js/sharing/app-folder.js?v=d1547a30b9",
     "./js/sharing/authorless-control.js": "./js/sharing/authorless-control.js?v=ba9c92805f",
     "./js/sharing/authorless.js": "./js/sharing/authorless.js?v=b94f23b845",
@@ -547,8 +548,9 @@
     "./js/sharing/manage-control.js": "./js/sharing/manage-control.js?v=d7ad5eea3c",
     "./js/sharing/manage-former.js": "./js/sharing/manage-former.js?v=a0bde715b0",
     "./js/sharing/manage-gestures.js": "./js/sharing/manage-gestures.js?v=136d37db3d",
+    "./js/sharing/manage-groups.js": "./js/sharing/manage-groups.js?v=8f66a834aa",
     "./js/sharing/manage-other-tab.js": "./js/sharing/manage-other-tab.js?v=74766ea3c3",
-    "./js/sharing/manage-window.js": "./js/sharing/manage-window.js?v=8c9579c563",
+    "./js/sharing/manage-window.js": "./js/sharing/manage-window.js?v=cc7a576481",
     "./js/sharing/notice-model.js": "./js/sharing/notice-model.js?v=ddd52deaf3",
     "./js/sharing/notice-store.js": "./js/sharing/notice-store.js?v=f86a97788e",
     "./js/sharing/notifications.js": "./js/sharing/notifications.js?v=3897c2b8a5",
@@ -632,6 +634,7 @@
     "./js/ui/icons-looks.js": "./js/ui/icons-looks.js?v=7ff4cd850c",
     "./js/ui/icons.js": "./js/ui/icons.js?v=fe7ca164bd",
     "./js/ui/layers.js": "./js/ui/layers.js?v=8fb5891dcf",
+    "./js/ui/leave-guard.js": "./js/ui/leave-guard.js?v=0d669b0a22",
     "./js/ui/menu.js": "./js/ui/menu.js?v=074f2115b2",
     "./js/ui/modal.js": "./js/ui/modal.js?v=4b696fcbf1",
     "./js/ui/names-window.js": "./js/ui/names-window.js?v=19688016dd",
@@ -777,7 +780,7 @@
 <link rel="modulepreload" href="./js/broker/app-status.js?v=651007029f">
 <link rel="modulepreload" href="./js/broker/frames.js?v=0d91186a60">
 <link rel="modulepreload" href="./kit/js/host.js?v=771e95a4f9">
-<link rel="modulepreload" href="./js/i18n/i18n.js?v=d2327ceba4">
+<link rel="modulepreload" href="./js/i18n/i18n.js?v=bb8907857f">
 <link rel="modulepreload" href="./js/shell/language.js?v=fdc529d628">
 <link rel="modulepreload" href="./js/theme/theme-assembly.js?v=6f05d04c4e">
 <link rel="modulepreload" href="./js/theme/theme-open.js?v=db337dca39">
@@ -898,6 +901,7 @@
 <link rel="modulepreload" href="./js/i18n/i18n-fabrication.js?v=a027641e76">
 <link rel="modulepreload" href="./js/i18n/i18n-impasses.js?v=65c2c3345e">
 <link rel="modulepreload" href="./js/i18n/i18n-authorless.js?v=6082393114">
+<link rel="modulepreload" href="./js/i18n/i18n-leave.js?v=cb0e36d15b">
 <link rel="modulepreload" href="./kit/js/noms.js?v=3c82c4c470">
 <link rel="modulepreload" href="./js/theme/theme.js?v=026e4bf6d8">
 <link rel="modulepreload" href="./js/theme/theme-layers.js?v=83aed63623">
@@ -1066,7 +1070,7 @@
 <link rel="modulepreload" href="./js/sharing/upkeep.js?v=ca361e80c1">
 <link rel="modulepreload" href="./js/sharing/folder-identity.js?v=a358bcf620">
 <link rel="modulepreload" href="./js/sharing/share-window.js?v=e451afed51">
-<link rel="modulepreload" href="./js/sharing/manage-window.js?v=8c9579c563">
+<link rel="modulepreload" href="./js/sharing/manage-window.js?v=cc7a576481">
 <link rel="modulepreload" href="./js/ui/pick-window.js?v=faa1db8bd5">
 <link rel="modulepreload" href="./js/sharing/group-suggest.js?v=5030668c75">
 <link rel="modulepreload" href="./js/sharing/former-owner.js?v=7e9c8d6d5d">
@@ -1130,11 +1134,13 @@
 <link rel="modulepreload" href="./js/sharing/share-mail-button.js?v=8c02b43117">
 <link rel="modulepreload" href="./js/sharing/share-other-tab.js?v=7f478b9ea4">
 <link rel="modulepreload" href="./js/ui/tabs.js?v=b412c3fcbc">
-<link rel="modulepreload" href="./js/sharing/address-field.js?v=ad7b0dfabb">
+<link rel="modulepreload" href="./js/ui/leave-guard.js?v=0d669b0a22">
+<link rel="modulepreload" href="./js/sharing/address-field.js?v=2502d88f1f">
 <link rel="modulepreload" href="./js/sharing/manage-other-tab.js?v=74766ea3c3">
 <link rel="modulepreload" href="./js/sharing/manage-former.js?v=a0bde715b0">
 <link rel="modulepreload" href="./js/sharing/manage-authorless.js?v=b31e34c4c3">
 <link rel="modulepreload" href="./js/sharing/manage-gestures.js?v=136d37db3d">
+<link rel="modulepreload" href="./js/sharing/manage-groups.js?v=8f66a834aa">
 <link rel="modulepreload" href="./js/explorer/explorer-offer.js?v=661d878cf4">
 <link rel="modulepreload" href="./js/explorer/explorer-selection.js?v=a4704cd8bb">
 <link rel="modulepreload" href="./js/explorer/explorer-lasso.js?v=df99df2713">

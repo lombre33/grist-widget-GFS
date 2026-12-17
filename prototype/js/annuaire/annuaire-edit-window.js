@@ -11,6 +11,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { GROUPS, PHOTO, changesOf, problemOf, updateOf, refOptions, choiceOptions } from './annuaire-edit.js';
 import { controlOf, lockedRow, say, labelsOf } from './annuaire-edit-controls.js';
@@ -42,6 +43,7 @@ export class EditWindow {
   #labels;
   #busy = false;
   #done = null;
+  #guard = null;
   #picks = new Map(); // les images choisies dans la fenêtre, pas encore envoyées : numéro du choix -> { file, name, url } (js/annuaire/annuaire-images.js)
   #photoOf = null; // le champ dont la personne choisit l'image
 
@@ -99,7 +101,11 @@ export class EditWindow {
       h('footer', { class: 'mod-foot' }, refs.file, refs.note, refs.cancel, refs.next));
     this.#paint();
     const first = refs.body.querySelector('input:not([disabled]), button[data-fk^="ef:"]') || refs.next;
-    const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first, cancel: false });
+    // Ce qui est saisi ne se perd pas sans le dire : Échap et « Annuler » posent la question quand une fiche a changé (js/ui/leave-guard.js).
+    const guard = this.#guard = leaveGuard({ container: this.#o.container, inertTargets: this.#o.inertTargets, t: this.#o.t, dirty: () => this.#count() > 0,
+      busy: () => this.#busy });
+    const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first, cancel: false,
+      keepOpen: () => guard.hold(() => done(false)) });
     this.#done = done;
     refs.cancel.addEventListener('click', () => this.#cancel());
     refs.next.addEventListener('click', () => void this.#next());
@@ -221,7 +227,7 @@ export class EditWindow {
   #cancel() {
     if (this.#busy) return;
     if (this.#mode === 'review') { this.#mode = 'edit'; this.#paint(); this.#focus('ed-next'); return; }
-    this.#done(false);
+    this.#guard.request(() => this.#done(false));
   }
 
   // Le premier de ces repères (`data-fk`) qui existe prend le clavier.

@@ -11,6 +11,7 @@
 
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { PLAN_COLUMNS, PLAN_TABLE, readConfig } from './annuaire-config.js';
 import { genreOf, targetOf, columnOf } from './annuaire-schema.js';
@@ -40,6 +41,7 @@ export class AnnuaireSetup {
   #stamp = 0;
   #timer = null;
   #wrote = false;
+  #start = '';
 
   // opts : { container, inertTargets(), t, schema, annuaire (celui qu'on règle, ou null), tab (l'onglet d'ouverture, facultatif : 'hier' pour « Régler
   //   l'organigramme… »), taken: [noms déjà pris], read(annuaire, cache) -> { people, tree }
@@ -132,6 +134,9 @@ export class AnnuaireSetup {
   // Le réglage a-t-il écrit dans le document (une colonne créée ou modifiée) ? Même fermé sans enregistrer, l'annuaire doit alors se relire.
   get wrote() { return this.#wrote; }
 
+  // Le réglage a-t-il des changements que la personne n'a pas enregistrés ? (Le nom, la table, les colonnes, les options : tout ce que le brouillon garde.)
+  get #dirty() { return JSON.stringify(this.#draft) !== this.#start; }
+
   // La table des personnes que GFS crée (son nom et son adresse e-mail) : Grist l'écrit (l'identifiant réel peut changer : on le relit), le schéma du réglage
   // la connaît aussitôt. Rend { table, name, email } : l'identifiant de la table et ceux des deux colonnes.
   async #createTable(name) {
@@ -168,9 +173,13 @@ export class AnnuaireSetup {
       h('header', { class: 'mod-head' }, h('h2', { id: 'an-set-title' }, t(editing ? 'an.set.titleEdit' : 'an.set.titleNew'))), refs.tabs, refs.body,
       h('footer', { class: 'mod-foot' }, refs.note, cancel, save));
     this.#paint();
-    const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first: this.#firstFocus(), cancel: null });
+    this.#start = JSON.stringify(this.#draft);
+    // Ce qui est saisi ne se perd pas sans le dire : Échap et « Annuler » posent la question quand le réglage a changé (js/ui/leave-guard.js).
+    const guard = leaveGuard({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, dirty: () => this.#dirty });
+    const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first: this.#firstFocus(), cancel: null,
+      keepOpen: () => guard.hold(() => close(null)) });
     const close = value => { this.#stamp += 1; clearTimeout(this.#timer); done(value); };
-    cancel.addEventListener('click', () => close(null));
+    cancel.addEventListener('click', () => guard.request(() => close(null)));
     save.addEventListener('click', () => { if (this.#valid()) close(this.#result()); });
     refs.body.addEventListener('click', event => this.#click(event));
     refs.body.addEventListener('input', event => this.#input(event));

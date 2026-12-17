@@ -29,10 +29,12 @@ function partsOf(t) {
     toggle: h('input', { type: 'checkbox', dataset: { fk: 'manage-group-bulk-toggle' } }), hint: h('p', { class: 'fine' }, t('manage.groups.people.hint')) };
 }
 
-// opts : { t, value } (`value` : le texte déjà tapé du groupe). Rend { node, text(), take(), add(address), focus() } :
+// opts : { t, value } (`value` : le texte déjà tapé du groupe). Rend { node, text(), take(), add(address), focus(), content(), changed() } :
 //   `text()` les adresses de la liste (sans ce qui est en train d'être tapé), `take()` le texte à écrire, ce qui attendait dans la ligne de saisie ajouté, ou
 //   null
-//   quand ce qui attend n'est pas une adresse (le champ le dit et garde le clavier), `add(address)` une adresse de plus (celle d'une suggestion).
+//   quand ce qui attend n'est pas une adresse (le champ le dit et garde le clavier), `add(address)` une adresse de plus (celle d'une suggestion),
+//   `content()` tout ce que le champ garde, ce qui attend dans la ligne de saisie compris (une adresse par ligne ; vide quand il n'y a rien), `changed()` vrai
+//   quand `content()` n'est plus ce que le champ avait à son ouverture.
 export function addressField({ t, value = '' }) {
   const { input, chips, area, box, areaBox, error, toggle, hint } = partsOf(t);
   let list = [];
@@ -83,7 +85,12 @@ export function addressField({ t, value = '' }) {
   });
   if (value) commit(value);
   draw();
+  // Tout ce qui est saisi, adresse par adresse : la liste, la ligne en cours de frappe, ou la zone « plusieurs adresses » (qui les reprend toutes).
+  const content = () => (toggle.checked ? area.value : [...list, input.value].join('\n')).split(/[\s,;]+/).filter(Boolean).join('\n');
+  const start = content();
   return {
+    content,
+    changed: () => content() !== start,
     node: h('div', { class: 'mg-people' }, box, areaBox, error, h('label', { class: 'mg-bulk' }, toggle, h('span', null, t('manage.groups.bulk'))), hint),
     text: () => (toggle.checked ? area.value : list.join('\n')),
     take() {

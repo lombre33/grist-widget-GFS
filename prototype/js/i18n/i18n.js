@@ -42,6 +42,7 @@ import { WHITE_LABEL_STRINGS } from './i18n-marque.js';
 import { FABRICATION_STRINGS } from './i18n-fabrication.js';
 import { IMPASSE_STRINGS } from './i18n-impasses.js';
 import { AUTHORLESS_STRINGS } from './i18n-authorless.js';
+import { LEAVE_STRINGS } from './i18n-leave.js';
 import { namesFor, fillNames } from '../../kit/js/noms.js';
 
 const STRINGS = {
@@ -77,6 +78,7 @@ const STRINGS = {
     ...FABRICATION_STRINGS.fr,
     ...IMPASSE_STRINGS.fr,
     ...AUTHORLESS_STRINGS.fr,
+    ...LEAVE_STRINGS.fr,
     ...SHORTCUT_STRINGS.fr,
     ...WATCH_STRINGS.fr,
     ...FAVORITE_STRINGS.fr,
@@ -314,6 +316,7 @@ const STRINGS = {
     ...FABRICATION_STRINGS.en,
     ...IMPASSE_STRINGS.en,
     ...AUTHORLESS_STRINGS.en,
+    ...LEAVE_STRINGS.en,
     ...SHORTCUT_STRINGS.en,
     ...WATCH_STRINGS.en,
     ...FAVORITE_STRINGS.en,

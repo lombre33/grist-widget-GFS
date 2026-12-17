@@ -1010,11 +1010,28 @@ ne lit pas).
    porteur).
 4. [D] **Noms normalisés.** Grist change le nom qu'on lui donne (accents enlevés, caractères autres que lettres et chiffres
    remplacés, « _ » de tête retirés, capitale initiale, numéro si le nom est pris). Le courtier juge donc un nom après avoir
-   retiré les « _ » de tête, sans tenir compte de la casse, **et** contrôle l'identifiant réel que Grist rend : s'il lit
-   `GFS_` ou le préfixe d'une autre app, il retire la table créée et refuse. Après un lot qui crée ou renomme une table, il
-   relit `_grist_Tables` pour le vérifier : cette relecture ne dépend pas de la forme de la réponse (`RenameTable` rend bien
-   l'identifiant réel). Mesuré à l'étape 2 : 27 noms, aucun écart dangereux ; même avec un jugement volontairement affaibli, le
-   contrôle de l'identifiant réel arrête chaque nom réservé et retire la table.
+   retiré les « _ » de tête, sans tenir compte de la casse, **et** contrôle l'identifiant réel que Grist donne à **chaque table
+   que CE lot crée ou renomme** (`AddTable`, `RenameTable`, et `CreateViewSection` avec la table 0, qui crée une table) : s'il lit
+   `GFS_` ou le préfixe d'une autre app, il retire la table créée (ou rend son nom à la table renommée) et refuse. Le contrôle lit
+   **la réponse de Grist** (`js/broker/table-names.js`), pas le document : `AddTable` rend `{ id, table_id, columns, views }`,
+   `RenameTable` l'identifiant réel, en texte (un nom pris reçoit un numéro : `Prise` rend `Prise2`), `CreateViewSection` avec la
+   table 0 `{ tableRef, viewRef, sectionRef }` (le numéro de ligne de la table : son nom se lit dans `_grist_Tables` par ce numéro),
+   dans l'ordre des actions. **Une table que quelqu'un d'autre crée au même instant (GFS, une autre app, un collègue) n'est pas
+   celle du lot : elle n'est jamais jugée, ni retirée, ni renommée à sa place** (audit du 15/12, défaut 3). **Le contrôle ne
+   s'éteint jamais** : avant tout lot qui crée ou renomme une table, le courtier lit la carte de `_grist_Tables` (numéro de ligne
+   -> identifiant) ; si la réponse de Grist ne dit ni le nom ni le numéro de ligne d'une table du lot (ce que Grist 1.7.19 et
+   grist-static n'ont jamais fait), le lot est jugé à l'ancienne, sur le document, **par numéro de ligne** (toute table nouvelle,
+   tout renommage retrouvé par son numéro), avec un avertissement : la course d'avant revient alors, jamais « non contrôlé ».
+   Si le retour arrière échoue (une table déjà renommée plus loin dans le même lot), le courtier reprend les tables une par une
+   et l'app reçoit un refus qui dit quelle table reste dans le document, jamais l'erreur de Grist. Mesuré à l'étape 2 : 27 noms,
+   aucun écart dangereux ; même avec un jugement volontairement affaibli, le contrôle de l'identifiant réel arrête chaque nom
+   réservé et retire la table. [M] **Mesuré le 17/12** (faits vérifiés, 321 ; `labo/run-noms-concurrence.mjs` dans grist-static
+   avec la vraie Publipostage+, `labo/run-noms-vue.mjs` avec la vraie Form+, `labo/run-noms-retour-reel.mjs` dans le vrai serveur
+   Grist 1.7.19) : avant la correction, une table `GFS_*` créée par l'hôte pendant le lot d'une app était retirée à chacun des cinq
+   décalages essayés (0 à 100 ms) et l'app recevait `GFS_REFUSE` ; pendant un renommage, la table de l'hôte prenait même l'ancien
+   nom de la table de l'app ; une table créée par `CreateViewSection` avec la table 0 n'était contrôlée par rien après coup
+   (écart ancien). Après : aucune table retirée, aucune erreur, le renommage garde le numéro de ligne de sa table ; `Gfs_vue`
+   (jugement affaibli) est refusée et retirée sans laisser une page, une vue ni une section orpheline.
 5. [D] **Tables internes.** Une écriture dans `_grist_*` n'est permise que par une entrée `gristInterne` qui nomme la table et
    la liste de ses colonnes (`ecrit`). Le courtier compare les clés des objets de valeurs (`AddRecord`, `BulkAddRecord`,
    `UpdateRecord`, `BulkUpdateRecord`, `AddOrUpdateRecord`, `BulkAddOrUpdateRecord` : ses deux objets `require` et `col_values`) à
@@ -1082,8 +1099,8 @@ ne lit pas).
       de GFS (`GFS_`) ni le préfixe d'une autre app ; jamais une table interne (`_grist_*`) ;
     - `RenameColumn` : `[table, ancien, nouveau]`, trois noms ; `ModifyColumn` : **le libellé seul** (`{ "label": … }`), jamais un type, une formule, une option ;
       Grist ne renomme pas le libellé d'une colonne qu'on renomme : l'app le fait, dans le même lot ;
-    - le lot est jugé en entier (point 1) ; après un lot qui renomme une table, le courtier relit `_grist_Tables` et fait retrouver son nom à une table que
-      Grist aurait nommée comme un nom interdit (point 4).
+    - le lot est jugé en entier (point 1) ; après un lot qui renomme une table, le courtier lit le nom que Grist rend pour ce renommage et fait retrouver son nom
+      à une table que Grist aurait nommée comme un nom interdit (point 4).
     [M] **Mesuré le 25/11** dans un vrai Grist (grist-static, 700 × 400 ; `labo/run-noms-courtier.mjs`, 24 vérifications) avec la vraie Publipostage+ : son lot
     (`SchemaColumns.planRenames` : 2 `RenameTable`, 11 `RenameColumn`, 11 `ModifyColumn`) passe par le courtier, en entier ; cinq modèles et deux préférences gardent
     leurs numéros et leur contenu ; les libellés suivent ; neuf refus (table de la personne, colonne d'une table de la personne, nom de GFS, nom d'une autre app,
@@ -3446,7 +3463,7 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - **Le moteur** (cadre isolé) : une ligne déplacée perd **toutes** ses lettres d'origine (elles ne sont pas masquées : retirées du flux) et est redessinée entière à sa nouvelle place, par morceaux de la même police, du même corps et de la même couleur, les espaces entre morceaux gardés (`retext-plan.js` : `pieces`, `tiled`, `carried`) ; la position du flux n'est pas touchée (le reste de la page ne bouge pas). Un paragraphe déplacé garde ses coupures de lignes d'origine, justification comprise (`retext-reflow.js` `kept`) ; s'il est aussi retapé, il se recoupe à sa largeur. Un avertissement existant (`edge`) dit quand le texte sort de la page ; « partagé » (ligne mêlée à une autre) reste refusé.
     - **Le geste** (`js/atelier/atelier-retext-drag.js`, `RetextDrag`) : on tire le texte **par sa boîte** (après 5 px de souris) ou par la **poignée** ronde de 22 px à gauche du texte choisi (icône `text-move`) ; l'écran suit avec une copie du texte, la place d'origine est effacée à l'écran, le texte reste dans la page (jamais au-delà de ses bords) ; la page défile quand le pointeur touche le bord de l'écran ; le champ ouvert suit le texte ; Échap annule le geste en cours (avant de fermer quoi que ce soit) ; au clavier, la poignée prend les flèches (1 pt, 10 pt avec Maj) ; un clic qui suit un glissement ne choisit rien. Chaque lâcher est un seul point de retour (« Annuler » / « Rétablir ») ; les flèches répétées sur la même ligne se fondent en un. Rien n'est écrit dans le PDF avant « Enregistrer », le décalage est dans le brouillon dès le lâcher.
     - **Ce que cela ne fait pas** : pas d'aimantation aux autres textes ni aux bords ; un texte ne passe pas d'une page à l'autre ; une ligne qui contient des glyphes de ligature peut être redessinée dans une police voisine (l'avertissement `font` existant le dit) ; depuis le champ ouvert, Tab ne va pas à la poignée (la fenêtre n'y mène pas : Échap, puis Tab).
-    - [T] essais : `test/atelier-retext-move.test.mjs` (14 : bornes, 4 rotations, trois PDF d'origines différentes à ± 0,06 pt, déplacer et retaper, deux polices dans une ligne, lettres vraiment retirées, paragraphe qui garde ses coupures, avertissements), `test/atelier-retext-move-session.test.mjs` (12 : modèle, session, annuler, rétablir, flèches fondues), `test/atelier-retext-drag.test.mjs` (4 : seuil, cible, pas, défilement). [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-retext-deplacer.mjs`, 53 contrôles, français et anglais, clair et sombre) : faits vérifiés, 323.
+    - [T] essais : `test/atelier-retext-move.test.mjs` (14 : bornes, 4 rotations, trois PDF d'origines différentes à ± 0,06 pt, déplacer et retaper, deux polices dans une ligne, lettres vraiment retirées, paragraphe qui garde ses coupures, avertissements), `test/atelier-retext-move-session.test.mjs` (12 : modèle, session, annuler, rétablir, flèches fondues), `test/atelier-retext-drag.test.mjs` (4 : seuil, cible, pas, défilement). [M] vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris et vrai clavier (`labo/run-atelier-retext-deplacer.mjs`, 53 contrôles, français et anglais, clair et sombre) : faits vérifiés, 324.
 
 ### 6.5 Préserver l'inconnu
 

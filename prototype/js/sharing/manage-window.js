@@ -6,14 +6,15 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
 import { openMenu } from '../ui/menu.js';
-import { CATEGORIES, groupName } from './sharing-model.js';
+import { CATEGORIES } from './sharing-model.js';
 import { addressField } from './address-field.js';
-import { splitAddresses } from './group-suggest.js';
 import { otherManageTab } from './manage-other-tab.js';
 import { formerSection } from './manage-former.js';
 import { authorlessSection } from './manage-authorless.js';
 import { optionGestures } from './manage-gestures.js';
+import { groupGestures } from './manage-groups.js';
 import { replaceKeepingFocus, tabList } from '../ui/tabs.js';
 
 const TABS = Object.freeze(['options', 'groups', 'spaces', 'cats', 'other']);
@@ -118,7 +119,10 @@ function groupForm(ctx, group, draft = null) {
   const yes = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'manage-group-save' } },
     group ? t('manage.groups.save') : t('manage.groups.create'));
   const no = h('button', { type: 'button', class: 'btn', dataset: { fk: 'manage-group-cancel' } }, t('share.cancel'));
-  no.addEventListener('click', () => (draft ? ctx.leaveDraft() : ctx.edit(null)));
+  // Ce qui est saisi dans le formulaire ne se perd pas sans le dire (js/ui/leave-guard.js) : un groupe qu'on crée a de la saisie dès qu'il a un nom ou une
+  // adresse (le nom tiré de la liste d'un espace n'existe nulle part ailleurs), un groupe qu'on modifie quand ses personnes ont changé.
+  ctx.form = { dirty: () => (group ? people.changed() : Boolean(name.value.trim()) || people.changed()) };
+  no.addEventListener('click', () => ctx.guard.request(() => (draft ? ctx.leaveDraft() : ctx.edit(null))));
   yes.addEventListener('click', () => {
     const text = people.take();
     const values = { name: name.value, people: text };
@@ -245,13 +249,6 @@ function catsTab(ctx) {
     h('p', { class: 'fine' }, t('manage.cats.hint')));
 }
 
-// La phrase du pied quand un groupe vient d'être créé depuis un espace : combien de personnes il a, ou où en ajouter quand il n'en a aucune.
-function createdNote(t, values) {
-  const name = groupName(values.name) || values.name;
-  const n = splitAddresses(values.people).good.length;
-  return n ? t('manage.spaces.created.people', { name, n }) : t('manage.spaces.created', { name, tab: t('manage.tab.groups') });
-}
-
 // Le contenu d'après l'état : { owner, active, groups, rows, root, structure, tables }. Un non-propriétaire lit seulement à qui s'adresser.
 export function manageBody(ctx) {
   const { t, state } = ctx;
@@ -283,12 +280,15 @@ export function openManage(opts) {
   const dialog = h('section', { class: 'mod pt sh mg', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'manage-title' },
     h('header', { class: 'mod-head' }, h('h2', { id: 'manage-title' }, t('manage.title')), h('p', { class: 'mod-count' }, t('manage.sub'))), body,
       h('footer', { class: 'mod-foot' }, status, close));
-  const { done, result } = openModal({ container, section: dialog, inertTargets: opts.inertTargets, first: close, cancel: null });
-  close.addEventListener('click', () => done(null));
+  // Le formulaire d'un groupe (`ctx.form`, posé par `groupForm`) est la seule saisie de la fenêtre : Échap, « Terminé », « Annuler » du formulaire et un autre
+  // onglet posent la question tant qu'il a de la saisie.
+  const guard = leaveGuard({ container, inertTargets: opts.inertTargets, t, dirty: () => Boolean(ctx.form && ctx.form.dirty()) });
+  const { done, result } = openModal({ container, section: dialog, inertTargets: opts.inertTargets, first: close, cancel: null,
+    keepOpen: () => guard.hold(() => done(null)) });
+  close.addEventListener('click', () => guard.request(() => done(null)));
   const ctx = { t, container, state: null, tab: TABS.includes(opts.startTab) ? opts.startTab : 'options', editing: null, space: null, draft: null, links: null,
-    members: new Set(), say: text => { status.textContent = text; } };
-  const draw = () => { if (dialog.isConnected && ctx.state) replaceKeepingFocus(body, manageBody(ctx)); };
-  const focusPeople = () => { const field = body.querySelector('[data-fk="manage-group-people"]'); if (field) field.focus({ preventScroll: true }); };
+    members: new Set(), form: null, guard, say: text => { status.textContent = text; } };
+  const draw = () => { if (dialog.isConnected && ctx.state) { ctx.form = null; replaceKeepingFocus(body, manageBody(ctx)); } };
   const reload = async () => {
     try { ctx.state = await opts.load(); draw(); } catch (error) {
       if (dialog.isConnected) body.replaceChildren(h('p', { class: 'rt-none' }, t('manage.unreadable'))); }
@@ -309,7 +309,8 @@ export function openManage(opts) {
   const report = answer => { ctx.say(answer.ok ? t('share.foot') : t('share.failed', { message: answer.message || '' })); return answer.ok; };
   ctx.stopLink = async link => { const answer = await opts.onStopLink(link); if (answer && report(answer)) await ctx.readLinks(); };
   ctx.newLink = async () => { if (opts.onNewLink) await opts.onNewLink(); await ctx.readLinks(); };
-  ctx.go = key => { ctx.tab = key; ctx.editing = null; ctx.space = null; ctx.draft = null; draw(); if (key === 'other') void ctx.readLinks(); };
+  ctx.go = key => guard.request(() => {
+    ctx.tab = key; ctx.editing = null; ctx.space = null; ctx.draft = null; draw(); if (key === 'other') void ctx.readLinks(); });
   ctx.openSpace = space => { ctx.space = space ? space.key : null; ctx.draft = null; draw(); };
   ctx.addSpace = async () => { const answer = await opts.onAddSpace(ctx.state); if (answer && report(answer)) await reload(); };
   ctx.removeSpace = async space => {
@@ -317,26 +318,6 @@ export function openManage(opts) {
     if (answer && answer.ok) ctx.space = null;
     if (answer && report(answer)) await reload();
   };
-  // Un groupe de l'espace : celui qu'on choisit, ou celui qu'on crée là : le nom tapé dans la liste ouvre le formulaire à pastilles, la personne y saisit
-  // ses personnes (ou aucune) ; « Créer le groupe » l'écrit et l'entre dans l'espace en lecture seule, en une seule fois.
-  ctx.addGroupTo = async space => {
-    const group = await opts.onPickGroup(ctx.state, space);
-    if (!group) return;
-    if (!group.create) return void (await write(() => opts.onSpaceGroup(ctx.state, space, group, 'lecture')));
-    ctx.draft = { space: space.key, name: group.create };
-    draw();
-    focusPeople();
-  };
-  ctx.leaveDraft = () => { ctx.draft = null; draw(); };
-  ctx.saveSpaceGroup = async (draft, values) => {
-    const answer = await write(() => opts.onNewSpaceGroup(ctx.state, ctx.state.spaces.find(item => item.key === draft.space), values));
-    if (answer && answer.ok) ctx.say(createdNote(t, values));
-  };
-  ctx.spaceGroup = (space, group, right) => write(() => opts.onSpaceGroup(ctx.state, space, group, right));
-  ctx.edit = group => {
-    ctx.editing = group === null ? null : group; draw(); const field = body.querySelector('[data-fk="manage-group-name"]');
-    if (field) (field.disabled ? body.querySelector('[data-fk="manage-group-people"]') : field).focus({ preventScroll: true }); };
-  ctx.saveGroup = (group, values) => write(() => (group ? opts.onUpdateGroup(group.id, values.people) : opts.onAddGroup(ctx.state, values)));
   // Les groupes de l'organigramme : les personnes d'un groupe (se montrent et se replient), l'annuaire sur son niveau, un groupe de plus (l'annuaire, puis le
   // niveau).
   ctx.toggleMembers = group => { if (!ctx.members.delete(group.name)) ctx.members.add(group.name); draw(); };
@@ -350,6 +331,7 @@ export function openManage(opts) {
   ctx.activate = async () => { const why = await opts.onActivate(ctx.tab); if (why) ctx.say(why); };
   ctx.root = (who, right) => write(() => opts.onRoot(ctx.state, who, right));
   optionGestures(ctx, opts, { reload, report });
+  groupGestures(ctx, opts, { body, draw, write });
   void reload();
   return result;
 }

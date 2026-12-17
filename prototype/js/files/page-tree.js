@@ -20,6 +20,7 @@
 import { placeBelow } from '../../kit/js/synchro/logic/page-order.js';
 import { toRows } from '../../kit/js/synchro/logic/common.js';
 import { gfsPart } from '../broker/options-slice.js';
+import { createdTables } from '../broker/table-names.js';
 import { renamedOf } from './gfs-names.js';
 
 export const PAGES_KEY = 'gfs.pages';
@@ -30,18 +31,6 @@ const META = ['_grist_Tables', '_grist_Views_section', PAGES];
 // Une table est à GFS quand son nom commence par `GFS_`, ou quand c'est l'une de ses tables-résumés de l'index des noms (`extra`, en minuscules : js/explorer/
 // index-model.js, `indexNamesOf`) : celles-là portent le nom de la table de l'app.
 const isOwn = (tableId, extra) => String(tableId).toLowerCase().startsWith(OWN_PREFIX.toLowerCase()) || extra.has(String(tableId).toLowerCase());
-
-// Les tables qu'un lot d'actions vient de créer : leur identifiant réel d'après ce que Grist rend (`retValues` suit les actions ; pour `AddTable`, `{ id,
-// table_id, columns, views }`). Rien quand Grist ne le rend pas.
-export function createdTables(actions, result) {
-  const values = result && Array.isArray(result.retValues) ? result.retValues : [];
-  const names = [];
-  (Array.isArray(actions) ? actions : []).forEach((action, at) => {
-    const value = values[at];
-    if (Array.isArray(action) && action[0] === 'AddTable' && value && typeof value.table_id === 'string' && value.table_id) names.push(value.table_id);
-  });
-  return names;
-}
 
 // La liste que dit la marque (des identifiants de tables, en texte), ou null quand GFS n'a encore rien noté : une marque illisible vaut « rien noté ».
 export function handledOf(allOptions) {

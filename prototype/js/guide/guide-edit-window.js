@@ -47,8 +47,9 @@ export class GuideEdit {
   async cancel(force = false) {
     const { t, ask } = this.#o;
     if (!force && this.dirty && ask) {
+      // `safeFirst` : le clavier est sur « Continuer la saisie », un Entrée distrait ne perd rien.
       const leave = await ask({ title: t('gd.edit.leave.title'), message: t('gd.edit.leave.text'), confirmLabel: t('gd.edit.leave.yes'),
-        cancelLabel: t('gd.edit.leave.no') });
+        cancelLabel: t('gd.edit.leave.no'), safeFirst: true });
       if (!leave) return false;
     }
     this.#done(null);

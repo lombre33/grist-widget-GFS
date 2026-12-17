@@ -11,6 +11,7 @@ import { sliceOf, optionOf, checkKey, planSetOptions, planClear } from './option
 import { touchesPublication, publicationOpens, protectedRefusal } from './publication.js';
 import { touchesSharing, judgeSharing } from './sharing.js';
 import { shareStartupReads } from './startup-reads.js';
+import { tableResults, unreadTables, badTables, undoActions } from './table-names.js';
 
 // `closeStartup()` met fin au partage des lectures de la structure du démarrage (js/broker/startup-reads.js).
 export function createPort(grist) {
@@ -40,14 +41,13 @@ function minimumLevel(iface, meth) {
 const fail = (code, message) => { throw new Refus(code, message); };
 const guardWrite = env => { if (env.readonly) fail(ERR.LECTURE_SEULE, 'Document ouvert en lecture seule.'); };
 
-// Les identifiants réels des tables et la correspondance numéro de ligne -> identifiant, lus dans _grist_Tables (aucune ligne retirée).
+// La correspondance numéro de ligne -> identifiant réel des tables, lue dans _grist_Tables (aucune ligne retirée).
 async function tableMap(port) {
   const metaTable = await port.doc.fetchTable('_grist_Tables');
   const map = new Map();
   (metaTable.id || []).forEach((rowId, i) => map.set(rowId, metaTable.tableId[i]));
   return map;
 }
-const realIds = async port => [...(await tableMap(port)).values()].filter(Boolean);
 
 // Les colonnes du document, numéro de colonne -> { id, table, type }, lues dans _grist_Tables_column (aucune ligne retirée) : le juge de la colonne d'aide
 // d'une Référence vers l'annuaire (3.4, point 9) a besoin de savoir de quelle table et de quel type est la colonne que la formule nomme.
@@ -59,23 +59,44 @@ async function columnMap(port) {
   return map;
 }
 
-// Après un lot qui crée ou renomme une table : l'identifiant que Grist a vraiment donné est contrôlé (contrats 3.3, point 4). Une table
-// créée qui n'est pas permise est retirée ; une table renommée vers un nom interdit retrouve son nom.
-async function verifyNames(env, before, actions) {
-  const after = await realIds(env.port);
-  const bad = after.filter(id => !before.includes(id) && realNameRefusal(env.policy, id));
-  if (!bad.length) return;
-  const renames = actions.filter(a => a[0] === 'RenameTable' && before.includes(a[1]) && !after.includes(a[1])).map(a => a[1]);
-  const undo = bad.map(id => (renames.length ? ['RenameTable', id, renames.shift()] : ['RemoveTable', id]));
-  await env.port.doc.applyUserActions(undo, {});
-  fail(ERR.REFUSE, `Grist a donné à une table le nom ${bad.join(', ')}, qui n'est pas permis à cette app : la table est retirée ou retrouve son nom.`);
+// Défaire les tables que le lot a posées sous un nom refusé (js/broker/table-names.js) : d'un seul lot, sinon une par une. Une table qui ne se défait pas (déjà
+// renommée plus loin dans le lot, par exemple) reste dans le document : l'app en reçoit un refus qui le dit, jamais l'erreur de Grist.
+async function undoNames(env, bad) {
+  const names = bad.map(entry => entry.real).join(', ');
+  const left = [];
+  try {
+    await env.port.doc.applyUserActions(undoActions(bad), {});
+  } catch (first) {
+    console.warn('GFS : le retour arrière d\'une table mal nommée a échoué, GFS les reprend une par une', first);
+    for (const entry of [...bad].reverse()) {
+      try { await env.port.doc.applyUserActions(undoActions([entry]), {}); } catch (error) { left.push(entry.real); }
+    }
+  }
+  if (left.length) fail(ERR.REFUSE,
+    `Grist a donné à une table le nom ${names}, qui n'est pas permis à cette app, et GFS n'a pas pu défaire ${left.join(', ')} : la table reste dans le document.`);
+  fail(ERR.REFUSE, `Grist a donné à une table le nom ${names}, qui n'est pas permis à cette app : la table est retirée ou retrouve son nom.`);
+}
+
+// Après un lot qui crée ou renomme une table : l'identifiant que Grist a vraiment donné à CHACUNE de ces tables, tel qu'il le rend (js/broker/table-names.js),
+// est contrôlé (contrats 3.3, point 4). Une table créée qui n'est pas permise est retirée ; une table renommée vers un nom interdit retrouve son nom. Seules
+// les tables que ce lot a posées sont jugées : une table que quelqu'un d'autre crée au même instant n'est pas la leur (audit du 15/12, défaut 3 ; faits
+// vérifiés 321). Le contrôle ne s'éteint jamais : si Grist ne dit pas le nom ni le numéro de ligne d'une table du lot, le lot est jugé sur le document
+// (`before`, lu avant le lot, et `after`), par numéro de ligne, avec un avertissement.
+async function verifyNames(env, before, actions, result) {
+  const results = tableResults(actions, result);
+  const unread = unreadTables(results);
+  const byRow = results.some(entry => !entry.real && entry.ref);
+  const after = unread.length || byRow ? await tableMap(env.port) : null;
+  if (unread.length) console.warn(`GFS : Grist n'a pas rendu l'identifiant de ${unread.length} table(s) du lot : GFS juge le lot sur le document.`);
+  const bad = badTables(results, before, after, name => realNameRefusal(env.policy, name));
+  if (bad.length) await undoNames(env, bad);
 }
 
 async function applyChecked(env, actions, options) {
   const watch = batchTouchesTables(actions);
-  const before = watch ? await realIds(env.port) : null;
+  const before = watch ? await tableMap(env.port) : null;
   const result = await env.port.doc.applyUserActions(actions, cleanApplyOptions(options));
-  if (watch) await verifyNames(env, before, actions);
+  if (watch) await verifyNames(env, before, actions, result);
   return result;
 }
 

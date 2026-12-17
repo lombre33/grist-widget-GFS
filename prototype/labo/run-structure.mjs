@@ -1,6 +1,6 @@
 // Le numéro de structure du document (contrats 6.4, point 16) dans un vrai Grist (grist-static), à 700 × 400, à la vraie souris et au vrai clavier (Playwright : événements
 // du pointeur et du clavier du navigateur, jamais dispatchEvent). La ligne réservée `@document` / `gfs` / `structure`, ce que le moteur de Grist reçoit, ce que GFS refuse d'écrire.
-//   1. Le premier geste (installer une app, la table naît avec l'accord de la personne) : la ligne du numéro part APRÈS le geste, dans son propre lot, avec `{"structure":1}`.
+//   1. Le premier geste (installer une app, la table naît avec l'accord de la personne) : la ligne du numéro part APRÈS le geste, dans son propre lot, avec `{"structure":2}` (le numéro est 2 depuis le 25/11 : les noms de GFS passés à l'anglais, contrats 6.8 point 6 ; l'essai disait 1).
 //   2. Le document rouvert : le numéro n'est pas réécrit ; un geste de plus (épingler) n'écrit que le rangement.
 //   3. Un document qu'une version plus récente a préparé (`{"structure":99,…}`) : GFS le dit à l'ouverture, lit tout (les apps installées restent), n'écrit rien d'autre que la
 //      ligne-sonde (ajoutée puis retirée aussitôt) ; épingler dit pourquoi, « Installer » est grisé, aucune question de table, la table est telle qu'elle était.
@@ -75,7 +75,7 @@ await until(async () => (await markOf()) !== null, 15000); // la fenêtre montre
 const sequence = await gfsActions();
 check('le numéro est la dernière écriture dans la table de GFS : après le geste, dans son propre lot', sequence.length >= 3 && sequence.at(-1) === MARK && sequence[0] === 'AddTable GFS_Filing', sequence);
 const mark = await markOf();
-check('la ligne du numéro est là : `{"structure":1}`', mark && mark.Value === '{"structure":1}' && mark.Favorite === false && mark.Folder === '', mark);
+check('la ligne du numéro est là : `{"structure":2}`', mark && mark.Value === '{"structure":2}' && mark.Favorite === false && mark.Folder === '', mark);
 const apps = (await lab.rangement(frame)).value;
 check('la ligne des apps installées n\'a pas bougé de forme : automation, sans autre clé', apps && Object.keys(apps).includes('automation') && !('structure' in apps), apps);
 check('aucune ligne-sonde ne reste', (await lab.rangement(frame)).lines.every(line => line.User !== '@sonde'));
@@ -138,7 +138,7 @@ await until(async () => !(await starOn(contract)), 20000);
 await until(async () => (await markOf()) !== null, 15000);
 const stamped = await gfsActions();
 check('le premier geste note le numéro, après lui', stamped.at(-1) === MARK && stamped.filter(action => action === MARK).length === 1, stamped);
-check('le numéro est `{"structure":1}`, les autres lignes ne bougent que par le geste', (await markOf()).Value === '{"structure":1}'
+check('le numéro est `{"structure":2}`, les autres lignes ne bougent que par le geste', (await markOf()).Value === '{"structure":2}'
   && JSON.stringify((await lab.rangement(frame)).lines.filter(line => line.File !== 'structure' && line.User === '@document')) === JSON.stringify(JSON.parse(before).filter(line => line.User === '@document')));
 await setMark('{"autre":"gardé"}');
 await open();
@@ -146,7 +146,7 @@ await closeWindow();
 await row(contract).hover();
 await row(contract).locator('.rb.pin').click();
 await until(() => starOn(contract), 20000);
-check('une ligne du numéro sans numéro est complétée, ce qu\'elle portait reste', (await markOf()).Value === '{"autre":"gardé","structure":1}', await markOf());
+check('une ligne du numéro sans numéro est complétée, ce qu\'elle portait reste', (await markOf()).Value === '{"autre":"gardé","structure":2}', await markOf());
 
 // ----- 5. Lecture seule.
 say('\n5. Document en lecture seule');

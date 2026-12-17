@@ -11,6 +11,9 @@ export const MAX_FILE_LINES = 600;
 export const MAX_FUNCTION_LINES = 80;
 export const MAX_COMPLEXITY = 15;
 
+// L'alerte de taille (17/12, décidée avec l'audit) : un fichier à 90 % du plafond (540 lignes de code) se coupe avant d'y arriver, pas le jour où `hygiene.test.mjs` échoue.
+export const WATCH_LINES = Math.ceil(MAX_FILE_LINES * 0.9);
+
 export const FUNCTION = /Function/;
 const BRANCHES = new Set(['IfStatement', 'ForStatement', 'ForInStatement', 'ForOfStatement', 'WhileStatement', 'DoWhileStatement', 'ConditionalExpression', 'CatchClause', 'LogicalExpression']);
 
@@ -100,4 +103,20 @@ export function measure(dirs) {
     }
   }
   return out;
+}
+
+// Les fichiers de `sizes` (Map ou objet : chemin → lignes de code) à `from` lignes ou plus, les plus gros d'abord : [{ name, lines }].
+export function nearCeiling(sizes, from = WATCH_LINES) {
+  return Object.entries(sizes instanceof Map ? Object.fromEntries(sizes) : sizes).filter(([, lines]) => lines >= from)
+    .map(([name, lines]) => ({ name, lines })).sort((a, b) => b.lines - a.lines || a.name.localeCompare(b.name));
+}
+
+// Les lignes de code de chaque fichier .js / .mjs sous `dirs` (relatifs à prototype/) : { chemin relatif : lignes }.
+export function codeSizes(dirs) {
+  const sizes = {};
+  for (const file of dirs.flatMap(dir => filesUnder(dir, ['.js', '.mjs']))) {
+    const parsed = parse(readFileSync(file, 'utf8'));
+    if (parsed) sizes[relative(ROOT, file)] = parsed.codeLines;
+  }
+  return sizes;
 }

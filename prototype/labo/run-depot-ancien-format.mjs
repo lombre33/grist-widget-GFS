@@ -25,6 +25,7 @@ import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { seedFiles } from './seed.mjs';
 import { PAGE_PORT, openGfs, rowOf } from './lab-pdf.mjs';
+import { forgetTabMemory } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -79,7 +80,7 @@ try {
   lab.frame = await gfsFrame(page);
   let { frame } = lab;
   await frame.locator('.ls-row').first().waitFor();
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 }).catch(() => {});
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 }).catch(() => {});
   if (await frame.locator('.mod-scrim').count()) { await page.keyboard.press('Escape'); await frame.locator('.mod-scrim').waitFor({ state: 'detached' }).catch(() => {}); }
   const dropper = fileDrop(page);
   const chooser = fileChooser(page);
@@ -196,11 +197,12 @@ try {
   check('le .docx choisi ouvre l\'app (l\'explorateur se retire, le cadre de l\'app est montré)', Boolean(appFrame(page)) && (await appShown(frame)), { app: Boolean(appFrame(page)) });
 
   say('--- 6. un fichier que l\'app refuse en coulisse ---');
+  await forgetTabMemory(frame);
   await page.reload();
   lab.frame = await gfsFrame(page);
   frame = lab.frame;
   await frame.locator('.ls-row').first().waitFor();
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 }).catch(() => {});
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 }).catch(() => {});
   await drop([files.protege]);
   await frame.locator('.imp-row[data-state="failed"]').first().waitFor({ timeout: 180000 }).catch(() => {});
   await answerTables(async () => (await listed()).every(row => row[1] === 'done' || row[1] === 'failed'));

@@ -2,7 +2,8 @@
 // `js/view-source.js`, état « ambiguous », vu par le porteur le 24/11 dans un document de la DINUM, sous Firefox). Mesuré dans un vrai Grist (grist-static), avec la vraie Publipostage+
 // que GFS référence :
 //   1. le cas : deux pages, chacune avec sa grille CLIENTS et son GFS (même adresse, même table). GFS relie chaque section à la grille de SA page (contrats 4.5, point 8) : deux GFS reliés
-//      à deux grilles différentes. Publipostage+, ouverte dans chacun, répond « ambiguous » (le message du porteur) ;
+//      à deux grilles différentes. Publipostage+ à `6fd6eec` (24/11), ouverte dans chacun, répondait « ambiguous » (le message du porteur) ; depuis la consigne 097 elle prend la
+//      section que GFS lui rend (appel `section`) et ne le dit plus : l'essai mesure la réponse d'aujourd'hui ;
 //   2. ce que Publipostage+ sait déjà par Grist (`getLinkState`) ne départage pas ces deux sections : les deux sont « reliées » ;
 //   3. ce que GFS sait : chaque GFS retrouve SA section (`ViewOptions.section()`, le code de GFS, importé tel quel) et la grille qui la pilote est celle de sa page, sans qu'aucune marque ne
 //      reste dans les réglages, sans barre « Enregistrer », sans cadre reconstruit ; le temps que cela prend ;
@@ -110,7 +111,7 @@ const ppB = await lab.openApp('publipostage', /\/apps\/publipostage\//, second);
 await ppB.waitForFunction(() => { const e = document.getElementById('status-msg'); return Boolean(e && e.textContent); }, null, { timeout: 30000 }).catch(() => {});
 await page.waitForTimeout(1500);
 const seenB = await linked(ppB);
-check('Publipostage+ du deuxième GFS : « ambiguous » (« plusieurs widgets de cette table ont la même adresse que lui »)', seenB.found && seenB.found.unreadable === 'ambiguous', seenB);
+check('Publipostage+ du deuxième GFS ne dit plus « ambiguous » (« plusieurs widgets de cette table ont la même adresse que lui ») : elle prend la section que GFS lui rend', seenB.found && !seenB.found.unreadable && Array.isArray(seenB.found.ids), seenB);
 check('ce que Grist lui dit ne la départage pas : sa section est « reliée », comme l\'autre', seenB.state === 'linked', seenB.state);
 await lab.shotPanel(run, '2-pp-deuxieme-gfs', second);
 await lab.forgetActions();
@@ -120,9 +121,11 @@ check('l\'appel `section` de la Publipostage+ du deuxième GFS rend la section d
   const after = await sections(second);
   check('la grille qui pilote cette section est celle de sa page', link(after, calledB.id) === gridB, after.map(({ id, link: l }) => ({ id, link: l })));
   check('aucune marque ne reste, aucune barre « Enregistrer »', after.every(item => !(item.widgetOptions && 'gfs.sonde' in item.widgetOptions)) && (await saveBars()) === 0);
+  // La recherche (au plus une marque posée puis retirée par section) n'a lieu qu'à la première demande de la session : celle de Publipostage+ à son départ. Une demande de plus n'écrit rien.
+  const writes1 = (await lab.actions()).filter(line => /^UpdateRecord _grist_Views_section/.test(line)).length;
   const again = await askSection(ppB);
   const writes2 = (await lab.actions()).filter(line => /^UpdateRecord _grist_Views_section/.test(line)).length;
-  check('une deuxième demande rend la même réponse sans écrire de plus', again.id === B && writes2 === 4, { again, writes2 });
+  check('une deuxième demande rend la même réponse sans écrire de plus', again.id === B && writes2 === writes1, { again, writes1, writes2 });
 }
 
 say('--- 4. ce que GFS sait de sa propre section');
@@ -186,7 +189,7 @@ const ppC = await lab.openApp('publipostage', /\/apps\/publipostage\//, third);
 await ppC.waitForFunction(() => { const e = document.getElementById('status-msg'); return Boolean(e && e.textContent); }, null, { timeout: 30000 }).catch(() => {});
 await page.waitForTimeout(1500);
 const seenC = await linked(ppC);
-check('Publipostage+ du troisième GFS : « ambiguous » aussi (la table a des GFS reliés à des grilles et un qui ne l\'est pas)', seenC.found && seenC.found.unreadable === 'ambiguous', seenC);
+check('Publipostage+ du troisième GFS (non relié, la table a des GFS reliés à des grilles) ne dit plus « ambiguous » : pas de vue liée', seenC.found === null, seenC);
 check('mais Grist lui dit que SA section n\'est pas reliée : « unlinked » départage ce cas', seenC.state === 'unlinked', seenC.state);
 const calledC = await askSection(ppC);
 check('l\'appel `section` du troisième GFS (non relié) rend la sienne parmi trois', calledC.id === C, calledC);

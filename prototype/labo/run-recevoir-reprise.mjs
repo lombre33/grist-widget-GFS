@@ -49,7 +49,7 @@ async function codeOf(source, rowName) {
 }
 async function acceptCode(target, code) {
   const { frame, page } = target;
-  await frame.getByRole('button', { name: /^(Nouveau|New)$/ }).click();
+  await frame.locator('header').getByRole('button', { name: /^(Nouveau|New)$/ }).click();
   await frame.getByRole('menuitem', { name: /^(Importer|Import)/ }).click();
   await frame.locator('.menu-sub').getByRole('menuitem', { name: new RegExp(`^${t('sr.entry').replace('…', '')}`) }).click();
   await frame.locator('.mod.so [data-fk="sr-invite"]').click();

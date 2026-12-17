@@ -10,6 +10,8 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
+import { fieldsChanged } from '../ui/leave-fields.js';
 import { TEMPLATES } from './annuaire-relations.js';
 import { columnOf } from './annuaire-schema.js';
 import { formRow, switchButton, iconButton, shift, typeLabel } from './annuaire-setup-shared.js';
@@ -168,11 +170,13 @@ function newRelationWindow(host) {
     h('div', { class: 'mod-body an-set-body' }, formRow(`${t('an.rel.nameLabel')} *`, name, t('an.rel.nameHint')),
       formRow(t('an.rel.inverse'), inverse, t('an.rel.inverseHint'))),
     h('footer', { class: 'mod-foot' }, h('span', { class: 'mod-note' }), cancel, ok));
-  const { done, result } = openModal({ container: host.container, section, inertTargets: host.inertTargets, first: name, cancel: null });
+  const guard = leaveGuard({ container: host.container, inertTargets: host.inertTargets, t, dirty: fieldsChanged(section) });
+  const { done, result } = openModal({ container: host.container, section, inertTargets: host.inertTargets, first: name, cancel: null,
+    keepOpen: () => guard.hold(() => done(null)) });
   const confirm = () => { if (name.value.trim()) done({ label: name.value.trim(), inverse: inverse.value.trim() }); };
   name.addEventListener('input', () => ok.setAttribute('aria-disabled', name.value.trim() ? 'false' : 'true'));
   for (const input of [name, inverse]) input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); confirm(); } });
-  cancel.addEventListener('click', () => done(null));
+  cancel.addEventListener('click', () => guard.request(() => done(null)));
   ok.addEventListener('click', confirm);
   return result;
 }

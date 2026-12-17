@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './helpers.mjs';
 import { findFirefox, serveSite, startFirefox } from './firefox.mjs';
-import { saisieAnnuaireProblems, saisieGroupeProblems } from './saisie-echap-firefox.mjs';
+import { saisieAnnuaireProblems, saisieExplorateurProblems, saisieGroupeProblems } from './saisie-echap-firefox.mjs';
 
 const PAGE = '/essai-explorateur.html';
 const ANNUAIRE_PAGE = '/essai-annuaire.html';
@@ -50,8 +50,13 @@ describe('le texte tapé ne se perd pas à la sortie d\'une fenêtre, sous Firef
     const label = `${language === 'fr' ? 'français' : 'anglais'}, ${mode === 'dark' ? 'sombre' : 'clair'}`;
     const tag = `${language}, 700 px, ${mode === 'dark' ? 'sombre' : 'clair'}`;
 
-    test(`« Nouvel annuaire » et « Modifier » une fiche demandent avant de perdre le texte tapé (${label})`, { skip: SKIP, timeout: 200000 }, async () => {
+    test(`« Nouvel annuaire », « Modifier » une fiche et les fenêtres du réglage de l'annuaire demandent avant de perdre le texte tapé (${label})`, { skip: SKIP, timeout: 200000 }, async () => {
       const problems = await saisieAnnuaireProblems(browser.page, language, tag, { base: `${site.url}${ANNUAIRE_PAGE}`, width: 700, mode });
+      assert.equal(problems.length, 0, report(problems));
+    });
+
+    test(`« Nouveau dossier » demande avant de perdre le texte tapé (${label})`, { skip: SKIP, timeout: 300000 }, async () => {
+      const problems = await saisieExplorateurProblems(browser.page, language, tag, { base: `${site.url}${PAGE}`, width: 700, mode });
       assert.equal(problems.length, 0, report(problems));
     });
 

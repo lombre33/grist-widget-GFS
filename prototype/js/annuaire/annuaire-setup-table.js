@@ -7,6 +7,8 @@
 
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
+import { fieldsChanged } from '../ui/leave-fields.js';
 import { normalize } from '../ui/search.js';
 import { PEOPLE_COLUMNS, PEOPLE_TABLE, PLAN_COLUMNS, PLAN_TABLE } from './annuaire-config.js';
 import { formRow } from './annuaire-setup-shared.js';
@@ -56,7 +58,9 @@ export function createTableWindow(host, spec = PEOPLE_SPEC(host)) {
       formRow(t('an.tbl.columns'), h('span', { class: 'an-set-text' }, spec.columns.join(', '))),
       h('p', { class: 'an-set-hint' }, t(spec.why))),
     h('footer', { class: 'mod-foot' }, note, cancel, ok));
-  const { done, result } = openModal({ container: host.container, section, inertTargets: host.inertTargets, first: input, cancel: null });
+  const guard = leaveGuard({ container: host.container, inertTargets: host.inertTargets, t, dirty: fieldsChanged(section), busy: () => busy });
+  const { done, result } = openModal({ container: host.container, section, inertTargets: host.inertTargets, first: input, cancel: null,
+    keepOpen: () => guard.hold(() => done(null)) });
   const create = async () => {
     if (ok.getAttribute('aria-disabled') === 'true') return;
     busy = true;
@@ -72,7 +76,7 @@ export function createTableWindow(host, spec = PEOPLE_SPEC(host)) {
   };
   input.addEventListener('input', check);
   input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); void create(); } });
-  cancel.addEventListener('click', () => done(null));
+  cancel.addEventListener('click', () => guard.request(() => done(null)));
   ok.addEventListener('click', () => void create());
   check();
   return result;

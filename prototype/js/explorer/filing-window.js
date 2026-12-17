@@ -5,6 +5,8 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { LIST_SHOWN as SHOWN, listKeys, openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
+import { fieldsChanged } from '../ui/leave-fields.js';
 import { normalize, words, matchesWords } from '../ui/search.js';
 import { SPACES_ROOT } from '../sharing/spaces-filing.js';
 
@@ -20,7 +22,8 @@ export function askName({ container, inertTargets, t, title, label, value, confi
     h('header', { class: 'mod-head' }, h('h2', { id: 'nw-title' }, title)),
     h('div', { class: 'ask-body' }, h('label', { class: 'nw-label', for: 'nw-input' }, label), input, note),
     h('footer', { class: 'mod-foot ask-foot' }, cancel, ok));
-  const { done, result } = openModal({ container, section, inertTargets, first: input, cancel: null });
+  const guard = leaveGuard({ container, inertTargets, t, dirty: fieldsChanged(section) });
+  const { done, result } = openModal({ container, section, inertTargets, first: input, cancel: null, keepOpen: () => guard.hold(() => done(null)) });
   const submit = () => {
     const name = clean(input.value);
     const reason = refuse(name);
@@ -29,7 +32,7 @@ export function askName({ container, inertTargets, t, title, label, value, confi
     input.focus();
   };
   ok.addEventListener('click', submit);
-  cancel.addEventListener('click', () => done(null));
+  cancel.addEventListener('click', () => guard.request(() => done(null)));
   input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); submit(); } });
   input.select();
   return result;

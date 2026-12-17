@@ -7,6 +7,8 @@
 
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
+import { fieldsChanged } from '../ui/leave-fields.js';
 import { normalize } from '../ui/search.js';
 import { columnAt, genreOf } from './annuaire-schema.js';
 import { FIELD_SEPARATOR, fieldLabel, fieldPath } from './annuaire-config.js';
@@ -87,9 +89,12 @@ class FieldWindow {
     this.#paintColumn();
     this.#paintGroups();
     this.#paintGrist();
-    const { done, result } = openModal({ container: this.#host.container, section, inertTargets: this.#host.inertTargets, first: refs.name, cancel: null });
+    const guard = leaveGuard({ container: this.#host.container, inertTargets: this.#host.inertTargets, t, dirty: fieldsChanged(section),
+      busy: () => this.#busy });
+    const { done, result } = openModal({ container: this.#host.container, section, inertTargets: this.#host.inertTargets, first: refs.name, cancel: null,
+      keepOpen: () => guard.hold(() => done(false)) });
     this.#done = done;
-    refs.cancel.addEventListener('click', () => done(false));
+    refs.cancel.addEventListener('click', () => guard.request(() => done(false)));
     refs.ok.addEventListener('click', () => void this.#save());
     refs.name.addEventListener('input', () => { this.#label = refs.name.value; this.#say(''); });
     refs.name.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); void this.#save(); } });

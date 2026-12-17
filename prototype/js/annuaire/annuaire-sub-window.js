@@ -7,6 +7,8 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
+import { fieldsChanged } from '../ui/leave-fields.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { chooser, formRow } from './annuaire-setup-shared.js';
 
@@ -45,10 +47,12 @@ export class SubWindow {
         t('an.sub.sub', { name: this.#o.parent }))),
       body, h('footer', { class: 'mod-foot an-sub-foot' }, refs.note, refs.cancel, refs.ok));
     this.#paint();
-    const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first: refs.name, cancel: null });
+    const guard = leaveGuard({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, dirty: fieldsChanged(section) });
+    const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first: refs.name, cancel: null,
+      keepOpen: () => guard.hold(() => done(null)) });
     this.#done = done;
     refs.name.addEventListener('input', () => { this.#name = refs.name.value; this.#say(''); });
-    refs.cancel.addEventListener('click', () => done(null));
+    refs.cancel.addEventListener('click', () => guard.request(() => done(null)));
     refs.ok.addEventListener('click', () => this.#create());
     refs.contains.addEventListener('click', event => this.#click(event));
     return result;

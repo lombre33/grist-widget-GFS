@@ -5,6 +5,7 @@
 // et de test/pages/annuaire.js.
 import { createI18n } from '../js/i18n/i18n.js';
 import { delay } from './corbeille-firefox.mjs';
+import { centerOfMenuItem } from './copier-firefox.mjs';
 
 // ---------- ce qui s'exécute dans la page ----------
 
@@ -84,8 +85,8 @@ class Run {
 const TYPED = 'Essai';
 
 // Une fenêtre : `open()` l'ouvre, `field` est le repère du champ où l'on tape (il a déjà le clavier à l'ouverture), `exit` le bouton qui la quitte, `after` ce que le bouton « Abandonner » doit donner : 'ferme' (une fenêtre de
-// moins) ou 'revient' (la même fenêtre sans le formulaire : son titre ne change pas, le champ disparaît).
-async function sweep(run, { name, open, field, exit, fresh, after = 'ferme' }) {
+// moins) ou 'revient' (la même fenêtre sans le formulaire : son titre ne change pas, le champ disparaît) ; `byEscape` : la même chose pour Échap puis « Abandonner ».
+async function sweep(run, { name, open, field, exit, fresh, after = 'ferme', byEscape = 'ferme' }) {
   const { t } = run;
   const check = (ok, text) => { if (!ok) run.note(name, text); return ok; };
   await fresh();
@@ -140,8 +141,9 @@ async function sweep(run, { name, open, field, exit, fresh, after = 'ferme' }) {
   await run.page.press('Escape');
   await run.count(second.count + 1);
   await run.click('[data-fk="ask-yes"]');
-  const closed = await run.count(second.count - 1);
-  check(closed.count === second.count - 1, `Échap puis « Abandonner » ne ferme pas la fenêtre (${closed.count} fenêtre(s))`);
+  const closed = await run.count(byEscape === 'ferme' ? second.count - 1 : second.count);
+  if (byEscape === 'ferme') check(closed.count === second.count - 1, `Échap puis « Abandonner » ne ferme pas la fenêtre (${closed.count} fenêtre(s))`);
+  else check(closed.count === second.count && await run.value(field) === null, `Échap puis « Abandonner » ne referme pas le formulaire (${closed.count} fenêtre(s), champ : ${await run.value(field)})`);
 }
 
 // ---------- les fenêtres ----------
@@ -158,22 +160,40 @@ export async function saisieAnnuaireProblems(page, language, tag, { base, width 
       await delay(300);
     }
   };
-  let loaded = false;
-  const fresh = async () => {
+  let loaded = null;
+  const freshFor = (query = '') => async () => {
     await run.clear();
-    if (loaded) { await page.run(() => { if (window.__annuaire.isOpen) window.__annuaire.close(); }); return; }
-    await page.goto(`${base}?lang=${language}`);
+    if (loaded === query) { await page.run(() => { if (window.__annuaire.isOpen) window.__annuaire.close(); }); return; }
+    await page.goto(`${base}?lang=${language}${query ? `&${query}` : ''}`);
     await page.run(() => window.__ready);
     await page.view({ width, scale: 1, mode });
-    loaded = true;
+    loaded = query;
   };
   const edit = async () => { await gesture('.an-person')(); await delay(300); if (!(await run.click('.an-side [data-fk="edit"]'))) throw new Error('« Modifier » manque'); };
+  // Les fenêtres posées sur le réglage de l'annuaire (« Nouveau niveau »…) ont le clavier dans leur champ dès l'ouverture ; « Abandonner » les ferme et le réglage reste dessous.
+  const level = ['[data-fk="configure"]', '[data-fk="tab:hier"]', '[data-fk="level-add"]'];
+  const newColumn = async () => {
+    await gesture(...level)();
+    await page.press(...'Essai'.split(''));
+    await delay(150);
+    await run.click('[data-fk="nl-ok"]');
+    await delay(600);
+    await run.click('[data-fk="pick-new:"]');
+    await delay(300);
+  };
   const windowsToTry = [
     { name: '« Nouvel annuaire »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]'), field: 'set-name', exit: 'set-cancel' },
     { name: '« Modifier la fiche »', open: edit, field: 'ef:name', exit: 'ed-cancel' },
+    { name: '« Nouveau niveau »', open: gesture(...level), field: 'nl-name', exit: 'nl-cancel' },
+    { name: '« Créer une colonne »', open: newColumn, field: 'nc-name', exit: 'nc-cancel', after: 'revient', byEscape: 'revient' },
+    { name: '« Nouvelle relation »', open: gesture('[data-fk="configure"]', '[data-fk="tab:relations"]', '[data-fk="rt:other"]'), field: 'nr-name', exit: 'nr-cancel' },
+    { name: '« Créer la table des personnes »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]', '[data-fk="pt"]', '[data-fk="pick-new:"]'), field: 'nt-name', exit: 'nt-cancel', after: 'revient', byEscape: 'revient' },
+    { name: '« Modifier le champ »', open: gesture('[data-fk="configure"]', '[data-fk="tab:fields"]', '[data-fk="fe:0"]'), field: 'fw-name', exit: 'fw-cancel' },
+    { name: '« Nouveau sous-annuaire »', query: 'sub=1', open: async () => { await gesture('[data-fk="switch"]')(); await run.click('[data-fk="pick-__new_sub__"]'); }, field: 'sub-name',
+      exit: 'sub-cancel' },
   ];
   for (const win of windowsToTry) {
-    try { await sweep(run, { ...win, fresh }); } catch (error) { run.note(win.name, `essai interrompu : ${String(error.message).slice(0, 160)}`); }
+    try { await sweep(run, { ...win, fresh: freshFor(win.query) }); } catch (error) { run.note(win.name, `essai interrompu : ${String(error.message).slice(0, 160)}`); }
   }
   await run.clear();
   return found;
@@ -248,6 +268,33 @@ export async function saisieGroupeProblems(page, language, tag, { base, width = 
     const closed = await run.count(0);
     if (closed.count !== 0) run.note('« Nouveau groupe » : rien de tapé', `Échap sans rien taper ne ferme pas la fenêtre (${closed.count} fenêtre(s), « ${closed.title} »)`);
   } catch (error) { run.note('« Nouveau groupe » : rien de tapé', `essai interrompu : ${String(error.message).slice(0, 160)}`); }
+  await run.clear();
+  return found;
+}
+
+// Les fenêtres de l'explorateur (test/pages/explorateur.js) où l'on tape un nom : « Nouveau dossier » (le menu « Nouveau », puis son article).
+export async function saisieExplorateurProblems(page, language, tag, { base, width = 700, mode = 'light' }) {
+  const found = [];
+  const run = new Run(page, tag, found, language);
+  const { t } = run;
+  const fresh = async () => {
+    await run.clear();
+    await page.goto(`${base}?lang=${language}`);
+    await page.run(() => window.__ready);
+    await page.view({ width, scale: 1, mode });
+  };
+  const newFolder = async () => {
+    if (!(await run.click('.ex-nav-row .btn.primary'))) throw new Error('« Nouveau » manque');
+    await delay(200);
+    await page.click(...await page.run(centerOfMenuItem, t('ex.newFolder')));
+    await delay(200);
+  };
+  const windowsToTry = [
+    { name: '« Nouveau dossier »', open: newFolder, field: 'name-input', exit: 'name-cancel' },
+  ];
+  for (const win of windowsToTry) {
+    try { await sweep(run, { ...win, fresh }); } catch (error) { run.note(win.name, `essai interrompu : ${String(error.message).slice(0, 160)}`); }
+  }
   await run.clear();
   return found;
 }

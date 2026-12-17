@@ -128,11 +128,15 @@ async function playScreen(run, frame, keyA) {
     (await rows(run, 'GFS_Shares')).some(row => row.Target === `espace:${made.Key}` && row.Person === '#Vide' && row.Right === 'lecture'), vide);
   const saidEmpty = (await frame.locator('.mod.mg .mod-note').innerText()).replace(/\s+/g, ' ');
   check('le pied dit où ajouter ses personnes', saidEmpty === t('manage.spaces.created', { name: 'Vide', tab: t('manage.tab.groups') }), saidEmpty);
-  // « Annuler » revient à l'espace sans rien écrire
+  // « Annuler » revient à l'espace sans rien écrire ; le nom « Fantôme » est une saisie (règle du 03/12, audit du 15/12) : la question « Abandonner la saisie ? » vient d'abord
   await frame.locator('[data-fk="manage-space-add-group"]').click();
   await frame.locator('[data-fk="pick-search"]').fill('Fantôme');
   await frame.locator('[data-fk="pick-create"]').click();
   await frame.locator('[data-fk="manage-group-cancel"]').click();
+  await frame.locator('[data-fk="ask-yes"]').waitFor({ timeout: 10000 });
+  const leaveTitle = (await frame.locator('.mod-scrim').last().locator('h2').innerText()).trim();
+  check('« Annuler » sur un nom écrit pose la question « Abandonner la saisie ? », avant de rien perdre', leaveTitle === t('leave.title'), leaveTitle);
+  await frame.locator('[data-fk="ask-yes"]').click();
   await frame.locator('[data-fk="manage-space-add-group"]').waitFor();
   check('« Annuler » n\'écrit aucun groupe', !(await rows(run, 'GFS_Groups')).some(row => row.Name === 'Fantôme'));
   // ses personnes, une à la fois (demande du 25/11) : le groupe se complète plus tard dans « Groupes », et l'espace voit la personne
@@ -150,7 +154,13 @@ async function playScreen(run, frame, keyA) {
   await frame.locator(`[data-fk="manage-space-${made.Key}"]`).click();
   await frame.locator('[data-fk="manage-space-remove"]').click();
   await frame.locator('[data-fk="ask-yes"]').click();
-  await frame.locator('.mod.mg .rr[data-space]').filter({ hasText: 'Équipe UI' }).waitFor({ state: 'detached', timeout: 15000 });
+  // Après la confirmation, la fenêtre est dans la fiche de l'espace : la ligne de la liste n'y est pas, l'attendre ne dit rien, et les partages s'écrivent encore (la sonde de l'audit du
+  // 15/12 les voit partir en 150 ms, vrai Grist 1.7.19). On attend l'état du DOCUMENT (l'espace et ses partages retirés) avant de le lire.
+  for (let at = 0; at < 60; at++) {
+    const kept = (await rows(run, 'GFS_Spaces')).some(row => row.Key === made.Key) || (await rows(run, 'GFS_Shares')).some(row => row.Target === `espace:${made.Key}`);
+    if (!kept) break;
+    await run.page.waitForTimeout(250);
+  }
   const left = (await rows(run, 'GFS_Shares')).filter(row => row.Target === `espace:${made.Key}`);
   check('supprimer l\'espace retire sa ligne et ses partages', !(await rows(run, 'GFS_Spaces')).some(row => row.Key === made.Key) && left.length === 0, left);
   await frame.locator('.mod.mg [data-fk="manage-close"]').click();

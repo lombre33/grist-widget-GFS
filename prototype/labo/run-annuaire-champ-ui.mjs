@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { serve } from './lab-server.mjs';
 import { chromium, say, check, SHOTS } from './lab-common.mjs';
+import { abandonLeave } from './lab-saisie.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs } from './lab-pdf.mjs';
@@ -226,7 +227,10 @@ async function play(run) {
   await frame.locator('.mod.an-nl').waitFor({ state: 'detached', timeout: 20000 });
   col = await colOf(run, 'Personnes', 'Statut');
   check('Grist a la colonne « Statut » : un choix, aux valeurs « Actif » et « Parti »', Boolean(col) && col.type === 'Choice' && col.options.choices.join() === 'Actif,Parti', JSON.stringify(col));
+  // la colonne est écrite, mais le champ « Statut » n'est que dans le brouillon du réglage : le quitter sans « Enregistrer » le perd, la question vient (et pas avant : l'annulation des
+  // étapes précédentes, brouillon intact, ne demande rien)
   await frame.locator('[data-fk="set-cancel"]').click();
+  await abandonLeave(frame, t, '« Régler l\'annuaire » avec le champ « Statut » ajouté au brouillon');
   await frame.locator('[data-fk="tab:fields"]').waitFor({ state: 'detached' });
 
   say('--- 7. Grist refuse (une règle d\'accès interdit de changer la structure) : sa phrase est dite, la fenêtre reste, rien n\'est écrit ---');

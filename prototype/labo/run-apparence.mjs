@@ -15,6 +15,7 @@
 import { startLab } from './lab-setup.mjs';
 import { seedFiles } from './seed.mjs';
 import { say, check } from './lab-common.mjs';
+import { abandonLeave } from './lab-saisie.mjs';
 import { explorerTools } from './lab-gestes.mjs';
 import { windowFits } from './lab-pdf.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
@@ -191,6 +192,7 @@ await openLook('Archives');
 await pick('look-emoji').fill('1');
 check('un chiffre n\'est pas un émoji (comme dans Grist)', (await window_().locator('.lk-note').textContent()) === t('lk.emojiBad'));
 await pick('look-cancel').click();
+await abandonLeave(frame, t, '« Apparence du dossier » avec un chiffre écrit dans le champ de l\'émoji'); // le texte écrit, pas encore appliqué, ne part pas sans question
 check('Annuler : l\'émoji d\'avant est toujours là', (await iconOf('Archives')) === 'emoji:🧾');
 
 say('\n4. Renommer et déplacer');

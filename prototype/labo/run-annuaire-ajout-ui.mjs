@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { serve } from './lab-server.mjs';
 import { chromium, say, check, SHOTS } from './lab-common.mjs';
+import { abandonLeave } from './lab-saisie.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs } from './lab-pdf.mjs';
@@ -161,6 +162,7 @@ async function play(run) {
   await shot(frame, '5-refus');
   await frame.locator('[data-fk="ed-cancel"]').click();
   await frame.locator('[data-fk="ed-cancel"]').click();
+  await abandonLeave(frame, t, '« Ajouter » des personnes quittée après un refus de Grist'); // les noms écrits ne sont pas enregistrés : la question vient
   await frame.locator('.mod.an-edit').waitFor({ state: 'detached' });
   check('aucune erreur de GFS dans la console', unexpected(run).length === 0, unexpected(run));
 }

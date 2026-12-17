@@ -124,8 +124,8 @@ export class FormStage {
   #control(field) {
     const value = this.#o.value(field);
     const label = this.#o.label(field);
-    // `tabindex` : la base des fenêtres (js/ui/modal.js) ne compte comme arrêts de Tab que les champs `input`, les boutons et ce qui a `tabindex="0"` : un
-    //   champ à plusieurs lignes et une liste le demandent
+    // `tabindex` : un arrêt de Tab écrit, dans l'ordre de lecture du formulaire (la liste unique des fenêtres, js/ui/tab-stops.js, compte aussi
+    //   les zones de texte, les listes et les liens depuis le 17/12 : cette ligne n'est plus nécessaire à Tab)
     const common = { class: 'at-fm-input', title: label, 'aria-label': label, tabindex: '0', dataset: { fk: 'at-fm-field' } };
     const focus = () => { this.#o.on.focus(field); this.zoomTo(field); };
     let node;

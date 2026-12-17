@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-uoFrNGo2t/pMJCRnoZMQEhcsdGdizG5+yDXwm5t3fAw='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-Az0wyjlGqSEzTdTjcgy0uNAAH1mHmOrrN+dbhaCjVrA='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
 <link rel="stylesheet" href="css/modules.css?v=180e89328f">
@@ -250,7 +250,7 @@
     "./js/atelier/atelier-export.js": "./js/atelier/atelier-export.js?v=87b850f255",
     "./js/atelier/atelier-form-model.js": "./js/atelier/atelier-form-model.js?v=3d6827e618",
     "./js/atelier/atelier-form-session.js": "./js/atelier/atelier-form-session.js?v=3b6fb2b5e6",
-    "./js/atelier/atelier-form-stage.js": "./js/atelier/atelier-form-stage.js?v=450af0096f",
+    "./js/atelier/atelier-form-stage.js": "./js/atelier/atelier-form-stage.js?v=e1635c07fc",
     "./js/atelier/atelier-form-window.js": "./js/atelier/atelier-form-window.js?v=50acbc3da8",
     "./js/atelier/atelier-form.js": "./js/atelier/atelier-form.js?v=8199cf931b",
     "./js/atelier/atelier-frame.js": "./js/atelier/atelier-frame.js?v=e9babaf908",

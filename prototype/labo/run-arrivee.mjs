@@ -14,7 +14,7 @@
 import { startLab } from './lab-setup.mjs';
 import { seedFiles } from './seed.mjs';
 import { say, check } from './lab-common.mjs';
-import { setExtension } from './lab-gestes.mjs';
+import { setExtension, waitAppStarted } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -42,10 +42,10 @@ await page.addInitScript(() => {
 });
 await page.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', event => window.__csp.push(`${event.violatedDirective} ${event.blockedURI}`)); });
 await lab.fitPanel(undefined, 700, 400);
-await seedFiles(lab.frame);
+await seedFiles(lab.frame, { english: true });
 await lab.frame.evaluate(() => grist.docApi.applyUserActions([
-  ['UpdateRecord', 'Publipostage_Modeles', 1, { EstParDefaut: true }],
-  ['UpdateRecord', 'Publipostage_Modeles', 18, { TypeModele: 'presentation' }],
+  ['UpdateRecord', 'Publipostage_Templates', 1, { IsDefault: true }],
+  ['UpdateRecord', 'Publipostage_Templates', 18, { TemplateType: 'presentation' }],
 ]));
 
 let frame = lab.frame;
@@ -75,7 +75,7 @@ const barShown = () => frame.locator('#floaters').isVisible();
 const waitStarted = async id => {
   app = await lab.appFrame(new RegExp(`/apps/${id}/`));
   if (!app) return false; // aucune app ne s'est ouverte : l'essai qui la voulait échoue, les suivants continuent
-  if (id === 'publipostage') await app.waitForFunction(() => { const e = document.getElementById('status-msg'); return Boolean(e && e.textContent); }, null, { timeout: 30000 });
+  if (id === 'publipostage') await waitAppStarted(app, { timeout: 30000 });
   await page.waitForTimeout(1200);
   return true;
 };
@@ -86,7 +86,7 @@ const shown = () => app.evaluate(() => ({
 }));
 // Ce que le document retient : les modèles, les réglages enregistrés de la section, la table du rangement et le nombre de pages.
 const snapshot = () => frame.evaluate(async () => JSON.stringify({
-  modeles: await grist.docApi.fetchTable('Publipostage_Modeles'), vue: (await grist.docApi.fetchTable('_grist_Views_section')).options,
+  modeles: await grist.docApi.fetchTable('Publipostage_Templates'), vue: (await grist.docApi.fetchTable('_grist_Views_section')).options,
   tables: await grist.docApi.listTables(), pages: (await grist.docApi.fetchTable('_grist_Pages')).id.length,
 }));
 // L'arrivée sur Publipostage+ : l'explorateur est caché, la barre est là, et l'app montre ce qu'on attend.

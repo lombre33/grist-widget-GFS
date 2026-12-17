@@ -45,7 +45,7 @@ async function findFrame(run) {
   for (let i = 0; i < 120; i++) {
     const frame = run.page.frames().find(each => /access=full/.test(each.url()) && !each.isDetached());
     if (frame) {
-      await frame.waitForFunction(() => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 }).catch(() => {});
+      await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 }).catch(() => {});
       return frame;
     }
     await run.page.waitForTimeout(500);
@@ -93,7 +93,7 @@ try {
     JSON.stringify(shape(after)) === JSON.stringify(['Table1', parent.table || parent.name, '  GFS_Filing', '  GFS_Groups', '  GFS_Files', 'Autre_Table']), shape(after));
   check('la page de GFS est repliée par défaut (`options.collapsed`)', Boolean(parent.options) && JSON.parse(parent.options).collapsed === true, parent.options);
   check('la table d\'autrui garde sa page au premier niveau, en bas', after.at(-1).table === 'Autre_Table' && after.at(-1).level === 0, shape(after));
-  check('la marque `gfs.pages` liste les trois tables', Array.isArray(mark) && JSON.stringify([...mark].sort()) === JSON.stringify(['GFS_Files', 'GFS_Groups', 'GFS_Filing']), mark);
+  check('la marque `gfs.pages` liste les trois tables', Array.isArray(mark) && JSON.stringify([...mark].sort()) === JSON.stringify(['GFS_Files', 'GFS_Groups', 'GFS_Filing'].sort()), mark);
   const bars = await run.page.getByRole('button', { name: /^(Save|Revert|Enregistrer|Retour)$/ }).count();
   check('aucune barre « Enregistrer » dans Grist (la marque s\'écrit comme un réglage enregistré)', bars === 0, bars);
   await shot(run, '1-range');

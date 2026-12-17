@@ -6,6 +6,7 @@
 import { startLab } from './lab-setup.mjs';
 import { seedFiles } from './seed.mjs';
 import { say, check } from './lab-common.mjs';
+import { waitAppStarted } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -19,9 +20,9 @@ const { page } = lab;
 const warnings = [];
 page.on('console', m => { if (m.type() === 'warning' && m.text().startsWith('GFS')) warnings.push(m.text()); });
 await lab.fitPanel(undefined, 700, 400);
-await seedFiles(lab.frame);
+await seedFiles(lab.frame, { english: true });
 // La personne a un modèle ★ (par défaut) : c'est celui que l'app ouvre d'elle-même, le double-clic doit passer devant.
-await lab.frame.evaluate(() => grist.docApi.applyUserActions([['UpdateRecord', 'Publipostage_Modeles', 1, { EstParDefaut: true }]]));
+await lab.frame.evaluate(() => grist.docApi.applyUserActions([['UpdateRecord', 'Publipostage_Templates', 1, { IsDefault: true }]]));
 
 // GFS repart (le document garde ses tables) : l'explorateur d'abord, aucune app ouverte.
 let frame = lab.frame;
@@ -53,7 +54,7 @@ const waitShown = async (name, ms = 12000) => {
 };
 // L'app a fini de démarrer quand son coin d'état a dit quelque chose.
 const waitStarted = async () => {
-  await app.waitForFunction(() => { const e = document.getElementById('status-msg'); return Boolean(e && e.textContent); }, null, { timeout: 30000 });
+  await waitAppStarted(app, { timeout: 30000 });
   await page.waitForTimeout(600);
 };
 const goRoot = async () => { if (await frame.locator('.crumbs [data-path=""]').count()) await frame.locator('.crumbs [data-path=""]').click(); };
@@ -65,11 +66,11 @@ const showFiles = async () => {
 };
 // Ce que le document retient : les modèles (tous leurs champs, la date comprise) et les réglages de la section.
 const snapshot = () => frame.evaluate(async () => JSON.stringify({
-  modeles: await grist.docApi.fetchTable('Publipostage_Modeles'), vue: (await grist.docApi.fetchTable('_grist_Views_section')).options,
+  modeles: await grist.docApi.fetchTable('Publipostage_Templates'), vue: (await grist.docApi.fetchTable('_grist_Views_section')).options,
 }));
 const contentOf = name => frame.evaluate(async n => {
-  const data = await grist.docApi.fetchTable('Publipostage_Modeles');
-  return data.Contenu[data.Nom.indexOf(n)];
+  const data = await grist.docApi.fetchTable('Publipostage_Templates');
+  return data.Content[data.Name.indexOf(n)];
 }, name);
 
 // 1. « Nouveau » quand l'app n'est pas ouverte (consigne 014) : elle démarre sur un modèle vierge du type demandé, à la place du ★ ; GFS ne dit rien, le coin d'état de l'app garde « modèle non

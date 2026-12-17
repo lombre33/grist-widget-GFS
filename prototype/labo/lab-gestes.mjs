@@ -150,3 +150,21 @@ export async function removeApp(frame, id) {
   await frame.locator(`[data-fk="remove:${id}"]`).click();
   await backToGrid(frame);
 }
+
+// Publipostage+ a démarré quand il l'écrit dans sa trace de démarrage (« démarrage : widget prêt », `PerfTrace`) ou quand son coin d'état dit quelque chose. Le coin d'état seul ne suffit plus : il est
+// vide pour un modèle jamais enregistré (« Nouveau » dans GFS, depuis `status.savedAt`, js/i18n-texts-status.js). Avant, l'app peut poser sa question « Créer les tables du widget dans ce document ? » : le
+// document du labo n'a pas les deux tables qu'elle veut en plus des siennes (`Publipostage_TableLinks` et la sonde qui lui dit qui est la personne, `Publipostage_UserProbe`), et tant que la question
+// est à l'écran elle ne démarre pas. Le labo répond comme une personne qui accepte (« Créer les tables ») ; rien d'autre n'est écrit que ces deux tables, que l'app garde cachées. Le document doit porter les
+// tables du widget sous leurs noms anglais (`seedFiles(frame, { english: true })`) : sous leur nom d'avant (le défaut de `seed.mjs`), l'app en crée d'autres à côté et pose « Deux tables pour les mêmes données ».
+export async function waitAppStarted(app, { timeout = 30000 } = {}) {
+  const create = app.getByRole('button', { name: /^(Créer les tables|Create the tables)/ }).first();
+  const started = () => app.evaluate(() => {
+    const e = document.getElementById('status-msg');
+    return Boolean(e && e.textContent) || (typeof PerfTrace !== 'undefined' && PerfTrace.events().some(entry => entry.kind === 'mark' && entry.label === 'démarrage : widget prêt'));
+  }).catch(() => false);
+  for (const end = Date.now() + timeout; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 200))) {
+    if (await started()) return;
+    if (await create.isVisible().catch(() => false)) await create.click().catch(() => {});
+  }
+  throw new Error('Publipostage+ : il n\'a pas fini de démarrer (ni « Widget prêt », ni phrase dans son coin d\'état)');
+}

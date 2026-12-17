@@ -30,13 +30,13 @@ import { editBlock } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
 import { ACTIONS } from './annuaire-actions.js';
 import { windowRefs } from './annuaire-window-refs.js';
-import { AVAILABLE_KEY, slotsIn, withSlot } from './annuaire-occupation.js';
+import { AVAILABLE_KEY, slotsIn } from './annuaire-occupation.js';
 import { stampAvailability, placesExtra } from './annuaire-places.js';
 import { wording, mailBlock } from './annuaire-kind.js';
 import { ficheCtx } from './annuaire-fiche-ctx.js';
 import { cardOffset, keepCardAt } from './annuaire-side-scroll.js';
 import { stateNodes, paintTag, paintConfig } from './annuaire-window-state.js';
-import { toggledMany } from './annuaire-value-groups.js';
+import { FilterGestures } from './annuaire-window-filters.js';
 
 const PEOPLE_KEY = 'gfs.annuaire.orgPeople'; // le choix « Personnes » de l'organigramme, retenu sur le navigateur (js/shell/stored-choice.js)
 
@@ -63,6 +63,12 @@ export class AnnuaireWindow {
   #sort = null; // le tri de la liste et des cartes : { key, dir }, ou rien (l'ordre de l'annuaire : par nom ; js/annuaire/annuaire-sort.js)
   #note = '';
   #store;
+  // Les gestes des filtres (js/annuaire/annuaire-window-filters.js) : la fenêtre garde les filtres choisis, ils lui donnent les nouveaux.
+  #filterGestures = new FilterGestures({ menu: () => this.#menu, filters: () => this.#filters, refilter: filters => this.#refilter(filters),
+    clearNote: () => { this.#note = ''; }, focus: (key, fallback) => this.#focus(key, fallback), show: () => this.#show, scope: () => this.#scope(),
+      o: () => this.#o });
+  get filterGestures() { return this.#filterGestures; }
+
   #orgPeople = false; // l'organigramme des structures dessine aussi les personnes (le bouton « Personnes »)
 
   // opts : { container, mount (facultatif : la pose de la fenêtre, `mountWindow` au départ ; l'aperçu d'un nouveau répertoire la pose sans rien retenir :
@@ -642,23 +648,6 @@ export class AnnuaireWindow {
     });
   }
 
-  // Le bouton « Filtres » : ouvre ou ferme le panneau, posé sous lui.
-  toggleFilters() { this.#menu.toggle(); }
-
-  // Un bouton de la barre des filtres : ouvre ou ferme le menu de ses valeurs.
-  toggleFilterMenu(col) { this.#menu.toggle(col); }
-
-  // Un filtre qu'on replie ou déplie dans le panneau.
-  toggleFilterSection(col) { this.#menu.toggleSection(col); }
-
-  // Le bouton « Réinitialiser » du pied : plus aucune valeur choisie.
-  resetFilters() {
-    const open = this.#menu.isOpen; // un panneau ouvert garde le clavier
-    this.#note = '';
-    this.#refilter({});
-    if (!open) this.#focus('filters', 'search');
-  }
-
   // Le bouton « Personnes » de l'organigramme : dessiner ou non les personnes sous leur structure, sans clic de plus ; le choix est retenu sur le navigateur.
   // Au-delà de PEOPLE_MAX personnes, le bouton dit pourquoi il ne peut pas.
   toggleOrgPeople() {
@@ -672,47 +661,11 @@ export class AnnuaireWindow {
     this.#focus('org-people');
   }
 
-  toggleFilter(col, value) {
-    const set = new Set(this.#filters[col] || []);
-    if (!set.delete(value)) set.add(value);
-    this.#refilter({ ...this.#filters, [col]: set });
-    this.#focus(`fl:${col}:${value}`);
-  }
-
-  // Un groupe de valeurs d'un filtre (14/12) : sa case coche ou décoche toutes les valeurs dessous ; sa flèche l'ouvre ou le replie.
-  toggleFilterGroup(col, path, values) {
-    this.#refilter({ ...this.#filters, [col]: toggledMany(this.#filters[col], values) });
-    this.#focus(`fg:${col}:${path}`);
-  }
-
-  toggleGroupOpen(col, path) { this.#menu.toggleGroup(col, path); }
-
-  // Un segment d'un interrupteur à deux valeurs (lot 3) : il choisit sa valeur et retire l'autre ; un clic sur le seul segment choisi le retire.
-  switchFilter(col, value) {
-    const only = this.#filters[col] && this.#filters[col].size === 1 && this.#filters[col].has(value);
-    this.#refilter({ ...this.#filters, [col]: only ? new Set() : new Set([value]) });
-    this.#focus(`fw:${col}:${value}`);
-  }
-
   // De nouveaux filtres : la liste et le pied se redessinent.
   #refilter(filters) {
     this.#filters = filters;
     this.#paintBody();
     this.#paintFoot();
-  }
-
-  // « Un créneau précis… » du filtre « Libre … » : la fenêtre du créneau, puis le filtre (un créneau à la fois : le nouveau remplace l'ancien).
-  pickSlot() {
-    this.#menu.close();
-    void this.#o.onSlot(slotsIn(this.#filters[AVAILABLE_KEY])[0] || null).then(slot => { if (slot) this.#refilter(withSlot(this.#filters, slot)); });
-  }
-
-  // Les valeurs d'un filtre au-delà des pastilles : la liste avec recherche (js/ui/pick-window.js), ouverte par le contrôle.
-  moreFilter(col) {
-    const { current, data } = this.#show;
-    const option = optionsOf(this.#scope().base, data, current.table, this.#o.t, this.#filters[AVAILABLE_KEY]).find(each => each.col === col);
-    this.#menu.close();
-    if (option) void this.#o.onFilterMore(col, option).then(value => { if (value !== null) this.toggleFilter(col, value); });
   }
 
   async copy(value) {

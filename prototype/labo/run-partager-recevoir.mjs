@@ -28,7 +28,7 @@ const unexpected = run => run.problems.filter(problem => !run.allow.some(known =
 const text = async (frame, selector) => (await frame.locator(selector).innerText()).replace(/\s+/g, ' ');
 
 async function openReceive(frame) {
-  await frame.getByRole('button', { name: /^(Nouveau|New)$/ }).click();
+  await frame.locator('header').getByRole('button', { name: /^(Nouveau|New)$/ }).click();
   await frame.getByRole('menuitem', { name: /^(Importer|Import)/ }).click();
   await frame.locator('.menu-sub').getByRole('menuitem', { name: new RegExp(`^${t('sr.entry').replace('…', '')}`) }).click();
   await frame.locator('.mod.so [data-fk="sr-invite"]').waitFor();
@@ -47,7 +47,7 @@ try {
   let tframe = target.frame; // la page se recharge quand la fenêtre de la réception se ferme (les règles du journal) : le cadre est repris après
 
   say('--- 1. l\'article, l\'accord, un code qui n\'en est pas un ---');
-  await tframe.getByRole('button', { name: /^(Nouveau|New)$/ }).click();
+  await tframe.locator('header').getByRole('button', { name: /^(Nouveau|New)$/ }).click();
   await tframe.getByRole('menuitem', { name: /^(Importer|Import)/ }).click();
   const entry = tframe.locator('.menu-sub').getByRole('menuitem', { name: new RegExp(`^${t('sr.entry').replace('…', '')}`) });
   check('« D\'un autre document Grist… » est dans le sous-menu « Importer », dégrisé pour le propriétaire', (await entry.count()) === 1 && (await entry.getAttribute('aria-disabled')) !== 'true', await tframe.locator('.menu-sub').innerText());

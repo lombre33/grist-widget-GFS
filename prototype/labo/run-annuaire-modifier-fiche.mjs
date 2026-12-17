@@ -12,6 +12,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { serve } from './lab-server.mjs';
 import { chromium, say, check, contrastAudit, SHOTS } from './lab-common.mjs';
+import { abandonLeave } from './lab-saisie.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, fitPanel } from './lab-pdf.mjs';
@@ -192,6 +193,7 @@ async function playWide(run) {
   check('la fiche large se lit (4,5:1)', lowCard.failures.length === 0, lowCard.failures.slice(0, 4));
   await frame.locator('[data-fk="ed-cancel"]').click();
   await frame.locator('[data-fk="ed-cancel"]').click();
+  await abandonLeave(frame, t, '« Modifier » une fiche dont le titre est retouché'); // « Cheffe du pôle » n'est pas enregistré
   await win.waitFor({ state: 'detached' });
   await fitPanel(page, frame, 700, 400);
   await page.waitForTimeout(300);

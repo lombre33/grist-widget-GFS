@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { serve } from './lab-server.mjs';
 import { chromium, say, check, SHOTS } from './lab-common.mjs';
+import { abandonLeave } from './lab-saisie.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, contrastProblems } from './lab-pdf.mjs';
@@ -268,6 +269,7 @@ async function play(run) {
   await frame.locator('[data-fk="grp-name"]').fill(name);
   check('un nom déjà pris est refusé, et le dit', (await frame.locator('[data-fk="grp-ok"]').getAttribute('aria-disabled')) === 'true' && (await frame.locator('.an-grp-why').innerText()).trim() === t('an.grp.p.taken'));
   await frame.locator('[data-fk="grp-cancel"]').click();
+  await abandonLeave(frame, t, '« Nouveau groupe » avec un nom déjà pris écrit'); // le nom écrit ne part pas sans question
 
   say('--- 8. le verrou réel par-dessus : l\'état le dit, retirer garde la protection ---');
   await frame.locator('[data-fk="configure"]').click();

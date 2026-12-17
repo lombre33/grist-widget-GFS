@@ -49,8 +49,8 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.opt.help': 'Six options de l’annuaire : la présence de chacun, qui modifie les fiches, le verrou qui fait tenir cette règle dans Grist, les contrôles de « À vérifier », l’affichage des filtres et l’envoi d’un message au groupe.',
     'an.opt.presence': 'Ma présence',
     'an.opt.presenceSub': 'Chacun choisit d’apparaître ou non',
-    'an.opt.presenceOn': 'Activée',
-    'an.opt.presenceOnSub': 'chacun peut se masquer · désactivée : tout le monde apparaît',
+    'an.opt.presenceOn': 'Chacun peut se masquer',
+    'an.opt.presenceOnSub': 'éteint : tout le monde apparaît',
     'an.opt.presenceCol': 'Colonne « Fiche masquée »',
     'an.opt.presenceNote': 'Une personne masquée reste grisée pour les administrateurs et pour elle-même. {nom.gfs} masque la fiche dans l’annuaire ; ce n’est pas un verrou : ' +
       'seules les règles d’accès de Grist protègent la table.',
@@ -164,8 +164,8 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.opt.help': 'Six options of the directory: everyone’s presence, who edits the cards, the lock that makes this rule hold in Grist, the “To check” controls, how filters are shown and writing to the group.',
     'an.opt.presence': 'My presence',
     'an.opt.presenceSub': 'Everyone chooses whether to appear',
-    'an.opt.presenceOn': 'On',
-    'an.opt.presenceOnSub': 'everyone can hide · off: everybody appears',
+    'an.opt.presenceOn': 'Everyone can hide',
+    'an.opt.presenceOnSub': 'off: everybody appears',
     'an.opt.presenceCol': '“Hidden card” column',
     'an.opt.presenceNote': 'A hidden person stays greyed out for administrators and for themselves. {nom.gfs} hides the card in the directory; this is not a lock: only ' +
       'Grist’s access rules protect the table.',

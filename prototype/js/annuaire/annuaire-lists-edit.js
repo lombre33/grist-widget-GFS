@@ -227,7 +227,7 @@ export class ListEditor {
     if (this.#busy) return;
     const { t } = this.#o;
     if (this.#dirty && !(await this.#o.ask({ title: t('an.ls.leaveTitle'), message: t('an.ls.leaveText'), confirmLabel: t('an.ls.leave'),
-      cancelLabel: t('an.ls.stay') }))) return;
+      cancelLabel: t('an.ls.stay'), safeFirst: true }))) return; // le clavier sur « Continuer » : un Entrée distrait ne perd rien
     this.#done(null);
   }
 }

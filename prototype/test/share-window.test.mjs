@@ -211,12 +211,18 @@ test('sans ajout en cours, « Terminé » et Échap ferment comme avant', () => 
   assert.deepEqual([out.said, out.focused, out.chose], [[], [], []]);
 });
 
-test('une adresse tapée sans avoir été choisie : « Terminé » ne la laisse pas tomber sans le dire ; Échap ferme (une saisie de recherche)', () => {
-  const { ctx, out } = guard({ typed: () => '  nouveau@x.fr ' });
+test('une adresse tapée sans avoir été choisie : « Terminé » ne la laisse pas tomber sans le dire ; Échap passe par la garde de saisie (la question)', () => {
+  const asked = [];
+  const leave = () => {};
+  const held = typed => ({ typed, leave, guard: { hold: given => { asked.push(given === leave); return typed().trim() !== ''; } } });
+  const { ctx, out } = guard(held(() => '  nouveau@x.fr '));
   assert.equal(holdClose(ctx, 'done'), true);
   assert.match(out.said[0], /nouveau@x\.fr/);
   assert.deepEqual(out.focused, ['share-add']);
-  assert.equal(holdClose(ctx, 'escape'), false);
+  assert.equal(holdClose(ctx, 'escape'), true, 'Échap : la garde retient la fermeture');
+  assert.deepEqual(asked, [true], 'la garde reçoit la sortie qui ferme la fenêtre');
+  assert.equal(holdClose(guard(held(() => '   ')).ctx, 'escape'), false, 'des espaces seuls ne comptent pas : Échap ferme');
+  assert.equal(holdClose(guard({ typed: () => 'sans garde' }).ctx, 'escape'), false, 'sans garde (ctx de papier), Échap ferme comme avant');
   assert.equal(holdClose(guard({ typed: () => '   ' }).ctx, 'done'), false, 'des espaces seuls ne comptent pas');
 });
 

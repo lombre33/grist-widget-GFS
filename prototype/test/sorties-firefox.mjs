@@ -210,7 +210,7 @@ function annuaireWindows(probe) {
     { name: '« Ajouter des personnes »', open: gesture('[data-fk="add"]'), exits: [{ fk: 'ed-cancel' }, 'Escape'] },
     { name: '« Modifier le champ »', open: gesture('[data-fk="configure"]', '[data-fk="tab:fields"]', '[data-fk="fe:0"]'), exits: [{ fk: 'fw-cancel' }, 'Escape'] },
     { name: '« À vérifier »', query: 'tools=1', open: gesture('[data-fk="check"]'), exits: [{ fk: 'chk-close' }, 'Escape'] },
-    { name: '« Écrire au groupe »', query: 'tools=1', open: gesture('[data-fk="mail"]'), exits: [{ fk: 'mail-close' }, 'Escape'] },
+    { name: '« Listes de diffusion » (le bouton « Écrire »)', query: 'tools=1', open: gesture('[data-fk="mail"]'), exits: [{ fk: 'ls-close' }, 'Escape'] },
     { name: '« Changer d\'annuaire »', query: 'sub=1', open: gesture('[data-fk="switch"]'), exits: [{ fk: 'pick-cancel' }, 'Escape'] },
     { name: '« Nouveau sous-annuaire »', query: 'sub=1', open: async () => { await gesture('[data-fk="switch"]')(); await probe.click('[data-fk="pick-__new_sub__"]'); },
       exits: [{ fk: 'sub-cancel' }, 'Escape'] },

@@ -13,6 +13,7 @@
 
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
 import { icon } from '../ui/icons.js';
 import { formRow } from './annuaire-setup-shared.js';
 import { fieldsPane } from './repertoire-fields.js';
@@ -25,6 +26,8 @@ export class RepertoireWindow {
   #h;
   #state = { step: 0, kind: 'other', model: 'blank', name: '', named: false, draft: null, open: 'f2', view: 'cards', busy: false, error: '' };
   #preview = null;
+  #guard = null;
+  #start = '';
   #section;
   #body;
   #foot;
@@ -44,8 +47,10 @@ export class RepertoireWindow {
     this.#foot = h('footer', { class: 'mod-foot rp-foot' });
     this.#section = h('section', { class: 'mod an rp-win', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rp-title' },
       h('header', { class: 'mod-head' }, h('h2', { id: 'rp-title' }, t('rp.title'))), this.#tabs, this.#body, this.#foot);
+    const guard = this.#guard = leaveGuard({ container: this.#h.container, inertTargets: this.#h.inertTargets, t, dirty: () => this.#dirty,
+      busy: () => this.#state.busy });
     const { done, result } = openModal({ container: this.#h.container, section: this.#section, inertTargets: this.#h.inertTargets, cancel: null,
-      first: this.#section });
+      first: this.#section, keepOpen: () => guard.hold(() => this.#done(null)) });
     this.#done = value => { this.#leave(); done(value); };
     this.#section.addEventListener('click', event => this.#onClick(event));
     this.#section.addEventListener('input', event => this.#onInput(event));
@@ -54,6 +59,12 @@ export class RepertoireWindow {
   }
 
   get #fields() { return this.#state.step === 1; }
+
+  // Ce que la personne a posé : un nom tapé, un autre modèle, un champ de la fiche changé (le brouillon de départ est gardé à sa première lecture).
+  get #dirty() {
+    const { named, model, draft } = this.#state;
+    return named || model !== 'blank' || Boolean(draft && this.#start && JSON.stringify(draft) !== this.#start);
+  }
 
   // L'aperçu s'éteint avec la fenêtre (ou quand on revient à la première étape).
   #leave() {
@@ -172,7 +183,7 @@ export class RepertoireWindow {
     const node = event.target.closest('[data-act]');
     if (!node || !this.#section.contains(node) || node.getAttribute('aria-disabled') === 'true') return;
     const { act, id, shape, step } = node.dataset;
-    if (act === 'cancel') this.#done(null);
+    if (act === 'cancel') this.#guard.request(() => this.#done(null));
     else if (act === 'next') this.#next();
     else if (act === 'prev') this.#go(0);
     else if (act === 'tab') this.#tab(Number(step));
@@ -180,7 +191,7 @@ export class RepertoireWindow {
     else if (act === 'kind') { this.#state.kind = id; this.#paint(); }
     else if (act === 'model') this.#pickModel(id);
     else if (act === 'view') { this.#state.view = id; this.#paintViews(); this.#refresh(); }
-    else this.#edit(act, id, shape);
+    else if (this.#state.draft) this.#edit(act, id, shape);
   }
 
   #onInput(event) {
@@ -268,6 +279,7 @@ export class RepertoireWindow {
       state.draft = draftOf(state.model, state.name.trim(), this.#lang); state.open = state.draft.fields[1] ? state.draft.fields[1].id :
         state.draft.fields[0].id; }
     state.draft = { ...state.draft, name: state.name.trim() };
+    if (!this.#start) this.#start = JSON.stringify(state.draft);
     this.#go(1);
   }
 

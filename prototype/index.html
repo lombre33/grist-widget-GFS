@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-Az0wyjlGqSEzTdTjcgy0uNAAH1mHmOrrN+dbhaCjVrA='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-8OJWWRhAyzVthYC+RgdwrnKKTJVWx1wLs2R2YZ+3dIU='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
 <link rel="stylesheet" href="css/modules.css?v=180e89328f">
@@ -179,7 +179,7 @@
     "./js/annuaire/repertoire-preview.js": "./js/annuaire/repertoire-preview.js?v=aaef7ba439",
     "./js/annuaire/repertoire-sample.js": "./js/annuaire/repertoire-sample.js?v=dc62bc0176",
     "./js/annuaire/repertoire-spec.js": "./js/annuaire/repertoire-spec.js?v=a443279329",
-    "./js/annuaire/repertoire-window.js": "./js/annuaire/repertoire-window.js?v=6a0bac4dea",
+    "./js/annuaire/repertoire-window.js": "./js/annuaire/repertoire-window.js?v=b29865c93e",
     "./js/apps/apps-state.js": "./js/apps/apps-state.js?v=a9238d6e1b",
     "./js/apps/catalogue.js": "./js/apps/catalogue.js?v=56102611c3",
     "./js/apps/dependencies-audit.js": "./js/apps/dependencies-audit.js?v=268ab61822",
@@ -443,13 +443,13 @@
     "./js/guide/guide-model.js": "./js/guide/guide-model.js?v=48ad905f91",
     "./js/guide/guide-panes.js": "./js/guide/guide-panes.js?v=e0e0829d34",
     "./js/guide/guide-plan.js": "./js/guide/guide-plan.js?v=aa371e5590",
-    "./js/guide/guide-setup.js": "./js/guide/guide-setup.js?v=0f8854e491",
+    "./js/guide/guide-setup.js": "./js/guide/guide-setup.js?v=66ad5853dc",
     "./js/guide/guide-starter.js": "./js/guide/guide-starter.js?v=11fc58744e",
     "./js/guide/guide-store.js": "./js/guide/guide-store.js?v=69bd00bb07",
-    "./js/guide/guide-types-window.js": "./js/guide/guide-types-window.js?v=2eba620f04",
+    "./js/guide/guide-types-window.js": "./js/guide/guide-types-window.js?v=9464b2c3ca",
     "./js/guide/guide-types.js": "./js/guide/guide-types.js?v=c1763dbebd",
     "./js/guide/guide-window.js": "./js/guide/guide-window.js?v=b9bfa605a8",
-    "./js/guide/guide-wizard.js": "./js/guide/guide-wizard.js?v=0616f18394",
+    "./js/guide/guide-wizard.js": "./js/guide/guide-wizard.js?v=8d74eeb9e2",
     "./js/guide/guide-write.js": "./js/guide/guide-write.js?v=f80d00d8ed",
     "./js/i18n/i18n-annuaire-add.js": "./js/i18n/i18n-annuaire-add.js?v=8f96f58b18",
     "./js/i18n/i18n-annuaire-edit.js": "./js/i18n/i18n-annuaire-edit.js?v=0b258b0f71",
@@ -580,7 +580,7 @@
     "./js/sharing/share-receive-flow.js": "./js/sharing/share-receive-flow.js?v=3a0528d03a",
     "./js/sharing/share-receive-window.js": "./js/sharing/share-receive-window.js?v=1a72a8c91f",
     "./js/sharing/share-receive.js": "./js/sharing/share-receive.js?v=a03b1c0e22",
-    "./js/sharing/share-window.js": "./js/sharing/share-window.js?v=e451afed51",
+    "./js/sharing/share-window.js": "./js/sharing/share-window.js?v=0babce3acb",
     "./js/sharing/sharing-linked.js": "./js/sharing/sharing-linked.js?v=f16a952821",
     "./js/sharing/sharing-model.js": "./js/sharing/sharing-model.js?v=1005faba59",
     "./js/sharing/space-links.js": "./js/sharing/space-links.js?v=9e4af9335e",
@@ -1074,7 +1074,7 @@
 <link rel="modulepreload" href="./js/sharing/authorless.js?v=b94f23b845">
 <link rel="modulepreload" href="./js/sharing/upkeep.js?v=ca361e80c1">
 <link rel="modulepreload" href="./js/sharing/folder-identity.js?v=a358bcf620">
-<link rel="modulepreload" href="./js/sharing/share-window.js?v=e451afed51">
+<link rel="modulepreload" href="./js/sharing/share-window.js?v=0babce3acb">
 <link rel="modulepreload" href="./js/sharing/manage-window.js?v=cc7a576481">
 <link rel="modulepreload" href="./js/ui/pick-window.js?v=faa1db8bd5">
 <link rel="modulepreload" href="./js/sharing/group-suggest.js?v=5030668c75">

@@ -25,11 +25,7 @@ const A_BRANCHER = {
   'annuaire/annuaire-slot-window.js': 'le jour et les deux heures d\'un créneau précis',
   'annuaire/annuaire-trace-new.js': 'le nom et la capacité d\'un nouveau local du plan',
   'annuaire/annuaire-value-groups-window.js': 'les noms des groupes de valeurs d\'un champ (« Groupes des valeurs »)',
-  'annuaire/repertoire-window.js': 'le nom et les champs d\'un nouveau répertoire (« Nouveau > Répertoire… »)',
   'explorer/look-window.js': 'le symbole (l\'émoji) d\'un dossier',
-  'guide/guide-setup.js': 'le nom, les rôles et le délai de relecture d\'un guide',
-  'guide/guide-types-window.js': 'les noms des types et des champs d\'un guide',
-  'guide/guide-wizard.js': 'le nom d\'un nouveau guide',
   'sharing/steps-window.js': 'le texte collé dans les fenêtres à étapes « Envoyer à un autre document » et « Recevoir d\'un autre document »',
 };
 

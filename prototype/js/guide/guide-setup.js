@@ -8,6 +8,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { normalize } from '../ui/search.js';
 import { pickColumn } from '../annuaire/annuaire-setup-path.js';
@@ -30,6 +31,7 @@ const STATUS = Object.freeze([['draft', 'gd.set.draft', 'gd.set.draftHint'], ['v
 export class GuideSetup {
   #o;
   #draft;
+  #start = '';
   #refs = {};
 
   // opts : { container, inertTargets(), t, schema, guide (celui qu'on règle, ou null), taken: [noms déjà pris], directories: [{ row, name, table, show (la
@@ -262,8 +264,10 @@ export class GuideSetup {
       h('header', { class: 'mod-head' }, h('h2', { id: 'gd-set-title' }, t(editing ? 'gd.set.titleEdit' : 'gd.set.titleNew'))), refs.body,
       h('footer', { class: 'mod-foot' }, refs.note, cancel, refs.save));
     this.#paint();
+    this.#start = JSON.stringify(this.#draft);
+    const guard = leaveGuard({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, dirty: () => JSON.stringify(this.#draft) !== this.#start });
     const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first: refs.body.querySelector('input'),
-      cancel: null });
+      cancel: null, keepOpen: () => guard.hold(() => done(null)) });
     refs.body.addEventListener('click', event => this.#click(event));
     refs.body.addEventListener('input', event => {
       const input = event.target;
@@ -275,7 +279,7 @@ export class GuideSetup {
     refs.save.addEventListener('click', () => {
       if (refs.save.getAttribute('aria-disabled') !== 'true') done({ name: this.#draft.name.trim(), table: this.#draft.table,
       config: readConfig(this.#draft.config) }); });
-    cancel.addEventListener('click', () => done(null));
+    cancel.addEventListener('click', () => guard.request(() => done(null)));
     return result;
   }
 

@@ -7,6 +7,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { FIELD_SHAPES, MAX_FIELDS, MAX_TYPES } from './guide-config.js';
 import { KIND_COLUMN, missingBuiltins, withBuiltins, newId, typeLabel, fieldLabel } from './guide-types.js';
@@ -19,6 +20,7 @@ const columnName = label => String(label).normalize('NFD').replace(/[̀-ͯ]/g, '
 export class GuideTypes {
   #o;
   #draft;
+  #start = '';
   #refs = null;
   #newField = { label: '', shape: 'text' };
   #newType = { label: '', fields: new Set() };
@@ -33,6 +35,11 @@ export class GuideTypes {
     const { kind, fields, types } = opts.config;
     this.#draft = { ...opts.config, kind, fields: fields.map(field => ({ ...field })),
       types: types.map(type => ({ ...type, fields: [...type.fields], roles: [...type.roles] })) };
+  }
+
+  // Ce qui n'est pas encore rendu : les types et champs changés, et un nom de champ ou de type tapé sans avoir été ajouté.
+  get #dirty() {
+    return JSON.stringify(this.#draft) !== this.#start || Boolean(this.#newField.label.trim() || this.#newType.label.trim() || this.#newType.fields.size);
   }
 
   get #blocked() { return this.#o.writeBlock ? this.#o.writeBlock() : null; }
@@ -184,7 +191,10 @@ export class GuideTypes {
       h('header', { class: 'mod-head' }, h('h2', { id: 'gd-types-title' }, t('gd.types.title'))), refs.body,
         h('footer', { class: 'mod-foot' }, refs.note, cancel, ok));
     this.#paint();
-    const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first: ok, cancel: null });
+    this.#start = JSON.stringify(this.#draft);
+    const guard = leaveGuard({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, dirty: () => this.#dirty, busy: () => this.#busy });
+    const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first: ok, cancel: null,
+      keepOpen: () => guard.hold(() => done(null)) });
     refs.body.addEventListener('click', event => this.#click(event));
     refs.body.addEventListener('input', event => {
       const fk = event.target.dataset ? event.target.dataset.fk : '';
@@ -197,7 +207,7 @@ export class GuideTypes {
       addType.setAttribute('aria-disabled', this.#newType.label.trim() && !this.#blocked ? 'false' : 'true');
     });
     ok.addEventListener('click', () => { if (!this.#busy) done({ kind: this.#draft.kind, fields: this.#draft.fields, types: this.#draft.types }); });
-    cancel.addEventListener('click', () => done(null));
+    cancel.addEventListener('click', () => guard.request(() => done(null)));
     return result;
   }
 }

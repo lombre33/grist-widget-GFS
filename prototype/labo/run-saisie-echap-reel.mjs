@@ -3,9 +3,10 @@
 // dans un VRAI serveur Grist (`bash vrai-serveur.sh`), à 700 × 400, à la vraie souris et au vrai clavier (Échap, puis Entrée), en français et en anglais, en clair et en sombre.
 // 1. « Modifier » : une fiche ouverte sans rien changer se quitte par Échap sans question ; avec du texte tapé, Échap pose « Abandonner la saisie ? », le clavier est sur « Continuer la saisie »,
 //    Entrée garde la saisie, « Annuler » pose la même question et « Abandonner » ferme sans rien écrire (ni personne, ni table, ni colonne) ;
+// 3. « Nouveau > Répertoire… » : rien de tapé, Échap ferme sans question ; un nom tapé (ou un autre modèle choisi) pose la question à Échap et à « Annuler » ; rien n'est écrit.
 // 2. « Nouveau groupe » : un formulaire vide se quitte sans question ; un nom tapé (ou une adresse pas encore validée) pose la question à Échap, à « Annuler » (le formulaire seul se ferme, la fenêtre
 //    reste), à « Terminé » et au changement d'onglet ; rien n'est écrit dans `GFS_Groups`.
-//   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-saisie-echap-reel.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark ; PART=modifier|groupe)
+//   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-saisie-echap-reel.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark ; PART=modifier|groupe|repertoire)
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { serve } from './lab-server.mjs';
@@ -202,6 +203,59 @@ async function playGroupe(context) {
   await page.close();
 }
 
+// ---- 3. « Nouveau > Répertoire… » ----
+async function playRepertoire(context) {
+  say('--- 3. « Nouveau > Répertoire… » (vrai Grist) ---');
+  const run = await openGfs(context, { lang });
+  const { page, frame, rest } = run;
+  const { ask, settle, gone, asked, keepOnEscape, valueOf } = saisieHelpers(page, frame, t);
+  const win = frame.locator('.mod.rp-win');
+  const open = async () => {
+    await frame.locator('header .btn.primary').click();
+    await frame.getByRole('menuitem', { name: new RegExp(`^${t('rp.menu')}`) }).first().click();
+    await win.waitFor({ state: 'visible' });
+    await settle();
+  };
+  const before = JSON.stringify(await rest.tables());
+  await open();
+  check('la fenêtre tient dans la page', await fits(frame, '.mod.rp-win'));
+  await page.keyboard.press('Escape');
+  check('rien de tapé : Échap ferme sans question', await gone(win) && (await ask.count()) === 0);
+  await settle();
+
+  await open();
+  await frame.locator('[data-fk="rp-title-in"]').click();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('Essai');
+  await settle();
+  check('le nom est tapé', (await valueOf('rp-title-in')) === 'Essai', await valueOf('rp-title-in'));
+  await keepOnEscape('« Répertoire »', win, 'rp-title-in');
+  await shot(frame, 'repertoire');
+  await win.locator('[data-act="cancel"]').click();
+  await asked();
+  check('« Annuler » pose la même question', (await ask.count()) === 1 && (await win.count()) === 1);
+  await frame.locator('[data-fk="ask-yes"]').click();
+  check('« Abandonner » ferme la fenêtre', await gone(win));
+  await settle();
+
+  await open();
+  await frame.locator('[data-fk="rp-model:actions"]').click();
+  await page.keyboard.press('Escape');
+  await asked();
+  check('un autre modèle choisi compte aussi : Échap pose la question', (await ask.count()) === 1 && (await win.count()) === 1);
+  await page.keyboard.press('Enter');
+  check('Entrée (« Continuer la saisie ») garde la fenêtre', await gone(ask) && (await win.count()) === 1);
+  await win.locator('[data-act="cancel"]').click();
+  await asked();
+  await frame.locator('[data-fk="ask-yes"]').click();
+  check('« Abandonner » ferme la fenêtre', await gone(win));
+  await settle();
+  check('rien n\'est écrit : aucune table de plus', JSON.stringify(await rest.tables()) === before, await rest.tables());
+  const bad = unexpected(run);
+  check('aucune erreur ni avertissement de GFS dans la console', bad.length === 0, bad);
+  await page.close();
+}
+
 const server = await requireServer();
 const pages = createServer(serve(process.env.REPO_DIR, undefined, openConnectIn(/prototype[/\\]transfer[/\\]index\.html$/))).listen(PAGE_PORT, '127.0.0.1');
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -209,6 +263,7 @@ try {
   const context = await newContext(browser, server, { colorScheme: scheme });
   if (part === 'tout' || part === 'modifier') await playModifier(context);
   if (part === 'tout' || part === 'groupe') await playGroupe(context);
+  if (part === 'tout' || part === 'repertoire') await playRepertoire(context);
 } catch (error) {
   say('ÉCHEC de l\'essai :', String(error && error.message).slice(0, 400));
   for (const page of browser.contexts().flatMap(context => context.pages())) await page.screenshot({ path: join(SHOTS, `${TAG}-erreur.png`) }).catch(() => {});

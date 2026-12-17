@@ -84,6 +84,12 @@ class Run {
 
 const TYPED = 'Essai';
 
+// Le clavier dans le champ : il y est dès l'ouverture pour la plupart des fenêtres ; sinon (« Types et champs » ouvre sur « Terminé »), un clic de souris l'y met.
+async function reach(run, field) {
+  if (await run.focused() === field) return true;
+  return run.click(`[data-fk="${field}"]`);
+}
+
 // Une fenêtre : `open()` l'ouvre, `field` est le repère du champ où l'on tape (il a déjà le clavier à l'ouverture), `exit` le bouton qui la quitte, `after` ce que le bouton « Abandonner » doit donner : 'ferme' (une fenêtre de
 // moins) ou 'revient' (la même fenêtre sans le formulaire : son titre ne change pas, le champ disparaît) ; `byEscape` : la même chose pour Échap puis « Abandonner ».
 async function sweep(run, { name, open, field, exit, fresh, after = 'ferme', byEscape = 'ferme' }) {
@@ -94,7 +100,7 @@ async function sweep(run, { name, open, field, exit, fresh, after = 'ferme', byE
   await delay(200);
   const opened = await run.windows();
   if (!check(opened.count > 0, 'la fenêtre ne s\'ouvre pas')) return;
-  if (!check(await run.focused() === field, `le clavier n'est pas sur « ${field} » à l'ouverture (il est sur « ${await run.focused()} »)`)) return;
+  if (!check(await reach(run, field), `le champ « ${field} » manque ou ne prend pas le clavier (il est sur « ${await run.focused()} »)`)) return;
   await run.page.press(...TYPED.split(''));
   await delay(150);
   const typed = await run.value(field);
@@ -136,6 +142,7 @@ async function sweep(run, { name, open, field, exit, fresh, after = 'ferme', byE
   await fresh();
   try { await open(); } catch (error) { run.note(name, `la fenêtre ne se rouvre pas (${String(error.message).slice(0, 120)})`); return; }
   const second = await run.count(opened.count);
+  await reach(run, field);
   await run.page.press(...TYPED.split(''));
   await delay(150);
   await run.page.press('Escape');
@@ -294,6 +301,74 @@ export async function saisieExplorateurProblems(page, language, tag, { base, wid
   ];
   for (const win of windowsToTry) {
     try { await sweep(run, { ...win, fresh }); } catch (error) { run.note(win.name, `essai interrompu : ${String(error.message).slice(0, 160)}`); }
+  }
+  await shareTyped(run, page, t, fresh);
+  await run.clear();
+  return found;
+}
+
+// « Partager » (window.__share) : une adresse tapée dans « Ajouter » et pas choisie est une saisie : Échap pose la question (avant le 17/12, il fermait la fenêtre et l'adresse partait) ;
+// sans rien taper, Échap ferme sans question. « Terminé » garde sa phrase (il ne ferme rien tant que l'adresse n'est pas ajoutée).
+async function shareTyped(run, page, t, fresh) {
+  const name = '« Partager » : une adresse tapée';
+  const note = text => run.note(name, text);
+  try {
+    await fresh();
+    await page.run(() => { void window.__share('actif'); });
+    if ((await run.count(1, 3000)).count !== 1) { note('la fenêtre ne s\'ouvre pas'); return; }
+    await delay(300);
+    await page.press('Escape');
+    if ((await run.count(0)).count !== 0) note('rien de tapé : Échap ne ferme pas la fenêtre');
+    await fresh();
+    await page.run(() => { void window.__share('actif'); });
+    await run.count(1, 3000);
+    await delay(300);
+    if (!(await run.click('[data-fk="share-add"]'))) { note('le champ « Ajouter » manque'); return; }
+    await page.press(...'dupont@x.fr'.split(''));
+    await delay(150);
+    await page.press('Escape');
+    const asked = await run.count(2);
+    if (asked.count !== 2 || asked.title !== t('leave.title')) { note(`Échap sur une adresse tapée ne pose pas la question (${asked.count} fenêtre(s), « ${asked.title} »)`); return; }
+    if (await run.focused() !== 'ask-no') note(`le clavier de la question est sur « ${await run.focused()} » : un Entrée distrait abandonnerait la saisie`);
+    await run.click('[data-fk="ask-no"]');
+    const stayed = await run.count(1);
+    if (stayed.count !== 1 || await run.value('share-add') !== 'dupont@x.fr') note(`« Continuer la saisie » ne garde pas l'adresse (${stayed.count} fenêtre(s), « ${await run.value('share-add')} »)`);
+    await page.press('Escape');
+    await run.count(2);
+    await run.click('[data-fk="ask-yes"]');
+    if ((await run.count(0)).count !== 0) note('« Abandonner » ne ferme pas la fenêtre');
+  } catch (error) { note(`essai interrompu : ${String(error.message).slice(0, 160)}`); }
+}
+
+// Les fenêtres du guide des démarches (test/pages/guide.js : le vrai contrôle sur un faux Grist) : l'assistant « Nouveau guide », le réglage du guide et « Types et champs ».
+export async function saisieGuideProblems(page, language, tag, { base, width = 700, mode = 'light' }) {
+  const found = [];
+  const run = new Run(page, tag, found, language);
+  let loaded = null;
+  const freshFor = (query = '') => async () => {
+    await run.clear();
+    if (loaded === query && await page.run(() => !window.__guide.isOpen)) return;
+    await page.goto(`${base}?lang=${language}${query ? `&${query}` : ''}`);
+    await page.run(() => window.__ready);
+    await page.view({ width, scale: 1, mode });
+    loaded = query;
+  };
+  const guide = async (...selectors) => {
+    await page.run(() => { void window.__guide.open(); });
+    await page.until(() => document.querySelector('.mod.gd') !== null);
+    await delay(500);
+    for (const selector of selectors) {
+      if (!(await run.click(selector))) throw new Error(`${selector} manque`);
+      await delay(500);
+    }
+  };
+  const windowsToTry = [
+    { name: '« Nouveau guide »', query: 'none=1', open: () => guide('[data-fk="new"]'), field: 'wz-name', exit: 'wz-cancel' },
+    { name: '« Régler le guide »', open: () => guide('[data-fk="configure"]'), field: 'set-name', exit: 'set-cancel' },
+    { name: '« Types et champs »', open: () => guide('[data-fk="configure"]', '[data-fk="set-types"]'), field: 'new-field', exit: 'types-cancel' },
+  ];
+  for (const win of windowsToTry) {
+    try { await sweep(run, { ...win, fresh: freshFor(win.query) }); } catch (error) { run.note(win.name, `essai interrompu : ${String(error.message).slice(0, 160)}`); }
   }
   await run.clear();
   return found;

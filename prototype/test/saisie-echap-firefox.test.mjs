@@ -7,10 +7,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './helpers.mjs';
 import { findFirefox, serveSite, startFirefox } from './firefox.mjs';
-import { saisieAnnuaireProblems, saisieExplorateurProblems, saisieGroupeProblems } from './saisie-echap-firefox.mjs';
+import { saisieAnnuaireProblems, saisieExplorateurProblems, saisieGroupeProblems, saisieGuideProblems } from './saisie-echap-firefox.mjs';
 
 const PAGE = '/essai-explorateur.html';
 const ANNUAIRE_PAGE = '/essai-annuaire.html';
+const GUIDE_PAGE = '/essai-guide.html';
 const RUNS = [{ language: 'fr', mode: 'light' }, { language: 'en', mode: 'dark' }];
 
 const firefox = findFirefox();
@@ -37,7 +38,8 @@ describe('le texte tapé ne se perd pas à la sortie d\'une fenêtre, sous Firef
 
   before(async () => {
     if (!firefox) return;
-    site = await serveSite(ROOT, { [PAGE]: essayPage('/test/pages/explorateur.js'), [ANNUAIRE_PAGE]: essayPage('/test/pages/annuaire.js') });
+    site = await serveSite(ROOT, { [PAGE]: essayPage('/test/pages/explorateur.js'), [ANNUAIRE_PAGE]: essayPage('/test/pages/annuaire.js'),
+      [GUIDE_PAGE]: essayPage('/test/pages/guide.js') });
     browser = await startFirefox(firefox);
   });
 
@@ -55,7 +57,12 @@ describe('le texte tapé ne se perd pas à la sortie d\'une fenêtre, sous Firef
       assert.equal(problems.length, 0, report(problems));
     });
 
-    test(`« Nouveau dossier » demande avant de perdre le texte tapé (${label})`, { skip: SKIP, timeout: 300000 }, async () => {
+    test(`le guide : « Nouveau guide », « Régler le guide » et « Types et champs » demandent avant de perdre le texte tapé (${label})`, { skip: SKIP, timeout: 300000 }, async () => {
+      const problems = await saisieGuideProblems(browser.page, language, tag, { base: `${site.url}${GUIDE_PAGE}`, width: 700, mode });
+      assert.equal(problems.length, 0, report(problems));
+    });
+
+    test(`« Nouveau dossier » et « Partager » demandent avant de perdre le texte tapé (${label})`, { skip: SKIP, timeout: 300000 }, async () => {
       const problems = await saisieExplorateurProblems(browser.page, language, tag, { base: `${site.url}${PAGE}`, width: 700, mode });
       assert.equal(problems.length, 0, report(problems));
     });

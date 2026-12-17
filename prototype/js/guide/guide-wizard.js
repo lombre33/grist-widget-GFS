@@ -6,6 +6,7 @@
 
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { normalize } from '../ui/search.js';
 import { fill } from './guide-fill.js';
@@ -15,6 +16,7 @@ export class GuideWizard {
   #o;
   #name;
   #directory;
+  #start = '';
   #refs = {};
 
   // opts : { container, inertTargets(), t, taken: [noms déjà pris], directories: [{ row, name, table }], table (le nom de la table que GFS créerait),
@@ -29,6 +31,9 @@ export class GuideWizard {
     let n = 2;
     while (opts.taken.some(each => normalize(each) === normalize(this.#name))) this.#name = `${opts.t('gd.wiz.defaultName')} ${n++}`;
   }
+
+  // Ce que la personne a posé : le nom et l'annuaire (la question « Abandonner la saisie ? » ne vient que s'ils ont changé depuis l'ouverture).
+  #snapshot() { return JSON.stringify([this.#name, this.#directory]); }
 
   #directoryOf() { return this.#o.directories.find(each => String(each.row) === this.#directory) || null; }
 
@@ -91,8 +96,10 @@ export class GuideWizard {
       h('header', { class: 'mod-head' }, h('h2', { id: 'gd-wiz-title' }, t('gd.wiz.title'))), refs.body,
       h('footer', { class: 'mod-foot' }, advanced, refs.note, cancel, refs.save));
     this.#paint();
+    this.#start = this.#snapshot();
+    const guard = leaveGuard({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, dirty: () => this.#snapshot() !== this.#start });
     const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first: refs.body.querySelector('input'),
-      cancel: null });
+      cancel: null, keepOpen: () => guard.hold(() => done(null)) });
     refs.body.addEventListener('click', event => { if (event.target.closest('[data-act="directory"]')) void this.#chooseDirectory(); });
     refs.body.addEventListener('input', event => { if (event.target.dataset.fk === 'wz-name') { this.#name = event.target.value; this.#paintState(); } });
     const create = () => { if (refs.save.getAttribute('aria-disabled') !== 'true') done({ name: this.#name.trim(), directory: this.#directory }); };
@@ -100,7 +107,7 @@ export class GuideWizard {
     section.addEventListener('keydown', event => {
       if (event.key === 'Enter' && event.target.dataset && event.target.dataset.fk === 'wz-name') { event.preventDefault(); create(); } });
     advanced.addEventListener('click', () => done({ advanced: true, name: this.#name.trim() }));
-    cancel.addEventListener('click', () => done(null));
+    cancel.addEventListener('click', () => guard.request(() => done(null)));
     return result;
   }
 }

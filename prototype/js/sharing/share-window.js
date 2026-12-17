@@ -8,6 +8,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal, listKeys } from '../ui/modal.js';
 import { openMenu } from '../ui/menu.js';
+import { leaveGuard } from '../ui/leave-guard.js';
 import { words, normalize, matchesWords } from '../ui/search.js';
 import { CATEGORIES, GROUP_PREFIX, isGroup, shareRecord } from './sharing-model.js';
 import { otherTab } from './share-other-tab.js';
@@ -208,8 +209,9 @@ function pendingForm(ctx, who) {
 // Ce qui est choisi ou tapé et pas encore écrit ne se perd jamais sans le dire (constaté le 25/11 : la personne choisie pour un dossier de « Moi » n'était pas
 // partagée, « Terminé » ayant fermé la fenêtre avant « Ajouter »). `how` : 'done' (« Terminé ») ou 'escape' (Échap). « Terminé » avec un
 // ajout en cours ne ferme rien : le bas de la fenêtre dit quoi faire et le clavier va sur « Ajouter ». Échap ferme d'abord le formulaire et le dit (une seconde
-// touche ferme la fenêtre). Une adresse tapée sans avoir été choisie n'est pas non plus laissée tomber par « Terminé ». Rend vrai quand la fermeture est
-// retenue.
+// touche ferme la fenêtre). Une adresse tapée sans avoir été choisie n'est pas non plus laissée tomber par « Terminé » (le bas de la fenêtre le dit) ni par
+// Échap (la question « Abandonner la saisie ? », js/ui/leave-guard.js, comme dans toute fenêtre où l'on tape ; audit du 15/12, défaut n° 1). Rend vrai quand
+// la fermeture est retenue.
 export function holdClose(ctx, how) {
   const { t } = ctx;
   if (ctx.pending) {
@@ -218,6 +220,7 @@ export function holdClose(ctx, how) {
     else { ctx.say(t('share.pending.close', { who })); ctx.focus('share-confirm'); }
     return true;
   }
+  if (how === 'escape' && ctx.guard) return ctx.guard.hold(ctx.leave);
   const typed = how === 'done' && ctx.typed ? String(ctx.typed()).trim() : '';
   if (!typed) return false;
   ctx.say(t('share.typed', { text: typed }));
@@ -301,8 +304,9 @@ export function openShare(opts) {
   const { done, result } = openModal({ container, section: dialog, inertTargets: opts.inertTargets, first: close, cancel: null,
     keepOpen: () => holdClose(ctx, 'escape') });
   close.addEventListener('click', () => { if (!holdClose(ctx, 'done')) done(null); });
+  const guard = leaveGuard({ container, inertTargets: opts.inertTargets, t, dirty: () => Boolean(ctx.typed && String(ctx.typed()).trim()) });
   const ctx = { t, container, locale: opts.locale, target: file.key, state: null, pending: null, draft: null, tab: opts.startTab || 'here', links: null,
-    other: null, busy: null,
+    other: null, busy: null, guard, leave: () => done(null),
     say: text => { status.textContent = text; },
     focus: key => { const node = dialog.querySelector(`[data-fk="${key}"]`); if (node) node.focus(); } };
   // Le bas de la fenêtre : « enregistrés tout de suite », sauf quand une personne est choisie et pas encore ajoutée : ce n'est pas enregistré, et il le dit.

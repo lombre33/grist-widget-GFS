@@ -53,6 +53,7 @@ const edgeSeparators = () => app.evaluate(() => {
 const visible = [];
 let hidden = 0;
 let measured = 0;
+let proof = null; // le bord et la largeur où l'app a caché le plus de traits seuls : la mesure y est éprouvée plus bas
 for (const edge of EDGES) {
   await placeBar(lab, frame, edge, lang);
   for (const width of WIDTHS) {
@@ -61,6 +62,7 @@ for (const edge of EDGES) {
     const seen = await edgeSeparators();
     measured += 1;
     hidden += seen.caches;
+    if (seen.caches > (proof ? proof.caches : 0)) proof = { bord: edge, largeur: width, caches: seen.caches };
     if (seen.visibles.length) visible.push({ bord: edge, largeur: width, seul: seen.visibles });
     if (width === 800 || width === 600) say(`   ${edge}, ${width} px : ${seen.lignes} ligne(s) de rangée, ${seen.caches} trait(s) seul(s) caché(s), ${seen.visibles.length} visible(s)`);
   }
@@ -68,12 +70,13 @@ for (const edge of EDGES) {
 }
 check(`aucun trait seul visible au bord d'une ligne de la barre d'outils : ${measured} mesures (${WIDTHS.length} largeurs de 400 à 1000 px, aux quatre bords de la barre de GFS)`, visible.length === 0, visible.slice(0, 6));
 check(`la mesure voit des traits seuls : l'app en a caché ${hidden} (sinon elle ne prouverait rien)`, hidden > 0, { hidden });
-// Le détecteur est éprouvé : la classe qui cache le trait retirée à la main (à 800 px, la barre à gauche), la même mesure voit les traits seuls.
-await placeBar(lab, frame, 'gauche', lang);
-await lab.fitPanel(undefined, 800, 400);
+// Le détecteur est éprouvé : la classe qui cache le trait retirée à la main là où l'app en cache le plus (la barre d'outils de Publipostage+ ne coupe plus ses rangées aux mêmes
+// largeurs qu'au 03/11 : à 800 px, barre à gauche, elle n'en cache plus aucun), la même mesure voit les traits seuls.
+await placeBar(lab, frame, proof ? proof.bord : 'gauche', lang);
+await lab.fitPanel(undefined, proof ? proof.largeur : 800, 400);
 await page.waitForTimeout(700);
 await app.evaluate(() => document.querySelectorAll('.pp-sep-alone').forEach(el => el.classList.remove('pp-sep-alone')));
 const naked = await edgeSeparators();
-check(`le détecteur est éprouvé : la classe qui cache le trait retirée à la main, la même mesure voit ${naked.visibles.length} trait(s) seul(s) à 800 px`, naked.visibles.length > 0, naked);
+check(`le détecteur est éprouvé : la classe qui cache le trait retirée à la main (${proof ? `${proof.largeur} px, barre ${proof.bord}` : 'nulle part où l\'app en cache'}), la même mesure voit ${naked.visibles.length} trait(s) seul(s)`, naked.visibles.length > 0, { naked, proof });
 check('aucune erreur de page pendant la passe', errors.length === 0, errors);
 await lab.browser.close();

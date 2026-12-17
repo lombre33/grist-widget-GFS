@@ -1,0 +1,167 @@
+// Le lanceur du labo : joue les `labo/run-*.mjs` l'un après l'autre et écrit lesquels passent (audit du 15/12, défaut n° 24 : « aujourd'hui rien ne le dit »).
+// Un tableau daté et un fichier JSON (`labo/resultats/`), commités, à relire avant de croire qu'un essai « passe » : un essai que personne ne rejoue pourrit en silence.
+//
+//   cd prototype/labo && npm install
+//   REPO_DIR="$(realpath ../..)" node lanceur.mjs                       # tous : grist-static (lancé ici), puis le vrai serveur (s'il répond sur GRIST_URL, 8484)
+//   REPO_DIR="$(realpath ../..)" node lanceur.mjs --serveur static      # seulement ceux de grist-static (et ceux qui n'ont besoin d'aucun serveur)
+//   REPO_DIR="$(realpath ../..)" node lanceur.mjs --serveur reel        # seulement ceux du vrai serveur Grist (`bash vrai-serveur.sh` d'abord, ou --demarrer-reel)
+//   node lanceur.mjs --seulement 'modules|acces' --delai 300            # ceux dont le nom correspond (expression régulière), 300 s au plus chacun
+//   node lanceur.mjs --reprendre                                        # reprend un relevé interrompu : ce qui est déjà noté pour ce commit n'est pas rejoué
+//   node lanceur.mjs --liste                                            # dit, sans rien jouer, le serveur que chaque essai demande
+//
+// Chaque essai joue sa passe par défaut (`LAB_LANG=fr`, `LAB_SCHEME=light`) : les quatre combinaisons langue × thème ne sont pas jouées ici. Le verdict d'un essai :
+//   passe     code de sortie 0, au moins une ligne « OK », aucune ligne « ÉCHEC »
+//   échoue    au moins une ligne « ÉCHEC » (les CONSTAT ne font pas échouer : ils disent ce qu'une app fait sans que GFS y puisse rien)
+//   plante    code de sortie non nul sans ligne « ÉCHEC » : une exception, un essai qui ne sait pas démarrer
+//   délai     l'essai a dépassé `--delai` (900 s par défaut) et a été arrêté avec ses processus
+//   saute     le serveur qu'il demande ne répond pas (code 2 : « Le serveur Grist ne répond pas », ou une connexion refusée au port 8484), ou le mode `--serveur` l'écarte
+//   muet      code de sortie 0 mais aucune ligne « OK » : l'essai ne dit rien, à lire avant de le croire
+// Rien n'est écrit dans Grist ni dans le dépôt, hors `labo/resultats/` ; les journaux de chaque essai sont dans `labo/shots/journaux/` (hors du dépôt).
+// Le lanceur n'arrête que ce qu'il a lancé : le serveur de grist-static (`lab-server.mjs`) s'il ne tournait pas, jamais le vrai serveur Grist.
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const LAB = dirname(fileURLToPath(import.meta.url));
+const OUT = join(LAB, 'resultats');
+const LOGS = join(LAB, 'shots', 'journaux');
+const GRIST = process.env.GRIST_URL || 'http://127.0.0.1:8484';
+const STATIC_PORT = 8911;
+
+// Le serveur qu'un essai demande, lu dans ses imports : `reel` (le vrai serveur Grist, `lab-serveur.mjs`), `static` (grist-static, `lab-setup.mjs`), `autre` (il lance
+// lui-même ce qu'il lui faut, ou n'a besoin de rien).
+export function serverOf(source) {
+  if (/lab-serveur\.mjs|requireServer/.test(source)) return 'reel';
+  if (/lab-setup\.mjs/.test(source)) return 'static';
+  return 'autre';
+}
+
+// Ce que dit la sortie d'un essai : combien de lignes OK, ÉCHEC et CONSTAT, et la première ligne d'échec (de quoi savoir de quoi il s'agit sans ouvrir le journal).
+export function tally(output) {
+  const lines = output.split('\n');
+  const count = word => lines.filter(line => line.startsWith(word)).length;
+  const failed = lines.find(line => line.startsWith('ÉCHEC'));
+  return { ok: count('OK'), failed: count('ÉCHEC'), constats: count('CONSTAT'), first: failed ? failed.replace(/^ÉCHEC\s+/, '').replace(/\s+/g, ' ').slice(0, 110) : '',
+    noServer: /ECONNREFUSED[^\n]*:8484|Le serveur Grist ne répond pas/.test(output) };
+}
+
+// Le verdict : voir l'en-tête du fichier.
+export function verdictOf({ code, timedOut, tallied, skipped }) {
+  if (skipped) return 'saute';
+  if (timedOut) return 'délai';
+  if (code === 2 || (tallied.noServer && tallied.failed === 0)) return 'saute';
+  if (tallied.failed > 0) return 'échoue';
+  if (code !== 0) return 'plante';
+  return tallied.ok > 0 ? 'passe' : 'muet';
+}
+
+function parse(argv) {
+  const options = { serveur: 'tous', seulement: null, delai: 900, reprendre: false, liste: false, demarrerReel: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--serveur') options.serveur = argv[++i];
+    else if (arg === '--seulement') options.seulement = new RegExp(argv[++i]);
+    else if (arg === '--delai') options.delai = Number(argv[++i]);
+    else if (arg === '--reprendre') options.reprendre = true;
+    else if (arg === '--liste') options.liste = true;
+    else if (arg === '--demarrer-reel') options.demarrerReel = true;
+    else throw new Error(`Option inconnue : ${arg}`);
+  }
+  if (!['tous', 'static', 'reel'].includes(options.serveur)) throw new Error('--serveur : tous, static ou reel');
+  return options;
+}
+
+const up = async url => { try { return (await fetch(url, { signal: AbortSignal.timeout(3000) })).ok; } catch { return false; } };
+
+function git(...args) {
+  const run = spawnSync('git', args, { cwd: LAB, encoding: 'utf8' });
+  return run.status === 0 ? run.stdout.trim() : '';
+}
+
+function play(file, { delai, env }) {
+  return new Promise(resolve => {
+    const started = Date.now();
+    const child = spawn('node', [file], { cwd: LAB, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    let timedOut = false;
+    child.stdout.on('data', chunk => { output += chunk; });
+    child.stderr.on('data', chunk => { output += chunk; });
+    // Un essai qui dépasse son délai est arrêté avec tout son groupe (le navigateur qu'il a lancé aussi).
+    const timer = setTimeout(() => { timedOut = true; try { process.kill(-child.pid, 'SIGKILL'); } catch { /* déjà fini */ } }, delai * 1000);
+    child.on('close', code => { clearTimeout(timer); resolve({ code, timedOut, output, seconds: Math.round((Date.now() - started) / 1000) }); });
+  });
+}
+
+function table(results, meta) {
+  const verdicts = ['passe', 'échoue', 'plante', 'délai', 'saute', 'muet'];
+  const total = Object.fromEntries(verdicts.map(verdict => [verdict, results.filter(entry => entry.verdict === verdict).length]));
+  const rows = results.map(entry => `| \`${entry.essai}\` | ${entry.serveur} | ${entry.verdict} | ${entry.ok} | ${entry.failed} | ${entry.constats} | ${entry.seconds} | ${entry.first.replace(/\|/g, '/')} |`);
+  return [
+    `# Relevé du labo « vrai Grist » : ${meta.date}`, '',
+    `Écrit par \`labo/lanceur.mjs\` (ne pas modifier à la main). Dernier commit du code mesuré : \`${meta.commit}\`. Chromium, passe par défaut de chaque essai (français, clair, 700 × 400 quand il s'agit d'une interface).`,
+    `Joués : ${results.length} essais sur ${meta.available} (${meta.mode}). ${verdicts.map(verdict => `${verdict} : ${total[verdict]}`).join(' ; ')}.`, '',
+    'Un essai « saute » quand le serveur qu\'il demande ne répond pas ; « muet » : sortie 0 sans aucune ligne OK. Les verdicts sont ceux d\'UNE passe : un échec isolé se rejoue (`node run-….mjs`) avant de conclure.', '',
+    '| Essai | Serveur | Verdict | OK | Échecs | Constats | Secondes | Premier échec |', '| --- | --- | --- | ---: | ---: | ---: | ---: | --- |', ...rows, '',
+  ].join('\n');
+}
+
+async function main() {
+  const options = parse(process.argv.slice(2));
+  const files = readdirSync(LAB).filter(name => /^run-.*\.mjs$/.test(name)).sort();
+  const planned = files.map(file => ({ file, essai: file.replace(/\.mjs$/, ''), serveur: serverOf(readFileSync(join(LAB, file), 'utf8')) }))
+    .filter(entry => !options.seulement || options.seulement.test(entry.essai))
+    .filter(entry => options.serveur === 'tous' || (options.serveur === 'reel' ? entry.serveur === 'reel' : entry.serveur !== 'reel'));
+  if (options.liste) { for (const entry of planned) process.stdout.write(`${entry.serveur.padEnd(7)} ${entry.essai}\n`); return; }
+
+  // Le commit du code MESURÉ : le dernier qui a touché ce que le labo sert (pas un commit d'essais ou de notes), pour qu'un relevé interrompu se reprenne.
+  const commit = git('log', '-1', '--format=%h', '--', '../js', '../css', '../atelier', '../transfer', '../manifestes', '../index.html', '../vendor', '../bibliotheques', '../kit', '../apps');
+  const date = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  const jsonPath = join(OUT, 'resultats.json');
+  mkdirSync(OUT, { recursive: true });
+  mkdirSync(LOGS, { recursive: true });
+  let results = [];
+  if (options.reprendre && existsSync(jsonPath)) {
+    const before = JSON.parse(readFileSync(jsonPath, 'utf8'));
+    if (before.commit === commit) results = before.resultats;
+  }
+
+  const env = { ...process.env, REPO_DIR: process.env.REPO_DIR || join(LAB, '..', '..') };
+  const started = [];
+  const needsStatic = planned.some(entry => entry.serveur !== 'reel');
+  if (needsStatic && !(await up(`http://127.0.0.1:${STATIC_PORT}/`))) {
+    const server = spawn('node', ['lab-server.mjs'], { cwd: LAB, env, detached: true, stdio: 'ignore' });
+    started.push(server);
+    for (let i = 0; i < 30 && !(await up(`http://127.0.0.1:${STATIC_PORT}/`)); i++) await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  let reelUp = await up(`${GRIST}/status`);
+  if (!reelUp && options.demarrerReel && planned.some(entry => entry.serveur === 'reel')) {
+    spawnSync('bash', ['vrai-serveur.sh'], { cwd: LAB, env, stdio: 'inherit' });
+    reelUp = await up(`${GRIST}/status`);
+  }
+
+  const write = () => {
+    const meta = { date, commit, available: files.length, mode: options.serveur };
+    const sorted = [...results].sort((a, b) => a.essai.localeCompare(b.essai));
+    writeFileSync(jsonPath, `${JSON.stringify({ ...meta, resultats: sorted }, null, 1)}\n`);
+    writeFileSync(join(OUT, 'RESULTATS.md'), table(sorted, meta));
+  };
+
+  for (const entry of planned) {
+    if (results.some(done => done.essai === entry.essai && done.verdict !== 'délai')) continue;
+    const skipped = entry.serveur === 'reel' && !reelUp;
+    const played = skipped ? { code: 2, timedOut: false, output: '', seconds: 0 } : await play(entry.file, { delai: options.delai, env });
+    const tallied = tally(played.output);
+    const verdict = verdictOf({ code: played.code, timedOut: played.timedOut, tallied, skipped });
+    const first = verdict === 'plante' ? (played.output.trim().split('\n').filter(line => /Error|erreur/i.test(line)).at(-1) || '').slice(0, 110) : tallied.first;
+    writeFileSync(join(LOGS, `${entry.essai}.log`), played.output);
+    results = results.filter(done => done.essai !== entry.essai);
+    results.push({ essai: entry.essai, serveur: entry.serveur, verdict, ok: tallied.ok, failed: tallied.failed, constats: tallied.constats, seconds: played.seconds, first });
+    process.stdout.write(`${verdict.padEnd(7)} ${entry.essai} (${tallied.ok} OK, ${tallied.failed} ÉCHEC, ${played.seconds} s)\n`);
+    write();
+  }
+  write();
+  for (const server of started) { try { process.kill(-server.pid, 'SIGTERM'); } catch { /* déjà arrêté */ } }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

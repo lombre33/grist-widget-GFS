@@ -1,0 +1,45 @@
+// Le lanceur du labo (labo/lanceur.mjs ; audit du 15/12, défaut n° 24) : ce qu'il lit de la sortie d'un essai et le verdict qu'il en tire. Il ne joue aucun essai ici :
+// un lanceur qui compte mal ferait croire qu'un essai passe.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { serverOf, tally, verdictOf } from '../labo/lanceur.mjs';
+
+const LAB = new URL('../labo/', import.meta.url);
+
+test('le serveur qu\'un essai demande se lit dans ses imports', () => {
+  assert.equal(serverOf("import { openConnectIn, requireServer } from './lab-serveur.mjs';"), 'reel');
+  assert.equal(serverOf("import { startLab } from './lab-setup.mjs';"), 'static');
+  assert.equal(serverOf("import { createServer } from 'node:http';"), 'autre');
+  assert.equal(serverOf("import { startLab } from './lab-setup.mjs'; import { requireServer } from './lab-serveur.mjs';"), 'reel');
+});
+
+test('la sortie d\'un essai : les lignes OK, ÉCHEC et CONSTAT se comptent, la première panne se garde', () => {
+  const output = ['avertissements GFS : []', 'OK     un', 'ÉCHEC  deux {"x":1}', 'OK     trois', 'CONSTAT  quatre', 'ÉCHEC  cinq'].join('\n');
+  assert.deepEqual(tally(output), { ok: 2, failed: 2, constats: 1, first: 'deux {"x":1}', noServer: false });
+  assert.deepEqual(tally(''), { ok: 0, failed: 0, constats: 0, first: '', noServer: false });
+  assert.equal(tally('TypeError: fetch failed\n  [cause]: Error: connect ECONNREFUSED 127.0.0.1:8484').noServer, true, 'le vrai serveur absent se reconnaît à sa connexion refusée');
+});
+
+test('le verdict : un échec n\'est jamais pris pour un passage', () => {
+  const passed = { ok: 3, failed: 0, constats: 0, first: '', noServer: false };
+  const failed = { ok: 3, failed: 1, constats: 0, first: 'x', noServer: false };
+  const none = { ok: 0, failed: 0, constats: 0, first: '', noServer: false };
+  assert.equal(verdictOf({ code: 0, timedOut: false, tallied: passed, skipped: false }), 'passe');
+  assert.equal(verdictOf({ code: 1, timedOut: false, tallied: failed, skipped: false }), 'échoue');
+  assert.equal(verdictOf({ code: 0, timedOut: false, tallied: failed, skipped: false }), 'échoue', 'une ligne ÉCHEC suffit, même avec un code 0');
+  assert.equal(verdictOf({ code: 1, timedOut: false, tallied: none, skipped: false }), 'plante');
+  assert.equal(verdictOf({ code: 0, timedOut: false, tallied: none, skipped: false }), 'muet');
+  assert.equal(verdictOf({ code: null, timedOut: true, tallied: passed, skipped: false }), 'délai');
+  assert.equal(verdictOf({ code: 2, timedOut: false, tallied: none, skipped: false }), 'saute');
+  assert.equal(verdictOf({ code: 2, timedOut: false, tallied: none, skipped: true }), 'saute');
+  assert.equal(verdictOf({ code: 1, timedOut: false, tallied: { ...none, noServer: true }, skipped: false }), 'saute', 'une connexion refusée au vrai serveur : sauté, non planté');
+});
+
+test('chaque essai du labo se range : un serveur, grist-static ou le vrai, est lu dans son code', () => {
+  const files = readdirSync(LAB).filter(name => /^run-.*\.mjs$/.test(name));
+  assert.ok(files.length > 200, `le labo compte ${files.length} essais`);
+  const counts = { reel: 0, static: 0, autre: 0 };
+  for (const file of files) counts[serverOf(readFileSync(new URL(file, LAB), 'utf8'))] += 1;
+  assert.ok(counts.reel > 0 && counts.static > 0, JSON.stringify(counts));
+});

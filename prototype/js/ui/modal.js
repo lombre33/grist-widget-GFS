@@ -7,20 +7,12 @@
 
 import { h } from './dom.js';
 import { Layers } from './layers.js';
+import { tabStops, windowStops } from './tab-stops.js';
 
-const FOCUSABLE = 'input:not([disabled]), button:not([disabled]), [tabindex="0"]';
-const FOCUSABLE_IN_WINDOW = 'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), [tabindex="0"], a[href]';
+// Les arrêts de Tab sont écrits à un seul endroit (js/ui/tab-stops.js) ; la base les reprend pour ses fenêtres.
+export { tabStops, windowStops };
+
 const stack = []; // les fenêtres ouvertes, la dernière est au-dessus
-
-// Les arrêts de Tab d'une fenêtre, d'après ses éléments au clavier : un groupe de boutons radio n'en a qu'un, le coché (sinon le premier), comme dans le
-// navigateur ; les flèches font le reste.
-export function tabStops(nodes) {
-  return nodes.filter(node => {
-    if (node.type !== 'radio' || !node.name) return true;
-    const group = nodes.filter(other => other.type === 'radio' && other.name === node.name && other.form === node.form);
-    return node === (group.find(other => other.checked) || group[0]);
-  });
-}
 
 // Au-delà, une liste demande d'affiner la recherche : vingt mille boutons ralentiraient la fenêtre sans aider personne.
 export const LIST_SHOWN = 200;
@@ -45,7 +37,7 @@ export function listKeys(event, { search, items }) {
 // Tab.
 export function trapTab(event, root, fallback) {
   event.preventDefault();
-  const nodes = tabStops([...root.querySelectorAll(FOCUSABLE_IN_WINDOW)].filter(node => node.getClientRects().length > 0));
+  const nodes = windowStops(root);
   const at = nodes.indexOf(root.ownerDocument.activeElement);
   (at < 0 ? fallback : nodes[(at + (event.shiftKey ? -1 : 1) + nodes.length) % nodes.length]).focus();
 }
@@ -136,7 +128,7 @@ export function openModal({ container, section, inertTargets, first, cancel = nu
     if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); if (!(keepOpen && keepOpen())) done(cancel); return; }
     if (event.key !== 'Tab') return;
     event.preventDefault();
-    const nodes = tabStops([...section.querySelectorAll(FOCUSABLE)].filter(node => !node.closest('[hidden]') && node.tabIndex >= 0));
+    const nodes = windowStops(section);
     const at = nodes.indexOf(doc.activeElement);
     (at < 0 ? first : nodes[(at + (event.shiftKey ? -1 : 1) + nodes.length) % nodes.length]).focus();
   };

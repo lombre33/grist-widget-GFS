@@ -11,6 +11,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { Layers } from './layers.js';
+import { windowStops } from './tab-stops.js';
 import { isNewTabClick } from './new-tab-click.js';
 
 let current = null;
@@ -278,8 +279,7 @@ export function openPanel(anchor, content, { host, align = 'left', side = 'below
   panel.addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); anchor.focus({ preventScroll: true }); return; }
     if (event.key !== 'Tab') return;
-    const stops = [...panel.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex="0"]')].filter(node => node.tabIndex >= 0 &&
-      !node.closest('[hidden]'));
+    const stops = windowStops(panel);
     const at = stops.indexOf(document.activeElement);
     if (event.shiftKey ? at <= 0 : at === stops.length - 1) { close(); anchor.focus({ preventScroll: true }); }
   });

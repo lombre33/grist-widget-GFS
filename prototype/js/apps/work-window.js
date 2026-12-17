@@ -6,10 +6,8 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { LIST_SHOWN as SHOWN, listKeys, mountWindow, giveBackFocus } from '../ui/modal.js';
+import { LIST_SHOWN as SHOWN, listKeys, mountWindow, giveBackFocus, windowStops } from '../ui/modal.js';
 import { normalize, words, matchesWords } from '../ui/search.js';
-
-const FOCUSABLE = 'input, button:not([disabled])';
 
 export class WorkWindow {
   #opts;
@@ -183,7 +181,7 @@ export class WorkWindow {
       event.preventDefault(); active.nextElementSibling.click(); return; }
     if (listKeys(event, { search: this.#search, items })) return;
     if (event.key !== 'Tab') return;
-    const nodes = [...this.#root.querySelectorAll(FOCUSABLE)].filter(node => !node.hidden && node.offsetParent !== null);
+    const nodes = windowStops(this.#root);
     const first = nodes[0];
     const last = nodes[nodes.length - 1];
     const to = node => { event.preventDefault(); node.focus(); };

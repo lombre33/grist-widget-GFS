@@ -6,10 +6,8 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { mountWindow, giveBackFocus, tabStops } from '../ui/modal.js';
+import { mountWindow, giveBackFocus, windowStops } from '../ui/modal.js';
 import { filterModels } from './templates-catalogue.js';
-
-const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), [tabindex="0"]';
 
 // La clé d'une carte : l'app et l'identifiant du modèle.
 const keyOf = entry => `${entry.app}/${entry.id}`;
@@ -231,7 +229,7 @@ export class TemplatesWindow {
   // Tab et Maj+Tab tournent dans la fenêtre.
   #tab(event, doc) {
     event.preventDefault();
-    const nodes = tabStops([...this.#root.querySelectorAll(FOCUSABLE)].filter(node => !node.closest('[hidden]')));
+    const nodes = windowStops(this.#root);
     const at = nodes.indexOf(doc.activeElement);
     (at < 0 ? this.#refs.search : nodes[(at + (event.shiftKey ? -1 : 1) + nodes.length) % nodes.length]).focus();
   }

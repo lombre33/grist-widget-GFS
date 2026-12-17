@@ -9,11 +9,9 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { mountWindow, giveBackFocus, tabStops } from '../ui/modal.js';
+import { mountWindow, giveBackFocus, windowStops } from '../ui/modal.js';
 import { appCard, vitrineOf } from './vitrine.js';
 import { hero, miniBar, strip, about, extensions, libraries } from './fiche.js';
-
-const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), summary, [tabindex="0"]';
 
 // La clé d'une ligne : ce que `open({ focus })` reçoit pour amener la fenêtre sur un module.
 export const rowKey = (app, extension = null) => (extension ? `ext:${app}/${extension}` : `app:${app}`);
@@ -245,7 +243,7 @@ export class ModulesWindow {
     if (event.key !== 'Tab') return;
     // Tab et Maj+Tab tournent dans la fenêtre, d'après les arrêts visibles (un groupe de boutons radio n'en a qu'un) : l'ordre ne dépend pas du point de départ
     // que Firefox garde d'une fenêtre fermée (mesuré le 17/11 : à la deuxième ouverture, Tab tournait entre deux boutons).
-    const stops = tabStops([...this.#root.querySelectorAll(FOCUSABLE)].filter(node => node.getClientRects().length));
+    const stops = windowStops(this.#root);
     if (!stops.length) return;
     const at = stops.indexOf(this.#root.ownerDocument.activeElement);
     const step = event.shiftKey ? -1 : 1;
@@ -268,7 +266,7 @@ export class ModulesWindow {
     const byKey = key => nodes.find(node => node.dataset.fk === key && !node.disabled && node.getClientRects().length);
     const card = focus && focus.startsWith('ext:') ? [...this.#root.querySelectorAll('.fp-ext')].find(node => node.dataset.row === focus) : null;
     const id = focus && focus.startsWith('app:') ? focus.slice(4) : null;
-    const target = (card ? (card.querySelector('[data-act="extension"]') || card.querySelector(FOCUSABLE)) : id &&
+    const target = (card ? (card.querySelector('[data-act="extension"]') || windowStops(card)[0]) : id &&
       (byKey(rowKey(id)) || byKey(`open:${id}`) || byKey(`name:${id}`)))
       || this.#body.querySelector('[data-fk]:not([disabled])') || this.#root.querySelector('[data-fk="close"]');
     const shown = cardToShow(card, id, target);

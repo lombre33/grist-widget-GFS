@@ -6,7 +6,7 @@
 import { startLab } from './lab-setup.mjs';
 import { seedFiles } from './seed.mjs';
 import { say, check } from './lab-common.mjs';
-import { waitAppStarted } from './lab-gestes.mjs';
+import { waitAppStarted, forgetTabMemory } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -28,6 +28,7 @@ await lab.frame.evaluate(() => grist.docApi.applyUserActions([['UpdateRecord', '
 let frame = lab.frame;
 let app = null;
 const restart = async () => {
+  await forgetTabMemory(frame);
   await frame.evaluate(() => location.reload());
   await page.waitForTimeout(1000);
   frame = await lab.gfsFrame(/access=full/);

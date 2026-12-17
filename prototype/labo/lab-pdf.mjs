@@ -7,7 +7,7 @@ import { GRIST, createDocument, addWidget, docIdOf } from './lab-serveur.mjs';
 import { makePdf } from './pdf-fixture.mjs';
 import { quiet } from './lab-rest.mjs';
 
-export const PAGE_PORT = 8917;
+export const PAGE_PORT = Number(process.env.LAB_PAGE_PORT) || 8917; // LAB_PAGE_PORT : un second essai du vrai serveur en même temps (le lanceur en joue un à la fois)
 export const GFS = `http://127.0.0.1:${PAGE_PORT}/prototype/index.html`;
 
 // Deux messages de la console qui ne viennent pas d'un défaut de GFS, présents depuis toujours et attendus : le script d'API de Grist pose sa feuille de thème en ligne et la politique de

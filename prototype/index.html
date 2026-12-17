@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-cxe1oM05NHorcIN/eJQOnGwEDFgRawebKPnGuQoesnk='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-f4ZEoDVA/B2h8TCkEe81aXP+JA5NgEsaReQ/7hxlOmo='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
 <link rel="stylesheet" href="css/modules.css?v=180e89328f">
@@ -396,6 +396,7 @@
     "./js/explorer/read-guard.js": "./js/explorer/read-guard.js?v=78d3c86dbb",
     "./js/explorer/shortcut-gestures.js": "./js/explorer/shortcut-gestures.js?v=1e4572c3e9",
     "./js/explorer/watch-gestures.js": "./js/explorer/watch-gestures.js?v=535e6af2f7",
+    "./js/files/add-columns.js": "./js/files/add-columns.js?v=c53612a452",
     "./js/files/annuaire-files.js": "./js/files/annuaire-files.js?v=a79597cbf5",
     "./js/files/app-choices.js": "./js/files/app-choices.js?v=46f683bf1e",
     "./js/files/app-files.js": "./js/files/app-files.js?v=b23d1ec833",
@@ -421,7 +422,7 @@
     "./js/files/kept-files.js": "./js/files/kept-files.js?v=ec2c620b2e",
     "./js/files/legacy-formats.js": "./js/files/legacy-formats.js?v=810c435ff1",
     "./js/files/names-update.js": "./js/files/names-update.js?v=530124dcb8",
-    "./js/files/own-table.js": "./js/files/own-table.js?v=656f1c532d",
+    "./js/files/own-table.js": "./js/files/own-table.js?v=4bef865651",
     "./js/files/page-tree.js": "./js/files/page-tree.js?v=7fe2fcbc6b",
     "./js/files/rangement.js": "./js/files/rangement.js?v=a695b21147",
     "./js/files/received-pins.js": "./js/files/received-pins.js?v=d581619965",
@@ -565,7 +566,7 @@
     "./js/sharing/received-control.js": "./js/sharing/received-control.js?v=9602f0a1c2",
     "./js/sharing/received-files.js": "./js/sharing/received-files.js?v=01b304b1a0",
     "./js/sharing/received-folders.js": "./js/sharing/received-folders.js?v=001980669e",
-    "./js/sharing/received-marks.js": "./js/sharing/received-marks.js?v=2480781931",
+    "./js/sharing/received-marks.js": "./js/sharing/received-marks.js?v=f11ec597c6",
     "./js/sharing/received-protect.js": "./js/sharing/received-protect.js?v=4c3665b69d",
     "./js/sharing/received-state.js": "./js/sharing/received-state.js?v=1c9496578a",
     "./js/sharing/received-table.js": "./js/sharing/received-table.js?v=0848888095",
@@ -787,7 +788,7 @@
 <link rel="modulepreload" href="./js/files/page-tree.js?v=7fe2fcbc6b">
 <link rel="modulepreload" href="./js/files/file-specs.js?v=cddaf0ecc9">
 <link rel="modulepreload" href="./js/explorer/index-model.js?v=8ccf672c9e">
-<link rel="modulepreload" href="./js/files/own-table.js?v=656f1c532d">
+<link rel="modulepreload" href="./js/files/own-table.js?v=4bef865651">
 <link rel="modulepreload" href="./js/broker/session.js?v=a7cdd20f1f">
 <link rel="modulepreload" href="./js/broker/app-status.js?v=651007029f">
 <link rel="modulepreload" href="./js/broker/frames.js?v=0d91186a60">
@@ -871,6 +872,7 @@
 <link rel="modulepreload" href="./js/files/gfs-names.js?v=c7db6e7f8b">
 <link rel="modulepreload" href="./js/sharing/helper-names.js?v=50d3acb092">
 <link rel="modulepreload" href="./js/sharing/sharing-model.js?v=65137aae71">
+<link rel="modulepreload" href="./js/files/add-columns.js?v=c53612a452">
 <link rel="modulepreload" href="./js/broker/rpc.js?v=d54b5c5f33">
 <link rel="modulepreload" href="./js/broker/envelope.js?v=761782e0d4">
 <link rel="modulepreload" href="./js/i18n/i18n-trash.js?v=c3a6f3e0f0">
@@ -949,7 +951,7 @@
 <link rel="modulepreload" href="./js/shell/lazy-failure.js?v=cd568ce6a5">
 <link rel="modulepreload" href="./js/shell/guide-entry.js?v=692fda68a7">
 <link rel="modulepreload" href="./js/sharing/share-other-flow.js?v=1f87000b9a">
-<link rel="modulepreload" href="./js/sharing/received-marks.js?v=2480781931">
+<link rel="modulepreload" href="./js/sharing/received-marks.js?v=f11ec597c6">
 <link rel="modulepreload" href="./js/sharing/received-protect.js?v=4c3665b69d">
 <link rel="modulepreload" href="./js/broker/within.js?v=6952b7dd8d">
 <link rel="modulepreload" href="./js/broker/quiet-tables-window.js?v=2e311f5a69">

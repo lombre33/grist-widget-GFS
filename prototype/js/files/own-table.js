@@ -8,6 +8,7 @@
 
 import { isLegacyForm } from './gfs-names.js';
 import { aliased } from '../sharing/helper-names.js';
+import { applyAddingColumns } from './add-columns.js';
 
 const sameName = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
@@ -146,7 +147,7 @@ export class OwnTable {
     const actions = backfill && present.includes(backfill)
       ? [['AddColumn', this.#tableId, id, { type, isFormula: true, formula: `$${backfill}` }], ['ModifyColumn', this.#tableId, id, rest]]
       : [['AddColumn', this.#tableId, id, { type, ...rest }]];
-    await this.#port.doc.applyUserActions(actions);
+    await applyAddingColumns(this.#port.doc, actions); // une autre page qui l'ajoute au même instant ne laisse pas de seconde colonne (fait 335)
   }
 
   // La table naît avec toutes ses colonnes ; l'identifiant que Grist a vraiment donné est celui des écritures suivantes.

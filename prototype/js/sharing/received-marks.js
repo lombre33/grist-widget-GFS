@@ -17,6 +17,7 @@
 // Du code sans effet de bord, sauf `ensureMarks` (une écriture, par `applyUserActions`).
 
 import { FILES_NAMES, filesNamesOfColumns } from '../files/gfs-files.js';
+import { applyAddingColumns } from '../files/add-columns.js';
 import { markColumns, isReceivedTable } from './received-files.js';
 
 const lower = text => String(text).toLowerCase();
@@ -72,6 +73,6 @@ export async function ensureMarks(docApi, tables) {
     done.push(table);
     for (const mark of missing) actions.push(['AddColumn', table, mark.id, { type: mark.type, isFormula: false }]);
   }
-  if (actions.length) await docApi.applyUserActions(actions);
+  if (actions.length) await applyAddingColumns(docApi, actions); // deux pages qui posent les marques ensemble : pas de `Accepted2` (fait 335)
   return done;
 }

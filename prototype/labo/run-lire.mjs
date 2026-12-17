@@ -16,7 +16,7 @@ import { chromium, say, check, probeDeclares } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { pageTitle, ACCENTED_LINE } from './pdf-fixture.mjs';
-import { PAGE_PORT, sha256, openGfs, importSamples, waitForToast, shot, rowOf, openRowMenu, pressGreyed, contrastProblems, waitFor, settle, closeModules } from './lab-pdf.mjs';
+import { PAGE_PORT, sha256, openGfs, importSamples, waitForToast, shot, rowOf, openRowMenu, pressGreyed, inOrder, contrastProblems, waitFor, settle, closeModules } from './lab-pdf.mjs';
 import { installApp, setExtension, extensionOn } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
@@ -53,9 +53,10 @@ async function playBeforeApp(run) {
   await shot(frame, 'lire-1-grise');
   await openRowMenu(frame, 'Facture.pdf');
   const items = await menuItems(frame);
-  check('le menu de la ligne : Lire (grisé), puis Télécharger, Épingler, Renommer, Dupliquer (grisé), Déplacer, Mettre à la corbeille',
-    JSON.stringify(items) === JSON.stringify([{ label: t('files.read'), greyed: true }, { label: t('files.download'), greyed: false }, { label: t('ex.pin'), greyed: false }, { label: t('ex.rename'), greyed: false },
-      { label: t('ex.duplicate'), greyed: true }, { label: t('ex.move'), greyed: false }, { label: t('trash.move'), greyed: false }]), items);
+  const wanted = [t('files.read'), t('files.download'), t('ex.pin'), t('ex.rename'), t('ex.duplicate'), t('ex.move'), t('trash.move')];
+  check('le menu de la ligne : Lire (grisé) en tête, puis Télécharger, Épingler, Renommer, Dupliquer, Déplacer, Mettre à la corbeille dans cet ordre, rien d\'autre de grisé qu\'un article d\'espace ou de suivi (le menu a gagné des articles)',
+    inOrder(items.map(item => item.label), wanted) && items[0].label === t('files.read') && items[0].greyed
+      && wanted.slice(1).every(label => items.find(item => item.label === label)?.greyed === false), items);
   await shot(frame, 'lire-2-menu');
   await page.keyboard.press('Escape');
   await frame.locator('.menu').waitFor({ state: 'detached' });

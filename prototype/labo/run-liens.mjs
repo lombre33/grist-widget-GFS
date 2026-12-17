@@ -12,8 +12,8 @@ const scheme = process.env.LAB_SCHEME || 'light';
 const fr = lang === 'fr';
 const run = `liens-${lang}-${scheme}`;
 const WORD = fr
-  ? { title: 'Lier un document', byDefault: 'Choisir un fichier', pick: 'Choisir', cancel: 'Annuler', open: 'Ouvrir', close: 'Fermer', newOff: /Indisponible pendant le choix/, hint: /Double-clique un fichier/, empty: /Aucun fichier de ce genre/, gone: /Sonde O n’a plus ce fichier/, probeO: 'Sonde O', rows: ['Premier', 'Deuxième', 'Troisième'], macro: 'Macro cachée' }
-  : { title: 'Link a document', byDefault: 'Choose a file', pick: 'Choose', cancel: 'Cancel', open: 'Open', close: 'Close', newOff: /Not available while choosing/, hint: /Double-click a file/, empty: /No file of this kind/, gone: /Probe O no longer has this file/, probeO: 'Probe O', rows: ['First', 'Second', 'Third'], macro: 'Hidden macro' };
+  ? { title: 'Lier un document', byDefault: 'Choisir un fichier', pick: 'Choisir', cancel: 'Annuler', open: 'Ouvrir', close: 'Retour à l’app', newOff: /Indisponible pendant le choix/, hint: /Double-cliquez un fichier/, empty: /Aucun fichier de ce genre/, gone: /Sonde O n’a plus ce fichier/, probeO: 'Sonde O', rows: ['Premier', 'Deuxième', 'Troisième'], macro: 'Macro cachée' }
+  : { title: 'Link a document', byDefault: 'Choose a file', pick: 'Choose', cancel: 'Cancel', open: 'Open', close: 'Back to the app', newOff: /Not available while choosing/, hint: /Double-click a file/, empty: /No file of this kind/, gone: /Probe O no longer has this file/, probeO: 'Probe O', rows: ['First', 'Second', 'Third'], macro: 'Hidden macro' };
 const ACCEPTS = [probeDeclares('sonde-o', { ouverture: { fichier: true, nouveau: true } }), probeDeclares('sonde-q', { ouverture: { fichier: true, nouveau: true } })];
 const lab = await startLab({ lang, colorScheme: scheme, probes: true, patches: [...ACCEPTS] });
 await lab.fitPanel(undefined, 700, 400);

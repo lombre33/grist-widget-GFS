@@ -11,6 +11,7 @@
 import { startLab } from './lab-setup.mjs';
 import { seedFiles } from './seed.mjs';
 import { say, check, constat } from './lab-common.mjs';
+import { waitAppStarted } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -21,7 +22,7 @@ const { page } = lab;
 const warnings = [];
 page.on('console', message => { if (message.type() === 'warning' && message.text().startsWith('GFS')) warnings.push(message.text()); });
 await lab.fitPanel(undefined, 700, 400);
-await seedFiles(lab.frame);
+await seedFiles(lab.frame, { english: true });
 
 let frame = lab.frame;
 let app = null;
@@ -47,7 +48,7 @@ const openInFolder = async name => {
   await row(name).dblclick();
 };
 const waitStarted = async () => {
-  await app.waitForFunction(() => { const e = document.getElementById('status-msg'); return Boolean(e && e.textContent); }, null, { timeout: 30000 });
+  await waitAppStarted(app, { timeout: 30000 });
   await page.waitForTimeout(1200);
 };
 // Ce que la personne voit : le modèle ouvert et le bouton de mode allumé.
@@ -116,10 +117,10 @@ await lab.shotPanel(run, '3-macro-modele', frame).catch(() => {});
 
 // 3 bis. Un macro-modèle dont la composition retient un document : sa Lecture montre le document assemblé de la ligne lue ; la vue réglée « Édition » : son résumé.
 await frame.evaluate(async () => {
-  const data = await grist.docApi.fetchTable('Publipostage_Modeles');
-  const id = data.id[data.Nom.indexOf('Contrat de prestation')];
-  await grist.docApi.applyUserActions([['AddRecord', 'Publipostage_Modeles', null, {
-    Nom: 'Dossier assemblé', TypeModele: 'macro', Contenu: JSON.stringify({ slots: [{ type: 'fixed', modeleId: id }] }), DateModif: Math.floor(Date.now() / 1000),
+  const data = await grist.docApi.fetchTable('Publipostage_Templates');
+  const id = data.id[data.Name.indexOf('Contrat de prestation')];
+  await grist.docApi.applyUserActions([['AddRecord', 'Publipostage_Templates', null, {
+    Name: 'Dossier assemblé', TemplateType: 'macro', Content: JSON.stringify({ slots: [{ type: 'fixed', modeleId: id }] }), ModifiedAt: Math.floor(Date.now() / 1000),
   }]]);
 });
 const readerText = () => app.evaluate(() => document.getElementById('reader-container').innerText.replace(/\s+/g, ' ').trim());

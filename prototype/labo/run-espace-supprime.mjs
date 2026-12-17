@@ -9,11 +9,13 @@
 //      ce que Dan lit encore, puis qui voit l'espace recréé ;
 //   2. même chose avec un éditeur nommé administrateur de l'espace (il n'écrit que des partages) ;
 //   3. les restes d'avant la correction (des lignes qui visent la clé d'un espace qui n'existe plus) : ce que fait la création du même nom.
+//   4. un lien d'un AUTRE espace vers un dossier de l'espace supprimé (ce qu'il devient, puis après recréation du même nom) ; les restes qu'un document porte déjà (constat, rien n'est écrit).
 //   GRIST_MULTI=1 bash vrai-serveur.sh && node run-espace-supprime.mjs
-import { say, check } from './lab-common.mjs';
+import { say, check, constat } from './lab-common.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { login, newDocument, share, applyAs, rowsOf, columnar } from './lab-multi.mjs';
-import { planSharing, targetsOf, SHARES_TABLE, SPACES_TABLE, PLACE_TABLE, shareRecord, spaceTarget } from '../js/sharing/sharing-model.js';
+import { planSharing, targetsOf, SHARES_TABLE, SPACES_TABLE, PLACE_TABLE, GROUPS_TABLE, shareRecord, spaceTarget, groupRecord, planSpaceGroup, spacesOf } from '../js/sharing/sharing-model.js';
+import { planLink, planLinkRemove } from '../js/sharing/space-links.js';
 import { filesColumns } from '../js/files/gfs-files.js';
 import { ManageControl } from '../js/sharing/manage-control.js';
 
@@ -124,6 +126,7 @@ check('un partage de dan sur l\'espace « vieux » et sur son dossier existent s
 check('« Facture » est rangée dans « vieux », qui n\'existe pas', ok(await placeFile(f3, 'vieux', 'Papiers')));
 const orphanReads = await readNames('dan');
 say('ce que dan lit sans que l\'espace « vieux » existe :', orphanReads);
+say('restes reconnus avant la création du même nom :', await orphans());
 check('(constat) dan lit « Facture » par le partage d\'un espace qui n\'existe pas', orphanReads.includes('Facture'), orphanReads);
 nextName = 'Vieux';
 const born = await control.addSpace(await control.load());
@@ -133,3 +136,59 @@ check('… ne reste que celui du créateur (écriture sur l\'espace)', aim(await
 check('la création a retiré les rangements qui visaient déjà la clé', (await placed('vieux')).length === 0, (await placed('vieux')).map(row => [row.Target, row.Folder]));
 check('dans l\'espace neuf, seul le créateur entre', people_(await seesOf('vieux')) === mail('owner'), people_(await seesOf('vieux')));
 check('dan et ana ne lisent rien', (await readNames('dan')) === '' && (await readNames('ana')) === '', `${await readNames('dan')} / ${await readNames('ana')}`);
+
+// Les restes qu'un document peut déjà porter : ce que la correction ne retire qu'à la création d'un espace du même nom. Une ligne de partage dont la cible est `espace:<clé>` ou
+// `dossier:<clé>/…` (la clé : lettres, chiffres, tirets ; jamais `dossier:moi:…`), une ligne de placement rangée dans `<clé>` ou un lien (`Link`) vers `dossier:<clé>/…`, sans
+// qu'une ligne de `GFS_Spaces` porte la clé. Mesure seulement (rien n'est écrit) : `orphans` rend les lignes par table.
+async function orphans() {
+  const keys = new Set((await rows(SPACES_TABLE)).map(row => String(row.Key)));
+  const keyOf = target => { const found = /^(?:espace:([a-z0-9-]+)$|dossier:([a-z0-9-]+)\/)/.exec(String(target)); return found ? found[1] || found[2] : null; };
+  const shares = (await rows(SHARES_TABLE)).filter(row => { const key = keyOf(row.Target); return key && !keys.has(key); });
+  const places = (await rows(PLACE_TABLE)).filter(row => (row.Space && !keys.has(String(row.Space))) || (row.Link && keyOf(row.Link) && !keys.has(keyOf(row.Link))));
+  return { shares: shares.map(row => `${row.Target} → ${row.Person}`), places: places.map(row => `${row.Target || 'lien'} (espace ${row.Space || '—'}${row.Link ? `, lien ${row.Link}` : ''})`) };
+}
+say('--- constat : les restes que le document porte à ce stade (créés par la partie 3, plus rien ensuite) ---');
+const stock = await orphans();
+say('restes sans espace :', stock);
+check('la création du même nom a tout retiré : aucun reste dans le document', stock.shares.length === 0 && stock.places.length === 0, stock);
+
+// ---------- 4. les liens d'un AUTRE espace vers un dossier de l'espace supprimé ----------
+say('--- 4. un lien de l\'espace « Compta » vers le dossier « Contrats » de « Ventes » ; on supprime « Ventes », puis on le recrée ---');
+await into('owner', [['AddRecord', GROUPS_TABLE, null, groupRecord({ name: 'Equipe', people: mail('dan') })]]);
+const ventes = await createSpace('Ventes');
+const compta = await createSpace('Compta');
+const withGroup = async (spaceKey, right) => {
+  const state = await control.load();
+  const plan = planSpaceGroup(state.spaces.find(item => item.key === spaceKey), state.shareRows, 'Equipe', right);
+  return into('owner', plan.actions);
+};
+check('le groupe « Equipe » (Dan) lit l\'espace « Compta »', ok(await withGroup(compta, 'lecture')));
+check('« Facture » est rangée dans le dossier « Contrats » de « Ventes »', ok(await placeFile(f3, ventes, 'Contrats')));
+check('Dan ne lit rien de « Ventes » (il n\'est que dans « Compta »)', (await readNames('dan')) === '', await readNames('dan'));
+const linkState = await control.load();
+const link = planLink({ source: `dossier:${ventes}/Contrats`, space: linkState.spaces.find(item => item.key === compta), folder: 'Contrats de Ventes', right: 'lecture',
+  shareRows: linkState.shareRows, placeRows: linkState.placeRows, kind: 'folder' });
+check('le lien s\'écrit (partage du dossier au groupe de « Compta », ligne de placement du lien)', link.ok && ok(await into('owner', link.actions)), link.reason);
+check('Dan lit « Facture » par le lien', (await readNames('dan')).includes('Facture'), await readNames('dan'));
+const gone4 = await control.removeSpace(await control.load(), (await control.load()).spaces.find(item => item.key === ventes));
+check('« Supprimer l\'espace » Ventes écrit sans erreur', gone4 && gone4.ok, gone4);
+const afterRemove = await orphans();
+say('après la suppression, les restes :', afterRemove);
+check('Dan ne lit plus « Facture » (le partage du dossier est parti avec l\'espace)', !(await readNames('dan')).includes('Facture'), await readNames('dan'));
+check('(constat) la ligne du lien, dans « Compta », reste : un lien sans source', afterRemove.places.length === 1 && afterRemove.shares.length === 0, afterRemove);
+nextName = 'Ventes';
+check('« Ventes » est recréé sous la même clé', ok(await into('owner', [])) && (await control.addSpace(await control.load())).ok && (await rows(SPACES_TABLE)).some(row => row.Key === ventes));
+check('« Facture » est de nouveau rangée dans le dossier « Contrats » du nouvel espace', ok(await placeFile(f3, ventes, 'Contrats')));
+check('Dan ne lit rien : le lien d\'avant ne redonne aucun droit (ses partages sont partis)', !(await readNames('dan')).includes('Facture'), await readNames('dan'));
+const linkRows = (await rows(PLACE_TABLE)).filter(row => row.Link);
+say('la ligne du lien d\'avant, dans « Compta » :', linkRows.map(row => ({ Space: row.Space, Folder: row.Folder, Link: row.Link, Shares: row.Shares })));
+const seen = (await rows(PLACE_TABLE)).filter(row => row.Link).length;
+check('(constat) le lien d\'avant est toujours là, sans droit, devant le dossier du même chemin', seen === 1, seen);
+
+// Arrêter le lien d'avant retirerait les partages « qu'il avait ajoutés » sur sa source d'après le nom du groupe : si quelqu'un a donné depuis le même groupe sur le même chemin du nouvel espace, c'est
+// cette ligne-là qui partirait. Rejoué sur les lignes réelles du document (planLinkRemove, rien n'est écrit).
+check('« Equipe » reçoit l\'écriture du dossier « Contrats » du NOUVEL espace « Ventes » (un partage voulu)', ok(await addShare('owner', `dossier:${ventes}/Contrats`, '#Equipe', 'ecriture')));
+const ghost = (await rows(PLACE_TABLE)).find(row => row.Link);
+const stopPlan = planLinkRemove({ id: ghost.id, source: ghost.Link, groups: ghost.Shares }, await rows(SHARES_TABLE));
+const wanted = (await rows(SHARES_TABLE)).find(row => row.Target === `dossier:${ventes}/Contrats` && row.Person === '#Equipe');
+constat('arrêter le lien d\'avant ne retire pas le partage voulu du nouvel espace', !stopPlan.actions.some(action => action[0] === 'BulkRemoveRecord' && action[2].includes(wanted.id)), stopPlan.actions);

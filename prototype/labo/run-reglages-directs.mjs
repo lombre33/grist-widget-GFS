@@ -153,7 +153,7 @@ await watch(frame, app);
 
 // ===== 4. Deux GFS sur la même table.
 say('--- 4. deux GFS sur la même table');
-await lab.addSection(`${ADDRESS}?language=${lang}&culture=${lang === 'en' ? 'en-GB' : 'fr-FR'}&live=0`);
+await lab.addSection(`${ADDRESS}?language=${lang}&culture=${lang === 'en' ? 'en-GB' : 'fr-FR'}&live=0&grille=0`);
 await page.waitForTimeout(1500);
 await page.locator('.test-right-panel').getByText('No document access', { exact: true }).first().click();
 await page.waitForTimeout(400);

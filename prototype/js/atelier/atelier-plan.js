@@ -300,6 +300,13 @@ export const specsOf = pages => pages.map(page => ({ ...(page.blank ? { blank: t
   { src: page.src, page: page.i, rot: page.rot }),
   ...(page.edits && page.edits.length ? { edits: page.edits } : {}) }));
 
+// « Enregistrer… » a-t-il quelque chose à écrire ? Non : pas de document final, un document final sans page, ou le PDF d'origine tel quel. Le bouton se grise
+// alors (jamais masqué) et son clic dit pourquoi.
+export function canSave(work) {
+  const line = finalLine(work);
+  return Boolean(line && line.pages.length && !isUnchanged(work));
+}
+
 // Le document final est-il le PDF d'origine tel quel (rien à enregistrer) ?
 export function isUnchanged(work) {
   const line = finalLine(work);

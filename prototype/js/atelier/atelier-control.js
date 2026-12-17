@@ -519,7 +519,7 @@ export class AtelierControl {
     parts.grid.render(work, { selection: S.selection, active: S.active || this.#firstPage() });
     const final = plan.finalLine(work);
     parts.win.paint({ canUndo: plan.canUndo(work), canRedo: plan.canRedo(work), selected: S.selection.size, final: final ? final.name : '',
-      hasLines: work.lines.length > 0, reading: this.#reading });
+      hasLines: work.lines.length > 0, canSave: plan.canSave(work), reading: this.#reading });
     parts.win.paintEmpty({ onDocument: () => void this.addPdf('document'), onComputer: () => void this.addPdf('computer'),
       onImages: () => void this.addPdf('images') });
   }

@@ -19,6 +19,7 @@
 .at-count { flex: none; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; }
 .mod.at .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
 .mod.at .btn[aria-disabled="true"]:hover { background: var(--surface); }
+.mod.at .btn.primary[aria-disabled="true"] { background: var(--surface); border-color: var(--border-strong); }
 @media (max-width: 899px) { .at-tool:not(.primary) .at-tool-t { display: none; } .at-tool:not(.primary) { width: 30px; padding: 0; } }
 
 .at-body { position: relative; padding: 0; background: var(--surface-sunken); }

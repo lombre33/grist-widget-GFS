@@ -45,6 +45,15 @@ async function playEntry(run) {
   const fit = await chromeFits(frame, '.mod.at');
   check('avec une ligne : la fenêtre tient dans le panneau, son cadre ne déborde pas', fit.inPanel && fit.overflowing.length === 0 && fit.cut.length === 0, fit);
   await shot(frame, 'atelier-ligne');
+  // « Enregistrer… » sans rien à écrire : grisé (jamais masqué), et son clic dit pourquoi (17/12, défaut 18 de l'audit)
+  const saveButton = frame.locator('[data-fk="at-save"]');
+  check('PDF non touché : « Enregistrer… » est grisé, mais reste là', await saveButton.getAttribute('aria-disabled') === 'true' && await saveButton.isVisible());
+  await saveButton.click({ force: true }); // Playwright tient aria-disabled pour « inactif » : le clic part quand même, à la vraie souris
+  await frame.locator('.mod.ask').waitFor();
+  const said = await frame.locator('.mod.ask').textContent();
+  check('son clic dit « Rien à enregistrer » et propose « Continuer le travail »', /Rien à enregistrer|Nothing to save/.test(said) && /Continuer le travail|Keep working/.test(said), said);
+  await frame.locator('[data-fk="ask-yes"]').click();
+  await frame.locator('.mod.ask').waitFor({ state: 'detached' });
   await page.keyboard.press('Escape');
   await atelier(frame).waitFor({ state: 'detached' });
   check('fermer avec un PDF non touché ne garde rien à reprendre', await frame.locator('.at-page').count() === 0);
@@ -74,8 +83,11 @@ async function playCase(run) {
   await tool(frame, 'remove').click();
   check('supprimer : la page sort de la grille (3 pages, aucune grisée), numérotées 1 à 3', await tiles(frame).count() === 3 && await frame.locator('.at-page.is-lifted, .at-page.is-removed').count() === 0
     && JSON.stringify(await frame.locator('.at-n').allTextContents()) === '["1","2","3"]');
+  check('une page retirée : « Enregistrer… » se dégrise', await frame.locator('[data-fk="at-save"]').getAttribute('aria-disabled') === 'false',
+    await frame.locator('[data-fk="at-save"]').getAttribute('class'));
   await page.keyboard.press('Control+z');
   check('Ctrl+Z rend la page (4 pages)', await tiles(frame).count() === 4);
+  check('rendue : « Enregistrer… » est de nouveau grisé (le PDF est tel qu\'il était)', await frame.locator('[data-fk="at-save"]').getAttribute('aria-disabled') === 'true');
   await page.keyboard.press('Control+y');
   check('Ctrl+Y la retire de nouveau (3 pages)', await tiles(frame).count() === 3);
 
@@ -205,7 +217,7 @@ async function playNoDeadEnd(run) {
   await rowOf(frame, 'A.pdf').click();
   await openFromToolbar(frame);
   await frame.locator('.at-page').first().waitFor();
-  await frame.locator('[data-fk="at-save"]').click();
+  await frame.locator('[data-fk="at-save"]').click({ force: true }); // grisé : le clic dit pourquoi
   await frame.locator('.ask').waitFor();
   check('rien de changé : « Rien à enregistrer » avec un bouton pour continuer', /Rien à enregistrer|Nothing to save/.test(await frame.locator('#ask-title').textContent()) && await frame.locator('[data-fk="ask-yes"]').count() === 1);
   await frame.locator('[data-fk="ask-yes"]').click();
@@ -216,7 +228,7 @@ async function playNoDeadEnd(run) {
   check('Ctrl+A choisit toutes les pages de la ligne', await frame.locator('.at-page.is-selected').count() === 4);
   await page.keyboard.press('Delete');
   check('Suppr retire les pages choisies : la ligne dit quoi faire (jamais muette)', await tiles(frame).count() === 0 && await frame.locator('.at-line-empty').isVisible());
-  await frame.locator('[data-fk="at-save"]').click();
+  await frame.locator('[data-fk="at-save"]').click({ force: true }); // grisé : le clic dit pourquoi
   await frame.locator('.ask').waitFor();
   check('plus aucune page : « Un PDF a besoin d\'au moins une page », avec « Annuler le dernier geste »', /au moins une page|at least one page/.test(await frame.locator('#ask-title').textContent()));
   await frame.locator('[data-fk="ask-yes"]').click();

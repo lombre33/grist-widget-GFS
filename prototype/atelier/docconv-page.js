@@ -100,7 +100,7 @@
   function cellBlocks(t, body, state) {
     t.cells.forEach(function (c) {
       var items = (c.lines || []).map(itemOf).concat((c.pics || []).map(picItem)).sort(byRow);
-      var pad = t.pad === undefined ? 2 : t.pad; // un tableau sans bordure n'a pas de marge dans ses cases : le texte arrive au bord
+      var pad = t.pad === undefined ? NS.CELL.x : t.pad; // un tableau sans bordure n'a pas de marge dans ses cases : le texte arrive au bord
       c.blocks = NS.paragraphs(items, { x0: c.x0 + pad, x1: c.x1 - pad }, body);
       NS.markLists(c.blocks, state);
     });
@@ -187,6 +187,7 @@
     model.pages.forEach(function (pg) { bodyParagraphs(pg.blocks, all); Array.prototype.push.apply(flow, pg.blocks); });
     NS.markHeadings(all, body);
     NS.markLists(flow, state);
+    model.margins.top = Math.min(model.margins.top, Math.min.apply(null, flow.map(function (b) { return b.top; }).filter(isFinite)));
     return model;
   }
 

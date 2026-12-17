@@ -27,3 +27,24 @@ export async function grille() {
   text('le 17 décembre 2026', 400, 400);
   return Buffer.from(await pdf.save());
 }
+
+// « Texte.pdf » : du texte courant sur une page : un titre, des paragraphes, deux niveaux de titre, une liste ; les hauteurs sont celles d'un document LibreOffice (corps 11, écart de 14,5).
+export const TEXT_LINES = [ // [premier mot, taille, gras, ligne de base (PDF), nombre de lignes, écart, x, début de ligne]
+  ['Titre', 22, true, 790, 1, 0, 72], ['Premier', 11, false, 750, 3, 14.5, 72], ['Sous-titre', 14, true, 690, 1, 0, 72], ['Deuxième', 11, false, 665, 2, 14.5, 72],
+  ['Intertitre', 12, true, 620, 1, 0, 72], ['Troisième', 11, false, 598, 3, 14.5, 72],
+  ['Alpha', 11, false, 540, 1, 0, 90, '• '], ['Bravo', 11, false, 525.5, 1, 0, 90, '• '], ['Charlie', 11, false, 511, 1, 0, 90, '• '],
+  ['Dernier', 11, false, 480, 2, 14.5, 72],
+];
+export async function texte() {
+  const pdf = await PDFDocument.create();
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const page = pdf.addPage([595.28, 841.89]);
+  TEXT_LINES.forEach(([word, size, isBold, y, count, pitch, x, lead = '']) => {
+    for (let i = 0; i < count; i++) {
+      const line = lead + (i === 0 ? `${word} ${size > 11 ? 'du texte' : 'paragraphe : une phrase assez longue pour remplir la ligne de texte'}` : `suite ${i + 1} de ${word}, encore une phrase assez longue pour remplir la ligne`);
+      page.drawText(line, { x, y: y - i * pitch, size, font: isBold ? bold : regular, color: black });
+    }
+  });
+  return Buffer.from(await pdf.save());
+}

@@ -33,8 +33,9 @@
   // rangée par rangée (une ligne à tabulations), pas colonne par colonne.
   var isLine = function (it) { return !!it.l; };
   // Des colonnes tiennent debout quand chacune a deux lignes de texte au moins, ou quand l'une porte une image ou un tableau (un logo à côté d'une adresse, une figure à côté du texte)
-  // et que les autres ont du texte.
+  // et que les autres ont du texte ; ou quand ce ne sont que des images ou des tableaux, côte à côte.
   function sturdy(columns) {
+    if (columns.every(function (c) { return c.every(function (it) { return !!it.block; }); })) return true; // deux images côte à côte
     if (columns.every(function (c) { return c.filter(isLine).length >= 2; })) return true;
     return columns.some(function (c) { return c.some(function (it) { return !!it.block; }); }) && columns.every(function (c) { return c.length >= 1; }) && columns.some(function (c) { return c.some(isLine); });
   }

@@ -5,13 +5,6 @@
 
   var NS = window.GfsDocConv = window.GfsDocConv || {};
   var LINK_COLOR = '0000FF';
-  var FAMILIES = [
-    [/^(calibri|carlito)/i, 'Calibri'],
-    [/^(arial|helvetica|arimo|liberation ?sans|nimbus ?sans|dejavu ?sans|verdana|tahoma|segoe|roboto|open ?sans|lato|inter|marianne)/i, 'Arial'],
-    [/^(georgia|gelasio)/i, 'Georgia'],
-    [/^(courier|consolas|lucida console|monaco|menlo|cousine|liberation ?mono|dejavu ?sans ?mono)/i, 'Courier New'],
-    [/^(times|tinos|liberation ?serif|cambria|caladea|garamond|palatino|book|minion|dejavu ?serif|nimbus ?roman)/i, 'Times New Roman']
-  ];
 
   var tw = function (pt) { return Math.round(pt * 20); };
   var hex6 = function (h) { return (h || '#000000').replace('#', '').toUpperCase(); };
@@ -25,14 +18,7 @@
     return lum >= PALE;
   }
 
-  // La police de la liste de Publipostage+ la plus proche d'une police du PDF ; `fonts` retient ce qui a été remplacé ({ police du PDF: police du document }).
-  function familyOf(run, fonts) {
-    var base = String(run.base || '').replace(/^[A-Z]{6}\+/, '').replace(/[-,](bold|italic|oblique|regular|roman|bolditalic|boldoblique|mt|ps).*$/i, '').replace(/(MT|PS)$/, '');
-    for (var i = 0; i < FAMILIES.length; i++) { if (FAMILIES[i][0].test(base)) return FAMILIES[i][1]; }
-    var guess = run.mono ? 'Courier New' : (run.serif ? 'Times New Roman' : 'Arial');
-    fonts[base || '?'] = guess;
-    return guess;
-  }
+  var familyOf = NS.familyOf;
 
   // ---------- les suites de lettres ----------
 
@@ -84,18 +70,23 @@
 
   // ---------- un paragraphe ----------
 
-  // L'espace avant un paragraphe : l'écart avec la ligne de base précédente moins l'interligne, ou avec le bas du tableau ou de l'image d'avant ; au début d'une page, d'une case ou d'une
-  // colonne : l'écart avec le haut de la zone. L'espace après ne sert que devant un tableau (Word n'en met pas avant lui).
+  // L'espace avant un paragraphe : l'écart entre le haut de sa première ligne et le bas de ce qui précède (paragraphe, tableau ou image) ; au début d'une page, d'une case ou d'une colonne :
+  // l'écart avec le haut de la zone. Les hauts et les bas sont ceux de Publipostage+ (docconv-metrics.js), pas ceux des lettres : la ligne de base retombe où le PDF la met. L'espace après ne
+  // sert que devant un tableau (Word n'en met pas avant lui).
   function spacingOf(D, p, prev, first, ctx) {
-    var pitch = p.pitch || (prev && prev.pitch) || p.size * 1.2;
-    var before = p.top - ctx.marginTop;
-    if (!first && prev) before = prev.t === 'p' ? p.baseFirst - prev.baseLast - pitch : p.top - prev.bottom;
-    return { before: tw(Math.max(0, before)), after: tw(Math.max(0, p.gapAfter || 0)), line: tw(pitch), lineRule: D.LineRuleType.AT_LEAST };
+    var before = p.top - (!first && prev ? prev.bottom : ctx.marginTop);
+    return { before: tw(Math.max(0, before)), after: tw(Math.max(0, p.gapAfter || 0)), line: tw(p.lineH), lineRule: D.LineRuleType.AT_LEAST };
   }
 
-  function indentOf(p) {
-    if (p.list || !(p.indentLeft || p.indentFirst)) return undefined;
-    var o = { left: tw(p.indentLeft) };
+  // Les retraits : ceux du paragraphe, plus l'écart entre sa colonne de texte et la zone où Publipostage+ le pose (la case d'un tableau sans marge, `ctx.box`). Le bord droit ne compte que pour un texte
+  // qui s'y appuie (à droite, centré, justifié) : le bord droit d'une colonne de texte à gauche n'est que sa ligne la plus longue, y contraindre le texte le ferait passer à la ligne au moindre écart de police.
+  function indentOf(p, ctx) {
+    if (p.list) return undefined;
+    var left = p.align === 'right' ? 0 : Math.max(0, p.box.x0 - ctx.box.x0 + p.indentLeft);
+    var right = p.align === 'left' ? 0 : Math.max(0, ctx.box.x1 - p.box.x1);
+    if (!(left || right >= 0.25 || p.indentFirst)) return undefined;
+    var o = { left: tw(left) };
+    if (right >= 0.25) o.right = tw(right);
     if (p.indentFirst > 0) o.firstLine = tw(p.indentFirst); else if (p.indentFirst < 0) o.hanging = tw(-p.indentFirst);
     return o;
   }
@@ -108,14 +99,14 @@
     var stops = [];
     if (o.indent && !p.list) {
       if (p.indentLeft >= MIN_LEAD) {
-        stops.push({ type: D.TabStopType.LEFT, position: tw(p.lines[0].x0 - p.box.x0) });
+        stops.push({ type: D.TabStopType.LEFT, position: tw(p.lines[0].x0 - ctx.box.x0) });
         o.children.unshift(new D.TextRun({ text: '\t' }));
       }
       o.indent = undefined;
     }
     p.tabbed.forEach(function (l) {
       var right = Math.abs(l.x1 - p.box.x1) < 4;
-      stops.push({ type: right ? D.TabStopType.RIGHT : D.TabStopType.LEFT, position: tw((right ? l.x1 : l.x0) - p.box.x0) });
+      stops.push({ type: right ? D.TabStopType.RIGHT : D.TabStopType.LEFT, position: tw((right ? l.x1 : l.x0) - ctx.box.x0) });
       o.children.push(new D.TextRun({ text: '\t' }));
       Array.prototype.push.apply(o.children, runsFor(ctx, l));
     });
@@ -123,15 +114,37 @@
     ctx.report.tabs += 1;
   }
 
+  // La marque du paragraphe : la taille et la police de son texte (l'interligne se compte en multiple de la taille de la marque).
+  function markOf(ctx, p) {
+    var run = p.lines[0].runs.filter(function (r) { return r.text; })[0] || p.lines[0].runs[0];
+    return { size: Math.round(p.size * 2), font: run ? familyOf(run, ctx.fonts) : undefined };
+  }
+
+  // La liste d'un point : celle de tous les documents (le texte à 36 points, le marqueur à 18) ou, quand le PDF le place ailleurs (une colonne, un tableau, un retrait particulier), une liste
+  // à la mesure de ce point : `ctx.lists` garde les listes faites ({ nom: { kind, left, hang } }), le fichier les écrit (docconv-doc.js).
+  var LIST_LEFT = 36;
+  var LIST_HANG = 18;
+  function listReference(ctx, p) {
+    var base = p.list.kind === 'bullet' ? 'puces' : 'nombres';
+    if ((p.list.level || 0) > 0 || p.list.textX === undefined) return base;
+    var left = Math.round((p.list.textX - ctx.box.x0) * 4) / 4;
+    var hang = Math.round((p.list.textX - p.list.x) * 4) / 4;
+    if (!(hang >= 4 && hang <= 60) || left < hang) hang = LIST_HANG;
+    if (left < hang || left > 400 || (Math.abs(left - LIST_LEFT) < 1.5 && Math.abs(hang - LIST_HANG) < 1.5)) return base;
+    var name = base + '-' + left + '-' + hang;
+    ctx.lists[name] = { kind: p.list.kind, left: left, hang: hang };
+    return name;
+  }
+
   // `p` : le paragraphe du modèle ; `prev` : le précédent sur la même page ; `first` : le premier de la page ; `pageStart` : la page commence ici (saut de page).
   function paragraphFor(ctx, p, prev, first, pageStart) {
     var D = ctx.D;
-    var o = { children: [], spacing: spacingOf(D, p, prev, first, ctx), indent: indentOf(p) };
+    var o = { children: [], spacing: spacingOf(D, p, prev, first, ctx), indent: indentOf(p, ctx), run: markOf(ctx, p) };
     o.alignment = { left: D.AlignmentType.LEFT, center: D.AlignmentType.CENTER, right: D.AlignmentType.RIGHT, justify: D.AlignmentType.JUSTIFIED }[p.align];
     if (p.heading) { o.heading = [D.HeadingLevel.HEADING_1, D.HeadingLevel.HEADING_2, D.HeadingLevel.HEADING_3][p.heading - 1]; ctx.report.headings += 1; }
     if (p.list) {
       ctx.report.lists += 1;
-      o.numbering = { reference: p.list.kind === 'bullet' ? 'puces' : 'nombres', level: p.list.level || 0, instance: p.list.instance || 1 };
+      o.numbering = { reference: listReference(ctx, p), level: p.list.level || 0, instance: p.list.instance || 1 };
     }
     if (pageStart) o.pageBreakBefore = true;
     p.lines.forEach(function (l, i) {

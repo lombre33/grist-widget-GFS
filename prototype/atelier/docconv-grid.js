@@ -160,8 +160,8 @@
     var placed = cols && placeAll(run, cols);
     if (!placed) return null;
     var xs = edgesOf(cols, placed, box);
-    var ys = run.map(function (r) { return span(r.lines.map(function (l) { return { v: NS.lineTop(l) }; }), 'v'); });
-    ys.push(reach(run[run.length - 1].lines.map(function (l) { return { v: NS.lineBottom(l) }; }), 'v'));
+    var ys = run.map(function (r) { return span(r.lines.map(function (l) { return { v: NS.boxTop(l) }; }), 'v'); });
+    ys.push(reach(run[run.length - 1].lines.map(function (l) { return { v: NS.boxBottom(l) }; }), 'v'));
     if (!fits(placed, xs) || ys.some(function (y, i) { return i && y <= ys[i - 1] + 1; })) return null;
     var cells = [];
     placed.forEach(function (row, i) {

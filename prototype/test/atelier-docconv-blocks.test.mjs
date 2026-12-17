@@ -113,9 +113,9 @@ test('le texte clair d’une case à fond sombre reste clair (il ne passe pas en
 test('une image : réduite à sa taille d’affichage, centrée, en PNG, à sa place', async () => {
   const big = png(600, 450, (x, y) => [x % 256, y % 256, 128]);
   const bytes = await makePdf([async (page, { text, pdf }) => {
-    text('Avant la figure', 72, 740);
+    text('Avant la figure, une phrase assez longue pour passer au-dessus de l’image', 72, 740);
     page.drawImage(await pdf.embedPng(big), { x: 197, y: 500, width: 200, height: 150 });
-    text('Après la figure', 72, 460);
+    text('Après la figure, une phrase assez longue pour passer au-dessous de l’image', 72, 460);
   }]);
   const { out, zip, xml } = await convertPdf(bytes);
   assert.equal(out.report.kept.images, 1);

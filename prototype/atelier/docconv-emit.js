@@ -7,12 +7,8 @@
   'use strict';
 
   var NS = window.GfsDocConv = window.GfsDocConv || {};
-  var CELL_PAD_X = 3; // points : le retrait du texte dans une case de tableau
-  var CELL_PAD_Y = 1.5;
   var DARK = 0.6; // un fond plus sombre que cela garde le texte clair
-  var SIDE_PAD = 6; // points : de l'air entre un fond de colonne et le texte à sa droite
   var BORDER = 6; // huitièmes de point : un trait de 0,75 point
-  var ALIGN_GAP = 2.5; // une case dont le texte est bien plus près d'un bord que de l'autre s'y aligne
 
   var tw = function (pt) { return Math.round(pt * 20); };
   var hex6 = function (c) { return c.map(function (v) { var n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); }).join('').toUpperCase(); };
@@ -55,6 +51,7 @@
     return new D.Paragraph({
       alignment: centered ? D.AlignmentType.CENTER : D.AlignmentType.LEFT, indent: centered || !indent ? undefined : { left: tw(indent) }, pageBreakBefore: pageStart || undefined,
       spacing: { before: tw(Math.max(0, before)), after: tw(Math.max(0, b.gapAfter || 0)) },
+      run: { size: 2 }, // une marque d'un point : la ligne de l'image n'a pas d'air sous elle (celle d'un texte de 10 points en ajoutait 4)
       children: [new D.ImageRun({
         type: b.file.type, data: b.file.data, transformation: { width: Math.max(1, Math.round(w * fit * 96 / 72)), height: Math.max(1, Math.round(h * fit * 96 / 72)) }
       })]
@@ -63,36 +60,38 @@
 
   // ---------- un tableau ----------
 
-  // Où le texte d'une case se pose : en haut, en bas ou au milieu, d'après l'air qu'il laisse au-dessus et en dessous.
-  function verticalOf(D, c) {
-    if (!c.blocks.length) return D.VerticalAlign.CENTER;
-    var up = c.blocks[0].top - c.y0;
-    var down = c.y1 - c.blocks[c.blocks.length - 1].bottom;
-    if (down > ALIGN_GAP * Math.max(up, 3)) return D.VerticalAlign.TOP;
-    if (up > ALIGN_GAP * Math.max(down, 3)) return D.VerticalAlign.BOTTOM;
-    return D.VerticalAlign.CENTER;
-  }
-
   function cellFor(ctx, c, t) {
     var D = ctx.D;
     var dark = !!c.fill && luminance(c.fill) < DARK;
     var flush = t.pad === 0; // un tableau sans bordure : ni marge ni retrait dans les cases, le texte est au bord
-    var sub = Object.assign({}, ctx, { box: { x0: c.x0 + (flush ? 0 : 2), x1: c.x1 - (flush ? 0 : 2) }, marginTop: c.blocks.length ? c.blocks[0].top : 0, onDark: dark });
+    var padX = flush ? 0 : NS.CELL.x;
+    var padY = flush ? 0 : NS.CELL.y;
+    var over = c.c0 === 0 ? Math.max(0, ctx.box.x0 - t.xs[0]) : 0; // un tableau qui dépasse la marge à gauche : sa première colonne est rognée, le texte reste à sa place
+    var sub = Object.assign({}, ctx, { box: { x0: c.x0 + padX + over, x1: c.x1 - padX }, marginTop: c.y0 + padY, onDark: dark });
     var kids = inCell(D, NS.emitBlocks(sub, c.blocks, false));
     var span = c.c1 - c.c0;
     var rows = c.r1 - c.r0;
     return new D.TableCell({
       children: kids, columnSpan: span > 1 ? span : undefined, rowSpan: rows > 1 ? rows : undefined, width: { size: tw(c.x1 - c.x0), type: D.WidthType.DXA },
-      margins: flush ? { top: 0, bottom: 0, left: 0, right: 0 } : { top: tw(CELL_PAD_Y), bottom: tw(CELL_PAD_Y), left: tw(CELL_PAD_X), right: tw(CELL_PAD_X) },
-      borders: flush ? { top: NONE(D), bottom: NONE(D), left: NONE(D), right: NONE(D) } : undefined,
-      shading: c.fill ? { type: D.ShadingType.CLEAR, fill: hex6(c.fill), color: 'auto' } : undefined, verticalAlign: flush ? D.VerticalAlign.TOP : verticalOf(D, c)
+      margins: { top: tw(padY), bottom: tw(padY), left: tw(padX), right: tw(padX) },
+      borders: t.borderless ? { top: NONE(D), bottom: NONE(D), left: NONE(D), right: NONE(D) } : undefined,
+      shading: c.fill ? { type: D.ShadingType.CLEAR, fill: hex6(c.fill), color: 'auto' } : undefined, verticalAlign: D.VerticalAlign.TOP
     });
+  }
+
+  // Les marges d'un tableau : aucune (le texte est au bord de la case, ses retraits disent sa place) ou celles du niveau « Compact ».
+  function tableMargins(D, flush) {
+    var x = flush ? 0 : tw(NS.CELL.x);
+    var y = flush ? 0 : tw(NS.CELL.y);
+    return { marginUnitType: D.WidthType.DXA, top: y, bottom: y, left: x, right: x };
   }
 
   function tableFor(ctx, t) {
     var D = ctx.D;
     var lead = leadOf(t.box.x0, ctx);
     var widths = (lead ? [lead] : []).concat(t.xs.slice(1).map(function (x, i) { return tw(x - t.xs[i]); }));
+    var over = Math.max(0, ctx.box.x0 - t.xs[0]);
+    if (over && !lead) widths[0] = Math.max(tw(10), widths[0] - tw(over)); // Publipostage+ ne sait pas faire sortir un tableau de la marge (Word : retrait négatif)
     var rows = [];
     for (var i = 0; i < t.ys.length - 1; i++) {
       var cells = t.cells.filter(function (c) { return c.r0 === i; }).sort(function (a, b) { return a.c0 - b.c0; }).map(function (c) { return cellFor(ctx, c, t); });
@@ -104,7 +103,7 @@
     return new D.Table({
       rows: rows, columnWidths: widths, width: { size: widths.reduce(function (a, b) { return a + b; }, 0), type: D.WidthType.DXA }, layout: D.TableLayoutType.FIXED,
       borders: { top: line, bottom: line, left: line, right: line, insideHorizontal: line, insideVertical: line },
-      margins: t.pad === 0 ? { marginUnitType: D.WidthType.DXA, top: 0, bottom: 0, left: 0, right: 0 } : undefined // sans marge : Publipostage+ lit celles du tableau (« Sans marge »)
+      margins: tableMargins(D, t.pad === 0) // Publipostage+ ne lit que les marges du tableau (« Sans marge », « Compact »)
     });
   }
 
@@ -130,11 +129,12 @@
     var edges = edgesOf(ctx, b);
     var none = { style: D.BorderStyle.NONE, size: 0, color: 'auto' };
     var cells = b.cols.map(function (c, i) {
-      var sub = Object.assign({}, ctx, { box: c.box, marginTop: b.top, onDark: !!c.fill && luminance(c.fill.color) < DARK });
+      // Sans marge dans la case : le texte y est placé par les retraits de ses paragraphes (l'écart entre le bord de la case et celui de la colonne de texte).
+      var sub = Object.assign({}, ctx, { box: { x0: edges[i], x1: edges[i + 1] }, marginTop: b.top, onDark: !!c.fill && luminance(c.fill.color) < DARK });
       var kids = inCell(D, NS.emitBlocks(sub, c.blocks, false));
       return new D.TableCell({
         children: kids, width: { size: tw(edges[i + 1] - edges[i]), type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.TOP,
-        margins: { top: 0, bottom: 0, left: tw(Math.max(c.fill ? SIDE_PAD : 0, c.box.x0 - edges[i])), right: tw(c.fill ? SIDE_PAD : 0) },
+        margins: { top: 0, bottom: 0, left: 0, right: 0 },
         shading: c.fill ? { type: D.ShadingType.CLEAR, fill: hex6(c.fill.color), color: 'auto' } : undefined, borders: { top: none, bottom: none, left: none, right: none }
       });
     });
@@ -144,7 +144,7 @@
     if (lead) cells.unshift(leadCell(D, lead));
     return new D.Table({
       rows: [new D.TableRow({ children: cells })], columnWidths: widths, width: { size: widths.reduce(function (a, c) { return a + c; }, 0), type: D.WidthType.DXA }, layout: D.TableLayoutType.FIXED,
-      borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none }
+      borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none }, margins: tableMargins(D, true)
     });
   }
 

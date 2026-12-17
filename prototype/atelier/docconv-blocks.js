@@ -80,6 +80,12 @@
     return Object.assign({}, line, { runs: runs, text: runs.map(function (r) { return r.text; }).join('') });
   }
 
+  // Où commence le texte d'un point de liste (après son marqueur) : la première lettre, ou le début de la ligne.
+  function textStart(line) {
+    var run = line.runs[0];
+    return run && run.px && run.px.length ? run.px[0][0] : line.x0;
+  }
+
   function paragraphsOf(items, box, body) {
     var blocks = [];
     var cur = null;
@@ -95,6 +101,7 @@
       if (cur) blocks.push(cur);
       cur = { t: 'p', lines: [it.l], list: list ? { kind: list.kind, x: list.drawn ? list.x : it.l.x0 } : null, tabbed: it.tabbed || null, box: box };
       if (list && !list.drawn) cur.lines[0] = withoutMark(it.l, list);
+      if (list) cur.list.textX = textStart(cur.lines[0]);
     });
     if (cur) blocks.push(cur);
     return blocks;
@@ -127,10 +134,13 @@
     p.pitch = lines.length > 1 ? median(lines.slice(1).map(function (l, i) { return l.y - lines[i].y; })) : null;
     p.indentLeft = Math.max(0, flat ? (lines.length > 1 ? lines[1].x0 : first.x0) - p.box.x0 : 0);
     p.indentFirst = lines.length > 1 && flat ? first.x0 - lines[1].x0 : 0;
-    p.top = top(first);
-    p.bottom = bottom(last);
     p.baseFirst = first.y;
     p.baseLast = last.y;
+    // Le haut et le bas de ses lignes comme Publipostage+ les pose (docconv-metrics.js) : une seule ligne a l'interligne d'une ligne seule.
+    var box = NS.boxOfLine(first, p.pitch);
+    p.top = first.y - box.base;
+    p.bottom = last.y + box.h - box.base;
+    p.lineH = box.h;
     return p;
   }
 

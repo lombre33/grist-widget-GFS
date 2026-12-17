@@ -13,9 +13,9 @@ import { createI18n } from '../js/i18n/i18n.js';
 import { seedFiles } from './seed.mjs';
 import { apply } from './lab-rest.mjs';
 import { reloadGfs } from './lab-atelier.mjs';
-import { APP, appFrame, shown, itemOf } from './lab-document.mjs';
+import { APP, appFrame, shown, itemOf, toExplorer } from './lab-document.mjs';
 import { PAGE_PORT, openGfs, importPdf, openRowMenu, waitFor, fitPanel } from './lab-pdf.mjs';
-import { grille } from './pdf-fixture-grille.mjs';
+import { grille, texte, TEXT_LINES } from './pdf-fixture-grille.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -24,6 +24,7 @@ const ITEM = new RegExp(`^${t('pdoc.menu', { app: APP }).replace(/[.*+?^${}()|[\
 const WORD_STATUS = lang === 'fr' ? /Word importé\./ : /Word imported\./;
 const WAIT = Number(process.env.LAB_WAIT_MS) || 120000;
 const NAME = 'Grille.pdf';
+const TEXT = 'Texte.pdf';
 
 async function prepare(run) {
   say('--- 0. le PDF de l\'essai ---');
@@ -36,6 +37,8 @@ async function prepare(run) {
   await frame.locator('.mod.ask').waitFor();
   await frame.locator('[data-fk="ask-yes"]').click();
   await waitFor(page, `${NAME} est listé`, async () => (await frame.locator('.ls-row:not(.folder) .nm .t').allTextContents()).includes(NAME));
+  await importPdf(page, frame, { name: TEXT, mimeType: 'application/pdf', buffer: await texte() });
+  await waitFor(page, `${TEXT} est listé`, async () => (await frame.locator('.ls-row:not(.folder) .nm .t').allTextContents()).includes(TEXT));
 }
 
 // Où chaque texte est dans l'éditeur de l'app : { left, top } de chaque morceau de texte cherché, en pixels de l'écran.
@@ -45,12 +48,13 @@ function placesOf(page, words) {
     const out = {};
     const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const found = list.find(word => node.textContent.trim() === word);
+      const found = list.find(word => node.textContent.trim() === word) || list.find(word => /^[A-Za-zÀ-ÿ-]+$/.test(word) && node.textContent.trim().startsWith(word + ' '));
       if (!found || out[found]) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       const box = range.getBoundingClientRect();
-      out[found] = { left: box.left, top: box.top, right: box.right };
+      const size = parseFloat(getComputedStyle(node.parentElement).fontSize); // en pixels
+      out[found] = { left: box.left, top: box.top, right: box.right, base: box.bottom - 0.212 * size }; // la ligne de base : le bas du texte moins la descente de la police (0,212 corps pour Arial)
     }
     return out;
   }, words);
@@ -75,7 +79,7 @@ async function play(run) {
   check('quatre tableaux, pas un de plus', seen.tables.length === 4, seen.tables.map(table => table.text.slice(0, 30)));
 
   say('--- 2. où tombent les textes ---');
-  const at = await placesOf(page, ['Fonction', 'Durée', 'Niveau', 'Créer', 'Importer', 'Un tableau récapitulatif', 'Nom :', 'Prénom :', 'Date de naissance :', 'Montant', '112,75 €', 'Fait à Paris', 'le 17 décembre 2026']);
+  const at = await placesOf(page, ['Fonction', 'Durée', 'Niveau', 'Créer', 'Importer', 'Un tableau récapitulatif', 'Nom :', 'Prénom :', 'Date de naissance :', 'Montant', '112,75 €', 'Fait à Paris', 'le 17 décembre 2026', 'Désignation', 'Un formulaire à remplir', 'Les montants', 'Date de naissance :', 'Chocolat chaud', 'Importer']);
   const zoom = (at['Niveau'].left - at['Fonction'].left) / 300; // pixels par point : le PDF met « Fonction » à 100 et « Niveau » à 400
   say('zoom de l\'éditeur (pixels par point)', zoom);
   const pt = px => px / zoom;
@@ -89,11 +93,37 @@ async function play(run) {
   check('« Prénom : » et « Date de naissance : » tombent sur la même verticale que « Nom : »', near(at['Prénom :'].left, at['Nom :'].left, 1) && near(at['Date de naissance :'].left, at['Nom :'].left, 1));
   check('montants : la fin de « Montant » et celle de « 112,75 € » tombent sur la même verticale (à 1,5 pt près)', near(pt(at['Montant'].right - at['112,75 €'].right), 0, 1.5), pt(at['Montant'].right - at['112,75 €'].right));
   check('ligne en retrait : « le 17 décembre 2026 » est à 268 pt de « Fait à Paris » (à 1,5 pt près)', near(pt(at['le 17 décembre 2026'].left - at['Fait à Paris'].left), 268, 1.5), pt(at['le 17 décembre 2026'].left - at['Fait à Paris'].left));
+  // La hauteur : la ligne de base de chaque texte, depuis celle du titre, comparée à celle du PDF (le corps change d'un titre à un tableau : l'écart se lit à chaque étape).
+  const ys = [['Un tableau récapitulatif', 780], ['Fonction', 750], ['Importer', 714], ['Un formulaire à remplir', 650], ['Nom :', 620], ['Date de naissance :', 580], ['Les montants', 540],
+    ['Désignation', 510], ['Chocolat chaud', 456], ['Fait à Paris', 400]];
+  const rows = ys.map(([word, y]) => [word, 780 - y, pt(at[word].base - at['Un tableau récapitulatif'].base)]);
+  say('hauteur (texte : écart du PDF → écart dans l\'app, en pt)', rows.map(([word, expected, got]) => `${word} ${expected} → ${got.toFixed(1)}`).join(' ; '));
+  check('hauteur : chaque texte de la page reste à 3 pt près de sa place (mesuré : 2,2 au plus ; avant le calcul des lignes de Publipostage+ : 26)', rows.every(([, expected, got]) => near(got, expected, 3)), rows.map(([word, expected, got]) => [word, expected, +got.toFixed(1)]));
+  run.zoom = zoom;
   const element = await appFrame(page).frameElement();
   await fitPanel(page, frame, 860, 1100);
   await page.waitForTimeout(700);
   await element.screenshot({ path: join(SHOTS, 'pdf-document-grille.png') }).catch(() => {});
   await fitPanel(page, frame, 700, 400);
+}
+
+// Du texte courant : la ligne de base de chaque premier mot, depuis celle du titre, comparée à celle du PDF.
+async function playText(run) {
+  const { page, frame } = run;
+  say('--- 3. du texte courant (titres, paragraphes) ---');
+  await toExplorer(run);
+  await openRowMenu(run.frame, TEXT);
+  await itemOf(run.frame, ITEM).click();
+  await waitFor(page, `l'app montre ${TEXT}`, async () => { const seen = await shown(page); return Boolean(seen) && WORD_STATUS.test(seen.status) && seen.name === 'Texte'; }, WAIT);
+  const words = TEXT_LINES.map(line => line[0]);
+  const at = await placesOf(page, words);
+  const missing = words.filter(word => !at[word]);
+  check('chaque premier mot est dans l\'app', missing.length === 0, missing);
+  const first = at[words[0]];
+  const bigFirst = TEXT_LINES[0];
+  const rows = TEXT_LINES.map(([word, , , y]) => [word, bigFirst[3] - y, (at[word].base - first.base) / (run.zoom || 1)]);
+  say('hauteur du texte courant', rows.map(([word, expected, got]) => `${word} ${expected} → ${(got * 1).toFixed(1)}`).join(' ; '));
+  check('texte courant : chaque paragraphe (titres, listes) reste à 1,5 pt près de sa place (mesuré : 1 au plus ; avant : 26)', rows.every(([, expected, got]) => Math.abs(got - expected) <= 1.5), rows.map(([word, expected, got]) => [word, expected, +got.toFixed(1)]));
 }
 
 const server = await requireServer();
@@ -106,6 +136,7 @@ try {
   check('GFS est à 700 × 400 dans le vrai Grist', Math.abs(run.box.width - 700) <= 1 && Math.abs(run.box.height - 400) <= 1, run.box);
   await prepare(run);
   await play(run);
+  await playText(run);
   const unknown = run.problems.filter(problem => !run.allow.some(known => known.test(problem)) && !/\/prototype\/apps\/|\/o\/docs\/api\//.test(problem));
   check('GFS n\'a dit ni erreur ni avertissement inconnu', unknown.length === 0, unknown);
 } catch (error) {

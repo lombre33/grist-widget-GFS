@@ -210,7 +210,7 @@
    Tout par les jetons ; aucun attribut `style`. Les colonnes suivent la largeur de la fenêtre (requête de conteneur), pas celle du panneau. */
 .mod.ap-win { container-type: inline-size; }
 .mod.ap-win.is-fixed { height: 100%; }
-.mod-body.ap-body { padding: 6px 10px 8px; }
+.mod-body.ap-body { padding: 6px 10px 8px; scroll-padding: 8px; } /* l'anneau de focus (3 px + son décalage) d'une carte amenée en vue ne finit pas sous le bord du corps qui défile */
 .fp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Deux boutons de plus : le grand (l'appel à l'action de la fiche) et le discret (« Retirer »). */

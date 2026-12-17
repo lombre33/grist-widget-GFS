@@ -7,6 +7,10 @@
 import { startLab } from './lab-setup.mjs';
 import { say, check } from './lab-common.mjs';
 import { removeApp, showFiche, backToGrid, extensionOn, setExtension } from './lab-gestes.mjs';
+import { readFileSync } from 'node:fs';
+
+// Les extensions que le manifeste de Publipostage+ déclare : le compte de la fiche (« 1 ajoutée sur N ») ne s'écrit pas en dur, il monte avec chaque extension.
+const extensionTotal = JSON.parse(readFileSync(new URL('../manifestes/publipostage.json', import.meta.url), 'utf8')).extensions.length;
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -128,7 +132,7 @@ check('la table GFS_Filing existe avec ses sept colonnes', made.table && ['User'
 check('Grist a ajouté une page pour elle', made.pages === before.pages + 1 && made.tables === before.tables + 1, made);
 check('deux lignes réservées : les apps, et le numéro de structure noté après le geste (contrats 6.4, point 16)', made.rows === 2
   && JSON.stringify(made.value) === JSON.stringify({ publipostage: { extensions: [] }, automation: { extensions: [] } })
-  && made.lines.some(line => line.User === '@document' && line.File === 'structure' && line.Value === '{"structure":1}'), made);
+  && made.lines.some(line => line.User === '@document' && line.File === 'structure' && line.Value === '{"structure":2}'), made);
 check('Automation+ a son bouton Ouvrir', await frame.locator('[data-open="automation"]').isVisible());
 check('le clavier est sur « Ouvrir » de la carte', await frame.evaluate(() => document.activeElement && document.activeElement.dataset.fk === 'open:automation'));
 await lab.shot(run, '3-page-grist-apres-accord');
@@ -140,7 +144,7 @@ check('le mode est grisé tant que l\'extension n\'est pas ajoutée', await extR
 await setExtension(frame, 'ext:publipostage/graphique', true);
 await page.waitForTimeout(500);
 check('la table existe déjà : aucune question de plus', (await frame.locator('.ask').count()) === 0);
-check('Graphique ajoutée : « 1 ajoutée sur 5 » sur la fiche', /^(1 ajoutée sur 5|1 of 5 added)$/.test(await text(frame.locator('.fp-exts .fp-count'))), await text(frame.locator('.fp-exts .fp-count')));
+check(`Graphique ajoutée : « 1 ajoutée sur ${extensionTotal} » sur la fiche`, new RegExp(`^(1 ajoutée sur ${extensionTotal}|1 of ${extensionTotal} added)$`).test(await text(frame.locator('.fp-exts .fp-count'))), await text(frame.locator('.fp-exts .fp-count')));
 await backToGrid(frame);
 check('Graphique ajoutée : 3 actifs sur 5', /^3 /.test(await count()), await count());
 await showFiche(frame, 'publipostage');
@@ -186,6 +190,10 @@ check('Échap : le cadre de l\'app retrouve son état', now.windows === 0 && now
 check('le clavier revient au bouton Apps', await frame.evaluate(() => document.activeElement && document.activeElement.id === 'floater-apps'));
 
 // ----- Retirer l'app active : le cadre se ferme, l'explorateur revient.
+// Publipostage+ pose sa propre question (« Créer les tables du widget dans ce document ? ») quelques secondes après son ouverture ; tant qu'elle est là, l'app
+// répond « rester » à la demande de fermeture de GFS (contrats 5.4, point 3) et Automation+ ne peut pas la remplacer : la personne y répond d'abord.
+const publipostage = await lab.appFrame(/\/apps\/publipostage\//);
+await publipostage.getByRole('button', { name: /Ne pas créer|Don.t create/ }).click({ timeout: 30000 });
 await frame.locator('#floater-files').click();
 await page.waitForTimeout(300);
 await frame.locator('.ex-title-row .tb', { hasText: /Apps/ }).click();

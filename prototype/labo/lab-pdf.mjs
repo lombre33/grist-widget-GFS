@@ -13,7 +13,12 @@ export const GFS = `http://127.0.0.1:${PAGE_PORT}/prototype/index.html`;
 // Deux messages de la console qui ne viennent pas d'un défaut de GFS, présents depuis toujours et attendus : le script d'API de Grist pose sa feuille de thème en ligne et la politique de
 // GFS (`style-src 'self'`) la refuse (Chromium le dit « Applying inline style violates… » ou « Refused to apply inline style because it violates… » selon sa version), et le premier cadre, ouvert sans accès, ne peut pas lire le nom du document (la personne donne l'accès complet ensuite).
 // Quand le cadre de GFS se recharge (`location.reload()`), Chromium dit la même chose sans l'adresse du script (« :27006 Applying inline style… » : les lignes 26980 et 27006 de grist-plugin-api.js 1.7.19, mesuré le 04/11).
-export const KNOWN_MESSAGES = [/(^|grist-plugin-api\.js):\d+ (Applying inline style violates|Refused to apply inline style because it violates)/, /GFS : le nom du document est illisible ErrorWithCode: Access not granted/];
+// Un troisième, de l'app et propre au labo : Publipostage+ (`grist-api.js` `fixBaseUrl`) reprend l'origine de la page quand l'adresse que Grist lui donne a pour hôte 127.0.0.1, localhost ou 0.0.0.0 (le vrai
+// serveur du labo, dont `APP_HOME_URL` dit 127.0.0.1:8484, est lu sous l'origine de la page d'essai) et le dit en avertissement : `[GristAPI] baseUrl corrigé`. Un Grist public ne donne jamais un tel hôte.
+export const KNOWN_MESSAGES = [/(^|grist-plugin-api\.js):\d+ (Applying inline style violates|Refused to apply inline style because it violates)/, /GFS : le nom du document est illisible ErrorWithCode: Access not granted/,
+  /\[GristAPI\] baseUrl corrigé: http:\/\/127\.0\.0\.1:\d+\//,
+  // … et ce qui s'ensuit : la lecture légère d'une table à cette adresse corrigée (l'origine de la page d'essai, qui ne sert pas l'API de Grist) est refusée par le navigateur (CORS : « Access to fetch at … », le relevé coupe le message) ; les essais mesurent ce que l'app fait ensuite, et elle marche (leurs autres contrôles passent).
+  /Access to fetch at 'http:\/\/127\.0\.0\.1:\d+\/o\/docs\/api\/docs\//, /http:\/\/127\.0\.0\.1:\d+\/o\/docs\/api\/docs\/\S+:0 Failed to load resource: net::ERR_FAILED/];
 
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -62,7 +67,7 @@ export async function openGfs(context, { lang = 'fr', probes = null, patches = [
     throw new Error('Le cadre de GFS (accès complet) ne s\'est pas ouvert.');
   };
   const frame = await find();
-  await frame.waitForFunction(() => document.body.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 });
+  await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 });
   await page.waitForTimeout(600);
   if (await frame.locator('.mod-scrim').count()) { await page.keyboard.press('Escape'); await frame.locator('.mod-scrim').waitFor({ state: 'detached' }); }
   const box = await fitPanel(page, frame);
@@ -205,6 +210,8 @@ export const rowOf = (frame, name) => frame.locator('.ls-row:not(.folder)').filt
 export const goTo = (frame, pattern) => frame.locator('.tr-row', { hasText: pattern }).click();
 
 // Playwright refuse de cliquer un contrôle grisé (`aria-disabled`) : la vraie souris appuie sur ce que la personne voit, en son centre.
+// Les articles attendus d'un menu, dans cet ordre : un menu peut en gagner (on ajoute, on ne retire rien), il ne perd rien et ne change pas d'ordre.
+export const inOrder = (labels, expected) => { let at = 0; for (const label of labels) if (at < expected.length && label === expected[at]) at += 1; return at === expected.length; };
 export async function pressGreyed(page, locator) {
   const box = await locator.boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

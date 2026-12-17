@@ -106,7 +106,8 @@ const watch = lab => {
   check('GFS le dit à la personne, une fois', WORDS.fallback.test(await g2.locator('#toast').innerText().catch(() => '')), await g2.locator('#toast').innerText().catch(() => ''));
   check('le cadre est dans la copie figée', await waitFor(async () => /\/prototype\/apps\/automation\/index\.html/.test(app.url())), app.url().replace(/\?.*/, ''));
   check('l\'app démarre de la copie : prête, sans « ne répond pas »', await waitFor(async () => (await statusOf(lab)) === 'ready', 30000), await statusOf(lab));
-  check('aucune erreur de GFS pendant le repli', seen.warnings.length === 0, seen.warnings);
+  // Le repli est le cas où GFS le dit en console (session.js `#onSlow`) : une seule ligne, qui nomme où il a attendu (le site en ligne), et rien d'autre.
+  check('GFS dit en console, une fois, où il a attendu (le site en ligne), et aucune autre erreur pendant le repli', seen.warnings.length === 1 && /pas de « prête » en \d+ s sur le site en ligne/.test(seen.warnings[0]), seen.warnings);
   await lab.page.screenshot({ path: new URL(`./shots/live-repli-${lang}-${scheme}.png`, import.meta.url).pathname }).catch(() => {});
   await lab.browser.close();
 }

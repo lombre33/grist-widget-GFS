@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { serverOf, settingOf, sinceOf, tally, verdictOf } from '../labo/lanceur.mjs';
+import { crashOf, serverOf, settingOf, sinceOf, tally, verdictOf } from '../labo/lanceur.mjs';
 import { WATCH_LINES, nearCeiling } from './hygiene-mesure.mjs';
 
 const LAB = new URL('../labo/', import.meta.url);
@@ -69,4 +69,11 @@ test('« rouge depuis » : un essai rouge qui l\'était déjà sur l\'ancien arb
   assert.equal(sinceOf({ essai: 'z', verdict: 'délai' }, before), '?');
   assert.equal(sinceOf({ essai: 'b', verdict: 'passe' }, before), '', 'un essai vert n\'a rien à dire');
   assert.equal(sinceOf({ essai: 'a', verdict: 'échoue' }, null), '', 'sans ancien relevé, pas de colonne');
+});
+
+test('un essai qui plante : l\'erreur, ce que Playwright attendait et la ligne de l\'essai, pas la dernière ligne qui contient « Error »', () => {
+  const output = ['file:///x/run-liens.mjs:41', '', "locator.click: Timeout 30000ms exceeded.", 'Call log:', "  - waiting for locator('#floater-lt')", '    at /x/labo/run-liens.mjs:41:34 {', "  name: 'TimeoutError'", '}'].join('\n');
+  assert.equal(crashOf(output), "locator.click: Timeout 30000ms exceeded. · attend locator('#floater-lt') · run-liens.mjs:41");
+  assert.equal(crashOf("le kit n'est pas là (/home/claude/grist-factory-kit) : KIT_DIR=<dossier>"), "le kit n'est pas là (/home/claude/grist-factory-kit) : KIT_DIR=<dossier>");
+  assert.equal(crashOf(''), '');
 });

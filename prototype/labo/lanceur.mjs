@@ -59,6 +59,15 @@ export function tally(output) {
     noServer: /ECONNREFUSED[^\n]*:8484|Le serveur Grist ne répond pas/.test(output) };
 }
 
+// Ce que dit un essai qui plante : l'erreur, ce que Playwright attendait et la ligne de l'essai où cela s'est passé (« locator.click: Timeout 30000ms exceeded. · attend locator('#floater-lt') · run-x.mjs:40 »).
+export function crashOf(output) {
+  const lines = output.replace(/\x1b\[[0-9;]*m/g, '').split('\n').map(line => line.trim());
+  const error = lines.find(line => /^(\w*Error\b|\w+\.\w+: |le kit)/.test(line)) || lines.find(line => /Error|erreur/i.test(line)) || '';
+  const waiting = (lines.find(line => /^- waiting for /.test(line)) || '').replace(/^- waiting for /, 'attend ');
+  const where = (output.match(/(run-[\w-]+\.mjs):(\d+)/) || []).slice(1).join(':');
+  return [error, waiting, where].filter(Boolean).join(' · ').replace(/\s+/g, ' ').slice(0, 150);
+}
+
 // Le verdict : voir l'en-tête du fichier.
 export function verdictOf({ code, timedOut, tallied, skipped }) {
   if (skipped) return 'saute';
@@ -135,7 +144,7 @@ function table(results, meta) {
   const total = Object.fromEntries(verdicts.map(verdict => [verdict, results.filter(entry => entry.verdict === verdict).length]));
   const before = meta.avant ? { commit: meta.avant.commit, essais: new Map(meta.avant.resultats.map(entry => [entry.essai, entry])) } : null;
   const since = entry => (before ? ` ${sinceOf(entry, before)} |` : '');
-  const rows = results.map(entry => `| \`${entry.essai}\` | ${entry.serveur} | ${entry.verdict} | ${entry.ok} | ${entry.failed} | ${entry.constats} | ${entry.seconds} | ${entry.first.replace(/\|/g, '/')} |${since(entry)}`);
+  const rows = results.map(entry => `| \`${entry.essai}\` | ${entry.serveur} | ${entry.verdict}${entry.commit && entry.commit !== meta.commit ? ` (à \`${entry.commit}\`)` : ''} | ${entry.ok} | ${entry.failed} | ${entry.constats} | ${entry.seconds} | ${entry.first.replace(/\|/g, '/')} |${since(entry)}`);
   return [
     `# Relevé du labo « vrai Grist » : ${meta.date}`, '',
     `Écrit par \`labo/lanceur.mjs\` (ne pas modifier à la main). Dernier commit du code mesuré : \`${meta.commit}\`. Chromium, passe par défaut de chaque essai (français, clair, 700 × 400 quand il s'agit d'une interface).`,
@@ -172,7 +181,9 @@ async function main() {
     if (before.commit === commit) results = before.resultats;
   }
 
-  const env = { ...process.env, REPO_DIR: process.env.REPO_DIR || join(LAB, '..', '..') };
+  const repo = process.env.REPO_DIR || join(LAB, '..', '..');
+  // Les essais du kit et de Publipostage+ cherchent leur dépôt par `KIT_DIR` et `PP_DIR` (sinon un chemin de la machine du porteur) : ce sont les sous-modules de l'arbre joué.
+  const env = { ...process.env, REPO_DIR: repo, KIT_DIR: process.env.KIT_DIR || join(repo, 'prototype', 'kit'), PP_DIR: process.env.PP_DIR || join(repo, 'prototype', 'apps', 'publipostage') };
   const started = [];
   const needsStatic = planned.some(entry => entry.serveur !== 'reel');
   if (needsStatic && !(await up(`http://127.0.0.1:${STATIC_PORT}/`))) {
@@ -202,7 +213,7 @@ async function main() {
     const played = skipped ? { code: 2, timedOut: false, output: '', seconds: 0 } : await play(entry.file, { delai: options.delai, env });
     const tallied = tally(played.output);
     const verdict = verdictOf({ code: played.code, timedOut: played.timedOut, tallied, skipped });
-    const first = wrongSetting ? `demande le serveur « ${entry.reglage} » : --reglage ${entry.reglage}` : verdict === 'plante' ? (played.output.trim().split('\n').filter(line => /Error|erreur/i.test(line)).at(-1) || '').slice(0, 110) : tallied.first;
+    const first = wrongSetting ? `demande le serveur « ${entry.reglage} » : --reglage ${entry.reglage}` : verdict === 'plante' ? crashOf(played.output) : tallied.first;
     writeFileSync(join(LOGS, `${entry.essai}.log`), played.output);
     results = results.filter(done => done.essai !== entry.essai);
     results.push({ essai: entry.essai, serveur: entry.serveur, ...(entry.reglage ? { reglage: entry.reglage } : {}), verdict, ok: tallied.ok, failed: tallied.failed, constats: tallied.constats, seconds: played.seconds, first });

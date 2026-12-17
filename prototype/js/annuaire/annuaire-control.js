@@ -5,6 +5,7 @@
 
 import { AnnuaireStore, MissingTable, NameTaken, TableDeclined } from './annuaire-store.js';
 import { AnnuaireWindow } from './annuaire-window.js';
+import { Picking } from './annuaire-picker.js';
 import { AnnuaireSetup } from './annuaire-setup.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { askSlot } from './annuaire-slot-window.js';
@@ -32,9 +33,8 @@ import { ListsControl } from './annuaire-lists-control.js';
 import { redirect } from '../ui/redirect.js';
 import { isSub, parentOf, orderAnnuaires } from './annuaire-sub.js';
 import { MergedView, canMerge } from './annuaire-merge-view.js';
-import { MERGED_ROW, mergeReads } from './annuaire-merge.js';
-import { directoriesOf, placesOf, sourceOf } from './annuaire-directories.js';
-import { PickWindow, personPayload } from './annuaire-pick.js';
+import { MERGED_ROW } from './annuaire-merge.js';
+import { directoriesOf, placesOf } from './annuaire-directories.js';
 import { useImages } from './annuaire-images.js';
 import { writePlanImage } from './annuaire-plan-image.js';
 import { imageWhy, traceWhy } from './annuaire-plan-pane.js';
@@ -60,8 +60,9 @@ export class AnnuaireControl {
   #groups; // les groupes de l'organigramme (js/annuaire/annuaire-groups-control.js)
   #lists; // les listes de diffusion (js/annuaire/annuaire-lists-control.js)
   #merge = new MergedView(); // la vue « Tous mes annuaires » (js/annuaire/annuaire-merge-view.js)
-  #picker = null; // la fenêtre « Choisir une personne » qu'une app a demandée (js/annuaire/annuaire-pick.js)
-  #abandoned = false; // l'app qui demandait le choix n'est plus là : le choix ne revient pas après un geste de la fenêtre
+  #picking = new Picking({ o: () => this.#o, store: () => this.#store, proof: () => this.#proof(), createFirst: () => this.createFirst(),
+    // le choix d'une personne qu'une app demande (js/annuaire/annuaire-picker.js)
+    readFor: annuaire => this.#readFor(annuaire), addTo: (data, say) => this.#addTo(data, say) });
   #loaded = false; // la liste des annuaires a été lue (sans erreur) à la dernière lecture
   #admin = null; // la preuve qu'a GFS que la personne administre le document (une promesse, demandée une fois : js/broker/transfer.js, `isOwner`)
 
@@ -215,79 +216,6 @@ export class AnnuaireControl {
     if (current) await this.#o.guide(current.parent || current.row, row, () => this.#window.close());
   }
 
-  // Les groupes de la fenêtre « Choisir une personne » : « Tous mes annuaires » (quand il y en a plusieurs : une adresse e-mail ne fait qu'une personne), puis
-  // chaque annuaire que la personne lit, vu comme dans la fenêtre de l'annuaire (sans les fiches masquées, sauf pour un administrateur).
-  async #pickGroups() {
-    const { t } = this.#o;
-    const admin = (await this.#proof()) === true;
-    const identity = this.#o.identity();
-    const list = orderAnnuaires(await this.#store.list());
-    const settled = await Promise.all(list.map(async annuaire => {
-      try { return { annuaire, read: presenceView(await this.#store.read(annuaire), { admin, identity }) }; } catch (error) { return null; }
-    }));
-    const sources = settled.filter(Boolean);
-    const labels = { origin: t('an.merge.origin'), path: t('an.merge.path') };
-    const path = person => person.levels.filter(Boolean).join(' · ');
-    // Ce qui empêche d'ajouter des personnes à un annuaire vide (la raison du bouton grisé : contrats 5.4, point 16) : une copie, un document en lecture, la
-    // personne qui n'administre pas.
-    const writeBlock = this.#o.writeBlock ? this.#o.writeBlock() : null;
-    const addBlocked = annuaire => addBlock({ sub: isSub(annuaire), admin }, writeBlock, t);
-    const groups = sources.map(({ annuaire, read }) => ({ label: annuaire.name, people: read.people, path, origin: () => annuaire.name, annuaire,
-      addBlocked: addBlocked(annuaire), source: person => sourceOf(annuaire, person) }));
-    if (sources.length < 2) return groups;
-    const merged = mergeReads(sources, labels);
-    return [{ label: t('an.merge.title'), people: merged.people, path: person => (person.fields[labels.path] || []).join(' ; '), annuaire: sources[0].annuaire,
-      addBlocked: addBlocked(sources[0].annuaire), origin: person => (person.fields[labels.origin] || [])[0] || '', source: person => person.source || null },
-    ...groups];
-  }
-
-  // `choisirPersonne` d'une app : la fenêtre s'ouvre par-dessus l'app ; rend la personne choisie, ou null (annulé). Une seule à la fois. Jamais d'impasse
-  // (règle du porteur du 04/12) : devant un document sans annuaire, ou un annuaire sans personne, la fenêtre propose le geste qui le règle (« Créer un
-  // annuaire… », « Ajouter des personnes… ») ; ce geste fait, ou refusé, la fenêtre revient au choix, jusqu'à ce que la personne choisisse ou renonce.
-  async pick({ title = '', app = '' } = {}) {
-    if (this.#picker) return null;
-    this.#abandoned = false;
-    for (;;) {
-      const answer = await this.#pickOnce({ title, app });
-      if (!answer || !answer.redirect) return answer;
-      await this.#pickGo(answer);
-      if (this.#abandoned) return null; // l'app qui demandait est partie pendant le geste
-    }
-  }
-
-  async #pickOnce({ title, app }) {
-    const { t } = this.#o;
-    let groups = [];
-    let problem = '';
-    let none = false; // le document n'a aucun annuaire à lire : « Créer un annuaire… » sort de l'impasse
-    try {
-      groups = this.#o.fullAccess() ? await this.#pickGroups() : [];
-      if (!this.#o.fullAccess()) problem = t('an.needsAccess');
-      else if (!groups.length) { problem = t('an.pick.noAnnuaire'); none = true; }
-    } catch (error) {
-      console.error('GFS : lecture des personnes impossible', error);
-      problem = t('an.pick.failed', { reason: String(error && error.message ? error.message : error) });
-    }
-    const blocked = (this.#o.writeBlock && this.#o.writeBlock()) || '';
-    const redirects = { create: none ? { label: t('an.pick.create'), tip: t('an.pick.createTip'), blocked } : null,
-      add: { label: t('an.pick.add'), blocked, tip: name => t('an.pick.addTip', { name }) } };
-    this.#picker = new PickWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, title, app, groups, problem, redirects });
-    try { return await this.#picker.run(); } finally { this.#picker = null; }
-  }
-
-  // Le geste que la personne a pris depuis la fenêtre de choix : la création du premier annuaire, ou l'ajout de personnes à l'annuaire vide. Ce qui l'empêche
-  // (un annuaire en lecture, une table refusée) est dit par une notice ; la fenêtre de choix revient dans tous les cas.
-  async #pickGo({ redirect, annuaire }) {
-    const { t } = this.#o;
-    if (redirect === 'create') {
-      const made = await this.createFirst();
-      if (!made.cree && made.raison === 'existe') this.#o.notice(t('an.pick.existsHidden'));
-      return;
-    }
-    const read = annuaire ? await this.#readFor(annuaire) : null;
-    if (read) await this.#addTo(read, text => this.#o.notice(text));
-  }
-
   // Les annuaires du document que la personne lit, tels que l'app qui pose une Référence vers l'annuaire les reçoit (contrats 5.4, point 17) : { nom, table,
   // colonneNom } ; rien sans l'accès complet (Grist refuserait la lecture de la liste).
   async directories() {
@@ -300,11 +228,11 @@ export class AnnuaireControl {
     return this.#o.fullAccess() ? placesOf(this.#store, await this.#store.list()) : [];
   }
 
+  // `choisirPersonne` d'une app (js/annuaire/annuaire-picker.js) : rend la personne choisie, ou null ; une seule fenêtre à la fois.
+  pick(opts) { return this.#picking.pick(opts); }
+
   // L'app qui demandait n'est plus là : la fenêtre se ferme sans rien rendre.
-  cancelPick() {
-    this.#abandoned = true;
-    if (this.#picker) this.#picker.cancel();
-  }
+  cancelPick() { this.#picking.cancel(); }
 
   relocalize() { this.#window.relocalize({ t: this.#o.t }); }
 

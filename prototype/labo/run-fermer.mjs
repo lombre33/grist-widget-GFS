@@ -13,8 +13,8 @@ const scheme = process.env.LAB_SCHEME || 'light';
 const fr = lang === 'fr';
 const run = `fermer-${lang}-${scheme}`;
 const WORD = fr
-  ? { app: 'Sonde O', silent: 'Sonde O ne répond pas', fault: 'Sonde O n’a pas pu se fermer', wait: 'Attendre', force: 'Fermer quand même', stay: 'Rester', reason: /Enregistrement refusé par Grist\./, hint: /Si sa question d’enregistrement est à l’écran/, close: 'Fermer' }
-  : { app: 'Probe O', silent: 'Probe O is not responding', fault: 'Probe O could not close', wait: 'Wait', force: 'Close anyway', stay: 'Stay', reason: /Enregistrement refusé par Grist\./, hint: /If its save question is on screen/, close: 'Close' };
+  ? { app: 'Sonde O', silent: 'Sonde O ne répond pas', fault: 'Sonde O n’a pas pu se fermer', wait: 'Attendre', force: 'Fermer quand même', stay: 'Rester', reason: /Enregistrement refusé par Grist\./, hint: /Si sa question d’enregistrement est à l’écran/, close: 'Retour à l’app' }
+  : { app: 'Probe O', silent: 'Probe O is not responding', fault: 'Probe O could not close', wait: 'Wait', force: 'Close anyway', stay: 'Stay', reason: /Enregistrement refusé par Grist\./, hint: /If its save question is on screen/, close: 'Back to the app' };
 const ACCEPTS = [probeDeclares('sonde-o', { ouverture: { fichier: true, nouveau: true } }), probeDeclares('sonde-q', { ouverture: { fichier: true, nouveau: true } })];
 const lab = await startLab({ lang, colorScheme: scheme, probes: true, patches: [...ACCEPTS] });
 await lab.fitPanel(undefined, 700, 400);

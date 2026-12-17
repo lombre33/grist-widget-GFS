@@ -140,7 +140,8 @@ await rightClick(Math.round(empty.x + empty.width / 2), Math.round(empty.y + 6))
 check('liste vide (aucun résultat) : le menu « Nouveau » s\'ouvre sur la phrase', noRows && (await menus().count()) === 1 && (await menus().first().getAttribute('aria-label')) === t('ex.new'));
 await shot('3-liste-vide');
 // Un second clic droit ailleurs déplace le menu : un seul à la fois.
-const second = { x: Math.round(area.x + 80), y: Math.round(area.y + 80) };
+// Le menu pèse 452 px depuis que ses articles grisés disent ce qu'il leur manque (« Demande l'extension… ») : à 80 px de la liste il serait ramené du bord, ce que la partie 1 mesure ; ici il tient.
+const second = { x: Math.round(area.x + 30), y: Math.round(area.y + 80) };
 await rightClick(second.x, second.y);
 const moved = await menus().first().boundingBox();
 check('un second clic droit : toujours un seul menu, déplacé sous le nouveau pointeur', (await menus().count()) === 1 && Math.abs(moved.x - second.x) <= 1, { moved, second });

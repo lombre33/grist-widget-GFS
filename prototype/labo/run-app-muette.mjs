@@ -14,8 +14,8 @@ const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
 const run = `app-muette-${lang}-${scheme}`;
 const WORDS = lang === 'fr'
-  ? { timeout: 'Form+ ne répond pas.', fallback: /^Form\+ : la dernière version ne répond pas, GFS ouvre sa copie figée\.$/, form: /^Formulaire/, close: 'Fermer' }
-  : { timeout: 'Form+ is not responding.', fallback: /^Form\+: the latest version is not responding, GFS opens its pinned copy\.$/, form: /^Form/, close: 'Close' };
+  ? { timeout: 'Form+ ne répond pas.', fallback: /^Form\+ : la dernière version ne répond pas, GFS ouvre sa copie figée\.$/, form: /^Formulaire/, close: 'Retour à l’app' }
+  : { timeout: 'Form+ is not responding.', fallback: /^Form\+: the latest version is not responding, GFS opens its pinned copy\.$/, form: /^Form/, close: 'Back to the app' };
 const SILENT_PAGE = '<!doctype html><html><head><meta charset="utf-8"><title>Form+</title></head><body><p>Rien ne répond ici.</p></body></html>';
 // L'app qui répond : sa page charge le script d'API de Grist (le labo le sert, enveloppé ou non) et dit « prête », ce que fait toute app ; son écran est ce mot.
 const ANSWERING_SCREEN = 'Écran de l\'essai';

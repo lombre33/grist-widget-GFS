@@ -16,9 +16,10 @@ const read = name => readFile(fileURLToPath(new URL(`./politique/${name}`, impor
 
 const gfsPolicy = (await readFile(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8')).match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
 
-// La page de l'hôte ; `withBlob` ajoute `blob:` aux cadres permis, seul changement fait à la politique de GFS.
-function hostPage(withBlob) {
-  const policy = withBlob ? gfsPolicy.replace("frame-src 'self'", "frame-src 'self' blob:") : gfsPolicy;
+// La page de l'hôte, avec la politique de GFS telle qu'elle est servie : `frame-src 'self' blob:` (`blob:` y est depuis le 23/10, faits vérifiés 11, pour les fichiers que les apps fabriquent) ;
+// `withoutBlob` le retire, seul changement fait à la politique, pour voir ce que `blob:` permet.
+function hostPage(withoutBlob) {
+  const policy = withoutBlob ? gfsPolicy.replace("frame-src 'self' blob:", "frame-src 'self'") : gfsPolicy;
   return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><title>hôte</title><script type="module" src="hote.js"></script>`;
 }
 
@@ -27,7 +28,7 @@ const server = createServer(async (req, res) => {
   const name = url.pathname.slice(1);
   const headers = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
   if (url.searchParams.has('accord')) headers['Allow-CSP-From'] = '*';
-  if (name === 'hote.html') res.writeHead(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8' }).end(hostPage(url.searchParams.has('blob')));
+  if (name === 'hote.html') res.writeHead(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8' }).end(hostPage(url.searchParams.has('sansblob')));
   else if (name === 'ping.txt') res.writeHead(200, { ...headers, 'Content-Type': 'text/plain' }).end('pong');
   else if (FILES[name]) res.writeHead(200, { ...headers, 'Content-Type': FILES[name] }).end(await read(name));
   else res.writeHead(404).end('not found');
@@ -62,11 +63,13 @@ check('attribut `csp` avec `Allow-CSP-From` : la politique est imposée (l\'autr
 const srcdoc = await play('', 'srcdoc');
 check('cadre fabriqué par `srcdoc` : il hérite de la politique de GFS (script en ligne et autre site refusés)', Boolean(srcdoc.seen) && !srcdoc.seen.inline && srcdoc.seen.autre !== 'ok', srcdoc.seen);
 
-const blob = await play('', 'blob');
-check('cadre `blob:` : la politique de GFS (`frame-src \'self\'`) le refuse', blob.seen === null && blob.messages.some(text => /frame-src/.test(text)), blob);
+check('la politique de GFS permet `blob:` dans `frame-src` (le seul ajout du 23/10)', /frame-src 'self' blob:/.test(gfsPolicy), gfsPolicy.match(/frame-src[^;]*/)[0]);
 
-const blobPermis = await play('&blob=1', 'blob');
-check('cadre `blob:` une fois permis : il hérite de la politique de GFS lui aussi', Boolean(blobPermis.seen) && !blobPermis.seen.inline && blobPermis.seen.autre !== 'ok', blobPermis.seen);
+const blobRefuse = await play('&sansblob=1', 'blob');
+check('cadre `blob:` sans ce `blob:` : `frame-src \'self\'` le refuse', blobRefuse.seen === null && blobRefuse.messages.some(text => /frame-src/.test(text)), blobRefuse);
+
+const blobPermis = await play('', 'blob');
+check('cadre `blob:` tel que GFS le permet : il hérite de la politique de GFS lui aussi (script en ligne et autre site refusés)', Boolean(blobPermis.seen) && !blobPermis.seen.inline && blobPermis.seen.autre !== 'ok', blobPermis.seen);
 
 await browser.close();
 server.close();

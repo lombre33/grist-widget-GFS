@@ -8,7 +8,7 @@ import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { miniPdf } from './reel/pj.js';
 import { createI18n } from '../js/i18n/i18n.js';
-import { PAGE_PORT, sha256, openGfs, toast, names, folders, waitForNames, waitForToast, importPdf, shot, rowOf, openRowMenu, pressGreyed, goTo, contrastProblems, windowFits } from './lab-pdf.mjs';
+import { PAGE_PORT, sha256, openGfs, toast, names, folders, waitForNames, waitForToast, importPdf, shot, rowOf, openRowMenu, pressGreyed, inOrder, goTo, contrastProblems, windowFits } from './lab-pdf.mjs';
 
 const pdfFile = (name, label) => {
   const buffer = Buffer.from(miniPdf(label));
@@ -19,7 +19,7 @@ const pdfFile = (name, label) => {
 async function playFirstImport(run) {
   const { page, frame, rest } = run;
   say('--- 1. le premier PDF ---');
-  await frame.getByRole('button', { name: 'Nouveau' }).click();
+  await frame.locator('header').getByRole('button', { name: 'Nouveau' }).click();
   await frame.getByRole('menuitem', { name: /^Importer/ }).click();
   const item = frame.locator('.menu-sub').getByRole('menuitem', { name: /^PDF/ });
   check('« Importer » propose le PDF, dégrisé, avec ce que GFS en fait', await item.count() === 1 && await item.getAttribute('aria-disabled') === null && /Gardé par GFS/.test(await item.textContent()));
@@ -48,7 +48,7 @@ async function checkFirstStored(run) {
   const { rest } = run;
   const columns = await rest.columns('GFS_Files');
   check('Grist ajoute une page pour la table (le texte de l\'accord le promet)', (await rest.pages()).includes('GFS_Files'), await rest.pages());
-  check('la table naît avec ses colonnes et leurs types', JSON.stringify(columns.map(column => [column.id, column.type])) === JSON.stringify([['FileId', 'Text'], ['Name', 'Text'], ['Type', 'Text'], ['Date', 'DateTime:UTC'], ['Author', 'Text'], ['Content', 'Attachments'], ['Size', 'Int'], ['Origin', 'Text'], ['DeletedAt', 'DateTime:UTC'], ['DeletedBy', 'Text']]), columns);
+  check('la table naît avec ses colonnes et leurs types', JSON.stringify(columns.map(column => [column.id, column.type])) === JSON.stringify([['FileId', 'Text'], ['Name', 'Text'], ['Type', 'Text'], ['Date', 'DateTime:UTC'], ['Author', 'Text'], ['Content', 'Attachments'], ['Size', 'Int'], ['Origin', 'Text'], ['DeletedAt', 'DateTime:UTC'], ['DeletedBy', 'Text'], ['GFS_Author', 'Text']]), columns);
   const rows = await rest.rows('GFS_Files');
   const [row] = rows;
   check('une ligne : nom, type, taille, origine, date du jour, pièce jointe citée', rows.length === 1 && row.Name === 'Facture.pdf' && row.Type === 'pdf' && row.Size === run.first.size && row.Origin === 'import' && Math.abs(row.Date - Date.now() / 1000) < 600 && Array.isArray(row.Content) && row.Content[0] === 'L', row);
@@ -131,9 +131,9 @@ async function playMenuAndRename(run) {
   say('--- 4. le menu d\'une ligne, renommer ---');
   await openRowMenu(frame, 'Facture.pdf');
   const items = await menuItems(frame);
-  check('le menu : Lire (grisé), Télécharger, Épingler, Renommer, Dupliquer (permis : GFS copie le PDF lui-même, lot 3 du 04/11), Déplacer, Mettre à la corbeille (permis, GFS le fait lui-même)', JSON.stringify(items) === JSON.stringify([
-    { label: 'Lire', greyed: true }, { label: 'Télécharger', greyed: false }, { label: 'Épingler en favori', greyed: false }, { label: 'Renommer', greyed: false }, { label: 'Dupliquer', greyed: false },
-    { label: 'Déplacer vers…', greyed: false }, { label: 'Mettre à la corbeille', greyed: false }]), items);
+  const wanted = ['Lire', 'Télécharger', 'Épingler en favori', 'Renommer', 'Dupliquer', 'Déplacer vers…', 'Mettre à la corbeille'];
+  check('le menu : Lire (grisé), Télécharger, Épingler, Renommer, Dupliquer (permis : GFS copie le PDF lui-même, lot 3 du 04/11), Déplacer, Mettre à la corbeille (permis, GFS le fait lui-même), dans cet ordre (le menu a gagné des articles)',
+    inOrder(items.map(item => item.label), wanted) && items[0].greyed && wanted.slice(1).every(label => items.find(item => item.label === label)?.greyed === false), items);
   await shot(frame, '6-menu-ligne');
   // « Dupliquer » copie le PDF sous un nouvel identifiant, avec la même pièce jointe (rien n'est envoyé) ; la copie est ensuite supprimée pour de bon, pour que la suite de l'essai parte de deux fichiers.
   await frame.getByRole('menuitem', { name: 'Dupliquer' }).click();
@@ -299,7 +299,7 @@ async function playEnglishDark(browser, server) {
   try {
     const run = await openGfs(context, { lang: 'en' });
     const { page, frame, rest } = run;
-    await frame.getByRole('button', { name: 'New' }).click();
+    await frame.locator('header').getByRole('button', { name: 'New' }).click();
     await frame.getByRole('menuitem', { name: /^Import/ }).click();
     const item = frame.locator('.menu-sub').getByRole('menuitem', { name: /^PDF/ });
     check('« Import > PDF » parle anglais et dit qui garde le fichier', /Kept by GFS/.test(await item.textContent()), await item.textContent());
@@ -309,7 +309,7 @@ async function playEnglishDark(browser, server) {
     const first = pdfFile('Invoice.pdf', 'invoice');
     await importPdf(page, frame, first.file);
     await frame.locator('.mod.ask').waitFor();
-    check('l\'accord de la table est en anglais', (await frame.locator('#ask-title').textContent()) === t('files.table.title') && (await frame.locator('.mod.ask').textContent()).includes(t('files.table.text')));
+    check('l\'accord de la table est en anglais', (await frame.locator('#ask-title').textContent()) === t('files.table.title', { table: 'GFS_Files' }) && (await frame.locator('.mod.ask').textContent()).includes(t('files.table.text', { table: 'GFS_Files' })));
     check('sa fenêtre tient dans le panneau et ses textes sont lisibles (4,5:1)', (await contrastProblems(frame, '.mod')).length === 0 && JSON.stringify(await windowFits(frame)) === '{"shown":true,"inPanel":true,"overflowing":[]}', [await contrastProblems(frame, '.mod'), await windowFits(frame)]);
     await shot(frame, 'en-2-accord');
     await frame.locator('[data-fk="ask-yes"]').click();
@@ -325,7 +325,7 @@ async function playEnglishDark(browser, server) {
     await frame.locator('.mod.ask').waitFor({ state: 'detached' });
 
     await openRowMenu(frame, 'Invoice.pdf');
-    check('le menu d\'une ligne en anglais', JSON.stringify((await menuItems(frame)).map(entry => entry.label)) === JSON.stringify([t('files.read'), t('files.download'), t('ex.pin'), t('ex.rename'), t('ex.duplicate'), t('ex.move'), t('trash.move')]), await menuItems(frame));
+    check('le menu d\'une ligne en anglais (mêmes articles, même ordre ; le menu a gagné des articles)', inOrder((await menuItems(frame)).map(entry => entry.label), [t('files.read'), t('files.download'), t('ex.pin'), t('ex.rename'), t('ex.duplicate'), t('ex.move'), t('trash.move')]), await menuItems(frame));
     await shot(frame, 'en-4-menu');
     await frame.getByRole('menuitem', { name: new RegExp(`^${t('trash.move')}`) }).click();
     check('« Move to trash » le dit en anglais, sans question', (await waitForToast(frame, /is in the trash/)) === t('trash.moved', { name: 'Invoice.pdf' }) && await frame.locator('.mod.ask').count() === 0, await toast(frame));

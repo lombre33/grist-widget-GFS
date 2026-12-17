@@ -77,7 +77,7 @@ async function installProbe(run) {
   await installApp(frame, ID);
   await settle(page, frame);
   await closeModules(page, frame);
-  await frame.getByRole('button', { name: /^(Nouveau|New)$/ }).click();
+  await frame.locator('header').getByRole('button', { name: /^(Nouveau|New)$/ }).click();
   await frame.getByRole('menuitem', { name: new RegExp(`^Document ${APP}`) }).click();
   await waitFor(page, 'la sonde Z a reçu son contexte', async () => (await probeSays(page)).contexte);
   check('l\'app est ouverte dans son cadre isolé, l\'explorateur est refermé', Boolean(probeFrame(page)) && await frame.locator('.ex').isHidden() && (await probeSays(page)).contexte === true);
@@ -97,12 +97,12 @@ async function playDeclined(run) {
   await frame.locator('.mod.ask').waitFor();
   const title = await frame.locator('#ask-title').textContent();
   const text = await frame.locator('.mod.ask').textContent();
-  check('GFS demande l\'accord avant tout, et dit que les apps y rangent aussi', title === t('files.table.title') && text.includes(t('files.table.text')) && !(await rest.tables()).includes('GFS_Files'), title);
+  check('GFS demande l\'accord avant tout, et dit que les apps y rangent aussi', title === t('files.table.title', { table: 'GFS_Files' }) && text.includes(t('files.table.text', { table: 'GFS_Files' })) && !(await rest.tables()).includes('GFS_Files'), title);
   check('la fenêtre tient dans le panneau et ses textes sont lisibles (4,5:1)', (await contrastProblems(frame, '.mod')).length === 0 && JSON.stringify(await windowFits(frame)) === '{"shown":true,"inPanel":true,"overflowing":[]}', await windowFits(frame));
   await shot(frame, 'ranger-1-accord');
   await frame.locator('[data-fk="ask-no"]').click();
   const answer = await settled(pending);
-  check('refusée : l\'app reçoit GFS_ANNULE avec la phrase de GFS ; rien n\'est créé ni envoyé', answer.ok === false && answer.code === 'GFS_ANNULE' && answer.message === t('files.declined') && JSON.stringify(await snapshot(rest)) === JSON.stringify(before), answer);
+  check('refusée : l\'app reçoit GFS_ANNULE avec la phrase de GFS ; rien n\'est créé ni envoyé', answer.ok === false && answer.code === 'GFS_ANNULE' && answer.message === t('files.declined', { table: 'GFS_Files' }) && JSON.stringify(await snapshot(rest)) === JSON.stringify(before), answer);
   const batch = ask(page, 'exporter', 'refus', [run.items.facture, run.items.contrat, pdfItem('Devis.pdf', 'Devis un')]);
   await frame.locator('.mod.ask').waitFor();
   await frame.locator('[data-fk="ask-no"]').click();

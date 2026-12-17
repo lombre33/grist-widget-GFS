@@ -94,7 +94,7 @@ test('le bas de la fenêtre du lien parle de la même « instance » de Grist : 
 // Audit du 15/12 (défauts 10, 11, 14 et 19) : un texte lu par une personne qui découvre GFS ne raconte ni l'histoire du projet ni un état disparu, et ne dit pas
 // faux. Les phrases corrigées ne reviennent pas.
 test('aucun texte ne raconte l\'histoire du projet : ni « comme aujourd\'hui », ni « l\'audit du 25 novembre », ni « preuve de concept »', () => {
-  const histoire = /comme aujourd.hui|\bd.aujourd.hui|(as|like) today|today.s (card|widget)|audit du \d+ \p{L}+|(the )?\p{L}+ \d+ audit|preuve de concept|proof of concept/iu;
+  const histoire = /comme aujourd.hui|\bd.aujourd.hui|(as|like) today|today.s (card|widget)|audit du \d+ \p{L}+|(the )?\p{L}+ \d+ audit/iu;
   for (const language of ['fr', 'en']) {
     for (const [key, text] of Object.entries(STRING_TABLES[language])) assert.doesNotMatch(text, histoire, `${language} ${key}`);
   }
@@ -102,6 +102,11 @@ test('aucun texte ne raconte l\'histoire du projet : ni « comme aujourd\'hui »
   for (const file of readdirSync(dir).filter(name => name.endsWith('.json'))) {
     const manifest = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
     for (const language of ['fr', 'en']) assert.doesNotMatch(manifest.texte[language], histoire, `${file} ${language}`);
+    // Form+ et Automation+ n'ont pas de pastille de niveau tant qu'elles ne sont pas dans l'alpha (décision du 18/11) : « (preuve de concept) » est alors le seul signe de leur état.
+    if (!manifest.maturite) {
+      assert.match(manifest.texte.fr, /preuve de concept/, `${file} : sans pastille, le texte dit où en est l'app`);
+      assert.match(manifest.texte.en, /proof of concept/, `${file} : sans pastille, le texte dit où en est l'app`);
+    }
   }
 });
 

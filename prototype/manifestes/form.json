@@ -4,8 +4,8 @@
   "nom": { "fr": "Form+", "en": "Form+" },
   "version": "0.1.0",
   "texte": {
-    "fr": "Des formulaires aux questions conditionnelles, branchés sur les tables du document.",
-    "en": "Forms with conditional questions, wired to the document’s tables."
+    "fr": "Des formulaires aux questions conditionnelles, branchés sur les tables du document (preuve de concept).",
+    "en": "Forms with conditional questions, wired to the document’s tables (proof of concept)."
   },
   "vitrine": {
     "description": {

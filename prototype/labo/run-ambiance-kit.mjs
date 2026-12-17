@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 import { startLab } from './lab-setup.mjs';
 import { seedFiles } from './seed.mjs';
 import { say, check, contrastAudit, serveKit } from './lab-common.mjs';
-import { themeGestures } from './theme-gestes.mjs';
+import { themeGestures, waitChoiceKept } from './theme-gestes.mjs';
+import { seedFiling } from './lab-gestes.mjs';
 
 const KIT = process.env.KIT_DIR || fileURLToPath(new URL('../kit', import.meta.url));
 if (!existsSync(join(KIT, 'js/ambiance.js'))) {
@@ -28,7 +29,9 @@ const scheme = process.env.LAB_SCHEME || 'light';
 const other = scheme === 'light' ? 'dark' : 'light';
 const run = `ambiance-kit-${lang}-${scheme}`;
 
-const lab = await startLab({ lang, colorScheme: scheme, probes: true });
+// Le choix de la personne ne vit, après un rechargement, que dans le document (14/12) : une personne connue et la table du rangement, que grist-static ne prouve pas seule.
+const ANA = { Email: 'ana@exemple.org', Name: 'Ana', IsLoggedIn: true, UserID: 101 };
+const lab = await startLab({ lang, colorScheme: scheme, probes: true, user: ANA });
 const { page } = lab;
 // Les avertissements et erreurs de la console, avec leur origine : la page de GFS en porte un connu (le script d'API de Grist y pose une feuille de style en ligne que sa politique refuse, index.html), qui n'est pas celui de l'app.
 const noted = [];
@@ -38,6 +41,7 @@ page.on('pageerror', error => noted.push({ text: error.message, url: 'pageerror'
 await serveKit(page, KIT);
 await lab.fitPanel(undefined, 700, 400);
 say('semis :', await seedFiles(lab.frame));
+await seedFiling(lab.frame);
 await lab.frame.evaluate(() => location.reload());
 await page.waitForTimeout(1000);
 let frame = await lab.gfsFrame(/access=full/);
@@ -152,7 +156,7 @@ check('GFS n\'a pas touché au cadre de l\'app : le même cadre, un seul', !app.
 
 // ---------- 7. une app ouverte après le choix ----------
 await tile('grist').click();
-await page.waitForTimeout(300);
+check('le document a retenu le choix de la personne (Comme Grist) avant le rechargement', await waitChoiceKept(() => frame, ANA.Email, 'grist'));
 await closeWindow();
 await hideExplorer();
 await frame.evaluate(() => location.reload());

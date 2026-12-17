@@ -15,3 +15,21 @@ export function themeGestures(frame) {
   };
   return gestures;
 }
+
+// Le choix d'ambiance de la personne est écrit dans le document un instant après le geste (`GFS_Filing`, ligne `gfs-choix` / `gfs`, contrats 5.2 point 10) : un essai qui recharge GFS
+// pour voir ce que le choix devient attend que la ligne dise l'ambiance (4 s au plus). Rend `true` quand elle la dit.
+export async function waitChoiceKept(frame, email, theme, timeout = 4000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    const said = await frame().evaluate(async ([who, id]) => {
+      const tables = await grist.docApi.listTables();
+      if (!tables.includes('GFS_Filing')) return false;
+      const data = await grist.docApi.fetchTable('GFS_Filing');
+      const at = data.id.findIndex((row, i) => data.User[i] === who && data.App[i] === 'gfs-choix' && data.File[i] === 'gfs');
+      return at >= 0 && JSON.parse(data.Value[at]).theme === id;
+    }, [email, theme]).catch(() => false);
+    if (said) return true;
+    await new Promise(done => setTimeout(done, 150));
+  }
+  return false;
+}

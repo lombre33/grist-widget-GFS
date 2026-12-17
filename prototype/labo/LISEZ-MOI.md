@@ -18,7 +18,7 @@ REPO_DIR="$(realpath ../..)" node run-ordre.mjs                   # un essai ; l
 Le miroir ne construit que les bibliothèques de l'app. Celles que GFS porte (Plotly et ECharts, pour le graphique) n'y sont pas : à leur adresse de CDN, le labo
 rend la copie de GFS (`vendor/…`, nommée par `bibliotheques/catalogue.json`), qui a les mêmes octets et la même empreinte que le CDN.
 
-**Rejouer tous les essais, et savoir lesquels passent** (17/12, audit du 15/12, défaut n° 24 ; faits vérifiés 328) : `lanceur.mjs` joue les `run-*.mjs` l'un après l'autre, chacun avec son délai, et écrit un relevé daté, commité : `resultats/RESULTATS.md` (un tableau : essai, serveur demandé, verdict, nombre de vérifications réussies et échouées, durée, première panne) et `resultats/resultats.json`. Un essai que personne ne rejoue pourrit en silence : relire ce tableau avant de croire qu'un essai « passe ».
+**Rejouer tous les essais, et savoir lesquels passent** (17/12, audit du 15/12, défaut n° 24 ; faits vérifiés 329) : `lanceur.mjs` joue les `run-*.mjs` l'un après l'autre, chacun avec son délai, et écrit un relevé daté, commité : `resultats/RESULTATS.md` (un tableau : essai, serveur demandé, verdict, nombre de vérifications réussies et échouées, durée, première panne) et `resultats/resultats.json`. Un essai que personne ne rejoue pourrit en silence : relire ce tableau avant de croire qu'un essai « passe ».
 
 ```bash
 cd prototype/labo

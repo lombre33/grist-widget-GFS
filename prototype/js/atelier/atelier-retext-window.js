@@ -66,7 +66,8 @@ class RetextWindow {
     const { t, name } = this.#o;
     this.#stage = new RetextStage({ doc: this.#o.container.ownerDocument, t, label: unit => this.#nameOf(unit),
       on: { choose: (key, point) => this.#choose(key, point), step: (key, move) => this.#step(key, move), input: value => this.#typed(value),
-        blur: () => this.#left(), key: event => this.#editorKey(event) } });
+        blur: () => this.#left(), key: event => this.#editorKey(event), move: (key, offset) => this.#moved(key, offset),
+        nudge: (key, dx, dy) => this.#nudged(key, dx, dy) } });
     const refs = {
       title: h('h2', { id: 'at-rt-title' }, t('at.rt.title')), for: h('span', { class: 'at-dc-for' }, t('at.ed.for', { name })),
       prev: this.#button('prev', 'chev-left', 'at.ed.prev', () => this.#go(-1)), next: this.#button('next', 'chev-right', 'at.ed.next', () => this.#go(1)),
@@ -255,6 +256,25 @@ class RetextWindow {
     this.#later();
   }
 
+  // Un texte glissé puis lâché (js/atelier/atelier-retext-drag.js) : il est choisi et posé à sa nouvelle place, la page se redessine tout de suite (le double
+  // du texte reste à sa place d'ici là) ; « Annuler » le remet.
+  #moved(key, offset) {
+    const session = this.#session;
+    this.#flush();
+    if (!session.choose(key) || !session.move(offset)) { this.#stage.drag.clear(); this.#paint(); return; }
+    this.#said = this.#o.t('at.rt.said.moved');
+    this.#paint();
+    void this.#refresh();
+  }
+
+  // Une flèche sur la poignée : le texte glisse d'un point (dix avec Maj) ; la page se redessine quand les pas s'arrêtent.
+  #nudged(key, dx, dy) {
+    const session = this.#session;
+    if (!session.choose(key)) return;
+    this.#said = '';
+    if (session.nudge(dx, dy)) { this.#paint(); this.#later(); }
+  }
+
   // La frappe s'est arrêtée parce que le champ a perdu le curseur (un clic ailleurs, un bouton) : la page se redessine tout de suite.
   #left() {
     this.#flush();
@@ -312,9 +332,11 @@ class RetextWindow {
     if (session.at !== before) void this.#load(); else { this.#paint(); void this.#refresh(); }
   }
 
-  // Échap : la saisie se termine (le clavier revient sur la boîte), puis le choix se défait ; la fenêtre ne se ferme que quand il n'y a plus rien de tel.
+  // Échap : le glisser en cours s'annule, ou la saisie se termine (le clavier revient sur la boîte), puis le choix se défait ; la fenêtre ne se ferme que quand
+  //   il n'y a plus rien de tel.
   #escape() {
     const session = this.#session;
+    if (this.#stage.drag.cancel()) return true; // un texte qu'on tire : Échap le lâche où il était
     if (this.#stage.editing) { this.#endEdit(); return true; }
     if (session.selected) { session.selected = null; this.#said = ''; this.#paint(); return true; }
     return false;

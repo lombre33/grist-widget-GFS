@@ -8,6 +8,8 @@
 
   var NS = window.GfsRetext = window.GfsRetext || {};
   var SPACE = 0.28; // la largeur d'une espace que le document n'a jamais écrite, en fois la taille (le « -280 » d'un TJ)
+  var ASCENT = 0.82; // comme retext-lines.js : de quoi dire qu'un texte déplacé sort de la page
+  var DESCENT = 0.22;
   var hexOf = function (bytes) { return '<' + Array.from(bytes, function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('') + '>'; };
 
   // Les lettres vues dans la police `name` de la page : { lettre → { bytes, gw } } (la première vue).
@@ -73,6 +75,8 @@
       var other = await standardly(ctx, rec, zone.text);
       Object.assign(span, { reused: false, other: other, wNew: other.w, bad: other.bad });
     }
+    span.drawW = span.wNew; // la largeur de ce qui s'écrit, quoi que le flux en retienne (une zone qui reste garde sa largeur d'origine)
+    if (zone.keep) span.wNew = span.wOld;
     span.delta = span.wNew - span.wOld;
     return span;
   }
@@ -122,14 +126,65 @@
     return leads;
   }
 
+  // Ce qui reste de la ligne entre les rangs de caractères `from` et `to`, en morceaux d'une seule opération et sans écart (un écart que le PDF laisse sans espace finit un
+  // morceau) : chaque mot garde ainsi sa police, sa taille, sa couleur et sa place d'origine quand la ligne est redessinée.
+  function pieces(line, from, to) {
+    var out = [];
+    var last = -2;
+    var cur = null;
+    line.els.forEach(function (e, k) {
+      if (e.virt || line.offs[k] < from || line.offs[k] >= to) return;
+      if (!cur || e.ri !== cur.ri || last !== k - 1) { cur = { ri: e.ri, lo: line.offs[k], hi: 0 }; out.push(cur); }
+      cur.hi = line.offs[k] + e.ch.length;
+      last = k;
+    });
+    return out.map(function (p) { return { lo: p.lo, hi: p.hi, text: line.text.slice(p.lo, p.hi), keep: true }; });
+  }
+
+  // Les zones qui couvrent TOUTE la ligne : celles qui changent (`zones`) et, entre elles, ce qui reste.
+  function tiled(line, zones) {
+    var out = [];
+    var at = 0;
+    zones.forEach(function (z) {
+      out.push.apply(out, pieces(line, at, z.lo));
+      out.push(z);
+      at = z.hi;
+    });
+    out.push.apply(out, pieces(line, at, line.text.length));
+    return out;
+  }
+
+  // La ligne déplacée de `move` (le repère du PDF, des points) : chaque texte se pose plus loin, et toute la ligne est redessinée ; plus rien de ce qu'elle laisse dans le flux n'a à
+  // suivre, chaque zone reprend donc sa largeur d'origine (le flux avance comme avant) et rien ne glisse.
+  function carried(spans, move) {
+    spans.forEach(function (s) {
+      s.px += move[0];
+      s.py += move[1];
+      s.wNew = s.wOld;
+      s.delta = 0;
+    });
+    return { shift: 0, total: 0 };
+  }
+
+  // Un texte déplacé sort-il de la page ? (de son début à sa fin, au-dessus de sa ligne de base et en dessous)
+  function outside(ctx, spans) {
+    return spans.some(function (s) {
+      if (s.blank) return false;
+      var from = ctx.toView(s.px, s.py);
+      var to = ctx.toView(s.px + s.drawW * Math.cos(s.rec.ang), s.py + s.drawW * Math.sin(s.rec.ang));
+      return Math.min(from[0], to[0]) < -0.5 || Math.max(from[0], to[0]) > ctx.view.w + 0.5 || from[1] - ASCENT * s.rec.size < -0.5 || from[1] + DESCENT * s.rec.size > ctx.view.h + 0.5;
+    });
+  }
+
   // Ce que la personne doit savoir : 'font' (écrit autrement), 'chars' (des lettres remplacées par « ? »), 'edge' (la ligne sort de la page).
-  function warnings(ctx, line, spans, placed) {
+  function warnings(ctx, line, spans, placed, moved) {
     var warns = [];
     var add = function (name) { if (warns.indexOf(name) < 0) warns.push(name); };
     spans.forEach(function (s) {
       if (!s.reused && !s.blank && s.rec.info.embedded) add('font'); // une police du document remplacée par une standard ; une police standard non embarquée reste la même
       if (s.bad) add('chars');
     });
+    if (moved) { if (outside(ctx, spans)) add('edge'); return warns; }
     var rec = spans[0].rec;
     var cos = Math.cos(rec.ang);
     var sin = Math.sin(rec.ang);
@@ -141,23 +196,26 @@
   }
 
   // Le plan de la ligne `line` pour `now` (le texte tapé) : { ok: true, spans, removed (rang de l'opération → rang de la lettre → rang de la zone), leads (rang de l'opération →
-  // glissement, en points), warns } ou { ok: false, reason }.
-  async function planLine(ctx, line, now, align) {
+  // glissement, en points), warns } ou { ok: false, reason }. `move` : [x, y] (le repère du PDF, des points) quand la ligne est aussi déplacée : elle est alors redessinée tout
+  // entière, ce qui change et ce qui reste, chaque morceau à sa place d'origine plus ce déplacement.
+  async function planLine(ctx, line, now, align, move) {
     var zones = NS.zones(line.text, now);
     if (!zones) return { ok: false, reason: 'empty' };
-    if (!zones.length) return { ok: true, spans: [], removed: {}, leads: {}, warns: [] };
+    if (!zones.length && !move) return { ok: true, spans: [], removed: {}, leads: {}, warns: [] };
+    var all = move ? tiled(line, zones) : zones;
     var spans = [];
-    for (var k = 0; k < zones.length; k++) {
-      var span = await measure(ctx, line, zones[k], k);
+    for (var k = 0; k < all.length; k++) {
+      var span = await measure(ctx, line, all[k], k);
       if (!span) return { ok: false, reason: 'nothing' };
       spans.push(span);
     }
     var placed = place(spans, line, align);
+    if (move) placed = carried(spans, move);
     var removed = {};
     spans.forEach(function (s) {
       s.els.forEach(function (e) { (removed[e.ri] = removed[e.ri] || {})[e.gi] = s.index; });
     });
-    return { ok: true, spans: spans, removed: removed, leads: tails(ctx, line, spans, placed), warns: warnings(ctx, line, spans, placed) };
+    return { ok: true, spans: spans, removed: removed, leads: tails(ctx, line, spans, placed), warns: warnings(ctx, line, spans, placed, Boolean(move)) };
   }
 
   NS.observed = observed;

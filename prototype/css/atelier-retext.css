@@ -24,5 +24,17 @@
 .at-rt-editor.is-para { white-space: pre-wrap; overflow-wrap: break-word; }
 .at-rt-editor[hidden] { display: none; }
 .at-rt-mirror { position: absolute; z-index: 3; box-sizing: border-box; margin: 0; border: 0; color: transparent; overflow-wrap: break-word; user-select: none; }
+/* Déplacer un texte (lot 4d-4) : la poignée du texte choisi, le double qui suit la souris et le cache de l'ancienne place jusqu'à la page redessinée. */
+.at-rt-grip { position: absolute; z-index: 4; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 22px; height: 22px; padding: 0;
+  border: 1px solid var(--on-accent); border-radius: 50%; background: var(--accent-solid); color: var(--on-accent); box-shadow: var(--shadow-card); cursor: grab; touch-action: none; }
+.at-rt-grip[hidden] { display: none; }
+.at-rt-grip:hover { background: var(--accent-solid-hover); }
+.at-rt-grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.at-rt-grip .ic { width: 14px; height: 14px; }
+.at-ed-sheet.is-dragging, .at-ed-sheet.is-dragging .at-rt-layer, .at-ed-sheet.is-dragging .at-rt-box, .at-ed-sheet.is-dragging .at-rt-grip { cursor: grabbing; }
+.at-rt-ghost { position: absolute; z-index: 3; box-sizing: border-box; margin: 0; pointer-events: none; opacity: 0.92; outline: 2px solid var(--accent-solid); box-shadow: var(--shadow-float); }
+.at-rt-ghost canvas { display: block; width: 100%; height: 100%; }
+.at-rt-patch { position: absolute; z-index: 1; pointer-events: none; }
+:root[data-ambiance="renforcee"] .at-rt-grip { width: var(--target); height: var(--target); }
 @media (max-width: 599px) { .at-rt-bar { flex-wrap: wrap; } .at-rt-count { flex-basis: 100%; margin-left: 0; text-align: left; } }
 :root[data-ambiance="renforcee"] .at-rt-bar .at-ed-seg { min-height: var(--target); }

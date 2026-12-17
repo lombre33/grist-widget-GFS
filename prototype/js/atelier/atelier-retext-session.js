@@ -7,8 +7,12 @@
 // Lot 4d-2 : deux façons de choisir le texte à retoucher. « Par paragraphe » (au départ) : la liste montre chaque paragraphe que le moteur a reconnu
 // (atelier/retext-para.js) d'une seule pièce, et les lignes qui n'en font pas partie ; « Par ligne » : chaque ligne séparément. `lines` rend ce que la liste
 // montre (des lignes, des paragraphes).
+//
+// Lot 4d-4 (demande du porteur du 15/12 : « drag and drop les champs de texte où je veux sur le pdf ») : un texte se déplace (`move`, `nudge`). La liste le
+// montre alors à sa nouvelle place : sa boîte a glissé (`box`), `home` garde la boîte d'origine ; les lignes grisées d'un paragraphe déplacé glissent avec lui.
 
-import { rewritten, reverted, entryOf, retextsOf, othersOf, joined, listable, reportOf, rivalsOf, shownText, touched, isPara } from './atelier-retext-model.js';
+import { rewritten, reverted, entryOf, retextsOf, othersOf, joined, listable, reportOf, rivalsOf, shownText, touched, isPara, offsetOf, keptInside, placedAt }
+  from './atelier-retext-model.js';
 
 export const MODES = Object.freeze(['para', 'line']);
 const isParaKey = key => typeof key === 'string' && key.startsWith('p/');
@@ -38,6 +42,7 @@ export class RetextSession {
   get lines() { return this.#shown(); }
   get current() { return this.lines.find(line => line.key === this.selected) || null; }
   get entry() { return this.selected ? entryOf(this.edits, this.selected) : null; }
+  get offset() { return offsetOf(this.entry); }
   get retouched() { const unit = this.current; return Boolean(unit) && touched(this.edits, unit); }
   get changedKeys() { return this.lines.filter(unit => touched(this.edits, unit)).map(unit => unit.key); }
   get counts() { const units = this.lines; const paras = units.filter(isPara).length; return { paras, lines: units.length - paras }; }
@@ -89,6 +94,24 @@ export class RetextSession {
     return Boolean(line && line.editable && !isPara(line)) && this.#write(line, rewritten(this.edits, line, this.textOf(line), value), null);
   }
 
+  // La ligne ou le paragraphe choisi se déplace : `move` { dx, dy } depuis sa place d'origine (des points dans la page vue), ramené dans la page. Les
+  // déplacements qui se suivent avec la même `merge` ne font qu'un pas dans « Annuler ». Rend vrai quand le plan a changé.
+  move(move, merge = null) {
+    const line = this.current;
+    if (!line || !line.editable || !line.box) return false;
+    const read = this.read;
+    const home = line.home || line.box;
+    const target = read && read.w > 0 && read.h > 0 ? keptInside(home, { w: read.w, h: read.h }, move) : move;
+    return this.#write(line, rewritten(this.edits, line, this.textOf(line), null, rivalsOf(line, this.paras), target), merge);
+  }
+
+  // Le texte choisi glisse de `dx`, `dy` points de plus (les flèches du clavier) ; les pas qui se suivent ne font qu'un dans « Annuler ».
+  nudge(dx, dy) {
+    const now = this.offset;
+    const line = this.current;
+    return Boolean(line) && this.move({ dx: now.dx + dx, dy: now.dy + dy }, `move:${line.key}`);
+  }
+
   // La ligne ou le paragraphe choisi redevient celui du PDF d'origine (avec les retouches de ses lignes).
   revert() {
     const line = this.current;
@@ -110,15 +133,17 @@ export class RetextSession {
     if (cached && cached.read === read && cached.edits === this.edits && cached.mode === this.mode) return cached.list;
     const lines = listable(read.lines);
     const paras = this.paras;
+    const carried = new Map(paras.filter(para => entryOf(this.edits, para.key)).flatMap(para =>
+      para.lineKeys.map(key => [key, entryOf(this.edits, para.key)])));
     let list;
     if (this.mode === 'para' && paras.length) {
       const members = new Set(paras.flatMap(para => para.lineKeys));
       const first = new Map(paras.map(para => [para.lineKeys[0], para]));
       list = lines.flatMap(line => (first.has(line.key) ? [first.get(line.key)] : (members.has(line.key) ? [] : [line])));
     } else {
-      const rewrittenParas = new Set(paras.filter(para => entryOf(this.edits, para.key)).flatMap(para => para.lineKeys));
-      list = lines.map(line => (rewrittenParas.has(line.key) ? { ...line, editable: false, reason: 'para' } : line));
+      list = lines.map(line => (carried.has(line.key) ? { ...line, editable: false, reason: 'para' } : line));
     }
+    list = list.map(unit => placedAt(unit, entryOf(this.edits, unit.key) || carried.get(unit.key)));
     this.#units = { read, edits: this.edits, mode: this.mode, list };
     return list;
   }

@@ -4,7 +4,8 @@
 // et `italic` sont ceux de « Modifier la page » (lot 4), `text-edit` (un A et le curseur de texte) ouvre « Modifier le texte » (lot 4d) et `align-left`,
 // `align-center` et `align-right` en sont les alignements, `extract` sort des pages vers une ligne neuve, `rotate-left` et `rotate-right` tournent d'un quart
 // de tour dans le sens de leur flèche ; `image-add` (une image et un plus) pose une image sur la page et `signature` (un paraphe sur sa ligne) pose sa
-// signature (lot 4b). Le mot accompagne toujours l'icône d'un bouton qui n'a pas d'autre texte (titre et nom accessible).
+// signature (lot 4b) ; `text-move` (quatre flèches) est la poignée qui déplace un texte de « Modifier le texte » (lot 4d-4). Le mot accompagne toujours l'icône
+// d'un bouton qui n'a pas d'autre texte (titre et nom accessible).
 
 export const ATELIER_ICONS = {
   atelier: '<rect x="4" y="3" width="10.5" height="14" rx="1.5"/><path d="M8.5 20.5h9A1.5 1.5 0 0 0 19 19V8"/><path d="M7.5 7.5h4.5M7.5 11h4.5"/>',
@@ -31,6 +32,7 @@ export const ATELIER_ICONS = {
   'image-add': '<rect x="3" y="7" width="15" height="13" rx="2"/><circle cx="8" cy="12" r="1.4"/><path d="M4 18l4-4 3 3 2-2 3 3"/><path d="M19 2.5v6M16 5.5h6"/>',
   redact: '<path d="M4 6.5h16M4 17.5h9"/><path d="M4 12h16" stroke-width="5" stroke-linecap="butt"/>',
   signature: '<path d="M3.5 15c1.5-6.5 3-9.5 4.5-9.5s0 9.5 2 9.5 1.5-5 3.5-5 1 3 3 3 1.5-1 3-1"/><path d="M3 20.5h18"/>',
+  'text-move': '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
   'align-left': '<path d="M4 6h16M4 10.5h10M4 15h16M4 19.5h10"/>',
   'align-center': '<path d="M4 6h16M7 10.5h10M4 15h16M7 19.5h10"/>',
   'align-right': '<path d="M4 6h16M10 10.5h10M4 15h16M10 19.5h10"/>',

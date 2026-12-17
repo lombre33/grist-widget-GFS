@@ -8,12 +8,17 @@
   var NS = window.GfsRetext = window.GfsRetext || {};
   var MAX_RETEXTS = 300;
   var MAX_TEXT = 3000;
+  var MAX_MOVE = 5000; // de combien de points un texte peut être déplacé (bien plus que n'importe quelle page)
   var ALIGNS = ['left', 'center', 'right'];
   var fmt = function (n) { return (Math.round(n * 1000) / 1000).toString(); };
   var unit = function (v) { return Math.max(0, Math.min(1, v)); };
   var encoder = new TextEncoder();
 
-  // Les retouches demandées, contrôlées une à une : [{ key, was, now, align }], ou null quand l'une n'est pas valable.
+  // Un déplacement demandé : un nombre de points, 0 quand ce n'en est pas un.
+  var moveOf = function (value) { return typeof value === 'number' && isFinite(value) ? Math.max(-MAX_MOVE, Math.min(MAX_MOVE, value)) : 0; };
+
+  // Les retouches demandées, contrôlées une à une : [{ key, was, now, align, dx?, dy? }], ou null quand l'une n'est pas valable. `dx` et `dy` (seulement quand le texte est déplacé) : de combien de points
+  // il l'est dans la page vue (vers la droite, vers le bas).
   function clean(raw) {
     if (!Array.isArray(raw) || raw.length > MAX_RETEXTS) return null;
     var out = [];
@@ -23,7 +28,9 @@
       if (!ok) return null;
       var para = one.key.indexOf('p/') === 0; // un paragraphe garde les retours à la ligne que la personne a tapés
       var now = para ? one.now.replace(/\r\n?/g, '\n').replace(/\t+/g, ' ') : one.now.replace(/[\r\n\t]+/g, ' ');
-      out.push({ key: one.key, was: one.was, now: now, align: ALIGNS.indexOf(one.align) >= 0 && !para ? one.align : 'left' });
+      var made = { key: one.key, was: one.was, now: now, align: ALIGNS.indexOf(one.align) >= 0 && !para ? one.align : 'left' };
+      if (moveOf(one.dx) || moveOf(one.dy)) { made.dx = moveOf(one.dx); made.dy = moveOf(one.dy); }
+      out.push(made);
     }
     return out;
   }
@@ -125,6 +132,7 @@
       recs: read.recs, ops: read.ops, view: env.view,
       table: function (font) { if (!tables[font]) tables[font] = NS.observed(read.recs, font); return tables[font]; },
       toView: function (x, y) { return NS.toView(env.view, x, y); },
+      vector: function (dx, dy) { return NS.userVector(env.view, dx, dy); },
       standard: async function (name) {
         if (!store[name]) {
           var font = await out.embedFont(env.PDFLib.StandardFonts[name]);
@@ -149,7 +157,8 @@
       var fail = function (reason) { report.push({ key: each.key, status: 'skipped', reason: reason, warns: [] }); };
       if (!line || line.text !== each.was) { fail('changed'); continue; }
       if (!line.editable && !isPara) { fail(line.reason); continue; }
-      var plan = isPara ? await NS.planPara(ctx, read, line, each.now) : await NS.planLine(ctx, line, each.now, each.align);
+      var move = each.dx || each.dy ? ctx.vector(each.dx, each.dy) : null;
+      var plan = isPara ? await NS.planPara(ctx, read, line, each.now, move) : await NS.planLine(ctx, line, each.now, each.align, move);
       if (!plan.ok) { fail(plan.reason); continue; }
       var touched = Object.keys(plan.removed).concat(Object.keys(plan.leads));
       if (touched.some(function (ri) { return used[ri]; })) { fail('shared'); continue; }

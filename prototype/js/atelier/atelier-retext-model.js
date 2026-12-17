@@ -12,8 +12,13 @@
 // 'left'. Le moteur recoupe le texte à la largeur d'origine. Une retouche de ligne et une de paragraphe ne touchent jamais les mêmes lignes : retouché en
 // entier, un paragraphe absorbe les retouches de ses lignes (le texte montré les contenait déjà), et ses lignes ne se retouchent plus une à une (grisées) tant
 // que le paragraphe n'est pas remis comme il était.
+//
+// Lot 4d-4 (demande du porteur du 15/12 : « je peux drag and drop les champs de texte où je veux sur le pdf ») : la même entrée porte aussi `dx` et `dy` quand
+// le texte est DÉPLACÉ (des points dans la page telle qu'on la voit : vers la droite, vers le bas, depuis sa place d'origine ; absents quand il n'a pas bougé).
+// Le moteur retire alors les lettres de l'ancienne place et redessine le texte plus loin ; un texte déplacé garde sa retouche même quand son texte est celui
+// d'origine, et la retouche ne disparaît que lorsqu'il est revenu à sa place, en son texte, aligné à gauche.
 
-import { RETEXT, MAX_EDITS, MAX_TEXT } from './atelier-edits.js';
+import { RETEXT, MAX_EDITS, MAX_TEXT, MAX_MOVE } from './atelier-edits.js';
 
 export const ALIGNS = Object.freeze(['left', 'center', 'right']);
 
@@ -41,12 +46,39 @@ const sameBlock = (a, b) => block(a) === block(b);
 
 export const isPara = unit => Boolean(unit) && unit.para === true;
 
+// Le déplacement d'une retouche { dx, dy } (des points, vers la droite et vers le bas) ; 0 et 0 quand le texte n'est pas déplacé.
+const round = value => Math.round(value * 100) / 100;
+export const offsetOf = entry => ({ dx: entry && entry.dx ? entry.dx : 0, dy: entry && entry.dy ? entry.dy : 0 });
+export const isMoved = entry => Boolean(entry) && Boolean(entry.dx || entry.dy);
+const sameOffset = (a, b) => offsetOf(a).dx === offsetOf(b).dx && offsetOf(a).dy === offsetOf(b).dy;
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+
+// Le déplacement `move` ramené dans la page `page` ({ w, h }, des points) : le texte (sa boîte d'origine `home`) ne sort pas de la page ; une boîte plus large
+// que la page reste calée à gauche (ou en haut).
+export function keptInside(home, page, move) {
+  const room = (at, size, extent) => [-at, Math.max(-at, size - extent - at)];
+  const [left, right] = room(home.x, page.w, home.w);
+  const [top, bottom] = room(home.y, page.h, home.h);
+  return { dx: round(clamp(move.dx, Math.max(-MAX_MOVE, left), Math.min(MAX_MOVE, right))),
+    dy: round(clamp(move.dy, Math.max(-MAX_MOVE, top), Math.min(MAX_MOVE, bottom))) };
+}
+
+// Le texte montré à sa place du moment : sa boîte suit le déplacement de sa retouche (`home` garde la boîte d'origine, `moved` dit qu'elle a glissé).
+export function placedAt(unit, entry) {
+  if (!isMoved(entry) || !unit.box) return unit;
+  const { dx, dy } = offsetOf(entry);
+  return { ...unit, home: unit.box, box: { ...unit.box, x: unit.box.x + dx, y: unit.box.y + dy }, moved: true };
+}
+
 // Les clés des retouches qui touchent les mêmes lignes que `unit` (une ligne ou un paragraphe de la page) : pour un paragraphe, celles de ses lignes ; pour une
 // ligne, celles des paragraphes qui la contiennent. `paras` : les paragraphes de la page.
 export const rivalsOf = (unit, paras) => (isPara(unit) ? unit.lineKeys : (paras || []).filter(para => para.lineKeys.includes(unit.key)).map(para => para.key));
 
 // La retouche d'une ligne ou d'un paragraphe : l'entrée de `page.edits`.
-const entryFor = (unit, text, align) => ({ k: RETEXT, id: `r:${unit.key}`.slice(0, 24), key: unit.key, was: unit.text, now: text, align });
+function entryFor(unit, text, align, move) {
+  const entry = { k: RETEXT, id: `r:${unit.key}`.slice(0, 24), key: unit.key, was: unit.text, now: text, align };
+  return move.dx || move.dy ? { ...entry, dx: move.dx, dy: move.dy } : entry;
+}
 
 // Ce que la personne a tapé pour `unit` : le texte (une ligne : sur une ligne ; un paragraphe : retours à la ligne gardés), l'alignement retenu (celui demandé,
 // sinon celui de la retouche d'avant ; un paragraphe reste à gauche) et si le texte est celui d'origine.
@@ -58,23 +90,25 @@ function typed(unit, now, align, before) {
 
 // La retouche `before` change-t-elle en `entry` ? Sinon la même liste ; avec des rivales effacées, la retouche passe à la fin.
 function replaced(edits, others, before, entry, rivalled) {
-  const unchanged = before.now === entry.now && before.align === entry.align && before.was === entry.was && !rivalled;
+  const unchanged = before.now === entry.now && before.align === entry.align && before.was === entry.was && sameOffset(before, entry) && !rivalled;
   if (unchanged) return edits;
   return rivalled ? [...others, entry] : (edits || []).map(edit => (edit === before ? entry : edit));
 }
 
 // La liste `edits` avec la ligne ou le paragraphe `unit` ({ key, text, para? }) réécrit en `now` et aligné en `align` ; rend la nouvelle liste, ou `edits`
 // telle quelle quand rien ne change (ou que la page porte déjà trop de modifications). `rivals` : les clés des retouches qui touchent les mêmes lignes
-// (`rivalsOf`) : elles s'effacent.
-export function rewritten(edits, unit, now, align = null, rivals = []) {
+// (`rivalsOf`) : elles s'effacent. `offset` : { dx, dy } quand le texte est déplacé (celui de la retouche d'avant sinon, une retouche garde sa place en
+//   changeant de texte).
+export function rewritten(edits, unit, now, align = null, rivals = [], offset = null) {
   const before = entryOf(edits, unit.key);
   const { text, kept, original } = typed(unit, now, align, before);
   if (!ALIGNS.includes(kept)) return edits;
+  const move = offset ? { dx: round(offset.dx), dy: round(offset.dy) } : offsetOf(before);
   const rival = edit => isRetext(edit) && rivals.includes(edit.key);
   const rivalled = (edits || []).some(rival);
   const others = (edits || []).filter(edit => !(isRetext(edit) && edit.key === unit.key) && !rival(edit));
-  if (original && kept === 'left') return before || rivalled ? others : edits;
-  const entry = entryFor(unit, text, kept);
+  if (original && kept === 'left' && !move.dx && !move.dy) return before || rivalled ? others : edits;
+  const entry = entryFor(unit, text, kept, move);
   if (!before) return others.length >= MAX_EDITS ? edits : [...others, entry];
   return replaced(edits, others, before, entry, rivalled);
 }

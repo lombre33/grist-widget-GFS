@@ -50,11 +50,21 @@
     return lines;
   }
 
+  // Les lignes d'un paragraphe dont le texte ne change pas, comme elles sont coupées dans le PDF (un paragraphe qu'on ne fait que déplacer garde ses retours à la ligne) : la
+  // dernière ligne n'est pas justifiée, les autres le restent.
+  function kept(para, face, firstAvail, restAvail) {
+    return para.lines.map(function (line, k) {
+      var words = line.text.split(/\s+/).filter(Boolean);
+      var w = words.reduce(function (sum, word) { return sum + face.width(word); }, 0) + face.space * Math.max(0, words.length - 1);
+      return { words: words, w: w, avail: k ? restAvail : firstAvail, hard: k === para.lines.length - 1, kept: true };
+    }).filter(function (line) { return line.words.length; });
+  }
+
   // Ce dont chaque espace d'une ligne s'élargit pour atteindre le bord droit (0 quand la ligne ne se justifie pas).
   function stretchOf(para, line, face, last) {
     if (!para.justified || line.hard || last || line.words.length < 2) return 0;
     var extra = (line.avail - line.w) / (line.words.length - 1);
-    return extra > 0 && extra <= MAX_STRETCH * face.space ? extra : 0;
+    return extra > 0 && (line.kept || extra <= MAX_STRETCH * face.space) ? extra : 0; // une ligne qui garde sa coupure s'élargit autant que dans le PDF, quel qu'il soit
   }
 
   // Les morceaux du TJ d'une ligne en police du document : les mots, et entre eux l'espace du document (ou le nombre qui la remplace), élargie de `extra` points.
@@ -127,7 +137,7 @@
   }
 
   // Ce que la personne doit savoir (voir l'en-tête).
-  function warnings(ctx, read, para, face, shown, count) {
+  function warnings(ctx, read, para, face, shown, count, moved) {
     var warns = [];
     var ref = face.ref;
     if (!face.reused && ref.info.embedded) warns.push('font');
@@ -138,7 +148,7 @@
       return at[0] < -0.5 || at[0] + s.wNew > view.w + 0.5 || at[1] + DESCENT * ref.size > view.h + 0.5;
     });
     if (out) warns.push('edge');
-    if (count > para.lines.length) {
+    if (!moved && count > para.lines.length) {
       var floor = para.lines[para.lines.length - 1].v - (count - para.lines.length) * para.pitch - DESCENT * para.size;
       var top = nextBelow(read, para);
       if (top !== null && floor < top) warns.push('below');
@@ -148,20 +158,23 @@
 
   // Le plan du paragraphe `para` (retext-para.js) pour `now` (le texte tapé, avec ses retours à la ligne) : { ok: true, spans, removed, leads, warns } comme `planLine`
   // (retext-plan.js), avec en plus les textes à poser (spans non blancs).
-  async function planPara(ctx, read, para, now) {
-    if (same(now, para.text) && now.indexOf('\n') < 0) return { ok: true, spans: [], removed: {}, leads: {}, warns: [] };
+  async function planPara(ctx, read, para, now, move) {
+    var unchanged = same(now, para.text) && now.indexOf('\n') < 0;
+    if (unchanged && !move) return { ok: true, spans: [], removed: {}, leads: {}, warns: [] };
     var ref = Object.assign({}, para.ref, { tw: 0 });
     var face = await faceOf(ctx, ref, now);
-    var lines = wrap(now, face, para.right - para.lines[0].first.u, para.right - para.left);
+    var first = para.right - para.lines[0].first.u;
+    var lines = unchanged ? kept(para, face, first, para.right - para.left) : wrap(now, face, first, para.right - para.left);
     var spans = para.lines.map(function (line, k) { return removal(ctx, line, k); });
     var removed = {};
     spans.forEach(function (s) { s.els.forEach(function (e) { (removed[e.ri] = removed[e.ri] || {})[e.gi] = s.index; }); });
     var shown = [];
     lines.forEach(function (line, k) {
       var at = startOf(para, k);
+      if (move) at = { x: at.x + move[0], y: at.y + move[1], u: at.u };
       spansOf(para, face, line, at, stretchOf(para, line, face, k === lines.length - 1)).forEach(function (s) { shown.push(s); spans.push(s); });
     });
-    return { ok: true, spans: spans, removed: removed, leads: {}, warns: warnings(ctx, read, para, face, shown, lines.length) };
+    return { ok: true, spans: spans, removed: removed, leads: {}, warns: warnings(ctx, read, para, face, shown, lines.length, Boolean(move)) };
   }
 
   NS.planPara = planPara;

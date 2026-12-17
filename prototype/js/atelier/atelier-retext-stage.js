@@ -4,12 +4,14 @@
 // clic dans un texte agrandit la page dessus et pose un champ exactement sur le texte, même taille, même largeur, le curseur là où l'on a cliqué ; on tape, et
 // la page se redessine dès qu'on s'arrête. Les textes qu'on ne peut pas réécrire ont leur boîte en pointillés : grisés, jamais cachés. La scène ne décide de
 // rien : elle dit `on.choose(clé, point)`, `on.input(texte)`, et la fenêtre la redessine. Un clic près d'un texte vaut un clic dessus
-// (js/atelier/atelier-retext-zoom.js).
+//   (js/atelier/atelier-retext-zoom.js). Lot 4d-4 (demande du porteur du 15/12 : « drag and drop les champs de texte où je veux ») : un texte se déplace à la
+//   souris, par sa boîte ou par sa poignée (js/atelier/atelier-retext-drag.js) ; la scène dit alors `on.move(clé, déplacement)`.
 
 import { h } from '../ui/dom.js';
 import { node, FONT } from './atelier-edit-draw.js';
 import { ZOOMS } from './atelier-edit-stage.js';
 import { unitAt, factorFor, stepFrom, dominantColor, HIT_PX, MAX_FACTOR } from './atelier-retext-zoom.js';
+import { RetextDrag } from './atelier-retext-drag.js';
 
 const PAD = 10;
 const SCROLLBAR = 16; // de la place pour l'ascenseur de la scène, qui apparaît quand la page est plus haute qu'elle
@@ -32,7 +34,7 @@ export class RetextStage {
   #ground = ''; // la couleur du fond sous le texte en cours de frappe
 
   // opts : { doc, t, label(unité) -> son nom pour les lecteurs d'écran, on: { choose(clé | null, point | null), step(clé, ±1), input(texte), blur(),
-  //   key(événement) } }
+  //   key(événement), move(clé, { dx, dy }) (un texte glissé et lâché), nudge(clé, dx, dy) (une flèche sur la poignée) } }
   constructor(opts) {
     this.#o = opts;
     const { doc } = opts;
@@ -42,6 +44,11 @@ export class RetextStage {
     this.sheet = h('div', { class: 'at-ed-sheet', role: 'group', hidden: true, dataset: { fk: 'at-rt-sheet' } }, this.canvas, this.layer, this.editor);
     this.message = h('div', { class: 'at-ed-msg', 'aria-live': 'polite' });
     this.element = h('div', { class: 'at-ed-stage', dataset: { fk: 'at-rt-stage' } }, this.sheet, this.message);
+    this.drag = new RetextDrag({ doc, sheet: this.sheet, layer: this.layer, canvas: this.canvas, editor: this.editor, scroller: this.element, t: opts.t,
+      geometry: () => (this.#W ? { k: this.#k, w: this.#W, h: this.#H } : null), pointOf: event => this.#pointOf(event),
+        unitAt: event => this.#unitAtEvent(event),
+      editing: () => this.editing, ground: unit => this.#groundOf(unit), on: { drop: (key, move) => opts.on.move(key, move),
+        nudge: (key, dx, dy) => opts.on.nudge(key, dx, dy) } });
     this.layer.addEventListener('click', event => this.#clicked(event));
     this.layer.addEventListener('pointermove', event => this.#hovered(this.#unitAtEvent(event)));
     this.layer.addEventListener('pointerleave', () => this.#hovered(null));
@@ -63,6 +70,7 @@ export class RetextStage {
 
   // La page est prête : `w` et `h` en points, `bitmap` l'image dessinée par le moteur (fermée ici une fois recopiée).
   show({ w, h: tall, bitmap, label }) {
+    this.drag.clear(); // la page redessinée remplace le double du texte qu'on vient de glisser
     this.#W = w;
     this.#H = tall;
     this.canvas.width = bitmap.width;
@@ -79,6 +87,7 @@ export class RetextStage {
 
   // Pas d'image : une phrase à sa place, et des boutons quand il y a quelque chose à faire ([{ text, fk, click }]).
   say(text, buttons = []) {
+    this.drag.clear();
     this.#W = 0;
     this.#editing = null;
     this.editor.hidden = true;
@@ -121,7 +130,19 @@ export class RetextStage {
   mark(units, selected, changed) {
     this.#units = units;
     this.#marks = { selected, changed: new Set(changed) };
+    this.#follow();
     this.#draw();
+    this.drag.place(units.find(unit => unit.key === selected) || null);
+  }
+
+  // Le champ ouvert suit son texte quand celui-ci a glissé (le déplacement qu'on vient de faire, ou « Annuler »).
+  #follow() {
+    const open = this.#editing;
+    const again = open && this.#units.find(unit => unit.key === open.key);
+    if (!again || !again.box || (again.box.x === open.box.x && again.box.y === open.box.y)) return;
+    this.#editing = again;
+    this.#ground = this.#groundOf(again);
+    this.#fit();
   }
 
   // Le texte vient dans la vue : la scène défile à son niveau (au milieu en largeur, un peu sous le haut en hauteur).
@@ -176,6 +197,7 @@ export class RetextStage {
     const k = this.#k;
     const style = this.editor.style;
     const para = unit.para === true;
+    style.transform = ''; // le champ qu'on tirait par sa poignée est posé là où le texte est
     style.left = `${(x - EDIT_PAD) * k}px`;
     style.top = `${(y - EDIT_PAD) * k}px`;
     style.fontSize = `${unit.size * k}px`;
@@ -254,12 +276,13 @@ export class RetextStage {
   }
 
   #clicked(event) {
-    if (!this.#k) return;
+    if (!this.#k || this.drag.consumeClick()) return; // le clic qui suit un glisser ne choisit rien
     const unit = this.#unitAtEvent(event);
     this.#o.on.choose(unit ? unit.key : null, unit ? this.#pointOf(event) : null);
   }
 
   #hovered(unit) {
+    if (this.drag.active) return;
     const key = unit ? unit.key : null;
     if (key === this.#hover) return;
     this.#hover = key;

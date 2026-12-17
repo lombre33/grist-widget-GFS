@@ -102,6 +102,15 @@
     return [vx, view.h - vy];
   }
 
+  // Un déplacement dans la page vue (points, x vers la droite, y vers le bas) dit dans le repère du PDF : [x, y vers le haut]. Les rotations de page sont des quarts de tour, la
+  // matrice de `toView` se renverse donc par ses deux colonnes.
+  function userVector(view, dx, dy) {
+    var o = toView(view, 0, 0);
+    var a = toView(view, 1, 0);
+    var b = toView(view, 0, 1);
+    return [(a[0] - o[0]) * dx + (a[1] - o[1]) * dy, (b[0] - o[0]) * dx + (b[1] - o[1]) * dy];
+  }
+
   var hex = function (rgb) { return '#' + rgb.map(function (v) { var n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); }).join(''); };
 
   // La ligne pour l'écran : { key, text, x, y, w, h, size, color, editable, reason, oneOp }. `x`, `y`, `w`, `h` : la boîte de la ligne dans la page vue (null quand le texte est penché).
@@ -122,4 +131,5 @@
   NS.glyphLists = glyphLists;
   NS.describe = describe;
   NS.toView = toView;
+  NS.userVector = userVector;
 }());

@@ -19,6 +19,7 @@ export const REDACT_FILL = '#000000';
 // Un autre genre de modification n'est pas posé SUR la page : « retext » réécrit un texte DÉJÀ écrit dans le PDF (lot 4d, js/atelier/atelier-retext-model.js).
 // Il vit dans la même liste (`page.edits`), mais la fenêtre « Modifier la page » ne le voit pas.
 export const RETEXT = 'retext';
+export const MAX_MOVE = 5000; // de combien de points un texte réécrit peut être déplacé (bien plus que n'importe quelle page ; la même borne que le moteur)
 // Et « field » remplit un champ de formulaire DÉJÀ dans le PDF (lot 4c, js/atelier/atelier-form-model.js) : { k: 'field', id, name, value }, `value` un texte
 // ou vrai/faux (une case). Il vit lui aussi dans `page.edits` ; la fenêtre « Modifier la page » ne le voit pas.
 export const FIELD = 'field';
@@ -37,6 +38,7 @@ export const tint = value => (typeof value === 'string' && HEX.test(value) ? val
 export const tintOrNone = value => (value === '' ? '' : tint(value));
 const LIMIT = 100000;
 const round = value => Math.round(value * 100) / 100;
+const shift = value => (typeof value === 'number' && Number.isFinite(value) ? Math.max(-MAX_MOVE, Math.min(MAX_MOVE, round(value))) : 0);
 
 let serial = 0;
 const newId = () => `e${Date.now().toString(36)}${(serial++).toString(36)}`;
@@ -102,8 +104,11 @@ const CLEANERS = Object.freeze({
   },
   retext(raw) {
     if (typeof raw.key !== 'string' || raw.key.length > 40 || typeof raw.was !== 'string' || typeof raw.now !== 'string') return null;
-    return { key: raw.key, was: raw.was.slice(0, MAX_TEXT), now: raw.now.slice(0, MAX_TEXT),
+    const made = { key: raw.key, was: raw.was.slice(0, MAX_TEXT), now: raw.now.slice(0, MAX_TEXT),
       align: ['left', 'center', 'right'].includes(raw.align) ? raw.align : 'left' };
+    const dx = shift(raw.dx);
+    const dy = shift(raw.dy);
+    return dx || dy ? { ...made, dx, dy } : made; // le déplacement (lot 4d-4) : seulement quand le texte est déplacé
   },
 });
 

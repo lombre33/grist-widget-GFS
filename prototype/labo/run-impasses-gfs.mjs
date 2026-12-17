@@ -285,13 +285,16 @@ try {
     await setup.locator('[data-fk="set-save"]').click();
     await ask(frame).waitFor({ state: 'visible' });
     await ask(frame).locator('[data-fk="ask-yes"]').click();
-    await page.waitForTimeout(2500);
-    await frame.locator('#toast').waitFor({ state: 'visible', timeout: 20000 });
+    // Le groupe reprend là où il était (« Depuis l'organigramme… ») : l'annuaire n'a pas de niveau, une fenêtre le dit et porte « Régler l'organigramme… » (plus une phrase qui s'efface) ; « Annuler » la ferme.
+    await ask(frame).waitFor({ state: 'visible', timeout: 20000 });
+    const levels = (await ask(frame).innerText()).replace(/\s+/g, ' ');
+    check('l\'annuaire sans niveau : une fenêtre le dit, avec « Régler l\'organigramme… » et « Annuler » (jamais une impasse)', levels.includes(t('imp.levels.title')) && levels.includes(t('imp.levels.set')) && levels.includes(t('rights.ask.cancel')), levels);
+    await ask(frame).locator('[data-fk="ask-no"]').click();
+    await ask(frame).waitFor({ state: 'detached' });
     const created = (await rowsOf(run, 'GFS_Directories')) || [];
     check('l\'annuaire est créé (une ligne dans GFS_Directories), la fenêtre « Nouvel annuaire » est fermée', created.length === 1 && (await frame.locator('.mod.an-set').count()) === 0, created.length);
     check('la personne est revenue à « Gérer les partages », onglet des groupes (rien d\'écrit de plus)', (await frame.locator('.mod.mg').count()) === 1
       && (await frame.locator('[data-fk="manage-tab-groups"]').getAttribute('aria-selected')) === 'true' && !((await rowsOf(run, 'GFS_Groups')) || []).length);
-    say(`    la phrase qui suit (annuaire sans niveau) : ${await toastOf(frame)}`);
     await shot(frame, '4-apres-creation');
     await frame.locator('[data-fk="manage-close"]').click();
     await frame.locator('.mod.mg').waitFor({ state: 'detached' });

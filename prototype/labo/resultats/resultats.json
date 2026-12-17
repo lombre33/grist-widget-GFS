@@ -1,5 +1,5 @@
 {
- "date": "2026-12-17 17:53 UTC",
+ "date": "2026-12-17 18:27 UTC",
  "commit": "fbd9f863",
  "available": 291,
  "mode": "tous",
@@ -1362,12 +1362,12 @@
   {
    "essai": "run-live",
    "serveur": "static",
-   "verdict": "échoue",
-   "ok": 17,
-   "failed": 1,
+   "verdict": "passe",
+   "ok": 18,
+   "failed": 0,
    "constats": 0,
-   "seconds": 56,
-   "first": "aucune erreur de GFS pendant le repli [\"GFS : automation : pas de « prête » en 15 s sur le site en ligne (http"
+   "seconds": 55,
+   "first": ""
   },
   {
    "essai": "run-marque-apps",

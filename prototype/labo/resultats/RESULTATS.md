@@ -1,7 +1,7 @@
-# Relevé du labo « vrai Grist » : 2026-12-17 17:53 UTC
+# Relevé du labo « vrai Grist » : 2026-12-17 18:27 UTC
 
 Écrit par `labo/lanceur.mjs` (ne pas modifier à la main). Dernier commit du code mesuré : `fbd9f863`. Chromium, passe par défaut de chaque essai (français, clair, 700 × 400 quand il s'agit d'une interface).
-Joués : 138 essais sur 291 (tous). passe : 99 ; échoue : 21 ; plante : 10 ; délai : 1 ; saute : 1 ; muet : 6.
+Joués : 138 essais sur 291 (tous). passe : 100 ; échoue : 20 ; plante : 10 ; délai : 1 ; saute : 1 ; muet : 6.
 
 Un essai « saute » quand le serveur qu'il demande ne répond pas ; « muet » : sortie 0 sans aucune ligne OK. Les verdicts sont ceux d'UNE passe : un échec isolé se rejoue (`node run-….mjs`) avant de conclure.
 
@@ -82,7 +82,7 @@ Un essai « saute » quand le serveur qu'il demande ne répond pas ; « muet » 
 | `run-lieux` | static | passe | 23 | 0 | 0 | 16 |  |  |
 | `run-liste` | static | passe | 68 | 0 | 0 | 24 |  |  |
 | `run-liste-clavier` | static | passe | 25 | 0 | 0 | 20 |  |  |
-| `run-live` | static | échoue | 17 | 1 | 0 | 56 | aucune erreur de GFS pendant le repli ["GFS : automation : pas de « prête » en 15 s sur le site en ligne (http | déjà sur ec338c16 |
+| `run-live` | static | passe | 18 | 0 | 0 | 55 |  |  |
 | `run-marque-apps` | static | passe | 7 | 0 | 0 | 37 |  |  |
 | `run-marque-gfs` | static | passe | 35 | 0 | 0 | 29 |  |  |
 | `run-menu-hors-widget` | autre | passe | 2 | 0 | 0 | 1 |  |  |

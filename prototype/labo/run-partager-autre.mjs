@@ -52,8 +52,10 @@ try {
   await startEngine(target.frame);
 
   say('--- 1. la ligne est là, rien n\'est écrit avant l\'accord ---');
-  const loaded = await frame.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name).filter(name => /\/kit\/js\/synchro\//.test(name)).length);
-  check('un document sans partage ne charge pas le moteur', loaded === 0, loaded);
+  // Le moteur, pas les deux petits modules de logique que l'arbre des pages (js/files/page-tree.js) importe depuis le départ : `placeBelow` et `toRows`.
+  const loaded = await frame.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name)
+    .filter(name => /\/kit\/js\/synchro\//.test(name) && !/\/kit\/js\/synchro\/logic\/(page-order|common)\.js/.test(name)));
+  check('un document sans partage ne charge pas le moteur', loaded.length === 0, loaded);
   await openShare(frame, 'Facture.pdf');
   const line = await otherLine(frame);
   check('l\'onglet « Dans un autre document Grist » est dans la fenêtre « Partager », son bouton dégrisé pour le propriétaire, sans document relié encore', (await line.count()) === 1 && (await line.getAttribute('aria-disabled')) === null && (await frame.locator('.mod.sh .rr[data-link]').count()) === 0, await text(frame, '.mod.sh'));

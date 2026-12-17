@@ -14,6 +14,7 @@
 import { startLab } from './lab-setup.mjs';
 import { seedFiles } from './seed.mjs';
 import { say, check } from './lab-common.mjs';
+import { waitAppStarted } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -31,7 +32,7 @@ const errors = [];
 page.on('console', m => { if (m.type() === 'warning' && m.text().startsWith('GFS')) warnings.push(m.text()); });
 page.on('pageerror', error => errors.push(String(error && error.message).slice(0, 160)));
 await lab.fitPanel(undefined, 700, 400);
-await seedFiles(lab.frame);
+await seedFiles(lab.frame, { english: true });
 
 let frame = lab.frame;
 let app = null;
@@ -44,7 +45,7 @@ const waitFor = async (label, test, tries = 80) => {
   return false;
 };
 const waitStarted = async () => {
-  await app.waitForFunction(() => { const e = document.getElementById('status-msg'); return Boolean(e && e.textContent); }, null, { timeout: 30000 });
+  await waitAppStarted(app, { timeout: 30000 });
   await page.waitForTimeout(800);
 };
 const restart = async () => {

@@ -8,7 +8,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { listItems, treeRows, typeChoices, rowKey, existingPinned, pinPathOfKey } from './explorer-model.js';
-import { treeFavorites, goFavorite } from './explorer-tree-favorites.js';
+import { treeFavorites } from './explorer-tree-favorites.js';
 import { shownReceived, pendingOf, NO_RECEIVED } from '../sharing/received-files.js';
 import { receivedFolders } from '../sharing/received-folders.js';
 import { directFiles } from '../sharing/direct-shares.js';
@@ -27,6 +27,7 @@ import { Batch } from './explorer-batch.js';
 import { OpenAs } from './explorer-open.js';
 import { parentPath } from './explorer-keys.js';
 import { Keyboard } from './explorer-keyboard.js';
+import { Events } from './explorer-events.js';
 import { NewTabGestures } from './explorer-newtab.js';
 import { applyGroup, applyPlace } from './explorer-place.js';
 import { lostSentence } from './explorer-lost.js';
@@ -38,7 +39,6 @@ import { Dragging } from './explorer-drag.js';
 import { mountImports } from './explorer-drop.js';
 import { RowWindow, WINDOW_FROM } from './explorer-window.js';
 import { rowItems, newItems } from './explorer-menus.js';
-import { blankPoint } from './explorer-context.js';
 import { openBellMenu } from './explorer-bell.js';
 import { openTypeMenu } from './explorer-type-menu.js';
 import { shortcutTarget, showOrigin } from './explorer-origin.js';
@@ -123,8 +123,24 @@ export class Explorer {
       removal: () => this.#removal,
     select: (key, focus) => this.#select(key, focus), rowFor: key => this.#rowFor(key), activate: key => this.#activate(key),
       rename: key => this.#renameKey(key), newTab: key => this.#newTab.open(key), pick: () => this.#pick, batch: () => this.#batch,
-    rowMenu: (key, anchor) => this.#rowMenu(key, anchor), goParent: event => this.#goParent(event),
+    rowMenu: (key, anchor) => this.#rowMenu(key, anchor), goParent: event => this.#events.goParent(event),
     searched: () => { this.#renderCrumbs(); this.#renderList(); }, requestClose: () => this.#requestClose(),
+  });
+
+  // Les gestes de la souris et des boutons (js/explorer/explorer-events.js) : ce que chaque clic fait ; l'explorateur lui donne, par des fonctions, ce qu'il
+  // montre.
+  #events = new Events({
+    root: () => this.root, state: () => this.state, isOpen: () => this.isOpen, refs: () => this.#refs, opts: () => this.#opts, scope: () => this.#scope,
+    pick: () => this.#pick, pieces: () => this.#pieces, pjf: () => this.#pjf, removal: () => this.#removal, keyboard: () => this.#keyboard,
+    newTab: () => this.#newTab, win: () => this.#win,
+    settingsMenu: () => this.#settingsMenu(), bellMenu: () => this.#bellMenu(), openWeight: () => this.#openWeight(),
+      setDisplay: mode => this.#setDisplay(mode),
+    typeMenu: () => this.#typeMenu(), newMenu: point => this.#newMenu(point), openSelected: () => this.#openSelected(),
+      requestClose: () => this.#requestClose(),
+    goView: (view, path) => this.#goView(view, path), goFolder: path => this.#goFolder(path), goGroup: id => this.#goGroup(id),
+      fileFor: key => this.#fileFor(key),
+    renderTree: () => this.#renderTree(), activate: key => this.#activate(key), askFolder: id => this.#askFolder(id), setSort: key => this.#setSort(key),
+    togglePin: key => this.#togglePin(key), rowMenu: (key, anchor) => this.#rowMenu(key, anchor),
   });
 
   // « Ouvrir dans un nouvel onglet » : le clic molette, Ctrl+clic, Ctrl+Entrée et l'article du menu (js/explorer/explorer-newtab.js).
@@ -193,7 +209,7 @@ export class Explorer {
       list: refs.list });
     this.#win = new RowWindow({ scroll: refs.scroll, list: refs.list, held: () => this.#drag.holding,
       onPaint: () => { this.#roving(); this.#drag.mark(refs.list); } });
-    this.#bind();
+    this.#events.bind();
     this.render();
   }
 
@@ -534,56 +550,7 @@ export class Explorer {
     pjBox(this.#refs, ctx);
   }
 
-  // Un clic sur la case : grisée, il dit pourquoi ; sinon il coche ou décoche.
-  #onPj(event) {
-    const grey = this.#pieces.toggle(this.#refs.pjInput.checked);
-    if (grey) { event.preventDefault(); this.#opts.notice(grey); }
-  }
-
   // ---------- gestes ----------
-
-  #bind() {
-    const { search, viewList, viewTiles, typeBtn, newBtn, openBtn, closeBtn, appsBtn, settingsBtn, pjInput, crumbs: crumbsNav, tree: treeNav, list,
-      scroll, notices } = this.#refs;
-    search.addEventListener('input', () => this.#scope.typed(search.value));
-    this.#refs.scope.addEventListener('click', () => this.#scope.toggle());
-    appsBtn.addEventListener('click', () => this.#opts.onApps());
-    this.#refs.annuaireBtn.addEventListener('click', () => this.#opts.onAnnuaire());
-    this.#refs.guideBtn.addEventListener('click', () => this.#opts.onGuide());
-    this.#refs.atelierBtn.addEventListener('click', () => this.#opts.onAtelier(this.#pick.atelierFiles(key => this.#fileFor(key))));
-    settingsBtn.addEventListener('click', () => this.#settingsMenu());
-    this.#refs.bellBtn.addEventListener('click', () => this.#bellMenu());
-    this.#refs.total.addEventListener('click', () => this.#openWeight());
-    this.#pick.bind(this.#refs.info, this.#refs.scroll);
-    pjInput.addEventListener('click', event => this.#onPj(event));
-    viewList.addEventListener('click', () => this.#setDisplay('list'));
-    viewTiles.addEventListener('click', () => this.#setDisplay('tiles'));
-    typeBtn.addEventListener('click', () => this.#typeMenu());
-    newBtn.addEventListener('click', () => this.#newMenu());
-    openBtn.addEventListener('click', () => this.#openSelected());
-    closeBtn.addEventListener('click', () => this.#requestClose());
-    crumbsNav.addEventListener('click', event => {
-      const link = event.target.closest('[data-path], [data-view], [data-pj]'); if (link && link.dataset.view) this.#goView(link.dataset.view);
-      else if (link && link.dataset.pj !== undefined) this.#goView('pj', link.dataset.pj);
-      else if (link) this.#goFolder(link.dataset.path); });
-    treeNav.addEventListener('click', event => this.#onTree(event));
-    this.#newTab.bind(list, treeNav);
-    list.addEventListener('click', event => this.#onList(event));
-    list.addEventListener('dblclick', event => {
-      const row = event.target.closest('[data-key]');
-      if (row && !event.target.closest('button') && !(event.ctrlKey || event.metaKey || event.shiftKey)) this.#activate(row.dataset.key);
-    });
-    list.addEventListener('keydown', event => this.#keyboard.onList(event));
-    scroll.addEventListener('contextmenu', event => this.#onContext(event));
-    this.root.addEventListener('dragend', () => this.#win.settle());
-    notices.addEventListener('click', event => {
-      if (event.target.closest('[data-empty-trash]')) void this.#removal.emptyTrash();
-      else if (event.target.closest('[data-pj-retry]')) void this.#pjf.retry(this.state.path);
-      else if (event.target.closest('[data-answer-folder]')) void this.#askFolder(this.state.group); });
-    // Échap sur le document : il ferme aussi quand le focus est tombé sur le fond (clic dans une zone vide, liste redessinée). Un menu ou une
-    // fenêtre qui l'a pris pour lui (preventDefault, stopPropagation) passe avant.
-    this.root.ownerDocument.addEventListener('keydown', event => { if (this.isOpen) this.#keyboard.onDocument(event); });
-  }
 
   #setDisplay(mode) { this.state.display = mode; this.#renderHead(); this.#renderList(); }
 
@@ -634,35 +601,6 @@ export class Explorer {
     return this.#files.find(item => item.key === key) || (this.state.view === 'pj' ? this.#pjf.files().find(item => item.key === key) : null) || null;
   }
 
-  #onTree(event) {
-    const toggle = event.target.closest('[data-toggle]');
-    if (toggle) {
-      const path = toggle.dataset.toggle;
-      if (this.state.open.has(path)) this.state.open.delete(path); else this.state.open.add(path);
-      this.#renderTree();
-      return;
-    }
-    const row = event.target.closest('.tr-row');
-    if (!row) return;
-    if (row.dataset.view) this.#goView(row.dataset.view);
-    else if (row.dataset.fav !== undefined) goFavorite(row.dataset.fav, row.title,
-      { folder: path => this.#goFolder(path), group: id => this.#goGroup(id), notice: this.#opts.notice });
-    else this.#goFolder(row.dataset.path);
-  }
-
-  #onList(event) {
-    const sort = event.target.closest('[data-sort]');
-    const pin = event.target.closest('[data-pin]');
-    const restore = event.target.closest('[data-restore]');
-    const more = event.target.closest('[data-menu]');
-    const row = event.target.closest('[data-key]');
-    if (sort) this.#setSort(sort.dataset.sort);
-    else if (pin) this.#togglePin(pin.dataset.pin);
-    else if (restore) void this.#removal.restore(restore.dataset.restore);
-    else if (more) this.#rowMenu(more.dataset.menu, more);
-    else if (row) this.#pick.click(event, row.dataset.key);
-  }
-
   #setSort(key) {
     const sort = this.#sort();
     if (sort.key === key) sort.dir = -sort.dir;
@@ -672,26 +610,6 @@ export class Explorer {
 
   // Choisir une ligne sans redessiner la liste : un double-clic a besoin de ses deux clics sur la même ligne.
   #select(key, focus) { this.#pick.choose(key, focus); }
-
-  // Retour arrière : le dossier parent ; depuis Récents, Favoris ou la corbeille, la racine ; à la racine, rien.
-  #goParent(event) {
-    const { view, path, group } = this.state;
-    if (view === 'folder' && path === '') return;
-    event.preventDefault();
-    if (view === 'pj' && path) { this.#goView('pj', parentPath(path)); return; }
-    if (view === 'shared' && group) this.#goView('shared');
-    else this.#goFolder(view === 'folder' ? parentPath(path) : '');
-  }
-
-  // Le clic droit : le menu de la ligne, comme « ⋯ » (le clavier le demande par Maj+F10 ou la touche Menu : js/explorer/explorer-keyboard.js) ; dans le vide
-  // de la liste (js/explorer/explorer-context.js), le menu « Nouveau », sous le pointeur.
-  #onContext(event) {
-    const row = event.target.closest('[data-key]');
-    const point = row ? null : blankPoint(event, this.#refs.scroll);
-    if (!row && !point) return;
-    event.preventDefault();
-    if (row) this.#rowMenu(row.dataset.key, row.querySelector('[data-menu]') || row); else this.#newMenu(point);
-  }
 
   // La ligne `key` prend le clavier, quand la liste la montre (le fichier qu'on vient de copier ou de déplacer).
   #reveal(key) {

@@ -6,6 +6,8 @@
 
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
+import { fieldsChanged } from '../ui/leave-fields.js';
 import { USES, NO_SEATS } from './annuaire-plan.js';
 import { formRow } from './annuaire-setup-shared.js';
 
@@ -38,7 +40,8 @@ export function askNewRoom({ container, inertTargets, t, taken = [] }) {
     h('div', { class: 'mod-body an-set-body' }, formRow(`${t('an.tr.newName')} *`, input), formRow(t('an.tr.newUse'), uses),
       formRow(t('an.tr.newSeats'), h('span', { class: 'an-tr-seatcell' }, seats, seatsHint))),
     h('footer', { class: 'mod-foot' }, note, cancel, ok));
-  const { done, result } = openModal({ container, section, inertTargets, first: input, cancel: null });
+  const guard = leaveGuard({ container, inertTargets, t, dirty: fieldsChanged(section) });
+  const { done, result } = openModal({ container, section, inertTargets, first: input, cancel: null, keepOpen: () => guard.hold(() => done(null)) });
   const add = () => {
     if (ok.getAttribute('aria-disabled') === 'true') return;
     const capacity = NO_SEATS.includes(use) ? 0 : Math.max(0, Math.min(999, Math.round(Number(seats.value)) || 0));
@@ -53,7 +56,7 @@ export function askNewRoom({ container, inertTargets, t, taken = [] }) {
   });
   input.addEventListener('input', check);
   input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); add(); } });
-  cancel.addEventListener('click', () => done(null));
+  cancel.addEventListener('click', () => guard.request(() => done(null)));
   ok.addEventListener('click', add);
   check();
   return result;

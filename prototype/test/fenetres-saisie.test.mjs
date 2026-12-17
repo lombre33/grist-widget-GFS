@@ -20,14 +20,7 @@ const EXEMPT = {
 };
 
 // `fichier` (depuis js/) -> ce qu'on y tape ; à brancher sur `leaveGuard` (une ligne par lot poussé : la retirer d'ici).
-const A_BRANCHER = {
-  'annuaire/annuaire-groups-window.js': 'le nom d\'un nouveau groupe de l\'organigramme',
-  'annuaire/annuaire-slot-window.js': 'le jour et les deux heures d\'un créneau précis',
-  'annuaire/annuaire-trace-new.js': 'le nom et la capacité d\'un nouveau local du plan',
-  'annuaire/annuaire-value-groups-window.js': 'les noms des groupes de valeurs d\'un champ (« Groupes des valeurs »)',
-  'explorer/look-window.js': 'le symbole (l\'émoji) d\'un dossier',
-  'sharing/steps-window.js': 'le texte collé dans les fenêtres à étapes « Envoyer à un autre document » et « Recevoir d\'un autre document »',
-};
+const A_BRANCHER = {};
 
 const TYPED_OFF = new Set(['radio', 'checkbox', 'search', 'file', 'hidden', 'button', 'color', 'range', 'submit', 'reset']);
 

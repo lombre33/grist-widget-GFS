@@ -4,6 +4,8 @@
 
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
+import { fieldsChanged } from '../ui/leave-fields.js';
 import { dayText, timeText, defaultSlot, slotFromInputs } from './annuaire-slot.js';
 
 // opts : { container, inertTargets() -> [élément], t, now (secondes), current ({ from, to } ou null : le créneau déjà choisi), labels ({ title, go, note } :
@@ -24,7 +26,8 @@ export function askSlot({ container, inertTargets, t, now, current = null, label
     h('div', { class: 'ask-body' }, h('div', { class: 'an-tslot-row' }, label('day', day), label('from', from), label('to', to)), error,
       h('p', { class: 'ask-note' }, labels.note || t('an.pl.slot.note'))),
     h('footer', { class: 'mod-foot ask-foot' }, no, yes));
-  const { done, result } = openModal({ container, section, inertTargets, first: day, cancel: null });
+  const guard = leaveGuard({ container, inertTargets, t, dirty: fieldsChanged(section) });
+  const { done, result } = openModal({ container, section, inertTargets, first: day, cancel: null, keepOpen: () => guard.hold(() => done(null)) });
   const go = () => {
     const found = slotFromInputs(day.value, from.value, to.value);
     const refused = found.error ? t(found.error) : check ? check(found) : '';
@@ -32,7 +35,7 @@ export function askSlot({ container, inertTargets, t, now, current = null, label
     done(found);
   };
   yes.addEventListener('click', go);
-  no.addEventListener('click', () => done(null));
+  no.addEventListener('click', () => guard.request(() => done(null)));
   section.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.tagName === 'INPUT') { event.preventDefault(); go(); } });
   return result;
 }

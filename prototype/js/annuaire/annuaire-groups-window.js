@@ -7,6 +7,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
 import { treeList } from './annuaire-panes.js';
 import { SEP, filterTree, groupDraft, openAt } from './annuaire-groups-view.js';
 import { formRow } from './annuaire-setup-shared.js';
@@ -72,7 +73,10 @@ export function openGroupWindow({ container, inertTargets, t, tree, levels, annu
   const section = h('section', { class: 'mod an-set an-grp', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'an-grp-title' },
     h('header', { class: 'mod-head an-ed-head' }, h('h2', { id: 'an-grp-title' }, t('an.grp.title')), h('span', { class: 'an-ed-who' }, annuaire)), body,
     h('footer', { class: 'mod-foot an-grp-foot' }, refs.why, refs.cancel, refs.ok));
-  const { done, result } = openModal({ container, section, inertTargets, first: refs.search, cancel: null });
+  // Le nom tapé ne part jamais sans question (le niveau et le choix « et dessous » se refont d'un clic : ils ne comptent pas).
+  const guard = leaveGuard({ container, inertTargets, t, dirty: () => state.edited && state.name.trim() !== '' });
+  const { done, result } = openModal({ container, section, inertTargets, first: refs.search, cancel: null,
+    keepOpen: () => guard.hold(() => done(null)) });
   const create = () => { const draft = paint(); if (draft && !draft.problem) done({ name: draft.clean, node: draft.node.id, scope: draft.scope }); };
   body.addEventListener('click', event => {
     const target = event.target.closest('[data-act]');
@@ -94,7 +98,7 @@ export function openGroupWindow({ container, inertTargets, t, tree, levels, annu
   refs.search.addEventListener('input', () => { state.query = refs.search.value; paint(); });
   refs.name.addEventListener('input', () => { state.name = refs.name.value; state.edited = true; paint(); });
   refs.name.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); create(); } });
-  refs.cancel.addEventListener('click', () => done(null));
+  refs.cancel.addEventListener('click', () => guard.request(() => done(null)));
   refs.ok.addEventListener('click', create);
   paint();
   return result;

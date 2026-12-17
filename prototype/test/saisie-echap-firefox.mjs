@@ -4,7 +4,7 @@
 // (test/sorties-firefox.mjs le mesure pour chaque fenêtre ; ici, une fois par fenêtre, pour que les deux essais ne se contredisent pas). Les fenêtres sont les vraies, sur les pages d'essai de test/pages/explorateur.js
 // et de test/pages/annuaire.js.
 import { createI18n } from '../js/i18n/i18n.js';
-import { delay } from './corbeille-firefox.mjs';
+import { delay, centerOfName } from './corbeille-firefox.mjs';
 import { centerOfMenuItem } from './copier-firefox.mjs';
 
 // ---------- ce qui s'exécute dans la page ----------
@@ -92,19 +92,21 @@ async function reach(run, field) {
 
 // Une fenêtre : `open()` l'ouvre, `field` est le repère du champ où l'on tape (il a déjà le clavier à l'ouverture), `exit` le bouton qui la quitte, `after` ce que le bouton « Abandonner » doit donner : 'ferme' (une fenêtre de
 // moins) ou 'revient' (la même fenêtre sans le formulaire : son titre ne change pas, le champ disparaît) ; `byEscape` : la même chose pour Échap puis « Abandonner ».
-async function sweep(run, { name, open, field, exit, fresh, after = 'ferme', byEscape = 'ferme' }) {
+async function sweep(run, { name, open, field: given, exit, fresh, after = 'ferme', byEscape = 'ferme', keys = TYPED.split(''), moved = value => value.includes(TYPED) }) {
   const { t } = run;
+  let field = given; // `open()` peut rendre le repère du champ quand il ne se connaît qu'à l'ouverture (un groupe qu'on vient d'ajouter)
   const check = (ok, text) => { if (!ok) run.note(name, text); return ok; };
   await fresh();
-  try { await open(); } catch (error) { run.note(name, `la fenêtre ne s'ouvre pas (${String(error.message).slice(0, 120)})`); return; }
+  try { const made = await open(); if (typeof made === 'string') field = made; } catch (error) { run.note(name, `la fenêtre ne s'ouvre pas (${String(error.message).slice(0, 120)})`); return; }
   await delay(200);
   const opened = await run.windows();
   if (!check(opened.count > 0, 'la fenêtre ne s\'ouvre pas')) return;
   if (!check(await reach(run, field), `le champ « ${field} » manque ou ne prend pas le clavier (il est sur « ${await run.focused()} »)`)) return;
-  await run.page.press(...TYPED.split(''));
+  const before = await run.value(field);
+  await run.page.press(...keys);
   await delay(150);
   const typed = await run.value(field);
-  if (!check(typeof typed === 'string' && typed.includes(TYPED), `le texte tapé n'arrive pas dans « ${field} » (« ${typed} »)`)) return;
+  if (!check(typeof typed === 'string' && moved(typed, before), `le texte tapé n'arrive pas dans « ${field} » (« ${typed} »)`)) return;
 
   // 1. Échap : la fenêtre reste, la question vient, le clavier est sur « Continuer la saisie » (le bouton qui ne perd rien).
   await run.page.press('Escape');
@@ -140,10 +142,10 @@ async function sweep(run, { name, open, field, exit, fresh, after = 'ferme', byE
 
   // 5. Échap sur du texte tapé, puis « Abandonner » : la fenêtre se ferme (pour la fenêtre à formulaire : toute la fenêtre).
   await fresh();
-  try { await open(); } catch (error) { run.note(name, `la fenêtre ne se rouvre pas (${String(error.message).slice(0, 120)})`); return; }
+  try { const made = await open(); if (typeof made === 'string') field = made; } catch (error) { run.note(name, `la fenêtre ne se rouvre pas (${String(error.message).slice(0, 120)})`); return; }
   const second = await run.count(opened.count);
   await reach(run, field);
-  await run.page.press(...TYPED.split(''));
+  await run.page.press(...keys);
   await delay(150);
   await run.page.press('Escape');
   await run.count(second.count + 1);
@@ -188,6 +190,11 @@ export async function saisieAnnuaireProblems(page, language, tag, { base, width 
     await run.click('[data-fk="pick-new:"]');
     await delay(300);
   };
+  // « Groupes des valeurs » (« Modifier le champ » > « Régler… ») : « Ajouter un groupe » donne un champ de nom, au repère tiré au sort, que le clavier a déjà.
+  const valueGroups = async () => {
+    await gesture('[data-fk="configure"]', '[data-fk="tab:fields"]', '[data-fk="fe:0"]', '[data-fk="fw-groups"]', '[data-fk="vg-add"]')();
+    return page.run(() => document.activeElement.dataset.fk);
+  };
   const windowsToTry = [
     { name: '« Nouvel annuaire »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]'), field: 'set-name', exit: 'set-cancel' },
     { name: '« Modifier la fiche »', open: edit, field: 'ef:name', exit: 'ed-cancel' },
@@ -196,6 +203,7 @@ export async function saisieAnnuaireProblems(page, language, tag, { base, width 
     { name: '« Nouvelle relation »', open: gesture('[data-fk="configure"]', '[data-fk="tab:relations"]', '[data-fk="rt:other"]'), field: 'nr-name', exit: 'nr-cancel' },
     { name: '« Créer la table des personnes »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]', '[data-fk="pt"]', '[data-fk="pick-new:"]'), field: 'nt-name', exit: 'nt-cancel', after: 'revient', byEscape: 'revient' },
     { name: '« Modifier le champ »', open: gesture('[data-fk="configure"]', '[data-fk="tab:fields"]', '[data-fk="fe:0"]'), field: 'fw-name', exit: 'fw-cancel' },
+    { name: '« Groupes des valeurs »', open: valueGroups, field: 'vg-n', exit: 'vg-cancel' },
     { name: '« Nouveau sous-annuaire »', query: 'sub=1', open: async () => { await gesture('[data-fk="switch"]')(); await run.click('[data-fk="pick-__new_sub__"]'); }, field: 'sub-name',
       exit: 'sub-cancel' },
   ];
@@ -296,8 +304,25 @@ export async function saisieExplorateurProblems(page, language, tag, { base, wid
     await page.click(...await page.run(centerOfMenuItem, t('ex.newFolder')));
     await delay(200);
   };
+  // « Apparence… » du menu d'un dossier : l'émoji se tape ; les fenêtres à étapes du partage entre deux documents : le code collé de l'autre document.
+  const look = async () => {
+    await page.run(() => { window.__looksOn = true; });
+    await page.rightClick(...await page.run(centerOfName, 'Formation'));
+    await delay(250);
+    await page.click(...await page.run(centerOfMenuItem, t('lk.menu')));
+    await delay(300);
+  };
+  const present = fk => page.until(key => document.querySelector(`[data-fk="${key}"]`) !== null, [fk]);
+  const steps = (start, field, first = null) => async () => {
+    await page.run(start);
+    if (first) { await present(first); await run.click(`[data-fk="${first}"]`); }
+    await present(field);
+  };
   const windowsToTry = [
     { name: '« Nouveau dossier »', open: newFolder, field: 'name-input', exit: 'name-cancel' },
+    { name: '« Apparence du dossier »', open: look, field: 'look-emoji', exit: 'look-cancel' },
+    { name: '« Envoyer à un autre document »', open: steps(() => { void window.__sendOther('ok'); }, 'so-reply', 'so-continue'), field: 'so-reply', exit: 'so-cancel' },
+    { name: '« Recevoir d\'un autre document »', open: steps(() => { void window.__receive('ok'); }, 'sr-invite'), field: 'sr-invite', exit: 'so-cancel' },
   ];
   for (const win of windowsToTry) {
     try { await sweep(run, { ...win, fresh }); } catch (error) { run.note(win.name, `essai interrompu : ${String(error.message).slice(0, 160)}`); }
@@ -369,6 +394,31 @@ export async function saisieGuideProblems(page, language, tag, { base, width = 7
   ];
   for (const win of windowsToTry) {
     try { await sweep(run, { ...win, fresh: freshFor(win.query) }); } catch (error) { run.note(win.name, `essai interrompu : ${String(error.message).slice(0, 160)}`); }
+  }
+  await run.clear();
+  return found;
+}
+
+// Les fenêtres de l'annuaire qui ne s'ouvrent que depuis un plan, un filtre ou un organigramme (test/pages/saisie-fenetres.js) : « Nouveau groupe depuis l'organigramme » (le nom), « Nouveau local » (le nom) et
+// « Un créneau précis » (le jour : la flèche haut change ce que la date dit, ce qui compte comme une saisie).
+export async function saisiePlanProblems(page, language, tag, { base, width = 700, mode = 'light' }) {
+  const found = [];
+  const run = new Run(page, tag, found, language);
+  const fresh = async () => {
+    await run.clear();
+    await page.goto(`${base}?lang=${language}`);
+    await page.run(() => window.__ready);
+    await page.view({ width, scale: 1, mode });
+  };
+  const hook = start => async () => { await page.run(start); await page.until(() => document.querySelector('.mod-scrim') !== null); };
+  const windowsToTry = [
+    { name: '« Nouveau groupe depuis l\'organigramme »', open: hook(() => { void window.__group(); }), field: 'grp-name', exit: 'grp-cancel' },
+    { name: '« Nouveau local »', open: hook(() => { void window.__room(); }), field: 'trn-name', exit: 'trn-cancel' },
+    { name: '« Un créneau précis »', open: hook(() => { void window.__slot(); }), field: 'slot-day', exit: 'slot-cancel', keys: ['ArrowUp'],
+      moved: (now, before) => typeof now === 'string' && now !== before },
+  ];
+  for (const win of windowsToTry) {
+    try { await sweep(run, { ...win, fresh }); } catch (error) { run.note(win.name, `essai interrompu : ${String(error.message).slice(0, 160)}`); }
   }
   await run.clear();
   return found;

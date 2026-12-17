@@ -6,6 +6,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { iconButton, chooser, formRow } from './annuaire-setup-shared.js';
 import { stateFrom, locate, flatten, addGroup, canNest, renameGroup, removeGroup, moveGroup, assignValue, valueList, problem,
@@ -17,6 +18,7 @@ class GroupsWindow {
   #state;
   #refs = {};
   #done = () => {};
+  #start = '';
 
   // `o` : { name (le champ), values (celles de la colonne), groups (ceux de la définition) }
   constructor(host, o) {
@@ -41,14 +43,21 @@ class GroupsWindow {
         h('p', { class: 'an-fw-head' }, t('an.vg.values')), refs.values),
       h('footer', { class: 'mod-foot' }, refs.note, refs.cancel, refs.ok));
     this.#paint();
+    this.#start = this.#shape();
+    const guard = leaveGuard({ container: this.#host.container, inertTargets: this.#host.inertTargets, t, dirty: () => this.#shape() !== this.#start });
     const { done, result } = openModal({ container: this.#host.container, section, inertTargets: this.#host.inertTargets,
-      first: section.querySelector('[data-fk]'), cancel: null });
+      first: section.querySelector('[data-fk]'), cancel: null, keepOpen: () => guard.hold(() => done(false)) });
     this.#done = done;
-    refs.cancel.addEventListener('click', () => done(false));
+    refs.cancel.addEventListener('click', () => guard.request(() => done(false)));
     refs.ok.addEventListener('click', () => this.#save());
     section.addEventListener('click', event => this.#click(event));
     section.addEventListener('input', event => this.#typed(event));
     return result.then(saved => (saved ? groupsFrom(this.#state, valueList(this.#o.values, this.#state)) : null));
+  }
+
+  // Ce que la personne a fait des groupes (noms, rangement, valeurs), pour dire s'il y a de la saisie quand elle quitte la fenêtre.
+  #shape() {
+    return JSON.stringify(groupsFrom(this.#state, valueList(this.#o.values, this.#state)));
   }
 
   #say(text) {

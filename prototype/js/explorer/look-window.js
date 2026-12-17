@@ -8,6 +8,7 @@
 
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
 import { COLORS, GLYPHS, cleanEmoji, cleanLook } from '../files/folder-looks.js';
 import { folderIcon } from './folder-look-view.js';
 import { icon } from '../ui/icons.js';
@@ -32,13 +33,8 @@ function radioGroup({ label, buttons, onPick }) {
   return { group, sync };
 }
 
-export function askLook({ container, inertTargets, t, title, who = t('lk.who'), name, look }) {
-  const start = cleanLook(look) || {};
-  const state = { color: start.color || '', glyph: start.glyph || '', emoji: start.emoji || '' };
-  let invalid = false;
-  const current = () => cleanLook({ color: state.color, glyph: state.glyph, emoji: state.emoji });
-
-  const preview = h('div', { class: 'lk-prev' });
+// Les pastilles de couleur (« par défaut » puis les sept teintes) et les icônes (le dossier, puis les repères) de la fenêtre.
+function choices(t) {
   const swatches = ['', ...COLORS].map(color => h('button', { type: 'button', class: `lk-sw${color ? '' : ' is-default'}`, role: 'radio',
     title: t(color ? `lk.c.${color}` : 'lk.c.default'),
     'aria-label': t(color ? `lk.c.${color}` : 'lk.c.default'), 'aria-checked': 'false', 'data-look': color || null,
@@ -46,6 +42,17 @@ export function askLook({ container, inertTargets, t, title, who = t('lk.who'), 
     icon(color ? 'check' : 'folder', color ? '' : 'fld')));
   const glyphs = ['', ...GLYPHS].map(glyph => h('button', { type: 'button', class: 'lk-gl', role: 'radio', title: t(`lk.g.${glyph || 'folder'}`),
     'aria-label': t(`lk.g.${glyph || 'folder'}`), 'aria-checked': 'false', dataset: { glyph, fk: `look-glyph-${glyph || 'folder'}` } }, folderIcon({ glyph })));
+  return { swatches, glyphs };
+}
+
+export function askLook({ container, inertTargets, t, title, who = t('lk.who'), name, look }) {
+  const start = cleanLook(look) || {};
+  const state = { color: start.color || '', glyph: start.glyph || '', emoji: start.emoji || '' };
+  let invalid = false;
+  const current = () => cleanLook({ color: state.color, glyph: state.glyph, emoji: state.emoji });
+
+  const preview = h('div', { class: 'lk-prev' });
+  const { swatches, glyphs } = choices(t);
   const emoji = h('input', { type: 'text', class: 'lk-in', id: 'lk-emoji', autocomplete: 'off', spellcheck: 'false', placeholder: t('lk.emojiPlaceholder'),
     dataset: { fk: 'look-emoji' } });
   emoji.value = state.emoji;
@@ -88,7 +95,9 @@ export function askLook({ container, inertTargets, t, title, who = t('lk.who'), 
         h('div', { class: 'lk-row' }, emoji, h('span', { class: 'lk-hint' }, t('lk.emojiHint')))),
       note),
     h('footer', { class: 'mod-foot ask-foot' }, cancel, reset, apply));
-  const { done, result } = openModal({ container, section, inertTargets, first: swatches[0], cancel: null });
+  // Seul l'émoji se tape : un émoji écrit, et pas encore appliqué, ne part pas sans question (les pastilles et les icônes se refont d'un clic).
+  const guard = leaveGuard({ container, inertTargets, t, dirty: () => emoji.value.trim() !== '' && emoji.value.trim() !== start.emoji });
+  const { done, result } = openModal({ container, section, inertTargets, first: swatches[0], cancel: null, keepOpen: () => guard.hold(() => done(null)) });
 
   emoji.addEventListener('input', () => {
     const raw = emoji.value.trim();
@@ -108,7 +117,7 @@ export function askLook({ container, inertTargets, t, title, who = t('lk.who'), 
     state.color = ''; state.glyph = ''; state.emoji = ''; emoji.value = ''; invalid = false;
     paint();
   });
-  cancel.addEventListener('click', () => done(null));
+  cancel.addEventListener('click', () => guard.request(() => done(null)));
   paint();
   return result;
 }

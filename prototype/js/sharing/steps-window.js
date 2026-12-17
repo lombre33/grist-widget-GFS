@@ -5,6 +5,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
+import { leaveGuard } from '../ui/leave-guard.js';
 
 export const button = (fk, label, primary = false) => h('button', { type: 'button', class: primary ? 'btn primary' : 'btn', dataset: { fk } }, label);
 export const area = (fk, label, readOnly) => h('textarea', { class: 'so-code', rows: '3', spellcheck: 'false', autocomplete: 'off', readOnly,
@@ -38,7 +39,11 @@ export function openSteps(opts) {
   const dialog = h('section', { class: 'mod pt sh so', tabindex: '-1', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'so-title' },
     h('header', { class: 'mod-head' }, h('h2', { id: 'so-title' }, opts.title), h('p', { class: 'mod-count' }, opts.sub)),
     body, h('footer', { class: 'mod-foot' }, status, actions));
-  const { done, result } = openModal({ container, section: dialog, inertTargets: opts.inertTargets, first: dialog, cancel: null });
+  // Un code collé ou tapé dans la zone de l'écran ne part pas sans question (les zones en lecture seule portent le code qu'on donne : rien à perdre).
+  const typed = () => [...dialog.querySelectorAll('textarea')].some(each => !each.readOnly && each.value.trim() !== '');
+  const guard = leaveGuard({ container, inertTargets: opts.inertTargets, t, dirty: typed });
+  const { done, result } = openModal({ container, section: dialog, inertTargets: opts.inertTargets, first: dialog, cancel: null,
+    keepOpen: () => guard.hold(() => done(null)) });
   const say = text => { status.textContent = text; };
   const show = screen => {
     body.replaceChildren(screen.body);
@@ -46,7 +51,8 @@ export function openSteps(opts) {
     status.textContent = screen.foot || opts.foot;
     const first = dialog.querySelector(`[data-fk="${screen.first}"]`);
     if (first) first.focus({ preventScroll: true });
-    if (screen.close) for (const each of actions.querySelectorAll('[data-fk="so-close"]')) each.addEventListener('click', () => done(null));
+    if (!screen.close) return;
+    for (const each of actions.querySelectorAll('[data-fk="so-close"]')) each.addEventListener('click', () => guard.request(() => done(null)));
   };
   // Un bouton qui fait travailler le moteur : grisé le temps du travail (ou tant que `idle` le dit), l'échec est dit par le moteur et la fenêtre reste où elle
   // est.
@@ -60,7 +66,7 @@ export function openSteps(opts) {
   };
   const cancelButton = () => {
     const cancel = button('so-cancel', t('so.cancel'));
-    cancel.addEventListener('click', () => done(null));
+    cancel.addEventListener('click', () => guard.request(() => done(null)));
     return cancel;
   };
   const copy = async node => {

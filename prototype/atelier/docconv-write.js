@@ -52,11 +52,21 @@
     return new D.TextRun(Object.assign(o, extra || {}));
   }
 
+  // Un renvoi de note de bas de page : la note (son texte brut, comme Publipostage+ la lit) va dans `ctx.notes`, le renvoi la désigne par son numéro (docconv-notes.js).
+  function noteRef(ctx, run) {
+    var D = ctx.D;
+    var id = Object.keys(ctx.notes).length + 1;
+    ctx.notes[id] = { children: [new D.Paragraph({ children: [new D.TextRun({ text: run.note.text, size: Math.round(run.note.size * 2) })] })] };
+    ctx.report.notes += 1;
+    return new D.FootnoteReferenceRun(id);
+  }
+
   function runsFor(ctx, line) {
     var D = ctx.D;
     var links = linksOn(ctx, line);
     var out = [];
     line.runs.forEach(function (run) {
+      if (run.note) { out.push(noteRef(ctx, run)); return; }
       (links.length ? splitByLinks(run, links) : [run]).forEach(function (r) {
         if (!r.text) return;
         var font = familyOf(r, ctx.fonts);

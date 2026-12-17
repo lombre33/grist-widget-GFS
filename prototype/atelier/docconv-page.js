@@ -147,7 +147,7 @@
 
   // Les blocs d'une page, dans l'ordre de lecture : paragraphes, tableaux, images, colonnes côte à côte. `state` : { n }, le compte des listes numérotées du document.
   function pageBlocks(pg, body, box, state) {
-    var lines = NS.mergeScripts(pg.lines);
+    var lines = NS.takeNotes(NS.mergeScripts(pg.lines), pg);
     var found = NS.findTables(pg);
     var readable = NS.readableTables(found, lines);
     readable.forEach(function (t) { t.rules.forEach(function (r) { if (r.source) r.source.used = true; }); });

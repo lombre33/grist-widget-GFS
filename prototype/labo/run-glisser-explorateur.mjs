@@ -61,6 +61,8 @@ const lit = () => frame.locator('.is-drop').evaluateAll(nodes => nodes.map(node 
 // Un glissement à la vraie souris : appuyer sur `from`, s'écarter (le navigateur ne lance le glissement qu'alors), traverser par pas jusqu'à `to`, s'y arrêter `hold` ms (`during(page)` regarde ce qui s'éclaire), relâcher.
 const center = async locator => { const box = await locator.boundingBox(); return { x: box.x + Math.min(box.width / 2, 60), y: box.y + box.height / 2 }; };
 async function drag(from, to, { hold = 250, during = null, release = true } = {}) {
+  // À 700 × 400 le volet ne montre pas tous ses dossiers (« Pièces jointes de Grist » le descend depuis le 08/12) : la personne le fait défiler avant de glisser, l'essai aussi.
+  await to.scrollIntoViewIfNeeded().catch(() => {});
   const start = await center(from);
   const end = await center(to);
   await page.mouse.move(start.x, start.y);

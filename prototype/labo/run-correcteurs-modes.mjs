@@ -12,6 +12,7 @@ import { startLab } from './lab-setup.mjs';
 import { seedFiles } from './seed.mjs';
 import { say, check, constat } from './lab-common.mjs';
 import { openAdvancedMenu, subRows } from './reglages-gestes.mjs';
+import { waitAppStarted } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -26,7 +27,7 @@ page.on('pageerror', error => errors.push(String(error && error.message).slice(0
 const warnings = [];
 page.on('console', message => { if (message.type() === 'warning' && message.text().startsWith('GFS')) warnings.push(message.text()); });
 await lab.fitPanel(undefined, 700, 400);
-await seedFiles(lab.frame);
+await seedFiles(lab.frame, { english: true });
 
 let frame = lab.frame;
 let app = null;
@@ -41,7 +42,7 @@ const row = text => frame.locator('.ls-row', { hasText: text }).first();
 const lt = () => frame.locator('#floater-lt');
 const stored = key => frame.evaluate(name => { try { return localStorage.getItem(name); } catch (error) { return 'REFUSÉ'; } }, key);
 const waitStarted = async () => {
-  await app.waitForFunction(() => { const e = document.getElementById('status-msg'); return Boolean(e && e.textContent); }, null, { timeout: 30000 });
+  await waitAppStarted(app, { timeout: 30000 });
   await page.waitForTimeout(1200);
 };
 const openInFolder = async name => {

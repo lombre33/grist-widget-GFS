@@ -4,12 +4,13 @@
 // 1. « Nouvel annuaire » : sans rien taper, Échap ferme sans question ; avec du texte, Échap pose « Abandonner la saisie ? », le clavier est sur « Continuer la saisie », Entrée garde la saisie (le texte est là,
 //    le clavier est revenu dans le champ), Échap dans la question ne perd rien, « Annuler » pose la même question et « Abandonner » ferme sans rien écrire dans le document ;
 // « Modifier » une fiche (GFS n'ouvre le formulaire qu'à un administrateur prouvé : `GET /webhooks`, que grist-static n'a pas) et « Nouveau groupe » (Gérer les partages, qui a besoin du partage de Grist)
-// se mesurent, sur les vraies fenêtres, sous Firefox (test/saisie-echap-firefox.test.mjs).
+// se jouent dans un vrai serveur Grist : `run-saisie-echap-reel.mjs` ; sous Firefox : test/saisie-echap-firefox.test.mjs. Les gestes communs sont dans `lab-saisie.mjs`.
 //   REPO_DIR="$(realpath ../..)" node lab-server.mjs &   puis   REPO_DIR="$(realpath ../..)" node run-saisie-echap.mjs
 import { startLab } from './lab-setup.mjs';
 import { check } from './lab-common.mjs';
 import { seedAnnuaire } from './jeu-annuaire.mjs';
 import { closeModules } from './lab-gestes.mjs';
+import { saisieHelpers } from './lab-saisie.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 
 const lang = process.env.LAB_LANG || 'fr';
@@ -28,36 +29,7 @@ await seedAnnuaire(frame);
 await page.waitForTimeout(500);
 await lab.forgetActions();
 
-const ask = frame.locator('.mod.ask');
-const focusKey = () => frame.evaluate(() => (document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk || null : null));
-const settle = () => page.waitForTimeout(250);
-const gone = async locator => { await locator.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {}); return (await locator.count()) === 0; };
-
-// Le parcours commun : on tape, Échap pose la question, le clavier est sur « Continuer la saisie », Entrée garde tout, Échap dans la question ne perd rien, le bouton de sortie pose la même question,
-// « Abandonner » ferme la fenêtre. `field` : le champ où l'on tape (il a le clavier à l'ouverture) ; `exit` : le bouton de sortie.
-async function leaveWithText(name, win, field, exit) {
-  check(`${name} : le clavier est dans « ${field} » à l'ouverture`, (await focusKey()) === field, await focusKey());
-  await page.keyboard.type('Essai');
-  await settle();
-  const typed = await frame.locator(`[data-fk="${field}"]`).inputValue();
-  check(`${name} : le texte tapé est dans le champ`, typed.includes('Essai'), typed);
-  await page.keyboard.press('Escape');
-  await ask.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
-  check(`${name} : Échap sur du texte tapé pose la question, la fenêtre reste`, (await ask.count()) === 1 && (await win.count()) === 1 && (await ask.locator('h2').innerText()) === t('leave.title'));
-  check(`${name} : le clavier est sur « ${t('leave.no')} » (un Entrée distrait ne perd rien)`, (await focusKey()) === 'ask-no' && (await frame.evaluate(() => document.activeElement.textContent.trim())) === t('leave.no'));
-  await page.keyboard.press('Enter');
-  check(`${name} : Entrée garde la saisie : la question part, le texte est là, le clavier est revenu dans le champ`,
-    await gone(ask) && (await win.count()) === 1 && (await frame.locator(`[data-fk="${field}"]`).inputValue()) === typed && (await focusKey()) === field, await focusKey());
-  await page.keyboard.press('Escape');
-  await ask.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
-  await page.keyboard.press('Escape');
-  check(`${name} : Échap dans la question ne perd rien`, await gone(ask) && (await win.count()) === 1 && (await frame.locator(`[data-fk="${field}"]`).inputValue()) === typed);
-  await frame.locator(`[data-fk="${exit}"]`).click();
-  await ask.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
-  check(`${name} : « Annuler » pose la même question`, (await ask.count()) === 1 && (await win.count()) === 1);
-  await frame.locator('[data-fk="ask-yes"]').click();
-  check(`${name} : « Abandonner » ferme la fenêtre`, await gone(win));
-}
+const { ask, settle, gone, leaveWithText } = saisieHelpers(page, frame, t);
 
 // 1. « Nouvel annuaire ».
 const openSetup = async () => {

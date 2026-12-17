@@ -53,7 +53,7 @@ try {
   const code = await source.frame.locator('[data-fk="so-code"]').inputValue();
 
   say('--- 2. l\'autre document reçoit par « Nouveau > Importer » ---');
-  await target.frame.getByRole('button', { name: /^(Nouveau|New)$/ }).click();
+  await target.frame.locator('header').getByRole('button', { name: /^(Nouveau|New)$/ }).click();
   await target.frame.getByRole('menuitem', { name: /^(Importer|Import)/ }).click();
   await target.frame.locator('.menu-sub').getByRole('menuitem', { name: new RegExp(`^${t('sr.entry').replace('…', '')}`) }).click();
   await paste(target.page, target.frame, 'sr-invite', code);

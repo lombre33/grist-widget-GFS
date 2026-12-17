@@ -168,3 +168,7 @@ export async function waitAppStarted(app, { timeout = 30000 } = {}) {
   }
   throw new Error('Publipostage+ : il n\'a pas fini de démarrer (ni « Widget prêt », ni phrase dans son coin d\'état)');
 }
+
+// Après un rechargement, GFS rouvre l'app ou le dossier où l'onglet était : le souvenir est dans le `sessionStorage` de l'onglet (`gfs.rouvrir.<document>.<table>`, `js/broker/resume.js`, contrats 5.2 point 3) et passe
+// avant le réglage de la vue, qui ne vaut que pour un onglet neuf. Un essai qui veut « GFS repart comme dans un onglet neuf » (l'explorateur à la racine, ou l'arrivée que règle la vue) vide ce souvenir avant de recharger.
+export const forgetTabMemory = frame => frame.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith('gfs.rouvrir.')).forEach(key => sessionStorage.removeItem(key)));

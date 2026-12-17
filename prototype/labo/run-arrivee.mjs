@@ -14,7 +14,7 @@
 import { startLab } from './lab-setup.mjs';
 import { seedFiles } from './seed.mjs';
 import { say, check } from './lab-common.mjs';
-import { setExtension, waitAppStarted } from './lab-gestes.mjs';
+import { setExtension, waitAppStarted, forgetTabMemory } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -54,6 +54,7 @@ let app = null;
 // GFS repart : le cadre se recharge, le document et les réglages de la section restent. `firstRun` : comme une personne qui n'est jamais venue (le navigateur n'a pas retenu la fenêtre du premier lancement).
 const restart = async ({ firstRun = false } = {}) => {
   if (firstRun) await frame.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('gfs.premier-lancement.')).forEach(key => localStorage.removeItem(key)));
+  await forgetTabMemory(frame);
   await frame.evaluate(() => location.reload());
   await page.waitForTimeout(1000);
   frame = await lab.gfsFrame(/access=full/);

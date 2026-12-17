@@ -48,3 +48,24 @@ export async function texte() {
   });
   return Buffer.from(await pdf.save());
 }
+
+// « Filets.pdf » : l'en-tête d'une lettre soulignée d'un trait sur toute la largeur, un trait entre deux parties, un trait court (un ornement, non repris) ; mêmes colonnes que TEXT_LINES.
+export const RULE_LINES = [
+  ['Société', 18, true, 790, 1, 0, 72, ''], ['Adresse', 10, false, 772, 1, 0, 72, ''], ['Objet', 11, true, 730, 1, 0, 72, ''], ['Premier', 11, false, 700, 3, 14.5, 72, ''],
+  ['Deuxième', 13, true, 615, 1, 0, 72, ''], ['Suite', 11, false, 590, 2, 14.5, 72, ''], ['Fin', 11, false, 520, 1, 0, 72, ''],
+];
+export const RULE_TRAITS = [[762, 72, 523.28, 1], [640, 72, 523.28, 0.5], [545, 72, 300, 2]]; // [y, x0, x1, épaisseur]
+export async function filets() {
+  const pdf = await PDFDocument.create();
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const page = pdf.addPage([595.28, 841.89]);
+  const words = { Société: 'Société Exemple', Adresse: 'Adresse : 12 rue des Lilas, 75000 Paris', Objet: 'Objet : un courrier avec des filets entre ses parties', Deuxième: 'Deuxième partie', Fin: 'Fin' };
+  RULE_LINES.forEach(([word, size, isBold, y, count, pitch, x]) => {
+    for (let i = 0; i < count; i++) {
+      page.drawText(words[word] || `${word} paragraphe, ligne ${i + 1} : une phrase assez longue pour remplir la ligne de texte du courrier.`, { x, y: y - i * pitch, size, font: isBold ? bold : regular, color: black });
+    }
+  });
+  RULE_TRAITS.forEach(([y, x0, x1, thickness]) => page.drawLine({ start: { x: x0, y }, end: { x: x1, y }, thickness, color: rgb(0.4, 0.4, 0.4) }));
+  return Buffer.from(await pdf.save());
+}

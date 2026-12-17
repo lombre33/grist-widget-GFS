@@ -161,6 +161,8 @@
     tables.forEach(function (t) { cellBlocks(t, body, state); });
     var groups = NS.readingOrder(free.map(itemOf).concat(tables.map(tableItem), pics.map(picItem)), body, box);
     var placed = placeGroups(groups, body, state, pg, box);
+    var holes = found.filter(function (t) { return readable.indexOf(t) < 0; }).map(function (t) { return t.box; });
+    placed.blocks = NS.withRules(placed.blocks, pg.rules, box, holes);
     placed.blocks.forEach(function (b) { b.pageIndex = pg.n - 1; });
     return { n: pg.n, w: pg.w, h: pg.h, blocks: placed.blocks, columns: placed.flat, tablesLost: found.length - ruled.length, tables: tables.length, images: pics.length };
   }

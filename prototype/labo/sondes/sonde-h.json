@@ -30,6 +30,12 @@
         "fr": "Essai du relais du jeton d'accès",
         "en": "Test of the access token relay"
       }
+    },
+    "renommage": {
+      "pourquoi": {
+        "fr": "Essai du renommage d'une table et du contrôle de son nom réel",
+        "en": "Test of renaming a table and of the check of its real name"
+      }
     }
   },
   "extensions": [],

@@ -78,7 +78,9 @@ check('RenameTable : la table porte son nouveau nom', made.ok && afterRename.inc
 const forbidden = await viaApp('renommerTable', 'SondeH_Apres', wide ? 'gfs pris' : 'GFS_Pris');
 say('renommer vers GFS_ :', forbidden);
 check('renommer vers un nom réservé est refusé', !forbidden.ok);
-if (wide) check('jugement affaibli : le refus vient du contrôle d\'après', /Grist a donné à une table le nom/.test(forbidden.message), forbidden.message);
+// Depuis la capacité `renommage` (25/11), un renommage ne vise que les tables du préfixe de l'app, avant comme après : même au jugement affaibli, ce nom (« gfs pris ») n'est pas de l'app et le refus
+// vient AVANT l'appel ; le contrôle d'après ne peut plus être atteint par un renommage de cette sonde (il l'est par `AddTable`, ci-dessus, et se joue en code pur : test/broker-noms.test.mjs).
+if (wide) check('jugement affaibli : le renommage vers un nom qui n\'est pas de l\'app est refusé avant l\'appel (3.3, point 10)', /ne vise que les tables de l'app/.test(forbidden.message), forbidden.message);
 const stillThere = await tableIds();
 // GFS a pu créer sa propre table du document (GFS_Filing, avec l'accord de la personne) avant l'essai : elle est dans `baseline`, seul un GFS_ de plus compterait.
 check('la table garde son nom après le refus', stillThere.includes('SondeH_Apres') && !stillThere.some(id => /^GFS_/i.test(id) && !baseline.includes(id)), stillThere.filter(id => !baseline.includes(id)));

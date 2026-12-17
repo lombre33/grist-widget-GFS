@@ -16,6 +16,7 @@ import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { seedFiles } from './seed.mjs';
+import { abandonLeave } from './lab-saisie.mjs';
 import { PAGE_PORT, openGfs, folders, names, waitForNames, waitForToast, shot, rowOf, goTo, openRowMenu, contrastProblems, windowFits, pressGreyed } from './lab-pdf.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
@@ -24,8 +25,8 @@ const { t } = createI18n(lang);
 const TAG = `dossiers-${lang}-${scheme}`;
 const ME = 'essai@example.com';
 const OTHER = 'autre@example.com';
-const MODELS = 'Publipostage_Modeles';
-const PREFS = 'Publipostage_PreferencesModeles';
+const MODELS = 'Publipostage_Templates'; // les noms anglais de l'app (document d'essai passé à l'anglais : `seedFiles(…, { english: true })`)
+const PREFS = 'Publipostage_TemplatePreferences';
 const FILING = 'GFS_Filing';
 const IN_PANEL = '{"shown":true,"inPanel":true,"overflowing":[]}';
 const sorted = list => [...list].sort();
@@ -50,7 +51,7 @@ async function sameFolders(frame, expected) {
 // Une écriture directe dans le document (la page de Grist est de l'origine du serveur : la session de la personne d'essai suffit).
 const apply = (run, actions) => run.page.evaluate(async ([docId, body]) => (await fetch(`/api/docs/${docId}/apply`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(), [run.docId, actions]);
 const modelRows = run => run.rest.rows(MODELS);
-const byName = (rows, name) => rows.find(row => row.Nom === name);
+const byName = (rows, name) => rows.find(row => row.Name === name);
 const textOf = async locator => ((await locator.count()) ? locator.first().textContent() : null);
 const selectedFolder = frame => textOf(frame.locator('.ls-row.folder[aria-selected="true"] .nm .t'));
 const selectedName = frame => textOf(frame.locator('.ls-row[aria-selected="true"] .nm .t'));
@@ -90,7 +91,7 @@ async function typeAndEnter(run, name) {
 
 const reload = async run => {
   await run.frame.evaluate(() => location.reload());
-  await run.frame.waitForFunction(() => document.body.dataset.gfs === 'ready', null, { timeout: 60000 });
+  await run.frame.waitForFunction(() => document.body?.dataset.gfs === 'ready', null, { timeout: 60000 });
   await run.page.waitForTimeout(800);
 };
 
@@ -98,7 +99,7 @@ const reload = async run => {
 async function prepare(run) {
   const { frame } = run;
   say('--- 0. les modèles de Publipostage+ ---');
-  await seedFiles(frame);
+  await seedFiles(frame, { english: true });
   await apply(run, [['AddColumn', MODELS, 'Jeton', { type: 'Text' }]]);
   const ids = Array.from({ length: 18 }, (unused, i) => i + 1);
   await apply(run, [['BulkUpdateRecord', MODELS, ids, { Jeton: ids.map(id => `j${id}`) }]]);
@@ -130,7 +131,7 @@ async function playQuiet(run) {
   await goHome(frame);
   check('restauré, le modèle est de retour dans « Facturation », qui revient avec lui', await sameFolders(frame, ['Événementiel', 'Facturation', 'Formation', 'Stock']));
   // Les modèles de l'app sont rangés pour la personne d'essai : GFS les verra dès qu'il connaîtra son adresse (la table du rangement la lui apprend).
-  const prefs = (await run.rest.rows(PREFS)).filter(row => row.Utilisateur === '').map(row => row.id);
+  const prefs = (await run.rest.rows(PREFS)).filter(row => row.User === '').map(row => row.id);
   await apply(run, [['BulkUpdateRecord', PREFS, prefs, { Utilisateur: prefs.map(() => ME) }]]);
   run.prefsBefore = await run.rest.rows(PREFS);
   await reload(run);
@@ -189,6 +190,7 @@ async function playReloadAndSub(run) {
   const taken = await textOf(frame.locator('.nw-note'));
   check('un nom vide ou celui d\'un voisin (« formation » pour « Formation ») est refusé dans la fenêtre, qui dit pourquoi ; rien n\'est écrit', empty === t('ex.nameEmpty') && taken === t('ex.folderTaken') && same(await stateRows(run), ['Contrats', 'Contrats/2026']), [empty, taken]);
   await page.keyboard.press('Escape');
+  await abandonLeave(frame, t, 'la fenêtre « Nouveau dossier » (« formation » tapé, refusé)');
   await frame.locator('#nw-title').waitFor({ state: 'hidden' });
 }
 

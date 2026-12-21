@@ -1,6 +1,6 @@
 {
   "contrat": 0,
-  "releve": "2026-12-10T12:47:54.102Z",
+  "releve": "2026-12-21T12:59:57.040Z",
   "source": "registry.npmjs.org",
   "bibliotheques": {
     "plotly": [
@@ -63,7 +63,7 @@
   "paquets": {
     "@tiptap/extension-collaboration": {
       "version": "3.31.3",
-      "derniere": "3.35.2",
+      "derniere": "3.35.3",
       "ecart": "mineure",
       "avis": [],
       "licence": "MIT",
@@ -74,7 +74,7 @@
     },
     "@tiptap/extension-collaboration-caret": {
       "version": "3.31.3",
-      "derniere": "3.35.2",
+      "derniere": "3.35.3",
       "ecart": "mineure",
       "avis": [],
       "licence": "MIT",
@@ -85,7 +85,7 @@
     },
     "@tiptap/y-tiptap": {
       "version": "3.0.10",
-      "derniere": "3.3.2",
+      "derniere": "3.3.3",
       "ecart": "mineure",
       "avis": [],
       "licence": "MIT",
@@ -107,7 +107,7 @@
     },
     "docx": {
       "version": "9.15.1",
-      "derniere": "9.16.2",
+      "derniere": "9.18.0",
       "ecart": "mineure",
       "avis": [],
       "licence": "MIT",
@@ -162,7 +162,7 @@
     },
     "lib0": {
       "version": "0.2.119",
-      "derniere": "0.2.120",
+      "derniere": "0.2.121",
       "ecart": "correctif",
       "avis": [],
       "licence": "MIT",
@@ -173,7 +173,7 @@
     },
     "marked": {
       "version": "15.0.12",
-      "derniere": "18.4.1",
+      "derniere": "18.4.2",
       "ecart": "majeure",
       "avis": [],
       "licence": "MIT",

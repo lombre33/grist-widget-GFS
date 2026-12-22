@@ -24,12 +24,14 @@ export function pageOf(referrer) {
   } catch (error) { return null; }
 }
 
-// L'identité que GFS donne à une app (contrats 5.2, point 9) : l'adresse e-mail de la personne, `{ email }`, seulement à l'app qui l'a déclarée
-// (`permissions.identite`, 3.4, point 6) et quand GFS la connaît (6.4, point 6) ; `null` dans tous les autres cas, sans que l'app puisse distinguer « pas
-// déclarée » de « GFS ne la connaît pas ». `address` : celle que GFS a apprise, '' tant qu'il l'ignore.
-export function identityFor(policy, address) {
+// L'identité que GFS donne à une app (contrats 5.2, point 9) : l'adresse e-mail de la personne et, quand Grist le sait, son nom, `{ email, nom? }`, seulement à
+// l'app qui l'a déclarée (`permissions.identite`, 3.4, point 6) et quand GFS la connaît (6.4, point 6) ; `null` dans tous les autres cas, sans que l'app puisse
+// distinguer « pas déclarée » de « GFS ne la connaît pas ». `address` : celle que GFS a apprise, '' tant qu'il l'ignore ; `name` : le nom que Grist a donné
+// avec elle.
+export function identityFor(policy, address, name = '') {
   const email = typeof address === 'string' ? address.trim() : '';
-  return policy && policy.identite && email ? { email } : null;
+  const nom = typeof name === 'string' ? name.trim() : '';
+  return policy && policy.identite && email ? { email, ...(nom ? { nom } : {}) } : null;
 }
 
 // `facts` : ce que le contrôleur a lu (instance, page, document, adresse du widget), `session` : { access, extensions, libraries, opening, storage, bar,
@@ -64,7 +66,8 @@ export function buildContext(facts, session, params) {
     // les sites de vidéos dont GFS pose le lecteur pour cette app, ceux qu'elle a déclarés (`permissions.lecteurs`) : `[]` sinon, l'app ouvre alors la vidéo
     // sur son site (5.2, point 11)
     lecteurs: session.players || [],
-    identite: session.identity || null, // l'adresse e-mail de la personne, `{ email }`, pour l'app qui l'a déclarée et quand GFS la connaît (5.2, point 9)
+    // l'adresse e-mail de la personne et son nom, `{ email, nom? }`, pour l'app qui l'a déclarée et quand GFS la connaît (5.2, point 9)
+    identite: session.identity || null,
     // l'ambiance et la couleur que la personne a choisies pour GFS et ses apps (js/theme/theme.js), ou `null` : l'app garde ses couleurs (5.2, point 10)
     ambiance: session.ambiance || null,
     // LanguageTool est-il coupé dans les apps (le bouton de la barre, js/shell/correcteurs.js) : `{ coupes }`, jamais `null` ; faux tant que la personne n'a

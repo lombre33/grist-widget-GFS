@@ -180,7 +180,9 @@ test('le lot du rangement porte les épingles d\'espace : la colonne des valeurs
   const grist = fakeGrist({ [TABLE]: { columns: ['id', 'User', 'App', 'File', 'Favorite', 'Folder', 'Collapsed', 'Address'], rows: [] } }, { email: ANA });
   const rangement = new Rangement({ port: grist.port, consent: async () => true });
   assert.equal(await rangement.setFiling([], { spacePin: [{ file: 'achats', name: 'Achats' }] }), true);
-  assert.deepEqual(grist.actions.filter(action => action[0] === 'AddColumn').map(action => action[2] || action[1]), ['Value'].map(() => grist.actions.find(a => a[0] === 'AddColumn')[2]));
+  const added = grist.actions.filter(action => action[0] === 'AddColumn').map(action => action[2]);
+  assert.deepEqual(added.filter(column => column !== 'Name'), ['Value'], 'seule la colonne des valeurs est demandée par le lot');
+  assert.ok(added.length <= 2 && added.every(column => ['Value', 'Name'].includes(column)), '`Name` est celle de la ligne-sonde (22/12), jamais une autre');
   const lines = grist.tables[TABLE].rows.filter(line => line.App === SPACE_PIN_APP);
   assert.deepEqual(lines.map(line => [line.User, line.File, line.Favorite, line.Folder, line.Value]), [[ANA, 'achats', true, '', named('Achats')]]);
   assert.equal(await new Rangement({ port: fakeGrist().port, consent: () => assert.fail('aucune question'), canWrite: () => false }).setFiling([], { spacePin: [], spaceUnpin: [] }), false,

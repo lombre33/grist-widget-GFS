@@ -29,7 +29,7 @@ export class AppContext {
   pushIdentity() {
     const { c } = this;
     if (!c.session || this.#sentIdentity === null) return;
-    const identity = identityFor(c.session.policy, c.identity);
+    const identity = identityFor(c.session.policy, c.identity, c.personName);
     const sent = JSON.stringify(identity);
     if (sent === this.#sentIdentity) return;
     this.#sentIdentity = sent;
@@ -68,7 +68,7 @@ export class AppContext {
     const facts = await this.readFacts();
     await c.storageSync.load(); // les choix de la personne dans le document, avant de les rendre (contrats 5.3)
     const storage = c.appStorage.read(session.id);
-    const identity = identityFor(session.policy, c.identity);
+    const identity = identityFor(session.policy, c.identity, c.personName);
     if (session === c.session) this.#sentIdentity = JSON.stringify(identity);
     const role = await c.rights.reader.role(); // ce que GFS a prouvé : propriétaire ou non, `null` sinon (contrats 5.2, point 8)
     // d'avance, ce que deviendront ses réglages de vue : dans la vue (rien à enregistrer dans Grist) ou en brouillon (contrats 7.3, point 5)

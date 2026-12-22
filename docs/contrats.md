@@ -1715,9 +1715,12 @@ sans événement : seule une règle posée recharge la page (11.5, point 3), et 
    lit l'adresse par `GfsLink.identity()` et son abonné est rappelé une fois ; une autre personne reçoit la sienne, jamais celle
    de la précédente ; l'anonyme de Grist, une personne sans adresse et un document en lecture seule donnent `null`. Même limite
    que 6.4, point 9 : grist-static n'a pas de compte, le labo donne la personne au moteur de données.
-   **22/12 : le nom.** Le kit 0.51.0 (correctif 0010 de Calendar+) lit un champ `nom` facultatif dans `identite`, sans chevrons, 120 signes au plus
-   (`GfsLink.identity()` rend `{ email, nom? }`, `kit/js/context-message.js`) : **le courtier de GFS ne l'envoie pas**, il envoie `{ email }`. Le donner aux apps qui
-   déclarent `identite` est une décision du porteur (Calendar+ s'en sert pour « Créé par » et « Mis à la corbeille par ») ; tant qu'elle n'est pas prise, Calendar+ écrit l'adresse seule.
+   **22/12 : le nom** (choix du porteur, carte « Donner votre nom aux apps qui le demandent », « Oui, le nom »). Le champ devient `{ "email": "<adresse>", "nom": "<nom>" }` ; `nom` est **facultatif** : absent quand
+   Grist n'en donne pas, jamais vide. Il part **avec l'adresse, aux mêmes apps** (celles qui déclarent `identite`), jamais seul, et il suit la même route : GFS le lit par la ligne-sonde, dont la colonne `Name`
+   (formule déclenchée `user.Name`, 6.4 point 9) se remplit comme `Address` ; aucune autre lecture, rien ne s'écrit de plus que la sonde (retirée aussitôt). Sans chevrons, 120 signes au plus (la limite du kit,
+   `GfsLink.identity()` 0.51.0, qui l'accepte déjà) ; une app dont le kit est plus ancien n'en voit que l'adresse. Une colonne `Name` absente d'un document d'avant est ajoutée au passage de la sonde ; si elle ne
+   peut pas l'être, l'adresse est lue quand même et le nom reste absent. [M] Mesuré dans un vrai Grist (`labo/run-personne.mjs`, `user.Name`) : l'événement, le contexte et `GfsLink.identity()` portent
+   `{ email, nom }` pour Ana, puis ceux de Ben pour Ben ; l'anonyme de Grist reste `null`. **Limite** : le nom est celui que Grist connaît du compte, pas celui d'une fiche de l'annuaire.
 
 10. [D] `ambiance` : **un seul choix d'ambiance et de couleur par personne, pour GFS et pour toutes ses apps** (décision du porteur,
    02/11 et 03/11). La ligne « Thème… » du menu « Réglages » de l'explorateur ouvre une fenêtre : cinq ambiances (Grist Factory, celle d'origine, bleu et
@@ -2823,6 +2826,7 @@ rangée d'un fichier, selon ce qui vient d'abord.
 | `Replie` | Bool | Lignes d'état de dossier seulement : dossier replié par défaut |
 | `Valeur` | Text | Lignes réservées de GFS seulement (point 6) : un texte JSON |
 | `Adresse` | Text | Colonne à formule déclenchée (point 9) : Grist y écrit l'adresse de la personne pour la ligne-sonde, rien pour les autres |
+| `Name` | Text | Née le 22/12, déjà en anglais (aucun nom d'avant) : colonne à formule déclenchée (point 9) où Grist écrit `user.Name` pour la ligne-sonde, rien pour les autres |
 
 1. [D] Une ligne par (personne, app, fichier) qui a un dossier ou un favori ; une ligne d'état par (personne, dossier) que la
    personne garde sans fichier (point 11). Un dossier existe tant qu'une ligne le nomme, celle d'un fichier ou celle d'un état ;

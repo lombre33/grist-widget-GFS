@@ -1715,6 +1715,9 @@ sans événement : seule une règle posée recharge la page (11.5, point 3), et 
    lit l'adresse par `GfsLink.identity()` et son abonné est rappelé une fois ; une autre personne reçoit la sienne, jamais celle
    de la précédente ; l'anonyme de Grist, une personne sans adresse et un document en lecture seule donnent `null`. Même limite
    que 6.4, point 9 : grist-static n'a pas de compte, le labo donne la personne au moteur de données.
+   **22/12 : le nom.** Le kit 0.51.0 (correctif 0010 de Calendar+) lit un champ `nom` facultatif dans `identite`, sans chevrons, 120 signes au plus
+   (`GfsLink.identity()` rend `{ email, nom? }`, `kit/js/context-message.js`) : **le courtier de GFS ne l'envoie pas**, il envoie `{ email }`. Le donner aux apps qui
+   déclarent `identite` est une décision du porteur (Calendar+ s'en sert pour « Créé par » et « Mis à la corbeille par ») ; tant qu'elle n'est pas prise, Calendar+ écrit l'adresse seule.
 
 10. [D] `ambiance` : **un seul choix d'ambiance et de couleur par personne, pour GFS et pour toutes ses apps** (décision du porteur,
    02/11 et 03/11). La ligne « Thème… » du menu « Réglages » de l'explorateur ouvre une fenêtre : cinq ambiances (Grist Factory, celle d'origine, bleu et

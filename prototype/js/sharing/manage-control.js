@@ -17,6 +17,7 @@ import { addressesOfColumn, knownAddresses, suggestionsFor } from './group-sugge
 import { ownerAuthors, planFormerOwner } from './former-owner.js';
 import { adminScope } from './people-model.js';
 import { PeopleControl } from './people-control.js';
+import { PeopleActions } from './people-actions.js';
 
 const GROUP_TYPES = ['Text', 'Choice'];
 const EMAIL_TYPES = ['Text', 'Choice', 'Any'];
@@ -49,6 +50,8 @@ export class ManageControl {
     this.#o = opts;
     // L'onglet « Personnes » (js/sharing/people-control.js) : il lit et écrit par les mêmes gestes que cette fenêtre.
     this.people = new PeopleControl({ ...opts, rows: table => this.#rows(table) });
+    this.peopleActions = new PeopleActions({ ...opts, rows: table => this.#rows(table), write: actions => this.#write(actions),
+      choose: (state, options) => this.people.choose(state, options) });
   }
 
   // Pourquoi « Gérer les partages » est grisé (une phrase), ou null.
@@ -341,6 +344,7 @@ export class ManageControl {
         onPickGroup: (state, space) => this.pickGroup(state, space), onNewSpaceGroup: (state, space, name) => this.addSpaceGroup(state, space, name),
           onRoot: (state, who, right) => this.setRoot(state, who, right),
         onChoosePerson: state => this.people.choose(state), onReadPerson: (state, person) => this.people.read(state, person),
+        onPeopleAct: (state, view, act) => this.peopleActions.run(state, view, act),
         locale: () => (this.#o.locale ? this.#o.locale() : 'fr'),
         onStructure: () => this.structure(), onHarden: () => this.harden(), onFormerOwner: state => this.formerOwner(state),
           onAuthorless: () => (this.#o.authorless ? this.#o.authorless.run() : null),

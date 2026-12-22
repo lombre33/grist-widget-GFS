@@ -121,5 +121,17 @@
 .mg .rr.pp-head .nm b { font-size: max(14px, var(--fs-min)); }
 .mg .pp-limits { margin: 4px 0 0; padding: 2px 10px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); }
 .mg .pp-limits .fine { margin: 6px 0 0; }
-.mg .rt-none { margin: 8px 4px 0; }
+.mg .pp .rt-none { margin: 8px 4px 0; }
+.mg .pp .rr { flex-wrap: wrap; }
+.mg .pp .rr .nm { flex: 1 1 200px; min-width: 0; }
+.mg .pp-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+.mg .pp .rr.pp-sub { margin-left: 22px; }
+/* Un geste grisé reste lisible (charte : 4,5:1) et dit pourquoi au clic. */
+.mg .pp .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
+/* « Comment retirer ? » : les trois façons, sous la ligne de l'espace. */
+.mg .pp-how { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 2px 0 6px 22px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); }
+.mg .pp-how .fine { margin: 0; }
+.mg .pp-way { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; }
+.mg .pp-way .btn { flex: none; }
+.mg .pp-way > span { flex: 1 1 240px; min-width: 0; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
 .mg .rt-lead + .fine, .mg .rt-lead + .rr { margin-top: 8px; }

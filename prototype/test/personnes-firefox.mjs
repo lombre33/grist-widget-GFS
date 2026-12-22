@@ -8,11 +8,12 @@ import { createI18n } from '../js/i18n/i18n.js';
 import { Run } from './corbeille-firefox.mjs';
 
 const LONG_PERSON = 'camille.laurent.de.la.direction.generale@exemple.fr';
+const CAMILLE_LONG = LONG_PERSON;
 
 // Ce que la page montre de la fenêtre (même fenêtre que `manageState` de test/partager-firefox.mjs, resserrée à ce que l'onglet doit tenir).
 function peopleState() {
   const modal = document.querySelector('.mod.mg');
-  const out = { modal: null, acts: window.__peopleActs || [] };
+  const out = { modal: null, ask: null, acts: window.__peopleActs || [] };
   if (!modal) return out;
   const box = modal.getBoundingClientRect();
   const head = modal.querySelector('.mod-head').getBoundingClientRect();
@@ -22,7 +23,14 @@ function peopleState() {
   const text = node => (node ? node.textContent.replace(/\s+/g, ' ').trim() : '');
   const outside = node => { const at = node.getBoundingClientRect(); return at.width > 0 && (at.right > box.right + 1 || at.left < box.left - 1); };
   const seen = selector => { const node = modal.querySelector(selector); if (!node) return null; const at = node.getBoundingClientRect(); return at.top >= head.bottom - 1 && at.bottom <= foot.top + 1; };
+  const askYes = document.querySelector('[data-fk="ask-yes"]');
+  if (askYes) {
+    const win = askYes.closest('.mod').getBoundingClientRect();
+    out.ask = { text: text(askYes.closest('.mod')), inPage: win.left >= 0 && win.top >= 0 && win.right <= window.innerWidth + 1 && win.bottom <= window.innerHeight + 1,
+      noSeen: Boolean(document.querySelector('[data-fk="ask-no"]')) };
+  }
   out.modal = {
+    foot: text(modal.querySelector('.mod-foot')),
     body: text(body), tabs: [...modal.querySelectorAll('.mg-tab')].map(node => [node.textContent, node.getAttribute('aria-selected')]),
     focus: active && active.dataset ? active.dataset.fk || null : null, inside: modal.contains(active),
     inPage: box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1,
@@ -36,7 +44,7 @@ function peopleState() {
   return out;
 }
 
-const centerOfKey = key => { const node = document.querySelector(`.mod.mg [data-fk="${key}"]`); if (!node) return null; node.scrollIntoView({ block: 'center', inline: 'nearest' }); const box = node.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; };
+const centerOfKey = key => { const node = document.querySelector(key.startsWith('ask-') ? `[data-fk="${key}"]` : `.mod.mg [data-fk="${key}"]`); if (!node) return null; node.scrollIntoView({ block: 'center', inline: 'nearest' }); const box = node.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; };
 
 export async function personnesProblems(page, language, tag) {
   const found = [];
@@ -60,6 +68,54 @@ export async function personnesProblems(page, language, tag) {
     if (!now.modal.sticky || !now.modal.footDown) run.note(kind, `${what} : le titre et le pied devaient rester en place`);
     if (now.modal.outside.length) run.note(kind, `${what} : rien ne devait sortir de la fenêtre (sort : ${now.modal.outside.join(', ')})`);
   };
+  // Le geste d'une ligne à la vraie souris : le bouton, la question du widget (dans la page, avec son texte), « Oui » ou « Annuler », puis ce qui s'est écrit.
+  const gestureOf = async (kind, key, { title, answer, wrote }) => {
+    if (!(await press(key))) return;
+    const asked = await seen(kind, `« ${key} » devait poser sa question`, s => s.ask && s.ask.text.includes(title));
+    if (!asked.ask) return;
+    if (!asked.ask.inPage) run.note(kind, `la question de « ${key} » devait tenir dans la page`);
+    const before = asked.acts.length;
+    if (!(await press(answer ? 'ask-yes' : 'ask-no'))) return;
+    const done = await seen(kind, `la question de « ${key} » devait se fermer`, s => s.ask === null && (answer ? s.acts.length > before : true));
+    const added = done.acts.slice(before);
+    const wrote2 = added.filter(act => act[0] === 'write');
+    if (answer && JSON.stringify(wrote2.map(act => act[1].map(a => a.join(':')))) !== JSON.stringify([wrote])) run.note(kind, `« Oui » à « ${key} » devait écrire ${JSON.stringify(wrote)} (écrit : ${JSON.stringify(wrote2)})`);
+    if (!answer && wrote2.length) run.note(kind, `« Annuler » à « ${key} » ne devait rien écrire (écrit : ${JSON.stringify(wrote2)})`);
+    fits(kind, `après « ${key} »`, done);
+    if (done.modal && done.modal.foot !== undefined && answer && !done.modal.foot.includes(t('share.foot'))) run.note(kind, `après « ${key} », le pied devait dire « ${t('share.foot')} » (il dit « ${done.modal.foot.slice(0, 120)} »)`);
+  };
+  const lotTwoOwner = async () => {
+    const kind = 'personnes, propriétaire, gestes';
+    // Une ligne d'espace donnée à l'adresse : Retirer (question, Annuler puis Oui) et Remplacer par… (choix, question, écrit).
+    await gestureOf(kind, 'people-space-achats-remove', { title: t('people.remove.title'), answer: false, wrote: null });
+    await gestureOf(kind, 'people-space-achats-remove', { title: t('people.remove.title'), answer: true, wrote: [['RemoveRecord', 'GFS_Shares'].join(':')] });
+    await gestureOf(kind, 'people-space-achats-replace', { title: t('people.replace.title', { person: CAMILLE_LONG, to: 'lea.moreau@exemple.fr', what: 'Achats' }), answer: true, wrote: [['UpdateRecord', 'GFS_Shares'].join(':')] });
+    // Un groupe tapé : Retirer du groupe (écrit la liste des adresses du groupe).
+    await gestureOf(kind, 'people-group-Direction-remove', { title: t('people.group.remove.title', { name: 'Direction', person: CAMILLE_LONG }), answer: true, wrote: [['UpdateRecord', 'GFS_Groups'].join(':')] });
+    // Un groupe lu d'une table : le bouton est grisé, un clic dit pourquoi dans le pied, rien n'est écrit.
+    const before = (await page.run(peopleState)).acts.length;
+    if (await press('people-group-Référents RH-remove')) {
+      const said = await seen(kind, 'le bouton grisé devait dire sa raison dans le pied de la fenêtre', s => s.modal && s.modal.foot.includes(t('people.group.why.table', { table: 'Equipes' })));
+      if (said.acts.length !== before) run.note(kind, 'le bouton grisé ne devait rien écrire ni rien demander');
+    }
+    // « Comment retirer ? » (accès par un groupe) : le panneau se déplie dans la fenêtre, avec trois façons ; le même bouton le replie.
+    if (await press('people-space-direction-how')) {
+      const open = await seen(kind, '« Comment retirer ? » devait déplier le panneau des trois façons', s => s.modal && s.modal.keys.includes('people-space-direction-how-panel'));
+      fits(kind, 'le panneau « Comment retirer ? »', open);
+      if (await press('people-space-direction-how')) await seen(kind, 'le même bouton devait replier le panneau', s => s.modal && !s.modal.keys.includes('people-space-direction-how-panel'));
+    }
+  };
+  const lotTwoSpace = async () => {
+    const kind = 'personnes, administrateur d\'un espace, gestes';
+    // L'administrateur d'un espace ne lit pas les groupes : une exception est déjà posée (la ligne `aucun` du décor), donc « Exception : aucun accès ici » est grisé, avec sa raison
+    // dans le pied ; « Retirer l'exception » demande puis écrit ; « Demander à un propriétaire… » est un lien prêt, rien n'est écrit.
+    const before = (await page.run(peopleState)).acts.length;
+    if (await press('people-space-direction-exception')) {
+      const said = await seen(kind, 'le geste grisé devait dire sa raison dans le pied', s => s.modal && s.modal.foot.includes(t('people.why.exceptionExists')));
+      if (said.acts.length !== before) run.note(kind, 'le geste grisé ne devait rien écrire ni rien demander');
+    }
+    await gestureOf(kind, 'people-space-direction-exception-remove', { title: t('people.exception.remove.title'), answer: true, wrote: [['RemoveRecord', 'GFS_Shares'].join(':')] });
+  };
   for (const role of ['owner', 'space']) {
     const kind = role === 'owner' ? 'personnes, propriétaire' : 'personnes, administrateur d\'un espace';
     try {
@@ -82,13 +138,15 @@ export async function personnesProblems(page, language, tag) {
         if (role === 'space' && ['people-space-achats', 'people-received-4', 'people-given'].includes(key)) continue;
         if (!read.modal.keys.includes(key)) run.note(kind, `la lecture devait montrer « ${key} »`);
       }
-      const groups = read.modal.keys.filter(key => key.startsWith('people-group-'));
+      const groups = read.modal.keys.filter(key => key.startsWith('people-group-') && !/-(remove|replace)$/.test(key));
       if (role === 'owner' && groups.length !== 3) run.note(kind, `le propriétaire devait voir les trois groupes (il en voit ${groups.length})`);
       if (role === 'owner' && !read.modal.keys.includes('people-where-PUI Bordeaux, direction et dessous')) run.note(kind, 'le groupe de l\'organigramme devait proposer « Ouvrir l\'annuaire sur ce niveau »');
       if (role === 'space' && groups.length) run.note(kind, 'un administrateur d\'espace ne lit aucun groupe : la fenêtre ne devait pas en inventer');
       if (role === 'space' && !read.modal.body.includes(t('people.groups.hidden'))) run.note(kind, `la fenêtre devait dire « ${t('people.groups.hidden')} » là où elle ne lit pas`);
       if (role === 'owner' && !read.modal.body.includes('Salaires')) run.note(kind, 'le propriétaire devait lire les règles écrites à la main qui citent la personne');
-      if (role === 'owner' && read.modal.greyed.length) run.note(kind, `rien n'est grisé pour le propriétaire dans cet onglet (grisé : ${read.modal.greyed.join(', ')})`);
+      if (role === 'owner' && read.modal.greyed.join('|') !== 'people-group-Référents RH-remove') {
+        run.note(kind, `seul « Retirer du groupe » du groupe lu d'une table est grisé pour le propriétaire (grisé : ${read.modal.greyed.join(', ')})`);
+      }
       if (role === 'space' && !read.modal.body.includes(t('people.limits.spaces'))) run.note(kind, 'la fenêtre devait dire ce qu\'un administrateur d\'espace ne voit pas');
       // Ce qui a été donné : la ligne se déplie à la vraie souris, la fenêtre garde ses limites, le bouton dit l'état.
       if (role === 'owner') {
@@ -98,6 +156,8 @@ export async function personnesProblems(page, language, tag) {
         if (!(await press('people-given-toggle'))) continue;
         await seen(kind, 'le même bouton devait replier les lignes', s => s.modal && s.modal.expanded === 'false');
       }
+      if (role === 'owner') await lotTwoOwner(read);
+      if (role === 'space') await lotTwoSpace(read);
       // « Changer… » rouvre le choix (la doublure répond la même personne), sans fermer la fenêtre.
       if (!(await press('people-change'))) continue;
       await seen(kind, '« Changer… » devait redemander une personne', s => s.acts.filter(act => act[0] === 'choose').length >= 2);

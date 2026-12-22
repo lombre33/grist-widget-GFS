@@ -60,7 +60,8 @@ import { openShare } from '/js/sharing/share-window.js';
 import { openManage } from '/js/sharing/manage-window.js';
 import { ManageControl } from '/js/sharing/manage-control.js';
 import { accessOf, adminScope } from '/js/sharing/people-model.js';
-import { groupsOf } from '/js/sharing/sharing-model.js';
+import { groupsOf, GROUPS_TABLE, SHARES_TABLE } from '/js/sharing/sharing-model.js';
+import { PeopleActions } from '/js/sharing/people-actions.js';
 import { limitOf, whyNot } from '/js/sharing/share-other.js';
 import { openShareOther } from '/js/sharing/share-other-window.js';
 import { openShareReceive } from '/js/sharing/share-receive-window.js';
@@ -703,6 +704,12 @@ async function mount() {
     { id: 3, Key: 'la-comptabilite-fournisseurs-de-la-region-nord-est', Name: 'Comptabilité fournisseurs de la région Nord-Est', Sees: ['L', CAMILLE] }];
   const peopleGroups = groupsOf([{ id: 1, Name: 'Direction', People: CAMILLE, Count: 5, Source: '', Members: ['L', CAMILLE] }, { id: 2, Name: 'Référents RH', Source: 'Equipes', Count: 2, Members: ['L', CAMILLE] },
     { id: 3, Name: 'PUI Bordeaux, direction et dessous', Source: 'org:Personnes', Node: '0:PUI', Count: 41, Members: ['L', CAMILLE] }]);
+  // Les gestes (js/sharing/people-actions.js) : le vrai code et la vraie fenêtre de question ; les lignes lues, le choix de l'autre personne et l'écriture sont des doublures (ce que Grist en fait se mesure
+  // dans un vrai Grist : labo/run-acces-personne-ecriture.mjs) ; `window.__peopleActs` note les écritures (`['write', [action, table]…]`).
+  const peopleActions = new PeopleActions({ t: i18n.t, container: stage, inertTargets: () => [explorer.root], identity: () => 'chef@exemple.fr',
+    rows: async table => JSON.parse(JSON.stringify(table === SHARES_TABLE ? peopleShares : table === GROUPS_TABLE ? [{ id: 1, Name: 'Direction', People: `${CAMILLE}\nsam@exemple.fr` }] : [])),
+    choose: async () => { window.__peopleActs.push(['pick']); return 'lea.moreau@exemple.fr'; },
+    write: async actions => { window.__peopleActs.push(['write', actions.map(action => [action[0], action[1]])]); return { ok: true }; } });
   window.__people = role => {
     window.__peopleActs = [];
     const guest = role === 'space';
@@ -712,7 +719,8 @@ async function mount() {
       onChoosePerson: async () => { window.__peopleActs.push(['choose']); return CAMILLE; },
       onReadPerson: async (st, person) => accessOf({ person, shares: st.shareRows, groups: st.owner ? st.groups : [],
         membersKnown: st.owner === true, spaces: st.spaceRows, scope: st.owner ? null : st.admin, created: [{ key: 'gfs-fichiers:9', space: '', folder: 'Perso' }, { key: 'gfs-fichiers:10', space: 'direction', folder: '' }], names: { file: () => 'Contrat de maintenance du site, version signée.pdf', folder: () => '' }, raw: st.rules }),
-      onOpenDirectory: async group => { window.__peopleActs.push(['directory', group.org.table]); } });
+      onOpenDirectory: async group => { window.__peopleActs.push(['directory', group.org.table]); },
+      onPeopleAct: (st, view, act) => peopleActions.run(st, view, act) });
   };
   // La fenêtre « Envoyer à un autre document » (js/sharing/share-other-window.js, test/partager-autre-firefox.mjs) : la vraie fenêtre, sur un parcours dont les réponses sont des doublures (le moteur de partage et Grist se
   // mesurent dans un vrai Grist : labo/run-partager-autre.mjs ; ici, la mise en page et les gestes). `kind` : 'ok' (le document qui répond est dans un dossier, son nom très long), 'perso' (dans l'espace personnel), 'lien' (relier deux documents sans fichier : « Gérer les partages > Autres documents > Relier un document… »), 'lien-neuf' (idem dans un document sans aucun PDF : la table des fichiers naît au « Continuer »),

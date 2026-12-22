@@ -32,7 +32,7 @@ const ctx = (extra = {}) => {
   const calls = [];
   const base = { t, locale: 'fr', state: owner, person: CAM, view: accessOf({ person: CAM, shares, groups, membersKnown: true, spaces: spaceRows,
     names: { file: () => 'Contrat.pdf', folder: () => '' }, created: [{ key: 'gfs-fichiers:9', space: '', folder: 'Perso' }], raw: { resources: [{ id: 1, tableId: 'Salaires' }],
-      rules: [{ resource: 1, aclFormula: `user.Email == "${CAM}"`, memo: '' }] } }), givenOpen: false, calls,
+      rules: [{ resource: 1, aclFormula: `user.Email == "${CAM}"`, memo: '' }] } }), givenOpen: false, howOpen: new Set(), calls, say: text => calls.push(['say', text]), act: act => calls.push(['act', act.kind]), toggleHow: key => calls.push(['how', key]),
   choosePerson: () => calls.push('choose'), toggleGiven: () => calls.push('given'), openDirectory: group => calls.push(['dir', group.org.table]) };
   return { ...base, ...extra };
 };
@@ -117,4 +117,109 @@ test('la personne pas encore lue : une phrase d\'attente, puis celle d\'une lect
   const failed = peopleTab(ctx({ view: null, unreadable: true }), inactive);
   assert.ok(texts(failed).join(' ').includes(t('people.unreadable', { address: CAM })));
   assert.equal(peopleTab(ctx({ state: { ...owner, active: false } }), inactive).tag, 'inactive');
+});
+
+// ---------- lot 2 : les gestes de chaque ligne ----------
+const greyed = node => node.attrs['aria-disabled'] === 'true';
+const press = node => node.listeners.click[0]({ preventDefault() {} });
+
+test('lot 2, un propriétaire : un groupe tapé se retire et se remplace ; un groupe de table est grisé avec sa raison ; celui de l\'organigramme ouvre l\'annuaire', () => {
+  const view = ctx();
+  const node = peopleTab(view, inactive);
+  const remove = find(node, 'people-group-Equipe-remove');
+  const replace = find(node, 'people-group-Equipe-replace');
+  assert.equal(greyed(remove) || greyed(replace), false);
+  press(remove);
+  press(replace);
+  assert.deepEqual(view.calls.filter(call => Array.isArray(call)).map(call => call.join(':')), ['act:group-remove', 'act:group-replace']);
+  const table = find(node, 'people-group-Référents RH-remove');
+  assert.equal(greyed(table), true, 'un groupe lu d\'une table ne se change pas ici : grisé, jamais masqué');
+  assert.equal(table.attrs.title, t('people.group.why.table', { table: 'Equipes' }));
+  press(table);
+  assert.deepEqual(view.calls.at(-1), ['say', t('people.group.why.table', { table: 'Equipes' })]);
+  assert.equal(find(node, 'people-group-Référents RH-replace'), undefined, 'rien à remplacer dans une table');
+  press(find(node, 'people-where-PUI'));
+  assert.deepEqual(view.calls.at(-1), ['dir', 'Personnes']);
+  assert.equal(find(node, 'people-group-PUI-remove'), undefined);
+});
+
+test('lot 2 : un accès par un groupe se retire de trois façons ; « Comment retirer ? » déplie le panneau, le groupe, l\'exception et « Laisser » y sont', () => {
+  const closed = ctx();
+  const node = peopleTab(closed, inactive);
+  assert.equal(find(node, 'people-space-direction-how-panel'), undefined);
+  const how = find(node, 'people-space-direction-how');
+  assert.equal(how.attrs['aria-expanded'], 'false');
+  press(how);
+  assert.deepEqual(closed.calls.at(-1), ['how', 'direction']);
+  const open = ctx({ howOpen: new Set(['direction']) });
+  const panel = peopleTab(open, inactive);
+  assert.ok(find(panel, 'people-space-direction-how-panel'));
+  assert.match(texts(panel).join(' | '), /Cet accès vient du groupe « Equipe »/);
+  press(find(panel, 'people-space-direction-group-Equipe'));
+  press(find(panel, 'people-space-direction-how-exception'));
+  assert.deepEqual(open.calls.filter(call => Array.isArray(call) && call[0] === 'act').map(call => call[1]), ['group-remove', 'exception']);
+  assert.ok(find(panel, 'people-space-direction-how-keep'));
+});
+
+test('lot 2 : un partage reçu se retire et se remplace, le geste porte la ligne et le nom de ce qu\'elle ouvre', () => {
+  const view = ctx();
+  const node = peopleTab(view, inactive);
+  press(find(node, 'people-received-2-remove'));
+  press(find(node, 'people-received-2-replace'));
+  assert.deepEqual(view.calls.filter(call => Array.isArray(call)).map(call => call[1]), ['remove', 'replace']);
+});
+
+test('lot 2 : un administrateur d\'espace écrit l\'exception ou demande à un propriétaire (un message prêt, rien d\'envoyé) ; ses gestes d\'un autre espace sont grisés', () => {
+  const guest = { owner: false, active: true, admin: { kind: 'spaces', keys: ['direction'] }, spaceRows, shareRows: shares.slice(0, 1), groups: [] };
+  const view = accessOf({ person: CAM, shares: shares.slice(0, 1), groups: [], membersKnown: false, spaces: spaceRows, scope: guest.admin });
+  const calls = ctx({ state: guest, view });
+  const node = peopleTab(calls, inactive);
+  const exception = find(node, 'people-space-direction-exception');
+  assert.equal(greyed(exception), false);
+  press(exception);
+  assert.deepEqual(calls.calls.at(-1), ['act', 'exception']);
+  const ask = find(node, 'people-space-direction-ask');
+  assert.equal(ask.tag, 'a');
+  assert.match(ask.attrs.href, /^mailto:/);
+  assert.equal(find(node, 'people-group-Equipe-remove'), undefined, 'il ne lit pas les groupes');
+});
+
+test('lot 2 : une exception déjà posée grise « Exception : aucun accès ici » avec sa raison, et « Retirer l\'exception » reste libre', () => {
+  const lines = [share(1, 'espace:direction', CAM, 'aucun'), share(2, 'espace:direction', '#Equipe', 'lecture')];
+  const guest = { owner: false, active: true, admin: { kind: 'spaces', keys: ['direction'] }, spaceRows, shareRows: lines, groups: [] };
+  const view = accessOf({ person: CAM, shares: lines, groups: [], membersKnown: false, spaces: spaceRows, scope: guest.admin });
+  const calls = ctx({ state: guest, view });
+  const node = peopleTab(calls, inactive);
+  const exception = find(node, 'people-space-direction-exception');
+  assert.ok(exception, 'le geste reste visible (grisé, jamais masqué)');
+  assert.equal(greyed(exception), true);
+  assert.match(exception.attrs.title, /exception existe déjà/);
+  press(exception);
+  assert.match(String(calls.calls.at(-1)[1]), /exception existe déjà/, 'un clic dit la raison');
+  assert.equal(calls.calls.filter(call => Array.isArray(call) && call[0] === 'act').length, 0, 'rien n\'est demandé');
+  assert.equal(greyed(find(node, 'people-space-direction-exception-remove')), false);
+});
+
+test('lot 2 : un espace donné par l\'adresse a « Retirer » et « Remplacer par… » ; une exception posée a « Retirer l\'exception » ; les lignes de dossier se retirent sous l\'espace', () => {
+  const lines = [share(1, 'espace:achats', CAM, 'lecture'), share(2, 'espace:achats', CAM, 'aucun'), share(3, 'dossier:achats/Budget', CAM, 'lecture'),
+    share(4, 'dossier:achats/Budget', '#Equipe', 'lecture')];
+  const rows = [{ id: 1, Key: 'achats', Name: 'Achats', Sees: ['L', CAM] }];
+  const view = accessOf({ person: CAM, shares: lines, groups, membersKnown: true, spaces: rows });
+  const node = peopleTab(ctx({ state: { ...owner, spaceRows: rows, shareRows: lines }, view }), inactive);
+  assert.ok(find(node, 'people-space-achats-remove'));
+  assert.ok(find(node, 'people-space-achats-replace'));
+  assert.ok(find(node, 'people-space-achats-exception-remove'));
+  assert.ok(find(node, 'people-folder-3-remove'), 'la ligne de dossier à son adresse se retire');
+  assert.equal(find(node, 'people-folder-4-remove'), undefined, 'celle d\'un groupe ne se retire pas par ici : elle est au groupe');
+  assert.match(texts(node).join(' | '), /Achats \/ Budget/);
+});
+
+test('lot 2 : un administrateur du document dont le rôle ne couvre pas la ligne voit le geste grisé avec sa raison (jamais masqué)', () => {
+  const lines = [share(1, 'espace:achats', CAM, 'lecture')];
+  const guestState = { owner: false, active: true, admin: { kind: 'spaces', keys: ['direction'] }, spaceRows, shareRows: lines, groups: [] };
+  const view = { ...accessOf({ person: CAM, shares: lines, groups: [], membersKnown: false, spaces: spaceRows }), };
+  const node = peopleTab(ctx({ state: guestState, view }), inactive);
+  const remove = find(node, 'people-space-achats-remove');
+  assert.equal(greyed(remove), true);
+  assert.equal(remove.attrs.title, t('people.why.denied'));
 });

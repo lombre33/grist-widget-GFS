@@ -278,6 +278,7 @@ export function manageBody(ctx) {
 //   null),
 //   onNewSpaceGroup(state, space, { name, people }) (créer le groupe, avec ses personnes, et l'ajouter à l'espace), onLinks() → les documents reliés
 //   (js/sharing/share-links.js), onChoosePerson(state) → l'adresse choisie ou null, onReadPerson(state, adresse) → ses accès (js/sharing/people-control.js),
+//   onPeopleAct(state, accès, geste) → { ok, message? } ou null (retirer, remplacer, exception : js/sharing/people-actions.js),
 //   onNewLink() (relier un document, sans fichier ; rend quand sa fenêtre est fermée), onStopLink(link) → { ok, message? }
 //   (confirmé par
 //   l'appelant), onFormerOwner(state) → { ok, message? } ou null (retirer les partages d'un ancien propriétaire : js/sharing/manage-control.js) }.
@@ -297,7 +298,7 @@ export function openManage(opts) {
   close.addEventListener('click', () => guard.request(() => done(null)));
   const ctx = { t, container, state: null, tab: TABS.includes(opts.startTab) ? opts.startTab : 'options', editing: null, space: null, draft: null, links: null,
     members: new Set(), form: null, guard, say: text => { status.textContent = text; },
-    locale: opts.locale ? opts.locale() : 'fr', person: null, view: null, unreadable: false, givenOpen: false };
+    locale: opts.locale ? opts.locale() : 'fr', person: null, view: null, unreadable: false, givenOpen: false, howOpen: new Set() };
   const draw = () => { if (dialog.isConnected && ctx.state) { ctx.form = null; replaceKeepingFocus(body, manageBody(ctx)); } };
   const reload = async () => {
     try { ctx.state = await opts.load(); draw(); } catch (error) {
@@ -342,7 +343,7 @@ export function openManage(opts) {
   ctx.root = (who, right) => write(() => opts.onRoot(ctx.state, who, right));
   optionGestures(ctx, opts, { reload, report });
   groupGestures(ctx, opts, { body, draw, write });
-  peopleGestures(ctx, opts, { draw });
+  peopleGestures(ctx, opts, { draw, reload, report });
   void reload();
   return result;
 }

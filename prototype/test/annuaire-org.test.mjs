@@ -1,7 +1,7 @@
 // La mise en page de l'organigramme (js/annuaire/annuaire-org.js) : feuilles côte à côte, parents centrés, traits en équerre, éléments repliés, zoom.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultOpen, allOpen, layoutOrg, step, fitZoom, ZOOMS, CREW } from '../js/annuaire/annuaire-org.js';
+import { defaultOpen, allOpen, layoutOrg, liftRoot, step, fitZoom, ZOOMS, CREW } from '../js/annuaire/annuaire-org.js';
 import { orgData, PEOPLE_MAX } from '../js/annuaire/annuaire-org-data.js';
 import { buildPeople, buildTree, levelKey } from '../js/annuaire/annuaire-model.js';
 import { schemaOf } from '../js/annuaire/annuaire-schema.js';
@@ -114,12 +114,12 @@ test('organigramme : les filtres et la recherche réduisent les structures aux p
   const one = orgData({ mode: 'structures', data, query: 'camille', filters: {}, wantPeople: true });
   assert.equal(one.signature, 'camille');
   assert.equal(one.withPeople, true);
-  assert.deepEqual(titles(one.roots, item => [item.card.title]), ['Annuaire', 'Pôle Ressources', 'Direction des finances', 'Budget'], 'seule la branche de Camille reste');
+  assert.deepEqual(titles(one.roots, item => [item.card.title]), ['Pôle Ressources', 'Direction des finances', 'Budget'], 'seule la branche de Camille reste');
   assert.deepEqual(titles(one.roots, item => item.people.map(person => person.card.title)), ['Camille Durand']);
   assert.equal(one.roots[0].card.count, 1, 'les comptes disent les personnes qui passent');
 
   const level = orgData({ mode: 'structures', data, query: '', filters: { [levelKey(0)]: new Set(['Pôle Numérique']) }, wantPeople: false });
-  assert.deepEqual(titles(level.roots, item => [item.card.title]), ['Annuaire', 'Pôle Numérique', 'Direction du numérique'], 'un filtre de niveau garde sa branche');
+  assert.deepEqual(titles(level.roots, item => [item.card.title]), ['Pôle Numérique', 'Direction du numérique'], 'un filtre de niveau garde sa branche');
   assert.notEqual(level.signature, one.signature, 'la signature change avec les filtres : l\'organigramme se déplie de nouveau');
 
   const none = orgData({ mode: 'structures', data, query: 'zzz', filters: {}, wantPeople: true });
@@ -142,4 +142,73 @@ test('organigramme : au-delà de la limite, les personnes ne se dessinent plus',
   assert.equal(orgData({ mode: 'structures', data, query: '', filters: {}, wantPeople: true }).withPeople, false);
   assert.equal(orgData({ mode: 'structures', data: { ...data, people: many.slice(0, PEOPLE_MAX), tree: buildTree(many.slice(0, PEOPLE_MAX), config.levels, 'A') }, query: '', filters: {},
     wantPeople: true }).withPeople, true);
+});
+
+// ---------- 22/12, « quand j'ai un seul annuaire, le retirer pour gagner de la place en hauteur » : la carte de l'annuaire n'est plus dessinée ----------
+
+test('carte de l\'annuaire : sans personne ni carte posée sous elle, l\'organigramme commence à son premier étage, côte à côte', () => {
+  const doc = documentFixture();
+  const schema = schemaOf(doc._grist_Tables, doc._grist_Tables_column);
+  const config = configFixture();
+  const people = buildPeople(config, 'Personnes', doc, schema);
+  const data = { people, config, tree: buildTree(people, config.levels, 'Annuaire') };
+  const all = orgData({ mode: 'structures', data, query: '', filters: {}, wantPeople: false });
+  assert.equal(all.lift, 1);
+  assert.deepEqual(all.roots.map(root => root.card.title), ['Pôle Numérique', 'Pôle Ressources', 'Pôle Vie de campus'], 'les pôles sont les racines');
+  assert.equal(all.roots.reduce((sum, root) => sum + root.card.count, 0), 6, 'tout le monde se compte encore, dans les pôles');
+  const withPeople = orgData({ mode: 'structures', data, query: '', filters: {}, wantPeople: true });
+  assert.equal(withPeople.lift, 1, 'les personnes rangées dans un niveau restent sous leur structure : rien ne retient la carte de l\'annuaire');
+
+  // une personne sans aucun niveau n'a de place que sous la carte de l'annuaire : elle la garde tant que ses personnes se dessinent
+  const alone = { ...people[0], row: 99, name: 'Sans niveau', levels: [] };
+  const mixed = { people: [...people, alone], config, tree: buildTree([...people, alone], config.levels, 'Annuaire') };
+  const shown = orgData({ mode: 'structures', data: mixed, query: '', filters: {}, wantPeople: true });
+  assert.equal(shown.lift, 0);
+  assert.equal(shown.roots[0].card.title, 'Annuaire');
+  assert.deepEqual(shown.roots[0].people.map(person => person.card.title), ['Sans niveau']);
+  const hidden = orgData({ mode: 'structures', data: mixed, query: '', filters: {}, wantPeople: false });
+  assert.equal(hidden.lift, 1, 'sans le bouton « Personnes » elle n\'est qu\'un compte : la carte part, la personne reste dans la liste et dans le pied (« 7 personnes »)');
+
+  const managers = orgData({ mode: 'managers', data, query: '', filters: {}, wantPeople: false, linesOf: () => [] });
+  assert.equal(managers.lift, 0, 'chez les responsables il n\'y a pas de carte d\'annuaire à retirer');
+});
+
+test('carte de l\'annuaire : elle reste quand elle est seule, quand elle porte des personnes ou des cartes posées, et avec plusieurs racines', () => {
+  const kid = leaf('k');
+  assert.deepEqual(liftRoot([{ id: 'r', ch: [kid], people: [] }]), { roots: [kid], lift: 1 });
+  const alone = [{ id: 'r', ch: [], people: [] }];
+  assert.deepEqual(liftRoot(alone), { roots: alone, lift: 0 }, 'une racine sans enfant : sinon le dessin serait vide');
+  const crew = [{ id: 'r', ch: [kid], people: [leaf('p')] }];
+  assert.deepEqual(liftRoot(crew), { roots: crew, lift: 0 });
+  const sides = [{ id: 'r', ch: [kid], people: [], sides: [{ item: leaf('s'), group: 'g', line: 'solid' }] }];
+  assert.deepEqual(liftRoot(sides), { roots: sides, lift: 0 });
+  const several = [{ id: 'a', ch: [kid] }, { id: 'b', ch: [kid] }];
+  assert.deepEqual(liftRoot(several), { roots: several, lift: 0 });
+  assert.deepEqual(liftRoot([]), { roots: [], lift: 0 });
+});
+
+test('mise en page sans la carte de l\'annuaire : les premières cartes en haut, un étage de moins en hauteur, leur étage et leur branche gardés', () => {
+  const full = layoutOrg([tree()], { box, open: defaultOpen([tree()]) });
+  const { roots, lift } = liftRoot([tree()]);
+  const open = defaultOpen(roots, 400, lift);
+  const lifted = layoutOrg(roots, { box, open, lift });
+  assert.deepEqual(['a', 'b', 'c'].map(id => at(lifted, id).y), [0, 0, 0], 'les premières cartes sont tout en haut');
+  assert.deepEqual(['a', 'b', 'c'].map(id => at(lifted, id).x), ['a', 'b', 'c'].map(id => at(full, id).x), 'et ne bougent pas de gauche à droite');
+  assert.equal(lifted.height, full.height - box.h - box.gy, 'le dessin gagne la carte et l\'espace qui la séparait de l\'étage');
+  assert.equal(lifted.width, full.width);
+  assert.equal(lifted.entries.length, full.entries.length - 1);
+  assert.deepEqual(['a', 'a1', 'b', 'c'].map(id => at(lifted, id).depth), ['a', 'a1', 'b', 'c'].map(id => at(full, id).depth), 'l\'étage dans l\'arbre complet : la teinte « par étage » ne change pas');
+  assert.deepEqual(['a', 'a1', 'a2', 'b', 'b1', 'c'].map(id => at(lifted, id).branch), [0, 0, 0, 1, 1, 2], 'chaque première carte est sa branche : la teinte « par branche » ne change pas');
+  assert.deepEqual(['a', 'a1', 'b', 'c'].map(id => at(lifted, id).branch), ['a', 'a1', 'b', 'c'].map(id => at(full, id).branch));
+  assert.equal(lifted.edges.some(edge => edge.parent.item.id === 'r'), false, 'aucun trait ne part de la carte absente');
+  assert.equal(lifted.paths.length, full.paths.length - 4, 'le trait de la racine (avec sa barre) et un trait vers chacun de ses trois enfants');
+});
+
+test('étages dépliés sans la carte de l\'annuaire : les deux mêmes premiers étages qu\'avec elle quand l\'organigramme est immense', () => {
+  const wide = { id: 'r', ch: Array.from({ length: 9 }, (_, i) => ({ id: `n${i}`, ch: [leaf(`n${i}a`), leaf(`n${i}b`), { id: `n${i}c`, ch: [leaf(`n${i}c1`)] }] })) };
+  const { roots, lift } = liftRoot([wide]);
+  const open = defaultOpen(roots, 20, lift);
+  assert.equal(open.has('n3'), true, 'les enfants du premier étage se voient');
+  assert.equal(open.has('n3c'), false, 'comme avec la carte : le troisième étage est replié');
+  assert.deepEqual([...defaultOpen(roots)].sort(), [...allOpen(roots)].sort(), 'petit : tout est déplié');
 });

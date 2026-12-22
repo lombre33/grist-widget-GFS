@@ -33,6 +33,7 @@ export class OrgView {
   #grow = { title: 0, crew: 0 }; // « Noms entiers » : les lignes de plus qu'il faut aux noms (structures, personnes)
   #look = ORG_DEFAULT;
   #lines = 0;
+  #lift = 0; // combien d'étages la carte de l'annuaire cache au-dessus de `#roots` (js/annuaire/annuaire-org.js, `liftRoot`)
   #links = [];
   #groups = [];
   #expand = '';
@@ -84,8 +85,10 @@ export class OrgView {
   //   hauteur) ; `empty` : ce que le dessin dit quand il n'a rien à montrer (le texte par défaut : l'annuaire est vide) ; `look` : l'apparence
   //   (js/annuaire/annuaire-org-look.js, `readOrgLook` ; sans elle, la carte d'aujourd'hui) ; `groups` et `links` : les liens fonctionnels
   //   (js/annuaire/annuaire-org-links.js :
-  //   les groupes, avec leur trait et leur nom, et les traits entre cartes de personnes) ; la légende dit ceux qui se voient.
-  show(roots, { key, expand = '', selected = '', modes = [], mode = '', lines = 0, empty = '', look = ORG_DEFAULT, groups = [], links = [] }) {
+  //   les groupes, avec leur trait et leur nom, et les traits entre cartes de personnes) ; la légende dit ceux qui se voient ; `lift` : 1 quand `roots` sont
+  //   les
+  //   enfants de la carte de l'annuaire, qu'on ne dessine pas (js/annuaire/annuaire-org.js, `liftRoot`).
+  show(roots, { key, expand = '', selected = '', modes = [], mode = '', lines = 0, empty = '', look = ORG_DEFAULT, groups = [], links = [], lift = 0 }) {
     const fresh = key !== this.#key;
     const changed = !fresh && expand !== this.#expand;
     this.#lines = lines;
@@ -93,13 +96,14 @@ export class OrgView {
     this.#groups = groups;
     this.#links = links;
     this.#roots = roots;
+    this.#lift = lift;
     this.#selected = selected;
     this.#modes = modes;
     this.#mode = mode;
     this.#expand = expand;
     this.#emptyText = empty;
     if (fresh) this.#key = key;
-    if (fresh || changed) this.#open = defaultOpen(roots);
+    if (fresh || changed) this.#open = defaultOpen(roots, undefined, lift);
     this.#render();
     if (fresh || changed) this.start();
   }
@@ -109,7 +113,7 @@ export class OrgView {
     const { scroll } = this.#refs;
     const wanted = fitZoom(this.#size, { width: scroll.clientWidth - 28, height: scroll.clientHeight - 28 });
     this.#setZoom(Math.max(wanted, 0.8));
-    const first = this.#layout && this.#layout.entries.find(entry => entry.depth === 0);
+    const first = this.#layout && this.#layout.entries.find(entry => entry.depth === this.#lift);
     if (this.#look.flow === 'right') { // de gauche à droite : la racine est à gauche, on la centre en hauteur
       scroll.scrollLeft = 0;
       scroll.scrollTop = first ? Math.max(0, (first.y + first.h / 2) * this.#zoom + 14 - scroll.clientHeight / 2) : 0;
@@ -151,7 +155,7 @@ export class OrgView {
     const { box, crew, head } = this.#geo;
     canvas.style.setProperty('--ow', `${box.w}px`);
     canvas.style.setProperty('--oh', `${box.h}px`);
-    const layout = layoutOrg(this.#roots, { box, open: this.#open, crew, head, flow: look.flow });
+    const layout = layoutOrg(this.#roots, { box, open: this.#open, crew, head, flow: look.flow, lift: this.#lift });
     this.#layout = layout;
     this.#size = { width: layout.width, height: layout.height };
     empty.hidden = layout.entries.length > 0;
@@ -336,9 +340,9 @@ export class OrgView {
     if (again) again.focus({ preventScroll: true });
   }
 
-  // Tout déplier quand une branche est repliée, sinon tout replier sauf la racine.
+  // Tout déplier quand une branche est repliée, sinon tout replier sauf la racine (qui n'est pas dessinée quand `lift` : alors tout est replié).
   #toggleAll() {
-    if (this.#allOpen()) this.#open = new Set(this.#roots.map(root => root.id));
+    if (this.#allOpen()) this.#open = new Set(this.#lift ? [] : this.#roots.map(root => root.id));
     else this.#open = allOpen(this.#roots);
     this.#render();
   }

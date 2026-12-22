@@ -42,11 +42,17 @@
 /* Le corps : le fond gris clair des maquettes, les volets sont des cartes. */
 .mod-body.an-body { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; padding: 10px; overflow: hidden;
   background: var(--bg); }
-.an-body[data-side="true"] { grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) minmax(190px, 230px); }
+/* Le volet de droite (la fiche d'une personne ou d'une structure, avec ses personnes) : 190 à 230 px dans un cadre étroit ; au-delà de 780 px il suit le cadre (26 % de sa largeur, de 230 à
+   360 px) : retour du porteur, 22/12, « rendre le volet de droite un peu plus large pour faciliter la lecture et éviter les retours à la ligne » (à 1 400 px, les boutons de la fiche passaient
+   sur deux lignes et un niveau tombait sous son numéro). Le panneau de 700 px et la liste du milieu ne changent pas. Une seule mesure, `--an-side`, pour la liste, l'organigramme et le plan
+   (css/annuaire-plan.css). */
+.an-body { --an-side: minmax(190px, 230px); }
+@container an (min-width: 781px) { .an-body { --an-side: minmax(230px, clamp(230px, 26cqi, 360px)); } }
+.an-body[data-side="true"] { grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) var(--an-side); }
 .an-body[data-tree="false"] { grid-template-columns: minmax(0, 1fr); }
-.an-body[data-tree="false"][data-side="true"] { grid-template-columns: minmax(0, 1fr) minmax(190px, 230px); }
+.an-body[data-tree="false"][data-side="true"] { grid-template-columns: minmax(0, 1fr) var(--an-side); }
 .an-body[data-view="org"] { grid-template-columns: minmax(0, 1fr); }
-.an-body[data-view="org"][data-side="true"] { grid-template-columns: minmax(0, 1fr) minmax(190px, 230px); }
+.an-body[data-view="org"][data-side="true"] { grid-template-columns: minmax(0, 1fr) var(--an-side); }
 .an-card { min-width: 0; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: calc(var(--radius-lg) * 1.5); background: var(--surface);
   box-shadow: var(--shadow-card); }
 .an-card[hidden], .an-state[hidden] { display: none; }
@@ -283,6 +289,11 @@
 .an-link-b { padding: 0; border: 0; background: transparent; font: inherit; font-size: max(13px, var(--fs-min)); cursor: pointer; }
 .an-copy { width: 24px; height: 24px; color: var(--text-muted); }
 .an-see { align-self: flex-start; }
+/* Les personnes d'une structure sous sa fiche (22/12) : les lignes de la liste du milieu, sur la largeur du volet. La pastille du niveau n'est pas dessinée : elle
+   prendrait la place du nom, et la structure est celle de la fiche ; son chemin reste dans l'info-bulle de la ligne. */
+.an-node-people { display: flex; flex-direction: column; gap: 1px; margin: 0 -6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.an-node-people .an-person { padding: 6px; }
+.an-node-people .an-pe-pills { display: none; }
 
 /* L'organigramme : un dessin que l'on déplace à la souris, que l'on zoome et dont on replie les branches. Les cartes sont posées par la mise en page (--x, --y), le zoom
    est un `scale` du dessin. */

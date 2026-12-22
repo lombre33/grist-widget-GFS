@@ -19,7 +19,7 @@ export const ITEMS_WORDS = Object.freeze({ 'an.title': 'an.it.title', 'an.search
   'an.add.noSub': 'an.it.add.noSub', 'an.add.title': 'an.it.add.title', 'an.add.drafts': 'an.it.add.drafts', 'an.add.draft': 'an.it.add.draft',
   'an.add.draftN': 'an.it.add.draftN', 'an.add.another': 'an.it.add.another', 'an.add.count': 'an.it.add.count', 'an.add.reviewText': 'an.it.add.reviewText',
   'an.add.go': 'an.it.add.go', 'an.add.refused': 'an.it.add.refused', 'an.add.done': 'an.it.add.done', 'an.add.dupNameDir': 'an.it.add.dupNameDir',
-  'an.edit.tip': 'an.it.edit.tip', 'an.edit.errName': 'an.it.edit.errName', 'an.seePeople': 'an.it.seePeople', 'an.org.none': 'an.it.org.none',
+  'an.edit.tip': 'an.it.edit.tip', 'an.edit.errName': 'an.it.edit.errName', 'an.org.none': 'an.it.org.none',
   'an.org.people': 'an.it.org.people', 'an.org.peopleTip': 'an.it.org.peopleTip', 'an.org.peopleMany': 'an.it.org.peopleMany' });
 export const itemsT = t => (key, vars) => t(ITEMS_WORDS[key] || key, vars);
 

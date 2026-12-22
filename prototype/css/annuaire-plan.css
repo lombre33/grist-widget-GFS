@@ -3,7 +3,7 @@
    attribut `style`. Les classes portent `an-pl-` : aucune ne rejoint celles du reste du module. */
 
 .an-body[data-view="plan"] { grid-template-columns: minmax(0, 1fr); }
-.an-body[data-view="plan"][data-side="true"] { grid-template-columns: minmax(0, 1fr) minmax(190px, 230px); }
+.an-body[data-view="plan"][data-side="true"] { grid-template-columns: minmax(0, 1fr) var(--an-side); }
 .an-main[data-view="plan"] .an-fbar-row { display: none; }
 .an-plan { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .an-plan[hidden] { display: none; }

@@ -31,6 +31,7 @@ import { imagesProblems } from './annuaire-images-firefox.mjs';
 import { PROBES } from './annuaire-probes.mjs';
 import { ficheSectionsProblems } from './annuaire-fiche-firefox.mjs';
 import { listColumnsProblems, sortProblems, orgFiltersProblems } from './annuaire-columns-firefox.mjs';
+import { nodePeopleProblems } from './annuaire-node-people-firefox.mjs';
 
 const OTHER = { fr: 'en', en: 'fr' };
 const LONG_NAME = 'Jean-Baptiste de la Rochefoucauld-Montmorency';
@@ -207,6 +208,7 @@ export async function annuaireProblems(page, language, tag, { width, mode }) {
     await filtersProblems(page, t, note, click, inspectNow, { wide });
     await cardsProblems(page, t, note, click, inspectNow, { wide });
     await orgProblems(page, t, note, click, inspectNow, { wide, mode, width });
+    await nodePeopleProblems(page, note, click, async label => frameProblems(await inspectNow(), note, label, { wide }), { width, mode });
     await orgFiltersProblems(page, t, note, click, inspectNow, async label => frameProblems(await inspectNow(), note, label, { wide }));
     await ficheSectionsProblems(page, t, note, click);
     await relationsReadProblems(page, t, note, click);

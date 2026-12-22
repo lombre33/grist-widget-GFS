@@ -244,9 +244,9 @@ export function fiche(person, ctx) {
     contact.length || path || extras.length || fields.length ? null : h('p', { class: 'an-note' }, t('an.fiche.bare')));
 }
 
-// La fiche d'une structure (un clic sur sa carte de l'organigramme) : son nom, son niveau, combien de personnes, qui en est responsable, et le moyen de voir
-// ses personnes dans la liste. `ctx` : { t, levels }.
-export function nodeFiche(node, ctx) {
+// La fiche d'une structure (un clic sur sa carte de l'organigramme) : son nom, son niveau, combien de personnes, qui en est responsable, puis `people`, la
+// liste de ses personnes (js/annuaire/annuaire-node-people.js ; rien de plus quand on ne la donne pas). `ctx` : { t, levels }.
+export function nodeFiche(node, ctx, people = null) {
   const { t } = ctx;
   const heads = headsOf(node);
   const level = node.level >= 0 ? levelLabel(ctx.levels[node.level]) : '';
@@ -258,5 +258,5 @@ export function nodeFiche(node, ctx) {
     h('div', { class: 'an-fiche-levels' }, h('span', { class: 'an-pill' }, t('an.count', { n: node.count }))),
     heads.length ? h('dl', { class: 'an-fiche-rows' }, ficheRow(t('an.heads', { n: heads.length }), h('span', { class: 'an-fr-vals' }, ...names), '', t)) :
       null,
-    h('button', { type: 'button', class: 'btn sm an-see', dataset: { act: 'node-list', id: node.id, fk: 'node-list' } }, icon('list'), t('an.seePeople')));
+    people);
 }

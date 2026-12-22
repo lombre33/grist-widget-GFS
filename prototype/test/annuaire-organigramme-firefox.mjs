@@ -9,6 +9,7 @@ import { Run, delay } from './corbeille-firefox.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 
 const FAMILY = 'organigramme (apparence)';
+const ROOT = 'Annuaire principal'; // la carte de l'annuaire de la page d'essai : la racine de l'arbre des structures
 const PEOPLE = '[data-fk="people"], .an-org-tools [data-fk]:nth-child(2)';
 export const LOOKS = Object.freeze([
   { name: 'celle d\'aujourd\'hui', look: {}, style: 'classic', stroke: 1.5 },
@@ -109,6 +110,7 @@ function lookProblems(snap, entry, note) {
   for (let i = 0; i < snap.cards.length; i++) for (let j = i + 1; j < snap.cards.length; j++) if (overlap(snap.cards[i].box, snap.cards[j].box)) note('chevauchement', `« ${snap.cards[i].title} » et « ${snap.cards[j].title} » se recouvrent`);
   if (snap.leaks.length) note('débordement', `ce qui sort de sa carte : ${[...new Set(snap.leaks)].slice(0, 3).join(' ; ')}`);
   for (const bad of snap.texts.filter(each => each.ratio < 4.5)) note('contraste', `le texte « ${bad.text} » est trop pâle (contraste ${bad.ratio.toFixed(2)}, 4,5 attendu)`);
+  rootProblems(snap, entry, note);
   if (entry.flow === 'right') flowProblems(snap, entry, note);
   if (entry.style !== 'band') return;
   if (!snap.frames.length) note('cadre', 'aucune structure ne montre ses personnes dans un cadre');
@@ -124,8 +126,17 @@ function lookProblems(snap, entry, note) {
   }
 }
 
+// La carte de l'annuaire (22/12, « quand j'ai un seul annuaire, le retirer pour gagner de la place en hauteur ») : sans personne rangée sous elle, elle n'est pas dessinée, et la première
+// rangée de structures (la première colonne de gauche à droite) est tout en haut (à gauche) du dessin, au premier regard.
+function rootProblems(snap, entry, note) {
+  if (snap.cards.some(card => card.title === ROOT)) note('racine', `la carte de l'annuaire (« ${ROOT} ») est encore dessinée : elle ne porte que ses structures`);
+  const first = snap.cards.reduce((one, card) => (card.box[entry.flow === 'right' ? 'left' : 'top'] < one.box[entry.flow === 'right' ? 'left' : 'top'] ? card : one), snap.cards[0]);
+  const gap = entry.flow === 'right' ? first.box.left - snap.view.left : first.box.top - snap.view.top;
+  if (gap > 30) note('racine', `la première carte (« ${first.title} ») est à ${Math.round(gap)} px du bord du dessin : de la place perdue en ${entry.flow === 'right' ? 'largeur' : 'hauteur'}`);
+}
+
 // De gauche à droite : la classe, des colonnes (les étages), le repli sur le bord droit de la carte (du cadre) à la hauteur de la carte (du bandeau), des traits qui partent à
-// l'horizontale, et la racine visible au premier regard (à gauche, centrée en hauteur).
+// l'horizontale, et la première colonne visible au premier regard (à gauche).
 function flowProblems(snap, entry, note) {
   if (!snap.classes.split(/\s+/).includes('flow-right')) note('sens', `la classe « flow-right » manque (${snap.classes})`);
   const lefts = new Set(snap.cards.map(card => Math.round(card.box.left)));
@@ -141,9 +152,10 @@ function flowProblems(snap, entry, note) {
     }
   }
   if (!snap.paths.some(path => /H/.test(path.d) || /C/.test(path.d) || /L/.test(path.d))) note('traits', 'aucun trait ne part à l\'horizontale');
-  const root = snap.cards.find(card => card.title === 'Annuaire principal');
-  if (!root || !inside(root.box, snap.view, 2)) note('premier regard', 'la racine ne se voit pas au premier regard (à gauche du dessin)');
-  else if (root.box.left - snap.view.left > 30) note('premier regard', 'la racine n\'est pas calée à gauche');
+  const column = Math.min(...snap.cards.map(card => card.box.left));
+  const first = snap.cards.filter(card => card.box.left - column < 2).reduce((one, card) => (card.box.top < one.box.top ? card : one)); // la carte du haut de la première colonne
+  if (!inside(first.box, snap.view, 2)) note('premier regard', 'la première colonne ne se voit pas au premier regard (à gauche du dessin)');
+  else if (first.box.left - snap.view.left > 30) note('premier regard', 'la première colonne n\'est pas calée à gauche');
 }
 
 async function interactionProblems(page, run, entry, { snap, click }) {
@@ -226,7 +238,7 @@ async function settingProblems(page, run, t, { language, width, mode }) {
   });
   if (!await click('[data-fk="configure"]') || !await click('[data-fk="tab:look"]')) return;
   let s = await state();
-  const wanted = 4 + 2 + 4 + 3 + 3 + 7 + 7; // quatre styles, deux sens de lecture, quatre couleurs, trois traits, trois épaisseurs, sept teintes, sept cases
+  const wanted = 4 + 2 + 4 + 3 + 3 + 7 + 8; // quatre styles, deux sens de lecture, quatre couleurs, trois traits, trois épaisseurs, sept teintes, huit cases (`ORG_FLAGS`)
   if (s.fks.length !== wanted) run.note('réglage', `le groupe « Organigramme » a ${s.fks.length} commandes (${wanted} attendues)`);
   const off = key => s.read[`ox:flag:${key}`];
   for (const key of ['lineColor', 'nameInk', 'center']) if (!off(key) || !off(key).off || !off(key).title) run.note('grisé', `la case « ${key} » devrait être grisée avec sa raison, sans couleur ni style Bandeau`);

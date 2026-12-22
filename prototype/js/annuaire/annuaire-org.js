@@ -16,12 +16,23 @@ export function allOpen(roots) {
 
 // Les éléments dont les enfants se voient au premier regard (retour du porteur, 25/11 : « par défaut l'organigramme est déplié jusqu'au niveau le plus bas ») :
 // tous, sauf quand l'organigramme est immense (au-delà de `limit` éléments : plusieurs milliers de cartes ne tiennent pas dans un panneau, le reste se déplie à
-// la demande) ; alors seulement les deux premiers étages.
-export function defaultOpen(roots, limit = 400) {
+// la demande) ; alors seulement les deux premiers étages (`lift` : combien d'étages sont cachés au-dessus de `roots`, voir `liftRoot`).
+export function defaultOpen(roots, limit = 400, lift = 0) {
   const all = [];
   const walk = (item, depth) => { all.push([item, depth]); item.ch.forEach(child => walk(child, depth + 1)); };
   roots.forEach(root => walk(root, 0));
-  return new Set(all.filter(([item, depth]) => item.ch.length && (all.length <= limit || depth < 2)).map(([item]) => item.id));
+  return new Set(all.filter(([item, depth]) => item.ch.length && (all.length <= limit || depth + lift < 2)).map(([item]) => item.id));
+}
+
+// La carte de l'annuaire (la racine de l'arbre des structures) ne sert qu'à dire son nom et son compte : quand elle ne porte rien d'autre que ses enfants (ni
+// personnes rangées sous elle, ni cartes posées à côté), l'organigramme commence à son premier étage (22/12, « gagner de la place en hauteur ») : ses enfants
+// deviennent les racines, côte à côte. { roots, lift } : `lift` est le nombre d'étages cachés au-dessus de `roots` (0 ou 1) ; les cartes gardent leur étage
+// dans l'arbre complet (la teinte « par étage » et « par branche » ne change pas), la mise en page ne fait que les remonter d'autant. Une racine sans enfant
+// reste (sinon le dessin serait vide), de même qu'une racine qui porte des personnes ou des cartes : sans elle elles n'auraient plus de place.
+export function liftRoot(roots) {
+  const [root] = roots;
+  const carries = root && ((root.people || []).length > 0 || (root.sides || []).length > 0);
+  return roots.length === 1 && root.ch.length > 0 && !carries ? { roots: root.ch, lift: 1 } : { roots, lift: 0 };
 }
 
 // Les personnes d'une structure, quand l'organigramme les montre (`item.people`, des éléments sans enfant) : une pile de petites cartes sous celle de la
@@ -43,8 +54,10 @@ export const CREW = Object.freeze({ h: 36, gap: 4, top: 14 }); // `top` : la pla
 //   from, to,
 //   group, line } pour le trait de chacune (une carte posée garde son `group` et son `line`, `side: true`).
 //   `flow` : 'right' pour lire de gauche à droite (les étages sont des colonnes : js/annuaire/annuaire-org-flow.js), 'down' (le départ) de haut en bas.
-export function layoutOrg(roots, { box, open, crew: pile = CREW, head = () => box.h, flow = 'down' }) {
-  if (flow === 'right') return layoutRight(roots, { box, open, crew: pile, head });
+//   `lift` : combien d'étages `liftRoot` a cachés au-dessus de `roots` (0 ou 1) : les cartes de la première rangée gardent l'étage qu'elles ont dans l'arbre
+//   complet et chacune est une branche (la teinte « par branche »).
+export function layoutOrg(roots, { box, open, crew: pile = CREW, head = () => box.h, flow = 'down', lift = 0 }) {
+  if (flow === 'right') return layoutRight(roots, { box, open, crew: pile, head, lift });
   const entries = [];
   const paths = [];
   const edges = [];
@@ -87,7 +100,7 @@ export function layoutOrg(roots, { box, open, crew: pile = CREW, head = () => bo
     }
     return entry;
   };
-  roots.forEach(root => place(root, 0, 0, -1));
+  roots.forEach((root, i) => place(root, lift, 0, lift ? i : -1));
   return { entries, paths, edges, sideLinks, width: Math.max(0, leaf * (box.w + box.gx) - box.gx), height: bottom };
 }
 

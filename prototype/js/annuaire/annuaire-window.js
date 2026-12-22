@@ -358,13 +358,13 @@ export class AnnuaireWindow {
     const relations = relationsOf(data.config, t);
     const index = relationIndex(data.people, relations);
     const model = this.#filterModel(data.people);
-    const { roots, found, withPeople, signature, links, groups, shows } = orgData(
+    const { roots, lift, found, withPeople, signature, links, groups, shows } = orgData(
       { mode, data, query: this.#query, filters: this.#filters, wantPeople: this.#orgPeople,
       linesOf: person => cardLines(person, relations, index), relations, index, t });
     const person = this.#person === null ? '' : `p${this.#person}`;
     const selected = mode === 'managers' || (shows && person) ? person : this.#structId();
     this.#paintOrgTools(model, mode, found.length);
-    this.#org.show(roots, { key: `${current.row}:${mode}`, expand: `${signature}|${withPeople}`, selected, mode,
+    this.#org.show(roots, { key: `${current.row}:${mode}`, expand: `${signature}|${withPeople}|${lift}`, selected, mode, lift,
       lines: mode === 'managers' ? cardLineCount(relations) : 0, look: (data.config.look || {}).org, groups, links,
       empty: data.people.length ? t('an.list.none') : '', modes });
   }

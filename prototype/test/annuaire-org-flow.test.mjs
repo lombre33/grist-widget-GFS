@@ -4,7 +4,7 @@
 // (test/annuaire-organigramme-firefox.mjs) et dans le vrai Grist (labo/run-annuaire-organigramme.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultOpen, layoutOrg, CREW } from '../js/annuaire/annuaire-org.js';
+import { defaultOpen, layoutOrg, liftRoot, CREW } from '../js/annuaire/annuaire-org.js';
 import { layoutRight, SIDE_TOP, SIDE_BAR } from '../js/annuaire/annuaire-org-flow.js';
 import { edgePaths, needsEdges } from '../js/annuaire/annuaire-org-edges.js';
 import { sidePath, relationPath, linkPaths } from '../js/annuaire/annuaire-org-link-paths.js';
@@ -158,4 +158,18 @@ test('les relations de gauche à droite : d\'une colonne à l\'autre à l\'horiz
   assert.notEqual(relationPath(a, c, box, 'right'), relationPath(a, c, box), 'de haut en bas : le trait d\'avant');
   const layout = { entries: [{ item: { id: 'x' }, ...a }, { item: { id: 'y' }, ...b }], sideLinks: [] };
   assert.deepEqual(linkPaths(layout, [{ from: 'x', to: 'y', group: 'g', line: 'dashed' }], box, 'right'), [{ d: 'M220 70C230 70 230 148 240 148', line: 'dashed', group: 'g' }]);
+});
+
+test('de gauche à droite sans la carte de l\'annuaire : la première colonne est celle de ses enfants, leurs étages et leurs branches sont gardés', () => {
+  const full = right([tree()]);
+  const { roots, lift } = liftRoot([tree()]);
+  const lifted = layoutOrg(roots, { box, open: defaultOpen(roots, 400, lift), flow: 'right', lift });
+  assert.deepEqual(['a', 'b', 'c'].map(id => at(lifted, id).x), [0, 0, 0], 'les enfants de la carte absente sont la première colonne');
+  assert.deepEqual(['a1', 'a2', 'b1'].map(id => at(lifted, id).x), [120, 120, 120]);
+  assert.equal(lifted.width, full.width - 120, 'le dessin gagne la colonne de la carte');
+  assert.equal(lifted.height, full.height);
+  assert.deepEqual(['a', 'b', 'c'].map(id => at(lifted, id).y), ['a', 'b', 'c'].map(id => at(full, id).y), 'les rangées ne bougent pas');
+  assert.deepEqual(['a', 'a1', 'b', 'c'].map(id => at(lifted, id).depth), ['a', 'a1', 'b', 'c'].map(id => at(full, id).depth));
+  assert.deepEqual(['a', 'a1', 'b', 'b1', 'c'].map(id => at(lifted, id).branch), [0, 0, 1, 1, 2]);
+  assert.equal(noOverlap(lifted), true);
 });

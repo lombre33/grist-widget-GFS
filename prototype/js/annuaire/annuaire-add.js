@@ -21,7 +21,7 @@ const text = value => String(value ?? '').trim();
 // Le nom d'une fiche préparée, tel que l'annuaire l'écrira (le prénom et le nom dans l'ordre du réglage), ou '' tant que le nom n'est pas saisi.
 export function draftName(values, config) {
   const last = text(values.name);
-  return last ? nameOf(text(values.first), last, config && config.order, Boolean(config && config.upper)).name : '';
+  return last ? nameOf(text(values.first), last, config && config.order, Boolean(config && config.upper), config && config.nameFormat).name : '';
 }
 
 const address = value => text(value).toLowerCase();

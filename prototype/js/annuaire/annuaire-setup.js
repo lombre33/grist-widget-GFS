@@ -17,7 +17,7 @@ import { PLAN_COLUMNS, PLAN_TABLE, readConfig } from './annuaire-config.js';
 import { genreOf, targetOf, columnOf } from './annuaire-schema.js';
 import { modifyActions } from './annuaire-field-edit.js';
 import { Sampler } from './annuaire-sample.js';
-import { peopleTab, peopleAct } from './annuaire-setup-people.js';
+import { peopleTab, peopleAct, nameFormatInput, peopleProblem } from './annuaire-setup-people.js';
 import { hierarchyTab, hierarchyAct, levelInput, paintPreview } from './annuaire-setup-levels.js';
 import { relationsTab, relationsAct, relationInput } from './annuaire-setup-relations.js';
 import { linksAct, linkInput } from './annuaire-setup-links.js';
@@ -218,8 +218,8 @@ export class AnnuaireSetup {
     if (!name.trim()) return ['people', 'an.set.errName', 'set-name'];
     if (taken) return ['people', 'an.set.errTaken', 'set-name'];
     if (!table) return ['people', 'an.set.errTable', 'pt'];
-    if (!config.name) return ['people', 'an.set.errColumn', 'pc:name'];
-    if ((this.#ui.split || config.first) && !config.first) return ['people', 'an.set.errFirst', 'pc:first'];
+    const missing = peopleProblem(config, this.#ui);
+    if (missing) return ['people', ...missing];
     if (config.hierarchy) {
       const todo = config.levels.findIndex(level => !level.path.length);
       if (!config.levels.length) return ['hier', 'an.set.errNoLevel', 'level-add'];
@@ -313,6 +313,7 @@ export class AnnuaireSetup {
     else if (input.dataset.input === 'level') levelInput(this.#host, input);
     else if (input.dataset.input === 'sl-label') linkInput(this.#host, input);
     else if (input.dataset.input === 'look-text') lookInput(this.#host, input);
+    else if (input.dataset.input === 'name-format') nameFormatInput(this.#host, input);
     else relationInput(this.#host, input);
   }
 

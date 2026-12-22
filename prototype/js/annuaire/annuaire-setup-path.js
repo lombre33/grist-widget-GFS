@@ -46,7 +46,7 @@ export function personName(host) {
   const { config } = host.draft;
   const last = config.name ? host.sample.text(keyPath(config.name)) : '';
   if (!last) return '';
-  return nameOf(config.first ? host.sample.text(keyPath(config.first)) : '', last, config.order, config.upper).name;
+  return nameOf(config.first ? host.sample.text(keyPath(config.first)) : '', last, config.order, config.upper, config.nameFormat).name;
 }
 
 // D'où viennent les exemples : une ligne sous la recherche.

@@ -17,6 +17,7 @@ import { readLookWithOrg } from './annuaire-org-look.js';
 import { lineOf, readLinks } from './annuaire-links-config.js';
 import { readLists } from './annuaire-lists.js';
 import { phoneFormatPart } from './annuaire-phone.js';
+import { NAME_FORMAT_MAX } from './annuaire-name-format.js';
 
 export { ANNUAIRES_TABLE };
 export const ANNUAIRES_COLUMNS = Object.freeze([
@@ -49,7 +50,7 @@ export const PERSON_KEYS = Object.freeze(['name', 'first', 'title', 'email', 'ph
 // (`logoLevel`, 14/12 : le chemin du niveau, voir js/annuaire/annuaire-logo-level.js).
 // L'ordre dans lequel le nom s'écrit quand le prénom est une colonne à part : « Camille Durand », « Durand Camille », « Durand, Camille » ; `upper` (un oui/non
 // à côté) met le nom de famille en capitales (« Camille DURAND », retour du porteur, 25/11).
-export const NAME_ORDERS = Object.freeze(['first-last', 'last-first', 'last-comma']);
+export const NAME_ORDERS = Object.freeze(['first-last', 'last-first', 'last-comma', 'custom']); // « custom » : le format que la personne tape (`nameFormat`)
 // Les colonnes fixes qui peuvent devenir une colonne de la liste, dans l'ordre où la liste les montre.
 export const FIXED_COLUMNS = Object.freeze(['email', 'phone']);
 // Comment l'annuaire montre ses filtres (retour du porteur, 25/11 : « une option pour choisir par annuaire ») : « panel », un bouton qui ouvre un panneau avec
@@ -151,6 +152,7 @@ export function readConfig(source) {
   const levels = Array.isArray(input.levels) ? input.levels : [];
   config.order = NAME_ORDERS.includes(input.order) ? input.order : NAME_ORDERS[0];
   config.upper = input.upper === true;
+  Object.assign(config, nameFormatPart(input, config.order));
   config.levels = levels.map(level => ({ label: text(level && level.label), path: path(level && level.path) })).filter(level => level.path.length > 0);
   config.hierarchy = typeof input.hierarchy === 'boolean' ? input.hierarchy : Boolean(config.levels.length || config.title || config.lead);
   config.columns = FIXED_COLUMNS.filter(key => Array.isArray(input.columns) && input.columns.includes(key));
@@ -173,6 +175,11 @@ export function readConfig(source) {
 
 // Ce que le répertoire répertorie (14/12, js/annuaire/annuaire-kind.js) : `kind` vaut « items » quand il n'est pas fait de personnes (la fenêtre parle alors de
 // fiches) ; écrit seulement dans ce cas, pour qu'une ligne écrite avant se relise à l'identique.
+// Le format du nom tapé à la main (22/12, js/annuaire/annuaire-name-format.js) : écrit seulement avec l'ordre « Sur mesure », pour qu'une ligne écrite avant se
+// relise
+// à l'identique.
+const nameFormatPart = (input, order) => (order === 'custom' && text(input.nameFormat) ? { nameFormat: text(input.nameFormat).slice(0, NAME_FORMAT_MAX) } : {});
+
 const kindPart = input => (input.kind === 'items' ? { kind: 'items' } : {});
 
 // Le niveau du logo (14/12, js/annuaire/annuaire-logo-level.js) : écrit seulement quand il est choisi, pour qu'une ligne écrite avant se relise à l'identique.

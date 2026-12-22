@@ -16,6 +16,7 @@ import { normalize, words, matchesWords } from '../ui/search.js';
 import { groupLayout } from './annuaire-value-groups.js';
 import { longText } from './annuaire-shapes.js';
 import { formatPhone, phoneFormatOf } from './annuaire-phone.js';
+import { formatName } from './annuaire-name-format.js';
 
 const MAX_DEPTH = 4; // les références qu'on suit pour montrer une valeur (une colonne visible qui est elle-même une référence)
 
@@ -108,12 +109,13 @@ function longTexts(ctx, tableId, rowAt, columns) {
 
 // Le nom qu'une personne porte : `last` seul (la colonne du nom complet), ou le prénom et le nom de famille dans l'ordre que l'annuaire dit quand le prénom est
 // une colonne à part (`order` : voir `NAME_ORDERS`), le nom de famille en capitales quand `upper`. { name (ce qui s'écrit), sort (ce qui trie : le nom de
-// famille d'abord, tel qu'il est écrit dans la table), initials }.
-export function nameOf(first, last, order, upper = false) {
+// famille d'abord, tel qu'il est écrit dans la table), initials }. `order` vaut « custom » quand la personne a tapé son format (`format`,
+// js/annuaire/annuaire-name-format.js) ; un format qui ne se lit pas rend l'ordre de départ.
+export function nameOf(first, last, order, upper = false, format = '') {
   if (!first) return { name: last, sort: last, initials: initials(last) };
   const family = upper ? last.toLocaleUpperCase('fr') : last;
   const joined = { 'last-first': `${family} ${first}`, 'last-comma': `${family}, ${first}` }[order] || `${first} ${family}`;
-  const name = joined.trim();
+  const name = ((order === 'custom' ? formatName(first, last, format) : null) ?? joined).trim();
   return { name, sort: `${last} ${first}`.trim(), initials: (initials(first)[0] || '') + (initials(last)[0] || '') || initials(name) };
 }
 
@@ -137,7 +139,7 @@ export function buildPeople(config, tableId, data, schema) {
     const photo = attachmentOf(ctx, tableId, i, keyPath(config.avatar));
     const found = logoOf(config, route => attachmentOf(ctx, tableId, i, route));
     const logo = found && found.att;
-    return { row, ...nameOf(one('first', i), one('name', i), config.order, config.upper), title: one('title', i), email: one('email', i),
+    return { row, ...nameOf(one('first', i), one('name', i), config.order, config.upper, config.nameFormat), title: one('title', i), email: one('email', i),
       phone: formatPhone(one('phone', i), phoneFormatOf(config)),
       levels: config.levels.map(level => followPath(ctx, tableId, i, level.path)[0] || ''),
       fields: Object.fromEntries(config.fields.map(field => [field.col, followPath(ctx, tableId, i, fieldPath(field))])),

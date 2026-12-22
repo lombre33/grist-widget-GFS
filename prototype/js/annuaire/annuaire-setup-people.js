@@ -12,6 +12,7 @@ import { pickColumn, pickPath, personName } from './annuaire-setup-path.js';
 import { createTableRow, createTableWindow } from './annuaire-setup-table.js';
 import { nameOf } from './annuaire-model.js';
 import { phoneRows, PHONE_ACTS } from './annuaire-setup-phone.js';
+import { formatFor, isNameFormat } from './annuaire-name-format.js';
 
 // Le nom du texte et l'aide de chaque colonne lue, et si elle est obligatoire.
 const KEYS = Object.freeze({ name: ['an.set.name', true], first: ['an.set.first', true], email: ['an.set.email', false], phone: ['an.set.phone', false],
@@ -54,20 +55,57 @@ function splitDisclosure(host, split) {
     split ? h('p', { class: 'an-set-why' }, icon('info'), t('an.set.splitWhy')) : null);
 }
 
-// Comment le nom s'écrit : l'ordre (« Prénom Nom », « Nom Prénom », « Nom, Prénom »), le nom de famille en capitales ou non, et l'aperçu que donne la personne
-// d'exemple de la table (js/annuaire/annuaire-sample.js : la mieux remplie), sinon un nom fictif.
+// Comment le nom s'écrit : l'ordre (« Prénom Nom », « Nom Prénom », « Nom, Prénom », ou « Sur mesure » : le format que la personne tape, 22/12), le nom de
+// famille en capitales ou non, et l'aperçu que donne la personne d'exemple de la table (js/annuaire/annuaire-sample.js : la mieux remplie), sinon un nom
+// fictif.
 function orderRows(host) {
   const { t, draft } = host;
   const { config } = draft;
+  const custom = config.order === 'custom';
   const seg = h('div', { class: 'an-seg', role: 'group', 'aria-label': t('an.set.order') },
     ...NAME_ORDERS.map(order => h('button', { type: 'button', class: 'an-seg-b',
       'aria-pressed': String(config.order === order), dataset: { act: 'order', order, fk: `order:${order}` } }, t(`an.set.order.${order}`))));
-  const live = config.first ? personName(host) : '';
-  const preview = live || nameOf('Camille', 'Durand', config.order, config.upper).name;
-  return [formRow(t('an.set.order'), seg, t('an.set.orderHint')),
-    formRow(t('an.set.upper'), switchButton({ on: config.upper, label: t('an.set.upper'), fk: 'upper-toggle', data: { act: 'upper-toggle' } }),
-      t('an.set.upperHint')),
-    h('p', { class: 'an-set-example', 'aria-live': 'polite', dataset: { fk: 'name-example' } }, t('an.set.orderExample', { name: preview }))];
+  const example = h('p', { class: 'an-set-example', 'aria-live': 'polite', dataset: { fk: 'name-example' } },
+    t('an.set.orderExample', { name: previewOf(host) }));
+  return [formRow(t('an.set.order'), seg, t('an.set.orderHint')), ...(custom ? [formatRow(host, example)] : []),
+    formRow(t('an.set.upper'), switchButton({ on: config.upper && !custom, label: t('an.set.upper'), fk: 'upper-toggle', data: { act: 'upper-toggle' },
+      disabled: custom, title: custom ? t('an.set.upperCustom') : '' }), t(custom ? 'an.set.upperCustom' : 'an.set.upperHint')),
+    ...(custom ? [] : [example])]; // « Sur mesure » : l'aperçu est sous la case, là où l'on tape (la fenêtre défile, il resterait hors de vue)
+}
+
+// Le nom d'exemple, écrit comme l'annuaire l'écrira (celui de la personne d'exemple, sinon un nom fictif).
+function previewOf(host) {
+  const { config } = host.draft;
+  return (config.first ? personName(host) : '') || nameOf('Camille', 'Durand', config.order, config.upper, config.nameFormat).name;
+}
+
+// La ligne où l'on tape le format : « Prénom » et « Nom » avec ses séparateurs ; la casse tapée est reprise (PRÉNOM-nom). Un format sans « Nom » ne se lit
+// pas : la phrase du dessous le dit, l'annuaire garde l'ordre de départ et « Enregistrer » ramène ici (jamais un format qui ne fait rien en silence).
+function formatRow(host, example) {
+  const { t, draft } = host;
+  const input = h('input', { type: 'text', class: 'an-set-input', value: draft.config.nameFormat || '', autocomplete: 'off', spellcheck: 'false', maxLength: 60,
+    'aria-label': t('an.set.nameFormat'), placeholder: t('an.set.nameFormatPh'), dataset: { fk: 'name-format', input: 'name-format' } });
+  const warn = h('span', { class: 'an-set-note is-warn', role: 'status', dataset: { fk: 'name-format-warn' } },
+    isNameFormat(draft.config.nameFormat) ? '' : t('an.set.nameFormatBad'));
+  return formRow(t('an.set.nameFormat'), h('div', { class: 'an-nf' }, input, example, warn), t('an.set.nameFormatHint'));
+}
+
+// Une frappe dans le format : le brouillon, l'aperçu et la phrase se mettent à jour sur place (le clavier reste dans la case).
+export function nameFormatInput(host, input) {
+  const { t, draft, body } = host;
+  draft.config.nameFormat = input.value;
+  const example = body.querySelector('[data-fk="name-example"]');
+  const warn = body.querySelector('[data-fk="name-format-warn"]');
+  if (example) example.textContent = t('an.set.orderExample', { name: previewOf(host) });
+  if (warn) warn.textContent = isNameFormat(input.value) ? '' : t('an.set.nameFormatBad');
+}
+
+// Ce qui manque à l'onglet pour enregistrer : [le texte, le repère du clavier], ou null (la colonne du nom, celle du prénom quand il est séparé, le format du
+// nom tapé qui ne se lit pas).
+export function peopleProblem(config, ui) {
+  if (!config.name) return ['an.set.errColumn', 'pc:name'];
+  if ((ui.split || config.first) && !config.first) return ['an.set.errFirst', 'pc:first'];
+  return config.first && config.order === 'custom' && !isNameFormat(config.nameFormat) ? ['an.set.errNameFormat', 'name-format'] : null;
 }
 
 // Les gestes de l'onglet : chacun reçoit l'hôte et les attributs `data-*` du bouton.
@@ -83,7 +121,13 @@ const ACTS = Object.freeze({
     ui.split = !was;
     host.repaint();
   },
-  order: (host, data) => { host.draft.config.order = data.order; host.repaint(); },
+  order: (host, data) => {
+    const { config } = host.draft;
+    if (data.order === 'custom' && !config.nameFormat) config.nameFormat = formatFor(config.order, config.upper); // on part du nom d'avant, qu'on corrige
+    config.order = data.order;
+    host.repaint();
+    if (data.order === 'custom') host.focus('name-format');
+  },
   'upper-toggle': host => { host.draft.config.upper = !host.draft.config.upper; host.repaint(); },
   ...PHONE_ACTS,
 });

@@ -3498,8 +3498,9 @@ rangée d'un fichier, selon ce qui vient d'abord.
       se compte d'après la durée **vraie** de celle-là, du départ à la réponse, et le plus long des deux compte : cette durée ou la mesure que la lecture a rendue (`stats.ms`, qui manque quand une lecture lancée par un geste
       a pris la place de la relecture en route : la plus récente fait seule foi, `js/explorer/file-refresh.js`, et la réponse de la dépassée n'est pas posée). La promesse que rend `controller.refreshFiles` finit avec la
       lecture elle-même, dépassée ou non, réussie ou non, sans refus : c'est ce qui permet de la mesurer d'ici.
-    - **Une réponse qui ne vient jamais** (connexion coupée, onglet endormi) ne tait pas la liste pour toujours : une relecture sans réponse depuis **2 minutes** (`LIVE_LOST`), ou depuis cinq fois la plus longue réponse vue
-      si c'est plus, est tenue pour perdue ; une minuterie y veille, une autre part au tour suivant, le retour sur l'onglet et le premier geste après un calme la relancent tout de suite. Une réponse qui arrive après qu'on
+    - **Une réponse qui ne vient jamais** (connexion coupée, onglet endormi) ne tait pas la liste pour toujours : une relecture sans réponse depuis **2 minutes** (`LIVE_LOST`), ou depuis cinq fois la durée de la **dernière** réponse
+      reçue si c'est plus, est tenue pour perdue ; une minuterie y veille, une autre part au tour suivant. Tant qu'elle n'est pas tenue pour perdue, rien ne la double, pas même le retour sur l'onglet ni le premier geste après un
+      calme ; une fois perdue, l'un ou l'autre en relance une tout de suite. Une réponse qui arrive après qu'on
       l'a tenue pour perdue n'en clôt aucune autre : elle règle seulement le pas suivant. Fermer l'explorateur oublie la relecture en route.
     - **Ce que cela ne change pas** : la lecture qui suit un geste part tout de suite et fait foi ; les raisons de se taire (explorateur fermé, accès incomplet, page cachée, menu ou fenêtre ouverts, cinq minutes sans geste, document
       lourd lu en entier) sont celles d'avant ; `LIVE_EVERY` (5 s), `LIVE_EVERY_REST` (15 s), `LIVE_SLOWER` (5 fois la durée) et `LIVE_IDLE` (5 minutes) ne bougent pas.

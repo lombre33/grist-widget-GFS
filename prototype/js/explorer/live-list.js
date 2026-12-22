@@ -16,8 +16,9 @@
 //     dépassée en route (sa réponse n'est alors plus posée : seule cette durée la dit encore). Sans cela, un Grist qui passait de 100 ms à 7 s de réponse
 //     voyait partir une lecture toutes les 5 s, dont aucune n'aboutissait (la plus récente fait seule foi : js/explorer/file-refresh.js) : la liste restait
 //     figée, le pas à 5 s, 1,4 Mo reçus et jetés à chaque fois ;
-//   - une relecture qui ne répond jamais (connexion coupée) est tenue pour perdue au bout de 2 minutes, ou de cinq fois la plus longue réponse vue si c'est
-//     plus : une minuterie y veille, une autre repart alors (le retour sur l'onglet, ou le premier geste après un calme, la relance tout de suite) ;
+//   - une relecture qui ne répond jamais (connexion coupée) est tenue pour perdue au bout de 2 minutes, ou de cinq fois la durée de la dernière réponse reçue
+//     si c'est plus : une minuterie y veille, une autre repart alors. Tant qu'elle n'est pas tenue pour perdue, rien ne la double, pas même le retour sur
+//     l'onglet ni le premier geste après un calme ; une fois perdue, l'un ou l'autre en relance une tout de suite ;
 //   - rien ne tourne explorateur fermé, page cachée, ni après 5 minutes sans geste ; le retour sur l'onglet et le premier geste après un calme relisent tout de
 //     suite ;
 //   - jamais pendant qu'un menu ou une fenêtre est ouvert (la liste ne se redessine pas sous la main de la personne) ;

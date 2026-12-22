@@ -174,7 +174,7 @@ test('une relecture qui ne répond jamais ne tait pas la liste pour toujours : t
   assert.equal(b.state.asked.length, 2, 'perdue : une autre part');
   b.state.now += 20_000; await b.reply(); // la réponse de la perdue arrive enfin (après 140 s) : elle ne clôt pas la relecture en route
   b.state.now += LIVE_EVERY; await b.tick();
-  assert.equal(b.state.asked.length, 2, 'la seconde est en route : rien ne part, et le délai avant de la tenir pour perdue suit la réponse la plus longue vue');
+  assert.equal(b.state.asked.length, 2, 'la seconde est en route : rien ne part, et le délai avant de la tenir pour perdue suit la durée de la dernière réponse reçue (140 s)');
   b.state.now += 5 * 140_000 - LIVE_EVERY - 1; await b.tick();
   assert.equal(b.state.asked.length, 2);
 });

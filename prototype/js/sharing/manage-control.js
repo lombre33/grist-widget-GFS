@@ -18,6 +18,7 @@ import { ownerAuthors, planFormerOwner } from './former-owner.js';
 import { adminScope } from './people-model.js';
 import { PeopleControl } from './people-control.js';
 import { PeopleActions } from './people-actions.js';
+import { TransferControl } from './transfer-control.js';
 
 const GROUP_TYPES = ['Text', 'Choice'];
 const EMAIL_TYPES = ['Text', 'Choice', 'Any'];
@@ -52,6 +53,10 @@ export class ManageControl {
     // L'onglet « Personnes » (js/sharing/people-control.js) : il lit et écrit par les mêmes gestes que cette fenêtre.
     this.people = new PeopleControl({ ...opts, rows: table => this.#rows(table) });
     this.peopleActions = new PeopleActions({ ...opts, rows: table => this.#rows(table), write: actions => this.#write(actions),
+      choose: (state, options) => this.people.choose(state, options) });
+    // Lot 3 : « Tout transférer à… », « Retirer tous ses accès… » et les dernières reprises (js/sharing/transfer-control.js), écrits par le même geste que le
+    // reste.
+    this.transfer = new TransferControl({ ...opts, write: actions => this.#write(actions), people: this.people,
       choose: (state, options) => this.people.choose(state, options) });
   }
 
@@ -346,6 +351,7 @@ export class ManageControl {
           onRoot: (state, who, right) => this.setRoot(state, who, right),
         onChoosePerson: state => this.people.choose(state), onReadPerson: (state, person) => this.people.read(state, person),
         onPeopleAct: (state, view, act) => this.peopleActions.run(state, view, act),
+        onTransfer: (state, view, mode) => this.transfer.run(state, view, mode), onReprises: () => this.transfer.list(),
         locale: () => (this.#o.locale ? this.#o.locale() : 'fr'),
         onStructure: () => this.structure(), onHarden: () => this.harden(), onFormerOwner: state => this.formerOwner(state),
           onAuthorless: () => (this.#o.authorless ? this.#o.authorless.run() : null),

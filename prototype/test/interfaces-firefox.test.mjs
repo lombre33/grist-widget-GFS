@@ -32,6 +32,7 @@ import { ouvertsProblems } from './ouverts-firefox.mjs';
 import { barrePages, barreProblems } from './barre-ouverts-firefox.mjs';
 import { partagerProblems } from './partager-firefox.mjs';
 import { personnesProblems } from './personnes-firefox.mjs';
+import { repriseProblems } from './personnes-reprise-firefox.mjs';
 import { partagerAutreProblems } from './partager-autre-firefox.mjs';
 import { partagerRecevoirProblems } from './partager-recevoir-firefox.mjs';
 import { partagesRecusProblems } from './partages-recus-firefox.mjs';
@@ -680,6 +681,7 @@ describe('l\'interface sous Firefox', () => {
         problems.push(...await ouvertsProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await partagerProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await personnesProblems(page, language, caption(language, 700, 1, mode)));
+        problems.push(...await repriseProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await partagerAutreProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await partagerRecevoirProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await partagesRecusProblems(page, language, caption(language, 700, 1, mode)));

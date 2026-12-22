@@ -35,4 +35,14 @@ export function peopleGestures(ctx, opts, { draw, reload, report }) {
     await reload();
     await ctx.readPerson();
   };
+  // Lot 3 : « Tout transférer à… » / « Retirer tous ses accès… » (`mode`) et « Dernières reprises » : l'aperçu, l'écriture et le retour en arrière sont à
+  // `opts.onTransfer` et `opts.onReprises` (js/sharing/transfer-control.js) ; quelque chose d'écrit ou de défait, la fenêtre se relit, puis la personne.
+  const afterTransfer = async answer => {
+    if (!answer) return;
+    if (!answer.ok) { report(answer); return; }
+    await reload();
+    await ctx.readPerson();
+  };
+  ctx.transfer = async mode => { await afterTransfer(await opts.onTransfer(ctx.state, ctx.view, mode)); };
+  ctx.openReprises = async () => { await afterTransfer(await opts.onReprises(ctx.state)); };
 }

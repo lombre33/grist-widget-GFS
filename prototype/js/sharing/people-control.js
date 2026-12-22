@@ -11,7 +11,8 @@ import { STAMP } from './sharing-model.js';
 import { authorTargets } from './authorless.js';
 import { TABLE as FILING_TABLE } from '../files/rangement.js';
 import { addressesIn, knownAddresses, suggestionsFor } from './group-suggest.js';
-import { accessOf } from './people-model.js';
+import { accessOf, labelOf } from './people-model.js';
+import { readReprises } from './transfer-undo.js';
 
 const lower = value => String(value ?? '').trim().toLowerCase();
 const ADDRESS = /^[^\s@,;<>()"'[\]]+@[^\s@,;<>()"'[\]]+\.[^\s@,;<>()"'[\]]+$/;
@@ -72,7 +73,14 @@ export class PeopleControl {
     const filingRows = filing || [];
     const view = accessOf({ person: me, shares: state.shareRows, groups: state.groups, membersKnown: owner, spaces: state.spaceRows, scope, created,
       names: this.#names(filingRows), raw: owner ? state.rules : null });
-    return { ...view, filingRows: owner ? filingRows : [] };
+    return { ...view, filingRows: owner ? filingRows : [], reprises: owner ? readReprises(filingRows) : [] };
+  }
+
+  // Le nom d'une ligne de partage pour l'aperçu d'une reprise : l'espace, le dossier, le fichier tel que GFS le connaît (`filing` : les lignes du rangement).
+  labeller(state, filing) {
+    const names = this.#names(filing || []);
+    const rows = new Map((state.spaceRows || []).filter(row => row.Key).map(row => [String(row.Key), row]));
+    return line => labelOf(line, names, rows);
   }
 
   // Les adresses à proposer : celles de ce que la personne qui ouvre l'écran lit (partages, groupes qu'un propriétaire lit, rangements d'un propriétaire, et

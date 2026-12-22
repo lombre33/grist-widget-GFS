@@ -151,7 +151,7 @@ function receivedView(line, names) {
 
 // Le nom d'une cible pour une ligne de l'écran : l'espace (son nom, ou sa clé), le dossier d'un espace, le dossier de « Moi », le fichier (le nom que GFS lui
 // connaît, ou sa clé).
-function labelOf(line, names, rows) {
+export function labelOf(line, names, rows) {
   const space = key => (rows.get(key) && rows.get(key).Name ? String(rows.get(key).Name) : key);
   if (line.kind === 'root') return '*';
   if (line.kind === 'space') return space(line.space);

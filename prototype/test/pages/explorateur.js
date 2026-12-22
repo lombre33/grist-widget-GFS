@@ -62,6 +62,9 @@ import { ManageControl } from '/js/sharing/manage-control.js';
 import { accessOf, adminScope } from '/js/sharing/people-model.js';
 import { groupsOf, GROUPS_TABLE, SHARES_TABLE } from '/js/sharing/sharing-model.js';
 import { PeopleActions } from '/js/sharing/people-actions.js';
+import { PeopleControl } from '/js/sharing/people-control.js';
+import { TransferControl } from '/js/sharing/transfer-control.js';
+import { columnsOf, fakeDoc } from '/test/fake-doc.mjs';
 import { limitOf, whyNot } from '/js/sharing/share-other.js';
 import { openShareOther } from '/js/sharing/share-other-window.js';
 import { openShareReceive } from '/js/sharing/share-receive-window.js';
@@ -721,6 +724,36 @@ async function mount() {
         membersKnown: st.owner === true, spaces: st.spaceRows, scope: st.owner ? null : st.admin, created: [{ key: 'gfs-fichiers:9', space: '', folder: 'Perso' }, { key: 'gfs-fichiers:10', space: 'direction', folder: '' }], names: { file: () => 'Contrat de maintenance du site, version signée.pdf', folder: () => '' }, raw: st.rules }),
       onOpenDirectory: async group => { window.__peopleActs.push(['directory', group.org.table]); },
       onPeopleAct: (st, view, act) => peopleActions.run(st, view, act) });
+  };
+  // « Tout transférer à… », « Retirer tous ses accès… » et « Dernières reprises » (lot 3 ; js/sharing/transfer-control.js, test/personnes-reprise-firefox.mjs) : le vrai contrôleur, les vraies fenêtres, sur un petit
+  // moteur de tables (test/fake-doc.mjs) : l'aperçu, l'écriture en une fois, le compte rendu relu, le retour en arrière et la liste se jouent pour de bon, sans Grist (les numéros de ligne, l'auteur et les dossiers
+  // de « Moi » partagés se mesurent dans un vrai Grist : labo/run-acces-personne-reprise.mjs). `window.__repriseDoc` : le « document » ; `window.__repriseActs` : ce que la fenêtre a demandé.
+  window.__reprise = (role = 'owner', { many = 0 } = {}) => {
+    window.__repriseActs = [];
+    const owner = role === 'owner';
+    const rowsOfShares = peopleShares.map(row => ({ ...row, Download: false, End: row.End || null, AuthorAccess: row.AuthorOwner ? 'owners' : 'editors' }))
+      .concat([line(9, `dossier:moi:${CAMILLE}/Budget du trimestre`, 'zoe@exemple.fr', 'lecture', { Author: CAMILLE, AuthorOwner: false, AuthorAccess: 'editors', Download: false, End: null })]);
+    const filing = [{ id: 1, User: CAMILLE, App: '', File: '', Favorite: false, Folder: 'Budget du trimestre', Collapsed: false, Value: '' },
+      { id: 2, User: CAMILLE, App: 'gfs-fichiers', File: '9', Favorite: false, Folder: 'Budget du trimestre', Collapsed: false, Value: '' },
+      { id: 3, User: CAMILLE, App: 'gfs', File: 'espace:achats', Favorite: true, Folder: '', Collapsed: false, Value: '' }];
+    const files = Array.from({ length: 2 + many }, (_, i) => ({ id: 10 + i, FileId: String(9 + i), GFS_Author: CAMILLE, Author: CAMILLE }));
+    const doc = window.__repriseDoc = fakeDoc({ GFS_Shares: columnsOf(rowsOfShares), GFS_Filing: columnsOf(filing), GFS_Files: columnsOf(files),
+      GFS_Groups: columnsOf([{ id: 1, Name: 'Direction', People: `${CAMILLE}\nsam@exemple.fr`, Source: '', Members: ['L', CAMILLE, 'sam@exemple.fr'], Count: 2 },
+        { id: 2, Name: 'Référents RH', People: '', Source: 'Equipes', Members: ['L', CAMILLE], Count: 2 }, { id: 3, Name: 'PUI Bordeaux, direction et dessous', People: '', Source: 'org:Personnes', Node: '0:PUI', Members: ['L', CAMILLE], Count: 41 }]) });
+    const rowsIn = async name => { const data = JSON.parse(JSON.stringify(doc.tables[name])); return data.id.map((id, i) => Object.fromEntries([['id', id], ...Object.keys(data).filter(key => key !== 'id').map(key => [key, data[key][i]])])); };
+    const targets = [{ table: 'GFS_Files', prefix: 'gfs-fichiers:', id: 'FileId', author: 'GFS_Author', stamped: true, open: '' }];
+    const common = { t: i18n.t, container: stage, inertTargets: () => [explorer.root], port: doc.port, targets: () => targets, identity: () => 'chef@exemple.fr', rows: name => rowsIn(name),
+      files: () => [{ key: 'gfs-fichiers:9', name: 'Contrat de maintenance du site, version signée.pdf' }], locale: () => language };
+    const people = new PeopleControl(common);
+    const write = async actions => { try { await doc.port.doc.applyUserActions(actions); window.__repriseActs.push(['write', actions.length]); return { ok: true }; } catch (error) { return { ok: false, message: String(error.message) }; } };
+    const transfer = new TransferControl({ ...common, people, write, choose: async () => { window.__repriseActs.push(['pick']); return 'lea.moreau@exemple.fr'; },
+      rangement: { writeChoices: async () => {} } });
+    const state = async () => ({ ...manageState, spaces: [], spaceRows: peopleSpaces, shareRows: await rowsIn('GFS_Shares'), rows: await rowsIn('GFS_Groups'), owner,
+      groups: owner ? groupsOf(await rowsIn('GFS_Groups')) : [], admin: owner ? null : adminScope(peopleShares, 'admin.direction@exemple.fr'),
+      rules: { resources: [{ id: 1, tableId: 'Salaires' }], rules: [{ resource: 1, aclFormula: `user.Email == "${CAMILLE}"`, memo: '' }] } });
+    return openManage({ container: stage, t: i18n.t, inertTargets: () => [explorer.root], startTab: 'people', locale: () => language, load: async () => state(),
+      onChoosePerson: async () => { window.__repriseActs.push(['choose']); return CAMILLE; }, onReadPerson: (st, person) => people.read(st, person),
+      onTransfer: (st, view, mode) => transfer.run(st, view, mode), onReprises: () => transfer.list() });
   };
   // La fenêtre « Envoyer à un autre document » (js/sharing/share-other-window.js, test/partager-autre-firefox.mjs) : la vraie fenêtre, sur un parcours dont les réponses sont des doublures (le moteur de partage et Grist se
   // mesurent dans un vrai Grist : labo/run-partager-autre.mjs ; ici, la mise en page et les gestes). `kind` : 'ok' (le document qui répond est dans un dossier, son nom très long), 'perso' (dans l'espace personnel), 'lien' (relier deux documents sans fichier : « Gérer les partages > Autres documents > Relier un document… »), 'lien-neuf' (idem dans un document sans aucun PDF : la table des fichiers naît au « Continuer »),

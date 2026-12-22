@@ -293,7 +293,10 @@ export function manageBody(ctx) {
 //   null),
 //   onNewSpaceGroup(state, space, { name, people }) (créer le groupe, avec ses personnes, et l'ajouter à l'espace), onLinks() → les documents reliés
 //   (js/sharing/share-links.js), onChoosePerson(state) → l'adresse choisie ou null, onReadPerson(state, adresse) → ses accès (js/sharing/people-control.js),
-//   onPeopleAct(state, accès, geste) → { ok, message? } ou null (retirer, remplacer, exception : js/sharing/people-actions.js),
+//   onPeopleAct(state, accès, geste) → { ok, message? } ou null (retirer, remplacer, exception : js/sharing/people-actions.js), onTransfer(state, accès, mode)
+//   →
+//   { ok, message? } ou null (« Tout transférer à… » ou « Retirer tous ses accès… » : l'aperçu, l'écriture, js/sharing/transfer-control.js), onReprises() →
+//   idem (« Dernières reprises »),
 //   onNewLink() (relier un document, sans fichier ; rend quand sa fenêtre est fermée), onStopLink(link) → { ok, message? }
 //   (confirmé par
 //   l'appelant), onFormerOwner(state) → { ok, message? } ou null (retirer les partages d'un ancien propriétaire : js/sharing/manage-control.js) }.

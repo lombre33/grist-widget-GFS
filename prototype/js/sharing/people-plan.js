@@ -28,11 +28,15 @@ export const canEditGroup = (state, group) => state.owner === true && group.orig
 
 // Ce qu'une administration qu'on retire ou qu'on passe à quelqu'un d'autre fait perdre à ce que la personne a donné en simple éditrice ou éditeur : ces
 // lignes ne valent plus (`Valid` ne compte pas l'administration de qui n'administre plus). `given` : les lignes que la personne a écrites (people-model).
+// L'administration `line` couvre-t-elle ce que `item` (une ligne donnée) vise ? (le document entier, un espace et ses dossiers, ou la cible exacte)
+export function covers(line, item) {
+  if (line.kind === 'root') return true;
+  return line.kind === 'space' ? item.space === line.space && ['space', 'folder'].includes(item.kind) : item.target === line.target;
+}
+
 export function givenLost(line, given) {
   if (line.right !== 'admin') return 0;
-  const covered = item => (line.kind === 'root' ? true : (line.kind === 'space' ? item.space === line.space && ['space', 'folder'].includes(item.kind) :
-    item.target === line.target));
-  return (given || []).filter(item => !item.authorOwner && covered(item)).length;
+  return (given || []).filter(item => !item.authorOwner && covers(line, item)).length;
 }
 
 // Retirer une ligne : { ok, actions }.

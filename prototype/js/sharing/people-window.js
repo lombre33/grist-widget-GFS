@@ -8,6 +8,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { dateText, initials } from './share-window.js';
 import { groupButtons, howPanel, lineButtons, spaceButtons } from './people-buttons.js';
+import { transferRow } from './people-transfer-row.js';
 
 const lead = (t, text) => h('p', { class: 'rt-lead' }, icon('info'), h('span', null, text));
 const title = (t, key) => [h('div', { class: 'sec' }, t(`people.${key}`)), h('p', { class: 'fine' }, t(`people.${key}.sub`))];
@@ -167,5 +168,5 @@ export function peopleTab(ctx, inactive) {
   const view = ctx.view;
   return h('div', { class: 'pp' }, top, ...head(ctx, view), ...groupsSection(ctx, view), ...spacesSection(ctx, view), ...receivedSection(ctx, view),
     ...createdSection(ctx, view),
-    ...givenSection(ctx, view), ...limitsSection(ctx, view));
+    ...givenSection(ctx, view), ...transferRow(ctx, view), ...limitsSection(ctx, view));
 }

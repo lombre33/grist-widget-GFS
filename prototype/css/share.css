@@ -135,3 +135,12 @@
 .mg .pp-way .btn { flex: none; }
 .mg .pp-way > span { flex: 1 1 240px; min-width: 0; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
 .mg .rt-lead + .fine, .mg .rt-lead + .rr { margin-top: 8px; }
+/* « Tout transférer à… », « Retirer tous ses accès… » et « Dernières reprises » (lot 3 ; js/sharing/transfer-window.js, js/sharing/transfer-report.js) : mêmes jetons que les fenêtres à étapes ;
+   une adresse très longue passe à la ligne, jamais de couleur en dur. */
+.tr-line { margin: 8px 4px 0; font-size: max(12.5px, var(--fs-min)); overflow-wrap: anywhere; }
+.tr-note { margin: 2px 4px 0 34px; }
+.tr-list { overflow-wrap: anywhere; }
+.tr-files { border-bottom: 0; padding-bottom: 2px; }
+.tr-ceasing { margin: 6px 4px 0; }
+.mg .pp-transfer { justify-content: flex-start; }
+

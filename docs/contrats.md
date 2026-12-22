@@ -469,7 +469,8 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
    03/11 `plotly` 2.13.2 (l'import des graphiques de Grist) **et** `echarts` 6.1.0 (Apache-2.0, le moteur des graphiques que l'app
    crée, « Créer un graphique… » ; demande de Publipostage+ du 02/11, réponse : consigne 042). Les deux suivent le même mode, CDN ou copie de GFS, et
    l'extension n'est servie que si le catalogue les a toutes : sans ECharts, « graphique » reste grisée avec ce qui manque, jamais
-   servie à moitié.
+   servie à moitié. **22/12 : Plotly est sorti** (la consigne 131 de Publipostage+ : le graphique de la page se dessine par le module graphique du kit) ; `graphique`
+   n'exige plus que `echarts` 6.1.0, et GFS ne sert plus Plotly (fait 341). L'exemple ci-dessus reste celui d'une déclaration.
 6. [D] GFS tient un catalogue des bibliothèques d'extensions : pour chacune, `id`, `version`, l'adresse du CDN avec son
    empreinte (`cdn: { src, integrite }`, ou `cdn: null` au point 11) et le fichier de la version vendorisée avec la sienne
    (`vendorise: { chemin, integrite }`), tirés par son outil d'une liste de son dépôt (`package.json`). Le catalogue est publié

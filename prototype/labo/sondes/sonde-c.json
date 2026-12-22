@@ -27,8 +27,8 @@
         "en": "Chart"
       },
       "texte": {
-        "fr": "Plotly, reçu de GFS",
-        "en": "Plotly, received from GFS"
+        "fr": "ECharts, reçu de GFS",
+        "en": "ECharts, received from GFS"
       },
       "icone": "chart",
       "poids": 1,
@@ -41,8 +41,8 @@
       ],
       "bibliotheques": [
         {
-          "id": "plotly",
-          "version": "2.13.2"
+          "id": "echarts",
+          "version": "6.1.0"
         }
       ]
     }

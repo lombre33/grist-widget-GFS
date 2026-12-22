@@ -46,7 +46,11 @@ async function setup(value = ALL, fail = null) {
   return { state, store };
 }
 
-const rowsOf = (state, lang = 'fr') => dependencyRows({ catalogue, releve, modules: state.model(), lang });
+// Aucun paquet que GFS sert n'a plus d'avis publié (Plotly, le dernier, en est sorti le 22/12) : l'avis des essais du rapport et de l'inventaire est posé, de la forme du relevé, sur ECharts.
+const ADVISORY = { id: 'GHSA-xxxx-xxxx-xxxx', niveau: 'critical', titre: 'prototype pollution (avis d\'essai)', url: 'https://github.com/advisories/GHSA-xxxx-xxxx-xxxx',
+  touche: '<6.1.1', corrigeEn: '6.1.1', cvss: 9.8 };
+const releveWithAdvisory = () => { const copy = structuredClone(releve); copy.paquets.echarts.avis = [ADVISORY]; return copy; };
+const rowsOf = (state, lang = 'fr', surveyed = releve) => dependencyRows({ catalogue, releve: surveyed, modules: state.model(), lang });
 const byName = rows => Object.fromEntries(rows.map(row => [row.paquet, row]));
 
 test('les fonctions du modèle : ce que la personne peut choisir, et pourquoi le reste est grisé', async () => {
@@ -60,7 +64,7 @@ test('les fonctions du modèle : ce que la personne peut choisir, et pourquoi le
   assert.deepEqual([unit('native|editeur').mode, unit('native|editeur').canCopy, unit('native|editeur').libraries], ['cdn', true, []], 'une fonction dont la copie est dans l\'app compte aussi');
   assert.equal(unit('extension|graphique').appName, 'Publipostage+');
   assert.equal(unit('extension|graphique').what, 'Graphique');
-  assert.deepEqual(unit('extension|graphique').libraries, ['plotly', 'echarts']);
+  assert.deepEqual(unit('extension|graphique').libraries, ['echarts']);
   const noApp = new AppsState({ store: fakeStore(null), onChange: () => {} });
   noApp.setApps([{ app: { id: 'publipostage' }, manifest: { ...pub, permanente: false }, ok: true, errors: [] }]);
   noApp.setCatalogue(catalogue);
@@ -124,9 +128,9 @@ test('un refus de la table : l\'état revient à ce que la table dit, l\'erreur 
 test('sourceOf : ce que la ligne d\'une bibliothèque propose, d\'après les fonctions qui l\'utilisent', async () => {
   const { state } = await setup();
   const rows = byName(rowsOf(state));
-  const plotly = sourceOf(rows['plotly.js-basic-dist-min']);
-  assert.deepEqual([plotly.mode, plotly.can.cdn, plotly.can.vendorise, plotly.open.length, plotly.refused], ['cdn', true, true, 1, false]);
-  assert.deepEqual(plotly.follow, ['echarts'], 'Graphiques porte aussi ECharts : il suit le choix');
+  const echarts = sourceOf(rows.echarts);
+  assert.deepEqual([echarts.mode, echarts.can.cdn, echarts.can.vendorise, echarts.open.length, echarts.refused], ['cdn', true, true, 1, false]);
+  assert.deepEqual(echarts.follow, [], 'Graphiques ne porte plus qu\'ECharts (Plotly en est sorti le 22/12) : aucune autre bibliothèque ne suit son choix');
   const pdf = sourceOf(rows['pdfjs-dist']);
   assert.deepEqual([pdf.mode, pdf.can.cdn, pdf.can.vendorise], ['vendorise', false, true], 'le CDN est grisé : GFS n\'a pas d\'adresse publique pour pdf.js');
   const edition = sourceOf(rows.yjs);
@@ -137,10 +141,10 @@ test('sourceOf : ce que la ligne d\'une bibliothèque propose, d\'après les fon
   assert.deepEqual(sourceOf(rows['d3-cloud']).units, [], 'aucune app installée ne la demande : rien à choisir');
   assert.equal(sourceOf(rows['d3-cloud']).mode, null);
   const { state: bare } = await setup({ publipostage: { extensions: [] } });
-  const off = sourceOf(byName(rowsOf(bare))['plotly.js-basic-dist-min']);
+  const off = sourceOf(byName(rowsOf(bare)).echarts);
   assert.deepEqual([off.open.length, off.why], [0, ['off']], 'l\'extension n\'est pas ajoutée : le choix attend');
   await state.setSources('publipostage', { extensions: ['graphique'] }, 'vendorise');
-  assert.equal(sourceOf(byName(rowsOf(state))['plotly.js-basic-dist-min']).mode, 'vendorise', 'les lignes relues après un choix suivent');
+  assert.equal(sourceOf(byName(rowsOf(state)).echarts).mode, 'vendorise', 'les lignes relues après un choix suivent');
 });
 
 test('hexOf et purlOf : l\'empreinte du catalogue en hexadécimal (96 chiffres), l\'identifiant d\'un paquet, portée comprise', () => {
@@ -155,15 +159,16 @@ test('hexOf et purlOf : l\'empreinte du catalogue en hexadécimal (96 chiffres),
 
 test('le rapport de GFS : une entrée par bibliothèque, ce que la fenêtre dit d\'elle, de la source retenue aux empreintes', async () => {
   const { state } = await setup();
-  const rows = rowsOf(state);
+  const rows = rowsOf(state, 'fr', releveWithAdvisory());
   const report = gfsReport({ rows, surveyed: releve.releve, generated: '2026-11-18T10:00:00.000Z' });
   assert.deepEqual([report.format, report.version, report.genere, report.releve], ['gfs-dependances', 1, '2026-11-18T10:00:00.000Z', releve.releve]);
   assert.equal(report.bibliotheques.length, rows.length);
-  const plotly = report.bibliotheques.find(entry => entry.paquet === 'plotly.js-basic-dist-min');
-  assert.deepEqual(plotly.utilisee_par, [{ app: 'Publipostage+', fonction: 'Graphique', etat: 'active', source: 'cdn' }]);
-  assert.equal(plotly.avis[0].id, 'GHSA-wjc4-73q6-gv3m');
-  assert.equal(plotly.fichiers[0].copie.integrite, catalogue.entries.get('plotly@2.13.2').vendorise.integrite);
-  assert.equal(plotly.fichiers[0].cdn.src, catalogue.entries.get('plotly@2.13.2').cdn.src);
+  assert.equal(report.bibliotheques.some(entry => entry.paquet === 'plotly.js-basic-dist-min'), false, 'Plotly est sorti de la liste de GFS (22/12)');
+  const echarts = report.bibliotheques.find(entry => entry.paquet === 'echarts');
+  assert.deepEqual(echarts.utilisee_par, [{ app: 'Publipostage+', fonction: 'Graphique', etat: 'active', source: 'cdn' }]);
+  assert.equal(echarts.avis[0].id, ADVISORY.id);
+  assert.equal(echarts.fichiers[0].copie.integrite, catalogue.entries.get('echarts@6.1.0').vendorise.integrite);
+  assert.equal(echarts.fichiers[0].cdn.src, catalogue.entries.get('echarts@6.1.0').cdn.src);
   const pdfjs = report.bibliotheques.find(entry => entry.paquet === 'pdfjs-dist');
   assert.equal(pdfjs.fichiers[0].cdn, null);
   assert.equal(pdfjs.utilisee_par[0].source, 'copie');
@@ -175,7 +180,7 @@ test('le rapport de GFS : une entrée par bibliothèque, ce que la fenêtre dit 
 
 test('l\'inventaire CycloneDX 1.5 : un composant par bibliothèque, les empreintes en hexadécimal, les avis en vulnérabilités, les adresses contactées', async () => {
   const { state } = await setup();
-  const rows = rowsOf(state);
+  const rows = rowsOf(state, 'fr', releveWithAdvisory());
   const bom = cyclonedx({ rows, surveyed: releve.releve, generated: '2026-11-18T10:00:00.000Z', serial: '3e671687-395b-41f5-a30f-a58921a69b79' });
   assert.deepEqual([bom.bomFormat, bom.specVersion, bom.serialNumber, bom.version], ['CycloneDX', '1.5', 'urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79', 1]);
   assert.equal(bom.metadata.timestamp, '2026-11-18T10:00:00.000Z');
@@ -185,27 +190,26 @@ test('l\'inventaire CycloneDX 1.5 : un composant par bibliothèque, les empreint
   assert.equal(new Set(refs).size, refs.length, 'un identifiant par composant');
   assert.deepEqual(bom.dependencies, [{ ref: 'gfs', dependsOn: refs }]);
   const part = name => bom.components.find(component => component.name === name || component.purl.includes(`/${name}@`));
-  const plotly = part('plotly.js-basic-dist-min');
-  assert.equal(plotly.purl, 'pkg:npm/plotly.js-basic-dist-min@2.13.2');
-  assert.deepEqual(plotly.licenses, [{ license: { id: 'MIT' } }]);
-  assert.equal(plotly.hashes[0].alg, 'SHA-384');
-  assert.match(plotly.hashes[0].content, /^[0-9a-f]{96}$/);
-  assert.equal(plotly.hashes[0].content, hexOf(catalogue.entries.get('plotly@2.13.2').vendorise.integrite));
-  assert.equal(plotly.scope, 'required');
-  assert.ok(plotly.externalReferences.some(ref => ref.type === 'distribution' && ref.url.startsWith('https://cdn.jsdelivr.net/') && /^[0-9a-f]{96}$/.test(ref.hashes[0].content)), 'l\'adresse du CDN et son empreinte');
-  assert.ok(plotly.externalReferences.some(ref => ref.type === 'vcs' && ref.url === 'https://github.com/plotly/plotly.js'));
-  assert.deepEqual(plotly.properties.filter(property => property.name === 'gfs:used-by'), [{ name: 'gfs:used-by', value: 'Publipostage+' }]);
-  assert.equal(plotly.properties.find(property => property.name === 'gfs:source').value, 'cdn');
+  const echarts = part('echarts');
+  assert.equal(echarts.purl, 'pkg:npm/echarts@6.1.0');
+  assert.deepEqual(echarts.licenses, [{ license: { id: 'Apache-2.0' } }]);
+  assert.equal(echarts.hashes[0].alg, 'SHA-384');
+  assert.match(echarts.hashes[0].content, /^[0-9a-f]{96}$/);
+  assert.equal(echarts.hashes[0].content, hexOf(catalogue.entries.get('echarts@6.1.0').vendorise.integrite));
+  assert.equal(echarts.scope, 'required');
+  assert.ok(echarts.externalReferences.some(ref => ref.type === 'distribution' && ref.url.startsWith('https://cdn.jsdelivr.net/') && /^[0-9a-f]{96}$/.test(ref.hashes[0].content)), 'l\'adresse du CDN et son empreinte');
+  assert.ok(echarts.externalReferences.some(ref => ref.type === 'vcs' && ref.url === releve.paquets.echarts.depot));
+  assert.deepEqual(echarts.properties.filter(property => property.name === 'gfs:used-by'), [{ name: 'gfs:used-by', value: 'Publipostage+' }]);
+  assert.equal(echarts.properties.find(property => property.name === 'gfs:source').value, 'cdn');
   const scoped = bom.components.find(component => component.group === '@tiptap' && component.name === 'y-tiptap');
   assert.ok(scoped && scoped.purl.startsWith('pkg:npm/%40tiptap/y-tiptap@'), 'un paquet à portée : le groupe et le nom, la purl avec %40');
   assert.equal(scoped.hashes, undefined, 'un fichier assemblé porte six paquets : son empreinte n\'est pas celle de l\'un d\'eux');
   assert.ok(scoped.properties.some(property => property.name === 'gfs:copy:edition-live' && property.value.includes('sha384-')), 'elle est dans ses propriétés');
-  assert.equal(part('echarts').licenses[0].license.id, 'Apache-2.0');
   assert.deepEqual(part('docx').hashes, undefined, 'docx porte deux fichiers : leurs empreintes sont dans ses propriétés');
-  assert.deepEqual(bom.vulnerabilities.map(vuln => vuln.id), ['GHSA-wjc4-73q6-gv3m']);
+  assert.deepEqual(bom.vulnerabilities.map(vuln => vuln.id), [ADVISORY.id]);
   const [vuln] = bom.vulnerabilities;
-  assert.deepEqual([vuln.ratings[0].severity, vuln.ratings[0].score, vuln.affects], ['critical', 9.8, [{ ref: 'pkg:npm/plotly.js-basic-dist-min@2.13.2' }]]);
-  assert.equal(vuln.recommendation, 'Upgrade to 2.25.2 or later.');
+  assert.deepEqual([vuln.ratings[0].severity, vuln.ratings[0].score, vuln.affects], ['critical', 9.8, [{ ref: 'pkg:npm/echarts@6.1.0' }]]);
+  assert.equal(vuln.recommendation, 'Upgrade to 6.1.1 or later.');
   assert.match(vuln.source.url, /^https:\/\/github\.com\/advisories\//);
   assert.deepEqual(JSON.parse(JSON.stringify(bom)), bom, 'rien que du JSON');
 });

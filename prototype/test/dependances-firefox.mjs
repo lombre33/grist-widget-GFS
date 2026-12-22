@@ -17,6 +17,7 @@ import { readCatalogue } from '../js/apps/libraries.js';
 import { Run, centerOfSelector, closeLeftOpen } from './corbeille-firefox.mjs';
 import { centerOfMenuItem } from './copier-firefox.mjs';
 import { ROOT } from './helpers.mjs';
+import { releveAvecAvisEssai } from './avis-essai.mjs';
 
 
 // Ce que la page montre : le bouton « Réglages », les menus ouverts, et la fenêtre (null quand elle est fermée).
@@ -88,7 +89,7 @@ const buttonAt = selector => { const node = document.querySelector(selector); if
 // Les lignes que la fenêtre doit montrer : celles du modèle, avec le catalogue, le relevé et les apps de la page d'essai.
 export async function expectedRows(page, language) {
   const catalogue = readCatalogue(JSON.parse(readFileSync(join(ROOT, 'bibliotheques/catalogue.json'), 'utf8')));
-  const releve = JSON.parse(readFileSync(join(ROOT, 'bibliotheques/releve.json'), 'utf8'));
+  const releve = releveAvecAvisEssai(JSON.parse(readFileSync(join(ROOT, 'bibliotheques/releve.json'), 'utf8')));
   const modules = await page.run(() => window.__dependencyModules());
   const rows = dependencyRows({ catalogue, releve, modules, lang: language });
   return { rows, groups: groupsOf(rows), releve, modules, catalogue };
@@ -163,12 +164,12 @@ export async function dependancesProblems(page, language, tag) {
     if (modal.cols !== wantCols) run.note('les colonnes', `la fenêtre devait montrer ${wantCols} titres de colonne à ${modal.size[0]} px (${modal.cols})`);
     const linked = modal.rows.filter(row => row.link);
     if (linked.length !== modal.rows.length || linked.some(row => row.ext < 24 || row.link.target !== '_blank' || !/noopener/.test(row.link.rel) || !/^https:\/\//.test(row.link.href) || !row.link.label.includes(row.name))) run.note('le lien de la ligne', 'chaque ligne devait finir par un lien https de 24 px au moins, dans un nouvel onglet, noopener, nommé par la bibliothèque');
-    const plotly = modal.rows.find(row => row.name === 'plotly.js-basic-dist-min');
+    const chart = modal.rows.find(row => row.name === 'echarts');
     if (modal.rows.some(row => row.name === lone)) run.note('le panneau refermé cache', `${lone} (aucune app installée ne le demande) ne devait pas être montré avant d'ouvrir le panneau`);
-    if (!plotly || !/critique|Critical/i.test(plotly.latest)) run.note('l\'avis', `la ligne de Plotly devait annoncer son avis critique (${plotly && plotly.latest})`);
+    if (!chart || !/critique|Critical/i.test(chart.latest)) run.note('l\'avis', `la ligne d'ECharts devait annoncer son avis critique (${chart && chart.latest})`);
     if (modal.rows.filter(row => /^(?:Active|Active)$/.test(row.sub)).length > 0 || modal.rows.some(row => !row.sub)) run.note('les mots d\'état', 'chaque ligne devait dire son état en mots');
 
-    // 3. Les filtres à la souris : « Avis » n'a que Plotly, « Mises à jour » le compte du modèle, « Actives » les trois actives ; la recherche prend les mots dans n'importe quel ordre.
+    // 3. Les filtres à la souris : « Avis » n'a qu'ECharts (l'avis d'essai), « Mises à jour » le compte du modèle, « Actives » les deux actives ; la recherche prend les mots dans n'importe quel ordre.
     for (const [filter, expected] of [['advisories', shownRows.filter(row => row.flagged).map(row => row.paquet)], ['active', shownRows.filter(row => row.state === 'active').map(row => row.paquet)],
       ['updates', shownRows.filter(row => row.updatable).map(row => row.paquet)], ['all', shownRows.map(row => row.paquet)]]) {
       await page.click(...await page.run(centerOfSelector, `.dp-filter[data-filter="${filter}"]`));
@@ -176,12 +177,12 @@ export async function dependancesProblems(page, language, tag) {
       if (now.modal && now.modal.chips.filter(chip => chip.pressed === 'true').length !== 1) run.note('filtre enfoncé', 'un seul filtre devait être enfoncé');
     }
     await page.click(...await page.run(centerOfSelector, '.dp-search input'));
-    await page.press(...'plotly'.split(''));
-    await expect('recherche', 'chercher « plotly » devait laisser sa ligne', s => s.modal && s.modal.rows.map(row => row.name).join() === 'plotly.js-basic-dist-min');
-    await page.press(...Array(6).fill('Backspace'));
-    await page.press(...'basic plotly'.split(''));
-    await expect('recherche : les mots dans l\'ordre qu\'on veut', 'chercher « basic plotly » devait trouver Plotly', s => s.modal && s.modal.rows.length === 1);
-    await page.press(...Array(12).fill('Backspace'));
+    await page.press(...'echarts'.split(''));
+    await expect('recherche', 'chercher « echarts » devait laisser sa ligne', s => s.modal && s.modal.rows.map(row => row.name).join() === 'echarts');
+    await page.press(...Array(7).fill('Backspace'));
+    await page.press(...'apache echarts'.split(''));
+    await expect('recherche : les mots dans l\'ordre qu\'on veut', 'chercher « apache echarts » (la licence avant le nom) devait trouver ECharts', s => s.modal && s.modal.rows.length === 1);
+    await page.press(...Array(14).fill('Backspace'));
     await page.press(...'zzz'.split(''));
     const none = await expect('recherche : rien', 'chercher « zzz » devait n\'afficher aucune ligne et dire « Aucune bibliothèque ne correspond. »', s => s.modal && s.modal.rows.length === 0 && s.modal.empty);
     if (none.modal && none.modal.empty && none.modal.rows.length) run.note('vide', 'le message de liste vide ne devait pas s\'afficher avec des lignes');
@@ -214,11 +215,11 @@ export async function dependancesProblems(page, language, tag) {
     await expect('clavier : jusqu\'au panneau', 'après la dernière ligne, la flèche du bas devait mener au bouton du panneau refermé', s => s.modal && s.modal.focus === 'dep-more');
     await page.click(...await page.run(centerOfSelector, '.dp-search input'));
 
-    // 5. Le détail de Plotly à la souris : ce qui l'utilise, ses fichiers, l'avis, la licence, ses liens ; la copie se vérifie, et se dit différente quand les octets changent.
-    const plotlyRow = shownRows.find(row => row.paquet === 'plotly.js-basic-dist-min');
-    await page.click(...await page.run(rowAt, plotlyRow.key));
-    const detail = await expect('détail', 'un clic sur la ligne de Plotly devait la déplier', s => s.modal && s.modal.rows.some(row => row.key === plotlyRow.key && row.expanded === 'true' && row.detail));
-    const shown = detail.modal && detail.modal.rows.find(row => row.key === plotlyRow.key).detail;
+    // 5. Le détail d'ECharts à la souris : ce qui l'utilise, ses fichiers, l'avis, la licence, ses liens ; la copie se vérifie, et se dit différente quand les octets changent.
+    const chartRow = shownRows.find(row => row.paquet === 'echarts');
+    await page.click(...await page.run(rowAt, chartRow.key));
+    const detail = await expect('détail', 'un clic sur la ligne d\'ECharts devait la déplier', s => s.modal && s.modal.rows.some(row => row.key === chartRow.key && row.expanded === 'true' && row.detail));
+    const shown = detail.modal && detail.modal.rows.find(row => row.key === chartRow.key).detail;
     if (shown) {
       const titles = shown.facts.map(fact => fact.title).join('|');
       const wantTitles = ['dep.d.users', 'dep.d.source', 'dep.d.files', 'dep.d.integrity', 'dep.d.addresses', 'dep.d.advisories', 'dep.d.licence', 'dep.d.links'].map(key => t(key)).join('|');
@@ -227,16 +228,16 @@ export async function dependancesProblems(page, language, tag) {
       if (!body('dep.d.users').includes('Publipostage+') && !body('dep.d.users').includes('Mail merge+')) run.note('le détail : l\'app', `« Utilisée par » devait nommer l'app (${body('dep.d.users')})`);
       if (!body('dep.d.files').includes('sha384-')) run.note('le détail : l\'empreinte', 'les fichiers devaient montrer leur empreinte sha384');
       if (!body('dep.d.addresses').includes('cdn.jsdelivr.net')) run.note('le détail : les adresses', `les adresses contactées en mode CDN devaient nommer jsDelivr (${body('dep.d.addresses')})`);
-      if (!body('dep.d.advisories').includes(plotlyRow.advisories[0].id) || !body('dep.d.advisories').includes(plotlyRow.advisories[0].corrigeEn)) run.note('le détail : l\'avis', `l'avis devait dire son identifiant et la version qui corrige (${body('dep.d.advisories')})`);
-      if (!body('dep.d.licence').includes('MIT')) run.note('le détail : la licence', `la licence devait être MIT (${body('dep.d.licence')})`);
+      if (!body('dep.d.advisories').includes(chartRow.advisories[0].id) || !body('dep.d.advisories').includes(chartRow.advisories[0].corrigeEn)) run.note('le détail : l\'avis', `l'avis devait dire son identifiant et la version qui corrige (${body('dep.d.advisories')})`);
+      if (!body('dep.d.licence').includes('Apache')) run.note('le détail : la licence', `la licence devait être Apache-2.0 (${body('dep.d.licence')})`);
       if (shown.links.length < 3 || shown.links.some(link => link.target !== '_blank' || !/noopener/.test(link.rel) || !/^https:\/\//.test(link.href))) run.note('le détail : les liens', `les liens (avis, site, dépôt) devaient s'ouvrir dans un nouvel onglet, noopener, en https (${JSON.stringify(shown.links)})`);
-      if (shown.wide) run.note('le détail déborde', 'le détail de Plotly ne devait pas déborder');
+      if (shown.wide) run.note('le détail déborde', 'le détail d\'ECharts ne devait pas déborder');
     }
     await page.click(...await page.run(buttonAt, '.dp-verify'));
     await expect('vérifier', 'la vérification de la copie devait la dire intacte', s => s.modal && s.modal.rows.some(row => row.detail && row.detail.integrity === t('dep.d.ok')));
-    await page.run(() => { window.__tamper = 'plotly-basic'; });
+    await page.run(() => { window.__tamper = 'echarts.min'; });
     await page.click(...await page.run(buttonAt, '.dp-verify'));
-    await expect('vérifier : une copie changée', 'une copie dont les octets changent devait être dite différente', s => s.modal && s.modal.rows.some(row => row.detail && row.detail.integrity === t('dep.d.different', { file: 'plotly-basic.min.js' })));
+    await expect('vérifier : une copie changée', 'une copie dont les octets changent devait être dite différente', s => s.modal && s.modal.rows.some(row => row.detail && row.detail.integrity === t('dep.d.different', { file: 'echarts.min.js' })));
     await page.run(() => { window.__tamper = null; });
     await page.click(...await page.run(buttonAt, '.dp-verify'));
     await expect('vérifier : de nouveau', 'la copie rétablie devait être dite intacte', s => s.modal && s.modal.rows.some(row => row.detail && row.detail.integrity === t('dep.d.ok')));
@@ -246,28 +247,28 @@ export async function dependancesProblems(page, language, tag) {
     await page.click(...await page.run(buttonAt, '.dp-item.is-open:last-of-type .dp-verify, .dp-item[data-key^="docx@"] .dp-verify'));
     await expect('vérifier : deux fichiers', 'docx (deux fichiers) devait dire ses deux copies intactes', s => s.modal && s.modal.rows.some(row => row.name === 'docx' && row.detail && row.detail.integrity === t('dep.d.ok.n', { n: 2 })));
 
-    // 5b. Le choix de la source de Plotly à la souris : « Copie figée » s'écrit (une écriture), la ligne, le détail et le clavier suivent ; « CDN » le défait. Le choix vaut pour la fonction « Graphique »
-    // entière : ECharts suit, et le détail le dit.
-    const radio = (snap, key) => { const row = snap.modal && snap.modal.rows.find(item => item.key === plotlyRow.key); return row && row.source && row.source.radios.find(item => item.value === key); };
-    const plotlyKey = plotlyRow.key;
+    // 5b. Le choix de la source d'ECharts à la souris : « Copie figée » s'écrit (une écriture), la ligne, le détail et le clavier suivent ; « CDN » le défait. ECharts est seul dans la fonction
+    // « Graphique » (Plotly en est sorti le 22/12) : aucune autre bibliothèque ne suit le choix, et le détail ne le dit pas.
+    const radio = (snap, key) => { const row = snap.modal && snap.modal.rows.find(item => item.key === chartRow.key); return row && row.source && row.source.radios.find(item => item.value === key); };
+    const chartKey = chartRow.key;
     const start5 = await snap();
-    const source0 = start5.modal.rows.find(row => row.key === plotlyKey).source;
-    if (!source0 || source0.radios.map(item => item.value).join() !== 'cdn,vendorise' || !source0.radios[0].checked || source0.radios.some(item => item.disabled || item.off)) run.note('la source : au départ', `Plotly devait offrir « CDN » (choisi) et « Copie figée », tous deux libres (${JSON.stringify(source0)})`);
+    const source0 = start5.modal.rows.find(row => row.key === chartKey).source;
+    if (!source0 || source0.radios.map(item => item.value).join() !== 'cdn,vendorise' || !source0.radios[0].checked || source0.radios.some(item => item.disabled || item.off)) run.note('la source : au départ', `ECharts devait offrir « CDN » (choisi) et « Copie figée », tous deux libres (${JSON.stringify(source0)})`);
     if (source0 && source0.radios.map(item => item.text).join('|') !== `${t('mod.native.cdn')}|${t('mod.native.copy')}`) run.note('la source : les mots', `les choix devaient dire « ${t('mod.native.cdn')} » et « ${t('mod.native.copy')} », comme la fiche de l'app (${source0.radios.map(item => item.text).join('|')})`);
-    if (source0 && !source0.notes.some(text => text.includes('echarts'))) run.note('la source : ce qui suit', `le détail devait dire qu'ECharts suit le choix (${source0.notes.join(' / ')})`);
+    if (source0 && source0.notes.some(text => /suit le choix|suivent le choix|follows? the choice|follow the choice/.test(text))) run.note('la source : rien ne suit', `le détail ne devait nommer aucune autre bibliothèque (${source0.notes.join(' / ')})`);
     const writes0 = start5.writes;
-    await page.click(...await page.run(buttonAt, `[data-fk="dep-src-${plotlyRow.slot}-vendorise"]`));
+    await page.click(...await page.run(buttonAt, `[data-fk="dep-src-${chartRow.slot}-vendorise"]`));
     const copied = await expect('la source : copie figée', 'un clic sur « Copie figée » devait l\'écrire (une écriture), la cocher, garder le clavier dessus et marquer la ligne', s => s.writes === writes0 + 1 && s.modes && s.modes.graphique === 'vendorise' &&
-      radio(s, 'vendorise') && radio(s, 'vendorise').checked && s.modal && s.modal.focus === `dep-src-${plotlyRow.slot}-vendorise` && s.modal.rows.find(row => row.key === plotlyKey).on.join() === t('dep.tag.copy'));
+      radio(s, 'vendorise') && radio(s, 'vendorise').checked && s.modal && s.modal.focus === `dep-src-${chartRow.slot}-vendorise` && s.modal.rows.find(row => row.key === chartKey).on.join() === t('dep.tag.copy'));
     if (copied.modal) {
-      const row = copied.modal.rows.find(item => item.key === plotlyKey);
+      const row = copied.modal.rows.find(item => item.key === chartKey);
       if (!row.detail.facts.find(fact => fact.title === t('dep.d.users')).body.includes(t('dep.tag.copy'))) run.note('la source : la liste des usages', 'la rubrique « Utilisée par » devait dire que Graphique est en copie figée');
       if (!row.source.notes.some(text => text === t('dep.src.is.vendorise'))) run.note('la source : la phrase', `la phrase devait dire « ${t('dep.src.is.vendorise')} » (${row.source.notes.join(' / ')})`);
       if (row.detail.wide || copied.modal.hscroll) run.note('la source déborde', 'le détail ne devait pas déborder après le choix');
     }
-    await page.click(...await page.run(buttonAt, `[data-fk="dep-src-${plotlyRow.slot}-cdn"]`));
+    await page.click(...await page.run(buttonAt, `[data-fk="dep-src-${chartRow.slot}-cdn"]`));
     await expect('la source : retour au CDN', 'un clic sur « CDN » devait le défaire (le défaut ne s\'écrit pas dans `modes`)', s => s.writes === writes0 + 2 && !(s.modes && s.modes.graphique) &&
-      radio(s, 'cdn') && radio(s, 'cdn').checked && s.modal.rows.find(row => row.key === plotlyKey).on.join() === t('dep.tag.cdn'));
+      radio(s, 'cdn') && radio(s, 'cdn').checked && s.modal.rows.find(row => row.key === chartKey).on.join() === t('dep.tag.cdn'));
 
     // 5c. pdf.js n'a pas de CDN : « CDN » grisé avec sa raison, la copie choisie ; rien ne s'écrit à un clic sur le choix grisé.
     const pdfjs = shownRows.find(row => row.paquet === 'pdfjs-dist');
@@ -307,7 +308,7 @@ export async function dependancesProblems(page, language, tag) {
     await page.click(...await page.run(centerOfSelector, '[data-fk="ask-yes"]'));
     const all = await expect('tout : confirmer', '« Tout en copie figée » devait écrire une fois : Graphique et l\'éditeur en copie, le bouton proposer « Tout en CDN », le pied dire ce qui est fait', s => !s.ask && s.writes === writes0 + 3 && s.modes && s.modes.graphique === 'vendorise' &&
       s.modes['natif:editeur'] === 'vendorise' && s.modal && s.modal.foot2.all.text === t('dep.all.cdn') && s.modal.foot === t('dep.all.done.copy', { n: planSize(wantPlan) }) && s.modal.focus === 'dep-all');
-    if (all.modal && all.modal.rows.find(row => row.key === plotlyKey).on.join() !== t('dep.tag.copy')) run.note('tout : les lignes', 'la ligne de Plotly devait suivre (« copie figée » retenue)');
+    if (all.modal && all.modal.rows.find(row => row.key === chartKey).on.join() !== t('dep.tag.copy')) run.note('tout : les lignes', 'la ligne d\'ECharts devait suivre (« copie figée » retenue)');
     if (all.modal && all.modal.foot2.all.title !== t('dep.all.tip.cdn')) run.note('tout : l\'info-bulle', `l'info-bulle devait suivre le bouton (${all.modal.foot2.all.title})`);
     await page.click(...await allAt());
     const askedBack = await expect('tout : le retour', 'le bouton « Tout en CDN » devait poser sa question', s => s.ask && s.ask.title === t('dep.all.title.cdn'));
@@ -322,16 +323,16 @@ export async function dependancesProblems(page, language, tag) {
     await expect('bloqué : fermer', 'la fenêtre devait se fermer', closed);
     await page.run(reasonText => { window.__dependencyBlocked = reasonText; }, reason);
     await open();
-    await page.click(...await page.run(rowAt, plotlyKey));
-    const blocked = await expect('bloqué : le détail', 'le détail de Plotly devait montrer ses choix grisés avec la raison', s => s.modal && s.modal.rows.some(row => row.key === plotlyKey && row.source));
-    const blockedSource = blocked.modal && blocked.modal.rows.find(row => row.key === plotlyKey).source;
+    await page.click(...await page.run(rowAt, chartKey));
+    const blocked = await expect('bloqué : le détail', 'le détail d\'ECharts devait montrer ses choix grisés avec la raison', s => s.modal && s.modal.rows.some(row => row.key === chartKey && row.source));
+    const blockedSource = blocked.modal && blocked.modal.rows.find(row => row.key === chartKey).source;
     if (blockedSource && (!blockedSource.radios.every(item => item.disabled && item.off) || !blockedSource.attn.includes(reason))) run.note('bloqué : les choix', `les deux choix devaient être grisés et la raison dite avec son signe (${JSON.stringify(blockedSource)})`);
     if (blocked.modal && blocked.modal.foot2.all.disabled !== 'true') run.note('bloqué : le bouton', '« Tout en copie figée » devait être grisé (aria-disabled), mais garder son texte');
     const writesBlocked = (await snap()).writes;
     await page.click(...await allAt());
     const said = await expect('bloqué : la raison', 'un clic sur le bouton grisé devait dire la raison dans le pied, sans question', s => !s.ask && s.modal.foot === reason && s.writes === writesBlocked);
     if (said.ask) await page.press('Escape');
-    await page.click(...await page.run(buttonAt, `[data-fk="dep-src-${plotlyRow.slot}-vendorise"]`));
+    await page.click(...await page.run(buttonAt, `[data-fk="dep-src-${chartRow.slot}-vendorise"]`));
     if ((await snap()).writes !== writesBlocked) run.note('bloqué : un choix grisé', 'un choix grisé ne devait rien écrire');
     await page.run(() => { window.__dependencyBlocked = null; });
     await page.click(...await page.run(centerOfSelector, '[data-fk="dep-close"]'));
@@ -360,8 +361,8 @@ export async function dependancesProblems(page, language, tag) {
       const report = JSON.parse(files[0].text);
       const bom = JSON.parse(files[1].text);
       if (report.format !== 'gfs-dependances' || report.bibliotheques.length !== rows.length || report.releve !== releve.releve) run.note('export : le rapport', `le rapport devait porter les ${rows.length} bibliothèques et la date du relevé (${report.format}, ${report.bibliotheques.length})`);
-      const plotlyEntry = report.bibliotheques.find(entry => entry.paquet === plotlyRow.paquet);
-      if (!plotlyEntry || plotlyEntry.utilisee_par[0].source !== 'cdn' || plotlyEntry.avis[0].id !== plotlyRow.advisories[0].id) run.note('export : Plotly', 'Plotly devait y être en CDN, avec son avis');
+      const chartEntry = report.bibliotheques.find(entry => entry.paquet === chartRow.paquet);
+      if (!chartEntry || chartEntry.utilisee_par[0].source !== 'cdn' || chartEntry.avis[0].id !== chartRow.advisories[0].id) run.note('export : ECharts', 'ECharts devait y être en CDN, avec son avis');
       if (bom.bomFormat !== 'CycloneDX' || bom.specVersion !== '1.5' || bom.components.length !== rows.length || bom.vulnerabilities.length !== 1 || !/^urn:uuid:[0-9a-f-]{36}$/.test(bom.serialNumber)) run.note('export : CycloneDX', `l'inventaire devait avoir ${rows.length} composants, une vulnérabilité et un numéro de série (${bom.components.length}, ${bom.vulnerabilities.length}, ${bom.serialNumber})`);
     }
     if (exported.modal && (exported.modal.foot2.export.over || exported.modal.foot2.all.over || exported.modal.foot2.close.over)) run.note('le pied déborde', 'les boutons du pied ne devaient pas déborder de la fenêtre');

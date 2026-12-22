@@ -19,6 +19,10 @@ const releve = JSON.parse(readFileSync(join(ROOT, RELEVE_FILE), 'utf8'));
 const NO_MODULES = { items: [], active: 0, total: 0 };
 const rowsOf = (extra = {}) => dependencyRows({ catalogue, releve, modules: NO_MODULES, lang: 'fr', ...extra });
 const byName = rows => Object.fromEntries(rows.map(row => [row.paquet, row]));
+// Aucun paquet que GFS sert n'a plus d'avis publié (Plotly, le dernier, en est sorti le 22/12) : les essais de l'avis posent celui-ci, de la forme du relevé, sur un paquet de la liste.
+const ADVISORY = { id: 'GHSA-xxxx-xxxx-xxxx', niveau: 'critical', titre: 'prototype pollution (avis d\'essai)', url: 'https://github.com/advisories/GHSA-xxxx-xxxx-xxxx',
+  touche: '<15.0.13', corrigeEn: '15.0.13', cvss: 9.8 };
+const releveWithAdvisory = (paquet = 'marked') => { const copy = structuredClone(releve); copy.paquets[paquet].avis = [ADVISORY]; return copy; };
 
 // Ce que `modulesModel` rend, en miniature : Publipostage+ installé, son extension « Graphiques » cochée ou non, la fonction native « Export PDF » en copie figée ou non.
 function modules({ installed = true, checked = true, mode = 'vendorise' } = {}) {
@@ -26,7 +30,7 @@ function modules({ installed = true, checked = true, mode = 'vendorise' } = {}) 
     { kind: 'app', id: 'publipostage', ok: true, installed, manifest: { nom: { fr: 'Publipostage+', en: 'Mail merge+' } },
       natives: [{ group: { id: 'pdf', nom: { fr: 'Export PDF', en: 'PDF export' } }, mode, inApp: false, libraries: [{ id: 'pdfmake', version: '0.2.7' }, { id: 'pdfmake-polices', version: '0.2.7' }] }] },
     { kind: 'ext', app: 'publipostage', appInstalled: installed, checked, extension: { id: 'graphique', nom: { fr: 'Graphiques', en: 'Charts' } },
-      libraries: [{ id: 'plotly', version: '2.13.2' }, { id: 'echarts', version: '6.1.0' }] },
+      libraries: [{ id: 'echarts', version: '6.1.0' }] },
   ], active: 0, total: 2 };
 }
 
@@ -53,9 +57,9 @@ test('safeLink : une adresse https sans identifiants ; jamais http, javascript:,
   for (const bad of ['http://exemple.fr/x', 'javascript:alert(1)', 'data:text/html,x', 'https://u:p@exemple.fr/', 'exemple.fr', '', null, undefined, 42]) assert.equal(safeLink(bad), null, String(bad));
 });
 
-test('les lignes : une par paquet que GFS sert (19 d\'après le catalogue du 10/12 : les 17 du 18/11, d3-cloud compris, Leaflet et PptxGenJS pour Grist-BI), les six paquets de l\'écriture en direct portent le même fichier, docx et pdfmake en portent deux', () => {
+test('les lignes : une par paquet que GFS sert (18 d\'après le catalogue du 22/12 : les 17 du 18/11, d3-cloud compris, Leaflet et PptxGenJS pour Grist-BI, moins Plotly), les six paquets de l\'écriture en direct portent le même fichier, docx et pdfmake en portent deux', () => {
   const rows = byName(rowsOf());
-  assert.equal(Object.keys(rows).length, 19);
+  assert.equal(Object.keys(rows).length, 18);
   assert.deepEqual(rows.leaflet.files.map(file => file.id), ['leaflet', 'leaflet-css'], 'Leaflet : le script et sa feuille de style, une seule ligne');
   for (const name of ['yjs', 'y-protocols', 'lib0', '@tiptap/y-tiptap', '@tiptap/extension-collaboration', '@tiptap/extension-collaboration-caret']) {
     assert.deepEqual(rows[name].files.map(file => file.id), ['edition-live'], name);
@@ -77,28 +81,34 @@ test('sans app qui la demande, une bibliothèque est « au catalogue, demandée 
   assert.equal(rows.marked.depot, 'https://github.com/markedjs/marked');
 });
 
-test('l\'avis de Plotly (critique, corrigé en 2.25.2) est rattaché à la ligne servie, et lui seul : un filtre « Avis » ne montre que lui', () => {
+test('aucun paquet que GFS sert n\'a d\'avis au relevé du jour (Plotly en est sorti le 22/12) : le filtre « Avis » ne montre rien', () => {
   const rows = rowsOf();
-  const plotly = byName(rows)['plotly.js-basic-dist-min'];
-  assert.equal(plotly.advisories.length, 1);
-  assert.equal(plotly.worst.niveau, 'critical');
-  assert.equal(plotly.worst.corrigeEn, '2.25.2');
-  assert.deepEqual(rows.filter(row => matchesFilter(row, 'advisories')).map(row => row.paquet), ['plotly.js-basic-dist-min']);
+  assert.deepEqual(rows.filter(row => matchesFilter(row, 'advisories')).map(row => row.paquet), []);
+  assert.equal(rows.some(row => row.paquet === 'plotly.js-basic-dist-min'), false);
+});
+
+test('l\'avis d\'un paquet (critique, corrigé en 15.0.13) est rattaché à la ligne servie, et lui seul : un filtre « Avis » ne montre que lui', () => {
+  const rows = rowsOf({ releve: releveWithAdvisory() });
+  const marked = byName(rows).marked;
+  assert.equal(marked.advisories.length, 1);
+  assert.equal(marked.worst.niveau, 'critical');
+  assert.equal(marked.worst.corrigeEn, '15.0.13');
+  assert.deepEqual(rows.filter(row => matchesFilter(row, 'advisories')).map(row => row.paquet), ['marked']);
+  assert.equal(summary(rows).counts.advisories, 1);
 });
 
 test('l\'état d\'une ligne vient des apps : active (extension cochée, app installée), installée non utilisée, prête (app pas installée) ; une fonction native n\'est active qu\'en copie figée', () => {
   const state = extra => byName(rowsOf({ modules: modules(extra) }));
   const active = state();
-  assert.equal(active['plotly.js-basic-dist-min'].state, 'active');
   assert.equal(active.echarts.state, 'active');
   assert.equal(active.pdfmake.state, 'active', 'la fonction « Export PDF » est en copie figée');
   assert.deepEqual(active.echarts.apps, ['Publipostage+']);
   assert.deepEqual(active.echarts.functions, ['Graphiques']);
   assert.deepEqual(active.pdfmake.functions, ['Export PDF']);
   assert.equal(active.pdfmake.uses.length, 1, 'pdfmake et ses polices sont deux entrées d\'une même fonction : une seule mention');
-  assert.equal(state({ checked: false, mode: 'cdn' })['plotly.js-basic-dist-min'].state, 'installed');
+  assert.equal(state({ checked: false, mode: 'cdn' }).echarts.state, 'installed');
   assert.equal(state({ checked: false, mode: 'cdn' }).pdfmake.state, 'installed', 'l\'app charge alors ses propres adresses : la copie de GFS n\'est pas servie');
-  assert.equal(state({ installed: false, checked: false })['plotly.js-basic-dist-min'].state, 'ready');
+  assert.equal(state({ installed: false, checked: false }).echarts.state, 'ready');
   assert.equal(state({ installed: false, checked: false }).marked.state, 'unused', 'ce qu\'aucune app ne demande');
 });
 
@@ -106,33 +116,33 @@ test('les lignes actives passent devant, puis l\'ordre alphabétique ; le nom d\
   const rows = rowsOf({ modules: modules({ checked: true }) });
   const states = rows.map(row => row.state);
   assert.deepEqual(states, [...states].sort((a, b) => ['active', 'installed', 'ready', 'unused'].indexOf(a) - ['active', 'installed', 'ready', 'unused'].indexOf(b)));
-  assert.deepEqual(rows.slice(0, 3).map(row => row.paquet), ['echarts', 'pdfmake', 'plotly.js-basic-dist-min']);
-  assert.ok(rows.slice(3).every(row => row.state === 'unused'));
+  assert.deepEqual(rows.slice(0, 2).map(row => row.paquet), ['echarts', 'pdfmake']);
+  assert.ok(rows.slice(2).every(row => row.state === 'unused'));
   assert.deepEqual(byName(rowsOf({ modules: modules(), lang: 'en' })).echarts.apps, ['Mail merge+']);
 });
 
 test('sans relevé (fichier absent ou illisible), la fenêtre montre ce que GFS sert : ni dernière stable, ni avis, ni licence, une licence « inconnue »', () => {
   const rows = rowsOf({ releve: null });
-  assert.equal(rows.length, 22, 'sans le relevé, un script classique est un paquet qui porte l\'id de sa bibliothèque (docx-charts, pdfmake-polices et leaflet-css ont chacun leur ligne) ; un fichier assemblé garde ses paquets');
-  const plotly = byName(rows).plotly;
-  assert.deepEqual([plotly.latest, plotly.ecart, plotly.advisories.length, plotly.licence, plotly.licenceFit], [null, 'inconnu', 0, null, 'inconnue']);
+  assert.equal(rows.length, 21, 'sans le relevé, un script classique est un paquet qui porte l\'id de sa bibliothèque (docx-charts, pdfmake-polices et leaflet-css ont chacun leur ligne) ; un fichier assemblé garde ses paquets');
+  const echarts = byName(rows).echarts;
+  assert.deepEqual([echarts.latest, echarts.ecart, echarts.advisories.length, echarts.licence, echarts.licenceFit], [null, 'inconnu', 0, null, 'inconnue']);
 });
 
 test('un relevé fait pour une autre version que celle que GFS sert ne dit rien de sûr : ni avis ni écart, la ligne le signale', () => {
-  const old = structuredClone(releve);
-  old.paquets['plotly.js-basic-dist-min'].version = '2.12.0';
-  const plotly = byName(rowsOf({ releve: old }))['plotly.js-basic-dist-min'];
-  assert.equal(plotly.releveAncien, true);
-  assert.deepEqual([plotly.advisories.length, plotly.flagged, plotly.updatable, plotly.worst], [0, false, false, null]);
+  const old = releveWithAdvisory('echarts');
+  old.paquets.echarts.version = '6.0.0';
+  const echarts = byName(rowsOf({ releve: old })).echarts;
+  assert.equal(echarts.releveAncien, true);
+  assert.deepEqual([echarts.advisories.length, echarts.flagged, echarts.updatable, echarts.worst], [0, false, false, null]);
 });
 
 test('les filtres et le pied : le nombre de lignes par filtre et le poids des copies, chaque fichier compté une fois même quand six paquets le portent', () => {
   const rows = rowsOf({ modules: modules() });
   const { counts, bytes } = summary(rows);
   assert.deepEqual(Object.keys(counts), [...FILTERS]);
-  assert.equal(counts.all, 19);
-  assert.equal(counts.active, 3, 'Plotly, ECharts et pdfmake (deux fichiers, une seule ligne)');
-  assert.equal(counts.advisories, 1);
+  assert.equal(counts.all, 18);
+  assert.equal(counts.active, 2, 'ECharts et pdfmake (deux fichiers, une seule ligne)');
+  assert.equal(counts.advisories, 0);
   assert.equal(counts.updates, rows.filter(row => ['correctif', 'mineure', 'majeure'].includes(row.ecart)).length);
   const expected = catalogue.entries.size && [...catalogue.entries.values()].reduce((total, entry) => total + (entry.poids || 0), 0);
   assert.equal(bytes, expected);

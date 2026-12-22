@@ -56,8 +56,8 @@ await openWindow();
 say('titre :', await text(frame.locator('.dp-head')));
 // Demande du 18/11 : rangées par app ; au départ seules les apps installées (Publipostage+) sont montrées, les autres bibliothèques sont dans un panneau refermé.
 const names = await frame.locator(GFS_NAMES).allInnerTexts();
-check('au départ : seule l\'app installée est montrée, avec ses bibliothèques (echarts, plotly…)', (await frame.locator('.dp-group-head h3').allInnerTexts()).join() === 'Publipostage+'
-  && names.length >= 8 && names.some(name => /echarts/.test(name)) && names.some(name => /plotly/.test(name)) && !names.includes('docx'), names);
+check('au départ : seule l\'app installée est montrée, avec ses bibliothèques (echarts, pdfmake…)', (await frame.locator('.dp-group-head h3').allInnerTexts()).join() === 'Publipostage+'
+  && names.length >= 8 && names.some(name => /echarts/.test(name)) && names.some(name => /pdfmake/.test(name)) && !names.some(name => /plotly/.test(name)), names);
 const panel = frame.locator('[data-fk="dep-more"]');
 check('le panneau refermé propose les apps non installées et les bibliothèques sans app', (await panel.getAttribute('aria-expanded')) === 'false', await text(panel));
 await panel.click();

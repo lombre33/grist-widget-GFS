@@ -19,7 +19,7 @@ const rows = [];
 const FOLDERS = { a: 'a-self', b: 'b-host', c: 'c-hash', d: 'd-texte', f: 'f-texte-ferme', e: 'e-blob' };
 
 const CSPS = {
-  a: "script-src 'self'", b: "script-src 'self' https://cdn.jsdelivr.net", c: "script-src 'self' 'sha384-…' (empreinte de Plotly)",
+  a: "script-src 'self'", b: "script-src 'self' https://cdn.jsdelivr.net", c: "script-src 'self' 'sha384-…' (empreinte d'ECharts)",
   d: "script-src 'self' 'unsafe-eval' (texte + eval)", f: "script-src 'self' 'unsafe-eval'; connect-src 'self' (texte + eval)", e: "script-src 'self' blob: (blob)",
 };
 

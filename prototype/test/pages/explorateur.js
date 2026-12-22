@@ -19,6 +19,7 @@
 // et `window.__attachmentsFail = 'texte'` les fait échouer. Ce que Grist rend vraiment se mesure dans un vrai Grist (labo/run-poids.mjs).
 // Ctrl+Z (test/annuler-firefox.mjs) : l'explorateur prend la pile d'annulation du vrai `Filing` (`filing.undoStack`) ; la corbeille et la copie y déposent leur geste, `window.__reset()` la vide.
 import { ask } from '/js/ui/ask-window.js';
+import { releveAvecAvisEssai } from '/test/avis-essai.mjs';
 import { askConflict } from '/js/files/conflict-window.js';
 import { Explorer } from '/js/explorer/explorer.js';
 import { OpenedFiles } from '/js/explorer/opened-files.js';
@@ -820,7 +821,8 @@ async function mount() {
   window.__saved = [];
   window.__dependencyBlocked = null;
   const dependencyData = Promise.all(['/bibliotheques/catalogue.json', '/bibliotheques/releve.json', '/manifestes/publipostage.json', '/bibliotheques/securite.json'].map(path => fetch(path).then(response => response.json()))).then(
-    async ([catalogueJson, releve, manifest, securite]) => {
+    async ([catalogueJson, releveJson, manifest, securite]) => {
+      const releve = releveAvecAvisEssai(releveJson); // aucun paquet servi n'a plus d'avis publié : ECharts porte celui des essais (test/avis-essai.mjs)
       const catalogue = readCatalogue(catalogueJson);
       appsState.setApps([{ app: { id: 'publipostage' }, manifest, ok: true, errors: [] }]);
       appsState.setCatalogue(catalogue);

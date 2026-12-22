@@ -24,8 +24,8 @@ function links(parent, kids, box) {
   return [`M${from} ${fy}H${bus}${high > low ? `M${bus} ${low}V${high}` : ''}`, ...kids.map((kid, i) => `M${bus} ${ys[i]}H${kid.x}`)];
 }
 
-// Les cartes placées et les traits, de gauche à droite. Mêmes paramètres que `layoutOrg`.
-export function layoutRight(roots, { box, open, crew: pile, head }) {
+// Les cartes placées et les traits, de gauche à droite. Mêmes paramètres que `layoutOrg` (`lift` compris : la première colonne est celle de `roots`).
+export function layoutRight(roots, { box, open, crew: pile, head, lift = 0 }) {
   const entries = [];
   const paths = [];
   const edges = [];
@@ -43,7 +43,7 @@ export function layoutRight(roots, { box, open, crew: pile, head }) {
     const placed = (unfolded ? item.ch : []).map((child, i) => place(child, depth + 1, depth === 0 ? i : branch));
     const middle = placed.length ? (placed[0].y + placed[0].h / 2 + placed.at(-1).y + placed.at(-1).h / 2) / 2 : 0;
     const y = placed.length ? Math.max(start, middle - high / 2) : start;
-    const entry = { item, depth, branch, x: depth * column, y, h: high, stack, folded: unfolded ? 0 : item.ch.length };
+    const entry = { item, depth, branch, x: (depth - lift) * column, y, h: high, stack, folded: unfolded ? 0 : item.ch.length };
     entries.push(entry);
     crew.forEach((person, i) => entries.push({ item: person, depth: depth + 1, branch, x: entry.x, y: y + high + pile.top + i * (pile.h + pile.gap), h: pile.h,
       stack: 0,
@@ -63,6 +63,6 @@ export function layoutRight(roots, { box, open, crew: pile, head }) {
     }
     return entry;
   };
-  roots.forEach(root => place(root, 0, -1));
+  roots.forEach((root, i) => place(root, lift, lift ? i : -1));
   return { entries, paths, edges, sideLinks, width: right, height: Math.max(0, cursor - box.gx) };
 }

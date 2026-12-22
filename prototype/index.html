@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-ocAdhADdE10SJftTkYRUJUwY5tjBzsxx0tj0SEZqYfs='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-3SVt39NJmnv6c3utHX6ZcbhRAhRwjTCOwG9BPu3le6k='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
 <link rel="stylesheet" href="css/modules.css?v=180e89328f">
@@ -105,15 +105,15 @@
     "./js/annuaire/annuaire-name-format.js": "./js/annuaire/annuaire-name-format.js?v=2d1a13301e",
     "./js/annuaire/annuaire-node-people.js": "./js/annuaire/annuaire-node-people.js?v=65039eb8f7",
     "./js/annuaire/annuaire-occupation.js": "./js/annuaire/annuaire-occupation.js?v=54791091fe",
-    "./js/annuaire/annuaire-org-data.js": "./js/annuaire/annuaire-org-data.js?v=543b4031a5",
+    "./js/annuaire/annuaire-org-data.js": "./js/annuaire/annuaire-org-data.js?v=903a7b15d1",
     "./js/annuaire/annuaire-org-edges.js": "./js/annuaire/annuaire-org-edges.js?v=b77ce11ca1",
-    "./js/annuaire/annuaire-org-flow.js": "./js/annuaire/annuaire-org-flow.js?v=88d2aaa804",
+    "./js/annuaire/annuaire-org-flow.js": "./js/annuaire/annuaire-org-flow.js?v=5abc2c5813",
     "./js/annuaire/annuaire-org-link-paths.js": "./js/annuaire/annuaire-org-link-paths.js?v=63350df423",
     "./js/annuaire/annuaire-org-links.js": "./js/annuaire/annuaire-org-links.js?v=f3df63ee49",
     "./js/annuaire/annuaire-org-look.js": "./js/annuaire/annuaire-org-look.js?v=fb88f744d4",
     "./js/annuaire/annuaire-org-pan.js": "./js/annuaire/annuaire-org-pan.js?v=a959a7a588",
-    "./js/annuaire/annuaire-org-view.js": "./js/annuaire/annuaire-org-view.js?v=6cb846b9b7",
-    "./js/annuaire/annuaire-org.js": "./js/annuaire/annuaire-org.js?v=61be39fc77",
+    "./js/annuaire/annuaire-org-view.js": "./js/annuaire/annuaire-org-view.js?v=458479c068",
+    "./js/annuaire/annuaire-org.js": "./js/annuaire/annuaire-org.js?v=a6b72e6ffe",
     "./js/annuaire/annuaire-panes.js": "./js/annuaire/annuaire-panes.js?v=ee7233cd86",
     "./js/annuaire/annuaire-phone.js": "./js/annuaire/annuaire-phone.js?v=2a3291d6e8",
     "./js/annuaire/annuaire-pick.js": "./js/annuaire/annuaire-pick.js?v=310ec6581f",
@@ -179,7 +179,7 @@
     "./js/annuaire/annuaire-window-filters.js": "./js/annuaire/annuaire-window-filters.js?v=7e336d1b2c",
     "./js/annuaire/annuaire-window-refs.js": "./js/annuaire/annuaire-window-refs.js?v=5c5a39afa0",
     "./js/annuaire/annuaire-window-state.js": "./js/annuaire/annuaire-window-state.js?v=c69869dd3d",
-    "./js/annuaire/annuaire-window.js": "./js/annuaire/annuaire-window.js?v=5bed24cd50",
+    "./js/annuaire/annuaire-window.js": "./js/annuaire/annuaire-window.js?v=aa00ba350a",
     "./js/annuaire/repertoire-create.js": "./js/annuaire/repertoire-create.js?v=bf14dae56b",
     "./js/annuaire/repertoire-fields.js": "./js/annuaire/repertoire-fields.js?v=7a918c4e98",
     "./js/annuaire/repertoire-preview.js": "./js/annuaire/repertoire-preview.js?v=aaef7ba439",
@@ -206,7 +206,7 @@
     "./js/apps/doc-names.js": "./js/apps/doc-names.js?v=f80e0e7177",
     "./js/apps/extensions.js": "./js/apps/extensions.js?v=753ee79a2f",
     "./js/apps/fiche.js": "./js/apps/fiche.js?v=ae45286f23",
-    "./js/apps/libraries.js": "./js/apps/libraries.js?v=c7b6ef11fd",
+    "./js/apps/libraries.js": "./js/apps/libraries.js?v=d7868cedb2",
     "./js/apps/licences.js": "./js/apps/licences.js?v=74fe9ec9ae",
     "./js/apps/manifest-carried.js": "./js/apps/manifest-carried.js?v=a1c60ab0bd",
     "./js/apps/manifest-fabrication.js": "./js/apps/manifest-fabrication.js?v=c530d00bb2",
@@ -674,6 +674,7 @@
     "./kit/js/color-math.js": "./kit/js/color-math.js?v=e9650179cf",
     "./kit/js/color-palette.js": "./kit/js/color-palette.js?v=963db900e8",
     "./kit/js/color-strings.js": "./kit/js/color-strings.js?v=1bae4317a5",
+    "./kit/js/context-message.js": "./kit/js/context-message.js?v=65e32a3d07",
     "./kit/js/correcteurs-message.js": "./kit/js/correcteurs-message.js?v=3a8146c622",
     "./kit/js/correcteurs-pose.js": "./kit/js/correcteurs-pose.js?v=1fe72ae9d1",
     "./kit/js/correcteurs.js": "./kit/js/correcteurs.js?v=4d2246e0c2",
@@ -681,7 +682,7 @@
     "./kit/js/dialogs.js": "./kit/js/dialogs.js?v=e2e71809c1",
     "./kit/js/dom.js": "./kit/js/dom.js?v=bb61d5ebe7",
     "./kit/js/fabrication-message.js": "./kit/js/fabrication-message.js?v=725b778f92",
-    "./kit/js/gfs-link.js": "./kit/js/gfs-link.js?v=3a73c9a594",
+    "./kit/js/gfs-link.js": "./kit/js/gfs-link.js?v=0ef62ac1b1",
     "./kit/js/gfs-redirections.js": "./kit/js/gfs-redirections.js?v=ed3cf827db",
     "./kit/js/host.js": "./kit/js/host.js?v=771e95a4f9",
     "./kit/js/i18n.js": "./kit/js/i18n.js?v=d5c00f8bd7",
@@ -691,10 +692,11 @@
     "./kit/js/modal-base.js": "./kit/js/modal-base.js?v=7c27d4093a",
     "./kit/js/noms.js": "./kit/js/noms.js?v=3c82c4c470",
     "./kit/js/once.js": "./kit/js/once.js?v=11c957f00b",
+    "./kit/js/origins-message.js": "./kit/js/origins-message.js?v=798803f0fd",
     "./kit/js/person-message.js": "./kit/js/person-message.js?v=e19aa4bedf",
     "./kit/js/script-loader.js": "./kit/js/script-loader.js?v=77ec87a5d8",
     "./kit/js/synchro/acl.js": "./kit/js/synchro/acl.js?v=038edf2103",
-    "./kit/js/synchro/diagnostic.js": "./kit/js/synchro/diagnostic.js?v=f46821c7b7",
+    "./kit/js/synchro/diagnostic.js": "./kit/js/synchro/diagnostic.js?v=bbb50b14df",
     "./kit/js/synchro/errors.js": "./kit/js/synchro/errors.js?v=c8f6cda184",
     "./kit/js/synchro/exchange.js": "./kit/js/synchro/exchange.js?v=af7a2d528d",
     "./kit/js/synchro/form-link.js": "./kit/js/synchro/form-link.js?v=087b7764cc",
@@ -704,22 +706,24 @@
     "./kit/js/synchro/logic/clean.js": "./kit/js/synchro/logic/clean.js?v=b56a4052c8",
     "./kit/js/synchro/logic/codes.js": "./kit/js/synchro/logic/codes.js?v=2354701724",
     "./kit/js/synchro/logic/column-formulas.js": "./kit/js/synchro/logic/column-formulas.js?v=37b78d5020",
-    "./kit/js/synchro/logic/common.js": "./kit/js/synchro/logic/common.js?v=6e8041af84",
-    "./kit/js/synchro/logic/consolidation.js": "./kit/js/synchro/logic/consolidation.js?v=5b65a596d9",
+    "./kit/js/synchro/logic/common.js": "./kit/js/synchro/logic/common.js?v=d4720fe225",
+    "./kit/js/synchro/logic/consolidation.js": "./kit/js/synchro/logic/consolidation.js?v=148e715cc3",
     "./kit/js/synchro/logic/descriptions.js": "./kit/js/synchro/logic/descriptions.js?v=f0f3e71a7f",
-    "./kit/js/synchro/logic/diagnostic.js": "./kit/js/synchro/logic/diagnostic.js?v=92b1191eb8",
+    "./kit/js/synchro/logic/diagnostic.js": "./kit/js/synchro/logic/diagnostic.js?v=77fd4b64f6",
     "./kit/js/synchro/logic/docformat.js": "./kit/js/synchro/logic/docformat.js?v=854d5c0edb",
     "./kit/js/synchro/logic/estimate.js": "./kit/js/synchro/logic/estimate.js?v=4f061c1bfc",
-    "./kit/js/synchro/logic/exports.js": "./kit/js/synchro/logic/exports.js?v=48a8b6a2ea",
+    "./kit/js/synchro/logic/exports.js": "./kit/js/synchro/logic/exports.js?v=b80436062d",
     "./kit/js/synchro/logic/files.js": "./kit/js/synchro/logic/files.js?v=7886b944b7",
     "./kit/js/synchro/logic/filters.js": "./kit/js/synchro/logic/filters.js?v=dad1731cdd",
-    "./kit/js/synchro/logic/formulas.js": "./kit/js/synchro/logic/formulas.js?v=73bb54e2a3",
+    "./kit/js/synchro/logic/formulas.js": "./kit/js/synchro/logic/formulas.js?v=b4d9660139",
     "./kit/js/synchro/logic/health.js": "./kit/js/synchro/logic/health.js?v=396a10aadb",
-    "./kit/js/synchro/logic/journal.js": "./kit/js/synchro/logic/journal.js?v=7b92012484",
+    "./kit/js/synchro/logic/journal.js": "./kit/js/synchro/logic/journal.js?v=f5482cd993",
     "./kit/js/synchro/logic/keys.js": "./kit/js/synchro/logic/keys.js?v=e8ab9afcab",
     "./kit/js/synchro/logic/layout.js": "./kit/js/synchro/logic/layout.js?v=6ec3fba78c",
     "./kit/js/synchro/logic/links.js": "./kit/js/synchro/logic/links.js?v=4f979e97c1",
-    "./kit/js/synchro/logic/lost.js": "./kit/js/synchro/logic/lost.js?v=ef47b3f4f4",
+    "./kit/js/synchro/logic/lost.js": "./kit/js/synchro/logic/lost.js?v=57016dc081",
+    "./kit/js/synchro/logic/match-key.js": "./kit/js/synchro/logic/match-key.js?v=6a16fce516",
+    "./kit/js/synchro/logic/match-report.js": "./kit/js/synchro/logic/match-report.js?v=8c0be38758",
     "./kit/js/synchro/logic/new-columns.js": "./kit/js/synchro/logic/new-columns.js?v=c70709b316",
     "./kit/js/synchro/logic/note-store.js": "./kit/js/synchro/logic/note-store.js?v=3861fe691e",
     "./kit/js/synchro/logic/notes.js": "./kit/js/synchro/logic/notes.js?v=0faaad1571",
@@ -728,31 +732,33 @@
     "./kit/js/synchro/logic/page-widget.js": "./kit/js/synchro/logic/page-widget.js?v=6c6e10fc64",
     "./kit/js/synchro/logic/received.js": "./kit/js/synchro/logic/received.js?v=40bdd67e32",
     "./kit/js/synchro/logic/reinforce.js": "./kit/js/synchro/logic/reinforce.js?v=43ea5c59b9",
-    "./kit/js/synchro/logic/report.js": "./kit/js/synchro/logic/report.js?v=dd84fccbe1",
+    "./kit/js/synchro/logic/report.js": "./kit/js/synchro/logic/report.js?v=fd42bc30a4",
     "./kit/js/synchro/logic/resend.js": "./kit/js/synchro/logic/resend.js?v=4480446432",
-    "./kit/js/synchro/logic/rhythm.js": "./kit/js/synchro/logic/rhythm.js?v=361141728f",
+    "./kit/js/synchro/logic/rhythm.js": "./kit/js/synchro/logic/rhythm.js?v=81b561f4ed",
     "./kit/js/synchro/logic/rules.js": "./kit/js/synchro/logic/rules.js?v=756a7781bd",
-    "./kit/js/synchro/logic/schema.js": "./kit/js/synchro/logic/schema.js?v=7dbdefce02",
+    "./kit/js/synchro/logic/schema.js": "./kit/js/synchro/logic/schema.js?v=eea3b554cd",
     "./kit/js/synchro/logic/strays.js": "./kit/js/synchro/logic/strays.js?v=7111fe7b44",
     "./kit/js/synchro/logic/structure.js": "./kit/js/synchro/logic/structure.js?v=d9ea6e4c4e",
-    "./kit/js/synchro/logic/tally.js": "./kit/js/synchro/logic/tally.js?v=d647dc0941",
-    "./kit/js/synchro/logic/trust.js": "./kit/js/synchro/logic/trust.js?v=254ef3d9c8",
+    "./kit/js/synchro/logic/summary.js": "./kit/js/synchro/logic/summary.js?v=696c20d417",
+    "./kit/js/synchro/logic/tally.js": "./kit/js/synchro/logic/tally.js?v=66dbf52fe8",
+    "./kit/js/synchro/logic/trust.js": "./kit/js/synchro/logic/trust.js?v=a87e4d9c04",
     "./kit/js/synchro/note-move.js": "./kit/js/synchro/note-move.js?v=49df9a6ed9",
     "./kit/js/synchro/pages.js": "./kit/js/synchro/pages.js?v=d4e9d9a9e1",
-    "./kit/js/synchro/port.js": "./kit/js/synchro/port.js?v=582badc5e8",
-    "./kit/js/synchro/rest-port.js": "./kit/js/synchro/rest-port.js?v=1eea7cf6ed",
+    "./kit/js/synchro/port.js": "./kit/js/synchro/port.js?v=a74fd4947a",
+    "./kit/js/synchro/rest-port.js": "./kit/js/synchro/rest-port.js?v=918a2b83c6",
     "./kit/js/synchro/source/actions.js": "./kit/js/synchro/source/actions.js?v=1f6e3c05b3",
     "./kit/js/synchro/source/estimate.js": "./kit/js/synchro/source/estimate.js?v=582828d5a0",
-    "./kit/js/synchro/source/export.js": "./kit/js/synchro/source/export.js?v=f13b5ea709",
+    "./kit/js/synchro/source/export.js": "./kit/js/synchro/source/export.js?v=ec34e6cd07",
     "./kit/js/synchro/source/files.js": "./kit/js/synchro/source/files.js?v=fc09f9d165",
     "./kit/js/synchro/source/history.js": "./kit/js/synchro/source/history.js?v=1d6088988b",
     "./kit/js/synchro/source/hook-check.js": "./kit/js/synchro/source/hook-check.js?v=e05830989e",
-    "./kit/js/synchro/source/invite.js": "./kit/js/synchro/source/invite.js?v=92e15e1ef1",
-    "./kit/js/synchro/source/keys.js": "./kit/js/synchro/source/keys.js?v=484931afbe",
+    "./kit/js/synchro/source/invite.js": "./kit/js/synchro/source/invite.js?v=1e4a2db627",
+    "./kit/js/synchro/source/keys.js": "./kit/js/synchro/source/keys.js?v=73d23e1ae0",
     "./kit/js/synchro/source/new-columns.js": "./kit/js/synchro/source/new-columns.js?v=fe5628f6f6",
     "./kit/js/synchro/source/pausing.js": "./kit/js/synchro/source/pausing.js?v=92005d9d91",
-    "./kit/js/synchro/source/resend.js": "./kit/js/synchro/source/resend.js?v=b69c81e1c6",
-    "./kit/js/synchro/source/synchro.js": "./kit/js/synchro/source/synchro.js?v=db3020af48",
+    "./kit/js/synchro/source/resend.js": "./kit/js/synchro/source/resend.js?v=fb2d67f731",
+    "./kit/js/synchro/source/summary.js": "./kit/js/synchro/source/summary.js?v=c7d0410ab6",
+    "./kit/js/synchro/source/synchro.js": "./kit/js/synchro/source/synchro.js?v=4ffe1f09f1",
     "./kit/js/synchro/target/clean.js": "./kit/js/synchro/target/clean.js?v=76530cabe6",
     "./kit/js/synchro/target/describe.js": "./kit/js/synchro/target/describe.js?v=5c11b929d1",
     "./kit/js/synchro/target/dest.js": "./kit/js/synchro/target/dest.js?v=7deeb92ae2",
@@ -760,14 +766,14 @@
     "./kit/js/synchro/target/formulas.js": "./kit/js/synchro/target/formulas.js?v=57fd187e98",
     "./kit/js/synchro/target/journals.js": "./kit/js/synchro/target/journals.js?v=ca5763ec64",
     "./kit/js/synchro/target/layout.js": "./kit/js/synchro/target/layout.js?v=59464fc20c",
-    "./kit/js/synchro/target/loop.js": "./kit/js/synchro/target/loop.js?v=c0cb5f28b0",
-    "./kit/js/synchro/target/lost.js": "./kit/js/synchro/target/lost.js?v=3ebece8a47",
+    "./kit/js/synchro/target/loop.js": "./kit/js/synchro/target/loop.js?v=b745f9c051",
+    "./kit/js/synchro/target/lost.js": "./kit/js/synchro/target/lost.js?v=917a548a65",
     "./kit/js/synchro/target/receive.js": "./kit/js/synchro/target/receive.js?v=4cfb0af6eb",
     "./kit/js/synchro/target/style.js": "./kit/js/synchro/target/style.js?v=245a1671e7",
-    "./kit/js/synchro/textes.js": "./kit/js/synchro/textes.js?v=9c4f1753a5",
-    "./kit/js/synchro/version.js": "./kit/js/synchro/version.js?v=58b4f0311b",
+    "./kit/js/synchro/textes.js": "./kit/js/synchro/textes.js?v=5417057647",
+    "./kit/js/synchro/version.js": "./kit/js/synchro/version.js?v=404c42bdb9",
     "./kit/js/theme.js": "./kit/js/theme.js?v=55b9ccfb58",
-    "./kit/js/violations-message.js": "./kit/js/violations-message.js?v=574d1fa4ec",
+    "./kit/js/violations-message.js": "./kit/js/violations-message.js?v=bc00472600",
     "./kit/js/violations-pose.js": "./kit/js/violations-pose.js?v=42826f2d54",
     "./kit/js/violations-start.js": "./kit/js/violations-start.js?v=ebb25b673e",
     "./kit/js/violations.js": "./kit/js/violations.js?v=5dca5d589e"
@@ -806,7 +812,7 @@
 <link rel="modulepreload" href="./js/ui/icons.js?v=fe7ca164bd">
 <link rel="modulepreload" href="./js/explorer/explorer-data.js?v=81d3380275">
 <link rel="modulepreload" href="./js/broker/file-origins.js?v=b178f03f6d">
-<link rel="modulepreload" href="./js/apps/libraries.js?v=c7b6ef11fd">
+<link rel="modulepreload" href="./js/apps/libraries.js?v=d7868cedb2">
 <link rel="modulepreload" href="./js/apps/extensions.js?v=753ee79a2f">
 <link rel="modulepreload" href="./js/apps/apps-state.js?v=a9238d6e1b">
 <link rel="modulepreload" href="./js/broker/arrival.js?v=7694fcdfd6">
@@ -872,7 +878,7 @@
 <link rel="modulepreload" href="./js/broker/links.js?v=a0796aac7c">
 <link rel="modulepreload" href="./js/apps/work-row.js?v=d41fd514ae">
 <link rel="modulepreload" href="./kit/js/synchro/logic/page-order.js?v=6e1140e2ce">
-<link rel="modulepreload" href="./kit/js/synchro/logic/common.js?v=6e8041af84">
+<link rel="modulepreload" href="./kit/js/synchro/logic/common.js?v=d4720fe225">
 <link rel="modulepreload" href="./js/files/gfs-names.js?v=c7db6e7f8b">
 <link rel="modulepreload" href="./js/sharing/helper-names.js?v=50d3acb092">
 <link rel="modulepreload" href="./js/sharing/sharing-model.js?v=65137aae71">
@@ -1190,11 +1196,11 @@
 <link rel="modulepreload" href="./js/sharing/manage-authorless.js?v=b31e34c4c3">
 <link rel="modulepreload" href="./js/sharing/manage-gestures.js?v=136d37db3d">
 <link rel="modulepreload" href="./js/sharing/manage-groups.js?v=8f66a834aa">
-<link rel="modulepreload" href="./js/annuaire/annuaire-org.js?v=61be39fc77">
+<link rel="modulepreload" href="./js/annuaire/annuaire-org.js?v=a6b72e6ffe">
 <link rel="modulepreload" href="./js/apps/dependencies-source-view.js?v=ad87b7ba0a">
 <link rel="modulepreload" href="./js/sharing/share-mail.js?v=0c3ae22c8e">
 <link rel="modulepreload" href="./js/sharing/other-beta-notice.js?v=02d0828958">
-<link rel="modulepreload" href="./js/annuaire/annuaire-org-flow.js?v=88d2aaa804">
+<link rel="modulepreload" href="./js/annuaire/annuaire-org-flow.js?v=5abc2c5813">
 <link rel="modulepreload" href="./js/annuaire/annuaire-mail.js?v=7aeb313741">
 <!-- /préchargement -->
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>

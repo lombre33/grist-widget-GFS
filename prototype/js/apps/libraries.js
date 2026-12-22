@@ -1,7 +1,7 @@
 // Le catalogue des bibliothèques d'extensions (contrats 2.6, points 5 à 7) : ce que GFS sait servir à une extension, à quelle adresse et avec
 // quelle empreinte. Il est livré avec GFS (bibliotheques/catalogue.json, tiré de bibliotheques/package.json par outils/bibliotheques.mjs) :
 // l'adresse d'une bibliothèque n'est jamais lue dans un réglage, une table ou un message d'une app (cahier 3.2, point 3).
-// Une entrée est soit un script classique (Plotly : `<script src>`, un nom global), soit un fichier assemblé par GFS, de forme `module` (2.6, points 8
+// Une entrée est soit un script classique (ECharts : `<script src>`, un nom global), soit un fichier assemblé par GFS, de forme `module` (2.6, points 8
 // à 11). Le CDN d'un fichier assemblé est jsDelivr, qui sert le dépôt public de GFS à un commit complet ; sans dépôt public épinglé, il n'a pas
 // d'adresse de CDN (`cdn: null`) et sa copie est son seul mode.
 // Du code sans effet de bord : il lit, valide, résout ; le contrôleur charge le fichier.
@@ -9,7 +9,7 @@
 import { isSafePath, LIBRARY_ID_RE, EXACT_VERSION_RE } from './manifest.js';
 
 // Les seules adresses de CDN que GFS accepte au catalogue, chacune ajoutée en conscience avec ce qu'elle sert à faire :
-//  - cdn.jsdelivr.net/npm/ : le fichier d'un paquet npm, octet pour octet (plotly.js-basic-dist-min, le moteur du graphique) ; le paquet et sa version
+//  - cdn.jsdelivr.net/npm/ : le fichier d'un paquet npm, octet pour octet (echarts, le moteur du graphique) ; le paquet et sa version
 //    exacte sont dans l'adresse que l'outil écrit et contrôle ;
 //  - cdn.jsdelivr.net/gh/ : un fichier du dépôt public de GFS à un commit complet (le fichier assemblé de l'écriture en direct, que GFS ne tire d'aucun
 //    paquet). Une branche ou une étiquette bougerait sous l'empreinte : l'adresse nomme le commit en entier.

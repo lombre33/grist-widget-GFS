@@ -8,10 +8,6 @@ import { publipostage } from './helpers.mjs';
 
 const SRI = `sha384-${'B'.repeat(64)}`;
 const catalogue = readCatalogue({ bibliotheques: [{
-  id: 'plotly', version: '2.13.2', poids: 1000,
-  cdn: { src: 'https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.13.2/plotly-basic.min.js', integrite: SRI },
-  vendorise: { chemin: 'vendor/plotly/2.13.2/plotly-basic.min.js', integrite: SRI },
-}, {
   id: 'echarts', version: '6.1.0', poids: 1000,
   cdn: { src: 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js', integrite: SRI },
   vendorise: { chemin: 'vendor/echarts/6.1.0/dist/echarts.min.js', integrite: SRI },
@@ -139,19 +135,18 @@ test('setExtension et setMode : par extension, bornés par le manifeste', async 
   assert.equal(await state.setExtension('automation', 'graphique', true), false, 'une app non installée ne reçoit rien');
   const given = state.extensionsFor('publipostage', 'https://exemple.test/gfs/');
   assert.deepEqual(given.extensions, ['graphique']);
-  assert.match(given.bibliotheques.plotly.src, /^https:\/\/exemple\.test\/gfs\/vendor\/plotly\/2\.13\.2\//);
   assert.match(given.bibliotheques.echarts.src, /^https:\/\/exemple\.test\/gfs\/vendor\/echarts\/6\.1\.0\/dist\/echarts\.min\.js$/, 'le graphique créé dans l\'app a la bibliothèque qui le dessine');
   assert.deepEqual(given.secours, {}, 'en copie de GFS, il n\'y a rien à secourir');
   await state.setMode('publipostage', 'graphique', 'cdn');
   const online = state.extensionsFor('publipostage', 'https://exemple.test/gfs/');
-  assert.deepEqual(Object.keys(online.secours).sort(), ['echarts', 'plotly'], 'au CDN, la copie de GFS est le secours de chaque bibliothèque');
-  assert.equal(online.secours.plotly.src, given.bibliotheques.plotly.src, 'le secours est l\'adresse de la copie, celle que le mode copie aurait donnée');
+  assert.deepEqual(Object.keys(online.secours), ['echarts'], 'au CDN, la copie de GFS est le secours de chaque bibliothèque');
+  assert.equal(online.secours.echarts.src, given.bibliotheques.echarts.src, 'le secours est l\'adresse de la copie, celle que le mode copie aurait donnée');
 });
 
 test('une extension dont une bibliothèque manque au catalogue ne s\'allume pas à moitié : sans ECharts, « graphique » n\'est pas donnée à l\'app', async () => {
   const { state } = await setup({ value: { publipostage: { extensions: ['graphique'] } } });
   assert.deepEqual(state.extensionsFor('publipostage', 'https://exemple.test/gfs/').extensions, ['graphique']);
-  state.setCatalogue(readCatalogue({ bibliotheques: [catalogue.entries.get('plotly@2.13.2')] }));
+  state.setCatalogue(readCatalogue({ bibliotheques: [] }));
   const given = state.extensionsFor('publipostage', 'https://exemple.test/gfs/');
   assert.deepEqual(given.extensions, []);
   assert.deepEqual(given.bibliotheques, {});

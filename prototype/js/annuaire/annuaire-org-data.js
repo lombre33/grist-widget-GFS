@@ -6,6 +6,7 @@
 import { buildTree, managerTree, withManagers, filterPeople } from './annuaire-model.js';
 import { structureItems, managerItems } from './annuaire-items.js';
 import { linkGroups, attachSides, personLinks } from './annuaire-org-links.js';
+import { liftRoot } from './annuaire-org.js';
 
 // Au-delà de ce nombre de personnes, l'organigramme des structures ne dessine plus les personnes sous leur structure (des milliers de petites cartes ne
 // tiennent pas dans un panneau) : le bouton « Personnes » se grise et dit pourquoi ; les filtres et la recherche font redescendre sous la limite.
@@ -32,12 +33,14 @@ export function orgModes(data, wanted, t) {
 export const reducedTree = (data, found, signature) => (signature ? buildTree(found, data.config.levels, data.tree.name) : data.tree);
 
 // Les éléments de l'organigramme `mode` ('structures' ou 'managers') : { roots, found (les personnes qui passent), withPeople (les personnes sont dessinées),
-// signature, groups, links, shows }. `wantPeople` : le bouton « Personnes » est allumé ; `linesOf(personne)` : les petites lignes de la carte d'un responsable.
-// Chez les responsables, les responsables des personnes trouvées restent pour relier, estompés. Les liens fonctionnels (js/annuaire/annuaire-org-links.js) :
-// `groups` (un par relation qui a un trait et par lien à une structure, d'après `relations` et `t`), leurs cartes se posent à côté des structures qu'elles
-// désignent (`item.sides`), `links` rend les traits entre cartes de personnes (le dessin n'en trace que ceux dont les deux cartes se voient) ; `index` : qui
-// désigne qui (`relationIndex`) ;
-// `shows` : l'organigramme montre des cartes de personnes (le bouton « Personnes », ou des cartes posées à côté des structures).
+// signature, groups, links, shows, lift }. `wantPeople` : le bouton « Personnes » est allumé ; `linesOf(personne)` : les petites lignes de la carte d'un
+// responsable. Chez les responsables, les responsables des personnes trouvées restent pour relier, estompés. Les liens fonctionnels
+// (js/annuaire/annuaire-org-links.js) : `groups` (un par relation qui a un trait et par lien à une structure, d'après `relations` et `t`), leurs cartes se
+// posent à côté des structures qu'elles désignent (`item.sides`), `links` rend les traits entre cartes de personnes (le dessin n'en trace que ceux dont les
+// deux cartes se voient) ; `index` : qui désigne qui (`relationIndex`) ;
+// `shows` : l'organigramme montre des cartes de personnes (le bouton « Personnes », ou des cartes posées à côté des structures) ; `lift` : 1 quand la carte de
+// l'annuaire n'est pas dessinée et que `roots` sont ses enfants (22/12 : un seul annuaire dans l'organigramme, la carte de son nom ne fait que prendre de la
+// hauteur ; `liftRoot`), 0 sinon.
 export function orgData({ mode, data, query, filters, wantPeople, linesOf, relations = [], index = null, t = key => key }) {
   const signature = orgSignature(query, filters);
   const found = signature ? filterPeople(data.people, { query, filters }) : data.people;
@@ -45,9 +48,13 @@ export function orgData({ mode, data, query, filters, wantPeople, linesOf, relat
   const kept = new Set(found.map(person => person.row));
   const groups = linkGroups(data.config, relations, t);
   let roots = [];
+  let lift = 0;
   if (found.length && mode === 'managers') {
     roots = managerItems(managerTree(signature ? withManagers(data.people, found) : data.people), linesOf, person => !kept.has(person.row));
-  } else if (found.length) roots = attachSides(structureItems(reducedTree(data, found, signature), data.config.levels, { withPeople }), found, groups);
-  return { roots, found, withPeople, signature, groups, links: index && groups.length ? personLinks(groups, data.people, index) : [],
+  } else if (found.length) {
+    const items = structureItems(reducedTree(data, found, signature), data.config.levels, { withPeople });
+    ({ roots, lift } = liftRoot(attachSides(items, found, groups)));
+  }
+  return { roots, lift, found, withPeople, signature, groups, links: index && groups.length ? personLinks(groups, data.people, index) : [],
     shows: withPeople || (mode === 'structures' && groups.some(group => group.kind === 'structure')) };
 }

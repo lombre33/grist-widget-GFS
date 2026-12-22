@@ -169,5 +169,6 @@ test('la liste de GFS épingle un commit complet de son dépôt public, et le CD
   const live = catalogue.bibliotheques.find(entry => entry.id === 'edition-live');
   assert.equal(live.cdn.src, githubAddress(publication, live.vendorise.chemin));
   assert.equal(live.cdn.integrite, live.vendorise.integrite);
-  assert.equal(catalogue.bibliotheques.find(entry => entry.id === 'plotly').cdn.src.includes('/gh/'), false, 'Plotly reste servi depuis npm, octet pour octet');
+  assert.equal(catalogue.bibliotheques.find(entry => entry.id === 'echarts').cdn.src.includes('/gh/'), false, 'ECharts reste servi depuis npm, octet pour octet');
+  assert.equal(catalogue.bibliotheques.some(entry => entry.id === 'plotly'), false, 'Plotly est sorti de la liste de GFS (22/12)');
 });

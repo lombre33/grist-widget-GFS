@@ -66,16 +66,15 @@
     return record;
   }
 
-  // Le moteur tourne-t-il ? Un graphique réel, rendu en SVG (Plotly.toImage), comme le fera l'extension.
+  // Le moteur tourne-t-il ? Un graphique réel, rendu en SVG (ECharts, rendu sans canevas : `ssr`), comme le fait l'extension.
   async function exercise(record) {
     if (record.resultat !== 'charge') return;
     try {
-      const holder = document.createElement('div');
-      document.body.append(holder);
-      await window.Plotly.newPlot(holder, [{ x: [1, 2, 3], y: [2, 1, 3], type: 'bar' }], { width: 320, height: 200 });
-      const image = await window.Plotly.toImage(holder, { format: 'svg', width: 320, height: 200 });
-      record.moteur = { version: window.Plotly.version, svg: image.length };
-      holder.remove();
+      const chart = window.echarts.init(null, null, { renderer: 'svg', ssr: true, width: 320, height: 200 });
+      chart.setOption({ animation: false, xAxis: { type: 'category', data: ['a', 'b', 'c'] }, yAxis: {}, series: [{ type: 'bar', data: [2, 1, 3] }] });
+      const image = chart.renderToSVGString();
+      chart.dispose();
+      record.moteur = { version: window.echarts.version, svg: image.length };
     } catch (error) { record.moteur = { erreur: String(error && error.message).slice(0, 120) }; }
   }
 

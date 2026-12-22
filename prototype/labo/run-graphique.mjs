@@ -1,12 +1,12 @@
 // « Créer un graphique… » de Publipostage+ (extension « Graphique ») dans un vrai Grist (grist-static), avec la vraie app, celle que GFS référence, à 700 × 400, à la vraie souris et au vrai
 // clavier (Playwright : événements du pointeur et du clavier du navigateur, jamais dispatchEvent). LAB_LANG=fr|en, LAB_SCHEME=light|dark, LAB_MODE=cdn|vendorise (le mode de l'extension).
-//   1. La fenêtre « Apps et extensions » : l'extension exige DEUX bibliothèques (Plotly, pour le graphique de la page ; ECharts 6.1.0, pour les graphiques créés dans le modèle : demande de
-//      Publipostage+ du 02/11) ; la personne la coche et choisit son mode ; GFS donne les deux à l'app, à l'adresse et avec l'empreinte de son catalogue ; rien n'est demandé avant le premier usage.
-//   2. La fenêtre « Créer un graphique… » de l'app : une table du document, « Toute la table » ; l'aperçu est une vraie image (PNG peint, pas « Aperçu indisponible »), le navigateur contrôle
-//      l'empreinte du script (CDN : octets exacts du catalogue ; copie : le fichier de GFS), la politique de sécurité de l'app laisse passer l'adresse, UNE seule demande part ; les trois
-//      formes que seul ECharts dessine (radar, entonnoir, jauge) se dessinent aussi.
-//   3. « Insérer » pose le graphique dessiné dans le cadre de l'éditeur ; le modèle ne garde que sa définition.
-// LAB_SANS_ECHARTS=1 rejoue l'état d'AVANT la demande (le manifeste de GFS sans ECharts pour l'extension) : la passe doit alors ÉCHOUER aux contrôles qui suivent la mise à disposition.
+// Rejoué le 22/12 avec la Publipostage+ de sa consigne 131 : Plotly est sorti, le panneau « Ajouter une visualisation » du module graphique du kit (celui de Grist-BI) est posé dans la fenêtre de l'app.
+//   1. La fenêtre « Apps et extensions » : l'extension exige UNE bibliothèque (ECharts 6.1.0, qui dessine le panneau et les graphiques de la page) ; la personne la coche et choisit son mode ;
+//      GFS la donne à l'app, à l'adresse et avec l'empreinte de son catalogue, et ne donne plus Plotly ; rien n'est demandé avant le premier usage.
+//   2. La fenêtre « Créer un graphique… » de l'app : le panneau du kit lit une table du document (« Toute la table »), dessine son aperçu avec ECharts (le navigateur contrôle l'empreinte du
+//      script, la politique de sécurité de l'app laisse passer l'adresse, UNE seule demande part) ; les formes que l'ancien graphique ne dessinait pas (radar, entonnoir) se dessinent aussi.
+//   3. « Ajouter » pose le graphique dessiné dans le cadre de l'éditeur ; le modèle ne garde que sa définition.
+// LAB_SANS_ECHARTS=1 rejoue l'état d'une extension sans bibliothèque (le manifeste de GFS sans ECharts pour l'extension) : la passe doit alors ÉCHOUER aux contrôles qui suivent la mise à disposition.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startLab } from './lab-setup.mjs';
@@ -23,21 +23,21 @@ const run = `graphique-${mode}${before ? '-avant' : ''}-${lang}-${scheme}`;
 const FK = 'ext:publipostage/graphique';
 const GFS_BASE = 'http://127.0.0.1:8911/prototype/';
 const WORDS = lang === 'fr'
-  ? { row: 'Créer un graphique…', title: 'Créer un graphique', insert: 'Insérer', whole: 'Toute la table', kinds: { radar: 'Radar', funnel: 'Entonnoir', gauge: 'Jauge' }, unavailable: /Aperçu indisponible/ }
-  : { row: 'Create a chart…', title: 'Create a chart', insert: 'Insert', whole: 'Whole table', kinds: { radar: 'Radar', funnel: 'Funnel', gauge: 'Gauge' }, unavailable: /Preview unavailable/ };
+  ? { row: 'Créer un graphique…', title: 'Créer un graphique', whole: 'Toute la table', kinds: { radar: 'Radar', funnel: 'Entonnoir' } }
+  : { row: 'Create a chart…', title: 'Create a chart', whole: 'Whole table', kinds: { radar: 'Radar', funnel: 'Funnel' } };
 const catalogue = readCatalogue(JSON.parse(readFileSync(join(LAB, '..', 'bibliotheques', 'catalogue.json'), 'utf8')));
 const manifest = JSON.parse(readFileSync(join(LAB, '..', 'manifestes', 'publipostage.json'), 'utf8'));
 const declared = manifest.extensions.find(extension => extension.id === 'graphique');
-// Ce que GFS doit donner à l'app pour ce mode, lu dans son catalogue (la même fonction que GFS) ; les deux adresses sont aussi écrites, de mémoire de la demande, pour ne pas se fier qu'à elle.
+// Ce que GFS doit donner à l'app pour ce mode, lu dans son catalogue (la même fonction que GFS) ; l'adresse d'ECharts est aussi écrite, de mémoire de la demande, pour ne pas se fier qu'à elle.
 const expected = forContext(resolveLibraries(catalogue, declared.bibliotheques, () => mode, GFS_BASE).libraries);
 // Le secours (contrats 5.2, point 14) : la copie de GFS de ce que l'app charge par un CDN. Les bibliothèques natives de Publipostage+ restées au CDN (neuf, tout est au CDN ici) y sont
-// toujours ; celles de l'extension (Plotly, ECharts) y sont quand l'extension est au CDN, et n'y sont pas en copie figée (la copie sert déjà).
+// toujours ; celle de l'extension (ECharts) y est quand l'extension est au CDN, et n'y sont pas en copie figée (la copie sert déjà).
 const expectedSpare = { ...nativesSecours(manifest, { extensions: [], modes: {} }, catalogue, GFS_BASE), ...secoursOf(resolveLibraries(catalogue, declared.bibliotheques, () => mode, GFS_BASE).libraries) };
 const ECHARTS = mode === 'cdn' ? 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js' : `${GFS_BASE}vendor/echarts/6.1.0/dist/echarts.min.js`;
 
 const lab = await startLab({
   lang, colorScheme: scheme,
-  patches: before ? [{ chemin: '/prototype/manifestes/publipostage.json', de: ', { "id": "echarts", "version": "6.1.0" }', vers: '' }] : [],
+  patches: before ? [{ chemin: '/prototype/manifestes/publipostage.json', de: '"bibliotheques": [{ "id": "echarts", "version": "6.1.0" }]', vers: '"bibliotheques": []' }] : [],
 });
 const { page } = lab;
 const gfs = lab.frame;
@@ -101,36 +101,37 @@ async function hoverRow(parent, row) {
   return r;
 }
 const windowOpen = () => app.evaluate(() => { const modal = document.getElementById('pp-chartmake-modal'); return Boolean(modal) && modal.style.display !== 'none'; });
-// L'aperçu, quand il a fini de se dessiner : son état (`chart` = dessiné), l'image et le message qui le remplace.
+// Le panneau du kit dans la fenêtre : ce que son aperçu ECharts dessine (la définition qu'ECharts a reçue), « Ajouter » ouvert ou non, le message. ECharts anime ~1 s : on attend deux états
+// identiques avant de rendre la main.
+const panelState = () => app.evaluate(() => {
+  const root = document.querySelector('#pp-chartmake-modal');
+  const apercu = root && root.querySelector('.gr-apercu');
+  const instance = apercu && window.echarts && window.echarts.getInstanceByDom(apercu);
+  const option = instance ? instance.getOption() : null;
+  const button = root && root.querySelector('.gr-primaire');
+  const canvas = apercu && apercu.querySelector('canvas');
+  let ink = 0;
+  if (canvas && canvas.width) {
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    const [r, g, b, a] = data;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (Math.abs(data[i] - r) > 12 || Math.abs(data[i + 1] - g) > 12 || Math.abs(data[i + 2] - b) > 12 || Math.abs(data[i + 3] - a) > 12) count += 1;
+    ink = Math.round((count / (canvas.width * canvas.height)) * 10000) / 100;
+  }
+  return { series: option ? option.series.length : 0, types: option ? option.series.map(item => item.type).join() : '', ink, ok: Boolean(button) && !button.disabled,
+    message: ((root && root.querySelector('.gr-message')) || { textContent: '' }).textContent.trim(), active: ((root && root.querySelector('.gr-forme[aria-checked="true"]')) || { dataset: {} }).dataset.type || null };
+});
 async function preview() {
-  await page.waitForTimeout(260);
-  await app.waitForFunction(() => { const paper = document.querySelector('#pp-chartmake-modal .pp-chart-paper'); return Boolean(paper) && Boolean(paper.dataset.state) && paper.dataset.state !== 'loading'; }, null, { timeout: 25000 });
-  await page.waitForTimeout(120);
-  return app.evaluate(() => {
-    const image = document.querySelector('#pp-chartmake-modal .pp-chart-image');
-    return {
-      state: document.querySelector('#pp-chartmake-modal .pp-chart-paper').dataset.state, src: image.getAttribute('src') || '', natural: [image.naturalWidth, image.naturalHeight],
-      message: document.querySelector('#pp-chartmake-modal .pp-chart-message').textContent.trim(), ok: !document.querySelector('#pp-chartmake-modal .var-modal-primary').disabled,
-    };
-  });
+  let last = null;
+  for (let i = 0; i < 40; i += 1) {
+    await page.waitForTimeout(500);
+    const now = await panelState();
+    if (now.series > 0 && last && JSON.stringify(now) === JSON.stringify(last)) return now;
+    last = now;
+  }
+  return last;
 }
-// La part de l'image qui n'est pas blanche, en % : un graphique peint en a, un cadre vide n'en a pas.
-const painted = uri => app.evaluate(async source => {
-  const image = new Image();
-  image.src = source;
-  await image.decode();
-  const canvas = document.createElement('canvas');
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
-  const context = canvas.getContext('2d');
-  context.drawImage(image, 0, 0);
-  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-  let count = 0;
-  for (let i = 0; i < data.length; i += 4) if (data[i] < 250 || data[i + 1] < 250 || data[i + 2] < 250) count += 1;
-  return Math.round((count / (canvas.width * canvas.height)) * 10000) / 100;
-}, uri).catch(() => 0);
-
-// ----- 1. La fenêtre « Apps et extensions » : l'extension, ses deux bibliothèques, son mode.
+// ----- 1. La fenêtre « Apps et extensions » : l'extension, sa bibliothèque, son mode.
 await gfs.locator('#floater-apps').click();
 await gfs.locator('.mod').waitFor();
 await showFiche(gfs, 'publipostage');
@@ -138,9 +139,9 @@ const row = gfs.locator(`[data-row="${FK}"]`);
 const legend = (await row.locator('.fp-ext-libs > .fp-note').first().innerText()).replace(/\s+/g, ' ');
 const sizes = await row.locator('.fp-ext-size').allInnerTexts();
 say('la ligne dans la fenêtre :', (await row.innerText()).replace(/\s+/g, ' '));
-check('la ligne de l\'extension nomme ses DEUX bibliothèques (Plotly, ECharts), chacune avec son poids, et dit le sien du manifeste',
-  /Plotly/i.test(legend) && /E-?charts/i.test(legend) && (legend.match(/≈\s[\d\u00a0\u202f.,]+\s(Ko|Mo|KB|MB)/g) || []).length === 2 && sizes.length === 1 && new RegExp(`^≈\\s${declared.poids}\\s(Ko|KB)$`).test(sizes[0].trim()), `${legend} | ${sizes}`);
-// Ce que la vraie app reçoit, vu au message : le kit qu'elle embarque ne lit pas encore `secours` (kit 0.31.0), le message brut suffit.
+check('la ligne de l\'extension nomme sa SEULE bibliothèque (ECharts, plus Plotly), avec son poids, et dit le sien du manifeste',
+  !/Plotly/i.test(legend) && /E-?charts/i.test(legend) && (legend.match(/≈\s[\d\u00a0\u202f.,]+\s(Ko|Mo|KB|MB)/g) || []).length === 1 && sizes.length === 1 && new RegExp(`^≈\\s${declared.poids}\\s(Ko|KB)$`).test(sizes[0].trim()), `${legend} | ${sizes}`);
+// Ce que la vraie app reçoit, vu au message : le message brut suffit.
 await app.evaluate(() => { window.__extensionEvents = []; addEventListener('message', event => { if (event.data && event.data.nom === 'extensions') window.__extensionEvents.push(event.data.data); }); });
 await setExtension(gfs, FK, true);
 await lab.settle(gfs);
@@ -156,17 +157,17 @@ await closeModules(page, gfs);
 await app.waitForFunction(() => Extensions.isActive('graphique'), null, { timeout: 15000 });
 const given = await app.evaluate(() => ({ echarts: GfsLink.library('echarts'), plotly: GfsLink.library('plotly') }));
 check('GFS donne à l\'app ECharts (adresse, empreinte, forme) comme son catalogue le dit', Boolean(given.echarts) && given.echarts.src === ECHARTS && JSON.stringify(given.echarts) === JSON.stringify(expected.echarts), given.echarts);
-check('GFS donne aussi Plotly, comme avant (le graphique de la page)', Boolean(given.plotly) && JSON.stringify(given.plotly) === JSON.stringify(expected.plotly), given.plotly);
+check('GFS ne donne plus Plotly (sorti de la liste de GFS et de l\'app)', given.plotly === null || given.plotly === undefined, given.plotly);
 check('rien n\'est demandé de la bibliothèque tant que la personne ne dessine pas', requests.length === 0, requests);
 const events = await app.evaluate(() => window.__extensionEvents);
 const lastGiven = events.at(-1) || {};
 const spare = lastGiven.secours || {};
-check(mode === 'cdn' ? 'l\'événement `extensions` porte le secours : la copie de GFS de Plotly et d\'ECharts, avec les neuf bibliothèques natives restées au CDN, jamais l\'adresse d\'un CDN'
-  : 'en copie figée, Plotly et ECharts n\'ont pas de secours (la copie sert déjà) ; les neuf natives restées au CDN gardent le leur',
-  JSON.stringify(spare) === JSON.stringify(expectedSpare) && Object.keys(spare).length === (mode === 'cdn' ? 11 : 9) && ['plotly', 'echarts'].every(id => (id in spare) === (mode === 'cdn'))
+check(mode === 'cdn' ? 'l\'événement `extensions` porte le secours : la copie de GFS d\'ECharts, avec les neuf bibliothèques natives restées au CDN, jamais l\'adresse d\'un CDN'
+  : 'en copie figée, ECharts n\'a pas de secours (la copie sert déjà) ; les neuf natives restées au CDN gardent le leur',
+  JSON.stringify(spare) === JSON.stringify(expectedSpare) && Object.keys(spare).length === (mode === 'cdn' ? 10 : 9) && ('echarts' in spare) === (mode === 'cdn') && !('plotly' in spare)
     && !JSON.stringify(spare).includes('jsdelivr'), Object.keys(spare));
 
-// ----- 2. La fenêtre « Créer un graphique… » : une table du document, toute la table, l'aperçu.
+// ----- 2. La fenêtre « Créer un graphique… » : le panneau du kit, une table du document, toute la table, l'aperçu.
 await app.locator('#editor-container .ProseMirror').click();
 await page.keyboard.type('Bonjour', { delay: 15 });
 await hoverRow('#v2-btn-image', '#v2-btn-chart-make');
@@ -175,44 +176,37 @@ check(`la ligne « ${WORDS.row} » est dans le menu de l'Image, active`, label =
 const target = await centerOf('#v2-btn-chart-make');
 await page.mouse.click(target.x, target.y);
 await app.waitForFunction(() => { const modal = document.getElementById('pp-chartmake-modal'); return Boolean(modal) && modal.style.display !== 'none'; }, null, { timeout: 15000 });
-await preview();
-check(`la fenêtre « ${WORDS.title} » s'ouvre`, (await app.locator('#pp-chartmake-title').innerText()).trim() === WORDS.title);
-await click(`${WIN} .pp-chartmake-field:nth-child(1) .ss-trigger`);
-await page.waitForTimeout(300);
-await page.keyboard.type('vent', { delay: 15 });
-await page.waitForTimeout(300);
-await page.keyboard.press('Enter');
-await preview();
+await app.locator(`${WIN} .gr-panneau`).waitFor({ timeout: 15000 });
+check(`la fenêtre « ${WORDS.title} » s'ouvre avec le panneau du module graphique du kit`, (await app.locator('#pp-chartmake-title').innerText()).trim() === WORDS.title && (await app.locator(`${WIN} .gr-formes .gr-forme`).count()) >= 8, await app.locator(`${WIN} .gr-forme`).count());
+check('rien ne dépasse la largeur de la page de 700 px', (await app.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])).reduce((wide, narrow) => wide <= narrow));
+await app.selectOption(`${WIN} #gr-table`, 'GfVentes');
 await clickLabelOf(`${WIN} input[name="pp-chartmake-rows"][value="all"]`);
+await app.selectOption(`${WIN} [data-champ="dimension"]`, 'Client').catch(() => {});
 const first = await preview();
-const text = first.message || '(aucun message)';
-say('aperçu :', { state: first.state, natural: first.natural, message: text, requests });
+say('aperçu :', { ...first, requests });
 await lab.shotPanel(run, '2-apercu');
-check('l\'aperçu est dessiné : une image PNG, pas « Aperçu indisponible »', first.state === 'chart' && first.src.startsWith('data:image/png;base64,') && !WORDS.unavailable.test(first.message), { state: first.state, message: first.message });
-const ink = await painted(first.src);
-check('l\'image est peinte (axes, barres, texte), pas un cadre blanc', ink > 0.5, `${ink} % de pixels non blancs`);
-check('« Insérer » s\'allume', first.ok);
+check('l\'aperçu est dessiné par ECharts : une série de barres, peinte (pas un cadre vide), sans message d\'erreur', first.series >= 1 && /bar/.test(first.types) && first.ink > 0.5 && !/erreur|error/i.test(first.message), first);
+check('« Ajouter » s\'allume', first.ok);
 check('le navigateur a demandé le fichier UNE fois, à l\'adresse que GFS a donnée', requests.length === 1 && requests[0] === ECHARTS, requests);
 const script = await app.evaluate(() => [...document.scripts].filter(node => /echarts/.test(node.src)).map(node => ({ src: node.src, integrity: node.getAttribute('integrity'), crossorigin: node.crossOrigin })));
 check('la balise du script porte l\'empreinte du catalogue, en anonyme (contrôlée pour de bon par le navigateur)', script.length === 1 && script[0].integrity === expected.echarts.integrite && script[0].crossorigin === 'anonymous', script);
 check('la politique de sécurité de l\'app n\'a rien refusé', (await app.evaluate(() => window.__csp)).length === 0, await app.evaluate(() => window.__csp));
 
-// ----- Les trois formes que seul ECharts dessine : un clic sur la forme, une image de plus.
-const seen = new Set([first.src]);
-for (const kind of ['radar', 'funnel', 'gauge']) {
-  await clickLabelOf(`${WIN} input[name="pp-chartmake-kind"][value="${kind}"]`);
+// ----- Les formes que le panneau dessine en plus de l'ancien graphique : un clic sur la forme, un autre dessin.
+const seen = new Set([first.types]);
+for (const kind of ['radar', 'funnel']) {
+  await app.locator(`${WIN} .gr-forme[data-type="${kind}"]`).click();
   const shape = await preview();
-  const share = await painted(shape.src);
-  check(`« ${WORDS.kinds[kind]} » se dessine : une autre image PNG, peinte`, shape.state === 'chart' && shape.src.startsWith('data:image/png;base64,') && !seen.has(shape.src) && share > 0.3, { state: shape.state, painted: share, message: shape.message });
-  seen.add(shape.src);
+  check(`« ${WORDS.kinds[kind]} » se dessine : la forme est active, ECharts trace sa série, peinte`, shape.active === kind && shape.series >= 1 && shape.types.includes(kind) && shape.ink > 0.3 && !seen.has(shape.types), shape);
+  seen.add(shape.types);
 }
-await lab.shotPanel(run, '3-jauge');
+await lab.shotPanel(run, '3-forme');
 check('toujours une seule demande du fichier (la bibliothèque reste chargée)', requests.length === 1, requests);
 
-// ----- 3. « Insérer » : le graphique dessiné dans le cadre, le modèle ne garde que sa définition.
-await clickLabelOf(`${WIN} input[name="pp-chartmake-kind"][value="bar"]`);
+// ----- 3. « Ajouter » : le graphique dessiné dans le cadre, le modèle ne garde que sa définition.
+await app.locator(`${WIN} .gr-forme[data-type="bar"]`).click();
 await preview();
-await click(`${WIN} .var-modal-primary`);
+await click(`${WIN} .gr-primaire`);
 await app.waitForFunction(() => document.querySelectorAll('.tiptap .editor-image-chart-placeholder.editor-image-chart-drawn img[src^="data:image/png"]').length === 1, null, { timeout: 25000 }).catch(() => {});
 const inserted = await app.evaluate(() => {
   const frames = [...document.querySelectorAll('.tiptap .editor-image-chart-placeholder')].filter(node => !node.closest('.pp-slide-list'));
@@ -223,7 +217,9 @@ const inserted = await app.evaluate(() => {
   };
 });
 await lab.shotPanel(run, '4-insere');
-check('« Insérer » ferme la fenêtre et le graphique est dessiné dans le cadre', !(await windowOpen()) && inserted.frames.length === 1 && inserted.frames[0].drawn && inserted.frames[0].src === 'data:image/png;base64,', inserted);
-check('le modèle ne garde que la définition (forme, table, étiquettes, colonnes), jamais l\'image', inserted.nodes.length === 1 && inserted.nodes[0].spec.kind === 'bar' && inserted.nodes[0].spec.table === 'GfVentes' && !inserted.nodes[0].hasSrc, inserted.nodes);
+say('graphique posé :', JSON.stringify(inserted).slice(0, 600));
+check('« Ajouter » ferme la fenêtre et le graphique est dessiné dans le cadre', !(await windowOpen()) && inserted.frames.length === 1 && inserted.frames[0].drawn && inserted.frames[0].src === 'data:image/png;base64,', inserted);
+check('le modèle ne garde que la définition du module (v2, barres, la table, la dimension), jamais l\'image', inserted.nodes.length === 1 && !inserted.nodes[0].hasSrc
+  && JSON.stringify(inserted.nodes[0].spec).includes('GfVentes') && JSON.stringify(inserted.nodes[0].spec).includes('"bar"'), inserted.nodes);
 check('aucun avertissement de GFS ni de l\'aperçu, aucune erreur de page', warnings.filter(text => /^GFS|ChartMakeUi|pageerror/.test(text)).length === 0, warnings);
 await lab.browser.close();

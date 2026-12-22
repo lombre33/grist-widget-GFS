@@ -1,30 +1,34 @@
-// L'apparence de l'organigramme de l'annuaire sous Firefox (demande du porteur du 08/12 : « laisser quelques options pour personnaliser l'affichage, choix couleur, style… » ;
-// règle du 03/11 : toute nouvelle interface ajoute ses mesures à test/interfaces-firefox.test.mjs). La vraie fenêtre sur un faux Grist en mémoire (test/pages/annuaire.js,
-// `?orglook=…`), à 700 × 400, à la vraie souris. Pour chaque apparence (celle d'aujourd'hui, le Bandeau d'une seule teinte, le Bandeau par branche en courbes, la Vitrine par étage en
-// droits, la Compacte par branche) : la classe de style, l'épaisseur et la teinte des traits, aucune carte posée sur une autre, les personnes DANS le cadre de leur structure (Bandeau),
-// le repli au bas du cadre, rien qui sorte de sa carte, le contraste de chaque texte (4,5:1), un clic sur une personne qui la choisit. Puis le réglage : les vignettes, les cases grisées
-// avec leur raison, un clic qui choisit et dégrise, et l'enregistrement qui redessine l'organigramme. Lu de gauche à droite (09/12), quatre apparences de plus : les colonnes,
-// le repli à droite de la carte, la racine au premier regard.
+// L'apparence de l'organigramme de l'annuaire sous Firefox (demandes du porteur du 08/12, « laisser quelques options pour personnaliser l'affichage, choix couleur, style… », et du 22/12,
+// cinq cartes harmonisées ; règle du 03/11 : toute nouvelle interface ajoute ses mesures à test/interfaces-firefox.test.mjs). La vraie fenêtre sur un faux Grist en mémoire
+// (test/pages/annuaire.js, `?orglook=…`), à 700 × 400, à la vraie souris. Pour chaque apparence (les cinq cartes, avec leurs options) : la classe de style, l'épaisseur et la teinte
+// des traits, aucune carte posée sur une autre, les personnes DANS le cadre de leur structure (Vitrine, « personnes dans la carte »), le repli au bas du cadre, rien qui sorte de sa
+// carte ni qui la recouvre, le contraste de chaque texte (4,5:1), un clic sur une personne qui la choisit. Puis le réglage : toutes les commandes, les cases grisées avec leur raison,
+// un clic qui choisit et dégrise, et l'enregistrement qui redessine l'organigramme. Lu de gauche à droite (09/12), cinq apparences de plus : les colonnes, le repli à droite de la
+// carte, la racine au premier regard.
 import { Run, delay } from './corbeille-firefox.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
+import { ORG_STYLES, ORG_FLOWS, ORG_COLORS, ORG_LINES, ORG_WEIGHTS, ORG_SIZES, ORG_CORNERS, ORG_RELIEFS, ORG_VISUALS, ORG_NUMBERS, ORG_FLAGS, ORG_AUTO } from '../js/annuaire/annuaire-org-look.js';
+import { TINTS } from '../js/annuaire/annuaire-look.js';
 
 const FAMILY = 'organigramme (apparence)';
 const ROOT = 'Annuaire principal'; // la carte de l'annuaire de la page d'essai : la racine de l'arbre des structures
 const PEOPLE = '[data-fk="people"], .an-org-tools [data-fk]:nth-child(2)';
+const PLEIN = Object.freeze({ style: 'vitrine', banner: true, inside: true, lineColor: true, nameInk: true });
 export const LOOKS = Object.freeze([
-  { name: 'celle d\'aujourd\'hui', look: {}, style: 'classic', stroke: 1.5, view: true },
-  { name: 'Bandeau, une seule teinte, trait fin', look: { style: 'band', color: 'single', tint: 'teal', weight: 'thin', lineColor: true, nameInk: true }, style: 'band', stroke: 1, tint: 'teal' },
-  { name: 'Bandeau par branche, courbes, trait épais', look: { style: 'band', color: 'branch', lines: 'curve', weight: 'thick', lineColor: true, nameInk: true }, style: 'band', stroke: 2.5, colors: 2 },
+  { name: 'la carte de départ', look: {}, style: 'classic', stroke: 1.5, view: true },
+  { name: 'Vitrine à bandeau plein, une seule teinte, trait fin', look: { ...PLEIN, color: 'single', tint: 'teal', weight: 'thin' }, style: 'vitrine', stroke: 1, tint: 'teal', inside: true },
+  { name: 'Vitrine à bandeau plein par branche, courbes, trait épais', look: { ...PLEIN, color: 'branch', lines: 'curve', weight: 'thick' }, style: 'vitrine', stroke: 2.5, colors: 2, inside: true },
   { name: 'Vitrine par étage, droits', look: { style: 'vitrine', color: 'level', lines: 'straight', lineColor: true }, style: 'vitrine', stroke: 1.5, colors: 2 },
-  { name: 'Compacte par branche, fond en points', look: { style: 'compact', color: 'branch', dots: true, lineColor: true }, style: 'compact', stroke: 1.5, colors: 2, dots: true },
-  // Lu de gauche à droite (09/12) : une colonne par étage, le repli à droite de la carte (ou du cadre du Bandeau, à la hauteur de son bandeau).
-  { name: 'de gauche à droite, apparence d\'aujourd\'hui', look: { flow: 'right' }, style: 'classic', stroke: 1.5, flow: 'right', view: true },
-  { name: 'de gauche à droite, Bandeau une seule teinte', look: { flow: 'right', style: 'band', color: 'single', tint: 'teal', lineColor: true, nameInk: true }, style: 'band', stroke: 1.5,
-    tint: 'teal', flow: 'right' },
-  { name: 'de gauche à droite, Vitrine par étage, courbes', look: { flow: 'right', style: 'vitrine', color: 'level', lines: 'curve', lineColor: true }, style: 'vitrine', stroke: 1.5, colors: 2,
-    flow: 'right' },
-  { name: 'de gauche à droite, Compacte par branche, droits', look: { flow: 'right', style: 'compact', color: 'branch', lines: 'straight', lineColor: true }, style: 'compact', stroke: 1.5,
-    colors: 2, flow: 'right' },
+  { name: 'Étiquette par branche, fond en points', look: { style: 'label', color: 'branch', dots: true, lineColor: true }, style: 'label', stroke: 1.5, colors: 2, dots: true },
+  { name: 'Détaillée', look: { style: 'detail' }, style: 'detail', stroke: 1.5 },
+  { name: 'Profil par branche, à plat', look: { style: 'profile', color: 'branch', relief: 'flat', lineColor: true }, style: 'profile', stroke: 1.5, colors: 2 },
+  { name: 'Classique en grand, jauge, coins très arrondis, noms entiers', look: { size: 'l', number: 'gauge', corners: 'soft', names: true, visual: 'face' }, style: 'classic', stroke: 1.5 },
+  // Lu de gauche à droite (09/12) : une colonne par étage, le repli à droite de la carte (ou du cadre de la Vitrine, à la hauteur de sa tête).
+  { name: 'de gauche à droite, la carte de départ', look: { flow: 'right' }, style: 'classic', stroke: 1.5, flow: 'right', view: true },
+  { name: 'de gauche à droite, Vitrine à bandeau plein, une seule teinte', look: { ...PLEIN, flow: 'right', color: 'single', tint: 'teal' }, style: 'vitrine', stroke: 1.5, tint: 'teal', flow: 'right', inside: true },
+  { name: 'de gauche à droite, Vitrine par étage, courbes', look: { flow: 'right', style: 'vitrine', color: 'level', lines: 'curve', lineColor: true }, style: 'vitrine', stroke: 1.5, colors: 2, flow: 'right' },
+  { name: 'de gauche à droite, Étiquette par branche, droits', look: { flow: 'right', style: 'label', color: 'branch', lines: 'straight', lineColor: true }, style: 'label', stroke: 1.5, colors: 2, flow: 'right' },
+  { name: 'de gauche à droite, Détaillée', look: { flow: 'right', style: 'detail' }, style: 'detail', stroke: 1.5, flow: 'right' },
 ]);
 
 // Ce que l'organigramme montre, mesuré dans la page.
@@ -38,40 +42,50 @@ export function snapshot() {
   const ratio = (a, b) => { const x = light(a); const y = light(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const wrappers = [...canvas.querySelectorAll('.an-ocw')].map(wrap => ({ wrap, person: wrap.classList.contains('is-person'), crew: wrap.classList.contains('has-crew'), box: box(wrap) }));
   const frames = wrappers.filter(each => each.crew);
-  // Le fond derrière un texte : celui de la carte, sinon celui du cadre qui la contient (le `::before` du Bandeau), sinon le premier fond d'un ancêtre.
+  // Le fond derrière un texte : ce qui est entre lui et la carte, puis la carte (ou son `::before` : la carte « Profil »), puis le cadre qui la contient, puis le premier fond.
   const backdrop = node => {
     for (let at = node; at && at.nodeType === 1; at = at.parentElement) { const bg = getComputedStyle(at).backgroundColor; if (alpha(bg) > 0.99) return rgb(bg); }
     return [255, 255, 255];
   };
   const behind = (node, wrapper) => {
-    const own = getComputedStyle(node.closest('.an-oc')).backgroundColor;
-    if (alpha(own) > 0.99) return rgb(own);
+    const button = wrapper.wrap.querySelector('.an-oc');
+    for (let at = node; at && at !== wrapper.wrap && at !== button; at = at.parentElement) { const bg = getComputedStyle(at).backgroundColor; if (alpha(bg) > 0.99) return rgb(bg); }
+    const own = [getComputedStyle(button).backgroundColor, getComputedStyle(button, '::before').backgroundColor].find(bg => alpha(bg) > 0.99);
+    if (own) return rgb(own);
     const frame = frames.find(each => each.wrap !== wrapper.wrap && each.box.left <= wrapper.box.left + 1 && each.box.right >= wrapper.box.right - 1 && each.box.top <= wrapper.box.top + 1 && each.box.bottom >= wrapper.box.bottom - 1);
     const pseudo = frame ? getComputedStyle(frame.wrap, '::before').backgroundColor : '';
-    return pseudo && alpha(pseudo) > 0.99 ? rgb(pseudo) : backdrop(node);
+    return pseudo && alpha(pseudo) > 0.99 ? rgb(pseudo) : backdrop(wrapper.wrap);
   };
   const texts = [];
+  const words = '.an-oc-title, .an-oc-sub, .an-oc-resp, .an-oc-line, .an-oc-field, .an-oc-num, .an-pill, .an-oc-act';
   for (const each of wrappers) {
-    const button = each.wrap.querySelector('.an-oc');
-    if (button.getAttribute('aria-pressed') === 'true') continue;
-    for (const node of button.querySelectorAll('.an-oc-title, .an-oc-sub, .an-oc-head, .an-oc-line, .an-pill')) {
-      if (!node.getClientRects().length) continue;
-      const bg = alpha(getComputedStyle(node).backgroundColor) > 0.99 ? rgb(getComputedStyle(node).backgroundColor) : behind(node, each);
-      texts.push({ text: node.textContent.trim().slice(0, 30), ratio: ratio(rgb(getComputedStyle(node).color), bg) });
+    if (each.wrap.querySelector('.an-oc').getAttribute('aria-pressed') === 'true') continue;
+    for (const node of each.wrap.querySelectorAll(words)) {
+      if (!node.getClientRects().length || !node.textContent.trim()) continue;
+      texts.push({ text: node.textContent.trim().slice(0, 30), ratio: ratio(rgb(getComputedStyle(node).color), behind(node, each)) });
     }
   }
+  const covered = [];
   const leaks = wrappers.flatMap(each => {
     const button = each.wrap.querySelector('.an-oc');
     const outer = box(button);
-    return [...button.children].filter(child => child.getClientRects().length).map(child => ({ child, r: box(child) })).filter(({ r }) => r.right > outer.right + 1 || r.left < outer.left - 1 || r.bottom > outer.bottom + 1)
-      .map(({ child }) => `${button.querySelector('.an-oc-title') ? button.querySelector('.an-oc-title').textContent.trim() : '?'} (${child.className})`);
+    const title = button.querySelector('.an-oc-title') ? button.querySelector('.an-oc-title').textContent.trim() : '?';
+    // les liens d'écriture et d'appel sont posés sur la carte : ni en dehors d'elle, ni sur un de ses textes
+    const links = [...each.wrap.querySelectorAll('.an-oc-act')];
+    const written = [...button.querySelectorAll(words)].filter(node => node.getClientRects().length && node.textContent.trim()).map(node => ({ node, r: box(node) }));
+    for (const link of links) {
+      const r = box(link);
+      for (const each_ of written) if (Math.min(r.right, each_.r.right) - Math.max(r.left, each_.r.left) > 1 && Math.min(r.bottom, each_.r.bottom) - Math.max(r.top, each_.r.top) > 1) covered.push(`${title} (${each_.node.className})`);
+    }
+    return [...button.children, ...links].filter(child => child.getClientRects().length).map(child => ({ child, r: box(child) })).filter(({ r }) => r.right > outer.right + 1 || r.left < outer.left - 1 || r.bottom > outer.bottom + 1)
+      .map(({ child }) => `${title} (${child.className})`);
   });
   const cards = wrappers.filter(each => !each.person).map(each => ({ title: each.wrap.querySelector('.an-oc-title').textContent.trim(), box: each.crew ? each.box : box(each.wrap.querySelector('.an-oc')), tint: each.wrap.dataset.tint || '' }));
   const people = wrappers.filter(each => each.person).map(each => ({ name: each.wrap.querySelector('.an-oc-title').textContent.trim(), box: each.box, id: each.wrap.querySelector('.an-oc').dataset.fk }));
   const paths = [...canvas.querySelectorAll('.an-lines path')].map(path => ({ width: Number(getComputedStyle(path).strokeWidth.replace('px', '')), stroke: getComputedStyle(path).stroke, tint: path.dataset.tint || '', d: path.getAttribute('d') }));
   const folds = [...canvas.querySelectorAll('.an-fold')].map(fold => ({ box: box(fold), id: fold.dataset.id, owner: box(fold.closest('.an-ocw')), card: box(fold.closest('.an-ocw').querySelector('.an-oc')) }));
   const scroll = document.querySelector('.an-org-scroll');
-  return { view: box(document.querySelector('.an-org-scroll')), classes: canvas.className, tint: canvas.dataset.tint || '', frames: frames.map(each => ({ ...each.box, fold: each.wrap.querySelector('.an-fold') ? box(each.wrap.querySelector('.an-fold')) : null })), cards, people, paths, folds, texts, leaks, zoom: getComputedStyle(canvas).transform, dots: scroll.classList.contains('is-dots'),
+  return { view: box(document.querySelector('.an-org-scroll')), classes: canvas.className, tint: canvas.dataset.tint || '', frames: frames.map(each => ({ ...each.box, fold: each.wrap.querySelector('.an-fold') ? box(each.wrap.querySelector('.an-fold')) : null })), cards, people, paths, folds, texts, leaks, covered, zoom: getComputedStyle(canvas).transform, dots: scroll.classList.contains('is-dots'),
     dotsImage: getComputedStyle(scroll).backgroundImage !== 'none', pressed: [...canvas.querySelectorAll('.an-oc[aria-pressed="true"]')].map(node => node.dataset.fk) };
 }
 
@@ -109,10 +123,11 @@ function lookProblems(snap, entry, note) {
   if (entry.dots && !snap.dotsImage) note('fond', 'le fond en points n\'a pas d\'image : les points ne se voient pas');
   for (let i = 0; i < snap.cards.length; i++) for (let j = i + 1; j < snap.cards.length; j++) if (overlap(snap.cards[i].box, snap.cards[j].box)) note('chevauchement', `« ${snap.cards[i].title} » et « ${snap.cards[j].title} » se recouvrent`);
   if (snap.leaks.length) note('débordement', `ce qui sort de sa carte : ${[...new Set(snap.leaks)].slice(0, 3).join(' ; ')}`);
+  if (snap.covered.length) note('recouvrement', `un lien posé sur un texte de la carte : ${[...new Set(snap.covered)].slice(0, 3).join(' ; ')}`);
   for (const bad of snap.texts.filter(each => each.ratio < 4.5)) note('contraste', `le texte « ${bad.text} » est trop pâle (contraste ${bad.ratio.toFixed(2)}, 4,5 attendu)`);
   rootProblems(snap, entry, note);
   if (entry.flow === 'right') flowProblems(snap, entry, note);
-  if (entry.style !== 'band') return;
+  if (!entry.inside) return;
   if (!snap.frames.length) note('cadre', 'aucune structure ne montre ses personnes dans un cadre');
   for (const person of snap.people) {
     const frame = snap.frames.find(each => inside(person.box, each, 3));
@@ -145,10 +160,9 @@ function flowProblems(snap, entry, note) {
   for (const fold of snap.folds) {
     const middle = fold.box.left + fold.box.width / 2;
     if (Math.abs(middle - fold.owner.right) > 3) note('repli', `le bouton de repli n'est pas sur le bord droit de sa carte (${middle.toFixed(1)} au lieu de ${fold.owner.right.toFixed(1)})`);
-    const head = fold.card.top + Math.min(fold.card.height, 34 * 1) / 2;
     const at = fold.box.top + fold.box.height / 2;
-    if (at < fold.card.top - 1 || at > fold.card.top + fold.card.height + 1 || (entry.style === 'band' && Math.abs(at - head) > 14)) {
-      note('repli', 'le bouton de repli n\'est pas à la hauteur de sa carte (de son bandeau pour le style Bandeau)');
+    if (at < fold.card.top - 1 || at > fold.card.top + fold.card.height + 1 || (entry.inside && Math.abs(at - (fold.card.top + fold.card.height / 2)) > 6)) {
+      note('repli', 'le bouton de repli n\'est pas à la hauteur de sa carte (de la tête du cadre pour les personnes dans la carte)');
     }
   }
   if (!snap.paths.some(path => /H/.test(path.d) || /C/.test(path.d) || /L/.test(path.d))) note('traits', 'aucun trait ne part à l\'horizontale');
@@ -200,7 +214,13 @@ async function viewProblems(page, run, entry, { click }) {
   const opened = now.cards.find(card => card.title === 'Pôle Ressources');
   const kid = now.cards.find(card => card.title === 'Direction des finances');
   if (opened && !inside(opened.box, now.view, 2)) run.note('dépliage', 'après un dépliage, la carte dépliée sort de la zone visible');
-  if (kid && !inside(kid.box, now.view, 2)) run.note('dépliage', 'après un dépliage, la carte de l\'étage ouvert (« Direction des finances ») n\'est pas dans la zone visible');
+  if (!opened || !kid) return;
+  // Avec les personnes sous la carte, la rangée du dessous peut ne pas tenir dans la zone (160 px à 700 × 400) : la carte dépliée est alors montée tout en haut, pour en voir le plus possible.
+  if (kid.box.bottom - opened.box.top <= now.view.bottom - now.view.top - 8) {
+    if (!inside(kid.box, now.view, 2)) run.note('dépliage', 'après un dépliage, la carte de l\'étage ouvert (« Direction des finances ») n\'est pas dans la zone visible');
+  } else if (opened.box.top - now.view.top > 12 && now.y < now.maxY - 2) {
+    run.note('dépliage', 'après un dépliage trop haut pour la zone, la carte dépliée n\'est pas montée en haut');
+  }
 }
 
 // Le plein écran (22/12 : « l'organigramme en plein écran, au moins à 100 % de l'iframe ») : un bouton à lui (ni « Tout voir » ni « Tout déplier »), qui allume le plein écran :
@@ -329,26 +349,35 @@ async function settingProblems(page, run, t, { language, width, mode }) {
   });
   if (!await click('[data-fk="configure"]') || !await click('[data-fk="tab:look"]')) return;
   let s = await state();
-  const wanted = 4 + 2 + 4 + 3 + 3 + 7 + 8; // quatre styles, deux sens de lecture, quatre couleurs, trois traits, trois épaisseurs, sept teintes, huit cases (`ORG_FLAGS`)
-  if (s.fks.length !== wanted) run.note('réglage', `le groupe « Organigramme » a ${s.fks.length} commandes (${wanted} attendues)`);
+  const choices = [ORG_STYLES, ORG_FLOWS, ORG_COLORS, ORG_LINES, ORG_WEIGHTS, TINTS, ORG_SIZES, ORG_CORNERS, ORG_RELIEFS, ORG_VISUALS, ORG_NUMBERS].reduce((sum, list) => sum + list.length, 0);
+  const wanted = choices + ORG_FLAGS.length + ORG_AUTO.length + 1; // le dernier : « Champ au choix » (`ox:field`), sans compter son bouton « Champs de la fiche »
+  const count = s.fks.filter(fk => fk !== 'ox:field:need').length;
+  if (count !== wanted) run.note('réglage', `le groupe « Organigramme » a ${count} commandes (${wanted} attendues)`);
   const off = key => s.read[`ox:flag:${key}`];
-  for (const key of ['lineColor', 'nameInk', 'center']) if (!off(key) || !off(key).off || !off(key).title) run.note('grisé', `la case « ${key} » devrait être grisée avec sa raison, sans couleur ni style Bandeau`);
+  for (const key of ['lineColor', 'nameInk', 'banner', 'inside', 'center']) if (!off(key) || !off(key).off || !off(key).title) run.note('grisé', `la case « ${key} » devrait être grisée avec sa raison, au départ`);
   if (!s.read['ox:tint:blue'].off) run.note('grisé', 'les teintes devraient être grisées tant que « Une seule teinte » n\'est pas choisi');
   if (s.sideways > 1) run.note('place', `le réglage déborde de ${s.sideways} px sur le côté`);
-  await click('[data-fk="ox:style:band"]');
+  await click('[data-fk="ox:style:vitrine"]');
+  await click('[data-fk="ox:flag:banner"]');
+  await click('[data-fk="ox:flag:inside"]');
   await click('[data-fk="ox:color:single"]');
   await click('[data-fk="ox:tint:green"]');
   await click('[data-fk="ox:flow:right"]');
   s = await state();
   if (s.read['ox:flow:right'].pressed !== 'true' || s.read['ox:flow:down'].pressed !== 'false') run.note('réglage', 'un clic sur « De gauche à droite » ne le choisit pas');
-  if (s.read['ox:style:band'].pressed !== 'true' || s.read['ox:color:single'].pressed !== 'true' || s.read['ox:tint:green'].pressed !== 'true') run.note('réglage', 'un clic sur une vignette ne la choisit pas');
-  for (const key of ['lineColor', 'nameInk', 'center']) if (s.read[`ox:flag:${key}`].off) run.note('grisé', `la case « ${key} » reste grisée alors que le style Bandeau et une teinte sont choisis`);
-  if (!s.read['ox:flag:avatar'].off) run.note('grisé', 'la photo devrait se griser avec le style Bandeau');
+  if (s.read['ox:style:vitrine'].pressed !== 'true' || s.read['ox:color:single'].pressed !== 'true' || s.read['ox:tint:green'].pressed !== 'true') run.note('réglage', 'un clic sur une vignette ne la choisit pas');
+  if (s.read['ox:flag:banner'].checked !== 'true' || s.read['ox:flag:inside'].checked !== 'true') run.note('réglage', 'les options de la Vitrine ne s\'allument pas');
+  for (const key of ['lineColor', 'nameInk', 'banner', 'inside', 'center']) if (s.read[`ox:flag:${key}`].off) run.note('grisé', `la case « ${key} » reste grisée alors que la Vitrine à bandeau et une teinte sont choisies`);
+  await click('[data-fk="ox:style:label"]');
+  s = await state();
+  for (const key of ['resp', 'contact', 'type']) if (!s.read[`ox:flag:${key}`].off || !s.read[`ox:flag:${key}`].title) run.note('grisé', `« ${key} » devrait être grisé avec sa raison avec l'Étiquette`);
+  if (!s.read['ox:number:gauge'].off) run.note('grisé', 'la jauge devrait être grisée avec l\'Étiquette');
+  await click('[data-fk="ox:style:vitrine"]');
   await click('[data-fk="set-save"]');
   await delay(500);
   await click('[data-fk="v:org"]');
   const drawn = await page.run(snapshot);
-  if (!drawn || !drawn.classes.includes('is-band') || drawn.tint !== 'green') run.note('enregistrement', `après « Enregistrer », l'organigramme n'est pas au style Bandeau en vert (${drawn && drawn.classes} / ${drawn && drawn.tint})`);
+  if (!drawn || !['is-vitrine', 'has-banner', 'has-inside'].every(name => drawn.classes.includes(name)) || drawn.tint !== 'green') run.note('enregistrement', `après « Enregistrer », l'organigramme n'est pas en Vitrine à bandeau en vert (${drawn && drawn.classes} / ${drawn && drawn.tint})`);
   if (!drawn || !drawn.classes.includes('flow-right')) run.note('enregistrement', 'après « Enregistrer », l\'organigramme n\'est pas lu de gauche à droite');
 }
 

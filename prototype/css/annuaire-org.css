@@ -1,0 +1,152 @@
+/* L'apparence de l'organigramme (js/annuaire/annuaire-org-look.js, annuaire-org-card.js, annuaire-org-view.js ; demandes du porteur du 08/12 et du 22/12 : cinq cartes
+   harmonisées, Classique, Vitrine, Détaillée, Profil, Étiquette). Le dessin porte son style en classe (`is-classic`, `is-vitrine`, `is-detail`, `is-profile`, `is-label`), ses
+   coins (`c-sharp`, `c-round`, `c-soft`), son relief (`r-line`, `r-flat`, `r-shadow`), ses cases (`has-lc`, `has-ink`, `has-banner`, `has-inside`, `is-ctr`, `is-names`), l'épaisseur
+   du trait (`w-thin`, `w-thick`) et la taille (`--ks`) ; une teinte (`data-tint`, sur le dessin quand tout est d'une seule teinte, sur chaque carte et chaque trait sinon) donne trois
+   variables : `--tc` (la teinte), `--ti` (son encre : le texte, le fond d'une pastille, 4,5:1 sur le fond de la carte en clair et en sombre) et `--ts` (son fond doux) ; `--to` est le
+   texte sur l'encre. Sans teinte, l'accent. Aucune couleur en dur. La feuille css/annuaire.css donne la base des cartes, des traits et de leur placement. */
+.an-org-canvas[data-tint="blue"], .an-ocw[data-tint="blue"], .an-lines path[data-tint="blue"], .an-om g[data-tint="blue"], .an-ot[data-tint="blue"] { --tc: var(--t-doc); --ti: var(--t-doc-ink); --ts: var(--t-doc-soft); --to: var(--surface); }
+.an-org-canvas[data-tint="purple"], .an-ocw[data-tint="purple"], .an-lines path[data-tint="purple"], .an-om g[data-tint="purple"], .an-ot[data-tint="purple"] { --tc: var(--t-email); --ti: var(--t-email-ink); --ts: var(--t-email-soft); --to: var(--surface); }
+.an-org-canvas[data-tint="orange"], .an-ocw[data-tint="orange"], .an-lines path[data-tint="orange"], .an-om g[data-tint="orange"], .an-ot[data-tint="orange"] { --tc: var(--t-slides); --ti: var(--t-slides-ink); --ts: var(--t-slides-soft); --to: var(--surface); }
+.an-org-canvas[data-tint="green"], .an-ocw[data-tint="green"], .an-lines path[data-tint="green"], .an-om g[data-tint="green"], .an-ot[data-tint="green"] { --tc: var(--t-grid); --ti: var(--t-grid-ink); --ts: var(--t-grid-soft); --to: var(--surface); }
+.an-org-canvas[data-tint="teal"], .an-ocw[data-tint="teal"], .an-lines path[data-tint="teal"], .an-om g[data-tint="teal"], .an-ot[data-tint="teal"] { --tc: var(--t-annuaire); --ti: var(--t-annuaire-ink); --ts: var(--t-annuaire-soft); --to: var(--surface); }
+.an-org-canvas[data-tint="red"], .an-ocw[data-tint="red"], .an-lines path[data-tint="red"], .an-om g[data-tint="red"], .an-ot[data-tint="red"] { --tc: var(--t-pdf); --ti: var(--t-pdf-ink); --ts: var(--t-pdf-soft); --to: var(--surface); }
+.an-org-canvas[data-tint="gray"], .an-ocw[data-tint="gray"], .an-lines path[data-tint="gray"], .an-om g[data-tint="gray"], .an-ot[data-tint="gray"] { --tc: var(--text-muted); --ti: var(--text-muted); --ts: var(--surface-sunken); --to: var(--surface); }
+
+.an-org-canvas.w-thin .an-lines path { stroke-width: 1; }
+.an-org-canvas.w-thick .an-lines path { stroke-width: 2.5; }
+.an-org-canvas.has-lc .an-lines path { stroke: var(--tc, var(--border-strong)); }
+.an-org-scroll.is-dots { background-image: radial-gradient(var(--border-strong) 1px, transparent 1.2px); background-size: 18px 18px; }
+
+/* ——— Le socle des cartes : coins, texte, visuel, nombre ——— */
+.an-org-canvas { --ks: 1; --or: calc(var(--radius-lg) * 1.25); --ot: var(--radius-lg); }
+.an-org-canvas.c-sharp { --or: 2px; --ot: 2px; }
+.an-org-canvas.c-soft { --or: calc(var(--radius-lg) * 2.25); --ot: calc(var(--radius-lg) * 1.75); }
+.an-org-canvas .an-oc { flex-direction: column; align-items: stretch; justify-content: center; gap: calc(7px * var(--ks)); padding: calc(11px * var(--ks)) calc(12px * var(--ks)); border-radius: var(--or); }
+.an-org-canvas .an-oc-top { display: flex; align-items: flex-start; gap: calc(10px * var(--ks)); min-width: 0; }
+.an-org-canvas .an-oc-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.an-org-canvas .an-oc-title { flex: none; font-size: max(calc(13.5px * var(--ks)), var(--fs-min)); line-height: 1.25; }
+.an-org-canvas :is(.an-oc-sub, .an-oc-resp, .an-oc-field, .an-oc-num) { min-width: 0; font-size: max(calc(12px * var(--ks)), var(--fs-min)); line-height: 1.35; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-org-canvas .an-oc-meta { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: calc(20px * var(--ks)); }
+.an-org-canvas .an-oc-meta .an-oc-sub { flex: 1 1 auto; }
+.an-org-canvas .an-oc-meta > :not(.an-oc-sub) { margin-left: auto; flex: none; }
+.an-org-canvas .an-oc .an-pill { display: inline-flex; flex: none; align-items: center; gap: 4px; height: calc(20px * var(--ks)); padding: 0 calc(8px * var(--ks)); font-size: max(calc(11.5px * var(--ks)), var(--fs-min)); font-weight: 700; line-height: calc(20px * var(--ks)); }
+.an-org-canvas .an-pill .ic { width: calc(12px * var(--ks)); height: calc(12px * var(--ks)); }
+.an-org-canvas .an-oc-gauge { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+.an-org-canvas .an-oc-track { display: block; box-sizing: border-box; width: calc(46px * var(--ks)); height: 7px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-sunken); }
+.an-org-canvas .an-oc-fill { display: block; width: var(--g, 0); height: 100%; background: var(--ti, var(--accent-solid)); }
+.an-org-canvas .an-oc-vis { width: calc(36px * var(--ks)); height: calc(36px * var(--ks)); background: var(--ts, var(--accent-soft)); color: var(--ti, var(--accent-ink)); font-size: max(calc(12.5px * var(--ks)), var(--fs-min)); }
+.an-org-canvas .an-oc-vis.is-square { border-radius: var(--ot); }
+.an-org-canvas .an-oc-vis.has-img { background: var(--surface-sunken); color: transparent; }
+.an-org-canvas .an-oc-logo { inset: 0; top: 0; right: 0; width: 100%; height: 100%; padding: 2px; border: 0; border-radius: inherit; }
+.an-org-canvas .an-oc-slot { display: block; flex: none; height: calc(var(--n) * 19px * var(--ks)); margin-top: auto; }
+.an-org-canvas .an-oc-foot { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: calc(22px * var(--ks)); margin-top: auto; padding-top: calc(7px * var(--ks)); border-top: 1px solid var(--border); }
+.an-org-canvas .an-oc-foot .an-oc-resp { flex: 1 1 auto; }
+.an-org-canvas .an-oc-foot .an-av-s { width: calc(20px * var(--ks)); height: calc(20px * var(--ks)); background: var(--ts, var(--accent-soft)); color: var(--ti, var(--accent-ink)); font-size: max(calc(9.5px * var(--ks)), var(--fs-min)); }
+.an-org-canvas .an-oc-room { display: block; flex: none; width: calc(var(--n) * 26px); }
+
+/* Les liens d'écriture et d'appel, posés sur la carte (un bouton ne peut pas les contenir). */
+.an-org-canvas .an-oc-acts { position: absolute; z-index: 1; left: calc(12px * var(--ks)); right: calc(12px * var(--ks)); bottom: calc(11px * var(--ks)); display: flex; flex-direction: column; }
+.an-org-canvas .an-oc-act { display: flex; align-items: center; gap: 6px; min-width: 0; height: calc(19px * var(--ks)); color: var(--ti, var(--accent-ink)); font-size: max(calc(12px * var(--ks)), var(--fs-min)); text-decoration: none; }
+.an-org-canvas .an-oc-act span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-org-canvas .an-oc-act .ic { flex: none; width: calc(13px * var(--ks)); height: calc(13px * var(--ks)); }
+.an-org-canvas a.an-oc-act:hover { text-decoration: underline; }
+.an-org-canvas a.an-oc-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: var(--radius-xs); }
+.an-org-canvas .an-oc-acts.is-icons { left: auto; right: calc(9px * var(--ks)); bottom: calc(8px * var(--ks)); flex-direction: row; gap: 2px; }
+.an-org-canvas .is-icons .an-oc-act { justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-sm); }
+.an-org-canvas .is-icons a.an-oc-act:hover { background: var(--surface-sunken); }
+.an-org-canvas .is-icons .an-oc-act .ic { width: 15px; height: 15px; }
+
+/* ——— Les personnes (sous leur structure, ou posées à côté) ——— */
+.an-org-canvas .an-ocw.is-person .an-oc { flex-direction: row; align-items: center; justify-content: flex-start; gap: calc(10px * var(--ks)); padding: calc(9px * var(--ks)) calc(12px * var(--ks)); border-radius: var(--or); }
+.an-org-canvas .an-ocw.is-person .an-oc-title { font-size: max(calc(13px * var(--ks)), var(--fs-min)); }
+.an-org-canvas.r-shadow .an-ocw.is-person .an-oc { box-shadow: var(--shadow-card); }
+
+/* ——— Couleurs, relief ——— */
+.an-org-canvas.is-tinted .an-oc:not([aria-pressed="true"]) .an-pill { background: var(--ts, var(--accent-soft)); color: var(--ti, var(--accent-ink)); }
+.an-org-canvas.has-ink .an-oc:not([aria-pressed="true"]) .an-oc-title { color: var(--ti, var(--accent-ink)); }
+.an-org-canvas.r-line .an-oc { box-shadow: none; }
+.an-org-canvas.r-flat .an-oc { border-color: transparent; background: var(--ts, var(--surface-sunken)); box-shadow: none; }
+.an-org-canvas.r-flat .an-oc:hover { border-color: var(--border-strong); }
+.an-org-canvas.r-flat :is(.an-oc-vis:not(.has-img), .an-pill) { background: var(--surface); }
+
+/* ——— Détaillée : le type à l'encre de la teinte, la pastille douce ——— */
+.an-org-canvas.is-detail .an-ocw:not(.is-person) .an-oc-sub { color: var(--ti, var(--accent-ink)); font-weight: 600; }
+.an-org-canvas.is-detail .an-oc:not([aria-pressed="true"]) .an-pill { background: var(--ts, var(--accent-soft)); color: var(--ti, var(--accent-ink)); }
+.an-org-canvas.is-detail.r-flat .an-oc:not([aria-pressed="true"]) .an-pill { background: var(--surface); }
+
+/* ——— Vitrine : le liseré en tête, le visuel et la pastille pleins, le type à l'encre ; le bandeau plein et les personnes dans la carte sont en option ——— */
+.an-org-canvas.is-vitrine .an-oc { box-shadow: inset 0 3px 0 var(--tc, var(--accent)), var(--shadow-card); }
+.an-org-canvas.is-vitrine:is(.r-line, .r-flat) .an-oc { box-shadow: inset 0 3px 0 var(--tc, var(--accent)); }
+.an-org-canvas.is-vitrine .an-oc .an-oc-vis:not(.has-img), .an-org-canvas.is-vitrine .an-oc:not([aria-pressed="true"]) .an-pill { background: var(--ti, var(--accent-solid)); color: var(--to, var(--on-accent)); }
+.an-org-canvas.is-vitrine .an-oc .an-oc-sub { color: var(--ti, var(--accent-ink)); font-weight: 600; }
+.an-org-canvas.has-banner .an-ocw:not(.is-person) > .an-oc { justify-content: flex-start; padding-top: 0; box-shadow: var(--shadow-card); }
+.an-org-canvas.has-banner:is(.r-line, .r-flat) .an-ocw:not(.is-person) > .an-oc { box-shadow: none; }
+.an-org-canvas .an-oc-band { display: flex; flex: none; align-items: center; gap: 8px; min-width: 0; margin: 0 calc(-12px * var(--ks)); padding: calc(9px * var(--ks)) calc(12px * var(--ks)); border-radius: calc(var(--or) - 1px) calc(var(--or) - 1px) 0 0; background: var(--ti, var(--accent-solid)); color: var(--to, var(--on-accent)); }
+.an-org-canvas .an-oc-band .an-oc-title { flex: 1 1 auto; min-width: 0; color: inherit; }
+.an-org-canvas.is-vitrine .an-oc .an-oc-band .an-pill { background: var(--surface); color: var(--ti, var(--accent-ink)); }
+.an-org-canvas.has-banner.has-ink .an-oc:not([aria-pressed="true"]) .an-oc-band .an-oc-title { color: var(--to, var(--on-accent)); }
+.an-org-canvas.is-ctr .an-ocw:not(.is-person) > .an-oc { text-align: center; }
+.an-org-canvas.is-ctr :is(.an-oc-band, .an-oc-meta) { justify-content: center; }
+.an-org-canvas.is-ctr .an-oc-meta > :not(.an-oc-sub) { margin-left: 0; }
+.an-org-canvas.is-ctr .an-oc-meta .an-oc-sub { flex: 0 1 auto; }
+/* Les personnes dans la carte : le cadre de la structure les entoure (`has-crew`, le cadre est le `::before` de la carte, sous elle ; les personnes passent au-dessus). Les cadres
+   d'un dessin ont tous la même tête (la plus haute) : à bandeau plein, le bandeau la remplit. */
+.an-org-canvas.has-banner.has-inside .an-ocw.has-crew > .an-oc { padding-bottom: 0; }
+.an-org-canvas.has-banner.has-inside .an-ocw.has-crew > .an-oc .an-oc-band { flex: 1 0 auto; }
+.an-org-canvas.has-inside .an-ocw.has-crew::before { content: ''; position: absolute; inset: 0; border: 2px solid var(--ti, var(--accent-solid)); border-radius: var(--or); background: var(--surface); }
+.an-org-canvas.has-inside .an-ocw.has-crew > .an-oc { height: var(--bh); border: 2px solid var(--ti, var(--accent-solid)); border-bottom-width: 0; border-radius: var(--or) var(--or) 0 0; box-shadow: none; }
+.an-org-canvas.has-inside .an-ocw.is-person:not(.is-side) { z-index: 1; margin-left: 0; width: var(--ow); }
+.an-org-canvas.has-inside .an-ocw.is-person:not(.is-side) > .an-oc { gap: 8px; padding: 0 8px; border-color: transparent; background: transparent; box-shadow: none; }
+.an-org-canvas.has-inside .an-ocw.is-person:not(.is-side) > .an-oc:hover { background: var(--ts, var(--surface-sunken)); }
+.an-org-canvas.has-inside .an-ocw.is-person:not(.is-side) > .an-oc[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.an-org-canvas.has-inside .an-ocw.is-person:not(.is-side) .an-oc-vis { width: calc(22px * var(--ks)); height: calc(22px * var(--ks)); font-size: max(10px, var(--fs-min)); }
+
+/* ——— Profil : le visage en tête, à cheval sur la carte (le fond de la carte est le `::before` du bouton) ——— */
+.an-org-canvas.is-profile .an-ocw:not(.is-side) > .an-oc { position: relative; isolation: isolate; flex-direction: column; justify-content: flex-start; align-items: center; gap: 3px; padding: 0 calc(10px * var(--ks)) calc(12px * var(--ks)); border: 0; background: transparent; box-shadow: none; text-align: center; }
+.an-org-canvas.is-profile .an-ocw:not(.is-side) > .an-oc::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: calc(24px * var(--ks)); bottom: 0; border: 1px solid var(--border); border-radius: var(--or); background: var(--surface); box-shadow: var(--shadow-card); }
+.an-org-canvas.is-profile .an-ocw:not(.is-side) > .an-oc:hover::before { border-color: var(--border-strong); }
+.an-org-canvas.is-profile.r-line .an-ocw:not(.is-side) > .an-oc::before { box-shadow: none; }
+.an-org-canvas.is-profile.r-flat .an-ocw:not(.is-side) > .an-oc::before { border-color: transparent; background: var(--ts, var(--surface-sunken)); box-shadow: none; }
+.an-org-canvas.is-profile .an-ocw:not(.is-side) .an-oc-vis { width: calc(48px * var(--ks)); height: calc(48px * var(--ks)); margin-bottom: calc(3px * var(--ks)); border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--border); font-size: max(calc(14px * var(--ks)), var(--fs-min)); }
+.an-org-canvas.is-profile .an-ocw:not(.is-side) .an-oc-text { flex: none; align-items: center; width: 100%; }
+.an-org-canvas.is-profile .an-ocw:not(.is-side) .an-oc-title { text-align: center; }
+.an-org-canvas.is-profile .an-ocw:not(.is-side) :is(.an-oc-sub, .an-oc-resp) { max-width: 100%; }
+.an-org-canvas.is-profile .an-ocw:not(.is-person) .an-oc-sub { color: var(--ti, var(--accent-ink)); font-weight: 600; }
+.an-org-canvas.is-profile .an-oc .an-pill { margin-top: calc(6px * var(--ks)); }
+.an-org-canvas.is-profile:not(.r-flat) .an-oc:not([aria-pressed="true"]) .an-pill { background: var(--ts, var(--accent-soft)); color: var(--ti, var(--accent-ink)); }
+.an-org-canvas.is-profile .an-ocw.is-person:not(.is-side) { margin-left: calc((var(--ow) - var(--pw)) / 2); width: var(--pw); }
+
+/* ——— Étiquette : une ligne ——— */
+.an-org-canvas.is-label .an-ocw > .an-oc { flex-direction: row; align-items: center; justify-content: flex-start; gap: calc(8px * var(--ks)); min-height: calc(34px * var(--ks)); padding: calc(5px * var(--ks)) calc(9px * var(--ks)) calc(5px * var(--ks)) calc(5px * var(--ks)); }
+.an-org-canvas.is-label .an-oc-vis { width: calc(24px * var(--ks)); height: calc(24px * var(--ks)); font-size: max(calc(11px * var(--ks)), var(--fs-min)); }
+.an-org-canvas.is-label .an-ocw .an-oc-title { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: max(calc(12.5px * var(--ks)), var(--fs-min)); }
+.an-org-canvas.is-label .an-ocw .an-oc-text { gap: 0; }
+.an-org-canvas.is-label .an-oc .an-oc-sub { display: none; }
+.an-org-canvas.is-label .an-oc:not([aria-pressed="true"]) .an-pill { padding: 0; background: transparent; }
+.an-org-canvas.is-label .an-fold { bottom: -17px; }
+.an-org-canvas.is-label.flow-right .an-fold { bottom: auto; }
+/* De gauche à droite, le bouton de repli tient à cheval sur le bord droit de la carte : le contenu lui laisse la place (le nombre ne passe pas dessous). */
+.an-org-canvas.flow-right .an-ocw:has(> .an-fold) > .an-oc { padding-right: calc(18px * var(--ks)); }
+
+/* ——— Une carte de groupe (le regroupement) : deux bords dépassent sous elle, elle en réunit plusieurs ——— */
+.an-org-canvas .an-ocw.is-group::after { content: ''; position: absolute; left: 7px; right: 7px; top: 100%; height: 6px; border: 1px solid var(--border-strong); border-top: 0; border-radius: 0 0 var(--or) var(--or); background: var(--surface); box-shadow: 0 3px 0 -1px var(--surface), 0 3px 0 0 var(--border); pointer-events: none; }
+.an-org-canvas .an-ocw.is-group > .an-fold { z-index: 1; }
+
+/* ——— Choisie, estompée, noms entiers, mesure ——— */
+.an-org-canvas[class] .an-oc.is-dim { border-style: dashed; border-color: var(--border); background: var(--surface-sunken); box-shadow: none; }
+.an-org-canvas[class] .an-oc.is-off-line { background: var(--surface-sunken); box-shadow: none; }
+.an-org-canvas[class] .an-oc.is-off-line .an-oc-title { color: var(--text-muted); }
+.an-org-canvas[class] .an-oc.is-off-line :is(.an-oc-vis:not(.has-img), .an-pill, .an-av-s) { background: var(--surface); color: var(--text-muted); }
+.an-org-canvas[class] .an-oc.is-off-line .an-oc-band { background: var(--surface); color: var(--text-muted); }
+.an-org-canvas.is-profile[class] .an-ocw:not(.is-side) > .an-oc.is-off-line { background: transparent; }
+.an-org-canvas.is-profile[class] .an-ocw:not(.is-side) > .an-oc.is-off-line::before { background: var(--surface-sunken); box-shadow: none; }
+.an-org-canvas[class] .an-ocw .an-oc[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.an-org-canvas.is-vitrine[class] .an-ocw .an-oc[aria-pressed="true"] { box-shadow: inset 0 3px 0 var(--accent), 0 0 0 1px var(--accent); }
+.an-org-canvas.is-vitrine.has-banner[class] .an-ocw .an-oc[aria-pressed="true"] { box-shadow: 0 0 0 1px var(--accent); }
+.an-org-canvas.is-vitrine.has-banner[class] .an-oc[aria-pressed="true"] .an-oc-band { background: var(--accent-solid); color: var(--on-accent); }
+.an-org-canvas.is-profile[class] .an-ocw:not(.is-side) > .an-oc[aria-pressed="true"] { border: 0; background: transparent; box-shadow: none; }
+.an-org-canvas.is-profile[class] .an-ocw:not(.is-side) > .an-oc[aria-pressed="true"]::before { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.an-org-canvas[class] .an-oc[aria-pressed="true"] :is(.an-oc-sub, .an-oc-resp, .an-oc-field, .an-oc-num) { color: var(--text); }
+.an-org-canvas.is-names .an-ocw .an-oc-title { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow-wrap: anywhere; }
+.an-org-canvas.is-measure .an-ocw { height: auto; }
+.an-org-canvas.is-measure[class] .an-ocw[class] > .an-oc { height: auto; }

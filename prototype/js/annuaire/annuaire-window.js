@@ -14,8 +14,9 @@ import { regroupNote } from './annuaire-group-note.js';
 import { treeList, fiche, nodeFiche, columnHead, listedTexts, columnTexts } from './annuaire-panes.js';
 import { nodePeople, NODE_PEOPLE } from './annuaire-node-people.js';
 import { PEOPLE_MAX, orgSignature, orgData, orgModes, reducedTree } from './annuaire-org-data.js';
-import { relationsOf, relationIndex, cardLines, cardLineCount } from './annuaire-relations.js';
+import { relationsOf, relationIndex, cardLines } from './annuaire-relations.js';
 import { OrgView } from './annuaire-org-view.js';
+import { orgFieldLabel } from './annuaire-org-card.js';
 import { copyText } from './annuaire-copy.js';
 import { FilterMenu, place } from './annuaire-filters.js';
 import { sortPeople, nextSort, sortKeys, sortButton } from './annuaire-sort.js';
@@ -378,7 +379,7 @@ export class AnnuaireWindow {
     const selected = mode === 'managers' || (shows && person) ? person : this.#structId();
     this.#paintOrgTools(model, mode, found.length);
     this.#org.show(roots, { key: `${current.row}:${mode}`, expand: `${signature}|${withPeople}|${lift}`, selected, mode, lift,
-      lines: mode === 'managers' ? cardLineCount(relations) : 0, look: (data.config.look || {}).org, groups, links,
+      look: (data.config.look || {}).org, fieldLabel: orgFieldLabel(data.config), groups, links,
       empty: data.people.length ? t('an.list.none') : '', modes });
   }
 

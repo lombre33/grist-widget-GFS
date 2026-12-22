@@ -108,3 +108,20 @@ test('une lecture discrète (après un geste de rangement) ne dit pas « chargem
   await solo;
   assert.deepEqual(only.log, ['loaded:C']);
 });
+
+// La relecture automatique (js/explorer/live-list.js) compte sa durée du départ à la fin de cette promesse : elle ne doit finir ni avant la lecture (une
+// autre partirait alors que la réponse n'est pas venue), ni sans fin quand une lecture plus récente a pris la place de la sienne (sa réponse n'est pas posée).
+test('la promesse d\'une lecture finit avec la lecture elle-même : dépassée ou non, réussie ou non, sans jamais échouer', async () => {
+  const b = bench();
+  const ended = [];
+  const first = b.refresh().then(() => ended.push('première'), () => ended.push('première : refus'));
+  const second = b.refresh().then(() => ended.push('seconde'), () => ended.push('seconde : refus'));
+  await b.finish(1, 'récente');
+  assert.deepEqual(ended, ['seconde'], 'la première n\'a pas répondu : sa promesse non plus');
+  await b.finish(0, 'ancienne');
+  assert.deepEqual(ended, ['seconde', 'première'], 'dépassée, elle finit quand sa lecture finit, sans rien poser');
+  const third = b.refresh().then(() => ended.push('troisième'), () => ended.push('troisième : refus'));
+  await b.fail(2, 'Grist ne répond pas');
+  await Promise.all([first, second, third]);
+  assert.deepEqual(ended, ['seconde', 'première', 'troisième'], 'un échec se dit par onFailed, la promesse finit sans refus');
+});

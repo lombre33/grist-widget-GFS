@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-0DPBqMUwzNf6TsQggxxyoyyuK5h62jH94zq+nknpTIU='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-nnIE59MUWl7WsQesQ7oX1UiNkC0n42LAR2DfhCP6KiM='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
 <link rel="stylesheet" href="css/modules.css?v=180e89328f">
@@ -387,7 +387,7 @@
     "./js/explorer/index-model.js": "./js/explorer/index-model.js?v=8ccf672c9e",
     "./js/explorer/index-reader.js": "./js/explorer/index-reader.js?v=565cc89a81",
     "./js/explorer/list-signature.js": "./js/explorer/list-signature.js?v=35d8cd7c60",
-    "./js/explorer/live-list.js": "./js/explorer/live-list.js?v=0fbb497162",
+    "./js/explorer/live-list.js": "./js/explorer/live-list.js?v=be0dea824e",
     "./js/explorer/look-gestures.js": "./js/explorer/look-gestures.js?v=656482c499",
     "./js/explorer/look-window.js": "./js/explorer/look-window.js?v=2e28ee5f0d",
     "./js/explorer/opened-bar.js": "./js/explorer/opened-bar.js?v=31a15232df",
@@ -860,7 +860,7 @@
 <link rel="modulepreload" href="./js/apps/row-count.js?v=156be165af">
 <link rel="modulepreload" href="./js/broker/sql-gate.js?v=9cb1720289">
 <link rel="modulepreload" href="./js/explorer/explorer-sql.js?v=f854ad11bc">
-<link rel="modulepreload" href="./js/explorer/live-list.js?v=0fbb497162">
+<link rel="modulepreload" href="./js/explorer/live-list.js?v=be0dea824e">
 <link rel="modulepreload" href="./js/sharing/share-other.js?v=21012c2a69">
 <link rel="modulepreload" href="./js/sharing/share-follow.js?v=e57af62f86">
 <link rel="modulepreload" href="./js/rights/rights-control.js?v=9d05a9ae16">

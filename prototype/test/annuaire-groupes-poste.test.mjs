@@ -290,3 +290,24 @@ test('les textes du groupe d\'un poste existent en français et en anglais, avec
   assert.equal(fr('an.pgrp.holders', { n: 2 }), 'titulaires');
   assert.equal(en('an.pgrp.holders', { n: 0 }), 'holders');
 });
+
+// « Regrouper par » (11.37) ne regarde pas l'origine d'un groupe : il lit les adresses de `Members`. Un groupe de poste y est donc proposé et regroupe ses titulaires
+// (relevé du 22/12 par l'autre chantier, lu dans `annuaire-groupby-control.js` ; ici joué avec le vrai aperçu).
+test('« Regrouper par » propose un groupe de poste et regroupe ses titulaires', async () => {
+  const { previewRead } = await import('../js/annuaire/annuaire-groupby-preview.js');
+  const { schemaOf } = await import('../js/annuaire/annuaire-schema.js');
+  const { buildPeople, regroupState } = await import('../js/annuaire/annuaire-model.js');
+  const { documentFixture, configFixture } = await import('./annuaire-fixtures.mjs');
+  const doc = documentFixture();
+  const schema = schemaOf(doc._grist_Tables, doc._grist_Tables_column);
+  const config = { ...readConfig(configFixture()), levels: [{ label: 'Pôle', path: ['Structure', 'Pole'], groupBy: ['Direction des soins'] }], hierarchy: true };
+  const people = buildPeople(config, 'Personnes', doc, schema);
+  const row = { id: 3, Name: 'Direction des soins', Count: 2, Source: 'poste:Personnes', SourceEmail: 'Email', SourceGroup: 'Poste', Node: '4,5',
+    Members: ['L', 'Camille.Durand@exemple.fr ', 'ines.marchand@exemple.fr'] };
+  assert.deepEqual(model.groupsOf([row]).map(group => [group.name, group.count]), [['Direction des soins', 2]], 'la liste de « Regrouper par » le contient');
+  const read = { people, config, annuaire: { name: 'Tout' }, empties: [], regroup: regroupState(config, 'Personnes', schema) };
+  const shown = previewRead(read, [row]);
+  assert.equal(shown.regroup.preview, true, 'un aperçu est dessiné pour le propriétaire');
+  const members = shown.people.filter(person => person.groups.includes('Direction des soins')).map(person => person.name.split(' ')[0]).sort();
+  assert.deepEqual(members, ['Camille', 'Inès'], 'les titulaires du poste (adresse normalisée) sont rangés sous le groupe');
+});

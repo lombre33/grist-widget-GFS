@@ -5,7 +5,7 @@
 // nœud. Ajouter, déplacer ou retirer un niveau change la liste des niveaux et rien d'autre ; une personne qui n'a pas de valeur à un niveau le saute, et reste
 // rangée au niveau qu'elle a (« niveau sauté »).
 
-import { columnOf, columnAt } from './annuaire-schema.js';
+import { columnOf, columnAt, structureSource } from './annuaire-schema.js';
 import { fieldPath, fieldLabel, keyPath } from './annuaire-config.js';
 import { logoOf } from './annuaire-logo-level.js';
 import { initials, levelLabel } from './annuaire-items.js';
@@ -157,24 +157,36 @@ export function buildPeople(config, tableId, data, schema) {
 // une personne sans niveau, qui reste à la racine.
 export const nodeId = (person, levels) => levels.reduce((id, _level, i) => (person.levels[i] ? `${id}\u001f${i}:${person.levels[i]}` : id), '');
 
+// Descend de la racine jusqu'au nœud que ces valeurs de niveau désignent (un niveau sans valeur est sauté), en créant ceux qui manquent. `each(nœud, niveau)`
+// est appelé pour chaque nœud traversé. Rend le dernier nœud.
+function descend(root, levels, values, each = () => {}) {
+  let node = root;
+  levels.forEach((_level, i) => {
+    const value = values[i];
+    if (!value) return; // niveau sauté
+    const id = `${node.id}\u001f${i}:${value}`;
+    let child = node.ch.find(kid => kid.id === id);
+    if (!child) { child = { id, name: value, level: i, own: [], count: 0, ch: [], logo: 0, logoAt: null }; node.ch.push(child); }
+    each(child, i);
+    node = child;
+  });
+  return node;
+}
+
 // La hiérarchie : { id, name, level (-1 pour la racine), own: [personnes rangées ici], count (ici et dessous), ch: [nœuds] }. Le nœud d'un niveau s'identifie
 // par son chemin (« Pôle Ressources › Direction des finances » n'est pas « Direction des finances » d'un autre pôle). Les enfants sont triés par nom.
-export function buildTree(people, levels, rootName) {
+// `empties` (22/12, « afficher aussi les structures sans personne ») : les valeurs de niveau des lignes de la table des structures (`structureRows`) ; leurs
+// nœuds existent même quand personne n'y est rangé (un compte de 0), avec les mêmes identifiants que ceux des personnes.
+export function buildTree(people, levels, rootName, empties = []) {
   const root = { id: '', name: rootName, level: -1, own: [], count: 0, ch: [], logo: 0, logoAt: null };
   for (const person of people) {
-    let node = root;
-    levels.forEach((level, i) => {
-      const value = person.levels[i];
-      if (!value) return; // niveau sauté
-      const id = `${node.id}\u001f${i}:${value}`;
-      let child = node.ch.find(each => each.id === id);
-      if (!child) { child = { id, name: value, level: i, own: [], count: 0, ch: [], logo: 0, logoAt: null }; node.ch.push(child); }
-      // Le nœud d'un niveau qui porte un logo prend celui de ses personnes (elles le partagent : c'est la même ligne de la table du niveau).
+    // Le nœud d'un niveau qui porte un logo prend celui de ses personnes (elles le partagent : c'est la même ligne de la table du niveau).
+    const node = descend(root, levels, person.levels, (child, i) => {
       if (person.logo && person.logoLevel === i && !child.logo) { child.logo = person.logo; child.logoAt = person.logoAt; }
-      node = child;
     });
     node.own.push(person);
   }
+  for (const values of empties) descend(root, levels, values);
   const total = node => {
     node.ch.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     node.count = node.own.length + node.ch.reduce((sum, child) => sum + total(child), 0);
@@ -182,6 +194,17 @@ export function buildTree(people, levels, rootName) {
   };
   total(root);
   return root;
+}
+
+// Les structures de la table que lisent les niveaux, une par ligne : [valeur de chaque niveau, ou ''] ; les lignes sans aucune valeur sont écartées. [] quand
+// les niveaux ne lisent pas une même table (`structureSource`) ou que la table n'a pas été lue.
+export function structureRows(config, tableId, data, schema) {
+  const source = structureSource(config, tableId, schema);
+  const table = source.table && data[source.table];
+  if (!table || !Array.isArray(table.id)) return [];
+  const ctx = { ...lookup(data), schema };
+  return table.id.map((_row, i) => config.levels.map(level => followPath(ctx, source.table, i, [level.path.at(-1)])[0] || '')).filter(values =>
+    values.some(Boolean));
 }
 
 // Le nœud d'identifiant `id` (la racine pour ''), ou null.

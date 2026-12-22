@@ -141,6 +141,8 @@ function readSub(input) {
 // `hierarchy` : l'option « postes et hiérarchie » (décision du porteur, 25/11 : par défaut seulement le nom et l'adresse). Une ligne écrite avant elle, qui a
 // déjà un poste ou des niveaux, la garde allumée : rien ne change pour elle. Éteinte, elle garde ses niveaux écrits (on les retrouve en la rallumant) mais
 // la lecture ne s'en sert pas : voir `effectiveConfig`.
+// `emptyStructures` (22/12, « afficher aussi les structures sans personne ») : l'arbre montre aussi les lignes de la table que lisent les niveaux, même quand
+// personne n'y est rangé ; absent quand il est éteint.
 export function readConfig(source) {
   let raw = source;
   if (typeof source === 'string') {
@@ -161,7 +163,7 @@ export function readConfig(source) {
   config.relations = relations.map(rel => ({ col: text(rel && rel.col), label: text(rel && rel.label), inverse: text(rel && rel.inverse),
     card: !(rel && rel.card === false), ...(lineOf(rel && rel.link) ? { link: rel.link } : {}) }))
     .filter(rel => rel.col && !used.has(rel.col) && used.add(rel.col));
-  Object.assign(config, readOptions(input), readLinks(input), logoLevelPart(input), kindPart(input));
+  Object.assign(config, readOptions(input), readLinks(input), logoLevelPart(input), kindPart(input), emptyStructuresPart(input));
   Object.assign(config, phoneFormatPart(input)); // le format du numéro (js/annuaire/annuaire-phone.js)
   const sub = readSub(input.sub);
   if (sub) config.sub = sub;
@@ -181,6 +183,10 @@ export function readConfig(source) {
 const nameFormatPart = (input, order) => (order === 'custom' && text(input.nameFormat) ? { nameFormat: text(input.nameFormat).slice(0, NAME_FORMAT_MAX) } : {});
 
 const kindPart = input => (input.kind === 'items' ? { kind: 'items' } : {});
+
+// « Afficher aussi les structures sans personne » (22/12, js/annuaire/annuaire-model.js `structureRows`) : écrit seulement quand il est allumé, pour qu'une
+// ligne écrite avant se relise à l'identique.
+const emptyStructuresPart = input => (input.emptyStructures === true ? { emptyStructures: true } : {});
 
 // Le niveau du logo (14/12, js/annuaire/annuaire-logo-level.js) : écrit seulement quand il est choisi, pour qu'une ligne écrite avant se relise à l'identique.
 const logoLevelPart = input => (text(input.logoLevel) ? { logoLevel: text(input.logoLevel) } : {});

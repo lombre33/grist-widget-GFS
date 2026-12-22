@@ -15,6 +15,8 @@ import { askName } from '../explorer/filing-window.js';
 import { TABLE as FILING_TABLE } from '../files/rangement.js';
 import { addressesOfColumn, knownAddresses, suggestionsFor } from './group-suggest.js';
 import { ownerAuthors, planFormerOwner } from './former-owner.js';
+import { adminScope } from './people-model.js';
+import { PeopleControl } from './people-control.js';
 
 const GROUP_TYPES = ['Text', 'Choice'];
 const EMAIL_TYPES = ['Text', 'Choice', 'Any'];
@@ -43,7 +45,11 @@ export class ManageControl {
   //   son niveau : js/annuaire/annuaire-groups-control.js), identity?() (l'adresse de la personne : elle
   //   entre dans l'espace qu'elle crée), refresh?() (relire les fichiers de l'explorateur), openWindow?(options) (la fenêtre ; par défaut
   //   js/sharing/manage-window.js) }
-  constructor(opts) { this.#o = opts; }
+  constructor(opts) {
+    this.#o = opts;
+    // L'onglet « Personnes » (js/sharing/people-control.js) : il lit et écrit par les mêmes gestes que cette fenêtre.
+    this.people = new PeopleControl({ ...opts, rows: table => this.#rows(table) });
+  }
 
   // Pourquoi « Gérer les partages » est grisé (une phrase), ou null.
   whyNot() { return this.#o.fullAccess() ? null : this.#o.t('share.noAccess'); }
@@ -70,9 +76,9 @@ export class ManageControl {
   // chacune.
   async load() {
     const owner = await this.#o.reader.owner();
-    if (owner !== true) return { owner, active: false, groups: [], spaces: [], root: {}, structure: null, harden: null, tables: [], mail: [] };
+    if (owner !== true) return this.#loadGuest(owner);
     const fixed = this.#fixed || (this.#fixed = this.#readFixed().catch(error => { this.#fixed = null; throw error; }));
-    const [shares, groupRows, spaceRows, placeRows, { tables, mail, structure, harden }] = await Promise.all(
+    const [shares, groupRows, spaceRows, placeRows, { tables, mail, structure, harden, rules }] = await Promise.all(
       [this.#rows(SHARES_TABLE), this.#rows(GROUPS_TABLE), this.#rows(SPACES_TABLE), this.#rows(PLACE_TABLE), fixed]);
     const rootRows = (shares || []).filter(row => row.Target === ROOT);
     const root = Object.fromEntries(Object.values(CATEGORIES).map(who => {
@@ -80,8 +86,23 @@ export class ManageControl {
     return {
       owner, active: shares !== null && groupRows !== null && spaceRows !== null, groups: groupsOf(groupRows || []), rows: groupRows || [], root, tables, mail,
       spaces: spacesOf(spaceRows || [], shares || []), spaceRows: spaceRows || [], shareRows: shares || [], placeRows: placeRows || [],
-      structure, harden, blocked: this.#o.writeBlock(),
+      structure, harden, rules, blocked: this.#o.writeBlock(),
     };
+  }
+
+  // Ce que lit quelqu'un qui n'est pas propriétaire : seulement à qui s'adresser, sauf s'il administre le document ou un espace (une ligne de partage en
+  // administration à son adresse) : l'onglet « Personnes » est alors pour lui, avec ce que Grist lui laisse lire (mesuré, labo/run-acces-personne-lecture.mjs).
+  async #loadGuest(owner) {
+    const base = { owner, active: false, admin: null, groups: [], rows: [], spaces: [], spaceRows: [], shareRows: [], placeRows: [], root: {}, structure: null,
+      harden: null, tables: [], mail: [], rules: null };
+    if (owner !== false) return base;
+    const [shares, groupRows, spaceRows, placeRows] = await Promise.all([SHARES_TABLE, GROUPS_TABLE, SPACES_TABLE,
+      PLACE_TABLE].map(table => this.#rows(table)));
+    const me = (this.#o.identity ? this.#o.identity() : '') || (this.#o.rangement ? await this.#o.rangement.identify() : '');
+    const admin = adminScope(shares || [], me);
+    if (!admin) return base;
+    return { ...base, active: true, admin, groups: groupsOf(groupRows || []), rows: groupRows || [], spaceRows: spaceRows || [], shareRows: shares || [],
+      placeRows: placeRows || [], spaces: spacesOf(spaceRows || [], shares || []), blocked: this.#o.writeBlock() };
   }
 
   // Les règles d'accès lues une fois (sans les tables de fichiers : « Gérer les partages » n'en a pas besoin) : les tables lisibles pour un groupe, et le geste
@@ -89,7 +110,8 @@ export class ManageControl {
   async #readFixed() {
     const raw = await this.#o.reader.raw({ files: false });
     const plans = raw ? this.#o.writer.plansFrom(raw) : null;
-    return { ...(raw ? this.#readable(raw) : { tables: [], mail: [] }), structure: plans ? actionsOf(plans)[1] : null, harden: hardenOf(plans) };
+    return { ...(raw ? this.#readable(raw) : { tables: [], mail: [] }), structure: plans ? actionsOf(plans)[1] : null, harden: hardenOf(plans),
+      rules: raw ? { resources: raw.resources, rules: raw.rules } : null };
   }
 
   async #write(actions) {
@@ -318,6 +340,8 @@ export class ManageControl {
         onSpaceGroup: (state, space, group, right) => this.setSpaceGroup(state, space, group, right),
         onPickGroup: (state, space) => this.pickGroup(state, space), onNewSpaceGroup: (state, space, name) => this.addSpaceGroup(state, space, name),
           onRoot: (state, who, right) => this.setRoot(state, who, right),
+        onChoosePerson: state => this.people.choose(state), onReadPerson: (state, person) => this.people.read(state, person),
+        locale: () => (this.#o.locale ? this.#o.locale() : 'fr'),
         onStructure: () => this.structure(), onHarden: () => this.harden(), onFormerOwner: state => this.formerOwner(state),
           onAuthorless: () => (this.#o.authorless ? this.#o.authorless.run() : null),
           onOrgGroup: () => this.#o.orgGroup ? this.#o.orgGroup() : false,

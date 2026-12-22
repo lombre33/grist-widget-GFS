@@ -59,6 +59,8 @@ import { Trash } from '/js/files/trash.js';
 import { openShare } from '/js/sharing/share-window.js';
 import { openManage } from '/js/sharing/manage-window.js';
 import { ManageControl } from '/js/sharing/manage-control.js';
+import { accessOf, adminScope } from '/js/sharing/people-model.js';
+import { groupsOf } from '/js/sharing/sharing-model.js';
 import { limitOf, whyNot } from '/js/sharing/share-other.js';
 import { openShareOther } from '/js/sharing/share-other-window.js';
 import { openShareReceive } from '/js/sharing/share-receive-window.js';
@@ -689,6 +691,28 @@ async function mount() {
       onLinks: async () => linksNow(),
       onNewLink: async () => { window.__manageActs.push(['newLink']); await window.__sendOther('lien'); },
       onStopLink: async link => { window.__manageActs.push([link.state === 'pending' ? 'cancelLink' : 'stopLink', link.id]); window.__removed.push(link.id); return { ok: true }; } });
+  };
+  // L'onglet « Personnes » (js/sharing/people-window.js, test/personnes-firefox.mjs) : la vraie fenêtre sur des lignes comme Grist les rend, lues par le vrai modèle (js/sharing/people-model.js) ; `role` : 'owner' (tout se lit,
+  // un nom d'espace et une adresse très longs) ou 'space' (un administrateur d'espace : ses lignes seulement). `window.__peopleActs` note ce que la fenêtre demande.
+  const CAMILLE = 'camille.laurent.de.la.direction.generale@exemple.fr';
+  const line = (id, target, who, right, extra = {}) => ({ id, Target: target, Person: who, PersonL: who.toLowerCase(), Right: right, Valid: true, Active: true, Author: 'chef@exemple.fr', AuthorOwner: true, ...extra });
+  const peopleShares = [line(1, 'espace:direction', '#Direction', 'ecriture'), line(2, 'espace:achats', CAMILLE, 'lecture'), line(3, 'dossier:direction/Budget', CAMILLE, 'lecture'), line(4, 'gfs-fichiers:2', CAMILLE, 'lecture', { Author: 'alex.martin@exemple.fr', AuthorOwner: false, End: 1893456000 }),
+    line(5, 'espace:direction', 'admin.direction@exemple.fr', 'admin'), line(6, 'espace:direction', CAMILLE, 'aucun'), line(7, 'espace:achats', 'sam@exemple.fr', 'lecture', { Author: CAMILLE, AuthorOwner: true }),
+    line(8, 'espace:la-comptabilite-fournisseurs-de-la-region-nord-est', CAMILLE, 'ecriture')];
+  const peopleSpaces = [{ id: 1, Key: 'direction', Name: 'Direction', Sees: ['L', CAMILLE] }, { id: 2, Key: 'achats', Name: 'Achats', Sees: ['L', CAMILLE] },
+    { id: 3, Key: 'la-comptabilite-fournisseurs-de-la-region-nord-est', Name: 'Comptabilité fournisseurs de la région Nord-Est', Sees: ['L', CAMILLE] }];
+  const peopleGroups = groupsOf([{ id: 1, Name: 'Direction', People: CAMILLE, Count: 5, Source: '', Members: ['L', CAMILLE] }, { id: 2, Name: 'Référents RH', Source: 'Equipes', Count: 2, Members: ['L', CAMILLE] },
+    { id: 3, Name: 'PUI Bordeaux, direction et dessous', Source: 'org:Personnes', Node: '0:PUI', Count: 41, Members: ['L', CAMILLE] }]);
+  window.__people = role => {
+    window.__peopleActs = [];
+    const guest = role === 'space';
+    const base = { ...manageState, spaces: [], spaceRows: peopleSpaces, shareRows: peopleShares, groups: guest ? [] : peopleGroups, rows: [], admin: guest ? adminScope(peopleShares, 'admin.direction@exemple.fr') : null };
+    const state = guest ? { ...base, owner: false } : { ...base, rules: { resources: [{ id: 1, tableId: 'Salaires' }, { id: 2, tableId: 'Contrats' }], rules: [{ resource: 1, aclFormula: `user.Email == "${CAMILLE}"`, memo: '' }, { resource: 2, aclFormula: `user.Email == "${CAMILLE}"`, memo: '' }] } };
+    return openManage({ container: stage, t: i18n.t, inertTargets: () => [explorer.root], startTab: 'people', locale: () => language, load: async () => JSON.parse(JSON.stringify(state)),
+      onChoosePerson: async () => { window.__peopleActs.push(['choose']); return CAMILLE; },
+      onReadPerson: async (st, person) => accessOf({ person, shares: st.shareRows, groups: st.owner ? st.groups : [],
+        membersKnown: st.owner === true, spaces: st.spaceRows, scope: st.owner ? null : st.admin, created: [{ key: 'gfs-fichiers:9', space: '', folder: 'Perso' }, { key: 'gfs-fichiers:10', space: 'direction', folder: '' }], names: { file: () => 'Contrat de maintenance du site, version signée.pdf', folder: () => '' }, raw: st.rules }),
+      onOpenDirectory: async group => { window.__peopleActs.push(['directory', group.org.table]); } });
   };
   // La fenêtre « Envoyer à un autre document » (js/sharing/share-other-window.js, test/partager-autre-firefox.mjs) : la vraie fenêtre, sur un parcours dont les réponses sont des doublures (le moteur de partage et Grist se
   // mesurent dans un vrai Grist : labo/run-partager-autre.mjs ; ici, la mise en page et les gestes). `kind` : 'ok' (le document qui répond est dans un dossier, son nom très long), 'perso' (dans l'espace personnel), 'lien' (relier deux documents sans fichier : « Gérer les partages > Autres documents > Relier un document… »), 'lien-neuf' (idem dans un document sans aucun PDF : la table des fichiers naît au « Continuer »),

@@ -56,11 +56,12 @@ export function levelItems(t, { current, category, onPick, onRemove, onWhy }) {
   return onRemove ? [...items, '-', { label: t('share.remove'), icon: 'x', run: onRemove }] : items;
 }
 
-const initials = text => String(text).replace(/@.*/, '').split(/[._\s-]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || '?';
+export const initials = text => String(text).replace(/@.*/, '').split(/[._\s-]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') ||
+  '?';
 const avatar = who => (isCategory(who) ? icon(CATS.find(cat => cat.who === who)?.glyph || 'user', 'big') :
   (isGroup(who) ? icon('users', 'big') : h('span', { class: 'who' }, initials(who))));
 
-function dateText(seconds, locale) {
+export function dateText(seconds, locale) {
   try { return new Date(seconds * 1000).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }); }
     catch (error) { return ''; }
 }

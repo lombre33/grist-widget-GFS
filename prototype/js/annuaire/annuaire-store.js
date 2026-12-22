@@ -13,6 +13,7 @@ import { placesConfig } from './annuaire-places.js';
 import { SHARES_TABLE, PLACE_TABLE } from '../sharing/sharing-model.js';
 import { TABLE as FILING_TABLE } from '../files/rangement.js';
 import { tablesNeeded } from './annuaire-schema.js';
+import { columnIndex, followRenames, stampRefs } from './annuaire-renames.js';
 import { aliased } from '../sharing/helper-names.js';
 import { buildPeople, buildTree, structureRows } from './annuaire-model.js';
 import { isSub, unpackFiches, subRecord, refreshRecord } from './annuaire-sub.js';
@@ -62,10 +63,36 @@ export class AnnuaireStore {
   // (js/annuaire/annuaire-occupation.js).
   rows(table) { return this.#port.doc.fetchTable(table); }
 
-  // Les annuaires du document : [] quand `GFS_Directories` n'existe pas (lire ne la crée jamais).
+  // Les annuaires du document : [] quand `GFS_Directories` n'existe pas (lire ne la crée jamais). Les colonnes qu'un annuaire suit et qui ont été renommées
+  // depuis son dernier « Enregistrer » y portent leur nom d'aujourd'hui (22/12, js/annuaire/annuaire-renames.js) : en mémoire seulement, rien ne s'écrit.
   async list() {
     const state = await this.#own.load();
-    return state.exists ? annuairesOf(state.data) : [];
+    return state.exists ? this.#followed(annuairesOf(state.data)) : [];
+  }
+
+  // Les numéros de colonne que Grist donne, lus dans ses tables internes ; null quand elle refuse cette lecture (il faut l'accès complet) : on lit alors comme
+  // avant.
+  async #columns() {
+    try {
+      const [tables, columns] = await Promise.all([this.#port.doc.fetchTable('_grist_Tables'), this.#port.doc.fetchTable('_grist_Tables_column')]);
+      return columnIndex(tables, columns);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  // Les annuaires de `list` dont les colonnes renommées ont retrouvé leur nom. Seuls ceux qui ont des numéros (`refs`) demandent la lecture des colonnes ; un
+  // sous-annuaire est une copie figée de ses personnes, il garde la définition de sa copie.
+  async #followed(list) {
+    const todo = list.filter(each => !isSub(each) && each.config.refs);
+    const index = todo.length ? await this.#columns() : null;
+    return index ? list.map(each => (todo.includes(each) ? { ...each, config: followRenames(each.config, each.table, index) } : each)) : list;
+  }
+
+  // La définition avec les numéros de colonne d'aujourd'hui, pour qu'un renommage ultérieur se suive ; telle quelle quand Grist refuse la lecture des colonnes.
+  async #stamped(config, table) {
+    const index = await this.#columns();
+    return index ? stampRefs(config, table, index) : config;
   }
 
   // Un annuaire lu : { annuaire, config, schema, people, empties, tree }. `config` est celle que les écrans suivent (`effectiveConfig` : sans le poste ni les
@@ -165,9 +192,10 @@ export class AnnuaireStore {
       const state = await this.#own.ready(ANNUAIRES_COLUMNS.map(column => column.id));
       const found = state.data ? annuairesOf(state.data) : [];
       if (found.some(each => sameName(each.name, name))) throw new NameTaken(name);
-      const result = await this.#port.doc.applyUserActions([addAction(this.#own.id, newRecord(name, table, config))]);
+      const stamped = await this.#stamped(config, table);
+      const result = await this.#port.doc.applyUserActions([addAction(this.#own.id, newRecord(name, table, stamped))]);
       const row = result && Array.isArray(result.retValues) ? result.retValues[0] : null;
-      return { row, name: String(name).trim(), table, config, parent: '' };
+      return { row, name: String(name).trim(), table, config: stamped, parent: '' };
     });
   }
 
@@ -231,8 +259,9 @@ export class AnnuaireStore {
     return this.#then(async () => {
       const state = await this.#own.existing();
       if (!state || !annuairesOf(state.data).some(each => each.row === annuaire.row)) throw new MissingTable(ANNUAIRES_TABLE);
-      await this.#port.doc.applyUserActions([updateAction(this.#own.id, annuaire.row, { Config: writeConfig(config), Table: table })]);
-      return { ...annuaire, config, table };
+      const stamped = isSub(annuaire) ? config : await this.#stamped(config, table);
+      await this.#port.doc.applyUserActions([updateAction(this.#own.id, annuaire.row, { Config: writeConfig(stamped), Table: table })]);
+      return { ...annuaire, config: stamped, table };
     });
   }
 }

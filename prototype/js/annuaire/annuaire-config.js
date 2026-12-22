@@ -163,7 +163,7 @@ export function readConfig(source) {
   config.relations = relations.map(rel => ({ col: text(rel && rel.col), label: text(rel && rel.label), inverse: text(rel && rel.inverse),
     card: !(rel && rel.card === false), ...(lineOf(rel && rel.link) ? { link: rel.link } : {}) }))
     .filter(rel => rel.col && !used.has(rel.col) && used.add(rel.col));
-  Object.assign(config, readOptions(input), readLinks(input), logoLevelPart(input), kindPart(input), emptyStructuresPart(input));
+  Object.assign(config, readOptions(input), readLinks(input), logoLevelPart(input), kindPart(input), emptyStructuresPart(input), refsPart(input));
   Object.assign(config, phoneFormatPart(input)); // le format du numéro (js/annuaire/annuaire-phone.js)
   const sub = readSub(input.sub);
   if (sub) config.sub = sub;
@@ -187,6 +187,16 @@ const kindPart = input => (input.kind === 'items' ? { kind: 'items' } : {});
 // « Afficher aussi les structures sans personne » (22/12, js/annuaire/annuaire-model.js `structureRows`) : écrit seulement quand il est allumé, pour qu'une
 // ligne écrite avant se relise à l'identique.
 const emptyStructuresPart = input => (input.emptyStructures === true ? { emptyStructures: true } : {});
+
+// Les numéros de colonne de Grist (22/12, js/annuaire/annuaire-renames.js) : { « Structure › Pole »: [17, 10] }, un numéro par colonne du chemin ; écrits
+// seulement quand il y en a, pour qu'une ligne écrite avant le suivi des colonnes renommées se relise et se réécrive à l'identique.
+const REFS_MAX = 400;
+function refsPart(input) {
+  const object = input.refs && typeof input.refs === 'object' && !Array.isArray(input.refs) ? input.refs : {};
+  const kept = Object.entries(object).filter(([key, list]) => key && Array.isArray(list) && list.length > 0 && list.length <= 8 &&
+    list.every(each => Number.isInteger(each) && each > 0)).slice(0, REFS_MAX);
+  return kept.length ? { refs: Object.fromEntries(kept) } : {};
+}
 
 // Le niveau du logo (14/12, js/annuaire/annuaire-logo-level.js) : écrit seulement quand il est choisi, pour qu'une ligne écrite avant se relise à l'identique.
 const logoLevelPart = input => (text(input.logoLevel) ? { logoLevel: text(input.logoLevel) } : {});

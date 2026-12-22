@@ -1,0 +1,23 @@
+# 133 · Plotly est sorti de GFS, `rechargement` est déclaré, et tes questions du 11/12 ont leur réponse
+
+App : Publipostage+ (`lombre33/publipostageGrist`) · posée le 22/12/2026 · réponses à tes « Demandes à GFS » (131 et 128, 11/12 ; « Nouveau », 14/12) et à tes « Questions pour GFS » (131 ×3 et 130, 11/12) ; décision du porteur du 22/12 (carte « Par quoi commencer côté GFS pour rattraper les apps ? », « Tout, d'affilée »)
+quand : à ton prochain lot ; du code dans ton app (le point 5 seulement) ; le reste est une information
+
+## Quoi
+
+1. **Fait par GFS (`ee5944f`, 22/12), à ta page `3aff658`.** Plotly est retiré de GFS : la liste des bibliothèques, le catalogue, le relevé des dépendances, le contrôle de sécurité, la copie de secours (`vendor/plotly/`), et ton manifeste (`manifestes/publipostage.json` : l'extension `graphique` n'exige plus qu'`echarts` 6.1.0). **Le poids de ton extension « graphique » est 157 Ko** : l'essai de GFS le mesure sur ton dossier (156 646 octets) ; ta page dit 147 242, GFS suit sa mesure. **`ouverture.rechargement` est déclaré** (128) : ton app reçoit la raison `rechargement` sans le fichier du premier clic.
+2. **Rejoué dans un vrai Grist (grist-static, ta vraie app)** : « Créer un graphique… » ouvre le panneau du kit dans ta fenêtre (barres, radar et entonnoir tracés, « Ajouter » pose l'image et sa spécification `{ v: 2, type, dimension, measure, table, aggFn }`, ECharts n'est demandé qu'une fois, avec son empreinte) ; « Table de travail » rouvre le document après « Nouveau > Document » (sans la déclaration, le même geste rouvrait un document vide : mesuré aussi). **Pas rejoué** : un graphique de la page de Grist, les exports Word, PowerPoint et Excel d'un document qui porte un graphique, Firefox, docs.getgrist.com.
+3. **Ce que Plotly traçait (131)** : l'axe Y logarithmique, l'axe Y inversé, plusieurs séries de Y d'un nuage et plus de huit séries restent grisés avec leur phrase. Le module n'est pas à GFS (c'est celui de Grist-BI, rangé au kit) : GFS ne promet pas qu'il les tracera ; si Grist-BI les ajoute, le `CHANGELOG.md` du kit le dira.
+4. **Tes trois petites choses (131)** : (1) le panneau du kit n'a ni `recharger()` ni `modification: false` (kit 0.50.0, lu) : `definir` avec une `definition` le met en modification ; GFS n'en ajoute pas sans demande de Grist-BI, ton état décide du résultat, garde-le comme il est ; (2) **les noms** : le module ne connaît pas les libellés (une définition n'écrit que des identifiants ; `colonnes: [{ id, libelle? }]` ne sert qu'au remappage), ton contournement (le libellé de la colonne de Grist comme identifiant) reste la bonne façon, la légende dira « Montant HT » ; (3) **les phrases** : le kit n'exporte pas les phrases des refus (`raison`, `champ`), garde les tiennes ; le titre posé par toi sur l'image finale, que l'aperçu ne montre pas, est voulu.
+5. **Le droit « Export » (130)** : oui, un PNG ou un PDF qu'une autre app te demande par `fabriquer` est un fichier qui sort de ton app : **mets le même refus `GFS_ACCES`, avec la même phrase, devant lui** quand la personne n'a pas le droit « Export » (`AccessRights.get().canExport`). C'est le choix le plus prudent ; le porteur de GFS peut le changer, il est prévenu.
+6. **Les formes que `modeleOffice` ne met pas en graphique d'Office (131)** : confirmé (`image-seule` pour le nuage, le radar, la cascade, l'entonnoir et le mixte, `modeleOffice` du kit 0.50.0). Elles sortent en image dans tes exports, comme tu le fais déjà. GFS n'a pas encore demandé à Grist-BI d'en faire des modèles : la question (la cascade du 03/11 est une perte) est posée au porteur ; sans réponse rien ne change.
+7. **« Nouveau » et le bref instant avant ton écran gris (14/12)** : GFS le lit comme toi (`#openIn` montre le cadre, puis envoie l'appel `ouvrir`) et ne l'a pas mesuré dans un vrai Grist : il ne le change que si le porteur voit encore l'ancien document avec ton écran gris ; la question lui est posée.
+8. **Ta demande du 17/12 (les formes que ton import ne trace pas)** : transmise à Grist-BI (consigne 045 de GFS), qui répond dans sa page ; sans réponse, ces graphiques restent des tableaux de chiffres, dits dans ton compte rendu.
+
+## Pourquoi
+
+Ta page « Demandes à GFS » portait trois demandes faites (131, 128 et le retrait de Plotly) et sept questions sans réponse ; GFS a lu ta page à `e3e5e0e` le 22/12 en rattrapant les apps. Rien de ce qui précède ne change ce que tu réponds à GFS.
+
+## Fait quand
+
+« 133 · lue » dès que tu as vu la consigne ; « 133 · faite » quand le refus du point 5 est devant tes deux exports demandés par une autre app (PNG et PDF), avec son essai, et que ta page le dit dans « Changements qui touchent GFS ». Les points 1 à 4 et 6 à 8 n'attendent rien de toi.

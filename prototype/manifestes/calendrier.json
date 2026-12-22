@@ -17,7 +17,7 @@
   "icone": "calendar",
   "entree": "index.html",
   "tables": { "prefixe": "Calendrier_" },
-  "reglages": ["cal_table", "cal_mapping", "cal_attributes", "cal_overlays", "cal_feeds", "cal_colors", "cal_ui"],
+  "reglages": ["cal_table", "cal_mapping", "cal_attributes", "cal_overlays", "cal_feeds", "cal_colors", "cal_ui", "cal_presentation"],
   "securite": {
     "exceptions": [{
       "directive": "connect-src",
@@ -33,8 +33,8 @@
     "acces": "full",
     "identite": {
       "pourquoi": {
-        "fr": "Savoir qui répond aux événements (« Action » : Présent·e, Peut-être…) : son adresse s'écrit dans la colonne du choix, sur la ligne de l'événement, et sa réponse s'y retrouve à la visite suivante.",
-        "en": "Know who answers events (\"Action\": Going, Maybe…): their address is written in the choice's column, on the event's row, and their answer is found there on the next visit."
+        "fr": "Savoir qui répond aux événements (« Action » : Présent·e, Peut-être…) : son adresse s'écrit dans la colonne du choix, sur la ligne de l'événement, et sa réponse s'y retrouve à la visite suivante. Garder aussi qui a créé un événement d'un agenda et qui l'a mis à la corbeille (« Créé par », « Mis à la corbeille par »), que seule l'administration de l'agenda voit.",
+        "en": "Know who answers events (\"Action\": Going, Maybe…): their address is written in the choice's column, on the event's row, and their answer is found there on the next visit. Also keep who created a calendar's event and who moved it to the trash (\"Created by\", \"Trashed by\"), seen only by the calendar's administrators."
       }
     },
     "lit": ["*"],
@@ -65,7 +65,7 @@
     "partage": { "liees": [{ "table": "Calendrier_Events", "colonne": "Agenda" }] }
   }],
   "modeles": { "catalogue": "calendrier/modeles.json" },
-  "ouverture": { "fichier": true, "nouveau": true, "modele": true },
-  "actions": { "ouvrir": ["agenda"], "choisir": [], "personnes": { "choisir": true, "reference": true }, "lieux": { "reference": true },
+  "ouverture": { "fichier": true, "nouveau": true, "modele": true, "reservation": true },
+  "actions": { "ouvrir": ["agenda"], "choisir": [], "personnes": { "choisir": true, "reference": true }, "lieux": { "reference": true, "reserver": { "fr": "agenda de la salle", "en": "room calendar" } },
     "fabriquer": [{ "app": "publipostage", "formats": ["png", "pdf"] }] }
 }

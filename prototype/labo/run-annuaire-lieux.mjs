@@ -370,8 +370,10 @@ await lab.shotPanel(TAG, '9-reserver-bouton');
 await reserveButton.click();
 await menuItems.first().waitFor({ state: 'visible' });
 const lockedLines = await menuItems.evaluateAll(items => items.map(item => ({ text: item.innerText.replace(/\s+/g, ' '), greyed: item.getAttribute('aria-disabled') })));
-check('aucune app installée : le menu garde les deux sondes grisées, « à activer » (jamais une impasse)', lockedLines.length === 2 && lockedLines.every(line => line.greyed === 'true' &&
-  line.text.includes(t('an.link.locked'))) && lockedLines.some(line => /Sonde O|Probe O/.test(line.text)) && lockedLines.some(line => /Sonde P|Probe P/.test(line.text)), lockedLines);
+// Depuis le 22/12 le manifeste de Calendrier+ déclare `actions.lieux.reserver` (consigne 020) : sa ligne est dans le menu avec les deux sondes, grisée elle aussi.
+check('aucune app installée : le menu garde Calendrier+ et les deux sondes grisées, « à activer » (jamais une impasse)', lockedLines.length === 3 && lockedLines.every(line => line.greyed === 'true' &&
+  line.text.includes(t('an.link.locked'))) && lockedLines.some(line => /Calendrier\+|Calendar\+/.test(line.text)) && lockedLines.some(line => /Sonde O|Probe O/.test(line.text)) &&
+  lockedLines.some(line => /Sonde P|Probe P/.test(line.text)), lockedLines);
 check('le menu a son titre « Réserver Salle Atlas dans… »', (await textOf(frame.locator('.menu'))).toLowerCase().includes(t('an.pl.reserve.menuTitle', { name: 'Salle Atlas' }).toLowerCase()), await textOf(frame.locator('.menu')));
 await lab.shotPanel(TAG, '9-reserver-menu-grise');
 await page.keyboard.press('Escape');

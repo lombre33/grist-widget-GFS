@@ -1715,9 +1715,12 @@ sans événement : seule une règle posée recharge la page (11.5, point 3), et 
    lit l'adresse par `GfsLink.identity()` et son abonné est rappelé une fois ; une autre personne reçoit la sienne, jamais celle
    de la précédente ; l'anonyme de Grist, une personne sans adresse et un document en lecture seule donnent `null`. Même limite
    que 6.4, point 9 : grist-static n'a pas de compte, le labo donne la personne au moteur de données.
-   **22/12 : le nom.** Le kit 0.51.0 (correctif 0010 de Calendar+) lit un champ `nom` facultatif dans `identite`, sans chevrons, 120 signes au plus
-   (`GfsLink.identity()` rend `{ email, nom? }`, `kit/js/context-message.js`) : **le courtier de GFS ne l'envoie pas**, il envoie `{ email }`. Le donner aux apps qui
-   déclarent `identite` est une décision du porteur (Calendar+ s'en sert pour « Créé par » et « Mis à la corbeille par ») ; tant qu'elle n'est pas prise, Calendar+ écrit l'adresse seule.
+   **22/12 : le nom** (choix du porteur, carte « Donner votre nom aux apps qui le demandent », « Oui, le nom »). Le champ devient `{ "email": "<adresse>", "nom": "<nom>" }` ; `nom` est **facultatif** : absent quand
+   Grist n'en donne pas, jamais vide. Il part **avec l'adresse, aux mêmes apps** (celles qui déclarent `identite`), jamais seul, et il suit la même route : GFS le lit par la ligne-sonde, dont la colonne `Name`
+   (formule déclenchée `user.Name`, 6.4 point 9) se remplit comme `Address` ; aucune autre lecture, rien ne s'écrit de plus que la sonde (retirée aussitôt). Sans chevrons, 120 signes au plus (la limite du kit,
+   `GfsLink.identity()` 0.51.0, qui l'accepte déjà) ; une app dont le kit est plus ancien n'en voit que l'adresse. Une colonne `Name` absente d'un document d'avant est ajoutée au passage de la sonde ; si elle ne
+   peut pas l'être, l'adresse est lue quand même et le nom reste absent. [M] Mesuré dans un vrai Grist (`labo/run-personne.mjs`, `user.Name`) : l'événement, le contexte et `GfsLink.identity()` portent
+   `{ email, nom }` pour Ana, puis ceux de Ben pour Ben ; l'anonyme de Grist reste `null`. **Limite** : le nom est celui que Grist connaît du compte, pas celui d'une fiche de l'annuaire.
 
 10. [D] `ambiance` : **un seul choix d'ambiance et de couleur par personne, pour GFS et pour toutes ses apps** (décision du porteur,
    02/11 et 03/11). La ligne « Thème… » du menu « Réglages » de l'explorateur ouvre une fenêtre : cinq ambiances (Grist Factory, celle d'origine, bleu et
@@ -2823,6 +2826,7 @@ rangée d'un fichier, selon ce qui vient d'abord.
 | `Replie` | Bool | Lignes d'état de dossier seulement : dossier replié par défaut |
 | `Valeur` | Text | Lignes réservées de GFS seulement (point 6) : un texte JSON |
 | `Adresse` | Text | Colonne à formule déclenchée (point 9) : Grist y écrit l'adresse de la personne pour la ligne-sonde, rien pour les autres |
+| `Name` | Text | Née le 22/12, déjà en anglais (aucun nom d'avant) : colonne à formule déclenchée (point 9) où Grist écrit `user.Name` pour la ligne-sonde, rien pour les autres |
 
 1. [D] Une ligne par (personne, app, fichier) qui a un dossier ou un favori ; une ligne d'état par (personne, dossier) que la
    personne garde sans fichier (point 11). Un dossier existe tant qu'une ligne le nomme, celle d'un fichier ou celle d'un état ;
@@ -5165,4 +5169,4 @@ L'envoi d'e-mails reste en pause : il s'agit de **lister et d'exporter** des adr
 8. [D] **Sans la colonne** (retirée à la main, ou pas encore posée), la hiérarchie s'affiche **comme avant** et une phrase au-dessus du volet dit que le regroupement n'est pas affiché, nomme ses groupes et propose « Comment l'activer ? » (jamais une impasse).
 9. [D] **Ce que l'écran montre** : dans le volet et la liste, le groupe est un nœud comme un autre (nom, compte) ; dans l'organigramme, une carte « Groupe » ; sur la fiche d'une personne, une ligne « Groupes » dans « Rattachement » (PUI · CR). Un même pôle sous deux groupes est dessiné deux fois (identifiants d'affichage distincts).
 10. [P] **Pas fait** : réordonner les pastilles (l'ordre est celui du choix) ; dire « aussi dans … » sur les cartes de l'organigramme et sur les lignes du volet (seule la fiche le dit) ; un groupe qui se range dans un sous-annuaire ou un annuaire fusionné (pas de couche) ; retirer la colonne d'aide ; une couleur par groupe.
-11. [M] **Mesuré** dans un vrai Grist 1.7.19 : `labo/run-annuaire-regroupement.mjs` (31 contrôles, un compte par personne : propriétaire, éditeur, lecteur) et, à l'écran, `labo/run-annuaire-regroupement-ui.mjs` (39 contrôles par passe, Chromium, 700 × 400, vraie souris, fr/en, clair/sombre) ; essais `test/annuaire-regroupement.test.mjs` (13) et `test/annuaire-regroupement-colonne.test.mjs` (13) : fait 346.
+11. [M] **Mesuré** dans un vrai Grist 1.7.19 : `labo/run-annuaire-regroupement.mjs` (31 contrôles, un compte par personne : propriétaire, éditeur, lecteur) et, à l'écran, `labo/run-annuaire-regroupement-ui.mjs` (39 contrôles par passe, Chromium, 700 × 400, vraie souris, fr/en, clair/sombre) ; essais `test/annuaire-regroupement.test.mjs` (13) et `test/annuaire-regroupement-colonne.test.mjs` (13) : fait 347.

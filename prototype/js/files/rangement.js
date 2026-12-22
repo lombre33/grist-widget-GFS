@@ -28,6 +28,9 @@ export const COLUMNS = Object.freeze([
   // Une formule déclenchée (`recalcWhen: 0` : à la création d'une ligne ; `recalcDeps: null` : jamais ensuite) : Grist y écrit `user.Email` pour la
   // ligne-sonde, rien pour les autres.
   { id: 'Address', type: 'Text', isFormula: false, formula: `user.Email if $User == '${PROBE.User}' else ''`, recalcWhen: 0, recalcDeps: null },
+  // Le nom de la personne (22/12, choix du porteur « Oui, le nom ») : la même formule déclenchée sur `user.Name`, pour les apps qui déclarent `identite` (6.4,
+  // point 6).
+  { id: 'Name', type: 'Text', isFormula: false, formula: `(user.Name or '') if $User == '${PROBE.User}' else ''`, recalcWhen: 0, recalcDeps: null },
 ]);
 // Les colonnes sans lesquelles la ligne réservée ne s'écrit pas, puis celles d'une ligne de rangement.
 const REQUIRED = Object.freeze(['User', 'App', 'File', 'Value']);
@@ -47,6 +50,11 @@ function addressOf(value) {
   if (typeof value !== 'string') return '';
   const text = value.trim();
   return /^[^@\s]+@[^@\s]+$/.test(text) && text.toLowerCase() !== ANONYMOUS ? text : '';
+}
+
+// Le nom que Grist a écrit dans `Name` : sans chevrons, 120 signes au plus (la limite que le kit applique aussi), '' quand il n'y en a pas.
+function nameOf(value) {
+  return typeof value === 'string' ? value.replace(/[<>]/g, '').trim().slice(0, 120) : '';
 }
 
 function parseValue(text) {
@@ -158,6 +166,7 @@ export class Rangement {
   #appFilings;
   #appTables = new Map(); // une `OwnTable` par table d'app : elle retient l'identifiant vu, la lecture suivante part d'avance (js/files/own-table.js)
   #identity = null; // null : pas encore lue ; '' : lue, sans adresse de personne ; sinon l'adresse
+  #name = ''; // le nom que Grist donne à la personne, lu avec son adresse ('' : aucun)
   #pending = null;
   #stamped = false; // le numéro de structure a été tenté (noté ou refusé) pendant cette ouverture
   #sweeping = false; // le retrait des lignes-sondes restées est programmé ou fait pendant cette ouverture
@@ -184,6 +193,9 @@ export class Rangement {
 
   // L'adresse de la personne, '' tant que GFS ne la connaît pas : son rangement est alors commun au document (contrats 6.4, point 4).
   get identity() { return this.#identity || ''; }
+
+  // Le nom de la personne, lu en même temps que son adresse par la même ligne-sonde ('' tant que GFS ne l'a pas lu, sans nom, ou sans adresse).
+  get personName() { return this.#name; }
 
   // Ce qui dit l'adresse sans rien refaire : la promesse de la sonde quand elle est en route, sinon ce que GFS en sait (`identity`). La lecture des fichiers
   // part sans attendre la sonde et ne l'attend qu'au moment de ranger (js/explorer/explorer-data.js).
@@ -227,15 +239,19 @@ export class Rangement {
     setTimeout(() => this.sweepProbes().catch(error => console.warn('GFS : les lignes-sondes restées n’ont pas pu être retirées', error)), delay);
   }
 
+  // `found` : { address, name } rendu par la sonde, ou null quand rien n'a pu être tenté. Le nom est retenu avant que l'adresse soit annoncée : l'app qui la
+  // reçoit reçoit les deux.
   #learn(found) {
     if (found === null) return this.identity;
-    this.#identity = found;
-    if (found) this.#onIdentity(found);
-    return found;
+    this.#identity = found.address;
+    this.#name = found.address ? found.name : '';
+    if (found.address) this.#onIdentity(found.address);
+    return found.address;
   }
 
-  // La sonde : l'adresse que Grist a écrite dans `Address` de la ligne ajoutée ('' si ce n'est pas celle d'une personne), ou null quand rien ne peut être tenté
-  // (pas de table, lecture seule). Une colonne absente est ajoutée avant.
+  // La sonde : { address, name } que Grist a écrits dans `Address` et `Name` de la ligne ajoutée (l'adresse est '' si ce n'est pas celle d'une personne), ou
+  // null quand rien ne peut être tenté (pas de table, lecture seule). Une colonne absente est ajoutée avant ; si `Name` ne peut pas l'être, le nom reste
+  // inconnu sans que l'adresse en pâtisse.
   async #probe() {
     if (!this.#canWrite()) return null;
     const { exists, columns } = await this.#table.load();
@@ -243,6 +259,7 @@ export class Rangement {
     const { doc } = this.#port;
     const tableId = this.#table.id;
     if (!columns.includes('Address')) await this.#table.addColumn('Address');
+    if (!columns.includes('Name')) await this.#table.addColumn('Name').catch(error => console.warn('GFS : le nom de la personne ne peut pas être lu', error));
     const added = await doc.applyUserActions([['AddRecord', tableId, null, { ...PROBE }]]);
     const rowId = added && Array.isArray(added.retValues) ? added.retValues[0] : null;
     if (rowId == null) throw new Error(`AddRecord sur ${tableId} n’a renvoyé aucun identifiant de ligne`);
@@ -252,7 +269,8 @@ export class Rangement {
       // Une ligne qui n'est plus là (une autre page de la personne a retiré les lignes-sondes restées) ne dit rien : la personne n'est pas pour autant
       // inconnue.
       if (at < 0) return null;
-      return addressOf(table.Address ? table.Address[at] : '');
+      const address = addressOf(table.Address ? table.Address[at] : '');
+      return { address, name: address && table.Name ? nameOf(table.Name[at]) : '' };
     } finally {
       // La ligne part sans que l'adresse l'attende : une écriture de plus à Grist, c'est un aller-retour de réseau (deux fois le prix d'une lecture) que
       // l'explorateur n'a pas à patienter pour une adresse déjà lue.

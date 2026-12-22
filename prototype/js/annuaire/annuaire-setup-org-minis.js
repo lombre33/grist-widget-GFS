@@ -21,22 +21,22 @@ function card(style, { x, y }, tint) {
   const { w, h } = CARD;
   const bars = (left, top) => [el('rect', { class: 'om-bar', x: left, y: top, width: 30, height: 3.4, rx: 1.7 }),
     el('rect', { class: 'om-bar is-soft', x: left, y: top + 6, width: 20, height: 3, rx: 1.5 })];
-  const pill = (cls, left) => el('rect', { class: cls, x: left, y: y + h / 2 - 3.5, width: 11, height: 7, rx: 3.5 });
-  const frame = el('rect', { class: style === 'band' ? 'om-card is-band' : 'om-card', x: x + 0.5, y: y + 0.5, width: w - 1, height: h - 1,
-    rx: style === 'band' ? 2.5 : 5 });
+  const pill = (cls, left, top) => el('rect', { class: cls, x: left, y: top ?? y + h / 2 - 3.5, width: 11, height: 7, rx: 3.5 });
+  const box = (top, height) => el('rect', { class: 'om-card', x: x + 0.5, y: top + 0.5, width: w - 1, height: height - 1, rx: 5 });
   const parts = {
-    classic: [el('circle', { class: 'om-s', cx: x + 10, cy: y + h / 2, r: 5 }), ...bars(x + 19, y + h / 2 - 5), pill('om-s', x + w - 17)],
-    vitrine: [el('rect', { class: 'om-t', x: x + 0.5, y: y + 0.5, width: w - 1, height: 3, rx: 1.5 }),
-      el('circle', { class: 'om-i', cx: x + 10, cy: y + h / 2 + 1.5, r: 5 }),
-      ...bars(x + 19, y + h / 2 - 3.5), pill('om-i', x + w - 17)],
-    compact: [el('rect', { class: 'om-t', x: x + 0.5, y: y + 2, width: 4, height: h - 4, rx: 1.5 }),
-      el('rect', { class: 'om-bar', x: x + 10, y: y + h / 2 - 1.7, width: 34, height: 3.4, rx: 1.7 }),
-      pill('om-s', x + w - 17)],
-    band: [el('rect', { class: 'om-i', x: x + 1.5, y: y + 1.5, width: w - 3, height: 8, rx: 1.5 }),
-      el('rect', { class: 'om-on', x: x + w / 2 - 14, y: y + 4.4, width: 28, height: 2.2, rx: 1.1 }),
-      el('rect', { class: 'om-bar', x: x + w / 2 - 13, y: y + 14, width: 26, height: 3, rx: 1.5 })],
+    classic: [box(y, h), ...bars(x + 8, y + h / 2 - 5), pill('om-s', x + w - 17)],
+    vitrine: [box(y, h), el('rect', { class: 'om-t', x: x + 0.5, y: y + 0.5, width: w - 1, height: 3, rx: 1.5 }),
+      el('circle', { class: 'om-i', cx: x + 10, cy: y + h / 2 + 1.5, r: 5 }), ...bars(x + 19, y + h / 2 - 3.5), pill('om-i', x + w - 17)],
+    detail: [box(y - 2, h + 6), el('rect', { class: 'om-s', x: x + 6, y: y + 2, width: 11, height: 11, rx: 3 }), ...bars(x + 21, y + 3),
+      el('rect', { class: 'om-bar is-soft', x: x + 7, y: y + 19, width: 24, height: 2.6, rx: 1.3 }),
+      el('rect', { class: 'om-t', x: x + 1, y: y + 15.5, width: w - 2, height: 0.8 })],
+    profile: [box(y + 5, h - 5), el('circle', { class: 'om-s', cx: x + w / 2, cy: y + 5, r: 6 }),
+      el('rect', { class: 'om-bar', x: x + w / 2 - 15, y: y + 13, width: 30, height: 3.4, rx: 1.7 }),
+      el('rect', { class: 'om-bar is-soft', x: x + w / 2 - 10, y: y + 19, width: 20, height: 3, rx: 1.5 })],
+    label: [box(y + 5, 14), el('rect', { class: 'om-s', x: x + 4, y: y + 8, width: 8, height: 8, rx: 2 }),
+      el('rect', { class: 'om-bar', x: x + 16, y: y + 10.3, width: 30, height: 3.4, rx: 1.7 }), pill('om-bar is-soft', x + w - 15, y + 8.5)],
   };
-  return el('g', tint ? { 'data-tint': tint } : {}, frame, ...(parts[style] || parts.classic));
+  return el('g', tint ? { 'data-tint': tint } : {}, ...(parts[style] || parts.classic));
 }
 
 // Les traits d'un parent à ses deux enfants, dans la forme `kind`, de haut en bas ou (`flow` : 'right') de gauche à droite.
@@ -64,7 +64,7 @@ function mini({ style = 'classic', kind = 'elbow', flow = 'down', tints = ['', '
 
 // Les vignettes montrent le sens de lecture choisi (`flow`, de haut en bas quand on ne le dit pas).
 export const styleMini = (style, tint, flow) => mini({ style, flow, tints: style === 'classic' ? ['', '', ''] : [tint, tint, tint] });
-export const colorMini = (color, tint, style, flow) => mini({ style: style === 'compact' || style === 'band' ? 'classic' : style, flow, tints: {
+export const colorMini = (color, tint, style, flow) => mini({ style, flow, tints: {
   none: ['', '', ''], single: [tint, tint, tint], level: ['blue', 'purple', 'purple'], branch: ['', 'blue', 'orange'] }[color] });
 export const linesMini = (kind, flow) => mini({ kind, flow });
 export const flowMini = flow => mini({ flow });

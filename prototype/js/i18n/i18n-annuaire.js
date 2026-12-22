@@ -28,11 +28,13 @@ import { ANNUAIRE_ORG_LOOK_STRINGS } from './i18n-annuaire-org-look.js';
 import { ANNUAIRE_ORG_LINKS_STRINGS } from './i18n-annuaire-org-links.js';
 import { ANNUAIRE_LISTS_STRINGS } from './i18n-annuaire-lists.js';
 import { ANNUAIRE_SET_STRINGS } from './i18n-annuaire-set.js';
+import { ANNUAIRE_GROUPBY_STRINGS } from './i18n-annuaire-groupby.js';
 
 export const ANNUAIRE_STRINGS = Object.freeze({
   fr: {
     ...ANNUAIRE_EDIT_STRINGS.fr,
     ...ANNUAIRE_SET_STRINGS.fr,
+    ...ANNUAIRE_GROUPBY_STRINGS.fr,
     ...ANNUAIRE_TOOLS_STRINGS.fr,
     ...ANNUAIRE_SUB_STRINGS.fr,
     ...ANNUAIRE_MERGE_STRINGS.fr,
@@ -148,6 +150,8 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.org.fit': 'Tout voir',
     'an.org.openAll': 'Tout déplier',
     'an.org.foldAll': 'Tout replier',
+    'an.org.full': 'Plein écran',
+    'an.org.fullExit': 'Quitter le plein écran',
     'an.org.fold': 'Replier ({n})',
     'an.org.unfold': 'Déplier {n} {n|élément|éléments}',
     // Le réglage.
@@ -277,6 +281,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
   en: {
     ...ANNUAIRE_EDIT_STRINGS.en,
     ...ANNUAIRE_SET_STRINGS.en,
+    ...ANNUAIRE_GROUPBY_STRINGS.en,
     ...ANNUAIRE_TOOLS_STRINGS.en,
     ...ANNUAIRE_SUB_STRINGS.en,
     ...ANNUAIRE_MERGE_STRINGS.en,
@@ -390,6 +395,8 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.org.fit': 'Fit to view',
     'an.org.openAll': 'Expand all',
     'an.org.foldAll': 'Collapse all',
+    'an.org.full': 'Full screen',
+    'an.org.fullExit': 'Exit full screen',
     'an.org.fold': 'Collapse ({n})',
     'an.org.unfold': 'Expand {n} {n|item|items}',
     'an.set.titleNew': 'New directory',

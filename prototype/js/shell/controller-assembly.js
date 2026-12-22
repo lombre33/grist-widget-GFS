@@ -79,6 +79,7 @@ export function buildSharing(c, inner) {
       otherStop: link => c.otherDocuments.stop(link), otherNew: () => c.otherDocuments.link(), refresh: () => c.refreshFiles(),
     notice: text => c.notice(text), files: () => c.explorer.files, tidy: () => c.pageTree.tidy(),
     orgGroup: () => createOrgGroup(c), posteGroup: () => createPosteGroup(c), openDirectory: group => openGroupLevel(c, group),
+    pickPerson: options => pickPerson(c, options),
     sql: statement => c.sqlGate.read(statement),
   });
   c.weight = new WeightControl({ transfer: c.transfer, container: c.$('stage'), inertTargets: c.inertTargets, t: c.t,

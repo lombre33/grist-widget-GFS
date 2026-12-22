@@ -15,9 +15,11 @@ import { formerSection } from './manage-former.js';
 import { authorlessSection } from './manage-authorless.js';
 import { optionGestures } from './manage-gestures.js';
 import { groupGestures } from './manage-groups.js';
+import { peopleTab } from './people-window.js';
+import { peopleGestures } from './people-gestures.js';
 import { replaceKeepingFocus, tabList } from '../ui/tabs.js';
 
-const TABS = Object.freeze(['options', 'groups', 'spaces', 'cats', 'other']);
+const TABS = Object.freeze(['options', 'groups', 'spaces', 'cats', 'people', 'other']);
 const CATS = Object.freeze([{ who: CATEGORIES.editeurs, key: 'editeurs', glyph: 'edit' }, { who: CATEGORIES.tous, key: 'tous', glyph: 'globe' }]);
 const RIGHTS = Object.freeze(['lecture', 'ecriture']);
 
@@ -262,13 +264,19 @@ function catsTab(ctx) {
     h('p', { class: 'fine' }, t('manage.cats.hint')));
 }
 
-// Le contenu d'après l'état : { owner, active, groups, rows, root, structure, tables }. Un non-propriétaire lit seulement à qui s'adresser.
+// Le contenu d'après l'état : { owner, active, groups, rows, root, structure, tables, admin }. Un non-propriétaire lit seulement à qui s'adresser, sauf s'il
+// administre le document ou un espace : l'onglet « Personnes » est alors le sien, sans les autres (js/sharing/people-window.js).
 export function manageBody(ctx) {
   const { t, state } = ctx;
+  if (state.owner === false && state.admin) return h('div', { class: 'rt-content' },
+    h('div', { class: 'mg-panel', role: 'region', 'aria-label': t('manage.tab.people') },
+    peopleTab(ctx, inactiveTab)));
   if (state.owner !== true) return lead(t, state.owner === false ? 'manage.other' : 'manage.unknown');
   const tabs = tabList({ keys: TABS, selected: ctx.tab, label: t('manage.title'), prefix: 'manage', text: key => t(`manage.tab.${key}`),
     onSelect: key => ctx.go(key) });
-  const panel = { options: optionsTab, groups: groupsTab, spaces: spacesTab, cats: catsTab, other: otherManageTab }[ctx.tab](ctx);
+  const panel = { options: optionsTab, groups: groupsTab, spaces: spacesTab, cats: catsTab, people: context => peopleTab(context, inactiveTab),
+    other: otherManageTab }[
+    ctx.tab](ctx);
   return h('div', { class: 'rt-content' }, tabs, h('div', { class: 'mg-panel', role: 'tabpanel', 'aria-labelledby': `manage-tab-${ctx.tab}` }, panel));
 }
 
@@ -284,7 +292,8 @@ export function manageBody(ctx) {
 //   onAddSpace(state), onRemoveSpace(state, space), onSpaceGroup(state, space, group, right), onPickGroup(state, space) (un nom de groupe, { create: nom } ou
 //   null),
 //   onNewSpaceGroup(state, space, { name, people }) (créer le groupe, avec ses personnes, et l'ajouter à l'espace), onLinks() → les documents reliés
-//   (js/sharing/share-links.js), onNewLink() (relier un document, sans fichier ; rend quand sa fenêtre est fermée), onStopLink(link) → { ok, message? }
+//   (js/sharing/share-links.js), onChoosePerson(state) → l'adresse choisie ou null, onReadPerson(state, adresse) → ses accès (js/sharing/people-control.js),
+//   onNewLink() (relier un document, sans fichier ; rend quand sa fenêtre est fermée), onStopLink(link) → { ok, message? }
 //   (confirmé par
 //   l'appelant), onFormerOwner(state) → { ok, message? } ou null (retirer les partages d'un ancien propriétaire : js/sharing/manage-control.js) }.
 export function openManage(opts) {
@@ -302,7 +311,8 @@ export function openManage(opts) {
     keepOpen: () => guard.hold(() => done(null)) });
   close.addEventListener('click', () => guard.request(() => done(null)));
   const ctx = { t, container, state: null, tab: TABS.includes(opts.startTab) ? opts.startTab : 'options', editing: null, space: null, draft: null, links: null,
-    members: new Set(), form: null, guard, say: text => { status.textContent = text; } };
+    members: new Set(), form: null, guard, say: text => { status.textContent = text; },
+    locale: opts.locale ? opts.locale() : 'fr', person: null, view: null, unreadable: false, givenOpen: false };
   const draw = () => { if (dialog.isConnected && ctx.state) { ctx.form = null; replaceKeepingFocus(body, manageBody(ctx)); } };
   const reload = async () => {
     try { ctx.state = await opts.load(); draw(); } catch (error) {
@@ -348,6 +358,7 @@ export function openManage(opts) {
   ctx.root = (who, right) => write(() => opts.onRoot(ctx.state, who, right));
   optionGestures(ctx, opts, { reload, report });
   groupGestures(ctx, opts, { body, draw, write });
+  peopleGestures(ctx, opts, { draw });
   void reload();
   return result;
 }

@@ -38,7 +38,7 @@ export class RightsControl {
     this.authorless = new AuthorlessControl({ ...opts, targets: this.targets, reader: this.reader });
     // La remise en ordre d'un document déjà partagé, à l'ouverture (js/sharing/upkeep-control.js) : le propriétaire n'a pas à chercher les boutons des Options.
     this.upkeep = new UpkeepControl({ ...opts, targets: this.targets, reader: this.reader, authorless: this.authorless });
-    this.manage = new ManageControl({ ...opts, reader: this.reader, writer: this.writer, authorless: this.authorless });
+    this.manage = new ManageControl({ ...opts, reader: this.reader, writer: this.writer, authorless: this.authorless, targets: this.targets });
     this.sharing = new ShareControl({ ...opts, targets: this.targets, reader: this.reader, writer: this.writer, other: opts.other || (() => null),
       manage: this.manage, authorless: this.authorless });
     // Les liens entre espaces (js/sharing/link-control.js).

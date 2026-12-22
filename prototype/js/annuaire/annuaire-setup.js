@@ -16,6 +16,8 @@ import { pickFrom } from '../ui/pick-window.js';
 import { PLAN_COLUMNS, PLAN_TABLE, readConfig } from './annuaire-config.js';
 import { genreOf, targetOf, columnOf } from './annuaire-schema.js';
 import { modifyActions } from './annuaire-field-edit.js';
+import { shownTree } from './annuaire-group-layer.js';
+import { regroupStep } from './annuaire-setup-groupby.js';
 import { Sampler } from './annuaire-sample.js';
 import { peopleTab, peopleAct, nameFormatInput, peopleProblem } from './annuaire-setup-people.js';
 import { hierarchyTab, hierarchyAct, levelInput, paintPreview } from './annuaire-setup-levels.js';
@@ -54,7 +56,9 @@ export class AnnuaireSetup {
   //   des personnes, avec l'accord donné dans la fenêtre « Créer une table » ; facultatif), writeBlock() -> texte ou null (ce qui empêche d'écrire), lock (le
   //   verrou
   //   réel dans Grist : js/annuaire/annuaire-lock-control.js, `forSetup` ; facultatif : absent à la création), groups ({ why, list() -> les groupes de
-  //   l'organigramme de la table : js/annuaire/annuaire-groups-control.js, `forSetup` ; facultatif : absent à la création)
+  //   l'organigramme de la table : js/annuaire/annuaire-groups-control.js, `forSetup` ; facultatif : absent à la création), regroup (le regroupement : les
+  //   groupes à
+  //   choisir, la colonne d'aide, l'aperçu : js/annuaire/annuaire-groupby-control.js, `forSetup` ; facultatif : absent à la création)
   //   }
   constructor(opts) {
     this.#o = opts;
@@ -68,13 +72,14 @@ export class AnnuaireSetup {
   // Ce que les onglets voient de la fenêtre.
   get #host() {
     return { t: this.#o.t, schema: this.#o.schema, draft: this.#draft, ui: this.#ui, editing: Boolean(this.#o.annuaire), container: this.#o.container,
-      inertTargets: this.#o.inertTargets, preview: this.#preview, lock: this.#o.lock || null, groups: this.#o.groups || null, body: this.#refs.body,
+      inertTargets: this.#o.inertTargets, preview: this.#preview, lock: this.#o.lock || null, groups: this.#o.groups || null, regroup: this.#o.regroup || null,
+      body: this.#refs.body,
         sample: this.#sample(),
       repaint: () => this.#paint(), changed: () => { this.#paint(); this.#schedule(); }, list: opts => this.#list(opts),
         focus: (...keys) => this.#focus(...keys), createColumn: (table, made) => this.#createColumn(table, made), createTable: name => this.#createTable(name),
         createPlanTable: name => this.#createPlanTable(name),
         columnState: (table, col) => this.#columnState(table, col), modifyColumn: (table, col, plan) => this.#modifyColumn(table, col, plan),
-        writeBlock: () => (this.#o.writeBlock ? this.#o.writeBlock() : null) };
+        writeBlock: () => (this.#o.writeBlock ? this.#o.writeBlock() : null), say: text => this.#say(text), wrote: () => { this.#wrote = true; } };
   }
 
   // Les exemples en direct : une personne de la table choisie (js/annuaire/annuaire-sample.js), lue une fois par table ; le réglage se redessine quand elle
@@ -180,13 +185,25 @@ export class AnnuaireSetup {
       keepOpen: () => guard.hold(() => close(null)) });
     const close = value => { this.#stamp += 1; clearTimeout(this.#timer); done(value); };
     cancel.addEventListener('click', () => guard.request(() => close(null)));
-    save.addEventListener('click', () => { if (this.#valid()) close(this.#result()); });
+    save.addEventListener('click', () => void this.#save(save, close));
     refs.body.addEventListener('click', event => this.#click(event));
     refs.body.addEventListener('input', event => this.#input(event));
     refs.tabs.addEventListener('click', event => this.#click(event));
     refs.tabs.addEventListener('keydown', event => this.#tabKeys(event));
     this.#schedule();
     return result.then(value => { this.#stamp += 1; clearTimeout(this.#timer); return value; });
+  }
+
+  // « Enregistrer » : ce qui manque se dit ; puis la colonne d'aide du regroupement, avec l'accord de la personne (js/annuaire/annuaire-setup-groupby.js) ;
+  // puis le réglage se rend. Le bouton se grise le temps de la question : un second clic n'en ouvre pas une autre.
+  async #save(button, close) {
+    if (button.getAttribute('aria-disabled') === 'true' || !this.#valid()) return;
+    button.setAttribute('aria-disabled', 'true');
+    try {
+      if (await regroupStep(this.#host)) close(this.#result());
+    } finally {
+      button.removeAttribute('aria-disabled');
+    }
   }
 
   // Ce que la fenêtre rend : les niveaux sans nom prennent celui de leur colonne ; ceux qui n'ont pas de colonne ne comptent pas (la lecture les ignore).
@@ -346,7 +363,7 @@ export class AnnuaireSetup {
       if (stamp !== this.#stamp) return;
       const counts = config.levels.map((_, i) => new Set([...data.people.map(person => person.levels[i]), ...(data.empties || []).map(values => values[i])]
         .filter(Boolean)).size);
-      this.#set({ state: 'ready', tree: data.tree, counts });
+      this.#set({ state: 'ready', tree: shownTree(data), counts });
     } catch (error) {
       if (stamp === this.#stamp) this.#set({ state: 'error', tree: null, counts: null });
     }

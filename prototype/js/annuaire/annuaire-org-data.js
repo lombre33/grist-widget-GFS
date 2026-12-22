@@ -3,10 +3,11 @@
 // les filtres de la liste. Du code sans effet de bord, essayé sous Node ; le dessin est à js/annuaire/annuaire-org-view.js et la fenêtre à
 // js/annuaire/annuaire-window.js.
 
-import { buildTree, managerTree, withManagers, filterPeople } from './annuaire-model.js';
+import { buildTree, buildView, managerTree, withManagers, filterPeople } from './annuaire-model.js';
 import { structureItems, managerItems } from './annuaire-items.js';
 import { linkGroups, attachSides, personLinks } from './annuaire-org-links.js';
 import { liftRoot } from './annuaire-org.js';
+import { shownTree } from './annuaire-group-layer.js';
 
 // Au-delà de ce nombre de personnes, l'organigramme des structures ne dessine plus les personnes sous leur structure (des milliers de petites cartes ne
 // tiennent pas dans un panneau) : le bouton « Personnes » se grise et dit pourquoi ; les filtres et la recherche font redescendre sous la limite.
@@ -30,7 +31,12 @@ export function orgModes(data, wanted, t) {
 
 // L'arbre des structures de ce que la recherche et les filtres laissent (celui de l'annuaire quand rien ne filtre) : les comptes et les responsables disent la
 // même chose que les cartes.
-export const reducedTree = (data, found, signature) => (signature ? buildTree(found, data.config.levels, data.tree.name) : data.tree);
+// Avec un regroupement (22/12, js/annuaire/annuaire-group-layer.js), c'est l'arbre regroupé : le même, réduit de la même façon.
+export function reducedTree(data, found, signature) {
+  if (!signature) return shownTree(data);
+  const { levels } = data.config;
+  return buildView(found, levels, data.tree.name, [], data.regroup) || buildTree(found, levels, data.tree.name);
+}
 
 // Les éléments de l'organigramme `mode` ('structures' ou 'managers') : { roots, found (les personnes qui passent), withPeople (les personnes sont dessinées),
 // signature, groups, links, shows, lift }. `wantPeople` : le bouton « Personnes » est allumé ; `linesOf(personne)` : les petites lignes de la carte d'un
@@ -52,7 +58,7 @@ export function orgData({ mode, data, query, filters, wantPeople, linesOf, relat
   if (found.length && mode === 'managers') {
     roots = managerItems(managerTree(signature ? withManagers(data.people, found) : data.people), linesOf, person => !kept.has(person.row));
   } else if (found.length) {
-    const items = structureItems(reducedTree(data, found, signature), data.config.levels, { withPeople });
+    const items = structureItems(reducedTree(data, found, signature), data.config.levels, { withPeople, t });
     ({ roots, lift } = liftRoot(attachSides(items, found, groups)));
   }
   return { roots, lift, found, withPeople, signature, groups, links: index && groups.length ? personLinks(groups, data.people, index) : [],

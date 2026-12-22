@@ -116,3 +116,10 @@
 .so .btn[aria-disabled="true"] { opacity: 1; background: var(--surface); border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
 .so .btn.primary[aria-disabled="true"]:hover { background: var(--surface); }
 .sh .drop.so-solo { box-shadow: none; max-height: none; margin-top: 4px; }
+/* L'onglet « Personnes » de « Gérer les partages » (js/sharing/people-window.js) : la personne en tête, et ce que GFS ne voit pas dans un cadre (jetons seuls). */
+.mg .rr.pp-head { margin-top: 8px; border-bottom: 0; }
+.mg .rr.pp-head .nm b { font-size: max(14px, var(--fs-min)); }
+.mg .pp-limits { margin: 4px 0 0; padding: 2px 10px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); }
+.mg .pp-limits .fine { margin: 6px 0 0; }
+.mg .rt-none { margin: 8px 4px 0; }
+.mg .rt-lead + .fine, .mg .rt-lead + .rr { margin-top: 8px; }

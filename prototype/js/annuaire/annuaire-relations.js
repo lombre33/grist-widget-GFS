@@ -58,6 +58,3 @@ export function cardLines(person, relations, index, { max = 2, separator = ', ' 
   }
   return lines;
 }
-
-// Combien de lignes une carte peut avoir en plus de son nom : le nombre de relations qui demandent une ligne, au plus `max`.
-export const cardLineCount = (relations, max = 2) => Math.min(max, relations.filter(rel => rel.card).length);

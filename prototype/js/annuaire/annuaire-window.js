@@ -8,17 +8,21 @@ import { icon } from '../ui/icons.js';
 import { mountWindow, giveBackFocus, trapTab, LIST_SHOWN } from '../ui/modal.js';
 import { keyStore } from '../shell/stored-choice.js';
 import { findNode, peopleIn, filterPeople, optionsOf, fieldGenres } from './annuaire-model.js';
-import { pathIds, levelLabel, listColumns } from './annuaire-items.js';
+import { pathIds, nodeLevelLabel, listColumns } from './annuaire-items.js';
+import { shownTree, nodeName, realId } from './annuaire-group-layer.js';
+import { regroupNote } from './annuaire-group-note.js';
 import { treeList, fiche, nodeFiche, columnHead, listedTexts, columnTexts } from './annuaire-panes.js';
 import { nodePeople, NODE_PEOPLE } from './annuaire-node-people.js';
 import { PEOPLE_MAX, orgSignature, orgData, orgModes, reducedTree } from './annuaire-org-data.js';
-import { relationsOf, relationIndex, cardLines, cardLineCount } from './annuaire-relations.js';
+import { relationsOf, relationIndex, cardLines } from './annuaire-relations.js';
 import { OrgView } from './annuaire-org-view.js';
+import { orgFieldLabel } from './annuaire-org-card.js';
 import { copyText } from './annuaire-copy.js';
 import { FilterMenu, place } from './annuaire-filters.js';
 import { sortPeople, nextSort, sortKeys, sortButton } from './annuaire-sort.js';
 import { subButton, openSubMenu } from './annuaire-sub-menu.js';
 import { MergePanel } from './annuaire-merge-panel.js';
+import { OrgFull } from './annuaire-org-full.js';
 import { checkButton, mineButton, viewButtons, mailButton, addButton, groupButton, footNodes, peopleToggle, sideCloser } from './annuaire-tools.js';
 import { addBlock } from './annuaire-add.js';
 import { insertFrom, reserveFrom } from './annuaire-link-tools.js';
@@ -61,6 +65,9 @@ export class AnnuaireWindow {
   #sideFor = ''; // de qui est la fiche du volet de droite (`p<ligne>` ou `n<nœud>`) : le volet remonte en haut quand elle change
   #open = new Set(['']);
   #menu; // le bouton « Filtres » et son panneau (js/annuaire/annuaire-filters.js)
+  // le plein écran de l'organigramme (js/annuaire/annuaire-org-full.js)
+  #full = new OrgFull({ root: () => this.#root, onChange: on => { if (this.#org) this.#org.setFull(on); },
+    around: change => { if (this.#org) this.#org.resize(change); else change(); } });
   #merge; // le panneau « Annuaires affichés » de la vue fusionnée (js/annuaire/annuaire-merge-panel.js)
   #sort = null; // le tri de la liste et des cartes : { key, dir }, ou rien (l'ordre de l'annuaire : par nom ; js/annuaire/annuaire-sort.js)
   #note = '';
@@ -95,7 +102,8 @@ export class AnnuaireWindow {
   }
 
   get isOpen() { return this.#root !== null; }
-  get nodeId() { return this.#node; } // le niveau qu'on voit (le groupe « depuis ce niveau » part de lui)
+  // le niveau qu'on voit (le groupe « depuis ce niveau » part de lui ; celui de la hiérarchie, jamais un étage de groupe)
+  get nodeId() { return realId(this.#node); }
   get element() { return this.#root; }
 
   // La fenêtre s'ouvre sur l'état de `show` (la lecture en cours, d'abord).
@@ -110,6 +118,7 @@ export class AnnuaireWindow {
 
   close() {
     if (!this.#root) return;
+    this.#full.exit();
     this.#menu.close();
     this.#merge.close();
     const { opener, unmount } = this.#mounted;
@@ -235,9 +244,10 @@ export class AnnuaireWindow {
   }
 
   #scope() {
-    const { tree, people } = this.#show.data;
+    const { data } = this.#show;
+    const tree = shownTree(data);
     const node = findNode(tree, this.#node) || tree;
-    const base = this.#query.trim() ? people : peopleIn(node);
+    const base = this.#query.trim() ? data.people : peopleIn(node);
     return { node, base, found: filterPeople(base, { query: this.#query, filters: this.#filters }) };
   }
 
@@ -266,10 +276,12 @@ export class AnnuaireWindow {
   }
 
   #paintTree() {
-    const { tree, config } = this.#show.data;
-    const levels = config.levels;
+    const { data } = this.#show;
+    const levels = data.config.levels;
     this.#refs.tree.setAttribute('aria-label', this.#o.t('an.tree.label'));
-    this.#refs.tree.replaceChildren(treeList(tree, { t: this.#o.t, selected: this.#node, open: this.#open, levels }));
+    this.#refs.tree.replaceChildren(...[regroupNote(data, this.#o.t), treeList(shownTree(data),
+      { t: this.#o.t, selected: this.#node, open: this.#open, levels })]
+      .filter(Boolean));
   }
 
   #paintMain() {
@@ -313,9 +325,9 @@ export class AnnuaireWindow {
     const { node, base, found } = this.#scope();
     const levels = data.config.levels;
     const searching = this.#query.trim() !== '';
-    const level = !searching && node.level >= 0 ? levelLabel(levels[node.level]) : '';
+    const level = searching ? '' : nodeLevelLabel(node, levels, t);
     const model = this.#filterModel(base);
-    this.#refs.crumb.replaceChildren(...[h('h3', null, searching ? t('an.results') : node.name), level ? h('span', { class: 'an-pill' }, level) : null,
+    this.#refs.crumb.replaceChildren(...[h('h3', null, searching ? t('an.results') : nodeName(node, t)), level ? h('span', { class: 'an-pill' }, level) : null,
       h('span', { class: 'an-count' }, t('an.count', { n: found.length })), sortButton(this.#sort, sortKeys(data.config, t), t),
       this.#menu.button(model, this.#filters), addButton(this.#addBlock(), t), mailButton(this.#mailState(found), t),
       groupButton(this.#show.data, this.#o.writeBlock ? this.#o.writeBlock() : null, t)].filter(Boolean));
@@ -367,7 +379,7 @@ export class AnnuaireWindow {
     const selected = mode === 'managers' || (shows && person) ? person : this.#structId();
     this.#paintOrgTools(model, mode, found.length);
     this.#org.show(roots, { key: `${current.row}:${mode}`, expand: `${signature}|${withPeople}|${lift}`, selected, mode, lift,
-      lines: mode === 'managers' ? cardLineCount(relations) : 0, look: (data.config.look || {}).org, groups, links,
+      look: (data.config.look || {}).org, fieldLabel: orgFieldLabel(data.config), groups, links,
       empty: data.people.length ? t('an.list.none') : '', modes });
   }
 
@@ -381,8 +393,8 @@ export class AnnuaireWindow {
       guide: Boolean(this.#o.onGuide), presence: person => this.#presenceOf(person) });
     const person = this.#person === null ? null : data.people.find(each => each.row === this.#person);
     // la fiche d'une carte de l'organigramme parle des mêmes personnes que la carte
-    const tree = this.#view === 'org' ? reducedTree(data, this.#matching(), this.#orgSignature()) : data.tree;
-    const node = this.#struct === null ? null : findNode(tree, this.#struct) || findNode(data.tree, this.#struct);
+    const tree = this.#view === 'org' ? reducedTree(data, this.#matching(), this.#orgSignature()) : shownTree(data);
+    const node = this.#struct === null ? null : findNode(tree, this.#struct) || findNode(shownTree(data), this.#struct);
     const body = person ? fiche(person, ctx) : (node ? nodeFiche(node, ctx, nodePeople(node, ctx)) : null);
     const closer = sideCloser(t);
     this.#refs.side.replaceChildren(...(body ? [closer, body] : []));
@@ -590,11 +602,15 @@ export class AnnuaireWindow {
     const why = this.#viewWhy(view);
     if (why) { this.#say(this.#o.t(why)); return; }
     this.#menu.close();
+    if (view !== 'org') this.#full.exit();
     this.#view = view;
     this.#note = '';
     this.#paint();
     this.#focus(`v:${view}`);
   }
+
+  // Le plein écran de l'organigramme (js/annuaire/annuaire-org-full.js) : le bouton de la barre de l'organigramme.
+  toggleFull() { this.#full.toggle(); }
 
   // Le plan descend ou remonte : le lieu choisi (0 : tous les lieux) ; le clavier revient au fil d'Ariane, qui dit où l'on est.
   goPlace(id) {
@@ -702,17 +718,18 @@ export class AnnuaireWindow {
     if (event.key === 'Tab') { this.#tab(event); return; }
     const active = doc.activeElement;
     if (!active || !active.closest) return;
-    if (active.closest('.an-tn')) treeKeys(event, active, { tree: this.#refs.tree, root: this.#show.data.tree, open: this.#open,
+    if (active.closest('.an-tn')) treeKeys(event, active, { tree: this.#refs.tree, root: shownTree(this.#show.data), open: this.#open,
       toggle: id => this.toggleNode(id) });
     else if (active.closest('.an-list')) listKeys(event, active, { list: this.#refs.list, view: this.#view, search: this.#refs.search });
     else if (active.closest(NODE_PEOPLE)) listKeys(event, active, { list: this.#refs.side, view: 'list', search: this.#refs.side.querySelector('.an-side-x') });
     else if (active === this.#refs.search) searchKeys(event, this.#refs.list);
   }
 
-  // Échap : range d'abord le panneau des filtres quand il est ouvert (le clavier revient à son bouton), sinon ferme la fenêtre.
+  // Échap : sort d'abord du plein écran, puis range le panneau des filtres quand il est ouvert (le clavier revient à son bouton), sinon ferme la fenêtre.
   #escape(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
+    if (this.#full.on) { this.#full.exit(); return; }
     if (this.#merge.isOpen) { this.#merge.close(); this.#focus('switch', 'search'); return; }
     if (!this.#menu.isOpen) {
       // sur le plan, Échap remonte d'un cran avant de fermer

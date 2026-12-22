@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readConfig, writeConfig, effectiveConfig } from '../js/annuaire/annuaire-config.js';
 import { schemaOf } from '../js/annuaire/annuaire-schema.js';
 import { buildPeople } from '../js/annuaire/annuaire-model.js';
-import { idsOf, relationsOf, relationIndex, cardLines, cardLineCount, TEMPLATES } from '../js/annuaire/annuaire-relations.js';
+import { idsOf, relationsOf, relationIndex, cardLines, TEMPLATES } from '../js/annuaire/annuaire-relations.js';
 import { documentFixture, configFixture } from './annuaire-fixtures.mjs';
 
 const doc = documentFixture();
@@ -81,9 +81,6 @@ test('relations : les petites lignes de la carte, au plus deux, seulement pour l
   assert.equal(cardLines(named('Camille Durand'), crowded, every).length, 2, 'au plus deux lignes');
   assert.equal(cardLines(named('Camille Durand'), crowded, every, { max: 1 }).length, 1);
   assert.deepEqual(cardLines(named('Camille Durand'), crowded, { direct: () => [] }), [], 'une relation sans personne ne laisse pas de ligne vide');
-  assert.equal(cardLineCount(list), 1);
-  assert.equal(cardLineCount(crowded), 2);
-  assert.equal(cardLineCount([]), 0);
 });
 
 test('relations : trois modèles tout prêts', () => assert.deepEqual([...TEMPLATES], ['assistant', 'referent', 'substitute']));

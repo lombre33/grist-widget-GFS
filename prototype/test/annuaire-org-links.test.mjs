@@ -21,7 +21,6 @@ const { orgData } = await import('../js/annuaire/annuaire-org-data.js');
 const { LINES, lineOf, readStructLinks } = await import('../js/annuaire/annuaire-links-config.js');
 const { linkGroups, attachSides, personLinks } = await import('../js/annuaire/annuaire-org-links.js');
 const { layoutOrg } = await import('../js/annuaire/annuaire-org.js');
-const { ORG_BOXES } = await import('../js/annuaire/annuaire-org-look.js');
 const { sidePath, relationPath, linkPaths } = await import('../js/annuaire/annuaire-org-link-paths.js');
 const { relationsTab } = await import('../js/annuaire/annuaire-setup-relations.js');
 const { linksAct, linkInput } = await import('../js/annuaire/annuaire-setup-links.js');
@@ -140,7 +139,7 @@ test('les traits entre personnes : « de qui à qui » pour chaque relation qui 
   assert.deepEqual(personLinks([], people, relationIndex(people, relations)), []);
 });
 
-const box = ORG_BOXES.classic;
+const box = { w: 196, h: 66, gx: 12, gy: 34 }; // une carte d'essai : la géométrie des liens ne dépend pas du style
 const node = (id, title, ch = [], extra = {}) => ({ id, ch, card: { title }, ...extra });
 const side = (id, group = 'sl:Site', line = 'dashed') => ({ item: node(`p${id}`, `Personne ${id}`), group, line });
 const at = (layout, id, kind = 'item') => layout.entries.find(entry => entry.item.id === id && (kind === 'side' ? entry.side : !entry.side));

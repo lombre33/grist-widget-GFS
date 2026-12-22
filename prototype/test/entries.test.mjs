@@ -64,8 +64,10 @@ test('personTargets : les apps dont le manifeste dit où elles posent une person
 
 test('reserveTargets : les apps dont le manifeste dit où elles posent une réservation ; grisées tant qu\'elles ne sont pas prêtes (app à installer) ou que `ouverture.reservation` manque', () => {
   const reserver = { fr: 'agenda de la salle', en: 'room calendar' };
+  // Calendar+ déclare `reserver` dans son vrai manifeste depuis le 22/12 (essai plus bas) : ici elle est retirée pour que l'essai ne parle que du mécanisme.
+  const withoutReserver = manifest => ({ ...manifest, actions: { ...manifest.actions, lieux: undefined }, ouverture: { ...manifest.ouverture, reservation: undefined } });
   const patch = { publipostage: manifest => ({ ...manifest, actions: { ...manifest.actions, lieux: { reserver } }, ouverture: { ...manifest.ouverture, reservation: true } }),
-    form: manifest => ({ ...manifest, actions: { ...manifest.actions, lieux: { reference: true, reserver: { fr: 'liste', en: 'list' } } } }) };
+    form: manifest => ({ ...manifest, actions: { ...manifest.actions, lieux: { reference: true, reserver: { fr: 'liste', en: 'list' } } } }), calendrier: withoutReserver };
   const { entries } = host({ installed: { publipostage: { extensions: [] }, form: { extensions: [] } }, patch });
   const targets = entries.reserveTargets();
   assert.deepEqual(targets.map(target => target.id), ['publipostage', 'form'], 'seules les apps qui déclarent `actions.lieux.reserver`');
@@ -73,7 +75,17 @@ test('reserveTargets : les apps dont le manifeste dit où elles posent une rése
   assert.equal(targets[1].ready, false, 'Form+ dit où elle poserait une réservation, mais ne déclare pas `ouverture.reservation`');
   const missing = host({ installed: { publipostage: { extensions: [] } }, patch }).entries.reserveTargets().find(target => target.id === 'form');
   assert.equal(missing.lock, 'ex.lockedApp {"app":"Form+"}', 'une app à installer : grisée, avec sa raison');
-  assert.deepEqual(host({}).entries.reserveTargets(), [], 'aucune app ne déclare rien : le menu dit « Aucune app… »');
+  assert.deepEqual(host({ patch: { calendrier: withoutReserver } }).entries.reserveTargets(), [], 'aucune app ne déclare rien : le menu dit « Aucune app… »');
+});
+
+test('reserveTargets : Calendar+ déclare dans son vrai manifeste où elle pose une réservation (22/12) : prête quand elle est installée, grisée sinon', () => {
+  const real = host({ installed: { calendrier: { extensions: [] } } }).entries.reserveTargets().find(target => target.id === 'calendrier');
+  assert.ok(real, 'le manifeste de Calendar+ porte `actions.lieux.reserver`');
+  assert.equal(real.where, 'agenda de la salle');
+  assert.equal(real.ready, true, 'et `ouverture.reservation`, sinon la ligne resterait grisée même installée');
+  assert.equal(real.lock, '');
+  const absent = host({}).entries.reserveTargets().find(target => target.id === 'calendrier');
+  assert.equal(absent.lock, 'ex.lockedApp {"app":"Calendrier+"}', 'une app à installer : grisée, avec sa raison');
 });
 
 test('newTypes : un article par type que l\'app sait ouvrir ; grisé avec sa raison si l\'app n\'est pas là ; le nom de l\'app s\'ajoute quand il y en a plusieurs', () => {

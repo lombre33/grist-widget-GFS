@@ -9,7 +9,7 @@
 // Cela masque la fiche dans l'annuaire de GFS ; ce n'est pas un verrou : la table des personnes reste lisible par qui la lit dans Grist. Un verrou réel est une
 // règle d'accès de Grist. Des fonctions sans effet de bord, essayées sous Node (test/annuaire-check.test.mjs).
 
-import { buildTree } from './annuaire-model.js';
+import { buildTree, buildView } from './annuaire-model.js';
 
 // La colonne de présence quand l'option est allumée, sinon ''.
 export const presenceCol = config => (config.presence && config.presence.on ? config.presence.col : '');
@@ -66,5 +66,7 @@ export function presenceView(read, { admin = false, identity = '' } = {}) {
   const mine = mineOf(read.people, identity);
   const people = read.people.filter(person => !masked.has(person.row) || admin || (mine && mine.row === person.row));
   const shown = new Set([...masked].filter(row => people.some(person => person.row === row)));
-  return { ...read, people, tree: buildTree(people, read.config.levels, read.annuaire.name, read.empties), masked: shown };
+  const { levels } = read.config;
+  return { ...read, people, tree: buildTree(people, levels, read.annuaire.name, read.empties),
+    view: buildView(people, levels, read.annuaire.name, read.empties, read.regroup), masked: shown };
 }

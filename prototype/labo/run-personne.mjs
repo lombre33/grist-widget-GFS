@@ -8,7 +8,7 @@
 //   3. GFS rouvre (la table existe) : le contexte de V porte l'adresse dès le départ, telle que Grist la donne ; GFS n'écrit rien de plus que la sonde ; l'adresse n'est dans l'adresse d'aucun cadre.
 //   4. W, qui ne l'a pas déclarée : `identite: null` alors que GFS connaît Ana ; nulle part dans son contexte ni dans ses événements.
 //   5. X (kit) : `GfsLink.identity()` rend l'adresse, `onIdentity` est rappelé une fois à l'arrivée du contexte.
-//   6. Une autre personne (Ben) ouvre le même document : V reçoit l'adresse de Ben, jamais celle d'Ana ; l'anonyme de Grist, une personne sans adresse et un document en lecture seule : `null`.
+//   6. Une autre personne (Ben) ouvre le même document : V reçoit l'adresse et le nom de Ben, jamais ceux d'Ana ; l'anonyme de Grist, une personne sans adresse et un document en lecture seule : `null`.
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark, KIT_DIR=<dossier du dépôt du kit>.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -114,7 +114,7 @@ check('l\'étoile s\'allume après « Créer la table »', Boolean(await until((
 const event = await until(async () => identityEvents(await seenBy(v)).length >= 1, 8000);
 seen = await seenBy(v);
 check('V reçoit un événement `identite` quand GFS apprend l\'adresse', Boolean(event), seen.evenements);
-check('l\'événement porte l\'adresse d\'Ana telle que Grist la donne (casse gardée) et rien d\'autre', JSON.stringify(identityEvents(seen)[0] && identityEvents(seen)[0].data) === JSON.stringify({ identite: { email: ANA.Email } }), identityEvents(seen));
+check('l\'événement porte l\'adresse d\'Ana telle que Grist la donne (casse gardée) et rien d\'autre', JSON.stringify(identityEvents(seen)[0] && identityEvents(seen)[0].data) === JSON.stringify({ identite: { email: ANA.Email, nom: ANA.Name } }), identityEvents(seen));
 check('un seul événement à l\'arrivée', identityEvents(seen).length === 1, identityEvents(seen));
 const gfsActions = (await lab.actions()).filter(action => / GFS_Filing/.test(action));
 check('GFS n\'a rien écrit de plus pour la donner : la table, la sonde, son retrait, la ligne d\'Ana', JSON.stringify(gfsActions) === JSON.stringify(['AddTable GFS_Filing', 'AddRecord GFS_Filing [@sonde]', 'RemoveRecord GFS_Filing', `AddRecord GFS_Filing [${ANA.Email}]`]), gfsActions);
@@ -130,7 +130,7 @@ say('\n3. GFS rouvre (la table existe) : V reçoit l\'adresse dans son contexte'
 await open(ANA);
 v = await openProbe('sonde-v', /v-personne\/index\.html/);
 seen = await seenBy(v);
-check('le contexte de V porte l\'adresse d\'Ana, telle que Grist la donne', JSON.stringify(seen.contexte.identite) === JSON.stringify({ email: ANA.Email }), seen.contexte.identite);
+check('le contexte de V porte l\'adresse d\'Ana, telle que Grist la donne, et son nom (`user.Name`, 22/12)', JSON.stringify(seen.contexte.identite) === JSON.stringify({ email: ANA.Email, nom: ANA.Name }), seen.contexte.identite);
 check('aucun événement : elle était déjà dans le contexte', identityEvents(seen).length === 0, seen.evenements);
 const written = await lab.actions();
 check('à l\'ouverture GFS n\'écrit que la sonde (ajoutée puis retirée), rien pour donner l\'adresse', JSON.stringify(written) === JSON.stringify(['AddRecord GFS_Filing [@sonde]', 'RemoveRecord GFS_Filing']), written);
@@ -153,8 +153,8 @@ say('\n5. X (écrite avec le client du kit) s\'ouvre');
 const x = await openProbe('sonde-x', /v-personne\/kit\.html/);
 await until(async () => (await seenBy(x)).arrivee !== undefined);
 seen = await seenBy(x);
-check('X est hébergée et `GfsLink.identity()` rend l\'adresse d\'Ana après `ready`', seen.hosted === true && JSON.stringify(seen.arrivee) === JSON.stringify({ email: ANA.Email }), seen);
-check('`onIdentity` a été rappelé une fois, à l\'arrivée du contexte, avec la même valeur', JSON.stringify(seen.abonne) === JSON.stringify([{ email: ANA.Email }]), seen.abonne);
+check('X est hébergée et `GfsLink.identity()` rend l\'adresse d\'Ana après `ready`', seen.hosted === true && JSON.stringify(seen.arrivee) === JSON.stringify({ email: ANA.Email, nom: ANA.Name }), seen);
+check('`onIdentity` a été rappelé une fois, à l\'arrivée du contexte, avec la même valeur', JSON.stringify(seen.abonne) === JSON.stringify([{ email: ANA.Email, nom: ANA.Name }]), seen.abonne);
 await shot('5-x-kit');
 
 // ----- 6. Une autre personne, l'anonyme, personne, lecture seule.
@@ -162,7 +162,7 @@ say('\n6. Une autre personne ouvre le même document');
 await open(BEN);
 v = await openProbe('sonde-v', /v-personne\/index\.html/);
 seen = await seenBy(v);
-check('V reçoit l\'adresse de Ben, jamais celle d\'Ana (GFS ne garde rien dans le navigateur)', JSON.stringify(seen.contexte.identite) === JSON.stringify({ email: BEN.Email }) && !JSON.stringify(seen).toLowerCase().includes('ana@'), seen.contexte.identite);
+check('V reçoit l\'adresse de Ben, jamais celle d\'Ana (GFS ne garde rien dans le navigateur)', JSON.stringify(seen.contexte.identite) === JSON.stringify({ email: BEN.Email, nom: BEN.Name }) && !JSON.stringify(seen).toLowerCase().includes('ana@'), seen.contexte.identite);
 
 say('\n   L\'anonyme de Grist, une personne sans adresse, un document en lecture seule');
 await open(ANONYMOUS);

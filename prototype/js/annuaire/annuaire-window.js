@@ -334,7 +334,8 @@ export class AnnuaireWindow {
       ...rows.map((person, i) => make(person,
       { selected: person.row === this.#person, tabStop: i === at, extra: extraOf(person), cells: columns.length ? cellsOf(person) : null,
       masked: data.masked.has(person.row), t })),
-    ...listNotes({ shown: rows.length, found: found.length, people: data.people.length, t }), ...decor.tail);
+    ...listNotes({ shown: rows.length, found: found.length, people: data.people.length, nobody: !searching && node.level >= 0 && node.count === 0, t }),
+    ...decor.tail);
   }
 
   #orgSignature() { return orgSignature(this.#query, this.#filters); }

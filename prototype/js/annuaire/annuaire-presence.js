@@ -66,5 +66,5 @@ export function presenceView(read, { admin = false, identity = '' } = {}) {
   const mine = mineOf(read.people, identity);
   const people = read.people.filter(person => !masked.has(person.row) || admin || (mine && mine.row === person.row));
   const shown = new Set([...masked].filter(row => people.some(person => person.row === row)));
-  return { ...read, people, tree: buildTree(people, read.config.levels, read.annuaire.name), masked: shown };
+  return { ...read, people, tree: buildTree(people, read.config.levels, read.annuaire.name, read.empties), masked: shown };
 }

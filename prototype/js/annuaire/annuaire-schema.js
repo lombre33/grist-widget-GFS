@@ -91,6 +91,22 @@ export function columnAt(schema, tableId, columns) {
   return col;
 }
 
+// La table des structures que tous les niveaux lisent (22/12, « afficher aussi les structures sans personne ») : les niveaux « Poste › Structure › Pôle » et
+// « Poste › Structure › Direction » lisent chacun une colonne de la même table (« Structure »), celle qu'on atteint par les colonnes qui précèdent la dernière
+// de chaque chemin. { table (la table des structures), prefix (les références à suivre depuis la personne) } ; ou { why } quand il n'y en a pas : « none »
+// (aucun niveau), « person » (les niveaux sont des colonnes de la personne : toutes ses lignes sont déjà là), « mixed » (les niveaux ne lisent pas la même
+// table), « broken » (un maillon n'est pas une référence qu'on suit, ou sa table n'est plus dans le document).
+export function structureSource(config, table, schema) {
+  const levels = (config.levels || []).filter(level => level.path.length);
+  if (!levels.length) return { why: 'none' };
+  const heads = levels.map(level => level.path.slice(0, -1).join('\u001f'));
+  if (heads.some(head => head !== heads[0])) return { why: 'mixed' };
+  const prefix = levels[0].path.slice(0, -1);
+  if (!prefix.length) return { why: 'person' };
+  const last = columnAt(schema, table, prefix);
+  return last && last.genre === 'ref' && schema[last.ref] ? { table: last.ref, prefix } : { why: 'broken' };
+}
+
 // Les tables que la lecture d'un annuaire demande : celle des personnes et, pour chaque colonne d'un niveau ou d'un champ qui est une référence, la table visée
 // (de proche en proche : un chemin `Structure › Pôle` lit la table des structures). `config` : voir js/annuaire/annuaire-config.js.
 export function tablesNeeded(config, tableId, schema) {

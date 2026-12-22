@@ -130,8 +130,9 @@ export function frameList(list, { cards, config, columns, places }) {
   else delete list.dataset.cols;
 }
 
-// Les phrases au pied de la liste : « il y en a d'autres » quand elle est tronquée, « rien ne correspond » ou « l'annuaire est vide » quand elle n'a personne.
-export function listNotes({ shown, found, people, t }) {
+// Les phrases au pied de la liste : « il y en a d'autres » quand elle est tronquée, « rien ne correspond », « personne n'est rangé ici » (une structure sans
+// personne) ou « l'annuaire est vide » quand elle n'a personne.
+export function listNotes({ shown, found, people, nobody = false, t }) {
   if (found > shown) return [h('p', { class: 'an-note' }, t('work.more', { n: LIST_SHOWN, total: found }))];
-  return found ? [] : [h('p', { class: 'an-note' }, t(people ? 'an.list.none' : 'an.list.empty'))];
+  return found ? [] : [h('p', { class: 'an-note' }, t(nobody ? 'an.list.nobody' : (people ? 'an.list.none' : 'an.list.empty')))];
 }

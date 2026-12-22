@@ -344,7 +344,8 @@ export class AnnuaireSetup {
     try {
       const data = await this.#o.read({ name: name.trim() || this.#o.t('an.title'), table, config }, this.#cache);
       if (stamp !== this.#stamp) return;
-      const counts = config.levels.map((_, i) => new Set(data.people.map(person => person.levels[i]).filter(Boolean)).size);
+      const counts = config.levels.map((_, i) => new Set([...data.people.map(person => person.levels[i]), ...(data.empties || []).map(values => values[i])]
+        .filter(Boolean)).size);
       this.#set({ state: 'ready', tree: data.tree, counts });
     } catch (error) {
       if (stamp === this.#stamp) this.#set({ state: 'error', tree: null, counts: null });

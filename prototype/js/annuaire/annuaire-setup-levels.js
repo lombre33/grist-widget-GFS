@@ -8,9 +8,9 @@ import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
 import { leaveGuard } from '../ui/leave-guard.js';
 import { fieldsChanged } from '../ui/leave-fields.js';
-import { columnOf } from './annuaire-schema.js';
+import { columnOf, structureSource } from './annuaire-schema.js';
 import { levelLabel } from './annuaire-items.js';
-import { chooser, formRow, switchButton, iconButton, shift } from './annuaire-setup-shared.js';
+import { chooser, formRow, switchButton, switchRow, iconButton, shift } from './annuaire-setup-shared.js';
 import { pickPath } from './annuaire-setup-path.js';
 
 const PREVIEW_NODES = 80; // combien de lignes l'aperçu écrit avant « … »
@@ -85,6 +85,16 @@ export function paintPreview(host) {
   }
 }
 
+// L'interrupteur « afficher aussi les structures sans personne » : grisé, avec sa raison, quand les niveaux ne lisent pas une même table de structures.
+function emptiesRow(host) {
+  const { t, draft, schema } = host;
+  const source = structureSource(draft.config, draft.table, schema);
+  const why = source.table ? '' : t(`an.hier.emptiesNo.${source.why}`);
+  return switchRow({ on: Boolean(draft.config.emptyStructures) && !why, label: t('an.hier.empties'), sub: why ||
+    t('an.hier.emptiesSub', { table: source.table }),
+    fk: 'level-empties', data: { act: 'empties-toggle' }, disabled: Boolean(why), title: why });
+}
+
 export function hierarchyTab(host) {
   const { t, draft, ui } = host;
   const { config, table } = draft;
@@ -104,7 +114,7 @@ export function hierarchyTab(host) {
   const body = h('div', { class: `an-hier-body${on ? '' : ' is-off'}`, inert: !on, 'aria-hidden': on ? null : 'true' },
     h('div', { class: 'an-hier-grid' }, h('div', { class: 'an-hier-left' },
       h('div', { class: 'an-lab-row' }, h('span', { class: 'an-lab' }, t('an.set.levels')), h('span', { class: 'an-set-hint' }, t('an.set.levelsSub'))), list,
-        add,
+        add, emptiesRow(host),
       formRow(t('an.set.title'), chooser(t, 'pc:title', config.title, { act: 'pick-person', key: 'title' }, need), t('an.set.titleHint')),
       h('div', { class: 'an-disclose' }, h('button', { type: 'button', class: 'an-disclose-b', 'aria-expanded': String(more),
         dataset: { act: 'toggle-more', fk: 'toggle-more' } },
@@ -117,6 +127,7 @@ export function hierarchyTab(host) {
 
 const ACTS = Object.freeze({
   'hier-toggle': host => { host.draft.config.hierarchy = !host.draft.config.hierarchy; host.changed(); },
+  'empties-toggle': host => { host.draft.config.emptyStructures = !host.draft.config.emptyStructures; host.changed(); },
   'toggle-more': host => { host.ui.more = !(host.ui.more || Boolean(host.draft.config.lead)); host.repaint(); },
   'level-add': host => void addLevel(host),
   'pick-level': (host, data) => void pickLevel(host, Number(data.index)),

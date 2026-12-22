@@ -14,7 +14,7 @@ import { SHARES_TABLE, PLACE_TABLE } from '../sharing/sharing-model.js';
 import { TABLE as FILING_TABLE } from '../files/rangement.js';
 import { tablesNeeded } from './annuaire-schema.js';
 import { aliased } from '../sharing/helper-names.js';
-import { buildPeople, buildTree } from './annuaire-model.js';
+import { buildPeople, buildTree, structureRows } from './annuaire-model.js';
 import { isSub, unpackFiches, subRecord, refreshRecord } from './annuaire-sub.js';
 import { readLists } from './annuaire-lists.js';
 
@@ -68,9 +68,9 @@ export class AnnuaireStore {
     return state.exists ? annuairesOf(state.data) : [];
   }
 
-  // Un annuaire lu : { annuaire, config, schema, people, tree }. `config` est celle que les écrans suivent (`effectiveConfig` : sans le poste ni les niveaux
-  // quand l'option « postes et hiérarchie » est éteinte). Une lecture par table (celle des personnes et celles que ses niveaux et ses champs suivent) ; `cache`
-  // (une Map) garde les tables lues, pour que le réglage, qui relit à chaque choix, ne les lise qu'une fois.
+  // Un annuaire lu : { annuaire, config, schema, people, empties, tree }. `config` est celle que les écrans suivent (`effectiveConfig` : sans le poste ni les
+  // niveaux quand l'option « postes et hiérarchie » est éteinte). Une lecture par table (celle des personnes et celles que ses niveaux et ses champs suivent) ;
+  // `cache` (une Map) garde les tables lues, pour que le réglage, qui relit à chaque choix, ne les lise qu'une fois.
   async read(annuaire, knownSchema = null, cache = null) {
     if (isSub(annuaire)) return this.#readSub(annuaire);
     const schema = knownSchema || await this.schema();
@@ -84,7 +84,10 @@ export class AnnuaireStore {
     };
     await Promise.all([...tablesNeeded(config, annuaire.table, schema)].map(async name => { data[name] = await fetch(name); }));
     const people = buildPeople(config, annuaire.table, data, schema);
-    return { annuaire, config, schema, people, tree: buildTree(people, config.levels, annuaire.name), data, plan: planOf(config, annuaire.table, data) };
+    // `empties` : les structures de la table des niveaux, même sans personne (l'option « afficher aussi les structures sans personne »)
+    const empties = config.emptyStructures ? structureRows(config, annuaire.table, data, schema) : [];
+    return { annuaire, config, schema, people, empties, tree: buildTree(people, config.levels, annuaire.name, empties), data,
+      plan: planOf(config, annuaire.table, data) };
   }
 
   // Un sous-annuaire lu : sa copie (js/annuaire/annuaire-sub.js), sans toucher à la table des personnes ni lire le schéma du document : la copie porte le sien.

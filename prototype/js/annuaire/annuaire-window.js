@@ -10,6 +10,7 @@ import { keyStore } from '../shell/stored-choice.js';
 import { findNode, peopleIn, filterPeople, optionsOf, fieldGenres } from './annuaire-model.js';
 import { pathIds, levelLabel, listColumns } from './annuaire-items.js';
 import { treeList, fiche, nodeFiche, columnHead, listedTexts, columnTexts } from './annuaire-panes.js';
+import { nodePeople, NODE_PEOPLE } from './annuaire-node-people.js';
 import { PEOPLE_MAX, orgSignature, orgData, orgModes, reducedTree } from './annuaire-org-data.js';
 import { relationsOf, relationIndex, cardLines, cardLineCount } from './annuaire-relations.js';
 import { OrgView } from './annuaire-org-view.js';
@@ -57,6 +58,7 @@ export class AnnuaireWindow {
   #person = null; // le numéro de ligne de la personne dont la fiche est ouverte
   #cardAt = null; // la distance de sa carte au haut de la liste quand la fiche s'est ouverte (js/annuaire/annuaire-side-scroll.js)
   #struct = null; // l'identifiant du nœud dont la fiche est ouverte (l'organigramme des structures)
+  #sideFor = ''; // de qui est la fiche du volet de droite (`p<ligne>` ou `n<nœud>`) : le volet remonte en haut quand elle change
   #open = new Set(['']);
   #menu; // le bouton « Filtres » et son panneau (js/annuaire/annuaire-filters.js)
   #merge; // le panneau « Annuaires affichés » de la vue fusionnée (js/annuaire/annuaire-merge-panel.js)
@@ -381,9 +383,13 @@ export class AnnuaireWindow {
     // la fiche d'une carte de l'organigramme parle des mêmes personnes que la carte
     const tree = this.#view === 'org' ? reducedTree(data, this.#matching(), this.#orgSignature()) : data.tree;
     const node = this.#struct === null ? null : findNode(tree, this.#struct) || findNode(data.tree, this.#struct);
-    const body = person ? fiche(person, ctx) : (node ? nodeFiche(node, ctx) : null);
+    const body = person ? fiche(person, ctx) : (node ? nodeFiche(node, ctx, nodePeople(node, ctx)) : null);
     const closer = sideCloser(t);
     this.#refs.side.replaceChildren(...(body ? [closer, body] : []));
+    // la fiche d'une autre personne ou d'une autre structure s'ouvre en haut du volet, pas là où la liste de la précédente avait défilé (la même fiche
+    // redessinée garde sa place)
+    const subject = person ? `p${person.row}` : (node ? `n${node.id}` : '');
+    if (subject !== this.#sideFor) { this.#sideFor = subject; this.#refs.side.scrollTop = 0; }
   }
 
   // Le pied : combien de personnes passent la recherche et les filtres et, quand des valeurs sont choisies, lesquelles, avec le moyen de les retirer d'un clic
@@ -623,14 +629,6 @@ export class AnnuaireWindow {
     this.#focus(key, 'side-x');
   }
 
-  // Les personnes d'un nœud, dans la liste (le bouton « Voir les personnes » de la fiche d'une structure).
-  listNode(id) {
-    this.#view = 'list';
-    this.#struct = null;
-    this.pickNode(id);
-    this.#paintHead();
-  }
-
   // Un clic sur le titre d'une colonne : croissant, décroissant, puis plus de tri.
   sortBy(key) {
     this.#sort = nextSort(this.#sort, key);
@@ -707,6 +705,7 @@ export class AnnuaireWindow {
     if (active.closest('.an-tn')) treeKeys(event, active, { tree: this.#refs.tree, root: this.#show.data.tree, open: this.#open,
       toggle: id => this.toggleNode(id) });
     else if (active.closest('.an-list')) listKeys(event, active, { list: this.#refs.list, view: this.#view, search: this.#refs.search });
+    else if (active.closest(NODE_PEOPLE)) listKeys(event, active, { list: this.#refs.side, view: 'list', search: this.#refs.side.querySelector('.an-side-x') });
     else if (active === this.#refs.search) searchKeys(event, this.#refs.list);
   }
 

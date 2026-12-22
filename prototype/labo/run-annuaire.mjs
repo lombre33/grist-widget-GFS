@@ -339,7 +339,10 @@ await frame.locator('[data-fk="org-fit"]').click();
 await settleUi();
 await frame.locator('.an-oc', { hasText: 'Pôle Ressources' }).first().click();
 await settleUi();
-check('un clic sur une structure ouvre sa fiche (nombre, « Voir les personnes »)', (await frame.locator('.an-side').isVisible()) && (await frame.locator('.an-side [data-act="node-list"]').count()) === 1,
+// La fiche d'une structure montre ses personnes d'emblée (22/12) : autant de lignes que son nombre, et plus de bouton « Voir les personnes ».
+const sideCount = Number.parseInt(await frame.locator('.an-side .an-fiche-levels .an-pill').first().innerText(), 10);
+check('un clic sur une structure ouvre sa fiche : son nombre et la liste de ses personnes, sans « Voir les personnes »', (await frame.locator('.an-side').isVisible()) && sideCount > 0
+  && (await frame.locator('.an-side .an-node-people .an-person').count()) === sideCount && (await frame.locator('.an-side [data-act="node-list"]').count()) === 0,
   await frame.locator('.an-side').innerText());
 await lab.shotPanel(run, '11-fiche-structure');
 await frame.locator('.an-side-x').click();

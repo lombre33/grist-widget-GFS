@@ -28,7 +28,6 @@ export const ACTIONS = Object.freeze({
   'filter-slot': window_ => window_.filterGestures.pickSlot(),
   copy: (window_, data) => void window_.copy(data.value),
   'side-close': window_ => window_.closeSide(),
-  'node-list': (window_, data) => window_.listNode(data.id),
   edit: (window_, data) => window_.editPerson(Number(data.row)),
   check: window_ => window_.checkTool(),
   sub: window_ => window_.subTool(),

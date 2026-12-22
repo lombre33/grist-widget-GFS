@@ -2,6 +2,7 @@
 // (js/annuaire/annuaire-model.js) : des initiales, le libellé d'un niveau, les éléments des deux organigrammes. Du code sans effet de bord, essayé sous Node.
 
 import { FIXED_COLUMNS, fieldLabel } from './annuaire-config.js';
+import { isGroup, nodeName } from './annuaire-group-layer.js';
 
 // Les initiales d'un nom : la première lettre du premier mot et celle du dernier (« Camille Martin » : « CM »), une seule lettre pour un mot seul, rien sans
 // lettre.
@@ -25,6 +26,9 @@ export function telHref(phone) {
 // Le libellé d'un niveau : celui que la personne a écrit, sinon le nom de la dernière colonne de son chemin.
 export const levelLabel = level => (level && (level.label || (level.path || []).at(-1))) || '';
 
+// Le niveau qu'un nœud porte, dit à l'écran : « Groupe » pour un nœud du regroupement, le libellé du niveau, ou rien pour la racine.
+export const nodeLevelLabel = (node, levels, t) => (isGroup(node) ? t('an.gb.group') : (node.level >= 0 ? levelLabel(levels[node.level]) : ''));
+
 // Les colonnes de la liste (le réglage « Colonne » de la fenêtre « Champs de la fiche ») : l'adresse et le téléphone quand ils sont réglés en colonne, puis les
 // champs marqués « colonne », dans l'ordre des champs. [{ key, label, fixed }] ; `t` dit les libellés des colonnes fixes.
 export function listColumns(config, t) {
@@ -44,13 +48,15 @@ export const personItem = person => ({ id: `p${person.row}`, ch: [], pick: { per
 
 // L'organigramme des structures : { id, ch, card, pick, people } pour chaque nœud de l'arbre des niveaux. `card` : ce que la carte écrit (le nom, le libellé du
 // niveau, le nombre de personnes, le responsable) ; `pick` : ce que le clic désigne (le nœud) ; `people` : les personnes rangées là, quand `withPeople` (le
-// bouton « Personnes » de l'organigramme : retour du porteur, 25/11).
-export function structureItems(tree, levels, { withPeople = false } = {}) {
+// bouton « Personnes » de l'organigramme : retour du porteur, 25/11). `t` dit « Groupe » et « Sans groupe » (le regroupement).
+export function structureItems(tree, levels, { withPeople = false, t = key => key } = {}) {
   const one = node => {
     const [head] = headsOf(node);
     const level = node.level >= 0 ? levels[node.level] : null;
+    // un nœud de groupe (le regroupement, js/annuaire/annuaire-group-layer.js) : sa carte dit « Groupe » à la place du niveau, et il est signalé (`group`)
     return { id: node.id || 'root', ch: node.ch.map(one), pick: { node: node.id }, people: withPeople ? node.own.map(personItem) : [],
-      card: { title: node.name, sub: levelLabel(level), count: node.count, head: head ? head.name : '',
+      ...(isGroup(node) ? { group: true } : {}),
+      card: { title: nodeName(node, t), sub: isGroup(node) ? t('an.gb.group') : levelLabel(level), count: node.count, head: head ? head.name : '',
         initials: head ? (head.initials ?? initials(head.name)) : '', avatar: head ? head.avatar || 0 : 0, logo: node.logo || 0 } };
   };
   return [one(tree)];

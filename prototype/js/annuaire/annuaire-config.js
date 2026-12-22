@@ -18,6 +18,7 @@ import { lineOf, readLinks } from './annuaire-links-config.js';
 import { readLists } from './annuaire-lists.js';
 import { phoneFormatPart } from './annuaire-phone.js';
 import { NAME_FORMAT_MAX } from './annuaire-name-format.js';
+import { readGroupBy } from './annuaire-group-layer.js';
 
 export { ANNUAIRES_TABLE };
 export const ANNUAIRES_COLUMNS = Object.freeze([
@@ -155,7 +156,8 @@ export function readConfig(source) {
   config.order = NAME_ORDERS.includes(input.order) ? input.order : NAME_ORDERS[0];
   config.upper = input.upper === true;
   Object.assign(config, nameFormatPart(input, config.order));
-  config.levels = levels.map(level => ({ label: text(level && level.label), path: path(level && level.path) })).filter(level => level.path.length > 0);
+  config.levels = levels.map(level => ({ label: text(level && level.label), path: path(level && level.path), ...groupByPart(level) }))
+    .filter(level => level.path.length > 0);
   config.hierarchy = typeof input.hierarchy === 'boolean' ? input.hierarchy : Boolean(config.levels.length || config.title || config.lead);
   config.columns = FIXED_COLUMNS.filter(key => Array.isArray(input.columns) && input.columns.includes(key));
   const relations = Array.isArray(input.relations) ? input.relations : [];
@@ -196,6 +198,13 @@ function refsPart(input) {
   const kept = Object.entries(object).filter(([key, list]) => key && Array.isArray(list) && list.length > 0 && list.length <= 8 &&
     list.every(each => Number.isInteger(each) && each > 0)).slice(0, REFS_MAX);
   return kept.length ? { refs: Object.fromEntries(kept) } : {};
+}
+
+// `groupBy` d'un niveau (22/12, « regrouper les établissements », js/annuaire/annuaire-group-layer.js) : les groupes de GFS qui forment l'étage au-dessus de ce
+// niveau ; écrit seulement quand il y en a, pour qu'une ligne écrite avant se relise à l'identique.
+function groupByPart(level) {
+  const names = readGroupBy(level && level.groupBy);
+  return names.length ? { groupBy: names } : {};
 }
 
 // Le niveau du logo (14/12, js/annuaire/annuaire-logo-level.js) : écrit seulement quand il est choisi, pour qu'une ligne écrite avant se relise à l'identique.

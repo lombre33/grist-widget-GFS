@@ -188,7 +188,7 @@ function sameRules(mine, wanted) {
 }
 
 // Les colonnes d'aide à poser ou à corriger : AddColumn pour celle qui manque, ModifyColumn pour celle dont la formule n'est plus la bonne.
-function helperActions(existing, spec) {
+export function helperActions(existing, spec) {
   const table = existing.tables.find(row => row.tableId === spec.table);
   const here = table ? existing.columns.filter(column => column.parentId === table.id) : [];
   return spec.helpers.flatMap(wanted => {

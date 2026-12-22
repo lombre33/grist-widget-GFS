@@ -17,6 +17,7 @@ import { groupLayout } from './annuaire-value-groups.js';
 import { longText } from './annuaire-shapes.js';
 import { formatPhone, phoneFormatOf } from './annuaire-phone.js';
 import { formatName } from './annuaire-name-format.js';
+import { GROUP_COLUMN, chosenOf, groupChild, layersOf, settle } from './annuaire-group-layer.js';
 
 const MAX_DEPTH = 4; // les références qu'on suit pour montrer une valeur (une colonne visible qui est elle-même une référence)
 
@@ -133,6 +134,9 @@ export function buildPeople(config, tableId, data, schema) {
   const table = data[tableId];
   if (!table || !Array.isArray(table.id)) return [];
   const one = (key, i) => (config[key] ? followPath(ctx, tableId, i, keyPath(config[key]))[0] || '' : '');
+  // `groups` : les groupes choisis pour le regroupement dont la personne est membre (la colonne d'aide, js/annuaire/annuaire-group-layer.js) ; rien sans
+  //   regroupement
+  const grouped = config.levels.some(level => level.groupBy && level.groupBy.length) && Boolean(columnOf(schema, tableId, GROUP_COLUMN));
   const people = table.id.map((row, i) => {
     const managerCell = config.manager && Array.isArray(table[config.manager]) ? table[config.manager][i] : null;
     const lead = config.lead ? followPath(ctx, tableId, i, [config.lead]) : [];
@@ -148,7 +152,8 @@ export function buildPeople(config, tableId, data, schema) {
       links: Object.fromEntries((config.structLinks || []).map(link => [link.col, followPath(ctx, tableId, i, [link.col])])),
       lead: lead.length > 0 && lead[0] !== 'false', manager: typeof managerCell === 'number' && managerCell > 0 ? managerCell : null,
       avatar: photo ? photo.id : 0, logo: logo ? logo.id : 0, logoAt: logo ? { table: logo.table, col: logo.col, row: logo.row } : null,
-      logoLevel: found ? found.level : -1 };
+      logoLevel: found ? found.level : -1,
+      ...(grouped ? { groups: followPath(ctx, tableId, i, [GROUP_COLUMN]) } : {}) };
   });
   return people.filter(person => person.name).sort(bySort);
 }
@@ -158,12 +163,14 @@ export function buildPeople(config, tableId, data, schema) {
 export const nodeId = (person, levels) => levels.reduce((id, _level, i) => (person.levels[i] ? `${id}\u001f${i}:${person.levels[i]}` : id), '');
 
 // Descend de la racine jusqu'au nœud que ces valeurs de niveau désignent (un niveau sans valeur est sauté), en créant ceux qui manquent. `each(nœud, niveau)`
-// est appelé pour chaque nœud traversé. Rend le dernier nœud.
-function descend(root, levels, values, each = () => {}) {
+// est appelé pour chaque nœud traversé. `groups[i]` : le groupe qui forme l'étage juste au-dessus du niveau `i` (le regroupement,
+// js/annuaire/annuaire-group-layer.js). Rend le dernier nœud.
+function descend(root, levels, values, each = () => {}, groups = []) {
   let node = root;
   levels.forEach((_level, i) => {
     const value = values[i];
     if (!value) return; // niveau sauté
+    if (groups[i]) node = groupChild(node, i, groups[i]);
     const id = `${node.id}\u001f${i}:${value}`;
     let child = node.ch.find(kid => kid.id === id);
     if (!child) { child = { id, name: value, level: i, own: [], count: 0, ch: [], logo: 0, logoAt: null }; node.ch.push(child); }
@@ -174,19 +181,24 @@ function descend(root, levels, values, each = () => {}) {
 }
 
 // La hiérarchie : { id, name, level (-1 pour la racine), own: [personnes rangées ici], count (ici et dessous), ch: [nœuds] }. Le nœud d'un niveau s'identifie
-// par son chemin (« Pôle Ressources › Direction des finances » n'est pas « Direction des finances » d'un autre pôle). Les enfants sont triés par nom.
-// `empties` (22/12, « afficher aussi les structures sans personne ») : les valeurs de niveau des lignes de la table des structures (`structureRows`) ; leurs
-// nœuds existent même quand personne n'y est rangé (un compte de 0), avec les mêmes identifiants que ceux des personnes.
-export function buildTree(people, levels, rootName, empties = []) {
+// par son chemin (« Pôle Ressources › Direction des finances » n'est pas « Direction des finances » d'un autre pôle). Les enfants sont triés par nom. `empties`
+// (22/12, « afficher aussi les structures sans personne ») : les valeurs de niveau des lignes de la table des structures (`structureRows`) ; leurs nœuds
+// existent même quand personne n'y est rangé (un compte de 0), avec les mêmes identifiants que ceux des personnes. `layers` (22/12,
+// js/annuaire/annuaire-group-layer.js `layersOf`) : le regroupement ; chaque personne est alors rangée sous chacun de ses groupes (et comptée une seule fois
+// au-dessus), les structures sans personne sous « Sans groupe ».
+export function buildTree(people, levels, rootName, empties = [], layers = null) {
   const root = { id: '', name: rootName, level: -1, own: [], count: 0, ch: [], logo: 0, logoAt: null };
   for (const person of people) {
-    // Le nœud d'un niveau qui porte un logo prend celui de ses personnes (elles le partagent : c'est la même ligne de la table du niveau).
-    const node = descend(root, levels, person.levels, (child, i) => {
-      if (person.logo && person.logoLevel === i && !child.logo) { child.logo = person.logo; child.logoAt = person.logoAt; }
-    });
-    node.own.push(person);
+    for (const groups of layers ? layers.branches(person.levels, person) : [[]]) {
+      // Le nœud d'un niveau qui porte un logo prend celui de ses personnes (elles le partagent : c'est la même ligne de la table du niveau).
+      const node = descend(root, levels, person.levels, (child, i) => {
+        if (person.logo && person.logoLevel === i && !child.logo) { child.logo = person.logo; child.logoAt = person.logoAt; }
+      }, groups);
+      node.own.push(person);
+    }
   }
-  for (const values of empties) descend(root, levels, values);
+  for (const values of empties) for (const groups of layers ? layers.branches(values, null) : [[]]) descend(root, levels, values, undefined, groups);
+  if (layers) { settle(root); return root; }
   const total = node => {
     node.ch.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     node.count = node.own.length + node.ch.reduce((sum, child) => sum + total(child), 0);
@@ -195,6 +207,20 @@ export function buildTree(people, levels, rootName, empties = []) {
   total(root);
   return root;
 }
+
+// L'état du regroupement d'un annuaire : null quand aucun niveau ne choisit de groupe, sinon { names, ok, why }. `ok` : la colonne d'aide est dans la table des
+// personnes, le regroupement se dessine ; sinon `why` dit pourquoi (« column » : la colonne manque, un propriétaire l'ajoute en enregistrant le réglage).
+export function regroupState(config, table, schema) {
+  const names = chosenOf(config.levels);
+  if (!names.length) return null;
+  const found = Boolean(columnOf(schema, table, GROUP_COLUMN));
+  return { names, ok: found, why: found ? '' : 'column' };
+}
+
+// L'arbre regroupé (22/12, js/annuaire/annuaire-group-layer.js) que le volet et l'organigramme montrent : null quand aucun niveau ne choisit de groupe ou que
+// la colonne d'aide manque (`regroup` : voir `regroupState`).
+export const buildView = (people, levels, rootName, empties, regroup) => (regroup && regroup.ok && layersOf(levels) ?
+  buildTree(people, levels, rootName, empties, layersOf(levels)) : null);
 
 // Les structures de la table que lisent les niveaux, une par ligne : [valeur de chaque niveau, ou ''] ; les lignes sans aucune valeur sont écartées. [] quand
 // les niveaux ne lisent pas une même table (`structureSource`) ou que la table n'a pas été lue.
@@ -217,12 +243,12 @@ export function findNode(root, id) {
   return null;
 }
 
-// Les personnes d'un nœud et de tout ce qui est dessous, triées par nom.
+// Les personnes d'un nœud et de tout ce qui est dessous, triées par nom. Une personne de deux groupes (l'arbre regroupé) n'y est qu'une fois.
 export function peopleIn(node) {
   const all = [...node.own];
   const walk = each => { for (const child of each.ch) { all.push(...child.own); walk(child); } };
   walk(node);
-  return all.sort(bySort);
+  return [...new Map(all.map(person => [person.row, person])).values()].sort(bySort);
 }
 
 // Le texte de recherche d'une personne : tout ce que l'annuaire en sait (retour du porteur, 25/11 : « chercher tout : nom, prénom, étiquette, établissement…

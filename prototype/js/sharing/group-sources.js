@@ -36,3 +36,29 @@ export function orgSourcesOf(rows) {
 
 // Les groupes de l'organigramme qui lisent la table `table` : de quoi savoir si ses colonnes de niveau doivent rester aux propriétaires.
 export const orgGroupsOn = (rows, table) => (rows || []).filter(row => row.Node && row.Source === `${ORG_PREFIX}${table}`);
+
+// Un groupe d'un poste (22/12, « Groupe par poste ») : `Source` vaut `poste:<table des personnes>`, `SourceEmail` dit la colonne des adresses, `SourceGroup` la
+// colonne de ces personnes qui porte le poste (une référence vers la table des postes) et `Node` les numéros de ligne des postes, séparés par une virgule (la
+// colonne que les groupes de l'organigramme emploient pour leur niveau : un éditeur ne la lit pas). Le poste se reconnaît à sa ligne, jamais à son nom :
+// renommer un poste ne casse rien. Les membres sont les personnes dont la colonne vaut l'un de ces postes ; un poste vacant ne désigne personne.
+export const POSTE_PREFIX = 'poste:';
+export const isPosteSource = source => String(source ?? '').startsWith(POSTE_PREFIX);
+const ROW_IDS = /^\d+(,\d+)*$/;
+
+// Les numéros de ligne que porte un groupe d'un poste ([] quand `Node` n'en est pas une liste).
+export const posteIdsOf = node => (ROW_IDS.test(String(node ?? '').trim()) ? String(node).trim().split(',').map(Number) : []);
+
+// Les sources que des groupes d'un poste lisent : { table, email, column } distinctes, les identifiants vérifiés avant d'entrer dans une formule.
+export function posteSourcesOf(rows) {
+  const seen = new Map();
+  for (const row of rows || []) {
+    const table = isPosteSource(row.Source) ? String(row.Source).slice(POSTE_PREFIX.length) : '';
+    if (!posteIdsOf(row.Node).length || ![table, row.SourceEmail, row.SourceGroup].every(isIdent)) continue;
+    seen.set(`${table}/${row.SourceEmail}/${row.SourceGroup}`, { table, email: row.SourceEmail, column: row.SourceGroup });
+  }
+  return [...seen.values()];
+}
+
+// Les groupes d'un poste qui lisent la table `table`, et les colonnes de poste qu'ils lisent : de quoi savoir ce que le verrou garde aux propriétaires.
+export const posteGroupsOn = (rows, table) => (rows || []).filter(row => row.Source === `${POSTE_PREFIX}${table}` && posteIdsOf(row.Node).length);
+export const posteColumnsOn = (rows, table) => [...new Set(posteGroupsOn(rows, table).map(row => row.SourceGroup).filter(isIdent))];

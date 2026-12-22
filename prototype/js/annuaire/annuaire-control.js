@@ -85,12 +85,12 @@ export class AnnuaireControl {
       notice: text => opts.notice(text),
       port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(), annuaires: () => this.#plainList(),
       read: annuaire => this.#readFor(annuaire), createAnnuaire: () => this.#createFromGroups(),
-      levels: (annuaire, message) => this.#offerLevels(message, annuaire) });
+      levels: (annuaire, message) => this.#offerLevels(message, annuaire), poste: (annuaire, message) => this.#offerPoste(message, annuaire) });
     this.#lists = new ListsControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
       writeBlock: () => opts.writeBlock(), store: this.#store });
     this.#lock = new LockControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
       notice: text => opts.notice(text), port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(),
-      orgGroups: table => this.#groups.onTable(table) });
+      orgGroups: table => this.#groups.onTable(table), postColumns: table => this.#groups.postColumns(table) });
     this.#window = new AnnuaireWindow({ container: opts.container, t: opts.t, locale: opts.locale, inertTargets: opts.inertTargets, writeBlock: opts.writeBlock,
       onSwitch: () => void this.#switch(), onConfigure: () => void this.#configure(), onNew: () => void this.#create(), onEdit: row => this.#edit(row),
         onAdd: () => this.#addPeople(), onGroup: node => void this.#group(node), onLevels: message => void this.#levelsFromOrg(message),
@@ -131,6 +131,10 @@ export class AnnuaireControl {
 
   // « Depuis l'organigramme… » de « Gérer les partages » : l'annuaire se choisit, puis le niveau (la fenêtre de l'annuaire n'a pas besoin d'être ouverte).
   createGroup() { return this.#groups.fromManage(); }
+
+  // « Depuis un poste… » de « Gérer les partages » : l'annuaire se choisit, puis les postes (la colonne « Poste » de l'annuaire,
+  // js/annuaire/annuaire-groups-control.js).
+  createPosteGroup() { return this.#groups.fromManage('poste'); }
 
   // « Annuaire » d'un groupe de l'organigramme (« Gérer les partages ») : la fenêtre s'ouvre sur l'annuaire de la table du groupe, au niveau du groupe.
   async openAt({ table, node }) {
@@ -619,10 +623,20 @@ export class AnnuaireControl {
   // Jamais une impasse : « réglez d'abord son organigramme » (un annuaire sans niveau) porte « Régler l'organigramme… », qui ouvre le réglage de l'annuaire sur
   // « Hiérarchie » (js/ui/redirect.js). Rend vrai quand le réglage est enregistré.
   async #offerLevels(message, annuaire) {
+    return this.#offerSetup({ message, annuaire, title: 'imp.levels.title', label: 'imp.levels.set', tab: 'hier' });
+  }
+
+  // Le même retour pour « pas de colonne de poste utilisable » : « Choisir la colonne du poste… » ouvre le réglage de l'annuaire sur « Personnes » (le poste
+  // s'y choisit). Rend vrai quand le réglage est enregistré.
+  async #offerPoste(message, annuaire) {
+    return this.#offerSetup({ message, annuaire, title: 'imp.poste.title', label: 'imp.poste.set', tab: 'hier' });
+  }
+
+  async #offerSetup({ message, annuaire, title, label, tab }) {
     const { t } = this.#o;
     let saved = false;
-    await redirect({ ask: o => this.#o.ask(o), t, title: t('imp.levels.title'), message, label: t('imp.levels.set'), blocked: this.#o.writeBlock() || '',
-      go: async () => { saved = await this.#setupOf(annuaire, 'hier'); } });
+    await redirect({ ask: o => this.#o.ask(o), t, title: t(title), message, label: t(label), blocked: this.#o.writeBlock() || '',
+      go: async () => { saved = await this.#setupOf(annuaire, tab); } });
     return saved;
   }
 

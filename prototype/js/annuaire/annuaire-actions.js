@@ -20,6 +20,7 @@ export const ACTIONS = Object.freeze({
   'filter-menu': (window_, data) => window_.filterGestures.toggleFilterMenu(data.col),
   'filters-reset': window_ => window_.filterGestures.resetFilters(),
   'org-people': window_ => window_.toggleOrgPeople(),
+  'org-full': window_ => window_.toggleFull(),
   filter: (window_, data) => window_.filterGestures.toggleFilter(data.col, data.value),
   'filter-switch': (window_, data) => window_.filterGestures.switchFilter(data.col, data.value),
   'filter-more': (window_, data) => window_.filterGestures.moreFilter(data.col),

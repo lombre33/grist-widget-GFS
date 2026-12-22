@@ -113,6 +113,10 @@ const ICONS = {
   // Trier : une flèche qui monte et une qui descend (le bouton « Trier » de l'annuaire).
   sort: '<path d="M8 20V4M4.5 7.5 8 4l3.5 3.5M16 4v16M12.5 16.5 16 20l3.5-3.5"/>',
   fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  // Le plein écran de l'organigramme (22/12) : deux flèches qui s'écartent, puis qui se resserrent (ni les quatre coins de « Tout voir », ni le « + » de « Tout
+  // déplier »).
+  expand: '<path d="M14 4h6v6M20 4l-7.5 7.5M10 20H4v-6M4 20l7.5-7.5"/>',
+  shrink: '<path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/>',
   org: '<rect x="8.5" y="3" width="7" height="5" rx="1"/><rect x="2.5" y="16" width="7" height="5" rx="1"/><rect x="14.5" y="16" width="7" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
   phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1.5 1.5 0 0 1-1.5 1.5A15.5 15.5 0 0 1 3.5 5.5 1.5 1.5 0 0 1 5 4Z"/>',
   // Le module Guide (la barre de GFS, l'explorateur, l'en-tête) : un poteau et ses deux panneaux de direction ; ce que désigne un rôle d'une démarche : un

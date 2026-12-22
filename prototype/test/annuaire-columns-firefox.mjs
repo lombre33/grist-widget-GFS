@@ -114,7 +114,7 @@ const people = snap => snap.cards.filter(card => card.person);
 // L'organigramme au premier regard : tout déplié, un bouton « Personnes » éteint, un bouton « Filtres ».
 async function firstLook(t, note, frame, where, snap) {
   if (snap.folds.some(fold => fold.expanded !== 'true')) note('organigramme', `${where} : une branche est repliée au premier regard (${snap.folds.filter(fold => fold.expanded !== 'true').length} sur ${snap.folds.length}) : tout doit être déplié jusqu'au niveau le plus bas`);
-  if (structures(snap).length !== 9) note('organigramme', `${where} : ${structures(snap).length} cartes de structure au premier regard (9 attendues : la racine, trois pôles, quatre directions, un service)`);
+  if (structures(snap).length !== 8) note('organigramme', `${where} : ${structures(snap).length} cartes de structure au premier regard (8 attendues : trois pôles, quatre directions, un service ; pas la carte de l'annuaire)`);
   if (!structures(snap).some(card => card.title === 'Budget')) note('organigramme', `${where} : le niveau le plus bas (« Budget ») n'est pas dessiné`);
   const cutPills = snap.pills.filter(pill => pill.cut);
   if (cutPills.length) note('organigramme', `${where} : le nombre de personnes est coupé sur ${cutPills.length} carte(s) (« ${cutPills.map(pill => pill.text).join(' | ')} ») : il ne doit jamais se couper`);
@@ -176,7 +176,7 @@ export async function orgFiltersProblems(page, t, note, click, inspectNow, frame
   await frame(`${where}, filtres ouverts`);
   await inPanel(`[data-fk="${level.fk}"]`);
   snap = await page.run(orgSnap);
-  if (structures(snap).length !== 3 || !['Pôle Numérique', 'Direction du numérique'].every(name => structures(snap).some(card => card.title === name))) note('organigramme', `${where} : le filtre « Pôle Numérique » laisse ${structures(snap).length} cartes de structure (3 attendues : ${structures(snap).map(card => card.title).join(', ')})`);
+  if (structures(snap).length !== 2 || !['Pôle Numérique', 'Direction du numérique'].every(name => structures(snap).some(card => card.title === name))) note('organigramme', `${where} : le filtre « Pôle Numérique » laisse ${structures(snap).length} cartes de structure (2 attendues : ${structures(snap).map(card => card.title).join(', ')})`);
   if (people(snap).map(card => card.title).join() !== 'Louis Girard') note('organigramme', `${where} : le filtre « Pôle Numérique » laisse les personnes « ${people(snap).map(card => card.title).join(', ')} » (« Louis Girard » seul attendu)`);
   if (!snap.foot.includes('1')) note('pied', `${where} : le pied dit « ${snap.foot} » avec un filtre qui laisse une personne`);
   if (snap.folds.some(fold => fold.expanded !== 'true')) note('organigramme', `${where} : une branche est repliée après un filtre (tout se déplie de nouveau)`);
@@ -190,7 +190,7 @@ export async function orgFiltersProblems(page, t, note, click, inspectNow, frame
   await inPanel('[data-fk="fl:Contrat:Contractuelle"]');
   await inPanel(`[data-fk="${level.fk}"]`);
   snap = await page.run(orgSnap);
-  if (structures(snap).length !== 9 || people(snap).length !== 7) note('organigramme', `${where} : les filtres relâchés laissent ${structures(snap).length} structures et ${people(snap).length} personnes (9 et 7 attendues)`);
+  if (structures(snap).length !== 8 || people(snap).length !== 7) note('organigramme', `${where} : les filtres relâchés laissent ${structures(snap).length} structures et ${people(snap).length} personnes (8 et 7 attendues)`);
   await click(FILTERS);
 
   // La recherche réduit aussi l'organigramme ; les responsables des personnes trouvées sont estompés.
@@ -198,7 +198,7 @@ export async function orgFiltersProblems(page, t, note, click, inspectNow, frame
   await page.press('c', 'a', 'm', 'i', 'l', 'l', 'e');
   await delay(200);
   snap = await page.run(orgSnap);
-  if (structures(snap).length !== 4 || !['Pôle Ressources', 'Direction des finances', 'Budget'].every(name => structures(snap).some(card => card.title === name))) note('organigramme', `${where} : la recherche « camille » laisse les structures « ${structures(snap).map(card => card.title).join(', ')} » (la branche de « Budget » attendue)`);
+  if (structures(snap).length !== 3 || !['Pôle Ressources', 'Direction des finances', 'Budget'].every(name => structures(snap).some(card => card.title === name))) note('organigramme', `${where} : la recherche « camille » laisse les structures « ${structures(snap).map(card => card.title).join(', ')} » (la branche de « Budget » attendue)`);
   if (people(snap).map(card => card.title).join() !== 'Camille Durand') note('organigramme', `${where} : la recherche « camille » laisse les personnes « ${people(snap).map(card => card.title).join(', ')} »`);
   await click('[data-fk="om:managers"]');
   await delay(200);

@@ -146,6 +146,8 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.org.fit': 'Tout voir',
     'an.org.openAll': 'Tout déplier',
     'an.org.foldAll': 'Tout replier',
+    'an.org.full': 'Plein écran',
+    'an.org.fullExit': 'Quitter le plein écran',
     'an.org.fold': 'Replier ({n})',
     'an.org.unfold': 'Déplier {n} {n|élément|éléments}',
     // Le réglage.
@@ -387,6 +389,8 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.org.fit': 'Fit to view',
     'an.org.openAll': 'Expand all',
     'an.org.foldAll': 'Collapse all',
+    'an.org.full': 'Full screen',
+    'an.org.fullExit': 'Exit full screen',
     'an.org.fold': 'Collapse ({n})',
     'an.org.unfold': 'Expand {n} {n|item|items}',
     'an.set.titleNew': 'New directory',

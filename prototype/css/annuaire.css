@@ -5,6 +5,13 @@
 
 .mod-scrim.an-scrim { padding: 6px; }
 .mod.an { width: min(var(--win-xl), 100%); height: 100%; container: an / inline-size; }
+/* Le plein écran de l'organigramme (22/12) : la fenêtre remplit tout le cadre, sans son en-tête ni son pied ; on en sort par le bouton de la barre de l'organigramme ou Échap. */
+.mod-scrim.an-scrim[data-full="true"] { padding: 0; }
+.an-scrim[data-full="true"] .mod.an { width: 100%; max-height: none; border-radius: 0; border: 0; box-shadow: none; }
+.an-scrim[data-full="true"] .an-head, .an-scrim[data-full="true"] .mod-foot { display: none; }
+.an-scrim[data-full="true"] .mod-body.an-body { padding: 0; gap: 0; }
+.an-scrim[data-full="true"] .an-card { border-radius: 0; border-width: 0; }
+.an-scrim[data-full="true"] .an-side { border-left-width: 1px; }
 
 /* L'en-tête : le titre, l'annuaire montré, la recherche, l'affichage, les réglages. */
 .an-head { padding: 8px 12px; }
@@ -23,6 +30,8 @@
   background: transparent; color: var(--text); cursor: pointer; }
 .an-ib:hover { background: var(--surface-sunken); }
 .an-ib .ic { width: 15px; height: 15px; }
+.an-ib.is-wide { width: auto; gap: 6px; padding: 0 9px; font: inherit; font-size: max(12.5px, var(--fs-min)); font-weight: 600; white-space: nowrap; }
+.an-ib.is-wide[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
 .an-ib[aria-disabled="true"] { color: var(--text-muted); cursor: not-allowed; opacity: .6; }
 .an-seg { display: inline-flex; flex: none; border: 1px solid var(--border-strong); border-radius: var(--radius-btn); background: var(--surface); overflow: hidden; }
 .an-seg[hidden] { display: none; }
@@ -302,9 +311,12 @@
 .an-org-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 10px 4px; }
 .an-zoombar { display: inline-flex; align-items: center; gap: 2px; }
 .an-zoom { min-width: 3.4em; text-align: center; font-size: max(12px, var(--fs-min)); font-variant-numeric: tabular-nums; color: var(--text-muted); }
-.an-org-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; cursor: grab; touch-action: none; }
+/* La feuille se place au milieu de la zone quand elle est plus petite (22/12 : « centré au centre ») : de haut en bas, au milieu en largeur et en haut ; de gauche à droite (`is-right`), à
+   gauche et au milieu en hauteur ; plus grande, elle défile (les marges automatiques d'un conteneur flex tombent à zéro : tout reste atteignable, bord gauche et haut compris). */
+.an-org-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; cursor: grab; touch-action: none; display: flex; padding: 14px; }
 .an-org-scroll.is-pan { cursor: grabbing; user-select: none; }
-.an-org-sheet { position: relative; width: var(--sw, auto); height: var(--sh, auto); margin: 14px; }
+.an-org-sheet { flex: none; position: relative; width: var(--sw, auto); height: var(--sh, auto); margin: 0 auto auto; }
+.an-org-scroll.is-right .an-org-sheet { margin: auto auto auto 0; }
 .an-org-canvas { position: relative; width: var(--cw, auto); height: var(--ch, auto); transform: scale(var(--z, 1)); transform-origin: 0 0; }
 .an-lines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .an-lines path { fill: none; stroke: var(--border-strong); stroke-width: 1.5; }
@@ -345,7 +357,7 @@
   border-radius: 999px; background: var(--surface); color: var(--text-muted); font: inherit; font-size: max(11px, var(--fs-min)); font-weight: 700; transform: translateX(-50%); cursor: pointer; }
 .an-fold:hover { background: var(--surface-sunken); color: var(--text); }
 .an-fold .ic { width: 12px; height: 12px; }
-.an-org-none { margin: 24px; text-align: center; color: var(--text-muted); }
+.an-org-none { flex: 1 1 auto; margin: 24px; text-align: center; color: var(--text-muted); }
 .an-org-none[hidden] { display: none; }
 
 /* Le réglage : une fenêtre à trois onglets (Personnes, Hiérarchie, Champs de la fiche), sur la maquette. Grisé, jamais masqué : un bouton sans table choisie reste là, grisé, avec sa

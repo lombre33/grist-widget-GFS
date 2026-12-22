@@ -19,6 +19,7 @@ import { FilterMenu, place } from './annuaire-filters.js';
 import { sortPeople, nextSort, sortKeys, sortButton } from './annuaire-sort.js';
 import { subButton, openSubMenu } from './annuaire-sub-menu.js';
 import { MergePanel } from './annuaire-merge-panel.js';
+import { OrgFull } from './annuaire-org-full.js';
 import { checkButton, mineButton, viewButtons, mailButton, addButton, groupButton, footNodes, peopleToggle, sideCloser } from './annuaire-tools.js';
 import { addBlock } from './annuaire-add.js';
 import { insertFrom, reserveFrom } from './annuaire-link-tools.js';
@@ -61,6 +62,9 @@ export class AnnuaireWindow {
   #sideFor = ''; // de qui est la fiche du volet de droite (`p<ligne>` ou `n<nœud>`) : le volet remonte en haut quand elle change
   #open = new Set(['']);
   #menu; // le bouton « Filtres » et son panneau (js/annuaire/annuaire-filters.js)
+  // le plein écran de l'organigramme (js/annuaire/annuaire-org-full.js)
+  #full = new OrgFull({ root: () => this.#root, onChange: on => { if (this.#org) this.#org.setFull(on); },
+    around: change => { if (this.#org) this.#org.resize(change); else change(); } });
   #merge; // le panneau « Annuaires affichés » de la vue fusionnée (js/annuaire/annuaire-merge-panel.js)
   #sort = null; // le tri de la liste et des cartes : { key, dir }, ou rien (l'ordre de l'annuaire : par nom ; js/annuaire/annuaire-sort.js)
   #note = '';
@@ -110,6 +114,7 @@ export class AnnuaireWindow {
 
   close() {
     if (!this.#root) return;
+    this.#full.exit();
     this.#menu.close();
     this.#merge.close();
     const { opener, unmount } = this.#mounted;
@@ -590,11 +595,15 @@ export class AnnuaireWindow {
     const why = this.#viewWhy(view);
     if (why) { this.#say(this.#o.t(why)); return; }
     this.#menu.close();
+    if (view !== 'org') this.#full.exit();
     this.#view = view;
     this.#note = '';
     this.#paint();
     this.#focus(`v:${view}`);
   }
+
+  // Le plein écran de l'organigramme (js/annuaire/annuaire-org-full.js) : le bouton de la barre de l'organigramme.
+  toggleFull() { this.#full.toggle(); }
 
   // Le plan descend ou remonte : le lieu choisi (0 : tous les lieux) ; le clavier revient au fil d'Ariane, qui dit où l'on est.
   goPlace(id) {
@@ -709,10 +718,11 @@ export class AnnuaireWindow {
     else if (active === this.#refs.search) searchKeys(event, this.#refs.list);
   }
 
-  // Échap : range d'abord le panneau des filtres quand il est ouvert (le clavier revient à son bouton), sinon ferme la fenêtre.
+  // Échap : sort d'abord du plein écran, puis range le panneau des filtres quand il est ouvert (le clavier revient à son bouton), sinon ferme la fenêtre.
   #escape(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
+    if (this.#full.on) { this.#full.exit(); return; }
     if (this.#merge.isOpen) { this.#merge.close(); this.#focus('switch', 'search'); return; }
     if (!this.#menu.isOpen) {
       // sur le plan, Échap remonte d'un cran avant de fermer

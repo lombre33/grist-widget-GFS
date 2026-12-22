@@ -10,6 +10,7 @@ import { avatarNode, logoNode } from './annuaire-images.js';
 import { ORG_DEFAULT, ORG_BOXES, orgGeometry, tintOf } from './annuaire-org-look.js';
 import { needsEdges, edgePaths } from './annuaire-org-edges.js';
 import { linkPaths } from './annuaire-org-link-paths.js';
+import { onScrollbar } from './annuaire-org-pan.js';
 
 // Chaque petite ligne de relation ajoute LINE à la hauteur de la carte (sa taille de départ : js/annuaire/annuaire-org-look.js, `ORG_BOXES`).
 export const LINE = 15;
@@ -342,10 +343,11 @@ export class OrgView {
     this.#render();
   }
 
-  // Le glissé à la souris : le dessin suit la main (un clic sur une carte ou un bouton n'est pas un glissé).
+  // Le glissé à la souris : le dessin suit la main (un clic sur une carte, sur un bouton ou sur une barre de défilement n'est pas un glissé : la barre se tire
+  // toute seule).
   #pan(event) {
-    if (event.button !== 0 || event.target.closest('button')) return;
     const { scroll } = this.#refs;
+    if (event.button !== 0 || event.target.closest('button') || onScrollbar(scroll, event)) return;
     const from = { x: event.clientX, y: event.clientY, left: scroll.scrollLeft, top: scroll.scrollTop };
     scroll.classList.add('is-pan');
     if (scroll.setPointerCapture) scroll.setPointerCapture(event.pointerId);

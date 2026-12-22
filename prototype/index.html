@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-WwBaOYd2sGLQyO22YCWKDLLS+7Kw+gtZ/Iwq+RB4YRY='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-lCdElmFQTTj7OZkM7tI5LMOap7O7FW6x4Q/2feqO774='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
 <link rel="stylesheet" href="css/modules.css?v=180e89328f">
@@ -110,7 +110,8 @@
     "./js/annuaire/annuaire-org-link-paths.js": "./js/annuaire/annuaire-org-link-paths.js?v=63350df423",
     "./js/annuaire/annuaire-org-links.js": "./js/annuaire/annuaire-org-links.js?v=f3df63ee49",
     "./js/annuaire/annuaire-org-look.js": "./js/annuaire/annuaire-org-look.js?v=fb88f744d4",
-    "./js/annuaire/annuaire-org-view.js": "./js/annuaire/annuaire-org-view.js?v=d3c8e735c3",
+    "./js/annuaire/annuaire-org-pan.js": "./js/annuaire/annuaire-org-pan.js?v=a959a7a588",
+    "./js/annuaire/annuaire-org-view.js": "./js/annuaire/annuaire-org-view.js?v=6cb846b9b7",
     "./js/annuaire/annuaire-org.js": "./js/annuaire/annuaire-org.js?v=61be39fc77",
     "./js/annuaire/annuaire-panes.js": "./js/annuaire/annuaire-panes.js?v=a2cdb4b9de",
     "./js/annuaire/annuaire-phone.js": "./js/annuaire/annuaire-phone.js?v=2a3291d6e8",

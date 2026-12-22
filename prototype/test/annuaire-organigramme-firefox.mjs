@@ -163,6 +163,52 @@ async function interactionProblems(page, run, entry, { snap, click }) {
   }
 }
 
+// Les barres de défilement (retour du porteur du 22/12 : « le glisser-déposer de la barre de défilement est inversé »), tirées à la vraie souris : la barre verticale vers le bas puis vers le haut,
+// la barre horizontale vers la droite, font défiler dans le sens où on les tire, sans que le glissé de la main (le dessin suit la main, donc l'inverse) se lance avec elles ; et ce glissé reste là
+// où il n'y a pas de barre : le dessin suit la main, et la classe `is-pan` ne reste pas posée. Contre-épreuve : sans la garde de js/annuaire/annuaire-org-pan.js, trois écarts (Firefox 162, barres
+// discrètes et barres qui prennent leur place).
+export async function scrollbarProblems(page, run, entry, where) {
+  const shown = await drawing(page, run, entry, where);
+  if (!shown || !shown.snap) return;
+  const read = () => page.run(() => {
+    const zone = document.querySelector('.an-org-scroll');
+    const box = zone.getBoundingClientRect();
+    return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, x: zone.scrollLeft, y: zone.scrollTop, maxX: zone.scrollWidth - zone.clientWidth,
+      maxY: zone.scrollHeight - zone.clientHeight, pan: zone.classList.contains('is-pan') };
+  });
+  const put = (x, y) => page.run((left, top) => { const zone = document.querySelector('.an-org-scroll'); zone.scrollLeft = left; zone.scrollTop = top; }, x, y);
+  const start = await read();
+  if (start.maxY < 60 || start.maxX < 10) { run.note('barres', `le dessin ne dépasse pas assez pour avoir ses barres (${start.maxX} px de large, ${start.maxY} px de haut en plus)`); return; }
+  const bar = start.right - 6; // au milieu de la barre verticale (12 px) ; celle du bas, à 6 px du bas
+  await put(0, 0);
+  await page.drag([bar, start.top + 30], [bar, start.top + 90], 6);
+  let now = await read();
+  if (now.y <= 10) run.note('barre verticale', `tirer la barre verticale vers le bas devait faire défiler vers le bas (défilement ${now.y} px sur ${now.maxY}${now.y === 0 ? ' : le glissé de la main l\'a ramené en haut' : ''})`);
+  if (now.pan) run.note('barre verticale', 'le glissé de la main reste lancé après un geste sur la barre verticale');
+  await put(0, start.maxY);
+  await page.drag([bar, start.bottom - 40], [bar, start.bottom - 90], 6);
+  now = await read();
+  if (now.y >= start.maxY - 10) run.note('barre verticale', `tirer la barre verticale vers le haut devait faire défiler vers le haut (défilement ${now.y} px sur ${now.maxY})`);
+  await put(0, 0);
+  await page.drag([start.left + 30, start.bottom - 6], [start.left + 60, start.bottom - 6], 6);
+  now = await read();
+  if (now.x <= 0) run.note('barre horizontale', `tirer la barre horizontale vers la droite devait faire défiler vers la droite (défilement ${now.x} px sur ${now.maxX})`);
+  await put(0, 100);
+  // Un point du fond du dessin (ni carte ni bouton : sur une carte, le glissé ne part pas), dans la zone visible et loin des barres.
+  const free = await page.run(() => {
+    const box = document.querySelector('.an-org-scroll').getBoundingClientRect();
+    for (let y = box.top + 20; y < box.bottom - 40; y += 10) {
+      for (let x = box.left + 40; x < box.right - 40; x += 10) { const node = document.elementFromPoint(x, y); if (node && !node.closest('button')) return [x, y]; }
+    }
+    return null;
+  });
+  if (!free) { run.note('glissé de la main', 'aucun point du fond du dessin, sans carte, pour y poser la main'); return; }
+  await page.drag(free, [free[0], free[1] + 30], 6);
+  now = await read();
+  if (Math.abs(now.y - 70) > 2) run.note('glissé de la main', `tirer le dessin de 30 px vers le bas devait le faire suivre la main (défilement de 100 à ${now.y} px, 70 attendus)`);
+  if (now.pan) run.note('glissé de la main', 'le glissé de la main reste lancé après le lâcher');
+}
+
 // Le réglage : les vignettes, les cases grisées, un clic qui choisit, l'enregistrement qui redessine.
 async function settingProblems(page, run, t, { language, width, mode }) {
   const base = await page.run(() => `${location.origin}${location.pathname}`);
@@ -216,6 +262,7 @@ export async function organigrammeProblems(page, language, tag, { width, mode })
       lookProblems(shown.snap, entry, (kind, text) => scoped.note(kind, text));
       await interactionProblems(page, scoped, entry, shown);
     }
+    await scrollbarProblems(page, new Run(page, `${tag}, barres de défilement`, found, FAMILY), LOOKS[0], { language, width, mode });
     await settingProblems(page, run, t, { language, width, mode });
   } catch (error) {
     run.note('exception', String(error && error.message ? error.message : error).slice(0, 300));

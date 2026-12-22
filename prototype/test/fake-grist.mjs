@@ -3,9 +3,9 @@
 // Ce qui dépend de ce que Grist envoie vraiment (identifiant rendu par AddTable, colonnes lues, adresse écrite par la formule déclenchée, pièces jointes) se mesure dans
 // le labo, sur un vrai serveur (labo/run-reel-serveur.mjs, labo/run-pdf.mjs).
 
-// `email` : l'adresse que le faux Grist inscrit, à la création d'une ligne-sonde, dans une colonne à formule déclenchée `user.Email` (null : Grist ne connaît pas la personne).
-// `fail` : { AddRecord, RemoveRecord } : un message, et ce verbe échoue.
-export function fakeGrist(tables = {}, { renameTo = null, email = null, fail = {} } = {}) {
+// `name` : le nom que le faux Grist inscrit dans une colonne à formule déclenchée `user.Name` (22/12). `email` : l'adresse que le faux Grist inscrit, à la création d'une ligne-sonde, dans une colonne à formule déclenchée `user.Email` (null : Grist ne connaît pas la personne).
+// `fail` : { AddRecord, RemoveRecord, AddColumn… } : un message, et ce verbe échoue.
+export function fakeGrist(tables = {}, { renameTo = null, email = null, name: personName = '', fail = {} } = {}) {
   const actions = [];
   const batches = []; // un élément par appel à `applyUserActions` : les actions du lot (un lot est atomique)
   const specs = {};
@@ -18,7 +18,7 @@ export function fakeGrist(tables = {}, { renameTo = null, email = null, fail = {
       return { table_id: id, id: 1, columns: [], views: [] };
     }
     const table = tables[name];
-    if (verb === 'AddColumn') { table.columns.push(a); (specs[name] ||= {})[a] = { id: a, ...b }; return null; }
+    if (verb === 'AddColumn') { if (fail[verb]) throw new Error(fail[verb]); table.columns.push(a); (specs[name] ||= {})[a] = { id: a, ...b }; return null; }
     if (fail[verb] && verb !== 'AddTable') throw new Error(fail[verb]);
     // Le type ou les options d'une colonne qui change (`ModifyColumn`) : la ligne de la colonne, dans les tables internes quand le document les porte. Le faux Grist ne convertit
     // aucune cellule (le vrai le fait à sa façon : labo/run-annuaire-champ-ui.mjs) ; une colonne absente est refusée.
@@ -50,8 +50,9 @@ export function fakeGrist(tables = {}, { renameTo = null, email = null, fail = {
       // Une colonne à formule déclenchée est remplie par Grist à la création de la ligne : l'adresse de la personne pour la ligne-sonde, rien pour les autres.
       for (const column of table.columns) {
         // Une table donnée qui a déjà sa colonne `Address` l'a reçue de GFS : à formule déclenchée.
-        const spec = (specs[name] || {})[column] || (column === 'Address' ? { isFormula: false, formula: 'user.Email' } : null);
+        const spec = (specs[name] || {})[column] || (column === 'Address' ? { isFormula: false, formula: 'user.Email' } : column === 'Name' && /^gfs_filing/i.test(name) ? { isFormula: false, formula: 'user.Name' } : null);
         if (spec && spec.isFormula === false && /user\.Email/.test(spec.formula || '')) made[column] = b.User === '@sonde' ? email : '';
+        if (spec && spec.isFormula === false && /user\.Name/.test(spec.formula || '')) made[column] = b.User === '@sonde' ? personName : '';
       }
       table.rows.push(made);
       return made.id;

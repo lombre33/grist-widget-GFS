@@ -4,7 +4,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { initials, levelLabel, headsOf, telHref } from './annuaire-items.js';
+import { initials, levelLabel, headsOf, telHref, nodeLevelLabel } from './annuaire-items.js';
 import { mailHref } from './annuaire-mail.js';
 import { avatarNode, logoNode } from './annuaire-images.js';
 import { fieldLabel } from './annuaire-config.js';
@@ -16,6 +16,7 @@ import { guideContent } from './annuaire-guide-link.js';
 import { groupsSections } from './annuaire-fiche-groups.js';
 import { isPlaceGenre, placeWord } from './annuaire-places.js';
 import { shapedNode } from './annuaire-shapes-view.js';
+import { nodeName } from './annuaire-group-layer.js';
 
 // Combien de personnes une relation montre avant « +n » (une ligne de la fiche).
 export const CHIPS_SHOWN = 6;
@@ -48,6 +49,9 @@ export function columnTexts(columns, genres, ctx) {
   return person => columns.map(col => [col.label, text(person, col)]);
 }
 
+// L'info-bulle d'un nœud du volet : son nom et son niveau (« Groupe » pour un nœud du regroupement, js/annuaire/annuaire-group-layer.js).
+const nodeTitle = (node, ctx) => [nodeName(node, ctx.t), nodeLevelLabel(node, ctx.levels, ctx.t)].filter(Boolean).join(' · ');
+
 // La hiérarchie : une ligne par nœud visible, un bouton pour le déplier et un pour le choisir. `ctx` : { t, selected (l'identifiant du nœud), open (Set),
 // levels, skipRoot (la racine ne se choisit pas : seuls ses niveaux se montrent, comme dans le choix d'un niveau pour un groupe) }.
 export function treeList(root, ctx) {
@@ -55,15 +59,14 @@ export function treeList(root, ctx) {
   const walk = (node, depth) => {
     const opened = ctx.open.has(node.id);
     const fold = node.ch.length > 0;
-    const label = ctx.t(opened ? 'an.tree.fold' : 'an.tree.unfold', { name: node.name });
+    const label = ctx.t(opened ? 'an.tree.fold' : 'an.tree.unfold', { name: nodeName(node, ctx.t) });
     items.push(h('li', { role: 'none', vars: { '--d': depth } },
       h('div', { class: 'an-tn', role: 'treeitem', 'aria-level': String(depth + 1), 'aria-expanded': fold ? String(opened) : null,
         'aria-selected': String(node.id === ctx.selected) },
         fold ? h('button', { type: 'button', class: 'an-tt', tabindex: '-1', title: label, 'aria-label': label, dataset: { act: 'tree-toggle', id: node.id } },
           icon(opened ? 'chev-down' : 'chev-right')) : h('span', { class: 'an-tt' }),
-        h('button', { type: 'button', class: 'an-tb',
-          title: node.level >= 0 ? `${node.name} · ${ctx.levels[node.level] ? levelLabel(ctx.levels[node.level]) : ''}` : node.name,
-          dataset: { act: 'tree-pick', id: node.id, fk: `tn:${node.id}` } }, h('span', { class: 'an-tn-name' }, node.name),
+        h('button', { type: 'button', class: 'an-tb', title: nodeTitle(node, ctx),
+          dataset: { act: 'tree-pick', id: node.id, fk: `tn:${node.id}` } }, h('span', { class: 'an-tn-name' }, nodeName(node, ctx.t)),
             h('span', { class: 'an-pill' }, String(node.count))))));
     if (opened) node.ch.forEach(child => walk(child, depth + 1));
   };
@@ -159,6 +162,9 @@ function attachment(person, ctx) {
   const { t } = ctx;
   const steps = person.levels.map((value, i) => ({ value, label: levelLabel(ctx.levels[i]) })).filter(each => each.value);
   if (!steps.length) return null;
+  // les groupes du regroupement dont la personne est membre (22/12, js/annuaire/annuaire-group-layer.js), au-dessus de ses niveaux
+  const groups = person.groups || [];
+  if (groups.length) steps.unshift({ value: groups.join(' · '), label: t('an.gb.groups', { n: groups.length }) });
   if (person.title) steps.push({ value: person.title, label: t('an.fiche.post') });
   return h('ol', { class: 'an-hp', 'aria-label': t('an.fiche.attach') }, ...steps.map((step, depth) => h('li', { class: `an-hp-step${depth ? ' is-sub' : ''}`,
     vars: { '--d': depth } }, h('span', { class: 'an-hp-k' }, step.label), h('span', { class: 'an-hp-v' }, step.value))));
@@ -249,12 +255,13 @@ export function fiche(person, ctx) {
 export function nodeFiche(node, ctx, people = null) {
   const { t } = ctx;
   const heads = headsOf(node);
-  const level = node.level >= 0 ? levelLabel(ctx.levels[node.level]) : '';
+  const level = nodeLevelLabel(node, ctx.levels, t);
   const names = heads.map(person => h('button', { type: 'button', class: 'an-link-b',
     dataset: { act: 'person', row: String(person.row), fk: `ph:${person.row}` } }, person.name));
   return h('div', { class: 'an-fiche-card' },
     h('div', { class: 'an-fiche-head' }, h('span', { class: 'an-av an-av-xl' }, icon('users')),
-      h('div', { class: 'an-fiche-id' }, h('h3', null, node.name), level ? h('p', { class: 'an-pe-sub' }, level) : null), logoNode(node.logo, 'an-logo-l')),
+      h('div', { class: 'an-fiche-id' }, h('h3', null, nodeName(node, t)), level ? h('p', { class: 'an-pe-sub' }, level) : null),
+        logoNode(node.logo, 'an-logo-l')),
     h('div', { class: 'an-fiche-levels' }, h('span', { class: 'an-pill' }, t('an.count', { n: node.count }))),
     heads.length ? h('dl', { class: 'an-fiche-rows' }, ficheRow(t('an.heads', { n: heads.length }), h('span', { class: 'an-fr-vals' }, ...names), '', t)) :
       null,

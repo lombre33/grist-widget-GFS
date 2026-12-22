@@ -72,6 +72,15 @@ test('identityFor : seulement à l\'app qui a déclaré l\'identité, et quand G
   assert.equal(identityFor(null, 'ana@exemple.org'), null);
 });
 
+test('identityFor : le nom que Grist donne avec l\'adresse part avec elle, seulement à l\'app qui a déclaré l\'identité (22/12)', () => {
+  assert.deepEqual(identityFor(declaring(), 'ana@exemple.org', 'Ana Durand'), { email: 'ana@exemple.org', nom: 'Ana Durand' });
+  assert.deepEqual(identityFor(declaring(), 'ana@exemple.org', '  Ana  '), { email: 'ana@exemple.org', nom: 'Ana' }, 'les blancs de bord partent');
+  assert.deepEqual(identityFor(declaring(), 'ana@exemple.org', ''), { email: 'ana@exemple.org' }, 'sans nom, l\'adresse seule : le champ `nom` est absent, pas vide');
+  assert.deepEqual(identityFor(declaring(), 'ana@exemple.org', 42), { email: 'ana@exemple.org' }, 'ce qui n\'est pas un texte n\'est pas un nom');
+  assert.equal(identityFor(policyOf(automation()), 'ana@exemple.org', 'Ana Durand'), null, 'une app qui ne l\'a pas déclarée n\'en reçoit rien, pas même le nom');
+  assert.equal(identityFor(declaring(), '', 'Ana Durand'), null, 'un nom sans adresse ne fait pas une identité');
+});
+
 test('identityFor : l\'app ne distingue pas « pas déclarée » de « GFS ne la connaît pas »', () => {
   const undeclared = identityFor(policyOf(automation()), 'ana@exemple.org');
   const unknown = identityFor(declaring(), '');

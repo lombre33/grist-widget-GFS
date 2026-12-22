@@ -8,8 +8,8 @@ import { fakeGrist } from './fake-grist.mjs';
 import { appFilingOf } from '../js/files/app-filing.js';
 import { publipostage } from './helpers.mjs';
 
-const row = (id, extra) => ({ id, User: '', App: '', File: '', Favorite: false, Folder: '', Collapsed: false, Value: '', Address: '', ...extra });
-const full = ['id', 'User', 'App', 'File', 'Favorite', 'Folder', 'Collapsed', 'Value', 'Address'];
+const row = (id, extra) => ({ id, User: '', App: '', File: '', Favorite: false, Folder: '', Collapsed: false, Value: '', Address: '', Name: '', ...extra });
+const full = ['id', 'User', 'App', 'File', 'Favorite', 'Folder', 'Collapsed', 'Value', 'Address', 'Name'];
 const accept = () => async () => true;
 // Grist réutilise les numéros de ligne libérés : un essai ne s'appuie jamais sur le numéro d'une ligne que la sonde a précédée.
 const withoutIds = rows => rows.map(({ id, ...line }) => line);
@@ -68,8 +68,8 @@ test('écrire sans la table, accord donné : la table naît avec toutes ses colo
   assert.deepEqual(written, { publipostage: { extensions: [] } });
   assert.deepEqual(unmarked(actions).map(action => action[0]), ['AddTable', 'AddRecord', 'RemoveRecord', 'AddRecord']);
   assert.deepEqual(tables[TABLE].columns, full);
-  assert.deepEqual(actions[0][2].map(column => `${column.id}:${column.type}`), ['User:Text', 'App:Text', 'File:Text', 'Favorite:Bool', 'Folder:Text', 'Collapsed:Bool', 'Value:Text', 'Address:Text']);
-  assert.deepEqual(withoutIds(dataRows(tables[TABLE].rows)), [{ ...RESERVED, Value: '{"publipostage":{"extensions":[]}}', Address: '' }], 'la ligne-sonde est partie, la ligne réservée est seule');
+  assert.deepEqual(actions[0][2].map(column => `${column.id}:${column.type}`), ['User:Text', 'App:Text', 'File:Text', 'Favorite:Bool', 'Folder:Text', 'Collapsed:Bool', 'Value:Text', 'Address:Text', 'Name:Text']);
+  assert.deepEqual(withoutIds(dataRows(tables[TABLE].rows)), [{ ...RESERVED, Value: '{"publipostage":{"extensions":[]}}', Address: '', Name: '' }], 'la ligne-sonde est partie, la ligne réservée est seule');
 });
 
 test('la colonne Adresse naît avec sa formule déclenchée : Grist la remplit à la création d\'une ligne, jamais ensuite, et seulement pour la ligne-sonde', async () => {
@@ -78,6 +78,14 @@ test('la colonne Adresse naît avec sa formule déclenchée : Grist la remplit �
   const column = actions[0][2].find(item => item.id === 'Address');
   assert.deepEqual([column.isFormula, column.recalcWhen, column.recalcDeps], [false, 0, null]);
   assert.equal(column.formula, "user.Email if $User == '@sonde' else ''");
+});
+
+test('la colonne Name naît avec sa formule déclenchée sur `user.Name` (22/12) : comme l\'adresse, remplie à la création de la ligne-sonde seulement', async () => {
+  const { port, actions } = fakeGrist();
+  await new Rangement({ port, consent: accept() }).update(() => ({}));
+  const column = actions[0][2].find(item => item.id === 'Name');
+  assert.deepEqual([column.type, column.isFormula, column.recalcWhen, column.recalcDeps], ['Text', false, 0, null]);
+  assert.equal(column.formula, "(user.Name or '') if $User == '@sonde' else ''");
 });
 
 test('l\'identifiant que Grist a vraiment donné à la table est celui des écritures suivantes', async () => {
@@ -248,7 +256,7 @@ test('setFiling sans la table : la personne décide ; refus, rien n\'est écrit 
   const given = fakeGrist();
   await new Rangement({ port: given.port, consent: accept(), ...noProbe }).setFiling([{ app: 'x', file: '1', pinned: true, folder: 'A' }]);
   assert.deepEqual(unmarked(given.actions).map(action => action[0]), ['AddTable', 'AddRecord']);
-  assert.deepEqual(dataRows(given.tables[TABLE].rows), [{ id: 1, User: '', App: 'x', File: '1', Favorite: true, Folder: 'A', Address: '' }]);
+  assert.deepEqual(dataRows(given.tables[TABLE].rows), [{ id: 1, User: '', App: 'x', File: '1', Favorite: true, Folder: 'A', Address: '', Name: '' }]);
 });
 
 test('setFiling : une table d\'une version ancienne reçoit d\'abord ses colonnes de rangement, avec leur type', async () => {
@@ -281,6 +289,49 @@ test('identify : la sonde est ajoutée puis retirée aussitôt, l\'adresse que G
   assert.equal(await store.identify(), ANA);
   assert.equal(actions.length, 2, 'une seule sonde par ouverture');
   assert.deepEqual(heard, [ANA]);
+});
+
+test('identify : le nom que Grist a écrit avec l\'adresse est retenu (22/12), sans chevrons ni plus de 120 signes ; il est donné avant l\'adresse annoncée', async () => {
+  const tables = { [TABLE]: { columns: full, rows: [] } };
+  const { port } = fakeGrist(tables, { email: ANA, name: '  Ana <b>Durand  ' });
+  const heard = [];
+  const store = new Rangement({ port, consent: accept(), onIdentity: address => heard.push([address, store.personName]) });
+  assert.equal(store.personName, '', 'avant la sonde, aucun nom');
+  assert.equal(await store.identify(), ANA);
+  assert.equal(store.personName, 'Ana bDurand');
+  assert.deepEqual(heard, [[ANA, 'Ana bDurand']], 'l\'app qui reçoit l\'adresse reçoit aussi le nom');
+  const long = new Rangement({ port: fakeGrist({ [TABLE]: { columns: full, rows: [] } }, { email: ANA, name: 'x'.repeat(300) }).port, consent: accept() });
+  await long.identify();
+  assert.equal(long.personName.length, 120);
+});
+
+test('identify : sans nom (Grist n\'en donne pas) ou sans adresse (l\'anonyme), le nom reste vide', async () => {
+  const nameless = new Rangement({ port: fakeGrist({ [TABLE]: { columns: full, rows: [] } }, { email: ANA }).port, consent: accept() });
+  assert.equal(await nameless.identify(), ANA);
+  assert.equal(nameless.personName, '');
+  const anonymous = new Rangement({ port: fakeGrist({ [TABLE]: { columns: full, rows: [] } }, { email: 'anon@getgrist.com', name: 'Anonymous' }).port, consent: accept() });
+  assert.equal(await anonymous.identify(), '');
+  assert.equal(anonymous.personName, '', 'le nom d\'une personne inconnue n\'est jamais gardé');
+});
+
+test('identify : un document d\'avant (sans colonne Name) la reçoit au passage de la sonde, sans toucher aux lignes ; si elle ne peut pas être ajoutée, l\'adresse est lue quand même', async () => {
+  const before = ['id', 'User', 'App', 'File', 'Favorite', 'Folder', 'Collapsed', 'Value', 'Address'];
+  const tables = { [TABLE]: { columns: [...before], rows: [{ id: 1, ...RESERVED, Favorite: false, Folder: '', Collapsed: false, Value: '{}', Address: '' }] } };
+  const { port, actions } = fakeGrist(tables, { email: ANA, name: 'Ana' });
+  const store = new Rangement({ port, consent: accept() });
+  assert.equal(await store.identify(), ANA);
+  assert.equal(actions[0][0], 'AddColumn', 'la colonne manquante est ajoutée avant la sonde');
+  assert.equal(actions[0][2], 'Name');
+  assert.equal(store.personName, 'Ana');
+  assert.equal(tables[TABLE].rows.length, 1, 'aucune autre ligne touchée');
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const refused = fakeGrist({ [TABLE]: { columns: [...before], rows: [] } }, { email: ANA, name: 'Ana', fail: { AddColumn: 'refusé' } });
+    const blocked = new Rangement({ port: refused.port, consent: accept() });
+    assert.equal(await blocked.identify(), ANA, 'l\'adresse n\'attend pas le nom');
+    assert.equal(blocked.personName, '');
+  } finally { console.warn = warn; }
 });
 
 test('identify : sans table, rien n\'est créé ni écrit ; la table née plus tard, le geste suivant apprend l\'adresse', async () => {
@@ -489,7 +540,7 @@ test('setFiling sans la table : la personne accepte, la table naît, GFS apprend
   const store = new Rangement({ port, consent: accept(), onIdentity: address => heard.push(address) });
   await store.setFiling([{ app: 'x', file: '1', pinned: true, folder: 'A' }]);
   assert.deepEqual(verbs(unmarked(actions)), ['AddTable', 'AddRecord', 'RemoveRecord', 'AddRecord']);
-  assert.deepEqual(withoutIds(dataRows(tables[TABLE].rows)), [{ User: ANA, App: 'x', File: '1', Favorite: true, Folder: 'A', Address: '' }]);
+  assert.deepEqual(withoutIds(dataRows(tables[TABLE].rows)), [{ User: ANA, App: 'x', File: '1', Favorite: true, Folder: 'A', Address: '', Name: '' }]);
   assert.equal(store.identity, ANA);
   assert.deepEqual(heard, [ANA]);
 });

@@ -29,8 +29,9 @@ const BEFORE = {
   GFS_Fichiers: ['Identifiant', 'Nom', 'Type', 'Date', 'Auteur', 'Contenu', 'Taille', 'Origine', 'SupprimeLe', 'SupprimePar', 'Dossier_partage'],
 };
 // `Node` et `Scope` des groupes s'ajoutent à la demande (le premier groupe de l'organigramme, js/sharing/sharing-model.js) : un document d'avant ne les porte pas.
+// `Name` du rangement (22/12) aussi : née en anglais, elle s'ajoute au passage de la ligne-sonde (js/files/rangement.js), pas par le lot des noms.
 const NOW = {
-  GFS_Filing: FILING_COLUMNS, GFS_Groups: groupColumns().filter(column => !GROUP_ORG_COLUMNS.includes(column.id)), GFS_Spaces: spaceColumns(), GFS_Placement: placeColumns(), GFS_Shares: shareColumns(), GFS_Trash: BIN_COLUMNS,
+  GFS_Filing: FILING_COLUMNS.filter(column => column.id !== 'Name'), GFS_Groups: groupColumns().filter(column => !GROUP_ORG_COLUMNS.includes(column.id)), GFS_Spaces: spaceColumns(), GFS_Placement: placeColumns(), GFS_Shares: shareColumns(), GFS_Trash: BIN_COLUMNS,
   GFS_Directories: ANNUAIRES_COLUMNS, GFS_Notifications: noticeColumns(), GFS_Files: [...filesColumns(), { id: filesNames().folder }],
 };
 const idsOf = list => list.map(column => column.id);

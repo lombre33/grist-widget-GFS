@@ -454,6 +454,26 @@
 .an-lv-acts { flex: none; display: inline-flex; margin: -2px -2px -2px 0; }
 .an-lv-acts .an-ib { width: 24px; height: 24px; }
 .an-lv-acts .an-ib .ic { width: 13px; height: 13px; }
+/* « Regrouper par » d'un niveau (22/12, regrouper les établissements) : une ligne sous le chemin du niveau, ses groupes en pastilles qui se retirent, et le bouton qui
+   en ajoute ; grisé, la raison est écrite dessous (jamais masqué). */
+.an-lv-gb { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; min-width: 0; padding: 2px 4px 1px; }
+.an-gb-label { flex: none; color: var(--text-muted); font-size: max(11px, var(--fs-min)); font-weight: 600; }
+.an-gb-chip { display: inline-flex; align-items: center; gap: 1px; min-width: 0; max-width: 100%; padding: 0 1px 0 8px; border: 1px solid var(--accent-soft-border); border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-ink); font-size: max(11.5px, var(--fs-min)); font-weight: 600; }
+.an-gb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-gb-chip .an-ib { width: 20px; height: 20px; color: var(--accent-ink); }
+.an-gb-chip .an-ib .ic { width: 11px; height: 11px; }
+.an-gb-add { display: inline-flex; align-items: center; gap: 4px; padding: 0 9px 0 6px; border: 1px dashed var(--border-strong); border-radius: 999px; background: transparent;
+  color: var(--text-muted); font: inherit; font-size: max(11.5px, var(--fs-min)); cursor: pointer; }
+.an-gb-add .ic { width: 11px; height: 11px; }
+.an-gb-add:hover { border-color: var(--accent); color: var(--accent-ink); }
+.an-gb-add[aria-disabled="true"] { background: var(--surface-sunken); cursor: not-allowed; }
+.an-gb-add[aria-disabled="true"]:hover { border-color: var(--border-strong); color: var(--text-muted); }
+.an-lv-gb .an-gb-why { flex: 1 1 100%; margin: 0; }
+/* La phrase du volet quand le regroupement ne se dessine pas (la colonne d'aide manque) : discrète, avec « Comment l'activer ? ». */
+.an-gb-note { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0 0 6px; padding: 5px 8px; border: 1px dashed var(--border-strong); border-radius: 8px;
+  color: var(--text-muted); font-size: max(11.5px, var(--fs-min)); }
+.an-gb-note .ic { flex: none; width: 13px; height: 13px; }
 .an-relrow { gap: 2px; }
 .an-rel-fixed { flex: 1 1 auto; min-width: 0; padding: 1px 4px; font-size: max(12.5px, var(--fs-min)); font-weight: 700; }
 .an-rel-kind { padding: 0 7px; border-radius: 999px; background: var(--surface-sunken); font-size: max(11px, var(--fs-min)); color: var(--text-muted); }

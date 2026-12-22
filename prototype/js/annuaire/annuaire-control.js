@@ -29,6 +29,7 @@ import { fieldGenres } from './annuaire-model.js';
 import { SubControl } from './annuaire-sub-control.js';
 import { LockControl } from './annuaire-lock-control.js';
 import { GroupsControl } from './annuaire-groups-control.js';
+import { GroupByControl, othersOf } from './annuaire-groupby-control.js';
 import { ListsControl } from './annuaire-lists-control.js';
 import { redirect } from '../ui/redirect.js';
 import { isSub, parentOf, orderAnnuaires } from './annuaire-sub.js';
@@ -58,6 +59,7 @@ export class AnnuaireControl {
   #sub; // les gestes d'un sous-annuaire (js/annuaire/annuaire-sub-control.js)
   #lock; // le verrou réel dans Grist, sur demande (js/annuaire/annuaire-lock-control.js)
   #groups; // les groupes de l'organigramme (js/annuaire/annuaire-groups-control.js)
+  #regroup; // le regroupement par des groupes de GFS (js/annuaire/annuaire-groupby-control.js)
   #lists; // les listes de diffusion (js/annuaire/annuaire-lists-control.js)
   #merge = new MergedView(); // la vue « Tous mes annuaires » (js/annuaire/annuaire-merge-view.js)
   #picking = new Picking({ o: () => this.#o, store: () => this.#store, proof: () => this.#proof(), createFirst: () => this.createFirst(),
@@ -86,6 +88,9 @@ export class AnnuaireControl {
       port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(), annuaires: () => this.#plainList(),
       read: annuaire => this.#readFor(annuaire), createAnnuaire: () => this.#createFromGroups(),
       levels: (annuaire, message) => this.#offerLevels(message, annuaire) });
+    this.#regroup = new GroupByControl({ t: opts.t, ask: o => opts.ask(o), notice: text => opts.notice(text), port: opts.port, rights: opts.rights,
+      schema: () => this.#schema(),
+      writeBlock: () => opts.writeBlock(), groups: this.#groups, others: async annuaire => othersOf(await this.#plainList(), annuaire) });
     this.#lists = new ListsControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
       writeBlock: () => opts.writeBlock(), store: this.#store });
     this.#lock = new LockControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
@@ -594,10 +599,10 @@ export class AnnuaireControl {
     const schema = await this.#schema();
     if (!schema) return false;
     const admin = (await this.#proof()) === true;
+    const regroup = this.#regroup.forSetup(current, admin);
     const setup = new AnnuaireSetup({ ...this.#setupTools(schema), annuaire: current, taken: [], lock: this.#lock.forSetup(current, admin), tab,
-      groups: this.#groups.forSetup(current, admin),
-      read: (draft, cache) => this.#store.read({ ...current, ...draft },
-      schema, cache) });
+      groups: this.#groups.forSetup(current, admin), regroup,
+      read: async (draft, cache) => regroup.preview(await this.#store.read({ ...current, ...draft }, schema, cache)) });
     const done = await setup.run();
     if (!done) {
       // une colonne créée ou modifiée pendant le réglage : l'annuaire se relit avec ce que Grist a maintenant

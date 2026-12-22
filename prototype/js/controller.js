@@ -199,6 +199,9 @@ export class GfsController {
   // L'adresse de la personne, '' tant que GFS ne la connaît pas : son rangement est alors commun au document (contrats 6.4, point 4).
   get identity() { return this.rangement.identity; }
 
+  // Le nom que Grist donne à la personne, lu avec son adresse ('' sans nom) : l'app qui déclare `identite` le reçoit avec elle (contrats 5.2, point 9).
+  get personName() { return this.rangement.personName; }
+
   // ---------- noms, grisé, types à créer : ce que l'explorateur demande ----------
 
   // Sous `full`, GFS ne lit pas les tables de fichiers des apps (contrats 3.1, point 2) : l'explorateur le dit au lieu de rendre l'erreur de Grist.

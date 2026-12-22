@@ -138,7 +138,9 @@ check('tout le monde recharge, une seule fois (le seul geste qui recharge)', all
 let state = await existing();
 check('GFS relit l\'état : posé, à jour', lockState(state, first.plan.spec, sayKey) === 'current', lockState(state, first.plan.spec, sayKey));
 const ruleSets = state.resources.filter(row => row.tableId === 'People');
-check('une seule ressource pour l\'annuaire : les colonnes de l\'adresse et des niveaux (rien sur la table entière)', ruleSets.length === 1 && ruleSets[0].colIds.split(',').sort().join() === 'Email,Service,Structure', ruleSets);
+const tableWide = state.rules.filter(rule => ruleSets.some(row => row.id === rule.resource && row.colIds === '*'));
+check('deux ressources pour l\'annuaire : les colonnes de l\'adresse et des niveaux, et la table entière avec la seule garde de création (-C)', ruleSets.length === 2 &&
+  ruleSets.some(row => row.colIds.split(',').sort().join() === 'Email,Service,Structure') && tableWide.length === 1 && tableWide[0].permissionsText === '-C', { ruleSets, tableWide });
 
 // ---------- 2. la protection tient ----------
 say('--- 2. la protection tient dans Grist ---');
@@ -150,7 +152,13 @@ check('Ana (éditrice) ne change pas sa place : le service est refusé', (await 
 check('elle ne change pas sa structure', (await attempt({ Structure: 2 })).status === 403);
 check('elle ne change pas son adresse', (await attempt({ Email: 'autre@example.com' })).status === 403);
 check('elle change son téléphone (les autres champs restent modifiables comme avant)', ok(await attempt({ Phone: '01 02 03 04 05' })));
-check('Ana ajoute une personne (l\'ajout reste à Grist)', ok(await applyAs(ana, docId, [['AddRecord', 'People', null, { Name: 'Nouveau', Email: 'nouveau@example.org', Structure: 1, Service: 'Paie' }]])));
+// 22/12 : la protection d'une colonne ne vaut qu'en modification, Grist laisse CRÉER une fiche avec la place voulue (mesuré : labo/run-groupes-poste.mjs). La garde de création
+// (js/annuaire/annuaire-lock.js, `guard`) la refuse aux non-propriétaires quand une colonne de niveau est remplie ; l'ajout d'une fiche sans niveau reste permis.
+const placed = await applyAs(ana, docId, [['AddRecord', 'People', null, { Name: 'Intrus', Email: ANA, Structure: 1, Service: 'Paie' }]]);
+check('Ana ne crée pas une fiche à son adresse avec la place voulue (la garde de création)', placed.status === 403, placed.text);
+check('ni avec une structure seule', (await applyAs(ana, docId, [['AddRecord', 'People', null, { Name: 'Intrus', Email: ANA, Structure: 1 }]])).status === 403);
+check('Ana ajoute une personne sans place (l\'ajout reste à Grist)', ok(await applyAs(ana, docId, [['AddRecord', 'People', null, { Name: 'Nouveau', Email: 'nouveau@example.org' }]])));
+check('le propriétaire crée une fiche avec sa place', ok(await applyAs(owner, docId, [['AddRecord', 'People', null, { Name: 'Placé', Email: 'place@example.org', Structure: 1, Service: 'Paie' }]])));
 const owned = await applyAs(owner, docId, [['UpdateRecord', 'People', anaRow.id, { Service: 'Paie' }]]);
 check('le propriétaire garde la main sur les colonnes de niveau', ok(owned), owned.text);
 const readable = await titles(ana);
@@ -220,8 +228,11 @@ check('retirer le verrou garde la protection : le plan remplace les règles et r
 const removed = await into(unlock.actions);
 check('Grist accepte', ok(removed), removed.text);
 state = await existing();
-check('plus de règle sur la table entière, la protection des niveaux reste', !state.resources.some(row => row.tableId === 'People' && row.colIds === '*') &&
+const wide = state.resources.filter(row => row.tableId === 'People' && row.colIds === '*');
+check('plus de fermeture de la table entière : elle ne garde que la garde de création (-C), et la protection des niveaux reste', wide.length === 1 &&
+  state.rules.filter(rule => rule.resource === wide[0].id).map(rule => rule.permissionsText).join() === '-C' &&
   state.resources.some(row => row.tableId === 'People' && row.colIds.split(',').sort().join() === 'Email,Service,Structure'));
+check('la garde tient encore une fois le verrou retiré : Ana ne crée pas de fiche avec une place', (await applyAs(ana, docId, [['AddRecord', 'People', null, { Name: 'Intrus', Email: ANA, Service: 'Paie' }]])).status === 403);
 check('la colonne du nœud reste (des groupes la lisent), celle des éditeurs est partie', state.columns.some(column => column.colId === NODE_COLUMN) && !state.columns.some(column => column.colId === EDITORS_COLUMN));
 check('Ana ne change toujours pas sa place', (await attempt({ Service: 'Recrutement' })).status === 403);
 check('le plan « retirer » d\'un verrou déjà réduit ne trouve rien à retirer', planUnlock(state, 'People', { keep: keepSpec, say: sayKey }).reason === 'none');

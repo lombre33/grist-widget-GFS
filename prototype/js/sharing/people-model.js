@@ -91,13 +91,14 @@ export function handRulesOf(raw, person) {
 
 const seesOf = row => (Array.isArray(row && row.Sees) ? row.Sees.filter(item => typeof item === 'string' && item !== 'L').map(lower) : []);
 
-// Les groupes de la personne : { id, name, origin ('typed' | 'table' | 'org'), source, org, count, opens (les lignes de partage que ce groupe porte) }.
+// Les groupes de la personne : { id, name, origin ('typed' | 'table' | 'org' | 'poste'), source, org, count, opens (les lignes de partage que ce groupe porte)
+// }.
 function groupViews(memberOf, lines) {
   return memberOf.map(group => {
     const own = lines.filter(line => line.whoL === `#${lower(group.name)}` && positive(line));
-    const origin = group.org ? 'org' : (group.source ? 'table' : 'typed');
-    return { id: group.id, name: group.name, origin, source: group.org ? group.org.table : group.source, org: group.org, count: group.count,
-      opens: own.length };
+    const origin = group.org ? 'org' : (group.poste ? 'poste' : (group.source ? 'table' : 'typed'));
+    const source = group.org ? group.org.table : (group.poste ? group.poste.table : group.source);
+    return { id: group.id, name: group.name, origin, source, org: group.org, count: group.count, opens: own.length };
   });
 }
 

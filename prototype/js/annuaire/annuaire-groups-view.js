@@ -88,13 +88,14 @@ export function filterTree(tree, query) {
 export const takenNames = rows => new Set((rows || []).map(row => String(row.Name || '').trim().toLowerCase()).filter(Boolean));
 
 // Ce qui empêche de créer un groupe depuis un niveau : le texte, ou ''. `data` : ce que la fenêtre de l'annuaire montre ; `blocked` : ce qui empêche d'écrire
-// dans le document (son texte, ou rien). Une liste fusionnée et une copie (sous-annuaire) n'ont pas de table à elles : le groupe se crée dans l'annuaire
-// d'origine. Seuls les propriétaires du document en créent (un groupe donne accès à des fichiers) ; sans niveau, il n'y a pas d'organigramme.
-export function groupBlock(data, blocked, t) {
+// dans le document (son texte, ou rien) ; `levels` : faux pour un groupe de poste, qui n'a pas besoin d'organigramme. Une liste fusionnée et une copie
+// (sous-annuaire) n'ont pas de table à elles : le groupe se crée dans l'annuaire d'origine. Seuls les propriétaires du document en créent (un groupe donne
+// accès à des fichiers) ; sans niveau, il n'y a pas d'organigramme.
+export function groupBlock(data, blocked, t, { levels = true } = {}) {
   if (!data) return '';
   if (data.merged) return t('an.grp.noMerged');
   if (data.sub) return t('an.grp.noSub');
   if (blocked) return blocked;
   if (!data.admin) return t('an.grp.whyAdmins');
-  return data.config.levels.length ? '' : t('an.grp.noLevels');
+  return !levels || data.config.levels.length ? '' : t('an.grp.noLevels');
 }

@@ -77,28 +77,37 @@ function memberChips(t, group) {
       h('span', { class: 'an-pill' }, `+${group.members.length - shown.length}`) : null);
 }
 
-// Un groupe de l'organigramme (03/12) : il se lit dans l'annuaire, il ne se saisit pas ici. Son origine, ses personnes (le bouton « Voir »), l'annuaire sur ce
-// niveau, la suppression.
+// Ce que dit la ligne d'un groupe que l'annuaire détermine : le nombre de personnes, son origine (le niveau de l'organigramme, ou le poste), et ce qui manque.
+function derivedNotes(t, group) {
+  const count = t('manage.groups.count', { n: group.count });
+  if (group.poste) return [count, t('manage.groups.poste', { table: group.poste.table }),
+    group.count === 0 ? t('manage.groups.poste.empty') : null].filter(Boolean);
+  return [count, t('manage.groups.org', { table: group.org.table }), group.org.scope === 'only' ? t('manage.groups.org.only') : null,
+    group.count === 0 ? t('manage.groups.org.empty') : null].filter(Boolean);
+}
+
+// Un groupe que l'annuaire détermine (organigramme, 03/12 ; poste, 22/12) : il se lit dans l'annuaire, il ne se saisit pas ici. Son origine, ses personnes (le
+// bouton « Voir »), l'annuaire sur ce niveau (un groupe d'organigramme seulement), la suppression.
 function orgRow(ctx, group) {
   const { t } = ctx;
   const open = ctx.members.has(group.name);
-  const notes = [t('manage.groups.count', { n: group.count }), t('manage.groups.org', { table: group.org.table }),
-    group.org.scope === 'only' ? t('manage.groups.org.only') : null, group.count === 0 ? t('manage.groups.org.empty') : null].filter(Boolean);
   const show = h('button', { type: 'button', class: 'btn sm', 'aria-expanded': String(open), dataset: { fk: `manage-members-${group.name}` } },
     t(open ? 'manage.groups.org.hide' : 'manage.groups.org.show'));
   show.addEventListener('click', () => ctx.toggleMembers(group));
-  const where = h('button', { type: 'button', class: 'btn sm', title: t('manage.groups.org.open.tip'), dataset: { fk: `manage-where-${group.name}` } },
-    icon('annuaire'), t('manage.groups.org.open'));
-  where.addEventListener('click', () => ctx.openDirectory(group));
+  const where = group.org ? h('button', { type: 'button', class: 'btn sm', title: t('manage.groups.org.open.tip'),
+    dataset: { fk: `manage-where-${group.name}` } },
+    icon('annuaire'), t('manage.groups.org.open')) : null;
+  if (where) where.addEventListener('click', () => ctx.openDirectory(group));
   const remove = h('button', { type: 'button', class: 'btn sm', dataset: { fk: `manage-remove-${group.name}` } }, t('manage.groups.remove'));
   remove.addEventListener('click', () => void ctx.removeGroup(group));
-  return h('li', { class: 'rr', dataset: { group: group.name, origin: 'org' } }, icon('users', 'big'),
-    h('span', { class: 'nm' }, h('b', null, group.name), h('small', null, notes.join(' · ')), open ? memberChips(t, group) : null), show, where, remove);
+  return h('li', { class: 'rr', dataset: { group: group.name, origin: group.org ? 'org' : 'poste' } }, icon('users', 'big'),
+    h('span', { class: 'nm' }, h('b', null, group.name), h('small', null, derivedNotes(t, group).join(' · ')), open ? memberChips(t, group) : null), show,
+      where, remove);
 }
 
 function groupRow(ctx, group) {
   const { t } = ctx;
-  if (group.org) return orgRow(ctx, group);
+  if (group.org || group.poste) return orgRow(ctx, group);
   const notes = [t('manage.groups.count', { n: group.count }), group.source ? t('manage.groups.source', { table: group.source }) : null].filter(Boolean);
   const edit = group.source ? null : h('button', { type: 'button', class: 'btn sm', dataset: { fk: `manage-edit-${group.name}` } }, t('manage.groups.edit'));
   if (edit) edit.addEventListener('click', () => ctx.edit(group));
@@ -170,7 +179,11 @@ function groupsTab(ctx) {
   const fromOrg = h('button', { type: 'button', class: 'btn', title: t('manage.groups.fromOrg.tip'), dataset: { fk: 'manage-group-org' } }, icon('annuaire'),
     t('manage.groups.fromOrg'));
   fromOrg.addEventListener('click', () => void ctx.orgGroup());
-  return h('div', null, h('p', { class: 'fine' }, t('manage.groups.lead')), h('p', { class: 'sg-actions' }, create, fromOrg, read),
+  const fromPoste = h('button', { type: 'button', class: 'btn', title: t('manage.groups.fromPoste.tip'), dataset: { fk: 'manage-group-poste' } },
+    icon('annuaire'),
+    t('manage.groups.fromPoste'));
+  fromPoste.addEventListener('click', () => void ctx.posteGroup());
+  return h('div', null, h('p', { class: 'fine' }, t('manage.groups.lead')), h('p', { class: 'sg-actions' }, create, fromOrg, fromPoste, read),
     h('div', { class: 'sec' }, t('manage.groups.title')),
     state.groups.length ? h('ul', { class: 'rt-list sg-list' }, ...state.groups.map(group => groupRow(ctx, group))) :
       h('p', { class: 'rt-none' }, t('manage.groups.none')));
@@ -269,7 +282,9 @@ export function manageBody(ctx) {
 
 // opts : { container, t, inertTargets, startTab ('options' par défaut), onActivate(onglet) → la phrase de ce qui empêche d'activer le partage, ou null, load()
 //   → état, onAddGroup(state, { name, people }), onUpdateGroup(id, people), onRemoveGroup(id), onReadTable(state),
-//   onOrgGroup() → vrai quand un groupe de l'organigramme est écrit (l'annuaire, puis le niveau : js/annuaire/annuaire-groups-control.js),
+//   onOrgGroup() → vrai quand un groupe de l'organigramme est écrit (l'annuaire, puis le niveau : js/annuaire/annuaire-groups-control.js), onPosteGroup() →
+//   vrai
+//   quand un groupe d'un poste est écrit (l'annuaire, puis les postes),
 //   onOpenDirectory(groupe)
 //   (l'annuaire sur le niveau du groupe), onSuggest(state, typed) → l'adresse choisie (ou null), onColumn(state) → { ok, label?, message? } (la colonne
 //   d'adresses des suggestions), onRoot(state,
@@ -334,6 +349,7 @@ export function openManage(opts) {
   ctx.toggleMembers = group => { if (!ctx.members.delete(group.name)) ctx.members.add(group.name); draw(); };
   ctx.openDirectory = group => { if (opts.onOpenDirectory) void opts.onOpenDirectory(group); };
   ctx.orgGroup = async () => { if (opts.onOrgGroup && await opts.onOrgGroup()) await reload(); };
+  ctx.posteGroup = async () => { if (opts.onPosteGroup && await opts.onPosteGroup()) await reload(); };
   ctx.removeGroup = async group => { if (await opts.onConfirmRemove(group.name)) await write(() => opts.onRemoveGroup(group.id)); };
   ctx.readTable = async () => { const answer = await opts.onReadTable(ctx.state); if (answer && report(answer)) await reload(); };
   ctx.suggest = typed => opts.onSuggest(ctx.state, typed);

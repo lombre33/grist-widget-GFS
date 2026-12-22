@@ -18,7 +18,8 @@ export class LockControl {
   // opts : { t, locale(), container, inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), port ({ doc: { applyUserActions } }), rights ({ reader,
   //   writer }),
   //   schema() -> les tables du document, ou null, writeBlock() -> texte ou null, orgGroups(table) -> Promise<combien de groupes de l'organigramme lisent cette
-  //   table> (leur protection et leur colonne d'aide ne se retirent pas avec le verrou) }
+  //   table> (leur protection et leur colonne d'aide ne se retirent pas avec le verrou), postColumns?(table) -> Promise<les colonnes de poste que des groupes
+  //   d'un poste lisent> (leur protection et la garde de création restent aussi) }
   constructor(opts) { this.#o = opts; }
 
   // Ce que le réglage de l'annuaire reçoit : de quoi dire pourquoi le bouton est grisé (`why(brouillon)` : le texte, ou '') et de quoi ouvrir la fenêtre. Le
@@ -42,7 +43,8 @@ export class LockControl {
     if (!schema) { if (!raw) this.#o.notice(t('an.opt.lockWhy.unreadable')); return false; }
     const config = readConfig(annuaire.config);
     const org = this.#o.orgGroups ? (await this.#o.orgGroups(annuaire.table)) > 0 : false;
-    const model = lockModel({ raw, table: annuaire.table, config, schema, t, locale: this.#o.locale(), org });
+    const posts = this.#o.postColumns ? await this.#o.postColumns(annuaire.table) : [];
+    const model = lockModel({ raw, table: annuaire.table, config, schema, t, locale: this.#o.locale(), org, posts });
     const choice = await openLockWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, model, name: annuaire.name,
       table: annuaire.table });
     if (!choice.action) return false;

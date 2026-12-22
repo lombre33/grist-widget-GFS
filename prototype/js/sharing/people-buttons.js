@@ -29,19 +29,28 @@ export function lineButtons(ctx, line, label, fk) {
     gesture(ctx, `${fk}-replace`, t('people.btn.replace'), { why, run: () => ctx.act({ kind: 'replace', line, label }) })];
 }
 
+// Pourquoi un groupe ne se change pas ici (null : il se change) : réservé aux propriétaires, lu d'une table, ou suit un poste (le poste est sur la fiche de la
+// personne).
+export function groupWhy(ctx, group, name = '') {
+  const { t, state } = ctx;
+  if (group && canEditGroup(state, group)) return null;
+  if (state.owner !== true) return t('people.why.owners');
+  if (group && group.origin === 'poste') return t('people.group.why.poste', { table: group.source });
+  return t('people.group.why.table', { table: group ? group.source : name });
+}
+
 // Un groupe : tapé dans GFS, un propriétaire le change ; lu d'une table, grisé (il se change dans la table) ; de l'organigramme, l'annuaire sur son niveau.
 export function groupButtons(ctx, group) {
-  const { t, state } = ctx;
+  const { t } = ctx;
   const fk = `people-group-${group.name}`;
   if (group.origin === 'org') {
     const where = gesture(ctx, `people-where-${group.name}`, t('people.group.open'), { glyph: 'annuaire', run: () => ctx.openDirectory({ org: group.org }) });
     return [where];
   }
-  const typed = canEditGroup(state, group);
-  const why = state.owner !== true ? t('people.why.owners') : (group.origin === 'typed' ? null : t('people.group.why.table', { table: group.source }));
+  const why = groupWhy(ctx, group);
   const buttons = [gesture(ctx, `${fk}-remove`, t('people.btn.removeGroup'), { why, run: () => ctx.act({ kind: 'group-remove', group }) })];
-  if (group.origin === 'typed') buttons.push(gesture(ctx, `${fk}-replace`, t('people.btn.replace'), { why: typed ? null : why,
-    run: () => ctx.act({ kind: 'group-replace', group }) }));
+  if (group.origin === 'typed') buttons.push(gesture(ctx, `${fk}-replace`, t('people.btn.replace'),
+    { why, run: () => ctx.act({ kind: 'group-replace', group }) }));
   return buttons;
 }
 
@@ -54,7 +63,7 @@ function exceptionWhy(ctx, space) {
 // Les gestes d'un espace : sa ligne directe se retire ou se remplace ; un accès par un groupe se retire de trois façons (la fenêtre les dit) ; un
 // administrateur d'espace, qui ne lit pas les groupes, écrit l'exception ou demande à un propriétaire ; une exception posée se retire.
 export function spaceButtons(ctx, space) {
-  const { t, state } = ctx;
+  const { t } = ctx;
   const fk = `people-space-${space.key}`;
   const buttons = [];
   if (space.direct) buttons.push(...lineButtons(ctx, space.direct, space.name, fk));
@@ -83,14 +92,13 @@ function askLink(ctx, space, fk) {
 
 // Les trois façons de retirer un accès qui vient d'un groupe, sous la ligne de l'espace (déplié par « Comment retirer ? »).
 export function howPanel(ctx, space, view) {
-  const { t, state } = ctx;
+  const { t } = ctx;
   const fk = `people-space-${space.key}`;
   const way = (key, button, text) => h('div', { class: 'pp-way', dataset: { fk: `${fk}-way-${key}` } }, button, h('span', null, text));
   const groups = space.through.map(line => line.who.slice(1));
   const ways = groups.map(name => {
     const group = view.groups.find(item => lower(item.name) === lower(name));
-    const typed = group && canEditGroup(state, group);
-    const why = typed ? null : (state.owner !== true ? t('people.why.owners') : t('people.group.why.table', { table: group ? group.source : name }));
+    const why = groupWhy(ctx, group, name);
     return way(`group-${name}`, gesture(ctx, `${fk}-group-${name}`, t('people.how.group', { name }),
       { why, run: () => ctx.act({ kind: 'group-remove', group }) }),
       t('people.how.group.text', { name, n: group ? group.opens : 0 }));

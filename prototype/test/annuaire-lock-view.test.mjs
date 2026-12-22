@@ -59,7 +59,8 @@ test('les phrases disent la table d\'abord, puis ce qui se protège ; chaque rè
   assert.ok(view.rules.some(rule => rule === 'Chacun garde la main sur « Visible » de sa propre fiche.'), 'la présence');
   assert.deepEqual(view.codes.groups.map(group => group.where), ['colonnes Email, Role, Structure, Service', 'colonnes Visible', 'toute la table']);
   assert.deepEqual(view.codes.helpers.map(each => each.id), ['GFS_Node', 'GFS_Editors']);
-  assert.deepEqual(view.codes.groups.at(-1).lines.map(line => line.rights), ['+CRUD', '+U', '-U']);
+  assert.deepEqual(view.codes.groups.at(-1).lines.map(line => line.rights), ['+CRUD', '-C', '+U', '-U']);
+  assert.ok(view.rules.some(rule => rule.startsWith('Seul un propriétaire crée une fiche dont Role, Structure, Service est rempli')), 'la règle de création, dite');
   assert.equal(view.codes.groups.at(-1).lines.at(-1).formula, i18n.t('an.lock.code.rest'), 'la dernière ligne n\'a pas de condition : « toute autre personne »');
 });
 

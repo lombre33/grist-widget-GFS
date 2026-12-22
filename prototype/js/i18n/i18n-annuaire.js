@@ -22,6 +22,7 @@ import { ANNUAIRE_RESERVE_STRINGS } from './i18n-annuaire-reserve.js';
 import { ANNUAIRE_TRACE_STRINGS } from './i18n-annuaire-trace.js';
 import { ANNUAIRE_GEO_STRINGS } from './i18n-annuaire-geo.js';
 import { ANNUAIRE_GROUPS_STRINGS } from './i18n-annuaire-groups.js';
+import { ANNUAIRE_POSTE_STRINGS } from './i18n-annuaire-poste.js';
 import { ANNUAIRE_LOOK_STRINGS } from './i18n-annuaire-look.js';
 import { ANNUAIRE_ORG_LOOK_STRINGS } from './i18n-annuaire-org-look.js';
 import { ANNUAIRE_ORG_LINKS_STRINGS } from './i18n-annuaire-org-links.js';
@@ -53,6 +54,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     ...ANNUAIRE_TRACE_STRINGS.fr,
     ...ANNUAIRE_GEO_STRINGS.fr,
     ...ANNUAIRE_GROUPS_STRINGS.fr,
+    ...ANNUAIRE_POSTE_STRINGS.fr,
     ...ANNUAIRE_LOOK_STRINGS.fr,
     ...ANNUAIRE_ORG_LOOK_STRINGS.fr,
     ...ANNUAIRE_ORG_LINKS_STRINGS.fr,
@@ -299,6 +301,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     ...ANNUAIRE_TRACE_STRINGS.en,
     ...ANNUAIRE_GEO_STRINGS.en,
     ...ANNUAIRE_GROUPS_STRINGS.en,
+    ...ANNUAIRE_POSTE_STRINGS.en,
     ...ANNUAIRE_LOOK_STRINGS.en,
     ...ANNUAIRE_ORG_LOOK_STRINGS.en,
     ...ANNUAIRE_ORG_LINKS_STRINGS.en,

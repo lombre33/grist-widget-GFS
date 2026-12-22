@@ -14,6 +14,7 @@ function sentences(spec, groups, { t, locale, config }) {
   const keys = new Set(table.rules.map(rule => rule.key));
   const out = [t('an.lock.r.owners'), ...(keys.has('editors') ? [t('an.lock.r.editors', { who: whoList(config, t, locale) })] : []), t('an.lock.r.others')];
   if (spec.protect.length) out.push(t('an.lock.r.cols', { cols: spec.protect.join(', ') }));
+  if (keys.has('create.guard')) out.push(t('an.lock.r.guard', { cols: spec.guard.join(', ') }));
   if (spec.presence) out.push(t('an.lock.r.presence', { col: spec.presence }));
   return out;
 }
@@ -47,6 +48,14 @@ function stateOf(raw, spec, say, org) {
   return found === 'stale' && org && !fullLockPosed(raw, spec.table) ? 'groups' : found;
 }
 
+// Le verrou qu'on pose (`spec`) et la protection que son retrait laisse (`keep`, ou null) : des groupes de l'organigramme (`org`) ou d'un poste (`posts`)
+// lisent la table, `grouped` le dit.
+function specsOf({ table, config, schema, org, posts }) {
+  const grouped = org || posts.length > 0;
+  return { spec: lockSpec({ table, config, schema, groups: org, posts }), grouped,
+    keep: grouped ? lockSpec({ table, config, schema, groups: org, partial: true, posts }) : null };
+}
+
 // Ce que la fenêtre dessine, d'après les lignes des tables internes de Grist (`raw` : { resources, rules, tables, columns }), le schéma et l'annuaire (`{
 // table, config }`, celui qui est enregistré). Rend { state, text, ready (le verrou se pose ou se met à jour), put ('put' | 'update' : le mot du bouton, ou
 // ''), remove, keep (la protection que le retrait laisse, ou null), closed (la structure est fermée), offer (fermer aussi la structure : proposé), close
@@ -54,11 +63,11 @@ function stateOf(raw, spec, say, org) {
 // structure ouverte), rules, costs, codes, spec, say }.
 // `org` (03/12) : des groupes de l'organigramme lisent cette table : le verrou garde leur protection (`GFS_Node`, l'adresse et les niveaux aux propriétaires),
 // et `keep` dit ce que le retrait du verrou laisse en place ; tant que seule cette protection est posée, l'état est `groups` (pas de verrou complet).
-export function lockModel({ raw, table, config, schema, t, locale, org = false }) {
+// `posts` (22/12) : les colonnes de poste que des groupes d'un poste lisent : leur protection et la garde de création restent, comme pour `org`.
+export function lockModel({ raw, table, config, schema, t, locale, org = false, posts = [] }) {
   const say = key => t(`an.lock.note.${key}`);
-  const spec = lockSpec({ table, config, schema, groups: org });
-  const keep = org ? lockSpec({ table, config, schema, groups: true, partial: true }) : null;
-  const state = stateOf(raw, spec, say, org);
+  const { spec, keep, grouped } = specsOf({ table, config, schema, org, posts });
+  const state = stateOf(raw, spec, say, grouped);
   const plan = planLock(raw, spec, say, { structure: true });
   const closed = !planCloseStructure(raw).ok;
   const ready = spec.ok && state !== 'foreign' && (plan.ok || plan.reason === 'no-helper');

@@ -104,16 +104,20 @@ export function openGroupWindow({ container, inertTargets, t, tree, levels, annu
   return result;
 }
 
-// Ce que GFS ajoute avant d'écrire, une ligne par chose : { glyph, title, text, warn }. `plan` : ce que `planOrgGroup` rend ; `groupAdds` : les colonnes que la
-// table des groupes apprend (additif, rien ne recharge).
+// Ce que GFS ajoute avant d'écrire, une ligne par chose : { glyph, title, text, warn }. `plan` : ce que `planOrgGroup` ou `planPosteGroup` rend ; `groupAdds` :
+// les colonnes que la table des groupes apprend (additif, rien ne recharge).
 function poseItems(plan, t, { groupAdds }) {
   const named = kind => plan.helpers.filter(action => action[0] === kind).map(action => action[2]);
   const add = named('AddColumn');
   const fix = named('ModifyColumn');
+  const suffix = plan.kind === 'poste' ? '.poste' : '';
   return [...(add.length ? [{ glyph: 'table', title: t('an.grp.pose.helper', { names: add.join(', ') }), text: t('an.grp.pose.helperText') }] : []),
     ...(fix.length ? [{ glyph: 'table', title: t('an.grp.pose.update', { names: fix.join(', ') }), text: t('an.grp.pose.updateText') }] : []),
-    ...(groupAdds.length ? [{ glyph: 'users', title: t('an.grp.pose.groups', { names: groupAdds.join(', ') }), text: t('an.grp.pose.groupsText') }] : []),
+    ...(groupAdds.length ? [{ glyph: 'users', title: t(`an.grp.pose.groups${suffix}`, { names: groupAdds.join(', ') }),
+      text: t(`an.grp.pose.groupsText${suffix}`) }] : []),
     ...(plan.rules ? [{ glyph: 'lock', title: t('an.grp.pose.protect', { cols: plan.protect.join(', ') }), text: t('an.grp.pose.protectText') },
+      ...(plan.guard && plan.guard.length ? [{ glyph: 'shield', title: t('an.grp.pose.guard', { cols: plan.guard.join(', ') }),
+        text: t('an.grp.pose.guardText') }] : []),
       { glyph: 'refresh', title: t('an.grp.pose.reload'), text: t('an.grp.pose.reloadText'), warn: true },
       ...(plan.firstRule ? [{ glyph: 'warning', title: t('rights.ask.firstRule'), text: '', warn: true }] : [])] : [])];
 }

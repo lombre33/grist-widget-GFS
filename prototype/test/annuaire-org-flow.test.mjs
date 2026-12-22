@@ -8,7 +8,7 @@ import { defaultOpen, layoutOrg, liftRoot, CREW } from '../js/annuaire/annuaire-
 import { layoutRight, SIDE_TOP, SIDE_BAR } from '../js/annuaire/annuaire-org-flow.js';
 import { edgePaths, needsEdges } from '../js/annuaire/annuaire-org-edges.js';
 import { sidePath, relationPath, linkPaths } from '../js/annuaire/annuaire-org-link-paths.js';
-import { readOrgLook, orgGeometry } from '../js/annuaire/annuaire-org-look.js';
+import { readOrgLook, orgGeometry, ORG_STYLES } from '../js/annuaire/annuaire-org-look.js';
 
 const box = { w: 100, h: 40, gx: 10, gy: 20 };
 const leaf = (id, extra = {}) => ({ id, ch: [], ...extra });
@@ -104,7 +104,7 @@ test('de gauche à droite, aucune carte n\'en recouvre une autre, quelle que soi
   const node = (id, ch, people = 0, side = 0) => ({ id, ch, people: Array.from({ length: people }, (_, i) => person(`${id}p${i}`)), sides: sides(side).map(one => ({ ...one,
     item: person(`${id}${one.item.id}`) })) });
   const roots = [node('r', [node('a', [node('a1', [], 6, 2), node('a2', [], 0, 3)], 2), node('b', [node('b1', [], 1), node('b2', [node('b21', [], 5, 1)], 3)], 0, 1), node('c', [], 4)], 3, 1)];
-  for (const style of ['classic', 'vitrine', 'compact', 'band']) {
+  for (const style of ORG_STYLES) {
     const look = readOrgLook({ style, flow: 'right' });
     const { box: geoBox, crew, head } = orgGeometry(look);
     const layout = layoutOrg(roots, { box: geoBox, open: defaultOpen(roots), crew, head, flow: 'right' });

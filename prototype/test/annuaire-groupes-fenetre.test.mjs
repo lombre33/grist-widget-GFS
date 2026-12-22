@@ -180,7 +180,7 @@ test('un groupe qui modifie les fiches : la colonne d\'aide relit la ligne du gr
   assert.match(formula, /except NameError:\n  pass/, 'sans la table des groupes, le calcul ne casse pas');
   assert.match(formula, /return tuple\(sorted\(out\)\)$/);
   const rules = lockResources(spec, say).find(each => each.colIds === '*').rules.map(rule => rule.key);
-  assert.deepEqual(rules, ['owners', 'editors', 'others']);
+  assert.deepEqual(rules, ['owners', 'create.guard', 'editors', 'others'], 'la règle de création vient juste après celle des propriétaires');
   assert.equal(specOf({}, { group: GROUP }).group, 'Finances', 'sans groupe de l\'organigramme lu, le groupe désigné ouvre quand même la colonne des éditeurs');
   assert.equal(specOf({ groups: true }, { self: true }).group, '', 'aucun groupe désigné : rien de plus dans la formule');
   assert.ok(!editorsOf(specOf({ groups: true }, { self: true })).formula.includes('GFS_Groups'));

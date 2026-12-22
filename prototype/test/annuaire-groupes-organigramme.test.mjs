@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readConfig } from '../js/annuaire/annuaire-config.js';
 import { buildPeople, buildTree, peopleIn } from '../js/annuaire/annuaire-model.js';
-import { lockSpec, lockResources, planLock, planUnlock, NODE_COLUMN, EDITORS_COLUMN } from '../js/annuaire/annuaire-lock.js';
+import { lockSpec, lockResources, planLock, planUnlock, fullLockPosed, NODE_COLUMN, EDITORS_COLUMN } from '../js/annuaire/annuaire-lock.js';
 import * as model from '../js/sharing/sharing-model.js';
 
 const col = (id, type, extra = {}) => ({ id, type, genre: type.startsWith('Ref:') ? 'ref' : type === 'Bool' ? 'bool' : 'text', ref: type.startsWith('Ref:') ? type.slice(4) : '',
@@ -92,8 +92,11 @@ test('la protection seule (sans verrou réel) : les colonnes de niveau aux propr
   assert.deepEqual(wanted.helpers.map(each => each.id), [NODE_COLUMN], 'pas de colonne d\'aide des éditeurs');
   assert.deepEqual(wanted.protect, ['Email', 'Structure', 'Service']);
   const resources = lockResources(wanted, say);
-  assert.deepEqual(resources.map(group => group.colIds), ['Email,Structure,Service'], 'aucune règle sur la table entière : les autres champs restent modifiables comme avant');
+  assert.deepEqual(resources.map(group => group.colIds), ['Email,Structure,Service', '*'], 'sur la table entière, la seule règle de création : les autres champs restent modifiables comme avant');
   assert.deepEqual(resources[0].rules.map(rule => rule.rights), ['+U', '-U']);
+  assert.deepEqual(resources[1].rules.map(rule => [rule.formula, rule.rights]), [['user.Access not in [OWNER] and (newRec.Structure or newRec.Service)', '-C']],
+    'un éditeur ne crée pas une fiche déjà rangée (22/12, mesuré dans un vrai Grist)');
+  assert.deepEqual(wanted.guard, ['Structure', 'Service'], 'l\'adresse seule ne range personne : elle n\'est pas gardée');
   const noLevel = lockSpec({ table: 'People', config: readConfig({ name: 'Name', email: 'Email' }), schema: SCHEMA, groups: true, partial: true });
   assert.deepEqual([noLevel.helpers, noLevel.protect], [[], []], 'sans organigramme, rien à protéger');
 });
@@ -103,7 +106,7 @@ const COLUMNS = [{ id: 70, parentId: 7, colId: 'Name' }, { id: 71, parentId: 7, 
 const DEFAULT = { resources: [{ id: 1, tableId: '', colIds: '' }], rules: [{ id: 1, resource: 1, aclFormula: '', permissionsText: 'all', permissions: 63, rulePos: 1 }] };
 const existing = (rules = DEFAULT.rules, resources = DEFAULT.resources, columns = COLUMNS) => ({ tables: TABLES, columns, rules, resources });
 
-test('poser la protection : la colonne du nœud d\'abord, puis une ressource pour les colonnes de niveau, sans règle sur la table ; déjà posée, le plan le dit', () => {
+test('poser la protection : la colonne du nœud d\'abord, puis les colonnes de niveau et la règle de création, sans autre règle sur la table ; déjà posée, le plan le dit', () => {
   const wanted = spec({}, { groups: true, partial: true });
   const first = planLock(existing(), wanted, say);
   assert.equal(first.reason, 'no-helper');
@@ -113,13 +116,14 @@ test('poser la protection : la colonne du nœud d\'abord, puis une ressource pou
   assert.equal(plan.ok, true);
   assert.equal(plan.firstRule, true, 'la première règle du document : le plan le dit (elle coûte l\'import et la copie aux éditeurs)');
   const resources = plan.actions.filter(action => action[1] === '_grist_ACLResources').map(action => action[3]);
-  assert.deepEqual(resources, [{ tableId: 'People', colIds: 'Email,Structure,Service' }]);
+  assert.deepEqual(resources, [{ tableId: 'People', colIds: 'Email,Structure,Service' }, { tableId: 'People', colIds: '*' }]);
   const rules = plan.actions.filter(action => action[1] === '_grist_ACLRules').map(action => [action[3].aclFormula, action[3].permissionsText]);
-  assert.deepEqual(rules, [['user.Access in [OWNER]', '+U'], ['', '-U']]);
+  assert.deepEqual(rules, [['user.Access in [OWNER]', '+U'], ['', '-U'], ['user.Access not in [OWNER] and (newRec.Structure or newRec.Service)', '-C']]);
   const done = { ...existing(DEFAULT.rules, DEFAULT.resources, columns) };
-  const posed = { ...done, resources: [...done.resources, { id: 2, tableId: 'People', colIds: 'Email,Structure,Service' }],
+  const posed = { ...done, resources: [...done.resources, { id: 2, tableId: 'People', colIds: 'Email,Structure,Service' }, { id: 3, tableId: 'People', colIds: '*' }],
     rules: [...done.rules, { id: 2, resource: 2, aclFormula: 'user.Access in [OWNER]', permissionsText: '+U', rulePos: 1, memo: 'GFS : Annuaire · x' },
-      { id: 3, resource: 2, aclFormula: '', permissionsText: '-U', rulePos: 2, memo: 'GFS : Annuaire · y' }] };
+      { id: 3, resource: 2, aclFormula: '', permissionsText: '-U', rulePos: 2, memo: 'GFS : Annuaire · y' },
+      { id: 4, resource: 3, aclFormula: 'user.Access not in [OWNER] and (newRec.Structure or newRec.Service)', permissionsText: '-C', rulePos: 1, memo: 'GFS : Annuaire · z' }] };
   assert.equal(planLock(posed, wanted, say).reason, 'already');
 });
 
@@ -138,7 +142,10 @@ test('retirer le verrou quand des groupes lisent les niveaux : « qui modifie le
   assert.deepEqual(plan.actions.filter(action => action[0] === 'RemoveColumn'), [['RemoveColumn', 'People', EDITORS_COLUMN]], 'la colonne du nœud reste : des groupes la lisent');
   assert.ok(!plan.actions.some(action => action[0] === 'RemoveColumn' && action[2] === NODE_COLUMN));
   const written = plan.actions.filter(action => action[1] === '_grist_ACLResources' && action[0] === 'AddRecord').map(action => action[3].colIds);
-  assert.deepEqual(written, ['Email,Structure,Service'], 'la table entière n\'est plus fermée aux autres');
+  assert.deepEqual(written, ['Email,Structure,Service', '*'], 'la table entière n\'est plus fermée aux autres : seule reste la règle de création');
+  const left = plan.actions.filter(action => action[1] === '_grist_ACLRules' && action[0] === 'AddRecord').map(action => action[3].permissionsText);
+  assert.deepEqual(left, ['+U', '-U', '-C'], 'ni « +CRUD » des propriétaires ni « -U » pour les autres sur la table');
+  assert.equal(fullLockPosed(existing(rules, resources, columns), 'People'), true, 'le verrou réel est posé tant que sa règle des propriétaires l\'est');
   assert.equal(planUnlock(existing(rules, resources, columns), 'People').actions.some(action => action[0] === 'RemoveColumn' && action[2] === NODE_COLUMN), true, 'sans groupe, comme avant');
 });
 

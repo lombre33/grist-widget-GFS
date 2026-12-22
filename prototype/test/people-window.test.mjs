@@ -143,6 +143,22 @@ test('lot 2, un propriétaire : un groupe tapé se retire et se remplace ; un gr
   assert.equal(find(node, 'people-group-PUI-remove'), undefined);
 });
 
+test('lot 2 : le groupe d\'un poste est lu comme tel : « Retirer du groupe » grisé, avec la raison « le poste se change sur la fiche », rien à remplacer ici', () => {
+  const posts = groupsOf([{ id: 4, Name: 'Direction RH', Source: 'poste:Personnes', SourceEmail: 'Email', SourceGroup: 'Poste', Node: '3,5', Count: 1, Members: ['L', CAM] }]);
+  const view = accessOf({ person: CAM, shares, groups: posts, membersKnown: true, spaces: spaceRows });
+  assert.equal(view.groups[0].origin, 'poste');
+  assert.equal(view.groups[0].source, 'Personnes');
+  const calls = ctx({ view, state: { ...owner, groups: posts } });
+  const node = peopleTab(calls, inactive);
+  const remove = find(node, 'people-group-Direction RH-remove');
+  assert.equal(greyed(remove), true);
+  assert.equal(remove.attrs.title, t('people.group.why.poste', { table: 'Personnes' }));
+  assert.equal(find(node, 'people-group-Direction RH-replace'), undefined);
+  assert.match(texts(node).join(' | '), /Suit un poste de « Personnes »/);
+  press(remove);
+  assert.deepEqual(calls.calls.at(-1), ['say', t('people.group.why.poste', { table: 'Personnes' })]);
+});
+
 test('lot 2 : un accès par un groupe se retire de trois façons ; « Comment retirer ? » déplie le panneau, le groupe, l\'exception et « Laisser » y sont', () => {
   const closed = ctx();
   const node = peopleTab(closed, inactive);

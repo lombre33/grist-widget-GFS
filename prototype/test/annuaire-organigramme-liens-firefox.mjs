@@ -84,12 +84,12 @@ function legendProblems(snap, wanted, note) {
   if (snap.legend.top < snap.scroll.bottom - 1) note('légende', `la légende recouvre le bas du dessin (${(snap.scroll.bottom - snap.legend.top).toFixed(1)} px) : la dernière rangée serait cachée`);
 }
 
-// Les traits et les cartes de chaque organigramme, deux apparences : celle d'aujourd'hui, et le Bandeau d'une seule teinte avec les personnes.
+// Les traits et les cartes de chaque organigramme, deux apparences : celle de départ, et la Vitrine à bandeau d'une seule teinte avec les personnes dans la carte.
 async function drawingProblems(ctx, setup) {
   const { page } = ctx;
-  for (const entry of [{ name: 'apparence d\'aujourd\'hui', look: {}, people: false }, { name: 'Bandeau une seule teinte, avec les personnes', look: { style: 'band', color: 'single', tint: 'teal', lineColor: true }, people: true },
+  for (const entry of [{ name: 'apparence d\'aujourd\'hui', look: {}, people: false }, { name: 'Vitrine à bandeau d\'une seule teinte, avec les personnes', look: { style: 'vitrine', banner: true, inside: true, color: 'single', tint: 'teal', lineColor: true }, people: true },
     { name: 'de gauche à droite', look: { flow: 'right' }, people: false },
-    { name: 'de gauche à droite, Bandeau une seule teinte, avec les personnes', look: { flow: 'right', style: 'band', color: 'single', tint: 'teal', lineColor: true }, people: true }]) {
+    { name: 'de gauche à droite, Vitrine à bandeau, avec les personnes', look: { flow: 'right', style: 'vitrine', banner: true, inside: true, color: 'single', tint: 'teal', lineColor: true }, people: true }]) {
     const scoped = ctx.scope(entry.name);
     await load(page, { ...setup, look: entry.look });
     const click = clicker(page, scoped);

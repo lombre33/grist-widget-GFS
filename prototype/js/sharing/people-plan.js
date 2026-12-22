@@ -4,7 +4,7 @@
 //   - jamais l'auteur d'une ligne de partage ne se réécrit (`Author` et `AuthorAccess` sont ceux de Grist) : remplacer, c'est changer `Person` ;
 //   - une ligne « Aucun accès » (une exception) n'est pas un accès : elle reste quand on remplace tout, elle se retire seule ;
 //   - un accès par un groupe ne se retire que du groupe (un propriétaire, un groupe tapé dans GFS) ou par une exception à l'adresse de la personne ;
-//   - on n'écrit que ce qu'un rôle a le droit d'écrire (mesuré, faits vérifiés 348) : un administrateur d'espace, que des lignes de ses espaces.
+//   - on n'écrit que ce qu'un rôle a le droit d'écrire (mesuré, faits vérifiés 348 et 351) : un administrateur d'espace, que des lignes de ses espaces.
 
 import { GROUPS_TABLE, SHARES_TABLE, shareRecord, spaceTarget } from './sharing-model.js';
 import { lineOf, rankOf, stronger } from './people-model.js';

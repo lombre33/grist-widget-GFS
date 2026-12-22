@@ -133,6 +133,19 @@ export async function createOrgGroup(c) {
   }
 }
 
+// « Depuis un poste… » de « Gérer les partages » : l'annuaire se choisit, puis les postes, et le groupe s'écrit (js/annuaire/annuaire-groups-control.js).
+// Rend vrai quand un groupe s'est écrit ; un module qui ne se charge pas se dit à la personne.
+export async function createPosteGroup(c) {
+  try {
+    await control(c);
+    return await c.annuaire.createPosteGroup();
+  } catch (error) {
+    console.error('GFS : le groupe d\'un poste ne se crée pas', error);
+    await reportLoadFailure(c, error, 'an.loadFailed');
+    return false;
+  }
+}
+
 // « Annuaire » d'un groupe de l'organigramme (« Gérer les partages ») : l'annuaire s'ouvre sur le niveau du groupe.
 export async function openGroupLevel(c, group) {
   try {

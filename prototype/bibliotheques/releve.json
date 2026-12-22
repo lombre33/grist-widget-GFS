@@ -3,9 +3,6 @@
   "releve": "2026-12-10T12:47:54.102Z",
   "source": "registry.npmjs.org",
   "bibliotheques": {
-    "plotly": [
-      "plotly.js-basic-dist-min"
-    ],
     "echarts": [
       "echarts"
     ],
@@ -212,28 +209,6 @@
       "licence": "MIT",
       "site": "http://pdfmake.org",
       "depot": "https://github.com/bpampuch/pdfmake",
-      "signature": "valide",
-      "provenance": false
-    },
-    "plotly.js-basic-dist-min": {
-      "version": "2.13.2",
-      "derniere": "4.3.1",
-      "ecart": "majeure",
-      "paquetAvis": "plotly.js",
-      "avis": [
-        {
-          "id": "GHSA-wjc4-73q6-gv3m",
-          "niveau": "critical",
-          "titre": "plotly.js prototype pollution vulnerability",
-          "url": "https://github.com/advisories/GHSA-wjc4-73q6-gv3m",
-          "touche": "<2.25.2",
-          "corrigeEn": "2.25.2",
-          "cvss": 9.8
-        }
-      ],
-      "licence": "MIT",
-      "site": "https://github.com/plotly/plotly.js#readme",
-      "depot": "https://github.com/plotly/plotly.js",
       "signature": "valide",
       "provenance": false
     },

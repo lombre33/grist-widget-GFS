@@ -18,7 +18,8 @@ test('le catalogue livré est valide et dit exactement ce que l\'outil a écrit'
   const doc = JSON.parse(readFileSync(new URL('../bibliotheques/catalogue.json', import.meta.url), 'utf8'));
   const catalogue = readCatalogue(doc);
   assert.deepEqual(catalogue.errors, []);
-  assert.ok(lookup(catalogue, 'plotly', '2.13.2'));
+  assert.ok(lookup(catalogue, 'echarts', '6.1.0'));
+  assert.equal(lookup(catalogue, 'plotly', '2.13.2'), null, 'Plotly est sorti de la liste de GFS (22/12) : plus aucune extension ne le demande');
 });
 
 test('readCatalogue : une entrée valide entre, les autres sont écartées avec leur raison', () => {

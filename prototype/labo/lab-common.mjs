@@ -285,7 +285,7 @@ export async function mirrorCdns(page, { lang = 'fr', port = 8911, pluginApi = t
     }
   });
   // Le miroir des CDN ne rend pas toujours les octets exacts du CDN (les paquets esm.sh) : l'attribut `integrity` est neutralisé, sauf dans les sondes
-  // (labo/sondes/), où l'empreinte est une mesure (à l'adresse du CDN de Plotly, le miroir rend la copie de GFS : même empreinte que le CDN), sauf pour un
+  // (labo/sondes/), où l'empreinte est une mesure (à l'adresse du CDN d'ECharts, le miroir rend la copie de GFS : même empreinte que le CDN), sauf pour un
   // script que GFS sert lui-même (`vendor/`, la copie de GFS d'une bibliothèque d'extension) : ses octets sont ceux que le catalogue empreint, le navigateur
   // contrôle donc l'empreinte pour de bon, y compris pour un module dans un sous-cadre à origine opaque, et sauf à une adresse de CDN du catalogue de GFS
   // (`EXACT_ADDRESSES`), dont le miroir rend les octets exacts.

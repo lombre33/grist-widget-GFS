@@ -25,7 +25,7 @@
   "modeles": { "catalogue": "publipostage/modeles.json" },
   "icone": "doc",
   "entree": "index.html",
-  "ouverture": { "fichier": true, "nouveau": true, "importer": true, "lire": true, "modele": true },
+  "ouverture": { "fichier": true, "nouveau": true, "importer": true, "lire": true, "modele": true, "rechargement": true },
   "permanente": true,
   "tables": { "prefixe": "Publipostage_" },
   "noms": {
@@ -168,10 +168,10 @@
         "en": "A chart configured in Grist, placed in a document."
       },
       "icone": "chart",
-      "poids": 216,
+      "poids": 157,
       "dossier": "extensions/graphique/",
       "pointsEntree": [{ "genre": "bouton", "id": "graphique" }],
-      "bibliotheques": [{ "id": "plotly", "version": "2.13.2" }, { "id": "echarts", "version": "6.1.0" }]
+      "bibliotheques": [{ "id": "echarts", "version": "6.1.0" }]
     },
     {
       "id": "edition",

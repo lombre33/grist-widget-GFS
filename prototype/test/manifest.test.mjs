@@ -150,14 +150,14 @@ test('contrats 2.4 : la recette de copie est `ligne: true`, avec des listes de c
 });
 
 test('contrats 2.6 et 2.8 : la bibliothèque d\'une extension est un id et une version exacte', () => {
-  assert.deepEqual(publipostage().extensions[0].bibliotheques, [{ id: 'plotly', version: '2.13.2' }, { id: 'echarts', version: '6.1.0' }]);
-  assert.match(bad(m => { m.extensions[0].bibliotheques[0].version = 'latest'; }), /version de plotly doit être exacte/);
-  assert.match(bad(m => { m.extensions[0].bibliotheques[0].version = '^2.13.2'; }), /exacte/);
+  assert.deepEqual(publipostage().extensions[0].bibliotheques, [{ id: 'echarts', version: '6.1.0' }], 'Plotly est sorti de la liste (22/12) : le graphique n\'a plus que son moteur ECharts');
+  assert.match(bad(m => { m.extensions[0].bibliotheques[0].version = 'latest'; }), /version de echarts doit être exacte/);
+  assert.match(bad(m => { m.extensions[0].bibliotheques[0].version = '^6.1.0'; }), /exacte/);
   assert.match(bad(m => { m.extensions[0].bibliotheques[0].version = '>=2'; }), /exacte/);
-  assert.match(bad(m => { m.extensions[0].bibliotheques[0].version = '2.13'; }), /exacte/);
+  assert.match(bad(m => { m.extensions[0].bibliotheques[0].version = '6.1'; }), /exacte/);
   assert.match(bad(m => { delete m.extensions[0].bibliotheques[0].version; }), /exacte/);
   assert.match(bad(m => { delete m.extensions[0].bibliotheques[0].id; }), /sans id/);
-  assert.match(bad(m => { m.extensions[0].bibliotheques = 'plotly'; }), /liste attendue/);
+  assert.match(bad(m => { m.extensions[0].bibliotheques = 'echarts'; }), /liste attendue/);
   const ok = publipostage();
   ok.extensions[0].bibliotheques.push({ id: 'autre-lib', version: '1.0.0-rc.1' });
   assert.equal(validateManifest(ok).ok, true);
@@ -553,6 +553,12 @@ test('le poids annoncé de chaque extension est la taille de son dossier dans l\
   }
   // Sous-module non récupéré : rien à comparer. Récupéré, les quatre extensions de Publipostage+ le sont.
   assert.ok(compared === 0 || compared >= 4, `${compared} extension(s) comparée(s)`);
+});
+
+test('Publipostage+ déclare `ouverture.rechargement` (sa consigne 128) : rouvert par GFS, il retrouve son document au lieu de recevoir un « Nouveau » de plus', () => {
+  const manifest = publipostage();
+  assert.equal(manifest.ouverture.rechargement, true);
+  assert.deepEqual(validateManifest(manifest, [automation()]).errors, []);
 });
 
 // « Nouveau > Importer » (contrats 2.7, point 4) : les formats qu'une app reçoit d'un autre logiciel, chacun avec le type qu'il crée.

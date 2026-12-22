@@ -34,9 +34,9 @@ const WRONG = `sha384-${'A'.repeat(64)}`;
 const copyBlock = `"chemin": "${entry.vendorise.chemin}",\n        "integrite": "${entry.vendorise.integrite}"`;
 const cdnBlock = `"src": "${CDN}",\n        "integrite": "${entry.cdn.integrite}"`;
 const catalogueWith = (block, wrong) => ({ chemin: '/prototype/bibliotheques/catalogue.json', de: block, vers: block.replace(/"integrite": "[^"]+"/, `"integrite": "${wrong}"`) });
-// Ce que le projet de l'app écrit dans sa politique (consigne 016) : l'adresse exacte du catalogue, à côté de celle de Plotly, et rien d'autre.
-const PLOTLY = 'https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.13.2/plotly-basic.min.js';
-const cspNamingTheAddress = { chemin: '/prototype/apps/publipostage/index.html', de: PLOTLY, vers: `${PLOTLY} ${CDN}` };
+// Ce que le projet de l'app écrit dans sa politique (consigne 016) : l'adresse exacte du catalogue, à côté de celle d'ECharts, et rien d'autre.
+const ECHARTS = 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js';
+const cspNamingTheAddress = { chemin: '/prototype/apps/publipostage/index.html', de: ECHARTS, vers: `${ECHARTS} ${CDN}` };
 // Le manifeste de GFS quand l'app a nommé l'adresse : plus de `cdnAccepte: false`, le défaut redevient le CDN (contrats 2.6 point 15).
 const acceptingBlock = '"bibliotheques": [{ "id": "edition-live", "version": "1.0.0" }],\n      "cdnAccepte": false';
 const manifestAccepting = { chemin: '/prototype/manifestes/publipostage.json', de: acceptingBlock, vers: '"bibliotheques": [{ "id": "edition-live", "version": "1.0.0" }]' };

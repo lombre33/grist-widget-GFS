@@ -9,9 +9,9 @@
 //   node outils/releve-dependances.mjs             refait le relevé (réseau : registry.npmjs.org) ; dans le cloud, NODE_USE_ENV_PROXY=1
 //   node outils/releve-dependances.mjs --verifier  dit si le fichier couvre la liste, sans réseau (code de sortie 1 sinon)
 //
-// Le piège des avis : ils sont inscrits au nom du paquet SOURCE (`plotly.js`), pas du paquet de fichiers que GFS sert (`plotly.js-basic-dist-min`). Interrogé par le
-// second nom, le registre répond « aucun avis » (mesuré le 18/11 : avis critique sur plotly.js 2.13.2). PAQUET_DES_AVIS relie les deux ; un essai refuse un paquet
-// « -dist-min » de la liste qui n'y est pas (pdfjs-dist est, lui, le paquet source : ses avis sont à son nom).
+// Le piège des avis : ils sont inscrits au nom du paquet SOURCE, pas à celui d'un paquet de fichiers que GFS servirait sous un autre nom (« -dist-min »). Interrogé par le
+// second nom, le registre répond « aucun avis » (mesuré le 18/11 sur Plotly, avis critique sur `plotly.js` 2.13.2). PAQUET_DES_AVIS relie les deux
+// (Plotly a quitté la liste de GFS le 22/12 ; la ligne reste, c'est ce que les essais de ce mécanisme emploient) ; un essai refuse un paquet « -dist-min » de la liste qui n'y est pas (pdfjs-dist est, lui, le paquet source : ses avis sont à son nom).
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

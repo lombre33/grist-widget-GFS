@@ -10,10 +10,6 @@ import { publipostage, bi, readJson, ROOT } from './helpers.mjs';
 
 const SRI = `sha384-${'B'.repeat(64)}`;
 const catalogue = readCatalogue({ bibliotheques: [{
-  id: 'plotly', version: '2.13.2', poids: 1000,
-  cdn: { src: 'https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.13.2/plotly-basic.min.js', integrite: SRI },
-  vendorise: { chemin: 'vendor/plotly/2.13.2/plotly-basic.min.js', integrite: SRI },
-}, {
   id: 'echarts', version: '6.1.0', poids: 1000,
   cdn: { src: 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js', integrite: SRI },
   vendorise: { chemin: 'vendor/echarts/6.1.0/dist/echarts.min.js', integrite: SRI },
@@ -28,14 +24,11 @@ test('activeExtensionIds : cochée ET servable ; une bibliothèque absente du ca
   assert.deepEqual(activeExtensionIds(pub, setting, catalogue), ['graphique']);
   assert.deepEqual(activeExtensionIds(pub, setting, empty), []);
   assert.deepEqual(activeExtensionIds(pub, undefined, catalogue), []);
-  assert.deepEqual(missingLibraries(pub.extensions[0], empty), [{ id: 'plotly', version: '2.13.2' }, { id: 'echarts', version: '6.1.0' }]);
-  const withoutCharts = readCatalogue({ bibliotheques: [...catalogue.entries.values()].filter(entry => entry.id !== 'echarts') });
-  assert.deepEqual(missingLibraries(pub.extensions[0], withoutCharts), [{ id: 'echarts', version: '6.1.0' }], 'sans ECharts, le graphique créé dans l\'app n\'a pas son moteur : l\'extension reste grisée');
-  assert.deepEqual(activeExtensionIds(pub, setting, withoutCharts), []);
+  assert.deepEqual(missingLibraries(pub.extensions[0], empty), [{ id: 'echarts', version: '6.1.0' }], 'sans ECharts, le graphique créé dans l\'app n\'a pas son moteur : l\'extension reste grisée');
 });
 
 test('libraryNeeds : les bibliothèques des extensions actives, sans doublon', () => {
-  const both = [{ id: 'plotly', version: '2.13.2' }, { id: 'echarts', version: '6.1.0' }];
+  const both = [{ id: 'echarts', version: '6.1.0' }];
   assert.deepEqual(libraryNeeds(pub, ['graphique']), both);
   assert.deepEqual(libraryNeeds(pub, []), []);
   assert.deepEqual(libraryNeeds(pub, ['graphique', 'graphique']), both);
@@ -46,7 +39,7 @@ test('extensionRows : coché, grisé avec ce qui manque, mode, poids de la bibli
   assert.equal(row.checked, true);
   assert.equal(row.greyed, false);
   assert.equal(row.mode, 'vendorise');
-  assert.deepEqual(row.libraries, [{ id: 'plotly', version: '2.13.2', poids: 1000 }, { id: 'echarts', version: '6.1.0', poids: 1000 }]);
+  assert.deepEqual(row.libraries, [{ id: 'echarts', version: '6.1.0', poids: 1000 }]);
   const [grey] = extensionRows(pub, { extensions: ['graphique'], modes: {} }, empty);
   assert.equal(grey.greyed, true);
   assert.equal(grey.checked, false, 'une extension qu\'on ne peut pas servir n\'est pas cochée, même retenue');
@@ -120,10 +113,10 @@ test('withApp, withExtension, withMode : chacun rend un nouvel objet et borne ce
 test('libraryModes : la copie de GFS dès qu\'une extension active la demande', () => {
   const two = { ...pub, extensions: [...pub.extensions, { ...pub.extensions[0], id: 'courbes', nom: { fr: 'C', en: 'C' } }] };
   const cdn = libraryModes(two, { extensions: ['graphique', 'courbes'], modes: {} }, ['graphique', 'courbes']);
-  assert.equal(cdn.get('plotly'), 'cdn');
+  assert.equal(cdn.get('echarts'), 'cdn');
   const mixed = libraryModes(two, { extensions: ['graphique', 'courbes'], modes: { courbes: 'vendorise' } }, ['graphique', 'courbes']);
-  assert.equal(mixed.get('plotly'), 'vendorise', 'l\'ordre des extensions ne change pas le résultat');
-  assert.equal(libraryModes(two, { extensions: ['courbes', 'graphique'], modes: { courbes: 'vendorise' } }, ['courbes', 'graphique']).get('plotly'), 'vendorise');
+  assert.equal(mixed.get('echarts'), 'vendorise', 'l\'ordre des extensions ne change pas le résultat');
+  assert.equal(libraryModes(two, { extensions: ['courbes', 'graphique'], modes: { courbes: 'vendorise' } }, ['courbes', 'graphique']).get('echarts'), 'vendorise');
   assert.equal(libraryModes(two, undefined, []).size, 0);
 });
 
@@ -134,23 +127,18 @@ test('extensionsState : ce que l\'app reçoit (adresse, empreinte et forme seule
   const cdn = extensionsState(pub, { extensions: ['graphique'], modes: {} }, catalogue, base);
   assert.deepEqual(cdn.extensions, ['graphique']);
   assert.deepEqual(cdn.bibliotheques, {
-    plotly: { src: 'https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.13.2/plotly-basic.min.js', integrite: SRI, forme: 'script' },
     echarts: { src: 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js', integrite: SRI, forme: 'script' },
   });
   assert.deepEqual(cdn.secours, {
-    plotly: { version: '2.13.2', src: 'https://exemple.test/gfs/vendor/plotly/2.13.2/plotly-basic.min.js', integrite: SRI, forme: 'script' },
     echarts: { version: '6.1.0', src: 'https://exemple.test/gfs/vendor/echarts/6.1.0/dist/echarts.min.js', integrite: SRI, forme: 'script' },
   }, 'au CDN, la copie de GFS suit en secours (mêmes octets, mêmes versions)');
-  assert.equal(cdn.details.plotly.mode, 'cdn');
   assert.equal(cdn.details.echarts.mode, 'cdn');
   const local = extensionsState(pub, { extensions: ['graphique'], modes: { graphique: 'vendorise' } }, catalogue, base);
   assert.deepEqual(local.bibliotheques, {
-    plotly: { src: 'https://exemple.test/gfs/vendor/plotly/2.13.2/plotly-basic.min.js', integrite: SRI, forme: 'script' },
     echarts: { src: 'https://exemple.test/gfs/vendor/echarts/6.1.0/dist/echarts.min.js', integrite: SRI, forme: 'script' },
   });
   assert.deepEqual(local.secours, {}, 'en copie de GFS, la copie est déjà la route : pas de secours');
-  assert.equal(local.details.plotly.mode, 'vendorise');
-  assert.equal(local.details.echarts.mode, 'vendorise', 'les deux bibliothèques d\'une extension suivent le même mode');
+  assert.equal(local.details.echarts.mode, 'vendorise');
   assert.deepEqual(extensionsState(pub, { extensions: ['graphique'], modes: {} }, empty, base).extensions, [], 'une bibliothèque absente du catalogue : l\'extension n\'est pas servie');
 });
 

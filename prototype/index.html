@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-TDCNUKCxSGu83IZQoA3mPCZ2zp/6xCMFRM56rRne7Q4='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-GeSwa10PLrJUH6JqSRXKOWkUk1iPtUksIeP+oKcP7WA='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="kit/css/composants.css?v=d32c647740">
 <link rel="stylesheet" href="css/gfs.css?v=561fcd76f5">
 <link rel="stylesheet" href="css/controls.css?v=7e103e4042">
@@ -219,7 +219,7 @@
     "./js/apps/dependencies-carried-view.js": "./js/apps/dependencies-carried-view.js?v=fbcf541f25",
     "./js/apps/dependencies-carried.js": "./js/apps/dependencies-carried.js?v=cb4530eef9",
     "./js/apps/dependencies-control.js": "./js/apps/dependencies-control.js?v=f6a2d4798e",
-    "./js/apps/dependencies-cyclonedx.js": "./js/apps/dependencies-cyclonedx.js?v=eb9730f52e",
+    "./js/apps/dependencies-cyclonedx.js": "./js/apps/dependencies-cyclonedx.js?v=5ea44358f9",
     "./js/apps/dependencies-detail.js": "./js/apps/dependencies-detail.js?v=54f6dd1dab",
     "./js/apps/dependencies-export.js": "./js/apps/dependencies-export.js?v=1e98a0e03e",
     "./js/apps/dependencies-foot.js": "./js/apps/dependencies-foot.js?v=713fb13191",
@@ -227,7 +227,7 @@
     "./js/apps/dependencies-security-view.js": "./js/apps/dependencies-security-view.js?v=b3b333d75d",
     "./js/apps/dependencies-security.js": "./js/apps/dependencies-security.js?v=ab774a7706",
     "./js/apps/dependencies-source-view.js": "./js/apps/dependencies-source-view.js?v=e1c529a96f",
-    "./js/apps/dependencies-source.js": "./js/apps/dependencies-source.js?v=f91ad88e18",
+    "./js/apps/dependencies-source.js": "./js/apps/dependencies-source.js?v=68c1fff341",
     "./js/apps/dependencies-window.js": "./js/apps/dependencies-window.js?v=d3046d04a7",
     "./js/apps/doc-names.js": "./js/apps/doc-names.js?v=2b1c9f3cd3",
     "./js/apps/extensions.js": "./js/apps/extensions.js?v=753ee79a2f",
@@ -1186,7 +1186,7 @@
 <link rel="modulepreload" href="./js/apps/dependencies-security.js?v=ab774a7706">
 <link rel="modulepreload" href="./js/apps/dependencies-window.js?v=d3046d04a7">
 <link rel="modulepreload" href="./js/apps/dependencies-audit.js?v=268ab61822">
-<link rel="modulepreload" href="./js/apps/dependencies-source.js?v=f91ad88e18">
+<link rel="modulepreload" href="./js/apps/dependencies-source.js?v=68c1fff341">
 <link rel="modulepreload" href="./js/apps/security-points.js?v=c7221f131c">
 <link rel="modulepreload" href="./js/apps/security-access.js?v=35a214e541">
 <link rel="modulepreload" href="./js/apps/security-audit.js?v=013b326d1a">
@@ -1299,7 +1299,7 @@
 <link rel="modulepreload" href="./js/files/attachment-cells.js?v=4f7b357557">
 <link rel="modulepreload" href="./js/annuaire/annuaire-schema.js?v=e8c714a283">
 <link rel="modulepreload" href="./js/annuaire/annuaire-config.js?v=1a4a574e67">
-<link rel="modulepreload" href="./js/apps/dependencies-cyclonedx.js?v=eb9730f52e">
+<link rel="modulepreload" href="./js/apps/dependencies-cyclonedx.js?v=5ea44358f9">
 <link rel="modulepreload" href="./js/sharing/space-looks.js?v=e89fd638a9">
 <link rel="modulepreload" href="./js/files/downloads.js?v=95216c70c8">
 <link rel="modulepreload" href="./js/explorer/download-control.js?v=be77155615">

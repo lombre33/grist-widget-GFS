@@ -4,6 +4,8 @@
 // comme des vulnérabilités. Du code sans effet de bord : il lit les lignes de js/apps/dependencies-model.js, il n'appelle rien ; la date et le numéro de série
 // sont donnés, pour que deux rapports d'un même relevé se comparent.
 
+import { countedUnits } from './dependencies-source.js';
+
 const SEVERITY = { critical: 'critical', high: 'high', moderate: 'medium', low: 'low' };
 const SOURCE = { vendorise: 'frozen-copy', cdn: 'cdn' };
 
@@ -21,9 +23,9 @@ export function hexOf(integrity) {
 // La licence : un identifiant SPDX seul, ou une expression (« (MIT OR GPL-3.0-or-later) »). Tel que le registre le donne.
 const licenceOf = spdx => (!spdx ? [] : [/[\s()]/.test(spdx) ? { expression: spdx } : { license: { id: spdx } }]);
 
-// La source retenue d'une ligne : celle de toutes ses fonctions, `mixed` quand elles diffèrent, `none` quand aucune app ne l'utilise.
+// La source retenue d'une ligne : celle des fonctions qui comptent (countedUnits), `mixed` quand elles diffèrent, `none` quand aucune app ne l'utilise.
 function sourceOfRow(row) {
-  const modes = new Set(row.uses.filter(use => use.unit).map(use => use.unit.mode));
+  const modes = new Set(countedUnits(row.uses.filter(use => use.unit).map(use => use.unit)).map(unit => unit.mode));
   return modes.size === 0 ? 'none' : (modes.size > 1 ? 'mixed' : SOURCE[[...modes][0]]);
 }
 

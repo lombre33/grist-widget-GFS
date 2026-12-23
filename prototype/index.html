@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-OakudQZ/LI4cpUq8w1hCTMBl60ghHzcHX7vrU6mh1bM='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-XpE/Oy+sgch6WMAowCK2biJ35miAou7I06e1tVwxW6U='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=d1cdc90879">
 <link rel="stylesheet" href="css/explorer.css?v=c645f589fc">
 <link rel="stylesheet" href="css/modules.css?v=4e4410d542">
@@ -269,7 +269,8 @@
     "./js/atelier/atelier-document-report.js": "./js/atelier/atelier-document-report.js?v=73f62def20",
     "./js/atelier/atelier-document.js": "./js/atelier/atelier-document.js?v=c62fc9ae69",
     "./js/atelier/atelier-draft-idb.js": "./js/atelier/atelier-draft-idb.js?v=cad0eaae67",
-    "./js/atelier/atelier-draft.js": "./js/atelier/atelier-draft.js?v=10781da2ac",
+    "./js/atelier/atelier-draft-sweep.js": "./js/atelier/atelier-draft-sweep.js?v=e70e222d9f",
+    "./js/atelier/atelier-draft.js": "./js/atelier/atelier-draft.js?v=ced22c4d17",
     "./js/atelier/atelier-drag.js": "./js/atelier/atelier-drag.js?v=583a10022b",
     "./js/atelier/atelier-drop.js": "./js/atelier/atelier-drop.js?v=d2e8257da3",
     "./js/atelier/atelier-edit-draw.js": "./js/atelier/atelier-edit-draw.js?v=05dc3c6f0d",
@@ -867,6 +868,7 @@
 <!-- préchargement -->
 <link rel="modulepreload" href="./js/controller.js?v=494107f6bc">
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
+<link rel="modulepreload" href="./js/atelier/atelier-draft-sweep.js?v=e70e222d9f">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=abd93ccd80">
 <link rel="modulepreload" href="./js/apps/manifest.js?v=0c45752221">
 <link rel="modulepreload" href="./js/broker/state.js?v=69aa288268">
@@ -935,6 +937,7 @@
 <link rel="modulepreload" href="./js/apps/dependencies-control.js?v=f6a2d4798e">
 <link rel="modulepreload" href="./js/broker/app-context.js?v=e106fe4138">
 <link rel="modulepreload" href="./js/broker/filter.js?v=72ad12d132">
+<link rel="modulepreload" href="./js/atelier/atelier-draft-idb.js?v=cad0eaae67">
 <link rel="modulepreload" href="./js/broker/player-sites.js?v=79d15fdf51">
 <link rel="modulepreload" href="./js/apps/manifest-names.js?v=c4e17ea272">
 <link rel="modulepreload" href="./js/apps/manifest-carried.js?v=a1c60ab0bd">
@@ -1330,7 +1333,7 @@
 <link rel="modulepreload" href="./js/sharing/people-ask.js?v=4f5dcec381">
 <!-- /préchargement -->
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
-<script type="module" src="js/gfs.js?v=60629b72f1"></script>
+<script type="module" src="js/gfs.js?v=9e8d786cfe"></script>
 </head>
 <body data-gfs="starting">
 <main class="stage" id="stage">

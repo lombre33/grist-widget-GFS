@@ -3,8 +3,10 @@
 
 import { GfsController } from './controller.js';
 import { removeSkeleton } from './shell/boot-skeleton.js';
+import { sweepOldDrafts } from './atelier/atelier-draft-sweep.js';
 
 const controller = new GfsController({ grist: window.grist, router: window.GFSRouter, search: location.search });
+setTimeout(() => void sweepOldDrafts(window), 4000); // les brouillons de l'atelier PDF de plus de 30 jours, après tout ce qui se voit
 controller.start().catch(error => {
   console.error('GFS : démarrage impossible', error);
   removeSkeleton();

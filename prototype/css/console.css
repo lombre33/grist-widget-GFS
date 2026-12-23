@@ -46,7 +46,7 @@
 /* La requête : un champ à chasse fixe (la police du système), puis les gestes, puis le résultat. */
 .cs-main { display: flex; flex-direction: column; gap: 8px; padding: 8px; overflow: hidden; }
 .cs-editor { flex: none; box-sizing: border-box; width: 100%; min-height: 52px; max-height: 45%; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-input);
-  background: var(--surface); color: var(--text); font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; }
+  background: var(--surface); color: var(--text); font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(13px, var(--fs-min)); resize: vertical; }
 .cs-editor:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 .cs-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cs-bar .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }

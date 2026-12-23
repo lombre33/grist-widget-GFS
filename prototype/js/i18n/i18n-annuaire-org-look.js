@@ -5,6 +5,13 @@
 export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
   fr: {
     'an.org.set.groupCards': 'Vue « Cartes »',
+    'an.org.sample.title': 'Direction',
+    'an.org.sample.two': 'Achats',
+    'an.org.sample.three': 'Qualité',
+    'an.org.sample.sub': 'Pôle',
+    'an.org.sample.email': 'cr@exemple.fr',
+    'an.org.sample.phone': '01 23 45 67 89',
+    'an.org.sample.value': 'Bâtiment A',
     'an.org.set.group': 'Organigramme',
     'an.org.set.help': 'Comment l’organigramme se dessine : la carte, ce qu’elle montre, le sens de lecture, les couleurs, les traits. Sans rien choisir, il garde son dessin de départ ; votre choix s’écrit quand vous cliquez sur « Enregistrer ».',
     'an.org.set.style': 'Style des cartes',
@@ -124,6 +131,13 @@ export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
   },
   en: {
     'an.org.set.groupCards': '“Cards” view',
+    'an.org.sample.title': 'Finance',
+    'an.org.sample.two': 'Sales',
+    'an.org.sample.three': 'Quality',
+    'an.org.sample.sub': 'Unit',
+    'an.org.sample.email': 'cr@example.org',
+    'an.org.sample.phone': '01 23 45 67 89',
+    'an.org.sample.value': 'Building A',
     'an.org.set.group': 'Org chart',
     'an.org.set.help': 'How the org chart is drawn: the card, what it shows, reading direction, colours, lines. Left untouched, it keeps its default drawing; your choice is written when you click “Save”.',
     'an.org.set.style': 'Card style',

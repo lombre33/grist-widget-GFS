@@ -520,7 +520,7 @@ async function mount() {
     lockOf: file => (file.shortcut ? shortcuts.lockOf(file) : file.received ? received.lockOf(file) : (file.name === 'Autre format' ? { text: i18n.t('ex.lockedExtension', { name: 'Macro-modèles' }) } : null)), newTypes: () => [], importTypes: () => window.__importTypes || [], canClose: () => window.__canClose !== false,
     notice: text => window.__notices.push(text), settings: () => settingsItems({ t: i18n.t, language: () => ({ choice: window.__language, grist: language }), onLanguage: value => { window.__language = value; }, onTheme: () => theme.open(),
       langtool: () => ({ shown: window.__langtool, toggle: () => { window.__langtool = !window.__langtool; } }),
-      reopen: () => ({ on: window.__reopen, toggle: () => { window.__reopen = !window.__reopen; } }), place, onAbout: () => window.__about(), onDependencies: () => { window.__dependenciesAsked = (window.__dependenciesAsked || 0) + 1; void window.__dependencies(); },
+      reopen: () => ({ on: window.__reopen, toggle: () => { window.__reopen = !window.__reopen; } }), place, onAbout: () => window.__about(), security: () => ({ count: 0, open: () => { window.__dependenciesAsked = (window.__dependenciesAsked || 0) + 1; void window.__dependencies(); } }),
       manage: () => ({ why: null, open: () => { window.__manageFromSettings = (window.__manageFromSettings || 0) + 1; }, notice: text => window.__notices.push(text) }),
       index: () => ({ why: null, open: () => { window.__indexFromSettings = (window.__indexFromSettings || 0) + 1; window.__indexAsk(); }, notice: text => window.__notices.push(text) }) }),
     onOpen: file => { window.__opened = file.name; }, onNew: () => {}, get links() { return window.__linkProxy; }, get shortcuts() { return window.__shortcutsOn ? shortcuts : null; }, get watching() { return window.__watchingOn ? watching : null; }, get lookGestures() { return window.__looksOn ? lookGestures : null; }, get notices() { return window.__noticeStore; },
@@ -875,7 +875,7 @@ async function mount() {
     window.__weightEstimate = estimate;
     return openWeight({ container: stage, t: i18n.t, locale, inertTargets: () => [explorer.root], estimate, load: (update, cancelled) => readWeight(fakeSql(window.__weightKind), update, cancelled) });
   };
-  // La fenêtre « Dépendances » (js/apps/dependencies-window.js, test/dependances-firefox.mjs) : la vraie fenêtre, le vrai catalogue et le vrai relevé de GFS (servis par la page d'essai), le vrai audit des copies
+  // La fenêtre « Sécurité » (js/apps/dependencies-window.js, test/securite-fenetre-firefox.mjs) : la vraie fenêtre, le vrai catalogue et le vrai relevé de GFS (servis par la page d'essai), le vrai audit des copies
   // (les fichiers de vendor/, relus par la page) et les vraies apps : le vrai manifeste de Publipostage+ et le vrai `AppsState`, dont la table du document est une mémoire (`window.__dependencyMemory`). Publipostage+ est
   // installé, ses extensions « Graphique » et « Lecture de PDF » cochées : les lignes d'Écriture en direct, d'ExcelJS… restent « au catalogue ». `window.__tamper` (un bout de chemin) change les octets que la page lit
   // pour ce fichier : l'audit doit alors dire que la copie ne correspond pas. `window.__dependencyBlocked` (un texte) rend les choix impossibles ; `window.__saved` garde les rapports que la page aurait offerts.
@@ -895,7 +895,7 @@ async function mount() {
       return { catalogue, releve, securite };
     });
   window.__dependencyModules = () => dependencyData.then(() => appsState.model());
-  // Ce que les apps déclarent charger elles-mêmes (« Portées par l'app », js/apps/dependencies-carried.js, test/dependances-carried-firefox.mjs) : sans `window.__carried`, aucune app ne déclare rien
+  // Ce que les apps déclarent charger elles-mêmes (« Portées par l'app », js/apps/dependencies-carried.js, test/securite-fenetre-firefox.mjs) : sans `window.__carried`, aucune app ne déclare rien
   // (les mesures de la fenêtre sans cette partie) ; avec, le vrai manifeste de Publipostage+ déclare les siennes, Automation+ (installée) déclare n'en charger aucune, Form+ (pas installée) déclare Leaflet.
   const carriedModel = () => {
     const model = appsState.model();
@@ -914,6 +914,7 @@ async function mount() {
       carried: rows => carriedOf({ modules: carriedModel(), lang: language, rows }),
       security: report ? () => securityOf({ report, modules: carriedModel(), lang: language, relay: window.__relay || null }) : undefined, checkCarried: report ? entry => carriedCheck(report, entry) : undefined,
       verify: row => Promise.all(row.files.map(file => verifyCopy(file, { readBytes, base: location.href }))), blocked: () => window.__dependencyBlocked,
+      toggle: (app, id, on, mode) => appsState.setExtension(app, id, on, mode),
       apply: (plan, mode) => Promise.all(plan.map(({ app, extensions, natives }) => appsState.setSources(app, { extensions, natives }, mode))),
       ask: opts => ask({ ...opts, container: stage, inertTargets: () => [explorer.root] }), now: () => new Date('2026-11-18T10:30:00Z'), uuid: () => newSerial(),
       save: (name, text) => { window.__saved.push({ name, text }); } });

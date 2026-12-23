@@ -11,12 +11,12 @@ import { HOST } from '../js/broker/context.js';
 // La ligne « Position de la barre » est celle du vrai Dock (js/shell/dock.js) : ici, une doublure que le menu doit laisser telle quelle.
 const PLACE = Object.freeze({ label: 'Position de la barre', icon: 'dock-left', submenu: [] });
 
-function build(lang = 'fr', { choice = 'auto', grist = 'fr', shown = false, why = null, indexWhy = null, reopens = true } = {}) {
+function build(lang = 'fr', { choice = 'auto', grist = 'fr', shown = false, why = null, indexWhy = null, reopens = true, securityCount = 0 } = {}) {
   const calls = [];
   const { t } = createI18n(lang);
   const items = settingsItems({
     t, language: () => ({ choice, grist }), onLanguage: value => calls.push(['langue', value]), onTheme: () => calls.push(['theme']),
-    langtool: () => ({ shown, toggle: () => calls.push(['langtool']) }), reopen: () => ({ on: reopens, toggle: () => calls.push(['reouvrir']) }), place: () => PLACE, onAbout: () => calls.push(['apropos']), onDependencies: () => calls.push(['dependances']),
+    langtool: () => ({ shown, toggle: () => calls.push(['langtool']) }), reopen: () => ({ on: reopens, toggle: () => calls.push(['reouvrir']) }), place: () => PLACE, onAbout: () => calls.push(['apropos']), security: () => ({ count: securityCount, open: () => calls.push(['securite']) }),
     manage: () => ({ why, open: () => calls.push(['gerer']), notice: text => calls.push(['avis', text]) }),
     index: () => ({ why: indexWhy, open: () => calls.push(['index']), notice: text => calls.push(['avis-index', text]) }),
   });
@@ -24,12 +24,12 @@ function build(lang = 'fr', { choice = 'auto', grist = 'fr', shown = false, why 
 }
 const rows = items => items.filter(item => item !== '-');
 
-test('le menu a ses lignes dans l\'ordre : la langue, le thème, « Gérer les partages… », « Index des noms… », « Dépendances… », les réglages avancés, la position de la barre, un séparateur, « À propos »', () => {
+test('le menu a ses lignes dans l\'ordre : la langue, le thème, « Gérer les partages… », « Index des noms… », « Sécurité… », les réglages avancés, la position de la barre, un séparateur, « À propos »', () => {
   const fr = build('fr').items;
-  assert.deepEqual(fr.map(item => (item === '-' ? '-' : item.label)), ['Langue', 'Thème…', 'Gérer les partages…', 'Index des noms…', 'Dépendances…', 'Réglages avancés', 'Position de la barre', '-',
+  assert.deepEqual(fr.map(item => (item === '-' ? '-' : item.label)), ['Langue', 'Thème…', 'Gérer les partages…', 'Index des noms…', 'Sécurité…', 'Réglages avancés', 'Position de la barre', '-',
     'À propos…']);
   const en = build('en').items;
-  assert.deepEqual(en.map(item => (item === '-' ? '-' : item.label)), ['Language', 'Theme…', 'Manage sharing…', 'Name index…', 'Dependencies…', 'Advanced settings', PLACE.label, '-', 'About…']);
+  assert.deepEqual(en.map(item => (item === '-' ? '-' : item.label)), ['Language', 'Theme…', 'Manage sharing…', 'Name index…', 'Security…', 'Advanced settings', PLACE.label, '-', 'About…']);
 });
 
 test('aucune ligne n\'est grisée ni sans icône : une fonction de GFS n\'est jamais cachée', () => {
@@ -74,7 +74,7 @@ test('« Bouton LanguageTool » est un interrupteur à lui seul (case à cocher)
   assert.equal(items[0].submenu.some(entry => entry !== '-' && entry.toggle), false);
 });
 
-test('chaque ligne fait ce qu\'elle dit : choisir une langue, ouvrir le thème, ouvrir « Dépendances… », mettre le bouton LanguageTool dans la barre, couper ou rallumer la reprise après un rechargement, ouvrir « À propos »', () => {
+test('chaque ligne fait ce qu\'elle dit : choisir une langue, ouvrir le thème, ouvrir « Sécurité… », mettre le bouton LanguageTool dans la barre, couper ou rallumer la reprise après un rechargement, ouvrir « À propos »', () => {
   const { items, calls } = build('fr');
   const [language, theme, , , dependencies, advanced, , , about] = items;
   const [auto, , fr, en] = language.submenu;
@@ -86,7 +86,7 @@ test('chaque ligne fait ce qu\'elle dit : choisir une langue, ouvrir le thème, 
   advanced.submenu[0].run();
   advanced.submenu[1].run();
   about.run();
-  assert.deepEqual(calls, [['langue', 'auto'], ['langue', 'fr'], ['langue', 'en'], ['theme'], ['dependances'], ['langtool'], ['reouvrir'], ['apropos']]);
+  assert.deepEqual(calls, [['langue', 'auto'], ['langue', 'fr'], ['langue', 'en'], ['theme'], ['securite'], ['langtool'], ['reouvrir'], ['apropos']]);
 });
 
 test('la ligne de la barre est celle que le contrôleur donne, sans changement : le menu ne connaît pas la barre', () => {
@@ -151,13 +151,16 @@ test('« Gérer les partages… » : un clic l\'ouvre ; sans l\'accès complet i
   assert.deepEqual(shut.calls, [['avis', why]]);
 });
 
-test('« Dépendances… » : une fenêtre en lecture seule, jamais grisée, avec son icône et une infobulle qui dit ce qu\'elle montre, dans les deux langues', () => {
-  for (const [lang, label, tip] of [['fr', 'Dépendances…', /versions.*avis de sécurité.*licences/], ['en', 'Dependencies…', /versions.*security advisories.*licences/]]) {
+test('« Sécurité… » : jamais grisée, avec son bouclier et une infobulle qui dit ce qu\'elle montre, dans les deux langues ; le nombre à régler au bout de la ligne', () => {
+  for (const [lang, label, tip] of [['fr', 'Sécurité…', /failles.*règles de sécurité.*bibliothèques/], ['en', 'Security…', /flaws.*security rules.*libraries/]]) {
     const line = build(lang).items.find(item => item.label === label);
-    assert.equal(line.icon, 'package');
+    assert.equal(line.icon, 'shield');
     assert.ok(!line.greyed);
     assert.match(line.title, tip);
+    assert.equal(line.badge, null, 'sans point à régler, pas de nombre');
   }
+  const counted = build('fr', { securityCount: 2 }).items.find(item => item.label === 'Sécurité…');
+  assert.deepEqual(counted.badge, { count: 2, label: '2 points à régler' });
 });
 
 test('« Index des noms… » : un clic le lance ; sans l\'accès complet il est grisé, dit pourquoi, et son clic dit pourquoi au lieu d\'ouvrir (grisé, jamais caché)', () => {

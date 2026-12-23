@@ -92,6 +92,16 @@ export function shown(look) {
   return { visual: visualOf(look, base), number: numberOf(look), ...lines, banner: vitrine && look.banner, inside: vitrine && look.inside };
 }
 
+// Les classes du dessin : le style, les coins, le relief, les cases et l'épaisseur du trait.
+export function canvasClasses(look) {
+  const colored = look.color !== 'none';
+  const vitrine = look.style === 'vitrine';
+  const banner = vitrine && look.banner;
+  return ['an-org-canvas', `is-${look.style}`, `w-${look.weight}`, `c-${look.corners}`, `r-${look.relief}`, colored && 'is-tinted',
+    colored && look.lineColor && 'has-lc', colored && look.nameInk && 'has-ink', look.flow === 'right' && 'flow-right', banner && 'has-banner',
+    vitrine && look.inside && 'has-inside', banner && look.center && 'is-ctr', look.names && 'is-names'].filter(Boolean).join(' ');
+}
+
 // La carte de chaque style (largeur, hauteur estimée), l'espace entre deux cartes d'un étage (gx) et entre deux étages (gy), la carte d'une personne sous sa
 // structure (`person` ; `pw` : sa largeur quand elle est plus étroite). Les hauteurs ne servent qu'à défaut de mesure (le dessin mesure les siennes).
 export const ORG_BOXES = Object.freeze({

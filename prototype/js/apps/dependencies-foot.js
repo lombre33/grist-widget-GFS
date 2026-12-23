@@ -7,9 +7,12 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openPanel } from '../ui/menu.js';
 import { planFor, planSize } from './dependencies-source.js';
+import { formatDate } from './dependencies-model.js';
 import { FORMATS, reportName, reportText } from './dependencies-export.js';
 
 const FLASH_MS = 2600;
+const UNDO_MS = 6000;
+const ON_LIBS = new Set(['libs', 'lib', 'own']);
 
 // Le choix du bouton « Tout… » : la copie figée, sauf quand chaque fonction qui peut l'avoir l'a déjà (le bouton propose alors le retour au CDN).
 export function allTarget(units) {
@@ -33,22 +36,50 @@ function exportPanel(t, pick) {
   return { content, first: buttons[0] };
 }
 
+// La phrase du pied, d'après ce qu'on regarde : le relevé des bibliothèques sur leur liste, le contrôle de sécurité ailleurs.
+function noteFor(t, view, { surveyed, date, controle }) {
+  if (ON_LIBS.has(view)) return surveyed ? t('dep.foot', { date }) : t('dep.foot.none');
+  return controle ? t('secw.foot.check', { date: controle }) : t('secw.foot.nocheck');
+}
+
+// La phrase du pied : la date du relevé ou du contrôle, avec une horloge ; un mot passager (un geste fait, une raison) la remplace un instant, sans horloge,
+// avec au besoin un bouton (`extra` : { label, run }, « Annuler »). Rend { node, rest(phrase de la vue, nouvelle vue ?), flash(texte, extra) }.
+function footNote() {
+  let base = '';
+  let timer = null;
+  let action = null; // « Annuler », tant que le mot passager est là
+  const clock = icon('clock');
+  const noteText = h('span');
+  const undo = h('button', { type: 'button', class: 'sc-undo', hidden: true, dataset: { fk: 'sc-undo' } });
+  const node = h('p', { class: 'mod-note', role: 'status' }, clock, noteText, undo);
+  const say = (text, dated) => { noteText.textContent = text; clock.classList.toggle('is-off', !dated); };
+  const quiet = () => { clearTimeout(timer); timer = null; action = null; undo.hidden = true; say(base, true); };
+  const flash = (text, extra = null) => {
+    say(text, false);
+    clearTimeout(timer);
+    action = extra;
+    undo.hidden = !extra;
+    if (extra) undo.textContent = extra.label;
+    timer = setTimeout(quiet, extra ? UNDO_MS : FLASH_MS);
+  };
+  undo.addEventListener('click', () => { const next = action; quiet(); if (next) next.run(); });
+  // Une autre vue efface le mot passager ; la même le garde (un choix redessine la fenêtre sans changer de vue).
+  const rest = (text, moved) => { base = text; if (moved) quiet(); else if (!timer) say(base, true); };
+  return { node, rest, flash };
+}
+
 // opts : ceux de `openDependencies` ; `state.rows` : les lignes en cours ; `date` : la date du relevé, lisible ; `refresh()` : relit les lignes ; `close()`.
-// Rend { node, update() } : `update` remet le bouton « Tout… » d'après les apps.
+// Rend { node, update(), setView(vue), flash(texte, action) } : `update` remet le bouton « Tout… » d'après les apps, `setView` la phrase et les boutons de la
+// vue.
 export function buildFoot({ opts, state, date, refresh, close }) {
   const { t } = opts;
-  const base = opts.surveyed ? t('dep.foot', { date }) : t('dep.foot.none');
-  const note = h('p', { class: 'mod-note', role: 'status' }, base);
+  const note = footNote();
+  const { flash } = note;
   const all = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'dep-all' } });
   const exporter = h('button', { type: 'button', class: 'btn sm', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: t('dep.export.tip'),
     dataset: { fk: 'dep-export' } }, icon('download'), t('dep.export'));
-  let timer = null;
   let panel = null;
-  const flash = text => {
-    note.textContent = text;
-    clearTimeout(timer);
-    timer = setTimeout(() => { note.textContent = base; }, FLASH_MS);
-  };
+  let shown = null; // la vue dont la phrase est à l'écran
 
   // « Tout en copie figée » : ce qui change est dit dans la question (les apps et leurs fonctions), puis une écriture par app.
   all.addEventListener('click', async () => {
@@ -96,8 +127,15 @@ export function buildFoot({ opts, state, date, refresh, close }) {
     all.title = t(`dep.all.tip.${key}`);
     if (opts.blocked() !== null) all.setAttribute('aria-disabled', 'true'); else all.removeAttribute('aria-disabled');
   };
-  const node = h('footer', { class: 'mod-foot' }, note, all, exporter, h('button',
+  const node = h('footer', { class: 'mod-foot' }, note.node, all, exporter, h('button',
     { type: 'button', class: 'btn', dataset: { fk: 'dep-close' }, on: { click: close } },
     t('dep.close')));
-  return { node, update };
+  // « Tout en copie figée » n'a de sens que sur la liste des bibliothèques.
+  const setView = view => {
+    const controle = state.security && state.security.controle;
+    note.rest(noteFor(t, view, { surveyed: opts.surveyed, date, controle: controle ? formatDate(controle, opts.locale) : null }), view !== shown);
+    shown = view;
+    all.hidden = view !== 'libs';
+  };
+  return { node, update, setView, flash };
 }

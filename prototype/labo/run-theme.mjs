@@ -182,10 +182,10 @@ say('apparence posée par Grist :', await frame.evaluate(() => document.document
 let now = await page_();
 check('rien n\'est posé sur la page : l\'aspect d\'origine', now.ambiance === null && now.inline === 0, now);
 check('rien n\'est retenu', JSON.stringify(await stored()) === JSON.stringify({ theme: null, couleur: null }), await stored());
-const toolbar = await frame.evaluate(() => [...document.querySelectorAll('.ex-title-row .tb')].map(node => ({ cls: node.className, text: node.innerText.trim(), label: node.getAttribute('aria-label'), tip: node.title, haspopup: node.getAttribute('aria-haspopup') })));
+const toolbar = await frame.evaluate(() => [...document.querySelectorAll('.ex-rail .tb')].map(node => ({ cls: node.className, text: node.innerText.trim(), label: node.getAttribute('aria-label'), tip: node.title, haspopup: node.getAttribute('aria-haspopup') })));
 say('barre d\'outils :', toolbar);
 const settings = toolbar.filter(item => item.haspopup === 'menu' && !/tb-bell/.test(item.cls)).at(-1) || {};
-check('« Langue » et « Thème » ne sont plus des boutons de la ligne du titre : le dernier est « Réglages », à icône seule', !toolbar.some(item => /tb-lang|tb-theme/.test(item.cls)) && settings.text === '' && settings.haspopup === 'menu', toolbar);
+check('« Langue » et « Thème » ne sont pas des boutons de la barre des modules : le dernier est « Réglages », avec son nom sous son icône', !toolbar.some(item => /tb-lang|tb-theme/.test(item.cls)) && /^(Réglages|Settings)$/.test(settings.text) && settings.haspopup === 'menu', toolbar);
 check('« Réglages » : son nom et son info-bulle disent Grist Factory Suite', /Grist Factory Suite/.test(settings.label) && settings.label === settings.tip, settings);
 await openSettings(frame);
 const themeRow = await frame.evaluate(() => { const row = document.querySelectorAll('.menu:not(.menu-sub) .menu-item')[1]; return { text: row.querySelector('.menu-label').textContent.trim(), tip: row.title, popup: row.getAttribute('aria-haspopup') }; });
@@ -223,7 +223,7 @@ check('les vignettes sont différentes (fond, forme)', new Set(minis.map(item =>
 await shot('3-pop-fenetre');
 await page.keyboard.press('Escape');
 await frame.locator('.th-win').waitFor({ state: 'detached' });
-check('Échap ferme la fenêtre et rend le clavier au bouton « Réglages » (celui d\'où la fenêtre a été ouverte)', await frame.evaluate(() => document.activeElement === document.querySelector('.ex-title-row .tb:not(.tb-bell)[aria-haspopup="menu"]')));
+check('Échap ferme la fenêtre et rend le clavier au bouton « Réglages » (celui d\'où la fenêtre a été ouverte)', await frame.evaluate(() => document.activeElement === document.querySelector('.ex-rail .tb:not(.tb-bell)[aria-haspopup="menu"]')));
 check('l\'explorateur n\'est plus inerte', await frame.evaluate(() => !document.querySelector('.ex').inert));
 await shot('4-pop-explorateur');
 

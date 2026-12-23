@@ -11,7 +11,8 @@ import { planLock, lockResources } from './annuaire-lock.js';
 import { planOrgGroup } from './annuaire-group-plan.js';
 import { posteColumn, planPosteGroup } from './annuaire-group-poste-plan.js';
 import { posteChoices } from './annuaire-groups-poste-view.js';
-import { openPosteWindow } from './annuaire-groups-poste-window.js';
+import { keyPath } from './annuaire-config.js';
+import { columnOf } from './annuaire-schema.js';
 import { codes } from './annuaire-lock-view.js';
 import { takenNames, groupBlock } from './annuaire-groups-view.js';
 import { openGroupWindow, openPoseWindow } from './annuaire-groups-window.js';
@@ -106,30 +107,59 @@ export class GroupsControl {
     return this.#write(plan, { name: choice.name, say, resume });
   }
 
-  // Le groupe d'un poste (22/12, « Groupe par poste ») : la colonne du poste de l'annuaire, la liste des postes avec leurs titulaires, puis l'écriture, avec la
-  // même première pose que le groupe de l'organigramme (la protection de la colonne du poste et la garde de création : un seul rechargement, la première fois).
-  // `annuaire` : { table, name, row } ; `data` : { config, admin, merged, sub } de cet annuaire. Rend vrai quand quelque chose s'est écrit.
-  async createPoste({ annuaire, data, resume = RESUME }) {
+  // Les postes que le formulaire d'un groupe de « Gérer les partages » propose (23/12) : l'annuaire qui a une colonne « Poste » utilisable (le premier, quand
+  // plusieurs en ont une), la liste de ses postes avec leurs titulaires, et les adresses de ses personnes (pour l'autocomplétion des adresses). Rend { ok:
+  // true, annuaire, data, postes: [{ id, label, holders }], addresses } ou { ok: false, why (la phrase), fix?: { label, run } } : jamais une impasse, le bouton
+  // qui mène à « Créer un annuaire… » ou à « Choisir la colonne du poste… » ; `run` rend vrai quand le réglage est fait (le formulaire relit alors les postes).
+  async posteSource() {
     const { t } = this.#o;
-    const blocked = groupBlock(data, this.#o.writeBlock(), t, { levels: false });
-    if (blocked) { this.#o.notice(blocked); return false; }
+    const found = await this.#o.annuaires();
+    if (found === null) return { ok: false, why: t('an.pgrp.readFail') };
+    if (!found.length) return { ok: false, why: t('an.grp.noAnnuaire'), fix: { label: t('imp.dir.create'),
+      run: async () => Boolean(await this.#o.createAnnuaire()) } };
+    const schema = await this.#o.schema();
+    if (!schema) return { ok: false, why: t('an.opt.lockWhy.unreadable') };
+    const usable = await this.#usable(found, schema);
+    if (usable.column) {
+      const { annuaire, data, column } = usable;
+      const read = await this.#postes(annuaire, column, { config: data.config, schema });
+      return read ? { ok: true, annuaire, data, ...read } : { ok: false, why: t('an.pgrp.readFail') };
+    }
+    const failed = usable.failed;
+    const fix = failed && failed.annuaire && this.#o.poste ? { label: t('imp.poste.set'), run: () => this.#o.poste(failed.annuaire, failed.why) } : undefined;
+    return { ok: false, why: failed ? failed.why : t('an.pgrp.readFail'), fix };
+  }
+
+  // Le premier annuaire dont la colonne « Poste » se lit : { annuaire, data, column } ; sinon { failed } : la première raison, et l'annuaire dont la colonne
+  // est à régler (null quand l'annuaire ne peut pas porter de groupe : fusionné, copie, lecture seule).
+  async #usable(found, schema) {
+    const { t } = this.#o;
+    let failed = null;
+    for (const annuaire of found) {
+      const data = await this.#o.read(annuaire);
+      if (!data) continue;
+      const blocked = groupBlock(data, this.#o.writeBlock(), t, { levels: false });
+      const column = blocked ? null : posteColumn({ config: data.config, table: annuaire.table, schema });
+      if (column && !column.why) return { annuaire, data, column };
+      failed ??= { why: blocked || t(`an.pgrp.fail.${column.why}`), annuaire: blocked ? null : annuaire };
+    }
+    return { failed };
+  }
+
+  // L'écriture d'un groupe qui suit des postes, depuis le formulaire : `source` (ce que `posteSource` a rendu), `group` (le groupe qu'on modifie, ou null), son
+  // nom, ses adresses (`people`) et les lignes des postes (`ids`). Même première pose que le groupe de l'organigramme (la protection de la colonne du poste et
+  // la garde de création : un seul rechargement, la première fois). Rend { ok: true }, ou null quand la personne renonce ou qu'une fenêtre a dit ce qui ne va
+  // pas (le formulaire reste ouvert avec sa saisie).
+  async savePoste({ source, group = null, name, people = '', ids }) {
     const base = await this.#prepare();
-    if (!base) return false;
+    if (!base) return null;
     const { rows, raw, schema, say, have } = base;
-    const found = posteColumn({ config: data.config, table: annuaire.table, schema });
-    if (found.why) return this.#afterPoste({ annuaire, resume }, t(`an.pgrp.fail.${found.why}`));
-    const postes = await this.#postes(annuaire, found);
-    if (!postes) return false;
-    const choice = await openPosteWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, postes, annuaire: annuaire.name,
-      column: found.column, taken: takenNames(rows) });
-    if (!choice) return false;
-    const plan = planPosteGroup({ raw, groupRows: rows, groupColumns: have, table: annuaire.table, config: data.config, schema, name: choice.name,
-      ids: choice.ids,
-      say });
-    if (!plan.ok) return this.#refused(plan.reason);
+    const plan = planPosteGroup({ raw, groupRows: rows, groupColumns: have, table: source.annuaire.table, config: source.data.config, schema, name, ids, people,
+      id: group ? group.id : null, say });
+    if (!plan.ok) { await this.#refused(plan.reason); return null; }
     const groupAdds = plan.group.filter(action => action[0] === 'AddColumn').map(action => action[2]);
-    if (plan.rules && !(await this.#first(plan, { annuaire, say, groupAdds }))) return false;
-    return this.#write(plan, { name: choice.name, say, resume });
+    if (plan.rules && !(await this.#first(plan, { annuaire: source.annuaire, say, groupAdds }))) return null;
+    return (await this.#write(plan, { name, say, resume: 'manage:groups' })) ? { ok: true } : null;
   }
 
   // Ce que les deux gestes lisent avant leur fenêtre : { rows (les groupes), raw (les règles), schema, say (la note de chaque règle), have (les colonnes de la
@@ -145,13 +175,16 @@ export class GroupsControl {
       have: new Set(((schema[GROUPS_TABLE] || {}).columns || []).map(column => column.id)) };
   }
 
-  // Les postes avec leurs titulaires (voir `posteChoices`) : la table des postes et celle des personnes se lisent en entier, par un propriétaire prouvé ; null
-  // (dit) quand une lecture échoue.
-  async #postes(annuaire, found) {
+  // Les postes avec leurs titulaires (voir `posteChoices`) et les adresses des personnes : la table des postes et celle des personnes se lisent en entier, par
+  // un propriétaire prouvé ; null (dit) quand une lecture échoue.
+  async #postes(annuaire, found, { config, schema }) {
     const { port, notice, t } = this.#o;
     try {
       const [posts, people] = await Promise.all([port.doc.fetchTable(found.table), port.doc.fetchTable(annuaire.table)]);
-      return posteChoices({ postRows: rowsOf(posts), people: rowsOf(people), column: found.column, label: found.label });
+      const mail = keyPath(config.email).length === 1 ? columnOf(schema, annuaire.table, keyPath(config.email)[0]) : null;
+      const rows = rowsOf(people);
+      const addresses = mail ? [...new Set(rows.map(row => String(row[mail.id] || '').trim().toLowerCase()).filter(Boolean))].sort() : [];
+      return { postes: posteChoices({ postRows: rowsOf(posts), people: rows, column: found.column, label: found.label }), addresses };
     } catch (error) {
       console.error('GFS : les postes ne se lisent pas', error);
       notice(t('an.pgrp.readFail'));
@@ -167,13 +200,6 @@ export class GroupsControl {
     return next ? this.create({ ...next, node, resume }) : false;
   }
 
-  // Le même retour pour un annuaire sans colonne de poste utilisable : « Choisir la colonne du poste… », puis le groupe reprend.
-  async #afterPoste({ annuaire, resume }, message) {
-    if (!this.#o.poste || !(await this.#o.poste(annuaire, message))) return false;
-    const next = await this.#reread(annuaire);
-    return next ? this.createPoste({ ...next, resume }) : false;
-  }
-
   // L'annuaire relu après un réglage : { annuaire, data }, ou null.
   async #reread(annuaire) {
     const fresh = ((await this.#o.annuaires()) || []).find(each => each.row === annuaire.row);
@@ -182,12 +208,12 @@ export class GroupsControl {
   }
 
   // Depuis « Gérer les partages » : l'annuaire se choisit d'abord (une liste avec recherche ; un seul annuaire, aucun choix), puis la fenêtre du niveau, sans
-  // niveau choisi d'avance (`kind` 'poste' : la fenêtre des postes). Rend vrai quand quelque chose s'est écrit.
-  async fromManage(kind = 'org') {
+  // niveau choisi d'avance. Rend vrai quand quelque chose s'est écrit.
+  async fromManage() {
     const { t } = this.#o;
     const found = await this.#o.annuaires();
     if (found === null) return false;
-    if (!found.length) return this.#offerDirectory(kind);
+    if (!found.length) return this.#offerDirectory();
     const row = found.length === 1 ? found[0].row : await pickFrom({ container: this.#o.container, inertTargets: this.#o.inertTargets, t,
       title: t('an.grp.which'),
       items: found.map(each => ({ value: String(each.row), label: each.name, glyph: 'annuaire' })), none: t('an.noneFound') });
@@ -196,18 +222,18 @@ export class GroupsControl {
     const data = annuaire ? await this.#o.read(annuaire) : null;
     if (!data) return false;
     // la fenêtre se rouvre sur l'onglet « Groupes » après le rechargement
-    return kind === 'poste' ? this.createPoste({ annuaire, data, resume: 'manage:groups' }) : this.create({ annuaire, data, resume: 'manage:groups' });
+    return this.create({ annuaire, data, resume: 'manage:groups' });
   }
 
   // Jamais une impasse : un document sans annuaire propose « Créer un annuaire… » (la fenêtre « Nouvel annuaire »), puis la personne revient ici, au choix du
-  // niveau (ou du poste) du groupe ; si elle renonce à l'annuaire, rien de plus ne lui est demandé.
-  async #offerDirectory(kind) {
+  // niveau du groupe ; si elle renonce à l'annuaire, rien de plus ne lui est demandé.
+  async #offerDirectory() {
     const { t } = this.#o;
     const made = await redirect({ ask: this.#o.ask, t, title: t('imp.dir.title'), message: t('an.grp.noAnnuaire'), label: t('imp.dir.create'),
       blocked: this.#o.writeBlock(), go: () => this.#o.createAnnuaire() });
     if (!made) return false;
     const found = await this.#o.annuaires();
-    return found && found.length ? this.fromManage(kind) : false;
+    return found && found.length ? this.fromManage() : false;
   }
 
   // La première pose : ce que GFS ajoute avant d'écrire quoi que ce soit. Rend vrai quand la personne accepte.

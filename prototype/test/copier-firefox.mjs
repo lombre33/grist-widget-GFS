@@ -238,14 +238,14 @@ async function ctrlDInSearch(run) {
 // En vignettes, le presse-papiers vise la vignette choisie.
 async function tiles(run, t) {
   await run.reset();
-  await run.clickSelector('.tb-group .tb:nth-child(2)');
+  await run.clickSelector('.ex-foot .tb-group .tb:nth-child(2)');
   await run.expect('vignettes', 'la vue en vignettes devait s\'afficher', state => state.tiles.length > 5);
   await run.click('Convocation');
   await copyKey(run.page, 'c');
   await run.expect('Ctrl+C en vignettes', 'Ctrl+C devait copier la vignette choisie', state => state.notices.at(-1) === t('clip.copied', { name: 'Convocation' }));
   await copyKey(run.page, 'v');
   await run.expect('Ctrl+V en vignettes', 'Ctrl+V devait ajouter la copie, dont la vignette prend le clavier', state => state.tiles.includes('Convocation (1)') && state.selected === 'Convocation (1)');
-  await run.clickSelector('.tb-group .tb:nth-child(1)');
+  await run.clickSelector('.ex-foot .tb-group .tb:nth-child(1)');
 }
 
 // À la corbeille, un fichier ne se copie ni ne se coupe : il se restaure d'abord.

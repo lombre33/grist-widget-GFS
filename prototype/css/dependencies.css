@@ -1,31 +1,18 @@
-/* La fenêtre « Dépendances » (js/apps/dependencies-window.js, demande du porteur du 18/11). Sur la base commune des fenêtres (css/modules.css) : le titre, la recherche, les filtres et le
-   pied restent en place, seule la liste défile. Tout par les jetons de gfs.css, jamais une couleur en dur, et seulement les paires déjà mesurées à 4,5:1 (test/contrast.test.mjs).
-   L'état se lit au mot et à l'icône, jamais à la couleur seule. */
-.mod.dp { width: min(var(--win-l), 100%); }
+/* La fenêtre « Sécurité » (js/apps/dependencies-window.js, demande du porteur du 18/11, refaite le 23/12). Sur la base commune des fenêtres (css/modules.css) : le titre, ses onglets,
+   la recherche et le pied restent en place, seul le contenu défile. Tout par les jetons de gfs.css, jamais une couleur en dur, et seulement les paires déjà mesurées à 4,5:1
+   (test/contrast.test.mjs). L'état se lit au mot et à l'icône, jamais à la couleur seule. */
+.mod.dp { width: min(var(--win-l), 100%); height: min(600px, 100%); }
 .dp-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; }
 .dp-bar .dp-search { flex: 1 1 180px; width: auto; min-width: 0; }
-.dp-filters { display: flex; flex-wrap: wrap; gap: 4px; }
-.dp-filter, .dp-tab { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface);
-  color: var(--text); font: inherit; font-size: max(12px, var(--fs-min)); cursor: pointer; white-space: nowrap; }
-.dp-filter:hover, .dp-tab:hover { background: var(--surface-sunken); }
-.dp-filter[aria-pressed="true"], .dp-tab[aria-pressed="true"] { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
-.dp-filter:focus-visible, .dp-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.dp-count { font-variant-numeric: tabular-nums; font-weight: 700; }
+.sc-seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; padding: 2px; border-radius: var(--radius-sm); background: var(--surface-sunken); }
+.sc-seg-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: var(--radius-xs); background: var(--surface); box-shadow: 0 0 0 1px var(--border-strong); transition: transform .22s ease; }
+.sc-seg.is-late .sc-seg-thumb { transform: translateX(100%); }
+.sc-seg-btn { position: relative; height: 26px; padding: 0 12px; border: 0; background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.sc-seg-btn[aria-pressed="true"] { color: var(--text); }
+.sc-seg-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-xs); }
 
 .dp-body { padding: 0; }
-/* Deux vues (js/apps/dependencies-window.js) : les boutons « Bibliothèques » et « Sécurité » se rangent à droite du titre et du compte, sans ajouter de rangée à l'en-tête. */
-.dp-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: start; }
-.dp-head > h2, .dp-head > .mod-count { grid-column: 1; }
-.dp-head > .dp-views { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; align-self: center; }
-.dp-head > .dp-bar { grid-column: 1 / -1; }
-.dp-bar[hidden], .dp-cols[hidden], .dp-apps[hidden], .dp-sec[hidden] { display: none; }
-.dp-cols, .dp-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 16px; align-items: center; gap: 8px; }
-.dp-cols { position: sticky; top: 0; z-index: 1; min-height: 26px; padding: 0 34px 0 14px; border-bottom: 1px solid var(--border); background: var(--surface);
-  font-size: max(11px, var(--fs-min)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
-/* Une section par app, puis le panneau refermé des autres (js/apps/dependencies-list.js, demande du porteur du 18/11). */
-.dp-group-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 7px 14px 6px; border-bottom: 1px solid var(--border); background: var(--surface-sunken); }
-.dp-group-head h3 { margin: 0; font-size: 1em; font-weight: 700; color: var(--text); }
-.dp-group-head .dp-chip { margin-left: auto; }
+.dp-bar[hidden], .dp-sec[hidden] { display: none; }
 .dp-more { border-top: 1px solid var(--border); }
 .dp-more-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 0; padding: 6px 14px; border: 0; background: transparent; color: var(--text);
   font: inherit; text-align: left; cursor: pointer; }
@@ -33,28 +20,7 @@
 .dp-more-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .dp-more-btn .ic { flex: none; width: 14px; height: 14px; transform: rotate(-90deg); transition: transform .12s; }
 .dp-more-btn[aria-expanded="true"] .ic { transform: none; }
-.dp-more-body[hidden] { display: none; }
-.dp-list { margin: 0; padding: 0; list-style: none; }
-.dp-item { display: grid; grid-template-columns: minmax(0, 1fr) 30px; align-items: center; border-bottom: 1px solid var(--border); }
-.dp-item.is-open { background: var(--accent-soft); }
-.dp-row { min-height: 44px; margin: 0; padding: 5px 4px 5px 14px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.dp-row:hover { background: var(--surface-sunken); }
-.dp-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.dp-cell { display: flex; flex-direction: column; min-width: 0; }
-.dp-lib { flex-direction: row; align-items: flex-start; gap: 7px; }
-.dp-name { overflow-wrap: anywhere; font-weight: 700; }
 .dp-sub { font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
-.dp-ver { font-variant-numeric: tabular-nums; font-weight: 700; }
-.dp-tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 1px; }
-.dp-tag { padding: 0 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-xs); font-size: max(11px, var(--fs-min)); color: var(--text-muted); background: var(--surface); white-space: nowrap; }
-.dp-chev { display: grid; place-items: center; color: var(--text-muted); transition: transform .12s; }
-.dp-item.is-open .dp-chev { transform: rotate(180deg); }
-
-/* La pastille d'état d'une ligne : pleine (active), anneau (installée), anneau en tirets (prête), pointillés (au catalogue, demandée par aucune app) ; le mot est à côté. */
-.dp-dot { flex: none; width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; box-sizing: border-box; border: 1.7px solid var(--text-muted); }
-.dp-dot[data-state="active"] { border-color: var(--good); background: var(--good); }
-.dp-dot[data-state="ready"] { border-style: dashed; }
-.dp-dot[data-state="unused"] { border-style: dotted; }
 
 /* Un état en un mot et une icône : un seul sens par teinte (bad : un avis ; warn : version majeure ; info : à mettre à jour ; ok : à jour). */
 .dp-chip { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; padding: 1px 7px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill);
@@ -66,13 +32,11 @@
 .dp-chip.dp-bad { border-color: var(--danger-ink); background: var(--danger-soft); color: var(--danger-ink); }
 .dp-chip.dp-muted { border-style: dashed; color: var(--text-muted); }
 
-.dp-ext, .dp-link { display: inline-flex; align-items: center; gap: 3px; color: var(--accent-ink); }
-.dp-ext { grid-column: 2; justify-self: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--radius-sm); }
-.dp-ext:hover, .dp-link:hover { text-decoration: underline; }
-.dp-ext:focus-visible, .dp-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.dp-link .ic, .dp-ext .ic { width: 13px; height: 13px; }
+.dp-link { display: inline-flex; align-items: center; gap: 3px; color: var(--accent-ink); }
+.dp-link:hover { text-decoration: underline; }
+.dp-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dp-link .ic { width: 13px; height: 13px; }
 
-.dp-detail { grid-column: 1 / -1; padding: 8px 14px 12px; border-top: 1px solid var(--accent-soft-border); font-size: max(12.5px, var(--fs-min)); }
 .dp-facts { column-count: 2; column-gap: 18px; margin: 0; }
 .dp-fact { break-inside: avoid; margin: 0 0 9px; }
 .dp-fact dt { margin: 0 0 2px; font-size: max(11.5px, var(--fs-min)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
@@ -84,47 +48,26 @@
 .dp-integrity { display: block; margin-top: 3px; color: var(--text); }
 .dp-integrity:empty { display: none; }
 .dp-verify { margin: 0; }
-.dp-latest { font-variant-numeric: tabular-nums; }
 .dp-seg { margin: 0 0 4px; }
-.dp-detail .dp-sub { margin: 3px 0 0; }
 .dp-attn { display: flex; align-items: flex-start; gap: 5px; color: var(--text); font-weight: 700; }
 .dp-attn .ic { flex: none; width: 13px; height: 13px; margin-top: 2px; stroke-width: 2.3; }
 .dp-verify:disabled { cursor: progress; }
-.dp-empty { margin: 0; padding: 14px; color: var(--text-muted); }
-.dp-empty[hidden] { display: none; }
-.dp-apps { margin: 0; padding: 8px 14px 10px; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
-
 /* Le pied : « Tout en copie figée » et « Exporter le rapport » à côté de « Fermer » ; un bouton grisé garde son texte à 4,5:1 (bordure en tirets) et dit pourquoi dans la phrase du pied. */
 .dp .mod-foot .btn { flex: none; }
 .dp .mod-note { min-height: 2.7em; display: flex; align-items: center; }
 .dp .mod-foot .btn .ic { width: 14px; height: 14px; margin-right: 4px; }
 .dp .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
-.dp-tag .ic { width: 10px; height: 10px; margin-right: 2px; stroke-width: 2.6; }
-.dp-tag.is-on { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
 .dp-export { display: flex; flex-direction: column; gap: 2px; min-width: 220px; max-width: 300px; }
 .dp-export-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 6px 8px; border: 0; border-radius: var(--radius-sm); background: transparent;
   color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .dp-export-btn:hover, .dp-export-btn:focus-visible { background: var(--surface-sunken); }
 .dp-export-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-/* « Portées par l'app » : ce que l'app déclare charger elle-même (js/apps/dependencies-carried-view.js, demande du porteur du 18/11). Trois colonnes à elle, sous sa propre
-   rangée de titres : une ligne n'a ni état ni dernière stable, et le mot « déclarée par l'app » (jamais la couleur seule) la distingue de ce que GFS sert. */
-.dp-carried { border-top: 1px dashed var(--border-strong); }
-.dp-carried-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 8px 14px 2px; }
-.dp-carried-head h4 { margin: 0; font-size: 1em; font-weight: 700; color: var(--text); }
-.dp-carried-head .dp-chip { margin-left: auto; }
-.dp-carried-note { margin: 0; padding: 0 14px 6px; }
-.dp-carried-cols, .dp-carried .dp-crow { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, .8fr) minmax(0, 1.1fr) 16px; align-items: center; gap: 8px; }
-.dp-carried .dp-crow { grid-column: 1 / -1; padding-right: 34px; }
-.dp-carried-cols { min-height: 24px; padding: 0 34px 0 14px; border-bottom: 1px solid var(--border); font-size: max(11px, var(--fs-min)); font-weight: 700;
-  letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
-.dp-host { overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(12px, var(--fs-min)); }
-
-/* Aucune bibliothèque n'est partagée entre des apps : la colonne « Aussi utilisée par » disparaît, la première prend sa place. */
-.dp-solo .dp-cols, .dp-solo .dp-row { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1.2fr) 16px; }
-.dp-solo .dp-cols > :nth-child(2), .dp-solo .dp-users { display: none; }
-
 /* La vue « Sécurité » (js/apps/dependencies-security-view.js, cahier 3.2.2) : une section par app, une ligne par règle (état en mot et icône, motifs, d'où vient le jugement). */
+.dp-group-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 7px 14px 6px; border-bottom: 1px solid var(--border); background: var(--surface-sunken); }
+.dp-group-head h3 { margin: 0; font-size: 1em; font-weight: 700; color: var(--text); }
+.dp-group-head .dp-chip { margin-left: auto; }
+.dp-empty { margin: 0; color: var(--text-muted); }
 .dp-sec-intro { margin: 0; padding: 10px 14px 6px; font-size: max(12.5px, var(--fs-min)); color: var(--text); }
 .dp-sec-none { padding: 14px; }
 .dp-sec-more { border-top: 0; border-bottom: 1px solid var(--border); }
@@ -149,12 +92,127 @@
   .dp-sec-rule .dp-chip { justify-self: start; }
   .dp-sec-rule .dp-sec-source { justify-self: end; }
   .dp-sec-main { grid-column: 1 / -1; grid-row: 2; }
-  .dp-head > .dp-views { grid-column: 1; grid-row: auto; justify-content: flex-start; margin-top: 4px; }
-  .dp-cols, .dp-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr) 16px; }
-  .dp-cols > :nth-child(2), .dp-users { display: none; }
-  .dp-carried-cols, .dp-carried .dp-crow { grid-template-columns: minmax(0, 1.2fr) minmax(0, .7fr) minmax(0, 1.35fr) 16px; }
   .dp-facts { column-count: 1; }
   .dp .mod-foot { flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; }
   .dp .mod-note { flex: 1 1 100%; min-height: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .dp-chev, .dp-more-btn .ic { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dp-more-btn .ic, .sc-seg-thumb, .sc-turn .ic, .sc-volet-body { transition: none; } }
+
+/* La rangée du haut : le titre, puis les onglets (les mêmes que « Gérer les partages », css/share.css) ou le retour d'un détail. Le trait sous l'onglet glisse. */
+.sc-title-row { display: flex; align-items: center; gap: 4px 18px; flex-wrap: wrap; min-height: 30px; }
+.sc-tabs { position: relative; display: flex; }
+.sc-tabs[hidden] { display: none; }
+.sc-tabs .mg-tabs { margin: 0; border: 0; }
+.sc-tabs .mg-tab[aria-selected="true"] { border-bottom-color: transparent; }
+.sc-ind { position: absolute; left: 0; bottom: 0; width: 0; height: 2px; background: var(--accent); }
+.sc-ind.is-ready { transition: transform .22s ease, width .22s ease; }
+.sc-back { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted);
+  font: inherit; font-weight: 600; cursor: pointer; }
+.sc-back[hidden] { display: none; }
+.sc-back:hover { background: var(--surface-sunken); color: var(--text); }
+.sc-back:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sc-back .ic { width: 14px; height: 14px; }
+
+/* Le contenu qui arrive glisse d'un côté (css/gfs.css coupe tout mouvement quand la personne le demande). */
+@keyframes sc-from-right { from { transform: translateX(22px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sc-from-left { from { transform: translateX(-22px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sc-from-right { animation: sc-from-right .2s ease-out; }
+.sc-from-left { animation: sc-from-left .2s ease-out; }
+
+/* L'aperçu et le détail d'un point. */
+.sc-host[hidden] { display: none; }
+.sc-view { display: flex; flex-direction: column; gap: 6px; padding: 10px 16px 6px; }
+.sc-hero { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: var(--radius-md, var(--radius-sm)); background: var(--surface-sunken); }
+.sc-hero.is-alert { background: var(--danger-soft); }
+.sc-hero-head { display: flex; align-items: center; gap: 10px; }
+.sc-hero h3, .sc-point-view h3 { margin: 0; font-size: max(15px, var(--fs-min)); font-weight: 700; color: var(--text); }
+.sc-seal { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--surface); color: var(--text-muted); }
+.sc-hero.is-alert .sc-seal { color: var(--danger-ink); }
+.sc-hero.is-calm .sc-seal { color: var(--good); }
+.sc-seal .ic { width: 16px; height: 16px; }
+.sc-calm { margin: 0 0 0 40px; color: var(--text-muted); }
+.sc-points, .sc-tiles { margin: 0; padding: 0; list-style: none; }
+.sc-points { display: flex; flex-direction: column; gap: 6px; }
+.sc-point, .sc-tile { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: var(--radius-sm); }
+.sc-point { background: var(--surface); }
+.sc-point .btn { flex: none; }
+.sc-point-main { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sc-sub { font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
+.sc-h { margin: 3px 0 0; font-size: max(11.5px, var(--fs-min)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.sc-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+.sc-tile { background: var(--surface-sunken); }
+.sc-tile-ic { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: var(--radius-sm); background: var(--surface); color: var(--text-muted); }
+.sc-tile-ic .ic { width: 16px; height: 16px; }
+.sc-tile .dp-chip { flex: none; }
+.sc-none { margin: 0; color: var(--text-muted); }
+.sc-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 26px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: transparent;
+  color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sc-link:hover { background: var(--surface-sunken); }
+.sc-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sc-link .ic { flex: none; width: 14px; height: 14px; color: var(--text-muted); }
+.sc-why, .sc-card p { margin: 0; }
+.sc-card { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-sunken); }
+.sc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-actions .btn .ic { width: 14px; height: 14px; margin-right: 4px; }
+.sc-more { border-top: 1px solid var(--border); }
+.sc-fold[hidden] { display: none; }
+.sc-fold .dp-sec-rule, .sc-fold .dp-sec-alert { padding-left: 0; padding-right: 0; }
+.dp .mod-note .ic { flex: none; width: 13px; height: 13px; margin-right: 6px; }
+.dp .mod-note .ic.is-off { display: none; }
+
+/* La liste « Bibliothèques » (js/apps/security-libs.js) : ce que les réglages font charger, puis des volets qui s'ouvrent en glissant. */
+.sc-libs .sc-h { margin: 0; }
+.sc-rows { margin: 0; padding: 0; list-style: none; }
+.sc-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 3px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit;
+  text-align: left; cursor: pointer; }
+.sc-row:hover { background: var(--surface-sunken); }
+.sc-row:focus-visible, .sc-volet-head:focus-visible, button.sc-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sc-row-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.sc-row-text strong, .sc-row-text .sc-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-row .sc-tile-ic { width: 26px; height: 26px; background: var(--surface-sunken); }
+.sc-row:hover .sc-tile-ic { background: var(--surface); }
+.sc-row .dp-chip, .sc-idle { flex: none; }
+.sc-idle { color: var(--text-muted); }
+.sc-go { display: grid; flex: none; color: var(--text-muted); transition: transform .18s ease; }
+.sc-row:hover .sc-go { transform: translateX(3px); }
+.sc-go .ic, .sc-turn .ic { width: 14px; height: 14px; }
+.sc-volet { border-radius: var(--radius-sm); background: var(--surface-sunken); }
+.sc-volet-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text);
+  font: inherit; text-align: left; cursor: pointer; }
+.sc-volet-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-volet-head small { flex: none; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
+.sc-turn { display: grid; flex: none; color: var(--text-muted); }
+.sc-turn .ic { transition: transform .22s ease; }
+.sc-volet.is-open .sc-turn .ic { transform: rotate(90deg); }
+.sc-n { display: inline-block; min-width: 20px; margin-left: 8px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--surface); font-size: max(11px, var(--fs-min)); text-align: center; color: var(--text-muted); }
+.sc-volet-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .25s ease, visibility 0s .25s; }
+.sc-volet-body > div { min-height: 0; overflow: hidden; }
+.sc-volet.is-open .sc-volet-body { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .25s ease; }
+.sc-volet-body .sc-rows { margin: 0 6px 6px; padding: 2px 0; border-radius: var(--radius-sm); background: var(--surface); }
+.sc-volet-note { margin: 0 10px 6px; }
+.sc-libs-note { margin: 4px 2px 0; }
+.sc-empty { padding: 16px 0; text-align: center; }
+
+/* Le détail d'une bibliothèque (js/apps/security-library.js). */
+.sc-lib-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
+.sc-lib-head h3 { margin: 0; font-size: max(15px, var(--fs-min)); font-weight: 700; color: var(--text); }
+.sc-status { display: flex; align-items: flex-start; gap: 8px; margin: 0; }
+.sc-status .ic, .sc-flag .ic { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.sc-flaw { display: flex; flex-direction: column; gap: 4px; }
+.sc-flag { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-weight: 700; color: var(--danger-ink); }
+.sc-src { display: flex; flex-direction: column; gap: 3px; padding-top: 2px; }
+.sc-src-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.sc-src-line .sc-h { margin: 0; }
+.sc-src .dp-seg { margin: 0; }
+.sc-src .dp-sub { margin: 0; }
+.sc-lib-view .dp-facts { margin-top: 2px; }
+button.sc-tile { width: 100%; border: 1px solid transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+button.sc-tile:hover { border-color: var(--border-strong); background: var(--surface); }
+.sc-undo { margin-left: 10px; padding: 0; border: 0; background: transparent; color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.sc-undo[hidden] { display: none; }
+.sc-undo:hover { text-decoration: underline; }
+.sc-undo:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Le nombre à régler au bout de la ligne « Sécurité… » du menu « Réglages ». */
+.menu-item .menu-badge { flex: none; min-width: 16px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--danger-soft); color: var(--danger-ink); font-size: max(11px, var(--fs-min));
+  font-weight: 700; text-align: center; }

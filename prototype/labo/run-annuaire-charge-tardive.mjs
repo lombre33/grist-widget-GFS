@@ -34,7 +34,7 @@ const SETUP = /\/prototype\/js\/annuaire\/annuaire-setup-table\.js(\?|$)/;
 
 const shot = async (frame, name) => (await frame.frameElement()).screenshot({ path: join(SHOTS, `${TAG}-${name}.png`) });
 const gfsFrames = page => page.frames().filter(each => /127\.0\.0\.1:\d+\/prototype\/+index\.html/.test(each.url()) && /access=full/.test(each.url()));
-const annuaireButton = frame => frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') });
+const annuaireButton = frame => frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') });
 
 // Le cadre de GFS prêt, sous son adresse du moment (avec ou sans barres de plus).
 async function readyFrame(page) {

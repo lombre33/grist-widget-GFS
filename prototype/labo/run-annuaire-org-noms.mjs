@@ -53,7 +53,7 @@ async function setNames(run, on) {
 
 async function openOrg(run) {
   const { frame, page } = run;
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
   await frame.locator('.mod.an').waitFor({ state: 'visible' });
   await frame.locator('.an-person, .an-vcard, .an-ch, .an-org-canvas .an-oc').first().waitFor({ timeout: 25000 });
   if ((await frame.locator('.an-org-canvas .an-oc').count()) === 0) await frame.locator('[data-fk="v:org"]').click();

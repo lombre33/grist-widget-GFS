@@ -13,7 +13,7 @@ import { columnOf } from './annuaire-schema.js';
 import { keyPath } from './annuaire-config.js';
 import { planLock } from './annuaire-lock.js';
 import { groupLockSpec, groupsAskOf } from './annuaire-group-plan.js';
-import { groupRecord, planGroupPoste, posteColumnsOn } from '../sharing/sharing-model.js';
+import { groupRecord, planGroupPoste, planGroupPosteUpdate, posteColumnsOn } from '../sharing/sharing-model.js';
 
 // La colonne qui porte le poste dans la table des personnes, d'après le réglage de l'annuaire (« Poste » : sa première colonne, ou la seule), et ce qu'elle
 // désigne : { column (l'identifiant), table (la table des postes), label (la colonne qui nomme un poste, ou '') } ou { why } : 'no-title' (aucune colonne de
@@ -33,19 +33,22 @@ export function posteColumn({ config, table, schema }) {
   return { column: col.id, table: col.ref, label: plain ? named.id : col.visible || '' };
 }
 
-// Ce qu'il faut écrire pour un groupe `{ name, ids }` (les numéros de ligne des postes) de l'annuaire `{ table, config }` : { ok: true, spec, record, helpers
+// Ce qu'il faut écrire pour un groupe `{ name, ids }` (les numéros de ligne des postes ; `people` : ses adresses, gardées avec les postes ; `id` : la ligne
+// d'un
+// groupe qu'on modifie au lieu d'en créer un) de l'annuaire `{ table, config }` : { ok: true, spec, record, helpers
 // (les colonnes d'aide à poser avant : aucune quand tout est là), group (la colonne, la formule et la ligne du groupe), rules (des règles sont à poser),
 // firstRule, protect, guard, column }, ou { ok: false, reason } : 'no-table', 'no-email', 'level' (voir `lockSpec`), 'no-title', 'no-column', 'text', 'list',
 // 'formula' (voir `posteColumn`), 'foreign' (une règle d'un autre auteur est sur la table), 'exists' (le nom est pris), 'invalid'.
-export function planPosteGroup({ raw, groupRows, groupColumns, table, config, schema, name, ids, say }) {
+export function planPosteGroup({ raw, groupRows, groupColumns, table, config, schema, name, ids, people = '', id = null, say }) {
   if (!table || !schema || !schema[table]) return { ok: false, reason: 'no-table' };
   const found = posteColumn({ config, table, schema });
   if (found.why) return { ok: false, reason: found.why };
   const asks = groupsAskOf(groupRows, table);
   const spec = groupLockSpec({ raw, table, config, schema, groups: asks.groups, posts: [...new Set([...posteColumnsOn(groupRows, table), found.column])] });
   if (!spec.ok) return { ok: false, reason: spec.reason };
-  const record = groupRecord({ name, poste: { table, email: spec.email, column: found.column, ids } });
-  const added = planGroupPoste(groupRows, record, groupColumns);
+  const poste = { table, email: spec.email, column: found.column, ids };
+  const record = groupRecord({ name, people, poste });
+  const added = id === null ? planGroupPoste(groupRows, record, groupColumns) : planGroupPosteUpdate(groupRows, id, { people, poste }, groupColumns);
   if (!added.ok) return { ok: false, reason: added.reason };
   const lock = planLock(raw, spec, say);
   if (!lock.ok && lock.reason !== 'already' && lock.reason !== 'no-helper') return { ok: false, reason: lock.reason };

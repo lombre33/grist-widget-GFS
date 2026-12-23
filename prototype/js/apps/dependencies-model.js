@@ -114,3 +114,9 @@ export function formatDate(iso, locale) {
   try { return new Date(iso).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }); }
     catch (error) { return String(iso).slice(0, 10); }
 }
+
+// L'âge d'une date en mots : « aujourd'hui », « hier », « il y a 13 jours » (des jours entiers, en temps universel, comme `formatDate`).
+export function ageText(t, iso, now) {
+  const days = Math.max(0, Math.floor(now.getTime() / 864e5) - Math.floor(Date.parse(iso) / 864e5));
+  return days < 2 ? t(days ? 'secw.age.yesterday' : 'secw.age.today') : t('secw.age.days', { n: days });
+}

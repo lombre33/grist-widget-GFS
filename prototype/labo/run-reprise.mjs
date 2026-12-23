@@ -5,7 +5,7 @@
 //   2. l'explorateur devant : le même dossier, puis chacune des vues (Récents, Favoris, Partagés avec moi, corbeille) ; un dossier qui n'existe plus ramène au dossier du dessus ;
 //   3. un fichier supprimé, ou que les règles d'accès cachent : l'explorateur, avec la phrase (jamais la page blanche de l'app mesurée à l'étude) ;
 //   4. quitter la page de Grist et y revenir : le cadre est reconstruit, le fichier revient ;
-//   5. « Rouvrir au rechargement » (Réglages avancés) : coupée, rien ne se retient et le souvenir est effacé ; rallumée, elle retient où la personne est ;
+//   5. « Rouvrir au rechargement » (Autres préférences) : coupée, rien ne se retient et le souvenir est effacé ; rallumée, elle retient où la personne est ;
 //   6. le souvenir d'une autre personne ne sert pas ; il passe avant le réglage de la vue, un onglet neuf n'en a pas et suit le réglage de la vue ;
 //   7. les temps (la reprise contre l'arrivée à la racine) et la console de GFS muette.
 // REPO_DIR="$(realpath ../..)" node run-reprise.mjs   (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
@@ -216,7 +216,7 @@ try {
   const toggleReopen = async () => {
     if (!(await where(frame)).open) { await frame.locator('#floater-files').click(); await frame.locator('.ls-row').first().waitFor(); }
     await openAdvancedMenu(frame);
-    check('« Réglages avancés » a deux lignes : « Bouton LanguageTool » et « Rouvrir au rechargement »', (await subRows(frame).count()) === 2, await subRows(frame).allTextContents());
+    check('« Autres préférences » a deux lignes : « Bouton LanguageTool » et « Rouvrir au rechargement »', (await subRows(frame).count()) === 2, await subRows(frame).allTextContents());
     if (process.env.LAB_TRACE === '1') say('  [avant]', await frame.evaluate(() => ({ ls: localStorage.getItem('gfs.rouvrir'), enabled: window.__gfs.resume.enabled })), await subRows(frame).evaluateAll(rows => rows.map(row => row.getAttribute('aria-checked'))));
     await subRows(frame).nth(1).click();
     await page.waitForTimeout(500);

@@ -57,7 +57,7 @@ async function accordFlow(page, tools, t) {
   if (radios[0] !== true || radios[1] !== false) tools.run.note(kind, `l'accord devait proposer « ${t('so.mode.once')} » (coché) et « ${t('so.mode.live')} » (état des deux choix : ${JSON.stringify(radios)})`);
   for (const part of [t('so.mode.once'), t('so.mode.live'), t('so.beta')]) if (!now.modal.body.includes(part)) tools.run.note(kind, `l'accord devait dire « ${part} »`);
   // La structure du document se ferme avec les tables techniques (choix du porteur, 18/11) : l'accord le dit avec les mots de la question d'activation du partage.
-  for (const part of [t('so.accord.adds'), t('so.accord.hook'), t('so.accord.keep'), t('so.accord.rules'), t('rights.ask.sharing.structure'), t('rights.ask.close.item2')]) if (!now.modal.body.includes(part)) tools.run.note(kind, `l'accord devait dire « ${part} » (il dit « ${now.modal.body.slice(0, 160)} »)`);
+  for (const part of [t('so.accord.adds'), t('so.accord.hook'), t('so.accord.keep'), t('so.accord.close'), t('so.accord.rules'), t('rights.ask.close.item2')]) if (!now.modal.body.includes(part)) tools.run.note(kind, `l'accord devait dire « ${part} » (il dit « ${now.modal.body.slice(0, 160)} »)`);
   // « Exiger la comparaison du code de contrôle » : proposé et coché au départ (décision du 09/11, audit de sécurité), décochable à la vraie souris.
   const strict = () => page.run(() => { const node = document.querySelector('[data-fk="so-strict"]'); return node ? node.checked : null; });
   if (!now.modal.body.includes(t('so.strict'))) tools.run.note(kind, `l'accord devait proposer « ${t('so.strict')} »`);
@@ -158,17 +158,15 @@ async function linkFlow(page, tools, t) {
   await tools.expect(kind, '« Fermer » devait fermer la fenêtre', s => s.modal === null);
 }
 
-// Relier un document qui n'a aucun PDF de GFS (retour du porteur du 25/11 : « cols is null » au « Continuer ») : l'accord dit que la table des fichiers naît (vide, avec les trois colonnes d'aide), et plus
-// « trois colonnes d'aide dans la table » (elle n'existe pas encore) ; la fenêtre tient dans la page ; un document qui a déjà des PDF garde les mots d'avant (le parcours `lien`, plus haut).
+// Relier un document qui n'a aucun PDF de GFS (retour du porteur du 25/11 : « cols is null » au « Continuer ») : l'accord dit que la table des fichiers naît (une puce,
+// son rôle ; les trois colonnes d'aide sont sous « Détails ») ; la fenêtre tient dans la page ; un document qui a déjà des PDF garde les mots d'avant (le parcours `lien`, plus haut).
 async function newTableFlow(page, tools, t) {
   const kind = 'relier un document sans PDF';
   const now = await tools.open(kind, 'lien-neuf');
   if (!now.modal) return;
   tools.fits(kind, now, 'l\'accord du lien, table à créer');
-  const created = t('so.accord.files', { table: 'GFS_Files', columns: 'id_sync, MajLe, RecalculLe' });
-  const before = t('so.accord.columns', { table: 'GFS_Files', columns: 'id_sync, MajLe, RecalculLe' });
+  const created = t('so.role.files');
   if (!now.modal.body.includes(created)) tools.run.note(kind, `l'accord devait dire « ${created} » (il dit « ${now.modal.body.slice(0, 200)} »)`);
-  if (now.modal.body.includes(before)) tools.run.note(kind, 'l\'accord ne devait plus dire que la table a déjà ses colonnes d\'aide : elle n\'existe pas encore');
   await page.press('Escape');
   await tools.expect(kind, 'Échap devait fermer la fenêtre', s => s.modal === null);
 }

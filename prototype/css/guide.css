@@ -262,6 +262,3 @@
 /* L'assistant « Nouveau guide » */
 .gd-wiz .mod-foot { align-items: center; }
 .gd-wiz-adv { margin-right: auto; }
-.gd-wiz-plan { margin-top: 10px; }
-.gd-wiz-lead { margin: 0 0 4px; font-weight: 600; }
-.gd-wiz-list { margin: 0 0 6px; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }

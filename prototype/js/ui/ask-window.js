@@ -9,25 +9,7 @@
 
 import { h } from './dom.js';
 import { openModal } from './modal.js';
-
-// La liste des tables : le nom en gras, puis son rôle, après les deux points de la langue de la page.
-function tableList(tables, lang) {
-  const colon = String(lang || 'fr').startsWith('fr') ? '\u00a0: ' : ': ';
-  return h('ul', { class: 'ask-items ask-tables' }, ...tables.map(({ name, role }) => h('li', {}, h('b', {}, name), ...(role ? [`${colon}${role}`] : []))));
-}
-
-const paragraph = (text, attrs = {}) => (text ? [h('p', attrs, text)] : []);
-
-// Le détail replié : des textes, ou un texte et les tables dont il parle ({ text, tables }).
-const detail = (part, lang) => (typeof part === 'string' ? [h('p', {}, part)] : [h('p', {}, part.text), tableList(part.tables, lang)]);
-
-// Le détail qu'on vient de déplier vient à la vue : son début en haut au plus, sa fin en bas s'il tient (les boutons, eux, ne bougent pas).
-function showDetails(node) {
-  if (!node.open) return;
-  const body = node.parentElement;
-  const [own, frame] = [node, body].map(each => each.getBoundingClientRect());
-  body.scrollTop += Math.max(0, Math.min(own.bottom - frame.bottom, own.top - frame.top));
-}
+import { foldedDetails, paragraph, tableList } from './table-list.js';
 
 // Les réponses : « oui » après son délai (grisé jusque-là, `aria-disabled` : le clavier l'atteint), « non », et la fermeture sur `abort`.
 function wireAnswer({ yes, no, done, confirmDelay, abort }) {
@@ -54,9 +36,7 @@ export function ask({ container, title, message, address = null, items = [], tab
   const list = items.length ? [h('ul', { class: 'ask-items' }, ...items.map(item => h('li', {}, item)))] : [];
   const { lang } = container.ownerDocument.documentElement;
   const created = tables.length ? [...paragraph(tablesLead, { class: 'ask-lead' }), tableList(tables, lang)] : [];
-  const parts = details ? [details.text].flat().flatMap(part => detail(part, lang)) : [];
-  const more = details ? [h('details', { class: 'ask-more' }, h('summary', {}, details.label), ...parts)] : [];
-  if (more.length) more[0].addEventListener('toggle', () => showDetails(more[0]));
+  const more = details ? [foldedDetails(details, lang)] : [];
   const section = h('section', { class: 'mod ask', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'ask-title',
     'aria-describedby': message ? 'ask-text' : false },
     h('header', { class: 'mod-head' }, h('h2', { id: 'ask-title' }, title)),

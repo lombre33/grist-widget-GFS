@@ -2,6 +2,7 @@
 // phrase. La fenêtre elle-même se mesure dans un vrai Grist (labo/run-tables-questions.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createI18n, STRING_TABLES } from '../js/i18n/i18n.js';
 import { tablesAsk, tableLines, roleOf } from '../js/ui/ask-tables.js';
 import { tablesQuestion } from '../js/broker/quiet-tables-window.js';
@@ -78,4 +79,19 @@ test('aucune phrase de GFS n\'annonce des tables à la suite : `{tables}` ne res
     assert.deepEqual(found, [], language);
   }
   assert.deepEqual(tableLines(fr, ['GFS_Shares']).map(({ name }) => name), ['GFS_Shares']);
+});
+
+// Changement 9 de l'audit de l'interface du 22/12 (contrats 6.4 point 59) : ce qu'on lit avant de dire oui tient en quelques lignes ; le reste est replié sous « Détails ».
+test('une demande d\'accord se lit d\'un coup d\'œil : pas de phrase longue hors de « Détails », et les fenêtres du partage et du guide passent par la même annonce', () => {
+  const read = ['so.accord.adds', 'so.accord.keep', 'so.accord.close', 'sr.accord.lead', 'sr.accord.adds', 'gd.wiz.starter', 'an.tbl.why', 'an.plan.tbl.why', 'share.extend.owner', 'share.upgrade.owner',
+    'authorless.offer.message', 'authorless.ask.message', 'manage.former.ask.message', 'manage.former.ask.me', 'rights.ask.close.message'];
+  for (const t of [fr, en]) {
+    for (const key of read) {
+      const text = t(key, { n: 3, name: 'Groupe 1', address: 'marie.dupont@exemple.fr' });
+      assert.ok(text !== key && text.length <= 245, `${key} : ${text.length} caractères`);
+    }
+  }
+  const source = file => readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8');
+  for (const file of ['sharing/share-other-window.js', 'sharing/share-receive-window.js', 'guide/guide-wizard.js']) assert.match(source(file), /tablesPlan\(t, \{/, file);
+  assert.match(source('annuaire/annuaire-setup-table.js'), /foldedDetails\(/);
 });

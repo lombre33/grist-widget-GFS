@@ -12,7 +12,7 @@ import { openDependencies } from './dependencies-window.js';
 import { verifyCopy } from './dependencies-audit.js';
 import { allUnits } from './dependencies-source.js';
 import { saveText, newSerial } from './dependencies-export.js';
-import { securityPoints } from './security-points.js';
+import { isYours, securityPoints } from './security-points.js';
 import { appsAccessOf } from './security-access.js';
 import { auditOf, isNotes } from './security-audit.js';
 
@@ -65,7 +65,7 @@ export class DependenciesControl {
   async count() {
     const releve = await this.#read();
     const report = await this.#readSecurity();
-    return securityPoints({ rows: this.#rows(releve), security: this.#security(report) }).length;
+    return securityPoints({ rows: this.#rows(releve), security: this.#security(report) }).filter(isYours).length;
   }
 
   #rows(releve) {

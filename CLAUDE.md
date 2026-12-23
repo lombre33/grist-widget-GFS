@@ -139,6 +139,11 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   ligne a **un seul ordre** pour tous (ouvrir, télécharger, Atelier PDF, partager, épingler, renommer, déplacer, « Plus », corbeille) ; un geste nouveau va sous « Plus » (`underMore`, `explorer/explorer-menus.js`), et
   l'ordre se recopie dans `explorer-batch.js`. Un seul mot pour ouvrir : « Ouvrir ». Une ligne ne range jamais deux articles ou moins. Contrats 6.4 point 58, fait 386 ; essai `labo/run-menus.mjs` ; dans un autre essai
   du labo, `openLine(frame, 'more')` puis `closeMenus`.
+- Des demandes d'accord courtes (23/12, changement 9 du même audit) : ce qui se crée, à quoi ça sert, ce qui ne change pas, sans défiler ; tout le reste replié sous « Détails », jamais retiré ; ce qui engage (page rechargée, qui
+  pourra changer les colonnes) reste visible. Une question seule : `tablesAsk` ; dans une fenêtre qui a déjà ses boutons : `tablesPlan` (`ui/ask-tables.js`). Contrats 6.4 point 59, fait 387 ; essai `test/ask-tables.test.mjs`.
+- « Réglages » a deux groupes (23/12, changement 10 du même audit) : « Pour moi », « Pour ce document », puis « À propos ». Un réglage nouveau entre dans le groupe de ceux qu'il touche ; les essais du labo nomment les lignes par `ROW`
+  (`labo/reglages-gestes.mjs`). Contrats 6.4 point 60, fait 388.
+- Le rouge veut dire « vous avez un geste à faire » (23/12, fenêtre « Sécurité ») : ce qui revient à l'équipe d'une app est en orange, sans nombre au menu ni bouton bleu (`isYours`, `apps/security-points.js`). Contrats 2.6 point 16.
 - Marque blanche (décidée le 04/12) : `?marque=0` dans l'adresse du widget retire le logo et « Grist Factory », sauf la licence, sans rien mettre à la place ; c'est la seule
   exception à « le logo reste » de la charte. GFS le lit (`controller.whiteLabel`), le donne aux sous-cadres (`frameUrl`) et chaque app l'applique elle-même (kit 0.43.0,
   `Marque`), par une consigne (`docs/etude-marque-blanche.md`). **Le nom de la suite est à un seul endroit, `kit/js/noms.js`** (décidé le 04/12 : GFS sera peut-être renommé) : un texte n'écrit jamais

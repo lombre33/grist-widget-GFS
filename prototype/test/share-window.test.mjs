@@ -141,7 +141,7 @@ test('« D\'un autre document Grist… » : l\'article du sous-menu « Importer 
 test('les textes de la fenêtre d\'envoi sont les mêmes en français et en anglais, et aucun n\'est resté une clé', () => {
   const fr = createI18n('fr').t;
   const en = createI18n('en').t;
-  for (const key of ['share.other.sec', 'so.title', 'so.sub', 'so.foot', 'so.continue', 'so.cancel', 'so.close', 'so.accord.lead', 'so.accord.adds', 'so.accord.table', 'so.accord.columns', 'so.accord.hook', 'so.accord.other', 'so.accord.keep',
+  for (const key of ['share.other.sec', 'so.title', 'so.sub', 'so.foot', 'so.continue', 'so.cancel', 'so.close', 'so.accord.adds', 'so.role.sync', 'so.role.sync.live', 'so.role.files', 'so.accord.close', 'so.accord.columns', 'so.accord.hook', 'so.accord.other', 'so.accord.keep',
     'so.preparing', 'so.code.step', 'so.code.hint', 'so.code.label', 'so.code.copy', 'so.code.copied', 'so.code.select', 'so.reply.step', 'so.reply.hint', 'so.reply.label', 'so.check', 'so.verify.lead',
     'so.verify.doc', 'so.verify.personal', 'so.verify.in', 'so.verify.control', 'so.verify.hint', 'so.send', 'so.sending', 'so.sending.hint', 'so.done', 'so.done.hint', 'so.stop', 'so.failed',
     'so.error.blocked', 'so.error.timeout', 'so.error.hint', 'so.toast.done', 'share.other.why.pdf', 'share.other.why.owner']) {

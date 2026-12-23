@@ -5510,3 +5510,17 @@ Choix du porteur : « Oui, le nom » (carte « Donner ton nom aux apps qui le de
 - **Après** (`labo/run-menus.mjs`, français clair et anglais sombre) : « Nouveau » a dix lignes et tient en entier (317 px) ; un document a huit lignes, un PDF neuf, un dossier huit, sans défiler, aucun nom coupé ; un clic sur un type à installer, dans son sous-menu, ouvre « Apps et extensions » sur la bonne app ; « Dupliquer » se fait depuis « Plus » ; → ouvre « Plus », ← le ferme et rend le clavier.
 - **Échap ferme le sous-menu, puis le menu** : un essai du labo qui appuyait une fois restait devant un menu ouvert (`closeMenus`).
 - **Pas mesuré** : Firefox.
+
+## 387. Les demandes d'accord courtes : ce qu'il y avait, ce qui est mesuré (23/12 ; vrai Grist, 700 × 400, vraie souris et vrai clavier)
+
+- **Avant** : « Relier un document » disait oui à neuf paragraphes, « Détails » compris ; l'assistant d'un guide répétait en trois phrases les tables que la liste nommait déjà ; la table des personnes de l'annuaire énumérait quatorze colonnes à la suite.
+- **Après** (`labo/run-relier-document-neuf.mjs` 20 contrôles, `run-partager-recevoir.mjs` 15, `run-guide-assistant.mjs` 30, `run-repertoire-creer.mjs` 41, `run-tables-questions.mjs` 52) : les tables, leur rôle et ce qui ne change pas se lisent sans défiler ; « Détails » ouvre le reste et vient à l'écran ; ce qui s'écrit dans le document est identique, aucune question n'a bougé de place.
+- **Un guide créé avec le modèle de départ n'est pas « vide »** : l'ancienne phrase le disait alors qu'un tutoriel et des exemples s'écrivent ; le rôle de la table le dit maintenant.
+- **Le labo** : relier un document neuf crée un webhook ; un Grist en Docker le refuse sans `ALLOWED_WEBHOOK_DOMAINS` (l'essai s'arrête après « Continuer », sans erreur de GFS) ; `GRIST_DOCKER_ARGS="-e ALLOWED_WEBHOOK_DOMAINS=*"` devant `labo/vrai-serveur.sh`.
+- **Pas mesuré** : Firefox.
+
+## 388. Le menu « Réglages » en deux groupes et la fenêtre « Sécurité » en orange (23/12 ; vrai Grist, 700 × 400, vraie souris et vrai clavier)
+
+- **Réglages, avant** : neuf lignes à la suite, ce que chacun règle pour soi (la langue) mêlé à ce qui vaut pour tout le document (les partages). **Après** : deux titres, les mêmes neuf lignes, aucun défilement ; les flèches du clavier sautent les titres (`labo/run-menus.mjs` partie 5, `run-barre.mjs` 103 contrôles, `run-langue.mjs` 37).
+- **Sécurité, avant** : un encadré rouge « 1 point à régler » au-dessus de « rien à régler chez vous », et deux dates différentes dans la même fenêtre. **Après** (`labo/run-dependances.mjs`, 77 contrôles, français clair et anglais sombre) : orange « 1 point à surveiller » quand la correction revient à l'équipe d'une app, aucun nombre au menu ni point rouge sur « Réglages », une seule date avec son âge.
+- **Pas mesuré** : Firefox.

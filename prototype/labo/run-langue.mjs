@@ -89,7 +89,7 @@ await shot('1-depart');
 await openSettings(frame);
 const main = await frame.evaluate(() => [...document.querySelectorAll('.menu:not(.menu-sub) .menu-item')].map(node => ({ text: node.querySelector('.menu-label').textContent.trim(), popup: node.getAttribute('aria-haspopup') })));
 // Le menu a grandi depuis (« Gérer les partages… », « Index des noms… », « Dépendances… ») : on garde ce qui compte ici, « Langue » en tête et en sous-menu, « Thème… » juste après, trois sous-menus en tout, « À propos… » à la fin.
-check('le menu « Réglages » : Langue (sous-menu) d\'abord, Thème ensuite, puis des fenêtres, Réglages avancés (sous-menu), Position de la barre (sous-menu), À propos à la fin', main.length >= 5 && main[0].text === words.menu && main[0].popup === 'menu' && main[1].popup === null && main.filter(item => item.popup === 'menu').length === 3 && main.at(-2).popup === 'menu' && main.at(-3).popup === 'menu' && main.at(-1).popup === null, main);
+check('le menu « Réglages » : Langue (sous-menu) d\'abord, Thème ensuite, puis Position de la barre et Autres préférences (sous-menus), des fenêtres, À propos à la fin', main.length >= 5 && main[0].text === words.menu && main[0].popup === 'menu' && main[1].popup === null && main.filter(item => item.popup === 'menu').length === 3 && main[2].popup === 'menu' && main[3].popup === 'menu' && main.at(-1).popup === null, main);
 await page.keyboard.press('Escape');
 await openMenu();
 let items = await menuItems();

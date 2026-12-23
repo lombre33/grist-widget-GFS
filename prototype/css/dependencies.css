@@ -121,10 +121,12 @@
 .sc-view { display: flex; flex-direction: column; gap: 6px; padding: 10px 16px 6px; }
 .sc-hero { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: var(--radius-md, var(--radius-sm)); background: var(--surface-sunken); }
 .sc-hero.is-alert { background: var(--danger-soft); }
+.sc-hero.is-watch { background: var(--warn-soft); }
 .sc-hero-head { display: flex; align-items: center; gap: 10px; }
 .sc-hero h3, .sc-point-view h3 { margin: 0; font-size: max(15px, var(--fs-min)); font-weight: 700; color: var(--text); }
 .sc-seal { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--surface); color: var(--text-muted); }
 .sc-hero.is-alert .sc-seal { color: var(--danger-ink); }
+.sc-hero.is-watch .sc-seal { color: var(--warn-ink); }
 .sc-hero.is-calm .sc-seal { color: var(--good); }
 .sc-seal .ic { width: 16px; height: 16px; }
 .sc-calm { margin: 0 0 0 40px; color: var(--text-muted); }

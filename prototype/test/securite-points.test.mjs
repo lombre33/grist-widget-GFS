@@ -6,7 +6,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dependencyRows } from '../js/apps/dependencies-model.js';
 import { securityOf } from '../js/apps/dependencies-security.js';
-import { securityPoints, loadedFunctions, onUseCount, categoryOf, certainty } from '../js/apps/security-points.js';
+import { securityPoints, loadedFunctions, onUseCount, categoryOf, certainty, isYours } from '../js/apps/security-points.js';
+import { pointText } from '../js/apps/security-overview.js';
+import { ageText } from '../js/apps/dependencies-model.js';
+import { createI18n } from '../js/i18n/i18n.js';
 import { readCatalogue } from '../js/apps/libraries.js';
 import { ROOT } from '../outils/bibliotheques.mjs';
 
@@ -80,6 +83,25 @@ test('les appels signalés et les écarts de ce que GFS sert sont aussi des poin
   const points = securityPoints({ rows: rowsOf(modules()), security });
   assert.deepEqual(points.map(point => point.kind), ['catalogue', 'network', 'rules', 'alert']);
   assert.equal(points.at(-1).n, 3);
+  assert.deepEqual(points.filter(isYours).map(point => point.kind), ['catalogue'], 'à régler ici : ce que GFS sert (et une faille) ; la page d\'une app se surveille');
+  for (const lang of ['fr', 'en']) {
+    const { t } = createI18n(lang);
+    for (const point of points.filter(each => !isYours(each))) assert.match(pointText(t, point).text, lang === 'fr' ? /^Rien à régler chez vous/ : /^Nothing to change on your side/, `${lang} ${point.kind} : le bandeau dit la même chose que le détail`);
+  }
+});
+
+test('une faille est à régler ici (couper la fonction qui charge la bibliothèque) : elle reste rouge et compte dans « Réglages »', () => {
+  const survey = structuredClone(releve);
+  survey.paquets.echarts.avis = [ADVISORY];
+  const points = securityPoints({ rows: rowsOf(modules({ chart: true }), survey), security: securityOf({ report, modules: modules(), lang: 'fr' }) });
+  assert.deepEqual(points.filter(isYours).map(point => point.kind), ['flaw']);
+});
+
+test('l\'âge d\'une date se dit en mots, dans les deux langues', () => {
+  const now = new Date('2026-12-23T09:00:00Z');
+  const said = (lang, iso) => ageText(createI18n(lang).t, iso, now);
+  assert.deepEqual(['2026-12-23', '2026-12-22T23:00:00Z', '2026-12-10', '2027-01-02'].map(iso => said('fr', iso)), ['aujourd’hui', 'hier', 'il y a 13 jours', 'aujourd’hui']);
+  assert.deepEqual(['2026-12-23', '2026-12-22', '2026-12-10'].map(iso => said('en', iso)), ['today', 'yesterday', '13 days ago']);
 });
 
 test('« rien à régler » ne se dit qu\'avec le contrôle et le relevé ; une app installée non contrôlée se dit', () => {

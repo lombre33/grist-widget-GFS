@@ -12,6 +12,7 @@ import { ROOT } from './helpers.mjs';
 
 // `fichier:nom` -> pourquoi son clic est écouté sans `addEventListener` sur ce nom.
 const LISTENED_ELSEWHERE = {
+  'ui/ask-window.js:yes': 'les deux réponses sont données à `wireAnswer`, qui les écoute (plus haut dans le même fichier) ; joué dans labo/run-tables-questions.mjs',
   'sharing/share-window.js:manage': 'le bouton « Gérer les partages… » est donné à `wireManage`, qui l\'écoute (plus bas dans le même fichier)',
   'ui/pick-window.js:main': 'le bouton d\'une ligne de la liste : le clic est écouté une fois sur la liste (`list.addEventListener(\'click\')`, délégation)',
   'annuaire/annuaire-trace-window.js:cancel': 'la fenêtre de tracé écoute tous ses boutons par délégation (`section.addEventListener(\'click\')` -> `#click`, d\'après `data-fk`) ; essayé à la vraie souris dans le vrai Grist (labo/run-annuaire-plan.mjs, section 9)',

@@ -8,7 +8,8 @@
 // Fermée avant que la réponse soit rendue, elle défait ce qu'elle a créé ; après, la réception reste (les fichiers arrivent quand l'envoyeur envoie).
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { area, button, codeWithCopy, openSteps, structureNotes } from './steps-window.js';
+import { tablesPlan } from '../ui/ask-tables.js';
+import { area, button, codeWithCopy, openSteps } from './steps-window.js';
 import { betaNotice } from './other-beta-notice.js';
 
 // Un champ où l'on colle, et le bouton qui le suit : grisé tant que rien n'est collé.
@@ -38,12 +39,10 @@ function accordScreen(ctx, info) {
   const body = info.known
     ? [h('p', { class: 'so-lead' }, icon('info'), h('span', null, t('sr.accord.known', { name: info.name }))), h('p', { class: 'fine' }, t('sr.accord.keep'))]
     : [h('p', { class: 'so-lead' }, icon('info'), h('span', null, t('sr.accord.lead', { name: info.name }))),
-      h('div', { class: 'sec' }, t('sr.accord.adds')),
-      h('ul', { class: 'so-list' }, h('li', null, t('sr.accord.table', { table: info.table })), h('li', null, t('sr.accord.journal')),
-        h('li', null, t('sr.accord.marks', { accepted: (info.marks || [])[0] || 'Accepted', refused: (info.marks || [])[1] || 'Refused' }))),
-      h('p', { class: 'fine' }, t('sr.accord.rules')),
-      ...structureNotes(t),
-      h('p', { class: 'fine' }, t('sr.accord.keep'))];
+      tablesPlan(t, { lead: t('sr.accord.adds'), keep: '', note: t('so.accord.close'),
+        tables: [{ name: info.table, role: t('sr.role.received') }, { name: 'GFS_Journal_…', role: t('sr.role.journal') }],
+        details: [t('sr.accord.keep'), t('sr.accord.marks', { accepted: (info.marks || [])[0] || 'Accepted', refused: (info.marks || [])[1] || 'Refused' }),
+          t('sr.accord.journal'), t('rights.ask.close.item1'), t('rights.ask.close.item2')] })];
   return {
     body: h('div', { class: 'rt-content' }, ...body),
     buttons: [ctx.cancelButton(), ctx.go(button('sr-accept', t('sr.accept'), true), () => ctx.accept())],

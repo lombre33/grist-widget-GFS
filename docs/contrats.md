@@ -657,7 +657,7 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     `-cyclonedx.js`, `-audit.js`, `-detail.js`, `-carried-view.js`, `-window.js`, `-control.js`, `licences.js`, `version-gap.js` (la règle de l'écart, partagée avec l'outil). Mesuré dans un vrai Grist (faits vérifiés 119, `labo/run-dependances.mjs`) : le choix s'écrit et revient au rechargement, la question de « Tout… » rend la fenêtre inerte, la lecture seule n'écrit rien. [M]
 
 
-    **Refonte « Sécurité » (maquette validée par le porteur le 23/12).** La ligne du menu s'appelle « Sécurité… » (bouclier) et porte, au bout, le nombre de points à régler. La fenêtre a un
+    **Refonte « Sécurité » (maquette validée par le porteur le 23/12).** La ligne du menu s'appelle « Sécurité… » (bouclier) et porte, au bout, le nombre de points à régler (ceux de la personne : voir plus bas). La fenêtre a un
     titre et des onglets sur une rangée ; elle s'ouvre sur **« Aperçu »** : les **points à régler** (`js/apps/security-points.js` : une faille d'une bibliothèque que les réglages font charger,
     un écart de ce que GFS sert, les règles non tenues d'une app **installée** (l'ouverture de sa page à toute adresse à part, le reste ensemble), les appels signalés depuis l'ouverture),
     ou « Rien à régler » (seulement si le contrôle et le relevé se sont lus, et en disant les apps installées pas encore contrôlées), puis **ce que les réglages chargent** (une tuile par
@@ -665,6 +665,11 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     ouvre le détail d'un point : à qui revient la correction, « Enregistrer le signalement » (un fichier texte, rien n'est envoyé), « Ouvrir la fiche de l'app » et les détails techniques
     repliés ; une faille mène à sa ligne dans « Bibliothèques ». **« Bibliothèques »** est la liste décrite ci-dessus. Le pied dit la date du contrôle (ou du relevé sur la liste) ;
     « Tout en copie figée » n'est offert que sur la liste.
+    **Rouge ou orange (23/12, planche SE-1 acceptée par le porteur).** Le rouge, le nombre au menu et le point sur « Réglages » ne comptent que ce que **la personne** peut régler : une faille d'une
+    bibliothèque que ses réglages chargent, un écart de ce que GFS sert (`isYours`, `js/apps/security-points.js`) ; le bandeau dit alors « N points à régler » et son premier geste est le bouton bleu.
+    Une règle non tenue ou un appel signalé revient à l'équipe de l'app : bandeau orange « N points à surveiller », « Rien à régler chez vous : c'est à l'équipe de … de corriger sa page », aucun
+    bouton bleu, aucun point rouge ailleurs. **Une seule date dans la fenêtre** (`noteFor`, `js/apps/dependencies-foot.js`) : la plus ancienne du contrôle et du relevé, avec son âge (« Contrôlé le … (il y
+    a 2 jours) ») ; les deux dates sont dans l'infobulle.
     **« Accès »** (`js/apps/security-access.js`) dit, des permissions du manifeste de chaque app installée (celles que le courtier applique, `js/broker/filter.js`), d'abord ce qu'elles
     peuvent sur les tables (toutes, certaines ou aucune, jamais plus que les droits de la personne), puis une carte par app, et une pour GFS dont la liste est écrite dans ce fichier, avec ce
     qu'elle peut faire en plus : formulaires, formules, adresse e-mail, pièces jointes, tables et pages, vidéos, hôtes hors de sa politique, règles d'accès, partages. Une carte s'ouvre à la
@@ -1951,7 +1956,7 @@ sans événement : seule une règle posée recharge la page (11.5, point 3), et 
 13. [D] `correcteurs` : **le bouton « LanguageTool » de la barre** (demande du porteur, 12/11 ; mesuré le même jour, faits vérifiés 104). Un correcteur du navigateur
     (LanguageTool) juge chaque cadre d'après sa propre adresse : son interrupteur « pour ce site » ne coupe donc rien dans le cadre d'une app (l'adresse de l'app n'est pas
     celle de Grist), et un gros document le fait ramer. **GFS ne peut ni couper l'extension ni toucher au texte d'une app** (cadre isolé) : il retient deux choix de la personne
-    et le dit à l'app. La ligne **« Bouton LanguageTool »** du sous-menu « Réglages avancés » du menu « Réglages » (une case à cocher, éteinte au départ) met un sixième bouton dans la barre, entre « Table de travail » et
+    et le dit à l'app. La ligne **« Bouton LanguageTool »** du sous-menu « Autres préférences » (« Réglages avancés » jusqu'au 23/12, 6.4 point 60) du menu « Réglages » (une case à cocher, éteinte au départ) met un sixième bouton dans la barre, entre « Table de travail » et
     « Position de la barre » ; enfoncé, LanguageTool travaille ; relevé, il est coupé dans les apps ; son nom et son info-bulle disent l'état. **Sans le bouton rien n'est coupé** : GFS
     laisse les correcteurs comme le navigateur les fait ; le choix de couper est gardé et reprend quand le bouton revient. Retenu dans le `localStorage` de GFS (jamais dans le document ;
     clés `gfs.langtool` : le bouton est dans la barre, et `gfs.correcteurs` : coupé ; absentes tant que la personne n'a rien voulu), suivi d'un onglet ou d'une section à l'autre ;
@@ -3786,6 +3791,19 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - **Un seul mot** : « Ouvrir », avec la même icône, devant un document, un dossier et un PDF. « Lire » et « Ouvrir le dossier » n'existent plus ; « Télécharger » reste le geste principal d'un PDF qu'aucune app ne lit. « Télécharger (ZIP) » pour un dossier.
     - **La hauteur** : un menu va jusqu'à 352 px (300 avant) et jamais plus que sa place : « Nouveau » tient sous son bouton à 700 × 400, sans défiler.
     - [T] `test/explorer-menus.test.mjs`, `test/explorer-context.test.mjs`, `test/explorer-batch.test.mjs`. [M] `labo/run-menus.mjs` (vrai Grist, français clair et anglais sombre, vraie souris et vrai clavier) ; les essais du labo ouvrent une ligne qui range par `openLine` et ferment par `closeMenus` (`labo/lab-gestes.mjs`).
+
+59. [T] **Les demandes d'accord : ce que je crée, à quoi ça sert, oui ou non (23/12, changement 9 de l'audit de l'interface du 22/12)**. Complète le point 51.
+    - **Une fenêtre qui demande l'accord de créer ou d'écrire dit d'abord** : la phrase de ce qui se passe, les tables en liste (nom : rôle), ce qui ne change pas ; tout tient à l'écran à 700 × 400, sans défiler, deux cent quarante-cinq signes au plus par texte visible (l'essai le compte). **Le reste est replié sous « Détails »**, jamais retiré : les colonnes d'aide, les règles d'accès, l'autre document, le webhook, ce que chaque question suivante demandera. « Détails » s'ouvre au clic et au clavier, et vient à l'écran.
+    - **Deux fabriques, pas une de plus** : `tablesAsk` (`js/ui/ask-tables.js`) pour une question à elle seule ; `tablesPlan` (même module) pour le même contenu posé dans une fenêtre qui a déjà son titre et ses boutons (« Partager », « Recevoir un partage », « Nouveau guide »). Les morceaux (`tableList`, `foldedDetails`) sont dans `js/ui/table-list.js`.
+    - **Ce qui reste toujours visible** : la page va se recharger, qui pourra changer les tables et les colonnes après, et un mot est à coller dans une autre fenêtre. Ce qui engage la personne ne se replie pas.
+    - Phrases raccourcies aussi, sans changer le geste : étendre ou renforcer un partage, les fichiers sans auteur (le nombre est dans la question), un ancien propriétaire (« on peut recommencer » est sous « Détails »), la table des personnes de l'annuaire (une phrase ; les colonnes et ce qui viendra plus tard sous « Détails »).
+    - [T] `test/ask-tables.test.mjs`, `test/share-window.test.mjs`. [M] `labo/run-tables-questions.mjs`, `run-relier-document-neuf.mjs`, `run-partager-recevoir.mjs`, `run-guide-assistant.mjs`, `run-repertoire-creer.mjs` (fait 387).
+
+60. [T] **« Réglages » en deux groupes titrés (23/12, changement 10 de l'audit de l'interface du 22/12)**. Le menu, le même sur l'explorateur et sur une app (point 43), se lit en deux groupes, puis « À propos » sous un trait.
+    - **« Pour moi »** : Langue, Thème, Position de la barre, « Autres préférences » (« Réglages avancés » jusqu'au 23/12 : le bouton LanguageTool et « Rouvrir au rechargement »). Ce que chacun règle pour soi, dans son navigateur.
+    - **« Pour ce document »** : Gérer les partages, Index des noms, Sécurité, Adresses à autoriser. Ce qui vaut pour tout le monde.
+    - **Un réglage nouveau entre dans le groupe de ceux qu'il touche** ; il ne s'ajoute jamais au-dessus des titres ni après « À propos ». Un titre de groupe n'est ni un bouton ni un arrêt du clavier. Neuf lignes, sans défiler à 700 × 400. Le thème se garde aussi dans le document pour la personne, il reste « Pour moi ».
+    - [T] `test/settings-menu.test.mjs`. [M] `labo/run-menus.mjs` (partie 5), `run-barre.mjs`, `run-langue.mjs` (fait 388) ; les essais du labo nomment les lignes par `ROW` (`labo/reglages-gestes.mjs`).
 
 ### 6.5 Préserver l'inconnu
 

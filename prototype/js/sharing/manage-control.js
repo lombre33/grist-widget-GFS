@@ -261,8 +261,10 @@ export class ManageControl {
     const plan = planFormerOwner(state.shareRows, address);
     if (!plan.ok) return { ok: false, message: t('manage.options.former.none') };
     const text = { name: address, n: plan.count, self: plan.self };
+    const mine = address === me;
     if (!(await (this.#o.ask || ask)({ container, inertTargets, title: t('manage.former.ask.title', text),
-      message: t(address === me ? 'manage.former.ask.me' : 'manage.former.ask.message', text), confirmLabel: t('manage.former.ask.confirm'),
+      message: t(mine ? 'manage.former.ask.me' : 'manage.former.ask.message', text),
+      details: mine ? null : { label: t('ask.details'), text: t('manage.former.ask.again') }, confirmLabel: t('manage.former.ask.confirm'),
       cancelLabel: t('rights.ask.cancel'), safeFirst: true }))) return null;
     return this.#write(plan.actions);
   }

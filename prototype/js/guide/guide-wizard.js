@@ -9,7 +9,9 @@ import { openModal } from '../ui/modal.js';
 import { leaveGuard } from '../ui/leave-guard.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { normalize } from '../ui/search.js';
+import { tablesPlan } from '../ui/ask-tables.js';
 import { fill } from './guide-fill.js';
+import { GUIDES_TABLE } from './guide-config.js';
 import { chooser, formRow } from '../annuaire/annuaire-setup-shared.js';
 
 export class GuideWizard {
@@ -45,14 +47,12 @@ export class GuideWizard {
     if (chosen !== null) { this.#directory = chosen; this.#paint(); }
   }
 
-  // Ce que GFS ajoutera, dit mot pour mot.
+  // Ce que GFS ajoutera : les tables, une par puce ; les colonnes sont sous « Détails ».
   #plan() {
     const { t, table, guidesExist } = this.#o;
-    const lines = [t('gd.wiz.doTable', { table }), t(this.#directory ? 'gd.wiz.doContactDirectory' : 'gd.wiz.doContactText'), t('gd.wiz.doTypes'),
-      t('gd.wiz.doStarter')];
-    if (!guidesExist) lines.push(t('gd.wiz.doGuides'));
-    return h('div', { class: 'an-set-why gd-wiz-plan' }, h('div', null, h('p', { class: 'gd-wiz-lead' }, t('gd.wiz.willDo')),
-      h('ul', { class: 'gd-wiz-list' }, ...lines.map(line => h('li', null, line))), h('p', { class: 'an-set-hint' }, t('gd.wiz.keep'))));
+    return tablesPlan(t, { note: t('gd.wiz.starter'),
+      tables: [{ name: table, role: t('gd.wiz.role') }, ...(guidesExist ? [] : [GUIDES_TABLE])],
+      details: [t(this.#directory ? 'gd.wiz.doContactDirectory' : 'gd.wiz.doContactText', { table }), t('gd.wiz.doTypes')] });
   }
 
   #problem() {

@@ -55,7 +55,7 @@ export class AuthorlessControl {
     if (!address) return { ok: false, message: t('authorless.noAddress') };
     const plan = planAuthorless({ targets: this.#o.targets(), tables: await this.#tables(), address });
     if (!plan.ok) return { ok: true, note: t('authorless.none') };
-    const yes = await this.#question({ title: t('authorless.ask.title', { n: plan.count }), message: t('authorless.ask.message', { address }),
+    const yes = await this.#question({ title: t('authorless.ask.title', { n: plan.count }), message: t('authorless.ask.message', { n: plan.count, address }),
       confirmLabel: t('authorless.ask.confirm'), cancelLabel: t('rights.ask.cancel') });
     return yes ? this.#write(plan, address) : null;
   }

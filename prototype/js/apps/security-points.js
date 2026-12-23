@@ -1,5 +1,5 @@
-// Ce que la fenêtre « Sécurité » (js/apps/dependencies-window.js, choix du porteur du 23/12) dit d'abord : les « points à régler » et ce que les réglages de la
-// personne font charger. Tiré des lignes des bibliothèques (js/apps/dependencies-model.js) et du contrôle de sécurité des apps
+// Ce que la fenêtre « Sécurité » (js/apps/dependencies-window.js, choix du porteur du 23/12) dit d'abord : les points à régler ou à surveiller et ce que les
+// réglages de la personne font charger. Tiré des lignes des bibliothèques (js/apps/dependencies-model.js) et du contrôle de sécurité des apps
 // (js/apps/dependencies-security.js), sans rien lire ni écrire. Une app qui n'est pas installée n'a aucun point : elle n'est pas dans les choix de la personne.
 
 const LEVEL_RANK = { critical: 0, high: 1, moderate: 2, low: 3 };
@@ -75,6 +75,10 @@ export function securityPoints({ rows, security }) {
   for (const app of security.apps.filter(each => each.installed && each.checked)) points.push(...appPoints(app));
   return points.concat(alertPoints(security.alerts));
 }
+
+// Un point se règle ici (une faille : couper la fonction qui charge la bibliothèque ; un écart de ce que GFS sert : la copie figée), ou se surveille : seule
+// l'équipe de l'app peut corriger sa page (planche SE-1, acceptée par le porteur le 23/12). Le rouge et le nombre de « Réglages » ne comptent que les premiers.
+export const isYours = point => point.kind === 'flaw' || point.kind === 'catalogue';
 
 // Peut-on dire « rien à régler » ? Il faut le contrôle daté et le relevé ; `unchecked` : les apps installées que le contrôle n'a pas lues.
 export function certainty({ security, surveyed }) {

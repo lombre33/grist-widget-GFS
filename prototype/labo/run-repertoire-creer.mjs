@@ -186,6 +186,8 @@ async function playOthers(run) {
   const table = frame.locator('.mod.an-nl');
   await table.waitFor({ state: 'visible', timeout: 20000 });
   check('« Des lieux » : la fenêtre « Créer la table des lieux » s\'ouvre', (await table.locator('h2').innerText()) === t('an.plan.tbl.title'));
+  const said = await table.innerText();
+  check('elle dit une phrase, le reste est replié', said.includes(t('an.plan.tbl.why')) && !said.includes(t('an.tbl.stays')) && (await table.locator('details.ask-more').count()) === 1, said);
   await shot(frame, '4-lieux');
   await table.locator('[data-fk="nt-cancel"]').click();
   await table.waitFor({ state: 'detached' });

@@ -59,8 +59,7 @@ export const ANNUAIRE_PLAN_STRINGS = Object.freeze({
     'an.plan.refType': 'Lien vers un lieu',
     'an.plan.officeName': 'Bureau',
     'an.plan.tbl.title': 'Créer la table des lieux',
-    'an.plan.tbl.why': '{nom.gfs} ajoute à votre document cette table, vide et dédiée au plan : une ligne par site, bâtiment, étage ou local, avec son parent, son usage, son plan et son '
-      + 'tracé. Rien d’autre n’est modifié, et vous retrouverez la table dans Grist. Si vous annulez le réglage, la table reste dans le document.',
+    'an.plan.tbl.why': 'Une table vide, une ligne par site, bâtiment, étage ou local, avec son plan et son tracé.',
     'an.plan.tbl.ok': 'Créer la table',
     'an.plan.mapLabel': 'Plan de « {name} »',
     'an.plan.mapHint': 'Molette ou boutons pour agrandir, glisser pour déplacer ; au clavier : + − 0 et les flèches.',
@@ -132,8 +131,7 @@ export const ANNUAIRE_PLAN_STRINGS = Object.freeze({
     'an.plan.refType': 'Link to a place',
     'an.plan.officeName': 'Office',
     'an.plan.tbl.title': 'Create the places table',
-    'an.plan.tbl.why': '{nom.gfs} adds this table to your document, empty and dedicated to the plan: one row per site, building, floor or room, with its parent, its use, its plan and '
-      + 'its outline. Nothing else is changed, and you will find the table in Grist. If you cancel the settings, the table stays in the document.',
+    'an.plan.tbl.why': 'An empty table, one row per site, building, floor or room, with its plan and outline.',
     'an.plan.tbl.ok': 'Create the table',
     'an.plan.mapLabel': 'Plan of “{name}”',
     'an.plan.mapHint': 'Wheel or buttons to zoom, drag to move; keyboard: + − 0 and the arrow keys.',

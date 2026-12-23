@@ -9,7 +9,8 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { area, button, codeWithCopy, openSteps, structureNotes } from './steps-window.js';
+import { tablesPlan } from '../ui/ask-tables.js';
+import { area, button, codeWithCopy, openSteps } from './steps-window.js';
 import { betaNotice } from './other-beta-notice.js';
 import { filesNames } from '../files/gfs-files.js';
 import { HELPER_COLUMNS, RECEIVED_TABLE, SYNC_TABLE_NAME } from './share-other-flow.js';
@@ -19,22 +20,20 @@ const DAY_S = 24 * 60 * 60;
 // Où se trouve le document qui répond, d'après la fiche que Grist donne de sa clé : son dossier, ou « espace personnel ».
 const placeOf = (t, info) => (info.personal ? t('so.verify.personal') : t('so.verify.in', { folder: info.folder, team: info.team }));
 
-// Ce que GFS ajoute dans ce document, d'après le choix (une fois : retiré à la fin ; à jour : reste tant que le lien dure).
+// Ce que GFS ajoute dans ce document, d'après le choix (une fois : retiré à la fin ; à jour : reste tant que le lien dure) : les tables, une par puce, puis ce
+// qui change pour les autres personnes ; le webhook, les colonnes d'aide et les règles sont sous « Détails » (23/12, contrats 6.4 point 59).
 function accordDetails(ctx) {
   const { t } = ctx;
   const live = ctx.mode === 'live';
+  const files = filesNames().table;
+  const tables = [{ name: SYNC_TABLE_NAME, role: t(live ? 'so.role.sync.live' : 'so.role.sync') },
+    ...(ctx.filesTable ? [] : [{ name: files, role: t('so.role.files') }])];
   return [
     betaNotice(t, 'so-beta'),
-    h('p', { class: 'so-lead' }, icon('info'), h('span', null, t(ctx.file ? (live ? 'so.accord.lead.live' : 'so.accord.lead') : 'so.link.lead'))),
-    h('div', { class: 'sec' }, t('so.accord.adds')),
-    h('ul', { class: 'so-list' },
-      h('li', null, t(live ? 'so.accord.table.live' : 'so.accord.table', { table: SYNC_TABLE_NAME })),
-      h('li', null, t(ctx.filesTable ? 'so.accord.columns' : 'so.accord.files', { table: filesNames().table, columns: HELPER_COLUMNS.join(', ') })),
-      h('li', null, t(live ? 'so.accord.hook.live' : 'so.accord.hook'))),
-    h('p', { class: 'fine' }, t('so.accord.rules')),
-    ...structureNotes(t),
-    h('p', { class: 'fine' }, t('so.accord.other', { table: RECEIVED_TABLE })),
-    h('p', { class: 'fine' }, t('so.accord.keep')),
+    ...(ctx.file ? [] : [h('p', { class: 'so-lead' }, icon('info'), h('span', null, t('so.link.lead')))]),
+    tablesPlan(t, { tables, lead: t('so.accord.adds'), keep: t('so.accord.keep'), note: t('so.accord.close'),
+      details: [t('so.accord.columns', { table: files, columns: HELPER_COLUMNS.join(', ') }), t(live ? 'so.accord.hook.live' : 'so.accord.hook'),
+        t('so.accord.other', { table: RECEIVED_TABLE }), t('so.accord.rules'), t('rights.ask.close.item1'), t('rights.ask.close.item2')] }),
   ];
 }
 

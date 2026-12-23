@@ -7,6 +7,7 @@
 
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
+import { foldedDetails } from '../ui/table-list.js';
 import { leaveGuard } from '../ui/leave-guard.js';
 import { fieldsChanged } from '../ui/leave-fields.js';
 import { normalize } from '../ui/search.js';
@@ -26,9 +27,9 @@ export function suggestedName(schema, base = PEOPLE_TABLE.id) {
   return name;
 }
 
-// Ce que la fenêtre écrit pour chaque table que GFS sait créer : le nom proposé, les colonnes dites, les trois textes, et le geste qui l'écrit.
+// Ce que la fenêtre écrit pour chaque table que GFS sait créer : le nom proposé, les colonnes (sous « Détails »), ses textes, et le geste qui l'écrit.
 export const PEOPLE_SPEC = host => ({ base: PEOPLE_TABLE.id, columns: PEOPLE_COLUMNS.map(column => column.id), title: 'an.tbl.title', why: 'an.tbl.why',
-  ok: 'an.tbl.ok', make: name => host.createTable(name) });
+  later: 'an.tbl.later', ok: 'an.tbl.ok', make: name => host.createTable(name) });
 // La table des lieux du plan (décision du porteur, 27/11) : toutes ses colonnes, y compris `Parent`, que GFS ajoute juste après.
 export const PLAN_SPEC = host => ({ base: PLAN_TABLE.id, columns: [...PLAN_COLUMNS.map(column => column.id), PLAN_TABLE.parent], title: 'an.plan.tbl.title',
   why: 'an.plan.tbl.why', ok: 'an.plan.tbl.ok', make: name => host.createPlanTable(name) });
@@ -55,8 +56,9 @@ export function createTableWindow(host, spec = PEOPLE_SPEC(host)) {
   const section = h('section', { class: 'mod an-nl', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'an-nt-title' },
     h('header', { class: 'mod-head' }, h('h2', { id: 'an-nt-title' }, t(spec.title))),
     h('div', { class: 'mod-body an-set-body' }, formRow(`${t('an.tbl.name')} *`, input),
-      formRow(t('an.tbl.columns'), h('span', { class: 'an-set-text' }, spec.columns.join(', '))),
-      h('p', { class: 'an-set-hint' }, t(spec.why))),
+      h('p', { class: 'an-set-hint' }, `${t(spec.why)} ${t('ask.tables.keep')}`),
+      foldedDetails({ label: t('ask.details'), text: [t('an.tbl.columns', { columns: spec.columns.join(', ') }), ...(spec.later ? [t(spec.later)] : []),
+        t('an.tbl.stays')] })),
     h('footer', { class: 'mod-foot' }, note, cancel, ok));
   const guard = leaveGuard({ container: host.container, inertTargets: host.inertTargets, t, dirty: fieldsChanged(section), busy: () => busy });
   const { done, result } = openModal({ container: host.container, section, inertTargets: host.inertTargets, first: input, cancel: null,

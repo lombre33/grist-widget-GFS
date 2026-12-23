@@ -212,7 +212,7 @@ const settingsMenu = async from => {
   check(`${from} : le menu « Réglages » s'ouvre ${{ right: 'à droite de', left: 'à gauche de', below: 'au-dessous de', above: 'au-dessus de' }[SIDE[from]]} la barre, sans la recouvrir, et tient dans le cadre`, sideOk && !touching && inside, { menu: menuBox, barre: barBox, panneau: panel });
   const rows = await settingsRows(frame).count();
   const placeRow = settingsRows(frame).nth(ROW.place);
-  check(`${from} : ses huit lignes sont celles du menu de l'explorateur ; « ${WORDS.place} » ouvre un sous-menu`, rows === 8 && (await placeRow.locator('.menu-label').textContent()) === WORDS.place && (await placeRow.getAttribute('aria-haspopup')) === 'menu',
+  check(`${from} : ses neuf lignes sont celles du menu de l'explorateur ; « ${WORDS.place} » ouvre un sous-menu`, rows === 9 && (await placeRow.locator('.menu-label').textContent()) === WORDS.place && (await placeRow.getAttribute('aria-haspopup')) === 'menu',
     { lignes: rows, ligne: await placeRow.textContent() });
 };
 // Le sous-menu « Position de la barre » : dans le cadre, sans recouvrir sa ligne ; ses quatre lignes sont les quatre bords, celle du bord actuel est cochée.

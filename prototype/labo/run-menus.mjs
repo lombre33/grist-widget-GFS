@@ -4,6 +4,7 @@
 //   2. Le menu d'un document, d'un PDF et d'un dossier : le même ordre, « Plus » au bout, la corbeille en dernier ; il tient sans défiler ; « Dupliquer » se fait depuis « Plus ».
 //   3. Au clavier : Maj+F10, les flèches, → ouvre « Plus », Échap le ferme.
 //   4. Un seul mot pour ouvrir : « Ouvrir » devant un PDF, dans le menu et dans la barre du bas.
+//   5. « Réglages » (changement 10, contrats 6.4 point 60) : « Pour moi », « Pour ce document », « À propos » en bas ; il tient sans défiler ; « Autres préférences » garde ses deux cases.
 // Usage (serveur Grist sur 8484) : LAB_PAGE_PORT=8941 REPO_DIR=/chemin/du/depot node run-menus.mjs [LAB_LANG=en] [LAB_SCHEME=dark]
 import { createServer } from 'node:http';
 import { serve } from './lab-server.mjs';
@@ -13,6 +14,7 @@ import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, openRowMenu, rowOf, importPdf, pdfFile, waitForNames, contrastProblems, inOrder, shot } from './lab-pdf.mjs';
 import { openLine, closeModules, collectWarnings, closeMenus } from './lab-gestes.mjs';
 import { gfsFrame } from './lab-droits.mjs';
+import { openSettings } from './reglages-gestes.mjs';
 import { seedFiles } from './seed.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
@@ -143,6 +145,21 @@ await rowOf(frame, 'Rapport.pdf').click();
 const foot = frame.locator('.ex-foot .btn').first();
 check('le bouton du bas dit « Ouvrir » devant un PDF, comme le menu', (await foot.innerText()).trim() === t('ex.open') && pdf.lines[0] === t('ex.open'), await foot.innerText());
 await shot(frame, `${TAG}-8-pied`);
+
+// ---------- 5. « Réglages » en deux groupes ----------
+say('--- 5. « Réglages » ---');
+await openSettings(frame);
+const settings = await readMenu();
+await shot(frame, `${TAG}-9-reglages`);
+check('« Réglages » : ce que chacun règle pour soi, puis ce qui vaut pour le document, puis « À propos »', JSON.stringify(settings.lines) === JSON.stringify([t('set.group.me'), t('lang.menu'), t('set.theme'), t('dock.place'), t('set.advanced'),
+  t('set.group.document'), t('manage.open'), t('set.index'), t('secw.menu'), t('addr.menu'), '-', t('set.about')]), settings.lines);
+check('« Réglages » tient sans défiler et se lit (4,5:1)', fitsWell(settings) && (await contrastProblems(frame, '.menu')).length === 0, [brief(settings), await contrastProblems(frame, '.menu')]);
+await itemNamed(t('set.advanced')).click();
+await frame.locator('.menu-sub').waitFor();
+const preferences = await readMenu('.menu-sub');
+await shot(frame, `${TAG}-10-preferences`);
+check('« Autres préférences » garde le bouton LanguageTool et « Rouvrir au rechargement »', preferences.lines.join('|') === [t('set.langtool'), t('set.reopen')].join('|') && fitsWell(preferences), brief(preferences));
+await closeMenus(page, frame);
 check('aucun avertissement de GFS', warnings.length === 0, warnings);
 
 await browser.close();

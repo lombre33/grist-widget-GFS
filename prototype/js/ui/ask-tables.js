@@ -4,6 +4,8 @@
 // (js/i18n/i18n-tables.js) ; celui d'une table d'app vient de son manifeste (`tables.roles`, js/broker/quiet-tables-window.js).
 
 import { STRING_TABLES } from '../i18n/i18n.js';
+import { h } from './dom.js';
+import { foldedDetails, paragraph, tableList } from './table-list.js';
 
 // Le rôle d'une table de GFS dans la langue de la personne ; une table que GFS ne connaît pas n'en a pas (son nom seul est montré, sans demander à `t` un
 // texte qui n'existe pas : il le signalerait dans la console).
@@ -23,4 +25,15 @@ export function tablesAsk(t, { title, tables, note = '', details = '', confirmLa
   return { title, message: t('ask.tables.lead', { n }), tables: tableLines(t, tables), note: [note, t('ask.tables.keep')].filter(Boolean).join(' '),
     details: details ? { label: t('ask.details'), text: details } : null,
     confirmLabel: confirmLabel || t(n > 1 ? 'ask.tables.create' : 'table.create'), cancelLabel: t('table.cancel') };
+}
+
+// La même annonce dans une fenêtre qui demande autre chose en plus (un nom à taper, un choix) : l'annonce, une puce par table, ce qui compte pour décider, le
+// reste replié. Son bouton « Créer » est l'accord de la personne. `lead` : une autre annonce que « GFS ajoute ces tables à votre document : » ; `keep` : une
+// autre assurance que « Vos autres tables ne changent pas. ».
+export function tablesPlan(t, { tables, lead = '', note = '', keep = t('ask.tables.keep'), details = [] }) {
+  const lang = globalThis.document?.documentElement.lang;
+  return h('div', { class: 'ask-plan' }, h('p', { class: 'ask-lead' }, lead || t('ask.tables.lead', { n: tables.length })),
+    tableList(tableLines(t, tables), lang),
+    ...paragraph([keep, note].filter(Boolean).join(' '), { class: 'ask-note' }),
+    ...(details.length ? [foldedDetails({ label: t('ask.details'), text: details }, lang)] : []));
 }

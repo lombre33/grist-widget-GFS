@@ -20,7 +20,7 @@ function windowSnap() {
   const text = selector => { const node = modal.querySelector(selector); return node ? node.textContent.replace(/\s+/g, ' ').trim() : ''; };
   const input = modal.querySelector('[data-fk="nt-name"], [data-fk="nc-name"]');
   const ok = modal.querySelector('[data-fk="nt-ok"], [data-fk="nc-ok"]');
-  return { title: text('h2'), name: input ? input.value : null, ok: ok ? ok.getAttribute('aria-disabled') : null, note: text('.mod-note'), columns: text('.an-set-text'),
+  return { title: text('h2'), name: input ? input.value : null, ok: ok ? ok.getAttribute('aria-disabled') : null, note: text('.mod-note'), columns: text('.ask-more p'),
     box: [r.left, r.top, r.right, r.bottom], view: [innerWidth, innerHeight], sideways: modal.scrollWidth - modal.clientWidth, foot: modal.querySelector('.mod-foot').getBoundingClientRect().bottom };
 }
 
@@ -55,7 +55,7 @@ export async function clickOn(page, note, selector) {
 function windowProblems(open, note, t, where) {
   if (open.title !== t('an.tbl.title')) note('table', `${where} : le titre dit « ${open.title} » (« ${t('an.tbl.title')} » attendu)`);
   if (open.name !== 'Directory_People') note('table', `${where} : le nom proposé est « ${open.name} » (« Directory_People » attendu)`);
-  if (open.columns !== 'Name, Email') note('table', `${where} : les colonnes créées disent « ${open.columns} » (« Name, Email » attendu)`);
+  if (!open.columns.includes('Name, Email')) note('table', `${where} : les colonnes créées disent « ${open.columns} » (« Name, Email » attendu, sous « Détails »)`);
   if (open.ok !== 'false') note('table', `${where} : « ${t('an.tbl.ok')} » est grisé alors que le nom est libre`);
   const [left, top, right, bottom] = open.box;
   if (left < -1 || top < -1 || right > open.view[0] + 1 || bottom > open.view[1] + 1) note('hors de la page', `${where} : la fenêtre sort de la page`);

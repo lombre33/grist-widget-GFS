@@ -7,9 +7,11 @@ import { startLab } from './lab-setup.mjs';
 import { say, check } from './lab-common.mjs';
 import { setExtension, closeModules } from './lab-gestes.mjs';
 import { settingsRows, openSettings } from './reglages-gestes.mjs';
+import { createI18n } from '../js/i18n/i18n.js';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
+const { t } = createI18n(lang); // les phrases attendues, lues dans les textes de GFS
 const readonly = process.env.LAB_READONLY === '1';
 const run = `dependances-${lang}-${scheme}${readonly ? '-lecture-seule' : ''}`;
 const lab = await startLab({ lang, colorScheme: scheme, query: readonly ? 'readonly=true' : '' });
@@ -57,11 +59,12 @@ if (!readonly) {
 } else if (await frame.locator('.mod').count()) await closeModules(page, frame);
 check('rien d\'ouvert devant le réglage', (await frame.locator('.mod').count()) === 0);
 
-// ----- L'aperçu (23/12) : le point à régler d'abord, puis ce que les réglages font charger. La ligne du menu dit combien.
+// ----- L'aperçu (23/12) : les points d'abord, puis ce que les réglages font charger. La ligne du menu ne compte que ceux que la personne peut régler (planche SE-1) :
+// une règle non tenue par la page d'une app se surveille, en orange, sans nombre au menu ni bouton bleu.
 await openSettings(frame);
 const menuLine = settingsRows(frame).filter({ hasText: MENU_ENTRY });
 say('ligne du menu :', await text(menuLine));
-check('la ligne « Sécurité… » annonce les points à régler (en lecture seule aussi : le fait reste vrai)', (await menuLine.locator('.menu-badge').count()) === 1, await text(menuLine));
+check('la ligne « Sécurité… » n\'annonce aucun nombre : rien n\'est à régler ici', (await menuLine.locator('.menu-badge').count()) === 0 && (await frame.locator('.risk-dot').count()) === 0, await text(menuLine));
 await page.keyboard.press('Escape');
 await openWindow('overview');
 say('aperçu :', await text(frame.locator('.sc-overview')));
@@ -73,7 +76,13 @@ if (!readonly) {
   check('Publipostage+ a son point, d\'après le contrôle daté', /Publipostage\+/.test(await text(frame.locator('.sc-hero')))
     && /(peut contacter n.importe quel site|can contact any website|règles? de sécurité non tenues?|failed security rules?)/.test(await text(frame.locator('.sc-hero'))), await text(frame.locator('.sc-hero')));
   check('l\'extension Graphiques et sa bibliothèque se montrent dans « Ce que vos réglages chargent »', /echarts 6\.1\.0/.test(await text(frame.locator('.sc-tiles'))), await text(frame.locator('.sc-overview')));
-  check('un seul bouton bleu', (await frame.locator('.dp .btn.primary:visible').count()) === 1);
+  check('« à surveiller », en orange, avec « rien à régler chez vous » dans le bandeau ; aucun bouton bleu : il n\'y a rien à faire ici', (await frame.locator('.sc-hero').count()) === 1 && (await frame.locator('.sc-hero.is-watch').count()) === 1
+    && (await text(frame.locator('.sc-hero h3'))) === t('secw.watch', { n: await frame.locator('.sc-point').count() }) && (await text(frame.locator('.sc-hero'))).includes(t('secw.d.who.app', { app: 'Publipostage+' }))
+    && (await frame.locator('.dp .btn.primary:visible').count()) === 0, await text(frame.locator('.sc-hero')));
+  const dates = [];
+  for (const view of ['overview', 'libs']) { await frame.locator(`[data-fk="dep-view-tab-${view}"]`).click(); dates.push(await text(frame.locator('.dp .mod-note'))); }
+  await frame.locator('[data-fk="dep-view-tab-overview"]').click();
+  check('une seule date dans la fenêtre, avec son âge', dates[0] === dates[1] && /\((aujourd|hier|il y a \d+ jours|today|yesterday|\d+ days ago)/.test(dates[0]), dates);
   await frame.locator('.sc-point .btn').first().click();
   await frame.locator('.sc-point-view').waitFor();
   check('le détail du point : retour à la place des onglets, le titre au clavier, deux gestes', (await frame.locator('[data-fk="sc-back"]').isVisible()) && !(await frame.locator('.sc-tabs').isVisible())

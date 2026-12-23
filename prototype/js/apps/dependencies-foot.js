@@ -7,7 +7,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openPanel } from '../ui/menu.js';
 import { planFor, planSize } from './dependencies-source.js';
-import { formatDate } from './dependencies-model.js';
+import { ageText, formatDate } from './dependencies-model.js';
 import { FORMATS, reportName, reportText } from './dependencies-export.js';
 
 const FLASH_MS = 2600;
@@ -36,18 +36,23 @@ function exportPanel(t, pick) {
   return { content, first: buttons[0] };
 }
 
-// La phrase du pied, d'après ce qu'on regarde : le relevé des bibliothèques sur leur liste, le contrôle de sécurité ailleurs.
-function noteFor(t, view, { surveyed, date, controle }) {
-  if (view === 'access') return t('secw.acc.note');
-  if (view === 'audit') return t('secw.aud.foot');
-  if (ON_LIBS.has(view)) return surveyed ? t('dep.foot', { date }) : t('dep.foot.none');
-  return controle ? t('secw.foot.check', { date: controle }) : t('secw.foot.nocheck');
+// La phrase du pied : une seule date dans toute la fenêtre (planche SE-1, 23/12), la plus ancienne des deux lectures (le relevé des versions et des avis, le
+// contrôle des règles) : tout a été relu ce jour-là ou depuis. Son âge suit ; l'info-bulle dit les deux dates. Une lecture qui manque se dit à la place.
+function noteFor({ t, locale, now }, view, { surveyed, controle }) {
+  if (view === 'access') return { text: t('secw.acc.note') };
+  if (view === 'audit') return { text: t('secw.aud.foot') };
+  if (ON_LIBS.has(view) && !surveyed) return { text: t('dep.foot.none') };
+  if (!ON_LIBS.has(view) && !controle) return { text: t('secw.foot.nocheck') };
+  const day = iso => (iso ? formatDate(iso, locale) : '—');
+  const oldest = [surveyed, controle].filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+  return { text: t('secw.foot.check', { date: day(oldest), age: ageText(t, oldest, now()) }),
+    title: t('secw.foot.check.tip', { survey: day(surveyed), check: day(controle) }) };
 }
 
 // La phrase du pied : la date du relevé ou du contrôle, avec une horloge ; un mot passager (un geste fait, une raison) la remplace un instant, sans horloge,
-// avec au besoin un bouton (`extra` : { label, run }, « Annuler »). Rend { node, rest(phrase de la vue, nouvelle vue ?), flash(texte, extra) }.
+// avec au besoin un bouton (`extra` : { label, run }, « Annuler »). Rend { node, rest({ text, title } de la vue, nouvelle vue ?), flash(texte, extra) }.
 function footNote() {
-  let base = '';
+  let base = { text: '', title: '' };
   let dated = true; // l'horloge ne va qu'avec une date
   let timer = null;
   let action = null; // « Annuler », tant que le mot passager est là
@@ -55,10 +60,10 @@ function footNote() {
   const noteText = h('span');
   const undo = h('button', { type: 'button', class: 'sc-undo', hidden: true, dataset: { fk: 'sc-undo' } });
   const node = h('p', { class: 'mod-note', role: 'status' }, clock, noteText, undo);
-  const say = (text, clocked) => { noteText.textContent = text; clock.classList.toggle('is-off', !clocked); };
+  const say = ({ text, title = '' }, clocked) => { noteText.textContent = text; noteText.title = title; clock.classList.toggle('is-off', !clocked); };
   const quiet = () => { clearTimeout(timer); timer = null; action = null; undo.hidden = true; say(base, dated); };
   const flash = (text, extra = null) => {
-    say(text, false);
+    say({ text }, false);
     clearTimeout(timer);
     action = extra;
     undo.hidden = !extra;
@@ -67,7 +72,7 @@ function footNote() {
   };
   undo.addEventListener('click', () => { const next = action; quiet(); if (next) next.run(); });
   // Une autre vue efface le mot passager ; la même le garde (un choix redessine la fenêtre sans changer de vue).
-  const rest = (text, moved, clocked = true) => { base = text; dated = clocked; if (moved) quiet(); else if (!timer) say(base, dated); };
+  const rest = (words, moved, clocked = true) => { base = words; dated = clocked; if (moved) quiet(); else if (!timer) say(base, dated); };
   return { node, rest, flash };
 }
 
@@ -80,10 +85,10 @@ function personButton(opts, flash, onPerson) {
   icon('users'), opts.t('secw.acc.person'));
 }
 
-// opts : ceux de `openDependencies` ; `state.rows` : les lignes en cours ; `date` : la date du relevé, lisible ; `refresh()` : relit les lignes ; `close()`.
+// opts : ceux de `openDependencies` ; `state.rows` : les lignes en cours ; `refresh()` : relit les lignes ; `close()`.
 // Rend { node, update(), setView(vue), flash(texte, action) } : `update` remet le bouton « Tout… » d'après les apps, `setView` la phrase et les boutons de la
 // vue.
-export function buildFoot({ opts, state, date, refresh, close, onPerson }) {
+export function buildFoot({ opts, state, refresh, close, onPerson }) {
   const { t } = opts;
   const note = footNote();
   const { flash } = note;
@@ -146,7 +151,7 @@ export function buildFoot({ opts, state, date, refresh, close, onPerson }) {
   // « Tout en copie figée » n'a de sens que sur la liste des bibliothèques ; « Accès d'une personne » que sur « Accès », où rien ne s'exporte.
   const setView = view => {
     const controle = state.security && state.security.controle;
-    note.rest(noteFor(t, view, { surveyed: opts.surveyed, date, controle: controle ? formatDate(controle, opts.locale) : null }), view !== shown,
+    note.rest(noteFor(opts, view, { surveyed: opts.surveyed, controle }), view !== shown,
       view !== 'access' && view !== 'audit');
     shown = view;
     all.hidden = view !== 'libs';

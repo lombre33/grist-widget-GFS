@@ -34,6 +34,11 @@
 .ask-tables { color: var(--text-muted); }
 .ask-tables b { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 .ask-more { margin-top: 8px; }
+/* La même annonce dans une fenêtre qui demande aussi un nom ou un choix (`tablesPlan`, js/ui/ask-tables.js). */
+.ask-plan { margin-top: 10px; }
+.ask-plan p { margin: 0; }
+.ask-plan .ask-items { margin-top: 4px; }
+.ask-plan .ask-note, .ask-plan .ask-more > p { margin-top: 6px; }
 .ask-more > summary { width: max-content; max-width: 100%; min-height: 24px; box-sizing: border-box; padding: 2px 0; color: var(--accent-ink); font-weight: 600; cursor: pointer; }
 .ask-more > p { margin: 4px 0 0; color: var(--text-muted); }
 .ask-more > p + p { margin-top: 6px; }

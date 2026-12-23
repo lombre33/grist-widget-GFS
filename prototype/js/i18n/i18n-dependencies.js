@@ -50,7 +50,6 @@ export const DEPENDENCIES_STRINGS = Object.freeze({
     'dep.d.link.label': '{what} de {name} (s’ouvre dans un nouvel onglet)',
     // La liste vide, les groupes d'apps et le pied de la fenêtre.
     'dep.none': 'Aucune bibliothèque ne correspond.',
-    'dep.foot': 'Relevé du {date} · votre navigateur n’appelle aucun service.',
     'dep.foot.none': 'Relevé indisponible : les dernières versions et les avis ne sont pas connus.',
     // La section « Portées par l'app » : ce que chaque app déclare charger elle-même.
     'dep.count.carried': '{n} {n|bibliothèque déclarée|bibliothèques déclarées} par les apps',
@@ -151,7 +150,6 @@ export const DEPENDENCIES_STRINGS = Object.freeze({
     'dep.d.repo': 'Repository',
     'dep.d.link.label': '{what} of {name} (opens in a new tab)',
     'dep.none': 'No library matches.',
-    'dep.foot': 'Survey of {date} · your browser calls no service.',
     'dep.foot.none': 'Survey unavailable: the latest versions and the advisories are not known.',
     'dep.count.carried': '{n} {n|library|libraries} declared by the apps',
     'dep.c.chip': 'Declared by the app',

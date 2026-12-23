@@ -8,10 +8,10 @@ export const ANNUAIRE_TABLE_STRINGS = Object.freeze({
     'an.tbl.itemHint': '{nom.gfs} la crée et la tient, avec votre accord',
     'an.tbl.title': 'Créer la table des personnes',
     'an.tbl.name': 'Nom de la table',
-    'an.tbl.columns': 'Colonnes créées',
-    'an.tbl.why': '{nom.gfs} ajoute à votre document cette table, vide et dédiée à votre annuaire : une colonne pour le nom, une pour l’adresse e-mail. Rien d’autre n’est '
-      + 'modifié. Les autres colonnes (le poste, le téléphone…) s’ajouteront depuis le réglage, quand vous les demanderez, et vous retrouverez la table dans Grist. '
-      + 'Si vous annulez le réglage, la table reste dans le document.',
+    'an.tbl.columns': 'Colonnes créées : {columns}.',
+    'an.tbl.why': 'Une table vide, une ligne par personne : son nom et son adresse e-mail.',
+    'an.tbl.later': 'Les autres colonnes (le poste, le téléphone…) s’ajoutent depuis le réglage, quand vous les demandez.',
+    'an.tbl.stays': 'Si vous annulez ensuite le réglage, la table reste dans le document.',
     'an.tbl.ok': 'Créer la table',
     'an.tbl.taken': 'Une table porte déjà ce nom.',
     'an.tbl.failed': 'La table n’a pas pu être créée : {reason}',
@@ -21,10 +21,10 @@ export const ANNUAIRE_TABLE_STRINGS = Object.freeze({
     'an.tbl.itemHint': '{nom.gfs} creates and keeps it, with your consent',
     'an.tbl.title': 'Create the people table',
     'an.tbl.name': 'Table name',
-    'an.tbl.columns': 'Columns created',
-    'an.tbl.why': '{nom.gfs} adds this table to your document, empty and dedicated to your directory: one column for the name, one for the email address. Nothing else is '
-      + 'changed. The other columns (title, phone…) will be added from the settings, when you ask for them, and you will find the table in Grist. If you cancel '
-      + 'the settings, the table stays in the document.',
+    'an.tbl.columns': 'Columns created: {columns}.',
+    'an.tbl.why': 'An empty table, one row per person: their name and email address.',
+    'an.tbl.later': 'The other columns (title, phone…) are added from the settings, when you ask for them.',
+    'an.tbl.stays': 'If you then cancel the settings, the table stays in the document.',
     'an.tbl.ok': 'Create the table',
     'an.tbl.taken': 'A table already has this name.',
     'an.tbl.failed': 'The table could not be created: {reason}',

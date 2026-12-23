@@ -15,7 +15,9 @@ import { FILES_APP } from '../files/gfs-files.js';
 import { ANNUAIRES_APP } from '../files/annuaire-files.js';
 import { openAnnuaire, newAnnuaire, newRepertoire } from '../shell/annuaire-entry.js';
 import { GUIDES_APP } from '../files/guide-files.js';
+import { SCRIPTS_APP } from '../files/script-files.js';
 import { openGuide, newGuide, newGuideDemo } from '../shell/guide-entry.js';
+import { openScript, newScript } from '../shell/script-entry.js';
 import { fileKey } from '../explorer/explorer-model.js';
 import { ERR } from './filter.js';
 
@@ -59,6 +61,7 @@ export class Openings {
     if (lock) { void c.unlock(lock); return Promise.resolve(false); }
     if (c.kept.has(file)) return this.#openKept(file);
     if (file.app === GUIDES_APP) return this.#openGuide(file); // un guide : le module de GFS le montre, aucune app n'est ouverte
+    if (file.app === SCRIPTS_APP) return this.#openScript(file); // un script : la console de GFS le montre, aucune app n'est ouverte
     if (file.app === ANNUAIRES_APP) return this.#openAnnuaire(file); // un annuaire : le module de GFS le montre, aucune app n'est ouverte
     if (!c.appById(file.app)) { c.notice(c.t('ex.notice.noApp')); return Promise.resolve(false); }
     return this.openIn(file.app, { fichier: { id: file.id, type: file.type }, type: file.type, dossier: c.explorer.state.path, raison: 'explorateur' },
@@ -68,6 +71,7 @@ export class Openings {
   openNew(entry) {
     const { c } = this;
     if (entry.greyed) { void c.unlock({ text: entry.reason || entry.hint, focus: entry.focus }); return; }
+    if (entry.kind === 'script') { void newScript(c); return; } // le script : la console de GFS, aucune app n'est ouverte
     if (entry.kind === 'guide') { void newGuide(c); return; } // le guide : le module de GFS, aucune app n'est ouverte
     if (entry.kind === 'annuaire') { void newAnnuaire(c); return; } // l'annuaire : le module de GFS, aucune app n'est ouverte
     if (entry.kind === 'repertoire') { void newRepertoire(c); return; } // le répertoire : la fenêtre « Répertoire… » (js/annuaire/repertoire-window.js)
@@ -215,6 +219,11 @@ export class Openings {
   }
 
   // Un guide du document (js/guide/) : sa fenêtre s'ouvre sur lui, par-dessus l'explorateur ; elle ne change pas l'app active.
+  async #openScript(file) {
+    await openScript(this.c, Number(file.id));
+    return true;
+  }
+
   async #openGuide(file) {
     await openGuide(this.c, Number(file.id));
     return true;

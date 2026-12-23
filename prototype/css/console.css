@@ -123,8 +123,8 @@ body[data-cs-dock] .stage { flex: 1 1 0; height: auto; min-height: 0; }
 
 /* ---------- étroit (la même limite que l'explorateur) : « Copier » et « CSV » ne gardent que leur icône (leur titre les nomme), la liste des tables se resserre ---------- */
 @media (max-width: 519px) {
-  .cs-bar .btn:not(.primary) .cs-label { display: none; }
-  .cs-bar .btn:not(.primary) { padding: 0 8px; }
+  .cs-bar .btn:not(.primary) .cs-label, .cs-py-file .btn .cs-label { display: none; }
+  .cs-bar .btn:not(.primary), .cs-py-file .btn { padding: 0 8px; }
   .cs-banner .btn:not(.primary) .cs-label { display: none; }
   .cs-banner .btn:not(.primary) { padding: 0 8px; }
   .cs-banner p { flex-basis: 9em; }
@@ -143,7 +143,16 @@ body[data-cs-dock] .stage { flex: 1 1 0; height: auto; min-height: 0; }
    (l'aperçu du SQL qui modifie, un tableau par pas). La sortie et l'aperçu partagent la place qui reste (un tiers, deux tiers) et défilent chacun pour soi ;
    sans aperçu, la sortie prend tout. Une ligne d'erreur prend le rouge de texte. */
 .cs-py[hidden] { display: none; }
-.cs-py-editor { min-height: 64px; max-height: 40%; white-space: pre; overflow: auto; tab-size: 4; }
+/* Lot 3 : la ligne du fichier que le script est : son nom (ou « sans nom »), puis un mot quand le texte n'est pas gardé (jamais une couleur seule). */
+.cs-py-file { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: max(13px, var(--fs-min)); color: var(--text); }
+.cs-py-fic { flex: none; width: 15px; height: 15px; color: var(--text-muted); }
+.cs-py-name { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-py-none { font-weight: 400; color: var(--text-muted); }
+.cs-py-mark { flex: none; color: var(--text-muted); font-size: max(12px, var(--fs-min)); }
+.cs-py-mark:not(:empty)::before { content: "· "; }
+.cs-py-editor { flex: 0 1 auto; min-height: 52px; max-height: 40%; white-space: pre; overflow: auto; tab-size: 4; }
+/* trois lignes dans le panneau de référence (700 × 400) : la ligne du fichier et l'aperçu gardent leur place ; une fenêtre plus haute en donne davantage */
+@media (min-height: 560px) { .cs-py-editor { flex: none; min-height: 110px; } }
 .cs-py-status { flex: 1 1 8em; min-width: 0; margin: 0 6px; }
 .cs-py-out { overflow: hidden; }
 .cs-py-log { flex: 1 1 30%; min-height: 3.2em; margin: 0; padding: 6px 10px; overflow: auto; background: var(--surface-sunken);

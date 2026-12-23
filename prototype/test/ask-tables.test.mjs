@@ -11,7 +11,7 @@ import { publipostage, automation, form, bi, calendrier, board } from './helpers
 const fr = createI18n('fr').t;
 const en = createI18n('en').t;
 // Les tables que GFS crée sur un « oui » (js/files, js/annuaire, js/guide, js/sharing/sharing-model.js `structureActions`).
-const OWN = ['GFS_Filing', 'GFS_Files', 'GFS_Trash', 'GFS_Directories', 'GFS_Guides', 'GFS_Shares', 'GFS_Groups', 'GFS_Spaces', 'GFS_Placement', 'GFS_Notifications'];
+const OWN = ['GFS_Filing', 'GFS_Files', 'GFS_Trash', 'GFS_Directories', 'GFS_Guides', 'GFS_Scripts', 'GFS_Shares', 'GFS_Groups', 'GFS_Spaces', 'GFS_Placement', 'GFS_Notifications'];
 
 test('chaque table que GFS crée a un rôle en français et en anglais, sans répéter son nom', () => {
   for (const table of OWN) {

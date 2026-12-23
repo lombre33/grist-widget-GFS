@@ -427,7 +427,11 @@ const pyState = () => {
     primaries: [...mod.querySelectorAll('.btn.primary')].filter(shown).length, stopOff: mod.querySelector('[data-pyact=stop]').getAttribute('aria-disabled'),
     runOff: mod.querySelector('[data-pyact=run]').getAttribute('aria-disabled'), followOff: mod.querySelector('[data-act=follow]').getAttribute('aria-disabled'),
     pressed: mod.querySelector('[data-act=python]').getAttribute('aria-pressed'), actions: window.__actions.length, scripts: window.__scripts.length,
-    note: mod.querySelector('.cs-note').textContent, editorH: editor.getBoundingClientRect().height };
+    note: mod.querySelector('.cs-note').textContent, editorH: editor.getBoundingClientRect().height,
+    fileName: (mod.querySelector('.cs-py-name') || {}).textContent || '', mark: (mod.querySelector('.cs-py-mark') || {}).textContent || '',
+    saveOff: mod.querySelector('[data-pyact=save]').getAttribute('aria-disabled'), newOff: mod.querySelector('[data-pyact=new]').getAttribute('aria-disabled'),
+    fileH: Math.round(mod.querySelector('.cs-py-file').getBoundingClientRect().height), named: window.__named.length,
+    fileFits: mod.querySelector('.cs-py-file').lastElementChild.getBoundingClientRect().right <= mod.querySelector('.cs-py-file').getBoundingClientRect().right + 1 };
 };
 
 // Le volet Python à la vraie souris et au vrai clavier : il remplace la requête et garde la liste des tables ; Tab décale le début d'une ligne et laisse le clavier
@@ -442,6 +446,8 @@ async function pythonProblems(page, note) {
   if (!s.side) note('Python', 'la liste des tables devait rester à gauche du script');
   if (s.followOff !== 'true') note('Python', 'les réglages de la console de fichiers devaient être grisés devant le script');
   if (s.stopOff !== 'true' || s.runOff !== 'false') note('Python', `« Arrêter » devait être grisé et « Lancer » libre au départ (${s.stopOff}, ${s.runOff})`);
+  if (!s.fileName || s.mark || s.saveOff !== 'true' || s.newOff !== 'false') note('script', `sans texte, la ligne du fichier dit « sans nom », rien de « pas enregistré », « Enregistrer » grisé et « Nouveau » libre (« ${s.fileName} », « ${s.mark} », ${s.saveOff}, ${s.newOff})`);
+  if (s.fileH > 32 || !s.fileFits) note('script', `la ligne du fichier devait tenir sur une rangée, ses boutons dedans (${s.fileH} px, boutons dedans : ${s.fileFits})`);
   await page.click(...await page.run(centerOf, '.cs-py-editor'));
   await page.press('Tab');
   s = await page.run(pyState);
@@ -461,6 +467,12 @@ async function pythonProblems(page, note) {
   await page.press('Delete');
   await page.press(...'print(1)'.split(''));
   const before = await page.run(pyState);
+  if (!before.mark || before.saveOff !== 'false') note('script', `un texte sans fichier devait dire « pas enregistré » et allumer « Enregistrer » (« ${before.mark} », ${before.saveOff})`);
+  await page.chord('Control', 's');
+  await delay(300);
+  s = await page.run(pyState);
+  if (s.named !== before.named + 1) note('Ctrl+S', `Ctrl+S dans le script devait demander le nom (le navigateur n'enregistre pas la page) : ${before.named} → ${s.named}`);
+  if (s.value !== 'print(1)') note('Ctrl+S', `le texte devait rester dans l'éditeur quand le nom est refusé (« ${s.value} »)`);
   await page.chord('Control', 'Enter');
   s = await page.until(() => { const st = document.querySelectorAll('.mod.cs .cs-py-result .cs-grid tbody tr').length; return st ? { rows: st } : null; }, [], 5000).catch(() => null);
   if (!s) { note('Python', 'Ctrl+Entrée devait lancer le script et montrer l\'aperçu de ce qu\'il propose'); return; }

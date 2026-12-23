@@ -16,6 +16,7 @@ import { listSignature } from './list-signature.js';
 import { filesEntry } from '../files/gfs-files.js';
 import { ANNUAIRES_ENTRY } from '../files/annuaire-files.js';
 import { GUIDES_ENTRY } from '../files/guide-files.js';
+import { SCRIPTS_ENTRY } from '../files/script-files.js';
 import { shortcutFiles } from '../files/shortcuts.js';
 
 export class FilesReading {
@@ -38,7 +39,7 @@ export class FilesReading {
         this.#waited = typeof learning !== 'string';
         if (x.prepare) await x.prepare();
         if (x.hint) await x.hint.prime(x.reader); // un document vu lourd à la visite précédente se lit d'emblée en lecture légère
-        const read = await loadFiles(x.port, [...x.apps(), filesEntry(), ANNUAIRES_ENTRY, GUIDES_ENTRY], learning, x.reader, x.guard || null);
+        const read = await loadFiles(x.port, [...x.apps(), filesEntry(), ANNUAIRES_ENTRY, GUIDES_ENTRY, SCRIPTS_ENTRY], learning, x.reader, x.guard || null);
         // les raccourcis de la personne (js/files/shortcuts.js) se montrent à côté des fichiers dans l'explorateur, sans en être : ce qui lit les fichiers
         // (`onFiles`, les partages « à jour ») ne les voit pas
         return { ...read, shortcutFiles: shortcutFiles(read.shortcuts, read.files, read.received), stamp };

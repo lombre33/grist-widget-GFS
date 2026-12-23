@@ -7,6 +7,7 @@ import { FilesStore } from './files-store.js';
 import { KeptFiles } from './kept-files.js';
 import { filesNames } from './gfs-files.js';
 import { AppFiles } from './app-files.js';
+import { SCRIPTS_ENTRY } from './script-files.js';
 import { BIN_TABLE } from './trash-table.js';
 import { activeAppCalls } from '../broker/app-calls.js';
 import { tablesAsk } from '../ui/ask-tables.js';
@@ -33,7 +34,7 @@ export function buildAppFiles(c, { ask }) {
   const consent = () => ask(tablesAsk(c.t, { title: c.t('trash.table.title'), tables: [BIN_TABLE], note: c.t('trash.table.note'),
     details: c.t('trash.table.details') }));
   return new AppFiles({
-    port: c.port, apps: () => c.validApps(), consent, identity: () => c.identity, now: () => Date.now(), readonly: () => c.readonly,
+    port: c.port, apps: () => [...c.validApps(), SCRIPTS_ENTRY], consent, identity: () => c.identity, now: () => Date.now(), readonly: () => c.readonly,
       fullAccess: () => c.fullAccess, t: c.t, appName: c.appName,
     // les colonnes qu'« Supprimer définitivement » relit (les clés des lignes liées), sans les images ni les textes lourds : la lecture légère, à l'instant
     read: async (table, columns) => ((c.fileReader && (await c.fileReader.read(table, columns, { fresh: true }))) || { data: null }).data,

@@ -22,11 +22,17 @@ import { copyText } from '../annuaire/annuaire-copy.js';
 import { saveText } from '../apps/dependencies-export.js';
 import { keyStore } from '../shell/stored-choice.js';
 import { buildDoor } from '../explorer/explorer-door.js';
+import { askName } from '../explorer/filing-window.js';
+import { tablesAsk } from '../ui/ask-tables.js';
+import { ScriptStore } from './script-store.js';
+import { ScriptSession } from './script-session.js';
+import { SCRIPTS_APP, SCRIPTS_TABLE } from '../files/script-files.js';
 
 export const DRAFT_KEY = 'gfs.console.sql';
 export const TAB_KEY = 'gfs.console.tab';
 export const SHELL_KEY = 'gfs.console.files'; // la ligne de commande tapée et pas encore partie
 export const PYTHON_KEY = 'gfs.console.python'; // le script tapé
+export const SCRIPT_KEY = 'gfs.console.script'; // le fichier que le script est : { row, name }
 export const FOLLOW_KEY = 'gfs.console.follow'; // « Suivre l'explorateur » : '0' quand la personne l'a éteint
 export const HISTORY_KEY = 'gfs.console.history'; // les lignes de commande d'avant (une ligne chacune)
 const HISTORY_MAX = 100;
@@ -48,6 +54,7 @@ export class ConsoleControl {
   #typed = ''; // la ligne de commande tapée
   #script = ''; // le script Python tapé
   #python; // la console Python (js/console/console-python.js)
+  #session; // le script et le fichier qu'il est (js/console/script-session.js)
   #history = [];
   #place = { follow: true, own: '' }; // le dossier de la console : celui de l'explorateur, ou le sien (js/console/shell-follow.js)
   #door; // la porte de l'explorateur vue par les commandes (`cwd` et `goTo` suivent le réglage)
@@ -56,7 +63,9 @@ export class ConsoleControl {
   #unwatch = null;
 
   // opts : { port ({ doc }), container, t, lang() -> 'fr' | 'en', inertTargets(), sql(statement, writable), denied(), apply(actions), notice(texte), door
-  //   (js/explorer/explorer-door.js),
+  //   (js/explorer/explorer-door.js), ask(opts) (une question), name(opts) (le nom d'un script), writeBlock(), fullAccess(), place(ligne) (range un script
+  //   neuf),
+  //   refresh() (relit la liste de l'explorateur),
   //   win?, now? }
   constructor(opts) {
     this.#o = opts;
@@ -79,13 +88,56 @@ export class ConsoleControl {
       frame: opts.frame });
     this.#window = new ConsoleWindow({ tab: () => this.#tab, onTab: tab => this.#chooseTab(tab), shell: this.#shellOpts(),
       python: { draft: () => this.#script, onDraft: text => this.#keepScript(text), onRun: code => void this.#python.run(code),
-        onStop: () => this.#python.stop() },
+        onStop: () => this.#python.stop(), onSave: () => void this.#session.save(), onNew: () => void this.#session.create() },
       follow: () => this.#place.follow, onFollow: on => this.#setFollow(on), onDock: () => this.#dockNow(),
         container: opts.container, t: opts.t, inertTargets: opts.inertTargets, draft: () => this.#draft,
       onDraft: text => this.#keep(text),
       onRun: text => void this.#run(text), onApply: () => (this.#onPython ? void this.#python.apply() : void this.#apply()),
       onDiscard: () => (this.#onPython ? this.#python.discard() : this.#discard()), onUndo: id => void this.#undo(id),
       onJournal: () => this.#showJournal(), onCopy: () => void this.#copy(), onCsv: () => this.#save(), onClose: () => this.#python.close() });
+    this.#session = this.#buildSession();
+  }
+
+  // Le script Python et son fichier (lot 3, js/console/script-session.js) : ce que la session demande à la console tient en quelques lignes.
+  #buildSession() {
+    const o = this.#o;
+    const t = (...args) => this.#o.t(...args);
+    const consent = () => (o.ask ? o.ask(tablesAsk(t, { title: t('cs.script.table.title'), tables: [SCRIPTS_TABLE], note: t('cs.script.table.note'),
+      details: t('cs.script.table.details') })) : Promise.resolve(false));
+    return new ScriptSession({ store: new ScriptStore({ port: o.port, consent, now: o.now }), t, code: () => this.#script,
+      setCode: text => this.#setScript(text),
+      paint: state => { if (this.#window.python) this.#window.python.setScript(state); }, ask: opts => (o.ask ? o.ask(opts) : Promise.resolve(false)),
+      name: opts => (o.name ? o.name(opts) : Promise.resolve(null)), notice: text => (o.notice ? o.notice(text) : undefined),
+        writeBlock: () => (o.writeBlock ? o.writeBlock() : null),
+      fullAccess: () => (o.fullAccess ? o.fullAccess() : true), place: row => (o.place ? o.place(row) : Promise.resolve()),
+      refresh: () => (o.refresh ? o.refresh() : Promise.resolve()), show: () => { if (this.#window.python) this.#window.python.focus(); },
+      keep: keyStore(o.win || window, SCRIPT_KEY, 'sessionStorage') });
+  }
+
+  // Le texte d'un script ouvert ou neuf prend la place de celui de l'éditeur ; il est gardé comme chaque caractère tapé.
+  #setScript(text) {
+    this.#keepScript(text);
+    if (this.#window.python) this.#window.python.setCode(text);
+  }
+
+  // « Ouvrir » un script de l'explorateur (double-clic, Entrée) : la console s'ouvre sur « Python » (fixée en bas, elle revient en fenêtre : le volet Python
+  // n'est que dans la fenêtre), puis le script prend la place de l'éditeur (js/console/script-session.js).
+  async openScript(row) {
+    await this.#showPython();
+    return this.#session.open(row);
+  }
+
+  // « Nouveau > Script Python » de l'explorateur : un fichier vide, nommé, que l'éditeur montre.
+  async newScript() {
+    await this.#showPython();
+    return this.#session.create();
+  }
+
+  async #showPython() {
+    if (this.#dock && this.#dock.isOpen) { this.#dock.close(); this.#unwatchPlace(); }
+    this.#tab = 'python';
+    this.#stores.tab.write('python');
+    await this.open();
   }
 
   get window() { return this.#window; }
@@ -102,7 +154,8 @@ export class ConsoleControl {
     if (this.#dock && this.#dock.isOpen) { this.#dock.pane.focus(); return; }
     if (!this.#window.isOpen) this.#window.open();
     if (this.#window.tab === 'files') this.#showShell();
-    if (this.#window.tab === 'python') this.#python.warm();
+    if (this.#window.tab === 'python') { this.#python.warm(); void this.#session.restore(); }
+    this.#session.paint();
     await this.#readSchema();
   }
 
@@ -175,7 +228,7 @@ export class ConsoleControl {
     this.#tab = tab;
     this.#stores.tab.write(tab);
     if (tab === 'files') this.#showShell();
-    if (tab === 'python') this.#python.warm();
+    if (tab === 'python') { this.#python.warm(); void this.#session.restore(); }
   }
 
   get #onPython() { return this.#window.tab === 'python'; }
@@ -184,6 +237,7 @@ export class ConsoleControl {
   #keepScript(text) {
     this.#script = text;
     this.#stores.python.write(text === '' ? null : text);
+    if (this.#session) this.#session.paint();
   }
 
   // Le volet « Fichiers » se montre : le dossier de l'explorateur devant le champ, le journal de la session. La liste des fichiers se relit d'abord si elle est
@@ -339,5 +393,22 @@ export class ConsoleControl {
 export function createConsole(c) {
   return new ConsoleControl({ port: c.port, container: c.$('stage'), t: c.t, lang: () => c.lang, inertTargets: c.inertTargets, notice: text => c.notice(text),
     sql: (statement, writable) => c.transfer.sql(statement, { writable }), denied: () => c.sqlGate.denied(),
-      apply: actions => c.port.doc.applyUserActions(actions), door: buildDoor(c) });
+      apply: actions => c.port.doc.applyUserActions(actions), door: buildDoor(c), ask: opts => c.ask(opts), writeBlock: () => c.writeBlock(),
+      fullAccess: () => c.fullAccess, refresh: () => c.refreshFiles({ quiet: true }),
+      name: opts => askNameAbove(c, opts),
+      place: row => placeScript(c, row) });
+}
+
+// Le nom d'un script, demandé par-dessus la console : les fenêtres déjà ouvertes (relevées AVANT que la question monte, sinon la question deviendrait inerte
+// elle aussi) ne reçoivent plus ni clic ni touche pendant qu'on la remplit.
+function askNameAbove(c, opts) {
+  const above = [...c.$('stage').querySelectorAll('.mod-scrim')];
+  return askName({ ...opts, t: c.t, container: c.$('stage'), inertTargets: () => [c.explorer.root, c.$('frames'), c.$('floaters'), ...above] });
+}
+
+// Un script neuf se range dans le dossier où la personne est (rien n'est écrit à la racine : le fichier y est déjà), puis la liste de l'explorateur le montre.
+async function placeScript(c, row) {
+  const here = c.explorer && c.explorer.state && c.explorer.state.view === 'folder' ? c.explorer.state.path : '';
+  if (here) await c.filing.rangeNew([{ app: SCRIPTS_APP, file: String(row), pinned: false, folder: here }]);
+  await c.refreshFiles({ quiet: true });
 }

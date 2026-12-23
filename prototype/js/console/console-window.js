@@ -53,7 +53,7 @@ export class ConsoleWindow {
   //   bas »), draft() -> le texte gardé, onDraft(texte), onRun(texte), onApply(), onDiscard(), onUndo(numéro), onJournal(),
   //   onCopy(), onCsv(), onClose(), tab() -> le volet gardé ('sql' | 'python' | 'files'), onTab(volet), shell: { draft(), onDraft(texte), onRun(texte),
   //   history(),
-  //   onComplete(ligne, curseur) }, python: { draft(), onDraft(texte), onRun(texte), onStop() } }
+  //   onComplete(ligne, curseur) }, python: { draft(), onDraft(texte), onRun(texte), onStop(), onSave(), onNew() } }
   constructor(opts) { this.#o = opts; }
 
   get isOpen() { return this.#root !== null; }
@@ -346,7 +346,17 @@ export class ConsoleWindow {
       return;
     }
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && this.#runKey(event, active)) return;
+    if (this.#saveKey(event, active)) return;
     if (active && active.closest && active.closest('.cs-side')) this.#sideKeys(event, active);
+  }
+
+  // Ctrl+S dans le volet « Python » enregistre le script (le navigateur n'enregistre pas la page : la touche est à la console) ; vrai quand la touche a servi.
+  #saveKey(event, active) {
+    const ctrl = event.ctrlKey || event.metaKey;
+    if (event.key.toLowerCase() !== 's' || !ctrl || event.altKey || this.#tab !== 'python' || !this.#root.contains(active)) return false;
+    event.preventDefault();
+    this.#o.python.onSave();
+    return true;
   }
 
   // Ctrl+Entrée dans le script ou dans la requête la lance ; vrai quand la touche a servi.

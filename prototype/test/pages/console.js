@@ -13,7 +13,7 @@ installSprite(document);
 const TABLES = { Clients: ['Nom', 'Ville'], Personnes: ['Nom', 'Service', 'Age', 'Order'], Secrets: ['Note'] };
 const names = Object.keys(TABLES);
 const columns = Object.entries(TABLES).flatMap(([table, list], at) => list.map((name, position) => ({ parent: at + 1, name, position, table })));
-const doc = { fetchTable: async name => (name === '_grist_Tables'
+const doc = { listTables: async () => names, fetchTable: async name => (name === '_grist_Tables'
   ? { id: names.map((unused, at) => at + 1), tableId: names }
   : { id: columns.map((unused, at) => at + 1), parentId: columns.map(each => each.parent), colId: columns.map(each => each.name), parentPos: columns.map(each => each.position),
     type: columns.map(each => (each.name === 'Age' ? 'Numeric' : 'Text')), isFormula: columns.map(() => false) }) };
@@ -38,6 +38,7 @@ const fakePython = () => ({ element: document.createElement('span'), phase: 'rea
 window.__statements = [];
 window.__notices = [];
 window.__actions = [];
+window.__named = []; // les noms de script demandés (« Enregistrer ») : la fenêtre du nom est une doublure qui renonce, rien ne s'écrit
 // L'explorateur de doublure du volet « Fichiers » (test/fake-door.mjs) : quelques fichiers dans trois dossiers, assez pour que le journal défile.
 const door = makeDoor({ files: [file('pp:1', 'Contrat', '', 'pp', 'doc'), file('pp:2', 'Facture mars.pdf', 'Factures', 'pp', 'pdf'), file('pp:3', 'Facture avril.pdf', 'Factures', 'pp', 'pdf'),
   file('pp:4', 'Plan', 'Factures/2024'), file('pp:5', 'Notes', 'Notes')], folders: ['Vide'] });
@@ -52,7 +53,8 @@ const control = new ConsoleControl({ port: { doc }, container: document.getEleme
     if (/WHERE id IN/.test(statement)) return people.map(row => ({ __id: row.id, __c0: row.Age + 1 })); // le retour en arrière relit : les lignes sont comme l'UPDATE les a laissées
     return people;
   },
-  apply: async actions => { window.__actions.push(actions); return { retValues: [null] }; }, denied: async () => false, door, frame: () => fakePython() });
+  apply: async actions => { window.__actions.push(actions); return { retValues: [null] }; }, denied: async () => false, door, frame: () => fakePython(),
+  name: async opts => { window.__named.push(opts.value); return null; } });
 window.__console = control;
 window.__open = () => control.open();
 window.__ready = Promise.resolve(true);

@@ -23,7 +23,7 @@ export const SHAPE_IDS = Object.freeze(Object.keys(SHAPES));
 // propre à un usage : ce sont des exemples de champs que la personne change, retire ou complète avant de créer quoi que ce soit.
 const f = (label, shape, extra = {}) => ({ label, shape, filter: false, card: false, rank: 0, values: [], ...extra });
 export const MODELS = Object.freeze({
-  blank: { name: ['Mon répertoire', 'My directory'], fields: [f(['Intitulé', 'Title'], 'short'), f(['Description', 'Description'], 'long')] },
+  blank: { name: ['Mon répertoire', 'My catalogue'], fields: [f(['Intitulé', 'Title'], 'short'), f(['Description', 'Description'], 'long')] },
   actions: { name: ['Actions', 'Actions'], fields: [f(['Intitulé', 'Title'], 'short'), f(['Porteur', 'Owner'], 'choice', { filter: true, card: true }),
     f(['Objectif', 'Objective'], 'choice', { filter: true, card: true, rank: 1 }), f(['Thématique', 'Theme'], 'tags', { filter: true, card: true }),
     f(['Raisons', 'Reasons'], 'long'), f(['Résultats attendus', 'Expected results'], 'long'), f(['Déploiement', 'Deployment'], 'long'),

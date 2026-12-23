@@ -148,3 +148,21 @@ test('la liste étroite de l\'annuaire écrit « libellé : valeur » en frança
   assert.match(css, /\.an-pe-col::before \{ content: attr\(data-label\) "\\00a0: "/);
   assert.match(css, /:lang\(en\) \.an-pe-col::before \{ content: attr\(data-label\) ": "/);
 });
+
+// Audit du 15/12 (défaut 7), choix d'Antoine le 23/12 (« Directory et Catalogue ») : en anglais l'annuaire et le répertoire s'appelaient tous deux « Directory » (le menu
+// « New » avait deux lignes « Directory », la fenêtre de création et l'annuaire disaient « New directory »). Le répertoire (fiches libres) dit « catalogue » partout où le français
+// dit « répertoire » ; l'annuaire (les personnes, les lieux) reste « Directory ». Les identifiants (`GFS_Directories`) ne sont pas des mots.
+test('chaque texte qui dit « répertoire » en français dit « catalogue » en anglais, jamais « directory »', () => {
+  const words = text => text.replace(/GFS_\w+/g, '');
+  const keys = Object.keys(STRING_TABLES.fr).filter(key => /r[ée]pertoire/i.test(STRING_TABLES.fr[key]));
+  assert.ok(keys.length >= 20, `les textes du répertoire ne se retrouvent plus (${keys.length})`);
+  const wrong = keys.filter(key => /director/i.test(words(STRING_TABLES.en[key])) || !/catalogue/i.test(STRING_TABLES.en[key]));
+  assert.deepEqual(wrong, [], 'un texte du répertoire doit dire « catalogue » en anglais');
+});
+
+test('le menu « New » a deux lignes qui se distinguent d\'un coup d\'œil : « Directory » (l\'annuaire) et « Catalogue… » (le répertoire)', () => {
+  assert.equal(STRING_TABLES.en['rp.menu'], 'Catalogue…');
+  assert.equal(STRING_TABLES.en['rp.title'], 'New catalogue');
+  assert.match(STRING_TABLES.en['an.it.title'], /^Catalogue$/);
+  assert.match(STRING_TABLES.en['rp.kind.peopleSub'], /directory/i, 'les personnes restent dans un « Directory »');
+});

@@ -28,6 +28,8 @@ Dans ces documents, `contexte/`, `maquettes/` et `outils/` désignent des dossie
   liste : celle de l'app pour ses bibliothèques natives, celle de GFS pour les non natives (celles des extensions, que GFS
   porte : le dépôt d'une app n'en garde ni liste ni import map, et sa CSP ne garde que l'adresse du CDN que donne GFS, car
   GFS ne peut imposer aucune politique à un sous-cadre : mesuré à l'étape 2). Pas « tout vendoriser ».
+- Choix d'une dépendance (décidé le 23/12) : **le moins possible** ; **reprendre celles déjà utilisées dans GFS et ses apps** (même bibliothèque, même version) ; sinon **la plus à jour et maintenue**
+  (guide des apps, règle 19). Si la bibliothèque de la suite n'est plus maintenue : pas une deuxième à côté, une carte au porteur. Chaque app signale au porteur, tout de suite (23/12), celles de ses dépendances d'aujourd'hui qui n'y répondent pas, sans rien changer d'elle-même.
 - Isolement : une app par sous-cadre, sans `allow-same-origin` ; GFS est le seul à parler à Grist.
 - Interopérabilité par la donnée et par des contrats écrits, jamais par l'import du code d'une app dans une autre.
 - Fonctions sans leur extension : grisées, jamais cachées ; un clic explique comment passer à GFS (changer l'adresse dans le
@@ -107,6 +109,10 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   menu, un réglage du total dans la fenêtre « Poids du document » (la case des pièces jointes y est : `weight/weight-pj.js`). Largeurs : 700 px tout ; de 600 à 699 sans « Par » ; sous 640 deux rangées en haut ; sous 600
   la barre en icônes ; sous 520 px de large, ou sous 320 px de haut, la barre se couche en haut. `labo/mesures-liste.mjs` `columnsAt(largeur)` dit les colonnes attendues ; contrats 6.4 point 42, fait 359 ; essai
   `labo/run-explorateur-une-rangee.mjs`.
+- Une seule barre de modules (23/12, changement 2 du même audit) : la barre posée sur une app (`index.html`, `shell/dock.js`) suit l'ordre et les icônes de `nav.ex-rail`, en trois groupes (se déplacer ; ce document ;
+  les modules), puis « LanguageTool » et « Réglages », qui ouvre le même menu (`c.settingsMenu`) ; « Position de la barre » n'est qu'une ligne de ce menu. **Un module nouveau entre dans les deux barres, au même rang** ;
+  sur une app son nom reste une info-bulle. Sur un bord trop court la barre passe à la rangée (file en `writing-mode`, pas une grille : mesuré). Le point rouge de « Réglages » (`shell/risk-mark.js`) est le même
+  sur les deux. Contrats 6.4 point 43, fait 362 ; essais `test/dock-bar.test.mjs`, `labo/run-barre.mjs`.
 - Marque blanche (décidée le 04/12) : `?marque=0` dans l'adresse du widget retire le logo et « Grist Factory », sauf la licence, sans rien mettre à la place ; c'est la seule
   exception à « le logo reste » de la charte. GFS le lit (`controller.whiteLabel`), le donne aux sous-cadres (`frameUrl`) et chaque app l'applique elle-même (kit 0.43.0,
   `Marque`), par une consigne (`docs/etude-marque-blanche.md`). **Le nom de la suite est à un seul endroit, `kit/js/noms.js`** (décidé le 04/12 : GFS sera peut-être renommé) : un texte n'écrit jamais

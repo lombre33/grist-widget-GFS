@@ -6,7 +6,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { attachSuggest } from '../ui/suggest-list.js';
+import { attachMulti } from '../ui/suggest-multi.js';
 
 // La pastille d'un poste : son libellé et le bouton qui le retire.
 function chipOf(t, poste, remove) {
@@ -20,7 +20,7 @@ function chipOf(t, poste, remove) {
 // opts : { t, host (où se pose la liste), ids (les postes déjà du groupe, par leur ligne), fix(fix) (le geste du bouton d'une source qui ne se lit pas : il
 //   rend
 //   la promesse du réglage fait ; le champ se relit alors), need() (demande la lecture des postes) }.
-// Rend { node, ids(), changed(), focus(), setSource(source), reading(), wait() } :
+// Rend { node, ids(), setIds(ids), changed(), focus(), setSource(source), reading(), wait() } :
 //   `source` : null (pas encore lu), { ok: true, postes: [{ id, label, holders }], annuaire } ou { ok: false, why, fix?: { label, run } } ;
 //   `ids()` les lignes des postes choisis ; `changed()` vrai quand elles ne sont plus celles de l'ouverture ; `reading()` vrai tant que la lecture dure.
 export function posteField({ t, host, ids = [], fix = null, need = () => {} }) {
@@ -62,17 +62,19 @@ export function posteField({ t, host, ids = [], fix = null, need = () => {} }) {
     input.disabled = closed;
     box.setAttribute('aria-disabled', closed ? 'true' : 'false');
   }
-  const menu = attachSuggest({ input, host, minChars: 0, first: true, label: t('manage.groups.postes.label'),
-    none: () => t(known().length || reading ? 'an.pgrp.noPoste' : 'an.pgrp.empty'),
-    loading: () => (reading ? t('manage.groups.postes.loading') : ''),
-    items: () => known().filter(poste => !chosen.includes(poste.id)).map(poste =>
-      ({ value: poste.id, label: poste.label, hint: holdersText(poste), glyph: 'annuaire' })),
-    pick: item => { chosen = [...chosen, item.value]; paint(); menu.focusQuietly(); } });
+  // La liste est à cocher et reste ouverte (23/12, « plusieurs postes à la fois ») : les postes déjà du groupe y sont cochés, un clic en retire.
+  const menu = attachMulti({ input, host, label: t('manage.groups.postes.label'), hint: t('manage.groups.postes.multi'), done: t('manage.groups.postes.done'),
+    none: () => t(known().length || reading ? 'an.pgrp.noPoste' : 'an.pgrp.empty'), loading: () => (reading ? t('manage.groups.postes.loading') : ''),
+    all: n => t('manage.groups.postes.all', { n }),
+    items: () => known().map(poste => ({ value: poste.id, label: poste.label, hint: holdersText(poste), checked: chosen.includes(poste.id) })),
+    toggle: (values, on) => { chosen = on ? [...new Set([...chosen, ...values])] : chosen.filter(id => !values.includes(id)); paint(); } });
   input.addEventListener('focus', () => need());
   paint();
   return {
     node: h('div', { class: 'mg-postes' }, box, note),
     ids: () => [...chosen],
+    // Remplace les postes choisis (ceux que la fenêtre « Choisir dans l'organigramme » a cochés) ; le champ se redessine, le clavier ne bouge pas.
+    setIds(next) { chosen = [...new Set(next.map(Number))]; paint(); menu.refresh(); },
     changed: () => chosen.join(',') !== start,
     focus: () => input.focus({ preventScroll: true }),
     reading: () => reading,

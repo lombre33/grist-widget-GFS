@@ -62,7 +62,7 @@ import { docKey } from './explorer/doc-key.js';
 import { keyStore } from './shell/stored-choice.js';
 import { Pending } from './explorer/pending.js';
 import { buildExplorer } from './explorer/explorer-assembly.js';
-import { buildDock, coverFrames } from './shell/dock-assembly.js';
+import { buildDock, coverFrames, showRisk } from './shell/dock-assembly.js';
 import { buildRedirections } from './shell/redirect-assembly.js';
 import { loadReceived } from './sharing/received-files.js';
 import { publicationQuestion, sharedLinkQuestion } from './broker/publication-window.js';
@@ -458,6 +458,7 @@ export class GfsController {
       base: this.doc.baseURI, model: () => this.registry.model(), catalogue: () => this.registry.catalogue, readJson, relay: () => this.relay.snapshot(),
       readBytes: async address => (await readFile(address)).arrayBuffer(), blocked: () => this.writeBlock(), ask: opts => this.ask(opts), doc: this.doc,
       openSheet: app => void this.openModules({ focus: rowKey(app) }),
+      person: () => ({ why: this.rights.manage.whyNot(), open: () => void this.rights.manage.open('people') }),
       toggle: (app, id, on, mode) => this.#saved(this.registry.setExtension(app, id, on, mode)),
       apply: (plan, mode) => Promise.all(plan.map(({ app, extensions, natives }) =>
         this.#saved(this.registry.setSources(app, { extensions, natives }, mode)))) });
@@ -466,9 +467,10 @@ export class GfsController {
 
   openSecurity() { void this.securityControl.open().then(() => this.countSecurity()); }
 
-  // Le nombre de points à régler : compté à froid après l'ouverture, puis quand les apps, les appels signalés ou la fenêtre changent quelque chose.
+  // Le nombre de points à régler : compté à froid après l'ouverture, puis quand les apps, les appels signalés ou la fenêtre changent quelque chose. Le bouton
+  // « Réglages » des deux barres le montre d'un point rouge (`showRisk`).
   countSecurity() {
-    return this.securityControl.count().then(count => { this.securityCount = count; },
+    return this.securityControl.count().then(count => { this.securityCount = count; showRisk(this); },
       error => console.warn('GFS : les points de sécurité ne se comptent pas', error));
   }
 

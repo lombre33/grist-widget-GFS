@@ -27,14 +27,14 @@ function fakeDocument() {
 // Le contrôleur en doublure : `lock` éteint l'app, `exportFile` est ce que fait son cadre caché, `calls` garde ce qu'on lui a demandé, `notices` les avis, `offers` les
 // phrases offertes avec leur bouton « Ouvrir le fichier » (`offer: false` : l'explorateur monté sans le contrôleur de GFS, la phrase reste un avis).
 const NAMES = { publipostage: 'Publipostage+', autre: 'Autre+' };
-function build({ files, lock = null, apps = ['publipostage'], exportFile = async () => ({ fichier: new Blob(['PK']), type: 'docx' }), doc: page = null, offer = true }) {
+function build({ files, lock = null, apps = ['publipostage'], exportFile = async () => ({ fichier: new Blob(['PK']), type: 'docx' }), doc: page = null, offer = true, formats = FORMATS }) {
   const calls = [];
   const notices = [];
   const offers = [];
   const c = {
     t, locale: 'fr', doc: page, notice: text => notices.push(text), appName: id => NAMES[id] || id, explorer: { files, folders: [], state: { view: 'folder' } }, pjFolder: null,
     kept: { has: file => file.app === 'gfs.files', fetch: async () => ({ blob: new Blob(['%PDF-']) }) },
-    appById: id => (apps.includes(id) ? { manifest: { id, actions: { exporter: FORMATS } } } : null), lockOf: () => lock,
+    appById: id => (apps.includes(id) ? { manifest: { id, actions: { exporter: formats } } } : null), lockOf: () => lock,
     fabrication: { exportFile: async args => { calls.push(args); return exportFile(args); } },
   };
   return { ...buildDownloads(c, offer ? (file, text) => offers.push({ file, text }) : undefined), calls, notices, offers };
@@ -214,5 +214,76 @@ test('« Télécharger » d\'un document d\'app : une panne de l\'app se dit dan
     await jobs.retry();
     assert.deepEqual(page.saved.names, ['Courrier.docx']);
     assert.equal(jobs.busy, false);
+  } finally { page.restore(); }
+});
+
+// ---------- plusieurs formats par document (23/12 : « les deux » pour un tableau de Board+, le `.json` que l'app rouvre et un PDF) ----------
+
+const board = (name, over = {}) => doc(name, { app: 'board', id: 'k1', type: 'tableau', ...over });
+const BOTH = { tableau: ['json', 'pdf'], document: 'docx' };
+const made = async args => ({ fichier: new Blob([args.format === 'pdf' ? '%PDF-' : '{}']), type: args.format ?? 'docx' });
+const boardRig = (files, over = {}) => build({ files, apps: ['board', 'publipostage'], formats: BOTH, exportFile: made, ...over });
+
+test('un document que son app rend en plusieurs formats donne un élément par format, sous le même nom ; les autres restent à un seul élément', () => {
+  const files = [board('Rétro'), doc('Courrier'), pdf('Reçu.pdf')];
+  const { control } = boardRig(files);
+  const plan = control.plan(roots(files));
+  assert.deepEqual(plan.items.map(item => [item.path, item.format]), [['Rétro', 'json'], ['Rétro', 'pdf'], ['Courrier', undefined], ['Reçu.pdf', undefined]]);
+  assert.deepEqual(plan.left, { apps: 0, shortcuts: 0 });
+});
+
+test('le ZIP d\'un tableau : un fichier par format, le format demandé à l\'app à chaque fois, l\'extension toujours posée (même sur un nom qui la porte déjà)', async () => {
+  const files = [board('Rétro'), board('Plan.json', { id: 'k2' }), doc('Courrier')];
+  const page = fakeDocument();
+  try {
+    const { jobs, control, calls } = boardRig(files, { doc: page.doc });
+    await jobs.start(control.plan(roots(files)), 'Équipe');
+    await settled(jobs);
+    assert.deepEqual(calls.map(call => [call.app, call.id, call.format]), [['board', 'k1', 'json'], ['board', 'k1', 'pdf'], ['board', 'k2', 'json'], ['board', 'k2', 'pdf'],
+      ['publipostage', '12', undefined]]);
+    assert.deepEqual(await entryNames(page.saved.blob), ['Rétro.json', 'Rétro.pdf', 'Plan.json.json', 'Plan.json.pdf', 'Courrier.docx'], 'aucun nom ne se confond avec un autre');
+    assert.deepEqual(page.saved.names, ['Équipe.zip']);
+  } finally { page.restore(); }
+});
+
+test('« Télécharger » d\'un tableau (menu d\'un fichier) : un petit ZIP du nom du tableau avec ses deux fichiers ; un document à un seul format sort seul, comme avant', async () => {
+  const tableau = board('Rétro');
+  const page = fakeDocument();
+  try {
+    const { jobs, control, calls } = boardRig([tableau], { doc: page.doc });
+    const menu = control.fileItem(tableau, false);
+    assert.equal(menu.greyed, false);
+    menu.run();
+    await settled(jobs);
+    assert.deepEqual(page.saved.names, ['Rétro.zip']);
+    assert.deepEqual(await entryNames(page.saved.blob), ['Rétro.json', 'Rétro.pdf']);
+    assert.deepEqual(calls.map(call => call.format), ['json', 'pdf']);
+    const one = doc('Courrier');
+    const alone = boardRig([one], { doc: page.doc });
+    alone.control.fileItem(one, false).run();
+    await settled(alone.jobs);
+    assert.equal(page.saved.names.at(-1), 'Courrier.docx', 'un seul format : le fichier tel quel, sans ZIP');
+  } finally { page.restore(); }
+});
+
+test('un format qui échoue ne fait pas perdre l\'autre : la tâche attend la personne, qui télécharge ce qui est prêt ou réessaie le format manquant', async () => {
+  const tableau = board('Rétro');
+  const page = fakeDocument();
+  let pdfWorks = false;
+  try {
+    const { jobs, control, calls } = boardRig([tableau], { doc: page.doc, exportFile: async args => {
+      if (args.format === 'pdf' && !pdfWorks) throw new Error('Board+ n’a pas pu dessiner le PDF.');
+      return made(args);
+    } });
+    control.fileItem(tableau, false).run();
+    await settled({ get busy() { return jobs.state?.phase === 'reading'; } });
+    assert.equal(jobs.state.phase, 'partial');
+    assert.deepEqual(jobs.state.failed.map(item => item.path), ['Rétro.pdf'], 'le fichier qui manque est nommé avec son extension');
+    assert.equal(jobs.state.ready, 1);
+    pdfWorks = true;
+    await jobs.retry();
+    await settled(jobs);
+    assert.deepEqual(await entryNames(page.saved.blob), ['Rétro.json', 'Rétro.pdf']);
+    assert.deepEqual(calls.map(call => call.format), ['json', 'pdf', 'pdf'], 'seul le PDF est redemandé');
   } finally { page.restore(); }
 });

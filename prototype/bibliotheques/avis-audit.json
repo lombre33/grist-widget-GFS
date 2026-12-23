@@ -1,0 +1,26 @@
+{
+ "gfs": {
+  "C-GRIST-03": { "avis": "voulu", "motif": "relais" },
+  "C-GRIST-04": { "avis": "voulu", "motif": "tables" },
+  "C-PM-02": { "avis": "voulu", "motif": "cadres" },
+  "C-CRYPTO-01": { "avis": "faux", "motif": "marque" },
+  "C-EXFIL-02": { "avis": "faux", "motif": "lectures" }
+ },
+ "publipostage": {
+  "C-SECRET-01": { "avis": "faux", "motif": "essai" },
+  "C-INVISIBLE-01": { "avis": "faux", "motif": "caracteres" }
+ },
+ "form": {
+  "C-INVISIBLE-01": { "avis": "faux", "motif": "caracteres" }
+ },
+ "automation": {
+  "C-INVISIBLE-01": { "avis": "faux", "motif": "caracteres" }
+ },
+ "bi": {
+  "C-INVISIBLE-01": { "avis": "faux", "motif": "caracteres" }
+ },
+ "calendrier": {
+  "C-CRYPTO-01": { "avis": "faux", "motif": "marque" },
+  "C-INVISIBLE-01": { "avis": "faux", "motif": "caracteres" }
+ }
+}

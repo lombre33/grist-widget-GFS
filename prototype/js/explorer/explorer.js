@@ -16,6 +16,7 @@ import { NO_OPENED } from './opened-files.js';
 import { words } from '../ui/search.js';
 import { buildShell, relabel, paintBell, crumbs, tree, listHead, fileRow, folderRow, tile, emptyMessage, infoBar, trashBar, groupBar, totalBar,
   totalState, emptyNewButton, railMenuPlace } from './explorer-view.js';
+import { markRisk } from '../shell/risk-mark.js';
 import { sumWeights } from '../weight/weight.js';
 import { PiecesBox } from './explorer-pj.js';
 import { NO_PJ } from './pj-folder.js';
@@ -378,6 +379,9 @@ export class Explorer {
     newBtn.setAttribute('aria-disabled', 'true');
     newBtn.title = t('ex.choose.newOff');
   }
+
+  // Les points de sécurité à régler : le point rouge de « Réglages » (js/shell/risk-mark.js).
+  setRisk(count) { markRisk(this.#refs.settingsBtn, count, this.#opts.i18n.t); }
 
   // La langue de GFS a changé : les textes du cadre fixe se réécrivent, et tout le reste se redessine dans la nouvelle langue (dates comprises).
   relocalize({ i18n, locale }) {

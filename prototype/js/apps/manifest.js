@@ -68,7 +68,7 @@ function checkFiles(m, errors) {
     for (const [key, value] of Object.entries(cols)) if (!isText(value)) errors.push(`fichiers[].colonnes.${key} : chaîne attendue`);
     if (!Array.isArray(file.types) || file.types.some(t => !isText(t.valeur) || !isBilingual(t.nom))) errors.push('fichiers[].types mal formé');
     checkFiling(file.rangement, prefix, errors);
-    checkRecipe(file.suppression, 'suppression', 'remettre', errors);
+    checkRecipe(file.suppression, 'suppression', 'remettre', errors, prefix);
     checkRecipe(file.copie, 'copie', 'valeurs', errors);
     checkWeight(file.poids, prefix, errors);
     checkComments(file.commentaires, prefix, errors);
@@ -111,26 +111,35 @@ function checkWeight(weight, prefix, errors) {
     'fichiers[].poids.pieces : { colonne, taille } attendu');
   if (weight.liees === undefined) return;
   if (!Array.isArray(weight.liees)) { errors.push('fichiers[].poids.liees : liste attendue'); return; }
-  for (const link of weight.liees) checkLink(link, prefix, errors);
+  for (const link of weight.liees) checkLink(link, prefix, errors, 'poids');
 }
 
-// Une table liée au poids d'un fichier (`poids.liees[]`) : { table, colonne, fichier } en texte, la table du préfixe de l'app.
-function checkLink(link, prefix, errors) {
+// Une table liée à un fichier par une clé (`poids.liees[]`, `suppression.liees[]`) : { table, colonne, fichier } en texte, la table du préfixe de l'app.
+function checkLink(link, prefix, errors, where) {
   if (!isObject(link) || !isText(link.table) || !isText(link.colonne) || !isText(link.fichier)) errors.push(
-    'fichiers[].poids.liees : { table, colonne, fichier } attendu');
-  else if (!link.table.toLowerCase().startsWith(prefix.toLowerCase())) errors.push('fichiers[].poids.liees[].table hors du préfixe');
+    `fichiers[].${where}.liees : { table, colonne, fichier } attendu`);
+  else if (!link.table.toLowerCase().startsWith(prefix.toLowerCase())) errors.push(`fichiers[].${where}.liees[].table hors du préfixe`);
 }
 
 // Une recette (2.4 ; contrats 6.7) : comment GFS retire et remet un fichier de cette table (`suppression`), ou le copie (`copie`). `ligne: true` (un fichier
 // est une ligne) est le mode de base ; `appel: true` dit que l'app ouverte a aussi son mot (un fichier qui tient à plus qu'une ligne : `supprimer` avant de
 // retirer la ligne, `dupliquer` à la place de la copie de la ligne, qui n'a alors pas besoin de `ligne`) ; `uniques` et `exclusives` : des noms de colonnes ;
 // `values` (`remettre` pour la suppression, `valeurs` pour la copie) : { colonne: valeur }.
-function checkRecipe(recipe, name, values, errors) {
+function checkRecipe(recipe, name, values, errors, prefix = '') {
   if (recipe === undefined) return;
   const alone = name === 'copie' && isObject(recipe) && recipe.appel === true; // la copie par l'app n'a pas besoin de la ligne
   if (!isObject(recipe) || (recipe.ligne !== true && !alone)) { errors.push(`fichiers[].${name}.ligne : true attendu`); return; }
   if (recipe.appel !== undefined && typeof recipe.appel !== 'boolean') errors.push(`fichiers[].${name}.appel : true ou false attendu`);
   checkRecipeLists(recipe, name, values, errors);
+  if (name === 'suppression') checkPurged(recipe.liees, prefix, errors);
+}
+
+// Ce que « Supprimer définitivement » retire avec le fichier (`suppression.liees`, contrats 2.4) : les lignes de ces tables de l'app (du préfixe) dont
+// `colonne` porte la clé que `fichier`, une colonne de la table du fichier, porte aussi. Facultatif.
+function checkPurged(linked, prefix, errors) {
+  if (linked === undefined) return;
+  if (!Array.isArray(linked)) { errors.push('fichiers[].suppression.liees : liste attendue'); return; }
+  for (const link of linked) checkLink(link, prefix, errors, 'suppression');
 }
 
 // Ce que la recette dit de colonnes : `uniques` et `exclusives` (listes de noms) et `values` (un objet { colonne: valeur }).

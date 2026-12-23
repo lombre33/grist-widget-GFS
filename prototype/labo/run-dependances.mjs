@@ -97,6 +97,78 @@ if (!readonly) {
   await closeModules(page, frame);
 } else await closeWindow();
 
+// ----- L'onglet « Accès » : ce que les apps peuvent sur le document, puis une carte par app ; « Accès d'une personne » ouvre l'écran des partages.
+const en = lang === 'en';
+await openWindow('access');
+const accHead = name => frame.locator(`.sc-acc[data-app="${name}"] .sc-acc-head`);
+const expanded = name => accHead(name).getAttribute('aria-expanded');
+say('accès :', await text(frame.locator('.sc-access')));
+check('le bandeau : toutes vos tables, jamais plus que vos droits', (en ? /read and change every table/ : /lire et modifier toutes les tables/).test(await text(frame.locator('.sc-banner'))));
+check('Publipostage+ puis GFS, fermées, chacune avec ses étiquettes', (await frame.locator('.sc-acc').evaluateAll(list => list.map(node => node.dataset.app).join())) === 'publipostage,gfs'
+  && (await frame.locator('.sc-acc-head[aria-expanded="false"]').count()) === 2 && (await accHead('publipostage').locator('.sc-pill').count()) >= 4, await frame.locator('.sc-acc-head').allInnerTexts());
+await shot('0d-acces');
+await accHead('publipostage').click();
+await page.waitForTimeout(450);
+check('un clic ouvre la carte : ses phrases se lisent', (await expanded('publipostage')) === 'true' && await frame.locator('.sc-acc[data-app="publipostage"] .sc-acc-lines li').first().isVisible(),
+  await text(frame.locator('.sc-acc[data-app="publipostage"]')));
+await accHead('gfs').focus();
+await page.keyboard.press('Enter');
+await page.waitForTimeout(450);
+check('au clavier : une seule carte ouverte à la fois, le clavier reste sur son titre', (await expanded('gfs')) === 'true' && (await expanded('publipostage')) === 'false'
+  && await accHead('gfs').evaluate(node => node === document.activeElement));
+check('700 × 400 : la carte ouverte ne fait pas d\'ascenseur horizontal', await frame.evaluate(() => { const body = document.querySelector('.dp-body'); return body.scrollWidth <= body.clientWidth + 1; }));
+await shot('0e-acces-ouvert');
+const person = frame.locator('[data-fk="sc-person"]');
+check('le pied : « Accès d\'une personne » se montre, l\'export et « Tout… » se cachent', (await person.isVisible()) && !(await frame.locator('[data-fk="dep-export"]').isVisible()) && !(await allButton.isVisible()));
+say('pied :', await text(frame.locator('.dp .mod-foot')), await person.getAttribute('aria-disabled'));
+if ((await person.getAttribute('aria-disabled')) === null) {
+  await person.click();
+  // Dans ce labo à une seule personne, Grist ne dit pas qui est propriétaire : la fenêtre des partages s'ouvre et le dit (l'onglet « Personnes » lui-même se mesure
+  // dans labo/run-acces-personne.mjs, à plusieurs comptes).
+  const partages = frame.locator('.mod', { hasText: en ? 'Manage sharing' : 'Gérer les partages' });
+  await partages.waitFor({ timeout: 8000 }).catch(() => {});
+  check('« Accès d\'une personne » ferme la fenêtre « Sécurité » et ouvre « Gérer les partages »', (await frame.locator('.dp').count()) === 0 && (await partages.count()) === 1,
+    await frame.locator('.mod').allInnerTexts());
+  await shot('0f-personnes');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(600);
+} else {
+  await person.click({ force: true });
+  check('grisé, il dit pourquoi', (await person.getAttribute('title')).length > 10 && (await frame.locator('.dp').count()) === 1, await person.getAttribute('title'));
+  await closeWindow();
+}
+check('plus rien d\'ouvert', (await frame.locator('.mod').count()) === 0, await frame.locator('.mod').count());
+
+// ----- L'onglet « Audit » : les notes de GW Audit, GFS d'abord ; une partie, un constat ; Échap rend la note.
+await openWindow('audit');
+const auditApps = () => frame.locator('.sc-aud-app').evaluateAll(list => list.map(node => [node.dataset.app, node.getAttribute('aria-current') === 'true', node.textContent]));
+say('audit :', await text(frame.locator('.sc-audit')));
+check('GFS choisi d\'abord, puis Publipostage+ (installée), puis les apps non installées', (await auditApps())[0][0] === 'gfs' && (await auditApps())[0][1] && (await auditApps())[1][0] === 'publipostage'
+  && (await frame.locator('.sc-aud-group').count()) === 1, await auditApps());
+check('l\'anneau, le verdict, la date et six parties', (await frame.locator('.sc-ring').count()) === 1 && (await frame.locator('.sc-aud-part').count()) === 6 && /\d{4}/.test(await text(frame.locator('.sc-aud-sum'))));
+check('700 × 400 : « Audit » tient sans ascenseur horizontal, et sa note sans ascenseur du tout', await frame.evaluate(() => { const body = document.querySelector('.dp-body'); return body.scrollWidth <= body.clientWidth + 1 && body.scrollHeight <= body.clientHeight + 1; }),
+  await frame.evaluate(() => { const body = document.querySelector('.dp-body'); return [body.scrollHeight, body.clientHeight]; }));
+await shot('0g-audit');
+await frame.locator('[data-fk="sc-aud-part-C"]').click();
+await page.waitForTimeout(350);
+check('une partie : ses constats, fermés, le clavier sur le retour', (await frame.locator('.sc-aud-find').count()) >= 3 && (await frame.locator('.sc-aud-find[aria-expanded="true"]').count()) === 0
+  && await frame.locator('[data-fk="sc-aud-back"]').evaluate(node => node === document.activeElement));
+await frame.locator('[data-fk="sc-aud-find-C-GRIST-03"]').click();
+await page.waitForTimeout(450);
+say('constat :', await text(frame.locator('.sc-acc.is-open')));
+check('un constat se déplie avec sa phrase et l\'avis de GFS', (await frame.locator('.sc-acc.is-open .sc-aud-text p').count()) >= 2);
+await shot('0h-audit-constat');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(350);
+check('Échap rend la note (la fenêtre reste), le clavier sur la partie', (await frame.locator('.dp').count()) === 1 && (await frame.locator('.sc-aud-part').count()) === 6
+  && await frame.locator('[data-fk="sc-aud-part-C"]').evaluate(node => node === document.activeElement));
+await frame.locator('[data-fk="sc-aud-app-form"]').click();
+await page.waitForTimeout(350);
+check('Form+, non installée, a aussi sa note', (await frame.locator('.sc-aud-part').count()) === 6 && (await auditApps()).some(([id, on]) => id === 'form' && on));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(350);
+check('Échap ferme depuis la note', (await frame.locator('.dp').count()) === 0);
+
 // ----- L'onglet « Bibliothèques » : ce que les réglages font charger, puis les volets.
 await openWindow();
 say('titre :', await text(frame.locator('.dp-head')));

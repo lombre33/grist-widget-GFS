@@ -23,8 +23,10 @@ import { buildPoint, reportText, reportName } from './security-point.js';
 import { shelfOf, matchesShelf } from './security-shelf.js';
 import { buildShelf, shelfItems } from './security-libs.js';
 import { buildLibrary, buildOwn, runCheck } from './security-library.js';
+import { buildAccess } from './security-access-view.js';
+import { buildAudit } from './security-audit-view.js';
 
-const TABS = ['overview', 'libs'];
+const TABS = ['overview', 'libs', 'audit', 'access'];
 const DETAILS = ['point', 'lib', 'own'];
 
 // La rangée du haut : le bouton de retour (dans un détail) ou les onglets, à droite du titre ; puis, sur la liste, la recherche et « Toutes | En retard ».
@@ -219,6 +221,37 @@ function overviewView({ opts, state, head, nav, points }) {
   return { host, render };
 }
 
+// L'onglet « Accès » : ce que les apps peuvent sur le document, puis une carte à la fois.
+function accessView({ opts, state }) {
+  const host = h('div', { class: 'sc-host', hidden: true });
+  const render = () => replaceKeepingFocus(host, buildAccess({ t: opts.t, access: opts.access(), open: state.card, onOpen: id => { state.card = id; } }));
+  return { host, render };
+}
+
+// L'onglet « Audit » : les notes de GW Audit. `back` rend la note d'une partie ouverte (Échap aussi) et remet le clavier sur elle.
+function auditView({ opts, state }) {
+  const { t, locale } = opts;
+  const host = h('div', { class: 'sc-host', hidden: true });
+  const chosen = state.audit;
+  const focus = fk => { const node = host.querySelector(`[data-fk="${fk}"]`); if (node) node.focus({ preventScroll: true }); };
+  let from = null;
+  const render = () => {
+    replaceKeepingFocus(host, buildAudit({ t, locale, audit: opts.audit(), state: chosen, from,
+      onApp: id => { Object.assign(chosen, { app: id, part: null, finding: null }); render(); },
+      onPart: part => { Object.assign(chosen, { part, finding: null }); from = 'right'; render(); from = null; focus('sc-aud-back'); },
+      onBack: () => back(), onFinding: rule => { chosen.finding = rule; } }));
+  };
+  function back() {
+    const { part } = chosen;
+    Object.assign(chosen, { part: null, finding: null });
+    from = 'left';
+    render();
+    from = null;
+    focus(`sc-aud-part-${part}`);
+  }
+  return { host, render, back, isOpen: () => chosen.part !== null };
+}
+
 // La rangée du haut suit la vue : la recherche et le segment ne parlent que de la liste ; dans un détail, le retour prend la place des onglets.
 function showHead(head, state, t) {
   head.wrap.hidden = Boolean(state.drill);
@@ -242,12 +275,16 @@ function showHead(head, state, t) {
 //   apply(plan, mode) -> Promise (l'écriture des choix), toggle(app, extension, ajouter, mode à remettre) -> Promise (l'écriture d'une fonction ajoutée ou
 //   retirée),
 //   ask(opts) -> Promise<booléen>, now() -> Date, uuid() -> texte, save(nom, texte, type),
-//   openSheet(app) (la fiche d'une app, après fermeture ; absent : pas de bouton) }.
+//   openSheet(app) (la fiche d'une app, après fermeture ; absent : pas de bouton), access() (js/apps/security-access.js, `appsAccessOf`), person() ->
+//   { why, open() } (« Accès d'une personne », après fermeture ; `why` : pourquoi il ne s'ouvre pas, ou null ; absent : pas de bouton),
+//   audit() (les notes de GW Audit : js/apps/security-audit.js, `auditOf`) }.
 // Rend la promesse de la fermeture.
 export function openDependencies(opts) {
   const { t, locale } = opts;
   const rows = opts.rows();
-  const state = { tab: 'overview', drill: null, back: null, late: false, volets: new Set(), tech: false, checks: new Map(), rows,
+  const state = { tab: 'overview', drill: null, back: null, late: false, volets: new Set(), tech: false, card: null,
+    audit: { app: 'gfs', part: null, finding: null },
+    checks: new Map(), rows,
     carried: opts.carried(rows), security: opts.security ? opts.security() : null, checkCarried: opts.checkCarried || null, locale };
   const date = opts.surveyed ? formatDate(opts.surveyed, locale) : '';
   let done = () => {};
@@ -264,7 +301,10 @@ export function openDependencies(opts) {
   const sheet = details({ opts, state, date, flash: text => foot.flash(text), leave: app => { after = () => opts.openSheet(app); done(); },
     pick: sourcePicker(opts, () => refresh()), flip: switcher({ opts, foot: () => foot, refresh: () => refresh(), section: () => section }) });
   const overview = overviewView({ opts, state, head, nav, points: sheet.points });
-  const hosts = { overview: overview.host, libs: libs.host, point: sheet.host, lib: sheet.host, own: sheet.host, checks: security.node };
+  const access = accessView({ opts, state });
+  const audit = auditView({ opts, state });
+  const hosts = { overview: overview.host, libs: libs.host, audit: audit.host, access: access.host, point: sheet.host, lib: sheet.host, own: sheet.host,
+    checks: security.node };
 
   function render(from = null) {
     if (state.drill && !sheet.exists()) state.drill = null; // ce qu'on regardait n'est plus : retour à l'onglet
@@ -274,6 +314,8 @@ export function openDependencies(opts) {
     for (const host of new Set(Object.values(hosts))) host.hidden = host !== hosts[view];
     if (view === 'libs') libs.render();
     if (view === 'overview') overview.render();
+    if (view === 'access') access.render();
+    if (view === 'audit') audit.render();
     if (DETAILS.includes(view)) sheet.render(view);
     if (view === 'checks') security.render(state.security);
     foot.setView(view);
@@ -294,7 +336,8 @@ export function openDependencies(opts) {
     if (again) again.focus({ preventScroll: true });
   }
 
-  foot = buildFoot({ opts, state, date, refresh, close: () => done() });
+  const onPerson = () => { after = () => opts.person().open(); done(); };
+  foot = buildFoot({ opts, state, date, refresh, close: () => done(), onPerson });
   body.append(...new Set(Object.values(hosts)));
   section = h('section', { class: 'mod dp', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dp-title' }, head.node, body, foot.node);
   section.addEventListener('keydown', event => { if (viewOf(state) === 'libs') listKeys(event, { search: head.search, items: shelfItems(libs.host) }); });
@@ -302,7 +345,11 @@ export function openDependencies(opts) {
   foot.update();
   const modal = openModal({ container: opts.container, section, inertTargets: opts.inertTargets,
     first: head.tabs.querySelector('[aria-selected="true"]'),
-    keepOpen: () => { if (!state.drill) return false; nav.back(); return true; } });
+    keepOpen: () => {
+      if (state.drill) { nav.back(); return true; }
+      if (viewOf(state) === 'audit' && audit.isOpen()) { audit.back(); return true; }
+      return false;
+    } });
   done = modal.done;
   return modal.result.then(value => { if (after) after(); return value; });
 }

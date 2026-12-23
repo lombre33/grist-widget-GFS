@@ -22,7 +22,7 @@
   "modeles": { "catalogue": "bi/modeles.json" },
   "icone": "chart",
   "entree": "index.html",
-  "ouverture": { "fichier": true, "nouveau": true, "modele": true },
+  "ouverture": { "fichier": true, "nouveau": true, "modele": true, "rechargement": true },
   "tables": { "prefixe": "BI_" },
   "noms": {
     "BI_Dashboard_Config": {

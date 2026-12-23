@@ -157,10 +157,11 @@ test('importTypes : un article par format, grisé tant que l\'app ne reçoit pas
   assert.ok(missing.every(entry => entry.greyed && entry.focus === 'app:publipostage'), 'l\'app absente : le clic ouvre la fenêtre des apps sur sa ligne');
 });
 
-test('importTypes : Board+ (23/12) ajoute six formats de tableau sans rien reprendre à Publipostage+ ; son `.md` coexiste avec celui de Publipostage+, et un Markdown déposé reste à Publipostage+ (seule en coulisse)', () => {
+test('importTypes : Board+ (23/12) ajoute ses formats de tableau sans rien reprendre à Publipostage+ ; son `.md` coexiste avec celui de Publipostage+, et un Markdown déposé reste à Publipostage+ (seule en coulisse)', () => {
   const installed = { publipostage: { extensions: [] }, board: { extensions: [] } };
   const formats = host({ installed, kept: [] }).entries.importTypes().filter(entry => entry.app === 'board');
-  assert.deepEqual(formats.map(entry => [entry.valeur, entry.type]), [['board', 'tableau'], ['opml', 'tableau'], ['xmind', 'tableau'], ['freemind', 'tableau'], ['mermaid', 'tableau'], ['markdown', 'tableau']]);
+  const wanted = ['board', 'opml', 'xmind', 'freemind', 'mermaid', 'markdown', 'drawio', 'visio', 'svg', 'tableur', 'bpmn', 'canevas']; // 0.29.2 (23/12) : six de plus
+  assert.deepEqual(formats.map(entry => [entry.valeur, entry.type]), wanted.map(value => [value, 'tableau']));
   assert.ok(formats.every(entry => !entry.greyed && entry.quiet === false), 'Board+ reçoit ses fichiers par « Importer » ; elle ne déclare pas `enCoulisse` : un dépôt ne démarre pas Board+ derrière l\'explorateur');
   assert.ok(formats.every(entry => entry.hint.endsWith(' · Board+')), 'plusieurs apps importent : chaque article dit son app (« Plan en Markdown · Board+ »)');
   const both = host({ installed, kept: [] }).entries.importTypes().filter(entry => Array.isArray(entry.extensions) && entry.extensions.includes('.md'));

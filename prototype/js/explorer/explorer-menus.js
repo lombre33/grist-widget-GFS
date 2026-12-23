@@ -51,7 +51,10 @@ export function newItems(x) {
   const items = [{ label: t('ex.newFolder'), icon: 'folder-plus', ...grey(lock, x.newFolder) }];
   if (ready.length || others.length) items.push('-', ...ready, ...others);
   // Un format grisé garde sa mention courte, coupée si le panneau est étroit : l'infobulle dit la raison en entier (le clic aussi).
-  const imports = opts.importTypes().map(entry => ({ ...article(entry, () => opts.onImport(entry)), title: entry.greyed ? entry.reason : null }));
+  // Les formats prêts d'abord, ceux dont l'app manque ensuite, sous un trait : Board+ en déclare douze à elle seule.
+  const formats = opts.importTypes().map(entry => ({ ...article(entry, () => opts.onImport(entry)), title: entry.greyed ? entry.reason : null }));
+  const [open, missing] = [formats.filter(entry => !entry.greyed), formats.filter(entry => entry.greyed)];
+  const imports = [...open, ...(open.length && missing.length ? ['-'] : []), ...missing];
   const noAccess = lock && lock.access;
   const shut = noAccess ? { greyed: true, hint: lock.hint } : {};
   if (once.length) items.push('-', ...grouped(once, { label: t('ex.once'), icon: 'annuaire', ...shut }, create));

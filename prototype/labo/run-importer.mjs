@@ -17,6 +17,7 @@ import { startLab } from './lab-setup.mjs';
 import { say, check, fileChooser, importMenu, probeDeclares } from './lab-common.mjs';
 import { isGfsWarning } from './sondes-muettes.mjs';
 import { installApp } from './lab-gestes.mjs';
+import { inOrder } from './lab-pdf.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -83,7 +84,7 @@ check('« Importer » est la dernière ligne du menu', (await frame.locator('.me
 await importRow.click();
 await sub().waitFor();
 const labels = () => frame.locator('.menu-sub .menu-item .menu-label').allInnerTexts();
-check('le clic ouvre le sous-menu : un article par format déclaré (Publipostage+, dont HTML et OpenDocument déclarés depuis le 08/12, puis la sonde P), puis le PDF que GFS garde lui-même, puis l’arrivée d’un autre document Grist', JSON.stringify(await labels()) === JSON.stringify([WORDS.excel, WORDS.markdown, WORDS.pptx, WORDS.word, 'HTML', 'OpenDocument', WORDS.text, WORDS.sheet, 'PDF', WORDS.other]), await labels());
+check('le clic ouvre le sous-menu : ce qui est prêt d’abord (le PDF que GFS garde lui-même, l’arrivée d’un autre document Grist), puis, sous un trait, un article par format des apps à installer (Publipostage+, dont HTML et OpenDocument déclarés depuis le 08/12, et la sonde P)', inOrder(await labels(), ['PDF', WORDS.other, WORDS.excel, WORDS.markdown, WORDS.pptx, WORDS.word, 'HTML', 'OpenDocument', WORDS.text, WORDS.sheet]) && (await labels())[0] === 'PDF' && (await frame.locator('.menu-sub > hr').count()) === 1, await labels());
 check('« Importer » se dit déplié (aria-expanded) et le sous-menu est nommé', (await importRow.getAttribute('aria-expanded')) === 'true' && (await sub().getAttribute('aria-label')) === WORDS.import, await sub().getAttribute('aria-label'));
 // Le menu « Nouveau » est large (ses mentions de grisé) : le sous-menu se rétrécit au lieu de recouvrir « Importer ».
 const geometry = () => frame.evaluate(() => {

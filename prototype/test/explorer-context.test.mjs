@@ -56,7 +56,8 @@ test('« Nouveau » : un dossier, un trait, un article par type, un trait, « De
   items.at(-1).submenu[0].run();
   assert.deepEqual(calls, [['folder'], ['new', 'Document'], ['new', 'Formulaire'], ['templates'], ['import', 'Word']]);
   assert.deepEqual([items[3].greyed, items[3].hint], [true, 'Ouvrez Form+'], 'un type grisé reste là, grisé, avec sa mention');
-  const [word, excel] = items.at(-1).submenu;
+  const [word, , excel] = items.at(-1).submenu;
+  assert.equal(items.at(-1).submenu[1], '-', 'les formats prêts d\'abord, ceux dont l\'app manque ensuite, sous un trait');
   assert.deepEqual([word.title, excel.title, excel.greyed], [null, 'Excel n\'est pas encore lu.', true], 'un format grisé dit sa raison en infobulle');
 });
 
@@ -77,7 +78,7 @@ test('« Nouveau » sans l\'accès complet : le dossier, « Depuis un modèle…
   const [folder, , document, , , templates, imports] = items;
   for (const item of [folder, templates, imports]) assert.deepEqual([item.greyed, item.hint], [true, NO_ACCESS.hint], item.label);
   assert.equal(folder.title, NO_ACCESS.text, 'l\'infobulle dit la raison en entier');
-  assert.ok(Array.isArray(imports.submenu) && imports.submenu.length === 2, '« Importer » garde son sous-menu : grisé, jamais masqué');
+  assert.ok(Array.isArray(imports.submenu) && imports.submenu.length === 3, '« Importer » garde son sous-menu : grisé, jamais masqué');
   folder.run(); templates.run();
   assert.deepEqual(notices, [NO_ACCESS.text, NO_ACCESS.text]);
   assert.deepEqual(calls, [], 'ni la fenêtre du dossier ni la galerie ne s\'ouvrent');

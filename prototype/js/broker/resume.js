@@ -3,6 +3,7 @@
 // GFS retient donc où la personne en était, et y revient au démarrage :
 //   - un fichier que GFS a fait ouvrir dans une app : il est rouvert, le même, dans l'app (comme un double-clic), s'il existe encore et si la personne peut
 //     toujours l'ouvrir ; sinon l'explorateur, avec une phrase qui dit pourquoi ;
+//   - une app ouverte sans fichier que GFS connaisse (la fenêtre des apps, « Nouveau » pas encore écrit) : la même app se rouvre, sans fichier (23/12) ;
 //   - l'explorateur devant : il revient au même endroit (la vue, le dossier ; un dossier qui n'existe plus ramène au dossier du dessus).
 // Ce que GFS ne sait pas, il ne le devine pas : il ne connaît que les fichiers qu'il a lui-même ouverts (un modèle changé dans le sélecteur de l'app ne le
 // prévient pas), et un « Nouveau » pas encore écrit par l'app n'existe pas (dès que l'app écrit son fichier, GFS le retient : js/broker/created-files.js,
@@ -14,7 +15,8 @@
 // rechargement » des réglages avancés le coupe (choix retenu sur le navigateur de GFS, `gfs.rouvrir`, allumé tant qu'on ne l'a pas coupé).
 //
 // `c` : le contrôleur (js/controller.js). Il donne `docId()`, `state`, `explorer`, `opened`, `session`, `identity`, `fullAccess`, `locale`, `lockOf`,
-// `refreshFiles`, `openings.openFile`, `showExplorer`, `notice`, `t`. Les décisions sont dans js/broker/resume-place.js.
+//   `refreshFiles`, `openings.openFile`, `openable`, `activate`, `showExplorer`, `hideExplorer`, `notice`, `t`. Les décisions sont dans
+//   js/broker/resume-place.js.
 
 import { StoredChoice, keyStore, watchKey } from '../shell/stored-choice.js';
 import { placeOf } from '../explorer/explorer-place.js';
@@ -82,8 +84,9 @@ export class Resume {
     return this.#handoff;
   }
 
-  // L'arrivée : rend 'file' (le fichier est rouvert dans son app), 'explorer' (l'explorateur est montré au même endroit) ou `null` (rien à reprendre : le
-  //   contrôleur fait l'arrivée d'avant). `identified` : la promesse de l'adresse de la personne (js/files/rangement.js), qu'on n'attend que pour ce qui se
+  // L'arrivée : rend 'file' (le fichier est rouvert dans son app), 'app' (l'app est rouverte sans fichier), 'explorer' (l'explorateur est montré au même
+  //   endroit) ou `null` (rien à reprendre : le contrôleur fait l'arrivée d'avant). `identified` : la promesse de l'adresse de la personne
+  //   (js/files/rangement.js), qu'on n'attend que pour ce qui se
   //   vérifie dans la liste des fichiers.
   async arrive(identified) {
     const { c } = this;
@@ -102,16 +105,23 @@ export class Resume {
     // le dossier « Table/Colonne » était perdu et le rechargement ramenait à la racine de la vue (mesuré dans un vrai Grist, 08/12).
     if (needsList(memory) || memory.view === 'pj') who = await identified;
     if (needsList(memory)) await c.refreshFiles({ quiet: true }); // la page n'a rien affiché de la liste : lue sans phrase, derrière l'arrivée
-    const outcome = decide(memory, { who, files: c.explorer.files, folders: c.explorer.folders, locale: c.locale, lockOf: file => c.lockOf(file) });
-    if (!early || !(await early)) return this.#carryOut(outcome);
+    const outcome = decide(memory, { who, files: c.explorer.files, folders: c.explorer.folders, locale: c.locale, lockOf: file => c.lockOf(file),
+      openable: id => c.openable(id) });
+    if (!early || !(await early)) return this.#carryOut(outcome, identified);
     if (keeps(target, outcome)) return 'file'; // le même fichier, toujours ouvrable : l'app est déjà là
     undoEarly(c, target);
-    return this.#carryOut(outcome);
+    return this.#carryOut(outcome, identified);
   }
 
-  async #carryOut(outcome) {
+  async #carryOut(outcome, identified) {
     const { c } = this;
     if (outcome.kind === 'file') return (await c.openings.openFile(outcome.file)) ? 'file' : null;
+    if (outcome.kind === 'app') {
+      await identified; // l'app reçoit l'adresse de la personne dans son contexte (contrats 5.2, point 9), comme à l'arrivée par la vue
+      if (!c.activate(outcome.app, null)) return null;
+      c.hideExplorer();
+      return 'app';
+    }
     if (outcome.kind === 'missing') {
       c.notice(c.t(`resume.${outcome.why}`, { name: outcome.name || c.t('ex.untitled') }));
       return null;
@@ -151,7 +161,7 @@ export class Resume {
     if (c.explorer.isOpen) return { ...base, lieu: 'explorateur', ...placeOf(c.explorer.state) };
     if (!c.session) return null;
     const key = c.opened.shown(c.session);
-    if (!key) return { ...base, lieu: 'app' };
+    if (!key) return { ...base, lieu: 'app', app: c.session.id }; // la même app se rouvre : sans son nom, c'est l'app des réglages de la vue qui s'ouvrait
     const file = c.explorer.files.find(item => item.key === key);
     return { ...base, lieu: 'fichier', key, name: file ? file.name || '' : '', ...(file ? earlyFields(file) : {}) };
   }

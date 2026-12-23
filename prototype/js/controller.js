@@ -288,7 +288,7 @@ export class GfsController {
   // la section est la sienne (js/broker/arrival-table.js). Rend `true` si une app s'est ouverte.
   async #arrive(identified) {
     const resumed = await this.resume.arrive(identified); // le souvenir de l'onglet passe avant le réglage de la vue (js/broker/resume.js)
-    if (resumed) return resumed === 'file';
+    if (resumed) return resumed !== 'explorer'; // 'file' ou 'app' : une app s'est ouverte
     const manifests = this.manifests();
     const rules = { installed: appId => this.registry.has(appId), granted: this.state.grantedAccess };
     let id = arrivalApp(this.state.allOptions, manifests, rules);

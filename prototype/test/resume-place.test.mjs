@@ -6,7 +6,7 @@ import { slotKey, parseMemory, serializeMemory, needsList, decide, MEMORY_PREFIX
 const WHO = 'essai@example.com';
 const file = (key, extra = {}) => ({ key, app: key.split(':')[0], id: key.split(':')[1], name: `Fichier ${key}`, folder: '', ...extra });
 const FILES = [file('publipostage:16', { name: 'Contrat de prestation' }), file('publipostage:17', { name: 'Quittance de loyer', folder: 'Formation/Archives 2025' })];
-const ctx = (extra = {}) => ({ who: WHO, files: FILES, folders: [], locale: 'fr', lockOf: () => null, ...extra });
+const ctx = (extra = {}) => ({ who: WHO, files: FILES, folders: [], locale: 'fr', lockOf: () => null, openable: id => ['publipostage', 'calendrier'].includes(id), ...extra });
 const inFile = (key, extra = {}) => ({ v: 1, who: WHO, lieu: 'fichier', key, name: 'Contrat de prestation', ...extra });
 const inExplorer = (view, path = '', extra = {}) => ({ v: 1, who: WHO, lieu: 'explorateur', view, path, ...extra });
 
@@ -20,11 +20,12 @@ test('slotKey : un souvenir par document et par table, jamais sans l\'un des deu
 });
 
 test('parseMemory : ce que GFS a écrit se relit, tout autre texte est tenu pour absent', () => {
-  for (const record of [inFile('publipostage:16'), inExplorer('folder', 'Formation'), inExplorer('trash'), { v: 1, who: '', lieu: 'app' }]) {
+  for (const record of [inFile('publipostage:16'), inExplorer('folder', 'Formation'), inExplorer('trash'), { v: 1, who: '', lieu: 'app' }, { v: 1, who: '', lieu: 'app', app: 'form' }]) {
     assert.deepEqual(parseMemory(serializeMemory(record)), record);
   }
   for (const raw of [null, undefined, '', 'pas du JSON', '42', '[]', '{}', JSON.stringify({ ...inFile('a:1'), v: 2 }), JSON.stringify({ ...inFile('a:1'), lieu: 'ailleurs' }),
     JSON.stringify({ ...inFile('a:1'), key: '' }), JSON.stringify({ ...inFile('a:1'), key: 7 }), JSON.stringify({ ...inFile('a:1'), who: null }),
+    JSON.stringify({ v: 1, who: WHO, lieu: 'app', app: 7 }), JSON.stringify({ v: 1, who: WHO, lieu: 'app', app: '../x' }),
     JSON.stringify(inExplorer('opened')), JSON.stringify(inExplorer('folder', 7)), JSON.stringify(inFile('a:1', { name: 'x'.repeat(301) }))]) {
     assert.equal(parseMemory(raw), null, String(raw).slice(0, 60));
   }
@@ -86,7 +87,10 @@ test('les autres vues reviennent telles quelles, sans chemin', () => {
   assert.deepEqual(decide(inExplorer('folder', ''), ctx()), { kind: 'place', place: { view: 'folder', path: '' } });
 });
 
-test('une app ouverte sans fichier connu, ou aucun souvenir : rien à reprendre, l\'arrivée est celle d\'avant', () => {
-  assert.deepEqual(decide({ v: 1, who: WHO, lieu: 'app' }, ctx()), { kind: 'none' });
+test('une app ouverte sans fichier : la même app se rouvre (23/12) ; sans son nom, retirée, ou aucun souvenir : rien à reprendre, l\'arrivée est celle d\'avant', () => {
+  assert.deepEqual(decide({ v: 1, who: WHO, lieu: 'app', app: 'form' }, ctx({ openable: () => true })), { kind: 'app', app: 'form' });
+  assert.deepEqual(decide({ v: 1, who: WHO, lieu: 'app', app: 'calendrier' }, ctx()), { kind: 'app', app: 'calendrier' });
+  assert.deepEqual(decide({ v: 1, who: WHO, lieu: 'app', app: 'form' }, ctx()), { kind: 'none' }, 'app retirée ou fermée à cette personne');
+  assert.deepEqual(decide({ v: 1, who: WHO, lieu: 'app' }, ctx()), { kind: 'none' }, 'souvenir d\'avant le 23/12');
   assert.deepEqual(decide(null, ctx()), { kind: 'none' });
 });

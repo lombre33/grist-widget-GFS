@@ -25,8 +25,8 @@ function fakeWindow({ session = {}, local = {}, refuses = false } = {}) {
 // Le contrôleur : seulement ce que `Resume` lui demande.
 function fakeController(options = {}) {
   const { files = FILES, folders = [], identity = WHO, fullAccess = true, table = 'Clients', doc = 'doc1', lock = () => null, openResult = true, explorerOpen = false,
-    session = null, shown = null, state = { view: 'folder', path: '', open: new Set() } } = options;
-  const calls = { opened: [], goTo: [], showExplorer: 0, refresh: 0, notices: [] };
+    session = null, shown = null, state = { view: 'folder', path: '', open: new Set() }, installed = ['publipostage', 'calendrier', 'form'] } = options;
+  const calls = { opened: [], goTo: [], showExplorer: 0, hideExplorer: 0, activated: [], refresh: 0, notices: [] };
   const listeners = [];
   const c = {
     calls, identity, fullAccess, locale: 'fr', session,
@@ -38,6 +38,9 @@ function fakeController(options = {}) {
     refreshFiles: async opts => { calls.refresh++; calls.refreshOpts = opts; },
     openings: { openFile: async item => { calls.opened.push(item.key); return openResult; } },
     showExplorer() { calls.showExplorer++; c.explorer.isOpen = true; },
+    hideExplorer() { calls.hideExplorer++; c.explorer.isOpen = false; },
+    openable: id => installed.includes(id),
+    activate(id, opening) { if (!installed.includes(id)) return false; calls.activated.push({ id, opening }); return true; },
     notice: text => calls.notices.push(text),
     t: (key, vars) => (vars ? `${key} ${JSON.stringify(vars)}` : key),
     changed: () => listeners.forEach(listener => listener()),
@@ -77,10 +80,10 @@ test('l\'explorateur est devant : le souvenir dit la vue et le dossier ; « Ouve
   assert.deepEqual(remembered(win), { v: 1, who: WHO, lieu: 'explorateur', view: 'folder', path: '' });
 });
 
-test('une app ouverte sans fichier que GFS connaisse (« Nouveau », la fenêtre des apps) : « app », rien à rouvrir', async () => {
+test('une app ouverte sans fichier que GFS connaisse (« Nouveau », la fenêtre des apps) : le souvenir dit « app » et son nom (23/12)', async () => {
   const win = fakeWindow();
   await started(fakeController({ session: { id: 'publipostage' }, shown: null }), win);
-  assert.deepEqual(remembered(win), { v: 1, who: WHO, lieu: 'app' });
+  assert.deepEqual(remembered(win), { v: 1, who: WHO, lieu: 'app', app: 'publipostage' });
 });
 
 test('un changement qui n\'en est pas un n\'écrit rien (le dessin de l\'explorateur rappelle sync à chaque fois)', async () => {
@@ -163,7 +166,38 @@ test('la racine et les vues sans dossier reviennent sans lire la liste : la page
   }
 });
 
-test('pas de souvenir, ou une app ouverte sans fichier connu, ou le souvenir d\'une autre table : rien n\'est repris, rien n\'est lu', async () => {
+test('une app ouverte sans fichier : la MÊME app se rouvre, sans fichier, l\'explorateur caché ; l\'arrivée par la vue n\'a pas à décider (23/12)', async () => {
+  const at = app => fakeWindow({ session: { [SLOT]: JSON.stringify({ v: 1, who: WHO, lieu: 'app', app }) } });
+  const c = fakeController();
+  assert.equal(await new Resume(c, at('form')).arrive(Promise.resolve(WHO)), 'app');
+  assert.deepEqual(c.calls.activated, [{ id: 'form', opening: null }]);
+  assert.equal(c.calls.hideExplorer, 1);
+  assert.equal(c.calls.refresh, 0, 'la liste des fichiers n\'est pas lue');
+  assert.equal(c.calls.showExplorer + c.calls.opened.length, 0);
+  // l'app a été retirée : rien à rouvrir, l'arrivée est celle d'avant (les réglages de la vue, sinon l'explorateur)
+  const gone = fakeController({ installed: ['calendrier'] });
+  assert.equal(await new Resume(gone, at('form')).arrive(Promise.resolve(WHO)), null);
+  assert.deepEqual(gone.calls.activated, []);
+  // l'app ne s'ouvre pas (activate refuse) : de même
+  const refused = fakeController();
+  refused.activate = () => false;
+  assert.equal(await new Resume(refused, at('form')).arrive(Promise.resolve(WHO)), null);
+  assert.equal(refused.calls.hideExplorer, 0);
+});
+
+test('l\'app attend l\'adresse de la personne avant de s\'ouvrir : elle la reçoit dans son contexte', async () => {
+  const c = fakeController();
+  let release;
+  const identified = new Promise(resolve => { release = resolve; });
+  const pending = new Resume(c, fakeWindow({ session: { [SLOT]: JSON.stringify({ v: 1, who: WHO, lieu: 'app', app: 'form' }) } })).arrive(identified);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.deepEqual(c.calls.activated, [], 'pas avant l\'adresse');
+  release(WHO);
+  assert.equal(await pending, 'app');
+  assert.equal(c.calls.activated.length, 1);
+});
+
+test('pas de souvenir, ou une app ouverte sans fichier ni nom (souvenir d\'avant le 23/12), ou le souvenir d\'une autre table : rien n\'est repris, rien n\'est lu', async () => {
   for (const session of [{}, { [SLOT]: JSON.stringify({ v: 1, who: WHO, lieu: 'app' }) }, { [SLOT]: 'n\'importe quoi' }]) {
     const c = fakeController();
     assert.equal(await new Resume(c, fakeWindow({ session })).arrive(Promise.resolve(WHO)), null);

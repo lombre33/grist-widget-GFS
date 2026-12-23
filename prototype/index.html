@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-hLNnD4IA2Y8n7m4DZQo5wn35XC5C9ErWvxqXw2JQNB0='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-IdhI3aSBabBG+ugiTXXfD49ewGqHIdYRRdPq9pgwjoc='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=19cb935abd">
 <link rel="stylesheet" href="css/explorer.css?v=39df654aa7">
 <link rel="stylesheet" href="css/modules.css?v=60868bc20b">
@@ -335,8 +335,8 @@
     "./js/broker/reading.js": "./js/broker/reading.js?v=c7a8ed9c26",
     "./js/broker/redirections.js": "./js/broker/redirections.js?v=68c920ab40",
     "./js/broker/resume-early.js": "./js/broker/resume-early.js?v=e5f3222eab",
-    "./js/broker/resume-place.js": "./js/broker/resume-place.js?v=37918e4e23",
-    "./js/broker/resume.js": "./js/broker/resume.js?v=76262aa171",
+    "./js/broker/resume-place.js": "./js/broker/resume-place.js?v=404a585dbe",
+    "./js/broker/resume.js": "./js/broker/resume.js?v=b7bbceee48",
     "./js/broker/rpc.js": "./js/broker/rpc.js?v=d54b5c5f33",
     "./js/broker/security-relay.js": "./js/broker/security-relay.js?v=2e0d2107de",
     "./js/broker/session.js": "./js/broker/session.js?v=a7cdd20f1f",
@@ -350,7 +350,7 @@
     "./js/broker/view-link.js": "./js/broker/view-link.js?v=1853f29883",
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=79ce30f54e",
     "./js/broker/within.js": "./js/broker/within.js?v=6952b7dd8d",
-    "./js/controller.js": "./js/controller.js?v=4a07a26b55",
+    "./js/controller.js": "./js/controller.js?v=2d67dfe69f",
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
     "./js/explorer/download-assembly.js": "./js/explorer/download-assembly.js?v=347a8a5e3c",
     "./js/explorer/download-control.js": "./js/explorer/download-control.js?v=f864d5eed1",
@@ -819,7 +819,7 @@
      Le navigateur les demande tous d'un coup au lieu d'un niveau d'imports à la fois (9 niveaux, donc 9 allers-retours de réseau). Après la carte d'importation, jamais avant : une page qui commence à
      charger un module avant elle l'ignore et demande les modules sans leur ?v=. -->
 <!-- préchargement -->
-<link rel="modulepreload" href="./js/controller.js?v=4a07a26b55">
+<link rel="modulepreload" href="./js/controller.js?v=2d67dfe69f">
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=56102611c3">
 <link rel="modulepreload" href="./js/apps/manifest.js?v=e11cd65fdb">
@@ -871,7 +871,7 @@
 <link rel="modulepreload" href="./js/ui/ask-window.js?v=924567a0b8">
 <link rel="modulepreload" href="./js/broker/entries.js?v=3eb6d387e7">
 <link rel="modulepreload" href="./js/broker/openings.js?v=c6915b9dc2">
-<link rel="modulepreload" href="./js/broker/resume.js?v=76262aa171">
+<link rel="modulepreload" href="./js/broker/resume.js?v=b7bbceee48">
 <link rel="modulepreload" href="./js/explorer/opened-files.js?v=975feeb422">
 <link rel="modulepreload" href="./js/explorer/files-reading.js?v=8350af4251">
 <link rel="modulepreload" href="./js/explorer/heavy-hint.js?v=b10999c56c">
@@ -1015,7 +1015,7 @@
 <link rel="modulepreload" href="./js/broker/quiet-import.js?v=32882f8f54">
 <link rel="modulepreload" href="./js/broker/leave.js?v=5437d0c5dc">
 <link rel="modulepreload" href="./js/explorer/explorer-place.js?v=515b908459">
-<link rel="modulepreload" href="./js/broker/resume-place.js?v=37918e4e23">
+<link rel="modulepreload" href="./js/broker/resume-place.js?v=404a585dbe">
 <link rel="modulepreload" href="./js/broker/resume-early.js?v=e5f3222eab">
 <link rel="modulepreload" href="./js/broker/place-moves.js?v=3318b78ac2">
 <link rel="modulepreload" href="./js/broker/new-tab.js?v=9544b96004">

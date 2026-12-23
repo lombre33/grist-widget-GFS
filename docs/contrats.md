@@ -1577,6 +1577,13 @@ l'appel `contexte` dès son démarrage ; GFS rend :
    avoir trouvé le fichier : une app lancée à froid sur un numéro absent ou que les règles cachent ouvre une page blanche (« Nouveau modèle », mesuré le
    26/11), jamais rouvert à l'aveugle. L'app n'a rien à faire de plus ; elle applique, à cette ouverture, ce qu'elle applique à toute ouverture (le mode
    Lecture ou Édition de la vue pour Publipostage+, faits vérifiés 186).
+   **Une app ouverte sans fichier que GFS connaisse (23/12, retour du porteur : « Calendar+ semble monopoliser les écrans de retour » ; faits vérifiés 353)** : la fenêtre des apps, un
+   « Nouveau » pas encore écrit, l'arrivée par la vue. Le souvenir de l'onglet dit alors `lieu: 'app'` **et le nom de l'app** (`app`) ; au rechargement la même app se rouvre, sans fichier
+   (`ouverture` `null`, elle applique son ordre d'arrivée), l'explorateur caché, après l'adresse de la personne comme à l'arrivée par la vue. Avant, le souvenir ne disait pas laquelle :
+   la reprise n'avait rien à rouvrir et l'arrivée par les réglages de la vue ouvrait l'app qu'ils désignent, donc **toujours Calendrier+ une fois réglée** (elle écrit `cal_table` et
+   `cal_mapping` dans la vue, 7.3) quelle que soit l'app quittée. Un souvenir d'avant le 23/12 (sans `app`), une app retirée ou qui ne s'ouvre pas : rien à rouvrir, l'arrivée est celle d'avant.
+   Un onglet neuf, lui, suit toujours les réglages de la vue (7.4, point 7). Aucune app n'a rien à changer. **Pas fait, exprès** : un fichier supprimé ou grisé dit sa phrase puis laisse
+   l'arrivée par la vue ouvrir l'app des réglages (voir 6.2 point 6 du cahier) : à décider avec le porteur.
    **Dans un onglet du navigateur ouvert par un clic molette, un Ctrl+clic dans le volet de gauche ou Ctrl+Entrée (04/12, demande du porteur ; 6.4, point 18 ; faits vérifiés 249)**, c'est la
    même ouverture, de la même raison `explorateur` : le contrat ne change pas, l'app ne sait pas qu'elle a été ouverte dans un autre onglet.
 4. [D] `bibliotheques` : GFS cherche dans son catalogue (2.6, point 6) les bibliothèques qu'exigent les extensions actives de

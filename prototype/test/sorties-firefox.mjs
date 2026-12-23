@@ -216,9 +216,9 @@ function annuaireWindows(probe) {
       exits: [{ fk: 'sub-cancel' }, 'Escape'] },
     { name: '« Choisir une personne » (pour une app)', query: 'links=1&sub=1', open: async () => { await gesture()(); await page.run(() => { void window.__annuaire.pick({ title: 'Choisir', app: 'Publipostage+' }); }); },
       exits: [{ fk: 'pk-cancel' }, 'Escape'] },
-    { name: '« Nouvel annuaire »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]'), exits: [{ fk: 'set-cancel' }, 'Escape'] },
-    { name: '« Table des personnes »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]', '[data-fk="pt"]'), exits: [{ fk: 'pick-cancel' }, 'Escape'] },
-    { name: '« Créer la table des personnes »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]', '[data-fk="pt"]', '[data-fk="pick-new:"]'), exits: [{ fk: 'nt-cancel' }, 'Escape'], expect: 'revient' },
+    { name: '« Nouvel annuaire »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]'), exits: [{ fk: 'wz-cancel' }, 'Escape'] },
+    { name: '« Table des personnes »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]', '[data-fk="wz-advanced"]', '[data-fk="pt"]'), exits: [{ fk: 'pick-cancel' }, 'Escape'] },
+    { name: '« Créer la table des personnes »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]', '[data-fk="wz-advanced"]', '[data-fk="pt"]', '[data-fk="pick-new:"]'), exits: [{ fk: 'nt-cancel' }, 'Escape'], expect: 'revient' },
   ];
 }
 

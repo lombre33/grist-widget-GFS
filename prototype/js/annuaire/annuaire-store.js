@@ -42,12 +42,21 @@ export class AnnuaireStore {
   #own;
   #tools;
   #queue = Promise.resolve();
+  #agreed = false;
 
   // opts : { port ({ doc }), consent() -> Promise<boolean> (créer `GFS_Directories` ?) }
   constructor({ port, consent }) {
     this.#port = port;
     this.#tools = new DocTools(port);
-    this.#own = new OwnTable({ port, name: ANNUAIRES_TABLE, columns: ANNUAIRES_COLUMNS, consent });
+    this.#own = new OwnTable({ port, name: ANNUAIRES_TABLE, columns: ANNUAIRES_COLUMNS,
+      consent: () => (this.#agreed ? Promise.resolve(true) : consent()) });
+  }
+
+  // La personne vient de cliquer « Créer » dans une fenêtre qui nomme `GFS_Directories` (js/annuaire/create-window.js) : pas de deuxième question pendant
+  // `task`.
+  async agreed(task) {
+    this.#agreed = true;
+    try { return await task(); } finally { this.#agreed = false; }
   }
 
   // Les tables et les colonnes du document, lues dans les tables internes de Grist (il faut l'accès complet : sans lui, Grist refuse cette lecture).

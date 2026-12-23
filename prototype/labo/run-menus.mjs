@@ -89,8 +89,8 @@ const once = await readMenu('.menu-sub');
 await shot(frame, `${TAG}-3-modules`);
 check('« Annuaire, guide, répertoire » offre les trois, dégrisés', once.lines.length === 3 && once.lines.includes(t('rp.menu')) && once.greyed.length === 0 && fitsWell(once), brief(once));
 await itemNamed(t('rp.menu')).click();
-await frame.locator('.mod.rp-win').waitFor({ timeout: 10000 });
-check('« Répertoire… » ouvre sa fenêtre', (await frame.locator('.mod.rp-win').count()) === 1);
+await frame.locator('.mod.rp-wiz').waitFor({ timeout: 10000 });
+check('« Répertoire… » ouvre sa fenêtre', (await frame.locator('.mod.rp-wiz').count()) === 1);
 await page.keyboard.press('Escape');
 await frame.locator('.mod').first().waitFor({ state: 'detached' });
 

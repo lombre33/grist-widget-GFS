@@ -143,6 +143,9 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   pourra changer les colonnes) reste visible. Une question seule : `tablesAsk` ; dans une fenêtre qui a déjà ses boutons : `tablesPlan` (`ui/ask-tables.js`). Contrats 6.4 point 59, fait 387 ; essai `test/ask-tables.test.mjs`.
 - « Réglages » a deux groupes (23/12, changement 10 du même audit) : « Pour moi », « Pour ce document », puis « À propos ». Un réglage nouveau entre dans le groupe de ceux qu'il touche ; les essais du labo nomment les lignes par `ROW`
   (`labo/reglages-gestes.mjs`). Contrats 6.4 point 60, fait 388.
+- Créer un annuaire, un guide ou un répertoire : une seule fenêtre courte (23/12, changement 11 du même audit), `annuaire/create-window.js` : le nom, un choix, les tables en puces, « Réglage avancé… » à gauche, « Créer … »
+  à droite, qui est l'accord (aucune deuxième question). Un objet de plus que GFS créerait passe par `createWindow`, jamais par une fenêtre à lui ; le réglage complet reste derrière « Réglage avancé… ». Contrats 6.4
+  point 61, fait 391 ; essais `test/creer-court.test.mjs`, `labo/run-creer-court.mjs` ; dans un autre essai du labo, `fillShort` et `openAdvanced` (`labo/lab-gestes.mjs`).
 - « Gérer les partages » (23/12) : onglets dans l'ordre d'usage, « Groupes » d'abord, « Options » en dernier ; partage pas activé = un seul écran sans onglets (`js/sharing/manage-inactive.js`). Contrats 11.7 points 13.i et 13.s, fait 390.
 - Le rouge veut dire « vous avez un geste à faire » (23/12, fenêtre « Sécurité ») : ce qui revient à l'équipe d'une app est en orange, sans nombre au menu ni bouton bleu (`isYours`, `apps/security-points.js`). Contrats 2.6 point 16.
 - Marque blanche (décidée le 04/12) : `?marque=0` dans l'adresse du widget retire le logo et « Grist Factory », sauf la licence, sans rien mettre à la place ; c'est la seule

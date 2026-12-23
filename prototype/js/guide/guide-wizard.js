@@ -1,113 +1,41 @@
 // L'assistant « Nouveau guide » (module Guide, retour du porteur du 30/11 : « la partie démarche a encore des trucs pas fous sur l'interface et l'UX » ;
 // choix : « Les deux » chantiers, dont créer le premier guide sans passer par un long formulaire). Une page : le nom du guide, l'annuaire d'où viennent les
 // contacts ; tout le reste est posé par défaut (une table de démarches neuve, une colonne « Contact »), et la page dit mot pour mot ce que GFS ajoute au
-// document : le bouton « Créer le guide » EST l'accord de la personne. Elle ne parle pas à Grist : elle rend { name, directory } (ou { advanced: true, name }
-// pour passer au réglage complet, ou null quand la personne renonce) ; js/guide/guide-control.js écrit.
+// document : le bouton « Créer le guide » EST l'accord de la personne. L'annuaire et le répertoire se créent par la même fenêtre depuis le 23/12
+// (js/annuaire/create-window.js). Elle ne parle pas à Grist : js/guide/guide-control.js écrit.
 
-import { h } from '../ui/dom.js';
-import { openModal } from '../ui/modal.js';
-import { leaveGuard } from '../ui/leave-guard.js';
 import { pickFrom } from '../ui/pick-window.js';
-import { normalize } from '../ui/search.js';
 import { tablesPlan } from '../ui/ask-tables.js';
-import { fill } from './guide-fill.js';
 import { GUIDES_TABLE } from './guide-config.js';
 import { chooser, formRow } from '../annuaire/annuaire-setup-shared.js';
+import { createWindow, freeName } from '../annuaire/create-window.js';
 
-export class GuideWizard {
-  #o;
-  #name;
-  #directory;
-  #start = '';
-  #refs = {};
+// o : { container, inertTargets(), t, taken: [noms déjà pris], directories: [{ row, name, table }], table (le nom de la table que GFS créerait), guidesExist
+//   (vrai : `GFS_Guides` est déjà là), writeBlock() -> texte ou null, directory (la ligne de l'annuaire proposé d'avance, facultatif) }
+// Rend { name, directory }, { advanced: true, name, typed } (le réglage complet), ou null quand la personne renonce.
+export async function guideWizard(o) {
+  const { t, directories, container, inertTargets } = o;
+  // L'annuaire proposé d'avance (« Créer un guide… » depuis la fiche d'une personne), sinon le premier.
+  const asked = directories.find(each => String(each.row) === String(o.directory)) || directories[0];
+  let directory = asked ? String(asked.row) : '';
 
-  // opts : { container, inertTargets(), t, taken: [noms déjà pris], directories: [{ row, name, table }], table (le nom de la table que GFS créerait),
-  //   guidesExist
-  //   (vrai : `GFS_Guides` est déjà là), writeBlock() -> texte ou null, directory (la ligne de l'annuaire proposé d'avance, facultatif) }
-  constructor(opts) {
-    this.#o = opts;
-    this.#name = opts.t('gd.wiz.defaultName');
-    // L'annuaire proposé d'avance (« Créer un guide… » depuis la fiche d'une personne), sinon le premier.
-    const asked = opts.directories.find(each => String(each.row) === String(opts.directory));
-    this.#directory = asked ? String(asked.row) : (opts.directories.length ? String(opts.directories[0].row) : '');
-    let n = 2;
-    while (opts.taken.some(each => normalize(each) === normalize(this.#name))) this.#name = `${opts.t('gd.wiz.defaultName')} ${n++}`;
-  }
-
-  // Ce que la personne a posé : le nom et l'annuaire (la question « Abandonner la saisie ? » ne vient que s'ils ont changé depuis l'ouverture).
-  #snapshot() { return JSON.stringify([this.#name, this.#directory]); }
-
-  #directoryOf() { return this.#o.directories.find(each => String(each.row) === this.#directory) || null; }
-
-  async #chooseDirectory() {
-    const { t, directories, container, inertTargets } = this.#o;
+  const choose = async win => {
     const items = [{ value: '', label: t('gd.set.noDirectory'), glyph: 'x', hint: t('gd.set.noDirectoryHint') },
       ...directories.map(each => ({ value: String(each.row), label: each.name, glyph: 'annuaire', hint: each.table }))];
-    const chosen = await pickFrom({ container, inertTargets, t, title: t('gd.wiz.directory'), items, none: t('an.noneFound'), current: this.#directory });
-    if (chosen !== null) { this.#directory = chosen; this.#paint(); }
-  }
-
+    const chosen = await pickFrom({ container, inertTargets, t, title: t('gd.wiz.directory'), items, none: t('an.noneFound'), current: directory });
+    if (chosen !== null) { directory = chosen; win.repaint(); }
+  };
   // Ce que GFS ajoutera : les tables, une par puce ; les colonnes sont sous « Détails ».
-  #plan() {
-    const { t, table, guidesExist } = this.#o;
-    return tablesPlan(t, { note: t('gd.wiz.starter'),
-      tables: [{ name: table, role: t('gd.wiz.role') }, ...(guidesExist ? [] : [GUIDES_TABLE])],
-      details: [t(this.#directory ? 'gd.wiz.doContactDirectory' : 'gd.wiz.doContactText', { table }), t('gd.wiz.doTypes')] });
-  }
+  const plan = () => tablesPlan(t, { note: t('gd.wiz.starter'),
+    tables: [{ name: o.table, role: t('gd.wiz.role') }, ...(o.guidesExist ? [] : [GUIDES_TABLE])],
+    details: [t(directory ? 'gd.wiz.doContactDirectory' : 'gd.wiz.doContactText', { table: o.table }), t('gd.wiz.doTypes')] });
 
-  #problem() {
-    const { t, taken, writeBlock } = this.#o;
-    if (writeBlock && writeBlock()) return writeBlock();
-    if (!this.#name.trim()) return t('gd.set.errName');
-    return taken.some(each => normalize(each) === normalize(this.#name)) ? t('gd.set.errTaken') : '';
-  }
-
-  #paintState() {
-    const problem = this.#problem();
-    this.#refs.note.textContent = problem;
-    this.#refs.note.classList.toggle('is-warn', Boolean(problem));
-    this.#refs.save.setAttribute('aria-disabled', problem ? 'true' : 'false');
-  }
-
-  #paint() {
-    const { t } = this.#o;
-    const directory = this.#directoryOf();
-    const kept = this.#refs.body.ownerDocument.activeElement;
-    fill(this.#refs.body,
-      formRow(`${t('gd.wiz.name')} *`, h('input', { type: 'text', class: 'an-set-input', value: this.#name, autocomplete: 'off', 'aria-label': t('gd.wiz.name'),
-        dataset: { fk: 'wz-name' } })),
-      formRow(t('gd.wiz.directory'), chooser(t, 'wz-directory', directory ? directory.name : '', { act: 'directory' }),
-        t(this.#o.directories.length ? 'gd.wiz.directoryHint' : 'gd.wiz.directoryNone')),
-      this.#plan());
-    if (kept && kept.dataset && kept.dataset.fk) this.#refs.body.querySelector(`[data-fk="${kept.dataset.fk}"]`)?.focus({ preventScroll: true });
-    this.#paintState();
-  }
-
-  // La fenêtre : rend { name, directory }, { advanced: true, name } ou null.
-  run() {
-    const { t } = this.#o;
-    const refs = this.#refs = { body: h('div', { class: 'mod-body an-set-body gd-set-body' }),
-      note: h('p', { class: 'mod-note an-set-note', 'aria-live': 'polite' }) };
-    refs.save = h('button', { type: 'button', class: 'btn primary', 'aria-disabled': 'true', dataset: { fk: 'wz-create' } }, t('gd.wiz.create'));
-    const cancel = h('button', { type: 'button', class: 'btn', dataset: { fk: 'wz-cancel' } }, t('an.set.cancel'));
-    const advanced = h('button', { type: 'button', class: 'btn gd-wiz-adv', title: t('gd.wiz.advancedHint'), dataset: { fk: 'wz-advanced' } },
-      t('gd.wiz.advanced'));
-    const section = h('section', { class: 'mod an-set gd-set gd-wiz', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gd-wiz-title' },
-      h('header', { class: 'mod-head' }, h('h2', { id: 'gd-wiz-title' }, t('gd.wiz.title'))), refs.body,
-      h('footer', { class: 'mod-foot' }, advanced, refs.note, cancel, refs.save));
-    this.#paint();
-    this.#start = this.#snapshot();
-    const guard = leaveGuard({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, dirty: () => this.#snapshot() !== this.#start });
-    const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first: refs.body.querySelector('input'),
-      cancel: null, keepOpen: () => guard.hold(() => done(null)) });
-    refs.body.addEventListener('click', event => { if (event.target.closest('[data-act="directory"]')) void this.#chooseDirectory(); });
-    refs.body.addEventListener('input', event => { if (event.target.dataset.fk === 'wz-name') { this.#name = event.target.value; this.#paintState(); } });
-    const create = () => { if (refs.save.getAttribute('aria-disabled') !== 'true') done({ name: this.#name.trim(), directory: this.#directory }); };
-    refs.save.addEventListener('click', create);
-    section.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && event.target.dataset && event.target.dataset.fk === 'wz-name') { event.preventDefault(); create(); } });
-    advanced.addEventListener('click', () => done({ advanced: true, name: this.#name.trim() }));
-    cancel.addEventListener('click', () => guard.request(() => done(null)));
-    return result;
-  }
+  const out = await createWindow({ container, inertTargets, t, cls: 'gd-wiz', title: t('gd.wiz.title'), create: t('gd.wiz.create'),
+    advancedHint: t('gd.wiz.advancedHint'), writeBlock: o.writeBlock,
+    name: { label: t('gd.wiz.name'), value: freeName(t('gd.wiz.defaultName'), o.taken), names: o.taken, empty: t('gd.set.errName'),
+      taken: t('gd.set.errTaken') },
+    rows: () => [formRow(t('gd.wiz.directory'), chooser(t, 'wz-directory', (directories.find(each => String(each.row) === directory) || {}).name || '',
+      { act: 'directory' }), t(directories.length ? 'gd.wiz.directoryHint' : 'gd.wiz.directoryNone')), plan()],
+    acts: { directory: choose }, mark: () => directory });
+  return out && !out.advanced ? { ...out, directory } : out;
 }

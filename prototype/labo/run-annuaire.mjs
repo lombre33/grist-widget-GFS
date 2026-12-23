@@ -10,7 +10,7 @@
 import { startLab } from './lab-setup.mjs';
 import { say, check, contrastAudit } from './lab-common.mjs';
 import { seedAnnuaire } from './jeu-annuaire.mjs';
-import { closeModules } from './lab-gestes.mjs';
+import { SHORT, closeModules, openAdvanced } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -56,13 +56,19 @@ await lab.shotPanel(run, '1-vide');
 
 // 2. Le réglage : à la vraie souris et au vrai clavier.
 await win.locator('.an-state .btn.primary').click();
-const setup = frame.locator('.mod.an-set');
-await setup.waitFor({ state: 'visible' });
+const short = frame.locator(SHORT);
+await short.waitFor({ state: 'visible' });
+await settleUi();
+check('« Nouvel annuaire » est la fenêtre courte : la table des personnes est proposée, avec ses colonnes', await inside(short) && /Personnes/.test(await short.innerText()) && /Nom, Email/.test(await short.innerText()),
+  await short.innerText());
+await lab.shotPanel(run, '2-court');
+const setup = await openAdvanced(frame, 'new:'); // le réglage complet, sans table : tout s'y règle à la main
 await settleUi();
 check('le réglage est dans la page', await inside(setup), await setup.boundingBox());
 await lab.shotPanel(run, '2-reglage-vide');
 // Onglet « Personnes » : par défaut le nom et l'adresse seulement ; le téléphone et le prénom se demandent.
 await setup.locator('[data-fk="set-name"]').click();
+await page.keyboard.press('Control+a');
 await page.keyboard.type(T.name);
 await setup.locator('[data-fk="pc:name"]').click({ force: true });
 check('sans table, un choix de colonne reste grisé et ne s’ouvre pas', (await frame.locator('.pk').count()) === 0);

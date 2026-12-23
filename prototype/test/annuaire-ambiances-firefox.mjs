@@ -88,6 +88,8 @@ async function tableScreen(page, note, where, opts) {
   await delay(250);
   if (!await hit('[data-fk="pick-__new__"]')) return;
   await delay(400);
+  if (!await hit('[data-fk="wz-advanced"]')) return; // le réglage complet (la fenêtre courte crée la table sans l'autre fenêtre)
+  await delay(250);
   if (await hit('[data-fk="pt"]')) {
     await delay(250);
     if (await hit('[data-fk="pick-new:"]')) {

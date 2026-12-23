@@ -196,12 +196,12 @@ export async function saisieAnnuaireProblems(page, language, tag, { base, width 
     return page.run(() => document.activeElement.dataset.fk);
   };
   const windowsToTry = [
-    { name: '« Nouvel annuaire »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]'), field: 'set-name', exit: 'set-cancel' },
+    { name: '« Nouvel annuaire »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]'), field: 'wz-name', exit: 'wz-cancel' },
     { name: '« Modifier la fiche »', open: edit, field: 'ef:name', exit: 'ed-cancel' },
     { name: '« Nouveau niveau »', open: gesture(...level), field: 'nl-name', exit: 'nl-cancel' },
     { name: '« Créer une colonne »', open: newColumn, field: 'nc-name', exit: 'nc-cancel', after: 'revient', byEscape: 'revient' },
     { name: '« Nouvelle relation »', open: gesture('[data-fk="configure"]', '[data-fk="tab:relations"]', '[data-fk="rt:other"]'), field: 'nr-name', exit: 'nr-cancel' },
-    { name: '« Créer la table des personnes »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]', '[data-fk="pt"]', '[data-fk="pick-new:"]'), field: 'nt-name', exit: 'nt-cancel', after: 'revient', byEscape: 'revient' },
+    { name: '« Créer la table des personnes »', open: gesture('[data-fk="switch"]', '[data-fk="pick-__new__"]', '[data-fk="wz-advanced"]', '[data-fk="pt"]', '[data-fk="pick-new:"]'), field: 'nt-name', exit: 'nt-cancel', after: 'revient', byEscape: 'revient' },
     { name: '« Modifier le champ »', open: gesture('[data-fk="configure"]', '[data-fk="tab:fields"]', '[data-fk="fe:0"]'), field: 'fw-name', exit: 'fw-cancel' },
     { name: '« Groupes des valeurs »', open: valueGroups, field: 'vg-n', exit: 'vg-cancel' },
     { name: '« Nouveau sous-annuaire »', query: 'sub=1', open: async () => { await gesture('[data-fk="switch"]')(); await run.click('[data-fk="pick-__new_sub__"]'); }, field: 'sub-name',

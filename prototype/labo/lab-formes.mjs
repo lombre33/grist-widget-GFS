@@ -5,7 +5,7 @@
 export const GROUPS = '.an-seg, .an-ob-seg, .an-ls-seg, .an-fseg, .gd-seg, .cs-seg, .op-seg, .rp-views, .sc-seg, .fp-segs, .tb-group';
 // Ce qui se clique sans être un bouton de la même famille : une ligne d'une liste, une tuile, une carte, une pastille de couleur, un lien dans une phrase. Sa hauteur suit ce qu'il contient.
 export const FREE = ['.tr-row', '.wk-item', '.op-row', '.op-nm', '.opt', '.an-person', '.an-pcard', '.an-oc', '.an-tb', '.an-look', '.an-pl-tile', '.an-pk-row', '.an-grp-opt', '.an-chk-k', '.an-fv', '.an-fsec-h',
-  '.an-vc-open', '.an-tr-room', '.gd-row', '.gd-tile', '.gd-kid', '.gd-tn-b', '.gd-pn-b', '.gd-cr-b', '.gd-ck-b', '.rp-tile', '.rp-f-head', '.sc-row', '.sc-tile', '.sc-link', '.sc-volet-head', '.sc-acc-head',
+  '.an-vc-open', '.an-tr-room', '.gd-row', '.gd-tile', '.gd-kid', '.gd-tn-b', '.gd-pn-b', '.gd-cr-b', '.gd-ck-b', '.rp-f-head', '.sc-row', '.sc-tile', '.sc-link', '.sc-volet-head', '.sc-acc-head',
   '.sc-aud-app', '.sc-aud-part', '.sc-aud-find', '.dp-more-btn', '.dp-export-btn', '.tp-card', '.ap-shot', '.ap-name', '.cs-tn', '.cs-col', '.lk-sw', '.lk-gl', '.an-ot', '.amb', '.th', '.so-code', '.at-fm-lock',
   '.an-link-b', '.an-disclose-b', '.fp-chip-link', '.sc-undo', '.crumbs button', '.ex-rail .tb', '.fp-nav', '.lvl', '.hd', '.an-ch', '.gp-sort', '.op-all', '.an-tt', '.gd-tn-tg', '.gd-pn-tg', '.an-fold', '.at-page', '.at-opt'].join(', ');
 

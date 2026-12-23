@@ -158,7 +158,7 @@ test('chaque texte qui dit « répertoire » en français dit « catalogue » en
   // « Annuaire, guide, répertoire » (« Nouveau ») nomme les deux : « Directory, guide, catalogue ».
   const both = new Set(['ex.once']);
   const keys = Object.keys(STRING_TABLES.fr).filter(key => !both.has(key) && /r[ée]pertoire/i.test(STRING_TABLES.fr[key]));
-  assert.ok(keys.length >= 20, `les textes du répertoire ne se retrouvent plus (${keys.length})`);
+  assert.ok(keys.length >= 15, `les textes du répertoire ne se retrouvent plus (${keys.length})`);
   const wrong = keys.filter(key => /director/i.test(words(STRING_TABLES.en[key])) || !/catalogue/i.test(STRING_TABLES.en[key]));
   assert.deepEqual(wrong, [], 'un texte du répertoire doit dire « catalogue » en anglais');
 });

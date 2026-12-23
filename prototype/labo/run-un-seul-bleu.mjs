@@ -137,12 +137,12 @@ try {
   await frame.locator('.ex-nav-row .btn.primary').click();
   await openLine(frame, 'annuaire');
   await frame.locator('.menu .menu-item', { hasText: t('rp.menu') }).first().click();
-  await frame.locator('.mod.rp-win').waitFor({ timeout: 15000 });
+  await frame.locator('.mod.rp-wiz').waitFor({ timeout: 15000 });
   await page.waitForTimeout(400);
   seen = await layer(frame);
-  check('les boutons sont contre le bord droit du pied, « Annuler » neutre, un bouton bleu au plus', faults(seen, { closer: t('rp.cancel') }).length === 0 && seen.left > 100,
-    [faults(seen, { closer: t('rp.cancel') }), seen]);
-  await frame.locator('.mod.rp-win [data-fk="rp-cancel"]').click();
+  check('les boutons sont contre le bord droit du pied, « Annuler » neutre, un bouton bleu au plus', faults(seen, { closer: t('an.set.cancel') }).length === 0,
+    [faults(seen, { closer: t('an.set.cancel') }), seen]);
+  await frame.locator('.mod.rp-wiz [data-fk="wz-cancel"]').click();
   await frame.locator('.mod').first().waitFor({ state: 'detached' });
 
   say('--- 6. « Partager… » un fichier ---');

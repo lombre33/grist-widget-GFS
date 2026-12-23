@@ -34,7 +34,6 @@ export const GUIDE_WRITE_STRINGS = Object.freeze({
     'gd.starter.removed': '{n} {n|démarche retirée|démarches retirées} : le tuto et les exemples ne sont plus là.',
     'gd.starter.failed': 'Le guide est créé, mais son tuto n’a pas pu s’écrire en entier : {reason}',
     'gd.wiz.create': 'Créer le guide',
-    'gd.wiz.advanced': 'Réglage avancé…',
     'gd.wiz.advancedHint': 'Choisir sa propre table, ses colonnes et ses rôles',
   },
   en: {
@@ -69,7 +68,6 @@ export const GUIDE_WRITE_STRINGS = Object.freeze({
     'gd.starter.removed': '{n} {n|procedure removed|procedures removed}: the tutorial and the examples are gone.',
     'gd.starter.failed': 'The guide is created, but its tutorial could not be written in full: {reason}',
     'gd.wiz.create': 'Create the guide',
-    'gd.wiz.advanced': 'Advanced settings…',
     'gd.wiz.advancedHint': 'Choose your own table, columns and roles',
   },
 });

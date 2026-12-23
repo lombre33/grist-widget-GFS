@@ -46,7 +46,8 @@ export class AnnuaireSetup {
   #wrote = false;
   #start = '';
 
-  // opts : { container, inertTargets(), t, schema, annuaire (celui qu'on règle, ou null), tab (l'onglet d'ouverture, facultatif : 'hier' pour « Régler
+  // opts : { container, inertTargets(), t, schema, annuaire (celui qu'on règle, ou null), start (un annuaire neuf : { name, table, config, typed }, ce que la
+  //   fenêtre courte a déjà : js/annuaire/annuaire-create.js ; facultatif), tab (l'onglet d'ouverture, facultatif : 'hier' pour « Régler
   //   l'organigramme… »), taken: [noms déjà pris], read(annuaire, cache) -> { people, tree }
   //   (facultatif), fetch(table) -> les tableaux de colonnes de la table (pour les exemples ; facultatif), createColumn(table, nom, type) -> { id } (l'écriture
   //   d'une
@@ -63,7 +64,7 @@ export class AnnuaireSetup {
   //   }
   constructor(opts) {
     this.#o = opts;
-    const base = opts.annuaire;
+    const base = opts.annuaire || opts.start;
     this.#draft = base ? { name: base.name, table: base.table, config: readConfig(base.config) } : { name: '', table: '', config: readConfig({}) };
     const { config } = this.#draft;
     this.#ui = { tab: TABS.some(([id]) => id === opts.tab) ? opts.tab : 'people', split: Boolean(config.first), phone: Boolean(config.phone),
@@ -179,7 +180,7 @@ export class AnnuaireSetup {
       h('header', { class: 'mod-head' }, h('h2', { id: 'an-set-title' }, t(editing ? 'an.set.titleEdit' : 'an.set.titleNew'))), refs.tabs, refs.body,
       h('footer', { class: 'mod-foot' }, refs.note, cancel, save));
     this.#paint();
-    this.#start = JSON.stringify(this.#draft);
+    this.#start = this.#o.start && this.#o.start.typed ? '' : JSON.stringify(this.#draft); // un nom déjà tapé dans la fenêtre courte ne se perd pas
     // Ce qui est saisi ne se perd pas sans le dire : Échap et « Annuler » posent la question quand le réglage a changé (js/ui/leave-guard.js).
     const guard = leaveGuard({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, dirty: () => this.#dirty });
     const { done, result } = openModal({ container: this.#o.container, section, inertTargets: this.#o.inertTargets, first: this.#firstFocus(), cancel: null,

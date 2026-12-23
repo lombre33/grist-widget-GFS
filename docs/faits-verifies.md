@@ -5540,3 +5540,12 @@ Choix du porteur : « Oui, le nom » (carte « Donner ton nom aux apps qui le de
 - **« Personnes »** (`labo/run-groupes-organigramme-ui.mjs`, étape 6) : le nom et le poste viennent de l'annuaire, l'adresse reste dessous ; les gestes de reprise sont juste sous la tête ; pour une personne sans rien, les sections vides tiennent en une ligne « Ailleurs ».
 - **Trouvé en mesurant** : le choix d'une personne dans l'annuaire, ouvert par GFS lui-même, disait « Seule la personne choisie est envoyée à l'app » et passait ses deux boutons sur deux lignes à 480 px : corrigé. L'essai `run-groupes-organigramme-ui` attendait encore « aucune règle sur la table entière », faux depuis la garde de création (contrats 11.39, point 5) : il vérifie maintenant que cette règle n'interdit que la création.
 - **Pas mesuré** : Firefox (les essais `partager-firefox.mjs` et `personnes-firefox.mjs` suivent le nouvel écran, ils n'ont pas été rejoués).
+
+## 391. Un seul parcours pour créer un annuaire, un guide ou un répertoire (23/12 ; vrai Grist, 700 × 400, vraie souris et vrai clavier)
+
+- **Avant** : créer un annuaire ouvrait le réglage complet (sept onglets, au moins quatre choix, puis la question de la table) ; un répertoire passait par deux étapes, puis la même question ; un guide tenait en un écran.
+- **Après** (`labo/run-creer-court.mjs`, 25 contrôles ; `run-repertoire-creer.mjs`, 44 ; français clair et anglais sombre) : trois fenêtres de même largeur et de même pied, sans défiler ; dans un document qui a une table `Personnes`, **Entrée suffit** : le nom est proposé, les colonnes « Nom », « Prenom », « Courriel », « Telephone » sont reconnues, aucune deuxième question, et l'annuaire s'ouvre avec les personnes. La table de la personne ne change pas.
+- **Ce qui reste comme avant** : le réglage complet, le réglage du guide, les champs du répertoire avec l'aperçu en direct (`run-annuaire.mjs` 82, `run-guide.mjs` 82) ; une app qui demande `creerAnnuaire` reçoit la même réponse (`run-creer-annuaire.mjs` 18, `run-choisir-sans-impasse.mjs` 26, `run-impasses-gfs.mjs` 79).
+- **Échap** (`run-saisie-echap-reel.mjs` 47, `run-saisie-echap.mjs` 12) : rien de changé, la fenêtre se ferme ; un nom tapé, un autre modèle ou des champs réglés font poser « Abandonner la saisie ? », y compris une fois passé dans le réglage complet.
+- **Trouvé en mesurant** : `run-annuaire-champ-suggere.mjs` et `run-annuaire-hierarchie-lien.mjs` cliquaient encore l'ancienne rangée de titre de l'explorateur (retirée par le changement 1).
+- **Pas mesuré** : Firefox.

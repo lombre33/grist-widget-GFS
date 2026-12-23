@@ -67,7 +67,7 @@ async function openHierarchy(frame, page) {
   await setup.waitFor({ state: 'visible' });
   await frame.locator('#toast').waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
   await setup.locator('[data-fk="tab:hier"]').click();
-  await page.waitForSelector('.an-prev', { state: 'attached' }).catch(() => {});
+  await setup.locator('.an-prev').first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
   return setup;
 }
@@ -149,7 +149,7 @@ try {
   const run = await openGfs(context, { lang });
   check('GFS est à 700 × 400 dans le vrai Grist', Math.abs(run.box.width - 700) <= 1 && Math.abs(run.box.height - 400) <= 1, run.box);
   await seed(run);
-  await run.frame.locator('.ex-title-row button', { has: run.frame.locator('use[href="#i-annuaire"]') }).click();
+  await run.frame.locator('.ex-rail button', { has: run.frame.locator('use[href="#i-annuaire"]') }).click();
   await run.frame.locator('.mod.an').waitFor({ state: 'visible' });
   await run.frame.locator('.an-person').first().waitFor({ timeout: 25000 });
   const people = await run.frame.locator('.an-person').count();

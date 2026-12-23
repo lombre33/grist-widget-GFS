@@ -398,6 +398,11 @@
 .an-pickbtn .ic { flex: none; width: 13px; height: 13px; color: var(--text-muted); }
 .an-pickbtn[aria-invalid="true"], .an-set-input[aria-invalid="true"], .an-lv-todo[aria-invalid="true"], .btn[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
 .an-set-note { min-height: 1.4em; }
+/* la fenêtre courte qui crée un annuaire, un guide ou un répertoire (js/annuaire/create-window.js) */
+.an-new-rows { display: contents; }
+.an-new .mod-body.an-set-body { padding-top: 8px; }
+.an-new .mod-foot { align-items: center; }
+.an-new-adv { margin-right: auto; }
 .an-set-note.is-warn { color: var(--warn-ink); font-weight: 600; }
 .an-sec > .btn { margin-top: 4px; }
 .an-set-add { padding: 3px 0 3px 158px; }

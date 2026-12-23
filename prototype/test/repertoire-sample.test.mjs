@@ -45,7 +45,7 @@ test('sampleRead : les valeurs de la personne servent d\'exemples', () => {
 // Un faux magasin : ce qu'on teste est l'ordre des gestes et ce qui se reprend, jamais ce que Grist répond.
 function fakeStore({ createFails = [] } = {}) {
   const calls = [];
-  return { calls, addTable: async (name, columns) => { calls.push(['addTable', name]); return { id: name, columns: columns.map(col => ({ id: col.id, type: col.type })) }; },
+  return { calls, agreed: task => task(), addTable: async (name, columns) => { calls.push(['addTable', name]); return { id: name, columns: columns.map(col => ({ id: col.id, type: col.type })) }; },
     create: async record => { calls.push(['create', record.name, record.table]); const fail = createFails.shift(); if (fail) throw fail; return { row: 7, name: record.name }; } };
 }
 const t = (key, vars = {}) => `${key} ${Object.values(vars).join(' ')}`.trim();

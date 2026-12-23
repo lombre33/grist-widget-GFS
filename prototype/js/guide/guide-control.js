@@ -7,7 +7,7 @@
 import { GuideStore, MissingTable, NameTaken, TableDeclined } from './guide-store.js';
 import { GuideWindow } from './guide-window.js';
 import { GuideSetup } from './guide-setup.js';
-import { GuideWizard } from './guide-wizard.js';
+import { guideWizard } from './guide-wizard.js';
 import { GuideEdit } from './guide-edit-window.js';
 import { fieldsOf, recordOf, quickRecord } from './guide-write.js';
 import { missingBuiltins, withBuiltins, KIND_COLUMN } from './guide-types.js';
@@ -273,10 +273,10 @@ export class GuideControl {
     return made;
   }
 
-  async #setup(guide, name = '') {
+  async #setup(guide, { name = '', typed = false } = {}) {
     const schema = await this.#schema();
     if (!schema) return null;
-    return new GuideSetup({ container: this.#o.container, inertTargets: this.#o.inertTargets, t: this.#o.t, schema, guide, name,
+    return new GuideSetup({ container: this.#o.container, inertTargets: this.#o.inertTargets, t: this.#o.t, schema, guide, name, typed,
       taken: guide ? [] : this.#list.map(each => each.name),
       directories: await this.#directories(), createTable: () => this.#makeTable(schema),
         createColumns: (table, specs) => this.#makeColumns(schema, table, specs),
@@ -293,13 +293,13 @@ export class GuideControl {
     const schema = await this.#schema();
     if (!schema) return;
     const directories = await this.#directories();
-    const choice = await new GuideWizard({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, taken: this.#list.map(each => each.name),
+    const choice = await guideWizard({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, taken: this.#list.map(each => each.name),
       directories, directory: this.#wanted.directory,
-      table: this.#newTableName(schema), guidesExist: Boolean(schema[GUIDES_TABLE]), writeBlock: () => this.#o.writeBlock() }).run();
+      table: this.#newTableName(schema), guidesExist: Boolean(schema[GUIDES_TABLE]), writeBlock: () => this.#o.writeBlock() });
     if (!choice) return;
     this.#agreed = !choice.advanced;
     try {
-      const made = choice.advanced ? await this.#setup(null, choice.name) : await this.#quickGuide(choice, schema, directories);
+      const made = choice.advanced ? await this.#setup(null, choice) : await this.#quickGuide(choice, schema, directories);
       if (!made) return;
       const guide = await this.#store.create(made);
       if (!choice.advanced) await this.#writeStarter(guide);

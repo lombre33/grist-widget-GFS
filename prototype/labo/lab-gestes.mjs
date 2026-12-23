@@ -192,3 +192,32 @@ export async function closeMenus(page, frame) {
   }
   await frame.locator('.menu').first().waitFor({ state: 'detached' });
 }
+
+// La fenêtre courte qui crée un annuaire, un guide ou un répertoire (js/annuaire/create-window.js ; contrats 6.4, point 61).
+export const SHORT = '.mod.an-new';
+
+// « Nouvel annuaire » rempli à la souris et au clavier : le nom, puis la table des personnes (dont GFS reconnaît les colonnes ; sans `table`, celle qu'il propose). Reste à cliquer « Créer
+// l'annuaire » (`wz-create`), qui est l'accord : aucune autre question ne suit.
+export async function fillShort(frame, name, table = '') {
+  const page = frame.page();
+  await frame.locator(`${SHORT} [data-fk="wz-name"]`).click();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type(name);
+  if (!table) return;
+  await frame.locator(`${SHORT} [data-fk="wz-table"]`).click();
+  await frame.locator(`[data-fk="pick-${table}"]`).first().click();
+  await frame.locator('.mod.pk').waitFor({ state: 'detached' });
+}
+
+// « Réglage avancé… » : le réglage complet, avec le nom et la table déjà choisis. Rend sa fenêtre. `table` : `new:` pour partir d'un réglage sans table.
+export async function openAdvanced(frame, table = '') {
+  if (table) {
+    await frame.locator(`${SHORT} [data-fk="wz-table"]`).click();
+    await frame.locator(`[data-fk="pick-${table}"]`).first().click();
+    await frame.locator('.mod.pk').waitFor({ state: 'detached' });
+  }
+  await frame.locator(`${SHORT} [data-fk="wz-advanced"]`).click();
+  const setup = frame.locator('.mod.an-set:not(.an-new)');
+  await setup.waitFor({ state: 'visible' });
+  return setup;
+}

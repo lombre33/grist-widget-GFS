@@ -26,7 +26,7 @@ import { seedAnnuaire } from './jeu-annuaire.mjs';
 import { PAGE_PORT, openGfs, importSamples, openRowMenu, pressGreyed, rowOf } from './lab-pdf.mjs';
 import { gfsFrame, fits } from './lab-droits.mjs';
 import { rowsOf, apply } from './lab-rest.mjs';
-import { openLine } from './lab-gestes.mjs';
+import { SHORT, fillShort, openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -272,23 +272,14 @@ try {
     await frame.locator('[data-fk="manage-group-org"]').click();
     await ask(frame).waitFor({ state: 'visible' });
     await ask(frame).locator('[data-fk="ask-yes"]').click();
-    const setup = frame.locator('.mod.an-set:not(.an-pk)');
+    const setup = frame.locator(SHORT);
     await setup.waitFor({ state: 'visible' });
     await page.waitForTimeout(300);
-    check('« Nouvel annuaire » s\'ouvre dans la page', await fits(frame, '.mod.an-set'));
+    check('« Nouvel annuaire » s\'ouvre dans la page', await fits(frame, SHORT));
     await shot(frame, '4-nouvel-annuaire');
-    const pickRow = async text => { await frame.locator(`[data-fk="pick-use:${text}"], .wk-item`, { hasText: text }).first().click(); await page.waitForTimeout(150); };
-    await setup.locator('[data-fk="set-name"]').click();
-    await page.keyboard.type(NAME);
-    await setup.locator('[data-fk="pt"]').click();
-    await pickRow('Clients');
-    await setup.locator('[data-fk="pc:name"]').click();
-    await pickRow('Nom');
-    await setup.locator('[data-fk="pc:email"]').click();
-    await pickRow('Email');
-    await setup.locator('[data-fk="set-save"]').click();
-    await ask(frame).waitFor({ state: 'visible' });
-    await ask(frame).locator('[data-fk="ask-yes"]').click();
+    await fillShort(frame, NAME, 'Clients');
+    await setup.locator('[data-fk="wz-create"]').click(); // l'accord : pas de deuxième question
+    await setup.waitFor({ state: 'detached', timeout: 20000 });
     // Le groupe reprend là où il était (« Depuis l'organigramme… ») : l'annuaire n'a pas de niveau, une fenêtre le dit et porte « Régler l'organigramme… » (plus une phrase qui s'efface) ; « Annuler » la ferme.
     await ask(frame).waitFor({ state: 'visible', timeout: 20000 });
     const levels = (await ask(frame).innerText()).replace(/\s+/g, ' ');
@@ -430,22 +421,15 @@ try {
     await page.waitForTimeout(1000);
     await ask(frame).waitFor({ state: 'visible' });
     await ask(frame).locator('[data-fk="ask-yes"]').click();
-    const setupPlaces = frame.locator('.mod.an-set:not(.an-pk)');
+    const setupPlaces = frame.locator(SHORT);
     await setupPlaces.waitFor({ state: 'visible' });
     await page.waitForTimeout(300);
-    const pickIn = async text => { await frame.locator(`[data-fk="pick-use:${text}"], .wk-item`, { hasText: text }).first().click(); await page.waitForTimeout(150); };
-    await setupPlaces.locator('[data-fk="set-name"]').click();
-    await page.keyboard.type('Lieux');
-    await setupPlaces.locator('[data-fk="pt"]').click();
-    await pickIn('Directory_Places');
-    await setupPlaces.locator('[data-fk="pc:name"]').click();
-    await pickIn('Name');
+    check('la table des lieux est déjà choisie, avec sa colonne du nom', /Directory_Places/.test(await setupPlaces.innerText()) && (await setupPlaces.locator('[data-fk="wz-create"]').getAttribute('aria-disabled')) === 'false',
+      await setupPlaces.innerText());
+    await fillShort(frame, 'Lieux');
     await shot(frame, '7-nouvel-annuaire-des-lieux');
-    await setupPlaces.locator('[data-fk="set-save"]').click();
-    for (let i = 0; i < 80 && !(await frame.locator('.mod.an-edit').count()); i++) {
-      if (await ask(frame).count()) await ask(frame).locator('[data-fk="ask-yes"]').click();
-      await page.waitForTimeout(250);
-    }
+    await setupPlaces.locator('[data-fk="wz-create"]').click();
+    for (let i = 0; i < 80 && !(await frame.locator('.mod.an-edit').count()); i++) await page.waitForTimeout(250);
     if (!(await frame.locator('.mod.an-edit').count())) {
       say(`    DEBUG après « Créer l'annuaire » : fenêtres ${JSON.stringify(await frame.locator('.mod').evaluateAll(nodes => nodes.map(node => `${node.className} : ${node.innerText.replace(/\s+/g, ' ').slice(0, 200)}`)))} toast=${await toastOf(frame)}`);
       await shot(frame, '6-debug-creer');

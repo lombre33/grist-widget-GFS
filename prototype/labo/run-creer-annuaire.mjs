@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { startLab } from './lab-setup.mjs';
 import { say, check, serveKit, probeDeclares } from './lab-common.mjs';
 import { isGfsWarning } from './sondes-muettes.mjs';
+import { SHORT, fillShort, openAdvanced } from './lab-gestes.mjs';
 
 const KIT = process.env.KIT_DIR || '/home/claude/grist-factory-kit';
 if (!existsSync(join(KIT, 'js/gfs-link.js'))) {
@@ -73,7 +74,8 @@ const rowsOf = table => lab.frame.evaluate(async name => {
   const keys = Object.keys(data).filter(key => key !== 'manualSort');
   return data.id.map((id, i) => Object.fromEntries(keys.map(key => [key, data[key][i]])));
 }, table);
-const setup = frame.locator('.mod.an-set');
+const short = frame.locator(SHORT);
+const setup = frame.locator('.mod.an-set:not(.an-new)');
 const inside = async locator => {
   const box = await locator.boundingBox();
   const panel = await (await frame.frameElement()).boundingBox();
@@ -87,6 +89,7 @@ const pickRow = async text => {
 };
 const fillSetup = async () => {
   await setup.locator('[data-fk="set-name"]').click();
+  await page.keyboard.press('Control+a');
   await page.keyboard.type(NAME);
   await setup.locator('[data-fk="pt"]').click();
   await pickRow('Personnes');
@@ -103,28 +106,29 @@ say('\n1. ZN, sans `actions.personnes.reference`');
 let app = await openProbe('sonde-zn');
 let answer = await app.evaluate(() => window.sondeZr.raw('creerAnnuaire'));
 check('`creerAnnuaire` est refusé (GFS_REFUSE), le motif nomme la déclaration', !answer.ok && answer.code === 'GFS_REFUSE' && /actions\.personnes\.reference/.test(answer.message), answer);
-check('aucune fenêtre ne s\'est ouverte', (await setup.count()) === 0 && (await frame.locator('.mod.an').count()) === 0);
+check('aucune fenêtre ne s\'est ouverte', (await short.count()) === 0 && (await setup.count()) === 0 && (await frame.locator('.mod.an').count()) === 0);
 
 // ----- 2. ZR : la fenêtre, puis « Annuler ».
 say('\n2. ZR : la fenêtre « Nouvel annuaire », puis « Annuler »');
 app = await openProbe('sonde-zr');
 await lab.forgetActions();
 await app.evaluate(() => { window.pending = window.sondeZr.raw('creerAnnuaire'); });
-await setup.waitFor({ state: 'visible' });
+await short.waitFor({ state: 'visible' });
 await page.waitForTimeout(400);
-check('« Nouvel annuaire » s\'ouvre par-dessus l\'app, dans la page de 700 × 400', await inside(setup), await setup.boundingBox());
+check('« Nouvel annuaire » s\'ouvre par-dessus l\'app, dans la page de 700 × 400', await inside(short), await short.boundingBox());
 check('la fenêtre de l\'annuaire (le module) n\'est pas ouverte derrière', (await frame.locator('.mod.an').count()) === 0);
 await shot('1-fenetre-par-dessus-l-app');
-await setup.locator('[data-fk="set-cancel"]').click();
-await setup.waitFor({ state: 'hidden' });
+await short.locator('[data-fk="wz-cancel"]').click();
+await short.waitFor({ state: 'detached' });
 answer = await app.evaluate(() => window.pending);
 check('« Annuler » : { cree: false, raison: annule }', answer.ok && answer.data.cree === false && answer.data.raison === 'annule', answer);
 check('rien n\'est écrit dans le document', (await lab.actions()).length === 0 && !(await tablesOf()).includes('GFS_Directories'), await lab.actions());
 
-// ----- 3. ZR : le réglage rempli, la table refusée.
-say('\n3. ZR : le réglage rempli, la table `GFS_Directories` refusée');
+// ----- 3. ZR : par « Réglage avancé… », la table refusée (là, GFS pose encore sa question).
+say('\n3. ZR : « Réglage avancé… », le réglage rempli, la table `GFS_Directories` refusée');
 await app.evaluate(() => { window.pending = window.sondeZr.raw('creerAnnuaire'); });
-await setup.waitFor({ state: 'visible' });
+await short.waitFor({ state: 'visible' });
+await openAdvanced(frame);
 await fillSetup();
 await shot('2-reglage-rempli');
 await setup.locator('[data-fk="set-save"]').click();
@@ -135,17 +139,19 @@ await frame.locator('[data-fk="ask-no"]').click();
 answer = await app.evaluate(() => window.pending);
 check('« Non » : { cree: false, raison: annule }, la table n\'est pas créée', answer.ok && answer.data.cree === false && answer.data.raison === 'annule' && !(await tablesOf()).includes('GFS_Directories'), answer);
 
-// ----- 4. ZR : le réglage rempli, la table acceptée.
-say('\n4. ZR : le réglage rempli, la table acceptée');
+// ----- 4. ZR : la fenêtre courte, dont « Créer l'annuaire » est l'accord.
+say('\n4. ZR : la fenêtre courte, « Créer l\'annuaire »');
 await lab.forgetActions();
 await app.evaluate(() => { window.pending = window.sondeZr.raw('creerAnnuaire'); });
-await setup.waitFor({ state: 'visible' });
-await fillSetup();
-await setup.locator('[data-fk="set-save"]').click();
-await frame.locator('.mod.ask').waitFor({ state: 'visible' });
-await frame.locator('[data-fk="ask-yes"]').click();
+await short.waitFor({ state: 'visible' });
+await fillShort(frame, NAME, 'Personnes');
+check('la fenêtre dit ce qui s\'ajoute au document : la table de GFS, et que « Personnes » ne change pas', /GFS_Directories/.test(await short.innerText()) && /Personnes/.test(await short.innerText()), await short.innerText());
+await shot('4-fenetre-courte');
+await short.locator('[data-fk="wz-create"]').click();
+await short.waitFor({ state: 'detached', timeout: 20000 });
+check('aucune deuxième question', (await frame.locator('.mod.ask').count()) === 0);
 answer = await app.evaluate(() => window.pending);
-check('« Oui » : { cree: true }', answer.ok && answer.data.cree === true && Object.keys(answer.data).join() === 'cree', answer);
+check('« Créer l\'annuaire » : { cree: true }', answer.ok && answer.data.cree === true && Object.keys(answer.data).join() === 'cree', answer);
 const tables = await tablesOf();
 check('`GFS_Directories` est née, avec la ligne de l\'annuaire', tables.includes('GFS_Directories') && (await rowsOf('GFS_Directories')).length === 1, await rowsOf('GFS_Directories'));
 // La page de la table nouvelle se range sous celle de GFS (`_grist_Pages`, `_grist_Views_section`) : l'arrangement que GFS fait à toute table qu'il crée.
@@ -160,7 +166,7 @@ check('`annuaires` rend le nouvel annuaire : nom, table, colonne du nom', listed
 say('\n5. ZR : le document a un annuaire');
 await lab.forgetActions();
 answer = await app.evaluate(() => window.sondeZr.raw('creerAnnuaire'));
-check('{ cree: false, raison: existe }, sans fenêtre ni écriture', answer.ok && answer.data.cree === false && answer.data.raison === 'existe' && (await setup.count()) === 0 && (await lab.actions()).length === 0, answer);
+check('{ cree: false, raison: existe }, sans fenêtre ni écriture', answer.ok && answer.data.cree === false && answer.data.raison === 'existe' && (await short.count()) === 0 && (await lab.actions()).length === 0, answer);
 
 check('aucun avertissement de GFS ni erreur de page', warnings.length === 0, warnings);
 await lab.browser.close();

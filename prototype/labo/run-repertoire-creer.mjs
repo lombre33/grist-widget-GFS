@@ -1,11 +1,13 @@
 // « Nouveau > Répertoire… » (14/12, première version du répertoire ; js/annuaire/repertoire-window.js) DEPUIS L'ÉCRAN, dans un VRAI serveur Grist (l'image officielle,
 // `bash vrai-serveur.sh`), à la vraie souris et au vrai clavier, à 700 × 400, en clair et en sombre, en français et en anglais. Un document sans aucune table. On mesure :
-// 1. la porte : « Nouveau > Répertoire… » ouvre la fenêtre, première étape « Contenu » (quatre choix, « Autre chose » choisi, le nom proposé suit le modèle tant qu'on n'a pas écrit
-//    le sien) ;
-// 2. la seconde étape : les champs à gauche, l'aperçu à droite (la vraie fenêtre de l'annuaire réduite : quatre cartes, le volet de niveaux, la barre de filtres), qui suit chaque
-//    geste (un interrupteur « Ranger », une forme, un champ ajouté et nommé) sans perdre le clavier ; ce qu'une forme ne permet pas reste grisé, avec sa raison ;
-// 3. « Créer le répertoire » : rien ne s'écrit avant ; ensuite la table a une colonne par champ, du bon type (un texte long garde le retour à la ligne de Grist, un lien devient
-//    un lien), la définition est dans `GFS_Directories` (kind items) et l'annuaire s'ouvre sur le répertoire créé avec les mots d'un répertoire (« Répertoire », pas « Annuaire »).
+// 1. la porte : « Nouveau > Répertoire… » ouvre la fenêtre courte (23/12, contrats 6.4 point 61) : le nom, le modèle de départ, les tables qui s'ajoutent ; le nom proposé suit le modèle tant
+//    qu'on n'a pas écrit le sien ; rien n'est écrit avant « Créer » ;
+// 2. « Réglage avancé… » : les champs à gauche, l'aperçu à droite (la vraie fenêtre de l'annuaire réduite : quatre cartes, le volet de niveaux, la barre de filtres), qui suit chaque
+//    geste (un interrupteur « Ranger », une forme, un champ ajouté et nommé) sans perdre le clavier ; ce qu'une forme ne permet pas reste grisé, avec sa raison ; « Précédent » ramène à la
+//    fenêtre courte avec les champs réglés ;
+// 3. « Créer le répertoire » : rien ne s'écrit avant, et c'est l'accord (aucune deuxième question) ; ensuite la table a une colonne par champ, du bon type (un texte long garde le retour à la ligne de
+//    Grist, un lien devient un lien), la définition est dans `GFS_Directories` (kind items) et l'annuaire s'ouvre sur le répertoire créé avec les mots d'un répertoire (« Répertoire », pas « Annuaire ») ;
+// 4. « Partir de » : des lieux, des démarches ouvrent leur fenêtre habituelle.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-repertoire-creer.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
 import { createServer } from 'node:http';
 import { join } from 'node:path';
@@ -31,7 +33,15 @@ const COL = EN ? { title: 'Title', objective: 'Objective', reasons: 'Reasons', e
 const TABLE = EN ? 'Directory_Pole_actions' : 'Directory_Actions_des_poles';
 
 const shot = async (frame, name) => (await frame.frameElement()).screenshot({ path: join(SHOTS, `${TAG}-${name}.png`) });
+const short = frame => frame.locator('.mod.rp-wiz');
 const win = frame => frame.locator('.mod.rp-win');
+const wz = (frame, key) => frame.locator(`.mod.rp-wiz [data-fk="${key}"]`);
+// « Partir de » : la liste des modèles et de ce qui se crée ailleurs.
+const startFrom = async (frame, value) => {
+  await wz(frame, 'wz-model').click();
+  await frame.locator(`.mod.pk [data-fk="pick-${value}"]`).click();
+  await frame.locator('.mod.pk').waitFor({ state: 'detached' });
+};
 const at = (frame, key) => frame.locator(`.mod.rp-win [data-fk="${key}"]`);
 const head = (frame, label) => frame.locator('.mod.rp-win .rp-f-head', { has: frame.locator('.rp-f-name', { hasText: new RegExp(`^${label}$`) }) });
 const fieldOf = (frame, label) => frame.locator('.mod.rp-win .rp-f', { has: frame.locator('.rp-f-name', { hasText: new RegExp(`^${label}$`) }) });
@@ -43,37 +53,33 @@ async function openWindow(run) {
   await frame.locator('header .btn.primary').click();
   await openLine(frame, 'annuaire');
   await frame.getByRole('menuitem', { name: new RegExp(`^${t('rp.menu')}`) }).first().click();
-  await win(frame).waitFor({ state: 'visible' });
+  await short(frame).waitFor({ state: 'visible' });
   await run.page.waitForTimeout(300);
 }
 
 async function playContent(run) {
   const { page, frame } = run;
-  say('--- 1. la porte et la première étape ---');
+  say('--- 1. la porte et la fenêtre courte ---');
   check('rien n\'est écrit : la table du répertoire n\'existe pas avant « Créer »', !(await run.rest.tables()).includes(TABLE), await run.rest.tables());
   await openWindow(run);
-  check('la fenêtre dit son titre et ses deux étapes', (await win(frame).locator('h2').innerText()) === t('rp.title')
-    && (await win(frame).locator('.an-tab').allInnerTexts()).join('|') === `${t('rp.step.content')}|${t('rp.step.fields')}`);
-  check('quatre choix : personnes, lieux, démarches, autre chose (celui-ci choisi)', (await win(frame).locator('.rp-tiles').first().locator('.rp-tile').count()) === 4
-    && (await win(frame).locator('.rp-tiles').first().locator('.rp-tile[aria-pressed="true"]').innerText()).includes(t('rp.kind.other')));
-  const input = win(frame).locator('input[data-act="title"]');
+  check('une seule fenêtre courte : son titre, aucun onglet ni étape', (await short(frame).locator('h2').innerText()) === t('rp.title') && (await short(frame).locator('[role="tab"], .an-tab').count()) === 0);
+  const input = wz(frame, 'wz-name');
   check('le nom proposé est celui du modèle « Fiches vides »', (await input.inputValue()) === (EN ? 'My catalogue' : 'Mon répertoire'), await input.inputValue());
-  await at(frame, 'rp-model:actions').click();
+  await startFrom(frame, 'actions');
   check('« Actions » change le nom proposé tant qu\'on n\'a rien écrit', (await input.inputValue()) === 'Actions', await input.inputValue());
   await input.fill(NAME);
-  await at(frame, 'rp-model:tools').click();
+  await startFrom(frame, 'tools');
   check('un nom écrit par la personne ne change plus quand on change de modèle', (await input.inputValue()) === NAME);
-  await at(frame, 'rp-model:actions').click();
-  await at(frame, 'rp-kind:people').click();
-  check('« Des personnes » dit que leur réglage s\'ouvre dans sa fenêtre habituelle, sans nom à donner ici', (await win(frame).locator('input[data-act="title"]').count()) === 0
-    && (await win(frame).innerText()).includes(t('rp.go.people')));
-  await shot(frame, '1-personnes');
-  await at(frame, 'rp-kind:other').click();
-  check('« Autre chose » rend le nom écrit', (await win(frame).locator('input[data-act="title"]').inputValue()) === NAME);
-  await shot(frame, '1-contenu');
-  const low = await contrastAudit(frame, '.mod.rp-win');
-  check('la première étape se lit (4,5:1)', low.failures.length === 0, low.failures.slice(0, 4));
-  await at(frame, 'rp-next').click();
+  await startFrom(frame, 'actions');
+  const tables = await short(frame).locator('.ask-tables li').allInnerTexts();
+  check('ce qui s\'ajoute au document : les deux tables, une par puce, avec leur rôle', tables.length === 2 && tables[0].startsWith(TABLE) && tables[1].startsWith('GFS_Directories')
+    && tables.every(line => /\S+\s+\S*\s*\w{3}/.test(line)), tables);
+  check('les colonnes de la fiche sont repliées sous « Détails »', !(await short(frame).innerText()).includes(F.reasons) && (await short(frame).locator('details.ask-more').count()) === 1);
+  check('tout tient sans défiler', await short(frame).locator('.mod-body').evaluate(node => node.scrollHeight <= node.clientHeight + 1));
+  await shot(frame, '1-court');
+  const low = await contrastAudit(frame, '.mod.rp-wiz');
+  check('la fenêtre courte se lit (4,5:1)', low.failures.length === 0, low.failures.slice(0, 4));
+  await wz(frame, 'wz-advanced').click();
   await frame.locator('.mod.rp-win .rp-fields').waitFor();
   await page.waitForTimeout(500);
 }
@@ -130,7 +136,7 @@ async function playFields(run) {
   await frame.locator('.mod.rp-win .rp-f.is-open [data-fk^="rp-card:"]').click();
   await shot(frame, '2-ajout');
   const low = await contrastAudit(frame, '.mod.rp-win .mod-head, .mod.rp-win .rp-left, .mod.rp-win .mod-foot');
-  check('la seconde étape se lit (4,5:1)', low.failures.length === 0, low.failures.slice(0, 4));
+  check('le réglage des champs se lit (4,5:1)', low.failures.length === 0, low.failures.slice(0, 4));
   // « Organigramme » dans l'aperçu
   await at(frame, 'rp-view:org').click();
   await page.waitForTimeout(300);
@@ -142,13 +148,23 @@ async function playFields(run) {
 async function playCreate(run) {
   const { page, frame } = run;
   say('--- 3. créer le répertoire ---');
-  await at(frame, 'rp-create').click();
-  // `GFS_Directories` naît avec l'accord de la personne : la question de toujours (la table des annuaires), posée par-dessus la fenêtre, qui reste ouverte
-  const consent = frame.locator('.mod-scrim', { has: frame.getByRole('button', { name: /^(Créer la table|Create the table)$/ }) });
-  await consent.waitFor({ state: 'visible', timeout: 30000 });
-  check('la table « GFS_Directories » est demandée à la personne, la fenêtre reste ouverte dessous', (await consent.innerText()).includes('GFS_Directories') && (await win(frame).count()) === 1);
-  await consent.getByRole('button', { name: /^(Créer la table|Create the table)$/ }).click();
-  await win(frame).waitFor({ state: 'detached', timeout: 30000 });
+  // « Précédent » : la fenêtre courte, avec le nom et les champs réglés ; puis « Créer le répertoire », qui est l'accord
+  await at(frame, 'rp-prev').click();
+  await short(frame).waitFor({ state: 'visible' });
+  check('« Précédent » ramène à la fenêtre courte, qui garde le nom et dit que les champs sont réglés', (await wz(frame, 'wz-name').inputValue()) === NAME && (await short(frame).innerText()).includes(t('rp.new.changed')),
+    await short(frame).innerText());
+  await short(frame).locator('.ask-more > summary').click();
+  check('« Détails » dit les colonnes, dont celle qu\'on a ajoutée', (await short(frame).innerText()).includes('Délai'));
+  await shot(frame, '2-retour');
+  await page.keyboard.press('Escape');
+  const sure = frame.locator('.mod.ask');
+  await sure.waitFor({ state: 'visible' });
+  check('Échap ne perd pas les champs réglés : GFS demande d\'abord', (await sure.count()) === 1 && (await short(frame).count()) === 1);
+  await sure.locator('[data-fk="ask-no"]').click();
+  await sure.waitFor({ state: 'detached' });
+  await wz(frame, 'wz-create').click();
+  await short(frame).waitFor({ state: 'detached', timeout: 30000 });
+  check('aucune deuxième question : « Créer le répertoire » est l\'accord', (await frame.locator('.mod.ask').count()) === 0);
   await frame.locator('.mod.an').waitFor({ state: 'visible', timeout: 30000 });
   await frame.locator('.mod.an .an-person, .mod.an .an-vcard, .mod.an .an-empty-list').first().waitFor({ timeout: 25000 }).catch(() => {});
   await page.waitForTimeout(800);
@@ -180,9 +196,8 @@ async function playOthers(run) {
   await frame.locator('.ex-rail .tb').first().click(); // « Fichiers » (contrats 6.4 point 49)
   await frame.locator('.mod.an').waitFor({ state: 'detached' });
   await openWindow(run);
-  await at(frame, 'rp-kind:places').click();
-  await at(frame, 'rp-next').click();
-  await win(frame).waitFor({ state: 'detached' });
+  await startFrom(frame, 'kind:places');
+  await short(frame).waitFor({ state: 'detached' });
   const table = frame.locator('.mod.an-nl');
   await table.waitFor({ state: 'visible', timeout: 20000 });
   check('« Des lieux » : la fenêtre « Créer la table des lieux » s\'ouvre', (await table.locator('h2').innerText()) === t('an.plan.tbl.title'));
@@ -194,9 +209,8 @@ async function playOthers(run) {
   check('« Annuler » n\'écrit aucune table des lieux', !(await run.rest.tables()).some(name => /Places|Lieux/.test(name)), await run.rest.tables());
   await frame.locator('.ex-rail .tb').first().click(); // « Fichiers », si l'annuaire est là
   await openWindow(run);
-  await at(frame, 'rp-kind:guide').click();
-  await at(frame, 'rp-next').click();
-  await win(frame).waitFor({ state: 'detached' });
+  await startFrom(frame, 'kind:guide');
+  await short(frame).waitFor({ state: 'detached' });
   await frame.locator('.mod.gd-wiz').waitFor({ state: 'visible', timeout: 20000 });
   check('« Des démarches » : le réglage d\'un nouveau guide s\'ouvre (le guide reste tel quel dans cette version)', (await frame.locator('.mod.gd-wiz').count()) === 1);
   await page.keyboard.press('Escape');

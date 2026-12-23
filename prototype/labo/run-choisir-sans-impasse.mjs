@@ -18,6 +18,7 @@ import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, settle, closeModules } from './lab-pdf.mjs';
 import { apply, rowsOf } from './lab-rest.mjs';
+import { SHORT, fillShort } from './lab-gestes.mjs';
 
 const KIT = process.env.KIT_DIR || join(process.env.REPO_DIR, 'prototype/kit');
 if (!existsSync(join(KIT, 'js/gfs-link.js'))) {
@@ -57,26 +58,11 @@ try {
     return value;
   };
   const pick = frame.locator('.mod.an-pk');
-  const setup = frame.locator('.mod.an-set:not(.an-pk)');
+  const setup = frame.locator(SHORT);
   const inside = async locator => {
     const box = await locator.boundingBox();
     const panel = await (await frame.frameElement()).boundingBox();
     return Boolean(box) && box.x >= panel.x - 1 && box.y >= panel.y - 1 && box.x + box.width <= panel.x + panel.width + 1 && box.y + box.height <= panel.y + panel.height + 1;
-  };
-  const pickRow = async text => {
-    const exact = frame.locator(`[data-fk="pick-use:${text}"]`);
-    await ((await exact.count()) ? exact : frame.locator('.wk-item', { hasText: text })).first().click();
-    await page.waitForTimeout(150);
-  };
-  const fillSetup = async () => {
-    await setup.locator('[data-fk="set-name"]').click();
-    await page.keyboard.type(NAME);
-    await setup.locator('[data-fk="pt"]').click();
-    await pickRow('Clients');
-    await setup.locator('[data-fk="pc:name"]').click();
-    await pickRow('Nom');
-    await setup.locator('[data-fk="pc:email"]').click();
-    await pickRow('Email');
   };
   const typeInto = async (fk, text) => {
     const input = frame.locator(`[data-fk="${fk}"]`);
@@ -128,20 +114,19 @@ try {
   await page.waitForTimeout(300);
   check('la fenêtre de choix s\'est fermée, « Nouvel annuaire » est ouvert dans la page', (await pick.count()) === 0 && await inside(setup));
   await shot('2-nouvel-annuaire');
-  await setup.locator('[data-fk="set-cancel"]').click();
+  await setup.locator('[data-fk="wz-cancel"]').click();
   await pick.waitFor({ state: 'visible' });
   check('« Annuler » ramène au choix, avec le même bouton ; la fenêtre de l\'annuaire (le module) n\'est pas ouverte', (await pick.locator('[data-fk="pk-go:create"]').count()) === 1
     && (await frame.locator('.mod.an').count()) === 0);
   check('rien n\'est écrit', !(await rest.tables()).includes('GFS_Directories'));
 
   // ----- 3. Créer l'annuaire : la fenêtre de choix revient d'elle-même, avec les personnes.
-  say('--- 3. « Créer un annuaire… », le réglage, la table acceptée : le choix revient avec les personnes ---');
+  say('--- 3. « Créer un annuaire… », la fenêtre courte : le choix revient avec les personnes ---');
   await pick.locator('[data-fk="pk-go:create"]').click();
   await setup.waitFor({ state: 'visible' });
-  await fillSetup();
-  await setup.locator('[data-fk="set-save"]').click();
-  await frame.locator('.mod.ask').waitFor({ state: 'visible' });
-  await frame.locator('[data-fk="ask-yes"]').click();
+  await fillShort(frame, NAME, 'Clients');
+  check('la fenêtre dit la table de GFS qui s\'ajoute, et les colonnes lues dans « Clients »', /GFS_Directories/.test(await setup.innerText()) && /Nom, Email/.test(await setup.innerText()), await setup.innerText());
+  await setup.locator('[data-fk="wz-create"]').click(); // « Créer l'annuaire » est l'accord : pas de deuxième question
   await pick.waitFor({ state: 'visible', timeout: 20000 });
   await until(async () => (await listed()).length === 3);
   check('la fenêtre de choix est revenue avec les trois personnes de l\'annuaire', sameJson((await listed()).sort(), ['Camille Durand', 'Dupont', 'Léo Marin']), await listed());

@@ -259,6 +259,3 @@
 .gd-edit .gd-set-h { margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid var(--border); }
 .gd-edit .gd-area { min-height: 56px; }
 
-/* L'assistant « Nouveau guide » */
-.gd-wiz .mod-foot { align-items: center; }
-.gd-wiz-adv { margin-right: auto; }

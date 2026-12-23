@@ -209,7 +209,7 @@ async function playRepertoire(context) {
   const run = await openGfs(context, { lang });
   const { page, frame, rest } = run;
   const { ask, settle, gone, asked, keepOnEscape, valueOf } = saisieHelpers(page, frame, t);
-  const win = frame.locator('.mod.rp-win');
+  const win = frame.locator('.mod.rp-wiz');
   const open = async () => {
     await frame.locator('header .btn.primary').click();
     await openLine(frame, 'annuaire');
@@ -219,20 +219,20 @@ async function playRepertoire(context) {
   };
   const before = JSON.stringify(await rest.tables());
   await open();
-  check('la fenêtre tient dans la page', await fits(frame, '.mod.rp-win'));
+  check('la fenêtre tient dans la page', await fits(frame, '.mod.rp-wiz'));
   await page.keyboard.press('Escape');
   check('rien de tapé : Échap ferme sans question', await gone(win) && (await ask.count()) === 0);
   await settle();
 
   await open();
-  await frame.locator('[data-fk="rp-title-in"]').click();
+  await frame.locator('[data-fk="wz-name"]').click();
   await page.keyboard.press('Control+A');
   await page.keyboard.type('Essai');
   await settle();
-  check('le nom est tapé', (await valueOf('rp-title-in')) === 'Essai', await valueOf('rp-title-in'));
-  await keepOnEscape('« Répertoire »', win, 'rp-title-in');
+  check('le nom est tapé', (await valueOf('wz-name')) === 'Essai', await valueOf('wz-name'));
+  await keepOnEscape('« Répertoire »', win, 'wz-name');
   await shot(frame, 'repertoire');
-  await win.locator('[data-act="cancel"]').click();
+  await win.locator('[data-fk="wz-cancel"]').click();
   await asked();
   check('« Annuler » pose la même question', (await ask.count()) === 1 && (await win.count()) === 1);
   await frame.locator('[data-fk="ask-yes"]').click();
@@ -240,13 +240,15 @@ async function playRepertoire(context) {
   await settle();
 
   await open();
-  await frame.locator('[data-fk="rp-model:actions"]').click();
+  await win.locator('[data-fk="wz-model"]').click();
+  await frame.locator('[data-fk="pick-actions"]').click();
+  await frame.locator('.mod.pk').waitFor({ state: 'detached' });
   await page.keyboard.press('Escape');
   await asked();
   check('un autre modèle choisi compte aussi : Échap pose la question', (await ask.count()) === 1 && (await win.count()) === 1);
   await page.keyboard.press('Enter');
   check('Entrée (« Continuer la saisie ») garde la fenêtre', await gone(ask) && (await win.count()) === 1);
-  await win.locator('[data-act="cancel"]').click();
+  await win.locator('[data-fk="wz-cancel"]').click();
   await asked();
   await frame.locator('[data-fk="ask-yes"]').click();
   check('« Abandonner » ferme la fenêtre', await gone(win));

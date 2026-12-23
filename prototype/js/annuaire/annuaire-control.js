@@ -3,10 +3,11 @@
 // (js/shell/annuaire-entry.js) : GFS ne paie rien tant que la personne n'ouvre pas l'annuaire. Lire ne crée rien ; créer un annuaire écrit une ligne dans
 // `GFS_Directories`, que GFS crée alors avec l'accord de la personne. Les personnes restent dans leur table : GFS la lit, ne l'écrit pas.
 
-import { AnnuaireStore, MissingTable, NameTaken, TableDeclined } from './annuaire-store.js';
+import { AnnuaireStore, MissingTable } from './annuaire-store.js';
 import { AnnuaireWindow } from './annuaire-window.js';
 import { Picking } from './annuaire-picker.js';
 import { AnnuaireSetup } from './annuaire-setup.js';
+import { createDirectory } from './annuaire-create.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { askSlot } from './annuaire-slot-window.js';
 import { openGuideForPerson } from '../shell/guide-entry.js';
@@ -479,7 +480,7 @@ export class AnnuaireControl {
     await redirect({ ask: x => this.#o.ask(x), t, title: t('imp.place.title'), message: t('imp.place.noAnnuaire', { table: read.plan.table }),
       label: t('imp.place.create'), blocked: this.#o.writeBlock(),
       go: async () => {
-        const made = (await this.#create()) === null;
+        const made = (await this.#create(this.#list, true, read.plan.table)) === null;
         if (made && this.#data && isPlacesTable(this.#data.schema, this.#data.annuaire.table)) await this.#addPeople();
       } });
   }
@@ -546,30 +547,22 @@ export class AnnuaireControl {
     await this.#read();
   }
 
-  // Un nouvel annuaire : le réglage, puis l'écriture (la table `GFS_Directories` naît avec l'accord de la personne). Rend `null` quand l'annuaire est né, sinon
+  // Un nouvel annuaire : la fenêtre courte ou le réglage complet, puis l'écriture (js/annuaire/annuaire-create.js). Rend `null` quand l'annuaire est né, sinon
   // la raison (`creerAnnuaire`, contrats 5.4, point 19) : ecriture (le document ne s'écrit pas), acces (les tables ne se lisent pas), annule (la personne a
   // renoncé, au réglage ou à la table), existe (le nom est pris), inconnue. `list` : les annuaires connus (les noms pris) ; `show` : relire et montrer la liste
-  // après.
-  async #create(list = this.#list, show = true) {
-    const t = this.#o.t;
+  // après ; `table` : la table proposée d'avance (celle des lieux d'un plan).
+  async #create(list = this.#list, show = true, table = '') {
     const blocked = this.#o.writeBlock();
     if (blocked) { this.#o.notice(blocked); return 'ecriture'; }
     const schema = await this.#schema();
     if (!schema) return 'acces';
-    const made = await new AnnuaireSetup({ ...this.#setupTools(schema), annuaire: null, taken: list.map(each => each.name) }).run();
-    if (!made) return 'annule';
-    try {
-      const annuaire = await this.#store.create(made);
-      this.#row = annuaire.row;
-      if (show) await this.#load();
-      return null;
-    } catch (error) {
-      if (error instanceof TableDeclined) { this.#o.notice(t('an.declined')); return 'annule'; }
-      if (error instanceof NameTaken) { this.#o.notice(t('an.set.errTaken')); return 'existe'; }
-      console.error('GFS : création de l\'annuaire impossible', error);
-      this.#o.notice(t('an.saveFailed', { reason: String(error && error.message) }));
-      return 'inconnue';
-    }
+    const { annuaire, reason } = await createDirectory({ container: this.#o.container, inertTargets: this.#o.inertTargets, t: this.#o.t, schema, table,
+      writeBlock: () => this.#o.writeBlock(), store: this.#store, setup: this.#setupTools(schema), taken: list.map(each => each.name),
+      notice: text => this.#o.notice(text) });
+    if (!annuaire) return reason;
+    this.#row = annuaire.row;
+    if (show) await this.#load();
+    return null;
   }
 
   // `creerAnnuaire` d'une app (contrats 5.4, point 19) : la fenêtre « Nouvel annuaire » s'ouvre par-dessus l'app, quand le document n'a aucun annuaire ;

@@ -9,7 +9,7 @@
 import { startLab } from './lab-setup.mjs';
 import { check } from './lab-common.mjs';
 import { seedAnnuaire } from './jeu-annuaire.mjs';
-import { closeModules } from './lab-gestes.mjs';
+import { SHORT, closeModules } from './lab-gestes.mjs';
 import { saisieHelpers } from './lab-saisie.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 
@@ -37,10 +37,10 @@ const openSetup = async () => {
   await frame.locator('.mod.an').waitFor({ state: 'visible' });
   await settle();
   await frame.locator('.an-state .btn.primary').click();
-  await frame.locator('.mod.an-set').waitFor({ state: 'visible' });
+  await frame.locator(SHORT).waitFor({ state: 'visible' });
   await settle();
 };
-const setup = frame.locator('.mod.an-set');
+const setup = frame.locator(SHORT);
 await openSetup();
 await page.keyboard.press('Escape');
 check('« Nouvel annuaire » sans rien taper : Échap ferme sans question', await gone(setup) && (await ask.count()) === 0);
@@ -49,7 +49,7 @@ await settle();
 await frame.locator('.mod.an .an-state .btn.primary').click();
 await setup.waitFor({ state: 'visible' });
 await settle();
-await leaveWithText('« Nouvel annuaire »', setup, 'set-name', 'set-cancel');
+await leaveWithText('« Nouvel annuaire »', setup, 'wz-name', 'wz-cancel');
 await settle();
 const tables = await frame.evaluate(() => grist.docApi.listTables());
 check('abandonner n\'écrit rien : aucune table des annuaires', !tables.includes('GFS_Directories'), tables);

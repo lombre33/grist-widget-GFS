@@ -70,6 +70,8 @@ export async function tableProblems(page, t, note, click, { width, mode }) {
   await delay(250);
   if (!await click('[data-fk="pick-__new__"]')) return;
   await delay(400);
+  if (!await click('[data-fk="wz-advanced"]')) return; // le réglage complet (la fenêtre courte crée la table sans l'autre fenêtre)
+  await delay(250);
   if (!await page.run(setupSnap)) { note('table', `${where} : le réglage d'un nouvel annuaire ne s'ouvre pas`); return; }
   await click('[data-fk="pt"]');
   await delay(250);

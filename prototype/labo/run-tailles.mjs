@@ -2,7 +2,7 @@
 // vraie souris, et sur chacun la même mesure (lab-formes.mjs) : trois tailles de bouton, trois largeurs de fenêtre, une seule forme d'onglet, un seul style de titre de section, une rangée = une hauteur, rien qui se
 // clique sous 24 px, aucun texte coupé. Puis l'accessibilité renforcée : les mêmes boutons à 36 px.
 // Usage (serveur Grist sur 8484) : LAB_PAGE_PORT=8941 REPO_DIR=/chemin/du/depot node run-tailles.mjs [LAB_LANG=en] [LAB_SCHEME=dark] [LAB_RELEVE=/tmp/formes.json]
-// Tout le tour prend trois minutes ; LAB_TOUR=fichiers (ou modules, annuaire, guide) n'en joue qu'une partie : quatre parties en même temps, chacune sur son port, prennent une minute.
+// Tout le tour prend trois minutes ; LAB_TOUR=fichiers (ou modules, annuaire, guide, partages) n'en joue qu'une partie : quatre parties en même temps, chacune sur son port, prennent une minute.
 import { createServer } from 'node:http';
 import { writeFileSync } from 'node:fs';
 import { serve } from './lab-server.mjs';
@@ -11,6 +11,7 @@ import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, openRowMenu, closeModules, importPdf, pdfFile, waitForNames } from './lab-pdf.mjs';
 import { showFiche, openLine } from './lab-gestes.mjs';
+import { activateSharing } from './lab-dossier-moi.mjs';
 import { seedFiles } from './seed.mjs';
 import { ROW, clickSettingsRow } from './reglages-gestes.mjs';
 import { seedAnnuaire } from './jeu-annuaire.mjs';
@@ -19,7 +20,7 @@ import { shapesOf } from './lab-formes.mjs';
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
 const { t } = createI18n(lang);
-const SCREENS = { fichiers: 24, modules: 12, annuaire: 17, guide: 6 }; // le nombre d'écrans que chaque partie atteint au moins
+const SCREENS = { fichiers: 19, modules: 12, annuaire: 17, guide: 6, partages: 6 }; // le nombre d'écrans que chaque partie atteint au moins
 const parts = (process.env.LAB_TOUR || Object.keys(SCREENS).join(',')).split(',');
 const ANNUAIRE = { v: 1, name: 'Nom', title: 'Poste', email: 'Email', phone: 'Tel', lead: 'Chef', manager: 'Responsable', columns: ['email'], relations: [],
   levels: [{ label: 'Pôle', path: ['Structure', 'Pole'] }, { label: 'Direction', path: ['Structure', 'Direction'] }],
@@ -30,7 +31,8 @@ const pages = createServer(serve(process.env.REPO_DIR, undefined, openConnectIn(
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const context = await newContext(browser, server, { colorScheme: scheme });
 const run = await openGfs(context, { lang });
-const { page, frame } = run;
+const { page } = run;
+let { frame } = run; // activer le partage recharge la page de Grist : le cadre change
 
 // ---------- le tour ----------
 
@@ -70,7 +72,7 @@ async function filesTour() {
   await step('explorateur', async () => { await screen('explorateur'); await frame.locator('.ls-row:not(.folder)').first().click(); await screen('fichier choisi'); });
   await step('corbeille', async () => { await frame.locator('.tr-row[data-view="trash"]').first().click(); await screen('corbeille'); await frame.locator('.tr-row[data-path=""]').first().click(); });
   await step('thème', async () => { await settings(ROW.theme); await screen('thème'); await escape(); });
-  await step('partages', async () => { await settings(ROW.manage); await eachTab('partages'); await escape(); });
+  await step('partages', async () => { await settings(ROW.manage); await screen('partages pas activés'); await escape(); });
   await step('sécurité', async () => { await settings(ROW.security); await eachTab('sécurité'); await escape(); });
   await step('index des noms', async () => { await settings(ROW.index); await screen('index des noms'); await escape(); });
   await step('adresses', async () => { await settings(ROW.addresses); await screen('adresses à autoriser'); await escape(); });
@@ -78,7 +80,7 @@ async function filesTour() {
   for (const [name, key] of [['partager', 'share.menu'], ['renommer', 'ex.rename'], ['déplacer', 'ex.move']]) await step(name, async () => { await rowMenu(key); await screen(name); await escape(); });
   await step('modèle', async () => { await fromNew('ex.templates'); await screen('modèle'); await escape(); });
   await step('nouveau dossier', async () => { await fromNew('ex.newFolder'); await screen('nouveau dossier'); await escape(); });
-  await step('répertoire', async () => { await fromNew('rp.menu'); await screen('répertoire 1'); await frame.locator('.mod.rp-win .mod-foot .btn.primary').click(); await screen('répertoire 2'); await escape(); });
+  await step('répertoire', async () => { await fromNew('rp.menu'); await screen('répertoire'); await frame.locator('.mod.rp-wiz [data-fk="wz-advanced"]').click(); await screen('champs du répertoire'); await escape(); });
 }
 
 async function modulesTour() {
@@ -135,6 +137,16 @@ async function guideTour() {
   });
 }
 
+// Le partage activé : les six onglets de « Gérer les partages » (sans lui, un seul écran). En dernier : les règles d'accès restent dans le document.
+async function sharingTour() {
+  await step('partages', async () => {
+    frame = await activateSharing(run, 'Quittance de loyer');
+    await frame.locator('section.ex:not([hidden])').waitFor({ timeout: 30000 });
+    await settle(600);
+    await settings(ROW.manage); await eachTab('partages'); await escape();
+  });
+}
+
 // ---------- ce que le tour dit ----------
 
 const each = pick => Object.entries(seen).flatMap(([name, one]) => pick(one).map(found => ({ écran: name, ...found })));
@@ -178,7 +190,7 @@ try {
   await seedFiles(frame);
   await reload();
   await frame.locator('section.ex:not([hidden]) .ls-row').first().waitFor({ timeout: 30000 });
-  const tours = { fichiers: filesTour, modules: modulesTour, annuaire: annuaireTour, guide: guideTour };
+  const tours = { fichiers: filesTour, modules: modulesTour, annuaire: annuaireTour, guide: guideTour, partages: sharingTour };
   for (const part of parts) await tours[part]();
   verdict();
   if (parts.includes('fichiers')) await largeTargets();

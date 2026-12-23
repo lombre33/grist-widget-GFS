@@ -238,7 +238,7 @@ export class Fabrication {
       this.#asking += 1;
       job.verdict = Promise.resolve(host.ask(tablesQuestion({ t: host.t, app: job.app, name: job.name,
         caller: job.caller.explorer ? host.t('fab.explorer') : host.appName(job.caller.id), tables: names,
-        kind: job.kind })))
+        kind: job.kind, role: host.appTableRole })))
         .catch(() => false)
         .then(agreed => { this.#asking -= 1; job.declined = !agreed; return Boolean(agreed); });
     }

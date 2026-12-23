@@ -19,9 +19,12 @@ export const RESUME_KEY = 'gfs.reprise';
 export class RightsWriter {
   #opts;
 
-  // opts : { port, reader, store } ; `store` : { read(), write(valeur | null) } sur la clé `gfs.reprise` du navigateur de GFS (js/shell/stored-choice.js,
+  // opts : { port, reader, tableRole?(table) (le rôle d'une table d'app, pour la question), store } ; `store` : { read(), write(valeur | null) } sur la clé
+  //   `gfs.reprise` du navigateur de GFS (js/shell/stored-choice.js,
   //   `keyStore` : sans exception).
   constructor(opts) { this.#opts = opts; }
+
+  get tableRole() { return this.#opts.tableRole; }
 
   // Les plans pour des lignes déjà lues (`reader.raw()`) : un appelant qui a lu ces lignes n'a pas à les relire pour les plans.
   plansFrom(existing) {

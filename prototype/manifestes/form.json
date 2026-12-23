@@ -22,7 +22,13 @@
   "icone": "form",
   "entree": "poc/widget.html",
   "ouverture": { "fichier": true, "nouveau": true, "modele": true, "rechargement": true },
-  "tables": { "prefixe": "FormPlus_" },
+  "tables": {
+    "prefixe": "FormPlus_",
+    "roles": {
+      "FormPlus_Forms": { "fr": "vos formulaires", "en": "your forms" },
+      "FormPlus_Respondents": { "fr": "l’adresse de la personne, lue puis effacée", "en": "the person’s address, read then erased" }
+    }
+  },
   "noms": {
     "FormPlus_Formulaires": {
       "aussi": ["FormPlus_Forms"],

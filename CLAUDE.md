@@ -120,6 +120,9 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
 - L'annuaire est dans le cadre, à la place de la liste (23/12, changement 3 du même audit) : `explorer/explorer-module.js` (`ModuleSlot`, un module à la fois) et `shell/annuaire-place.js` ; la barre des modules reste et
   sert de sortie avec Échap, donc ni titre, ni « Fermer », ni pied ; une seule rangée en haut, la même dans toutes les vues, « Ajouter » au bout ; une ligne en bas seulement quand il y a quelque chose à dire. Par-dessus
   une autre fenêtre il reste une fenêtre, avec « Retour ». Contrats 6.4 point 49, fait 374 ; essais `test/annuaire-cadre.test.mjs`, `labo/run-annuaire-cadre.mjs`.
+- Une fenêtre qui crée des tables les dit en liste (23/12, demande du porteur) : une puce par table, **son nom puis son rôle**, par `ui/ask-tables.js` (`tablesAsk`), jamais des noms à la suite dans une phrase ni dans un
+  titre ; ce qui n'aide pas à décider est replié sous « Détails ». Le rôle est écrit une fois : `tbl.<table>` (`i18n/i18n-tables.js`) pour une table de GFS (une table nouvelle y ajoute sa ligne, français et anglais),
+  `tables.roles` du manifeste pour celle d'une app. Contrats 6.4 point 51, fait 376 ; essais `test/ask-tables.test.mjs`, `labo/run-tables-questions.mjs`.
 - Marque blanche (décidée le 04/12) : `?marque=0` dans l'adresse du widget retire le logo et « Grist Factory », sauf la licence, sans rien mettre à la place ; c'est la seule
   exception à « le logo reste » de la charte. GFS le lit (`controller.whiteLabel`), le donne aux sous-cadres (`frameUrl`) et chaque app l'applique elle-même (kit 0.43.0,
   `Marque`), par une consigne (`docs/etude-marque-blanche.md`). **Le nom de la suite est à un seul endroit, `kit/js/noms.js`** (décidé le 04/12 : GFS sera peut-être renommé) : un texte n'écrit jamais

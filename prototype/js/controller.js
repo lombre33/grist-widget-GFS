@@ -2,7 +2,7 @@
 // Deux lieux dans le cadre : l'explorateur (qui remplace le cadre) et le fichier ouvert (le sous-cadre de l'app, resté vivant et caché quand on explore).
 
 import { CATALOGUE } from './apps/catalogue.js';
-import { loadAll, label } from './apps/manifest.js';
+import { loadAll, label, tableRole } from './apps/manifest.js';
 import { GristState } from './broker/state.js';
 import { createPort } from './broker/broker.js';
 import { buildLive, buildTemplates, buildLightReads, buildSharing, buildLinks } from './shell/controller-assembly.js';
@@ -69,6 +69,7 @@ import { publicationQuestion, sharedLinkQuestion } from './broker/publication-wi
 import { ModulesWindow, rowKey } from './apps/modules-window.js';
 import { DependenciesControl } from './apps/dependencies-control.js';
 import { AppContext } from './broker/app-context.js';
+import { tablesAsk } from './ui/ask-tables.js';
 import { Refus, ERR, levelOf } from './broker/filter.js';
 
 const NOTICE_MS = 6000;
@@ -215,6 +216,12 @@ export class GfsController {
   manifestOf = id => (id === FILES_APP ? filesManifest() : id === ANNUAIRES_APP ? ANNUAIRES_MANIFEST : id === GUIDES_APP ? GUIDES_MANIFEST :
     (this.appById(id) || { manifest: null }).manifest);
   appName = id => { const manifest = this.manifestOf(id); return manifest ? label(manifest.nom, this.lang) : id; };
+
+  // Le rôle d'une table d'app, dit par le manifeste de l'app (`tables.roles`), dans la langue de la personne ; '' quand aucun ne le dit.
+  appTableRole = table => {
+    const role = this.manifests().map(manifest => tableRole(manifest, table)).find(Boolean);
+    return role ? label(role, this.lang) : '';
+  };
   validApps() { return this.apps.filter(item => item.ok).map(item => this.names.adaptItem(item)); }
   typeLabel = file => (file.typeInfo ? label(file.typeInfo.nom, this.lang) : (file.type || '—'));
 
@@ -530,7 +537,7 @@ export class GfsController {
   }
 
   #askTableConsent() {
-    return this.ask({ title: this.t('table.title'), message: this.t('table.text'), confirmLabel: this.t('table.create'), cancelLabel: this.t('table.cancel') });
+    return this.ask(tablesAsk(this.t, { title: this.t('table.title'), tables: ['GFS_Filing'], note: this.t('table.note'), details: this.t('table.details') }));
   }
 
   // Une app publie un formulaire (contrats 3.3, point 9) : la personne dit si le lien peut ouvrir ce que le lot ouvre.

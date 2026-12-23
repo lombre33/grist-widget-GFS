@@ -36,6 +36,30 @@ function checkIdentity(m, errors) {
   const prefix = m.tables && m.tables.prefixe;
   if (!PREFIX_RE.test(prefix || '')) errors.push('tables.prefixe hors format');
   else if (prefix.toUpperCase() === 'GFS_') errors.push('le préfixe GFS_ est réservé');
+  checkTableRoles(m, String(prefix || ''), errors);
+}
+
+// Le rôle des tables de l'app, en quelques mots, dans les deux langues (contrats 2.3, point 5) : ce que GFS écrit à côté du nom quand il demande de les créer.
+// Facultatif ; la table porte le préfixe de l'app.
+function checkTableRoles(m, prefix, errors) {
+  const roles = m.tables && m.tables.roles;
+  if (roles === undefined) return;
+  if (!isObject(roles)) { errors.push('tables.roles : objet attendu'); return; }
+  for (const [table, role] of Object.entries(roles)) {
+    if (!table.toLowerCase().startsWith(prefix.toLowerCase())) errors.push(`tables.roles.${table} hors du préfixe`);
+    if (!isBilingual(role)) errors.push(`tables.roles.${table} : fr et en attendus`);
+  }
+}
+
+// Le rôle que le manifeste donne à cette table ({ fr, en }), ou null.
+// Le rôle est écrit sous le nom d'aujourd'hui ; une table qui porte encore un de ses autres noms (`noms`, contrats 2.3) a le même.
+export function tableRole(manifest, table) {
+  const roles = manifest && manifest.tables && manifest.tables.roles;
+  if (!roles) return null;
+  if (roles[table]) return roles[table];
+  const same = Object.entries(manifest.noms || {}).map(([name, { aussi = [] }]) => [name, ...aussi]).find(names => names.includes(table));
+  const known = same && same.find(name => roles[name]);
+  return known ? roles[known] : null;
 }
 
 function checkCatalogue(m, others, errors) {

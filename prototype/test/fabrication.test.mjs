@@ -33,6 +33,7 @@ function setup({ answer = async () => ({ fichier: png(), nom: 'Agenda décembre'
   const host = {
     session: () => state.session, appById: id => (id === 'publipostage' ? { manifest: target } : id === 'calendrier' ? { manifest } : null),
     appName: id => ({ publipostage: 'Publipostage+', calendrier: 'Calendrier+' }[id] || id), t, say: text => log.says.push(text),
+    appTableRole: table => (table === 'PP_Modeles' ? 'vos modèles' : ''),
     ask: async opts => { log.asked.push(opts); await wait(askDelay); return agree; },
     lockOf: () => state.lock, unlock: async () => { log.unlocked += 1; if (lock && lock.unlocks) state.lock = null; },
     router, contextFor: async () => { log.contexts += 1; return { contrat: 0 }; }, storage: () => ({ 'stockage.ecrire': async () => ({}) }),
@@ -340,7 +341,7 @@ test('une app que la personne ne voit pas ne crée pas de table à son insu : la
   const question = asks.log.asked[0];
   assert.equal(question.title, 'Créer des tables pour fabriquer ce fichier ?');
   assert.match(question.message, /Publipostage\+, ouverte en arrière-plan pour fabriquer « Agenda » à la demande de Calendrier\+, veut créer des tables dans ce document/);
-  assert.deepEqual(question.items, ['« PP_Fichiers »', '« PP_Modeles »']);
+  assert.deepEqual(question.tables, [{ name: 'PP_Fichiers', role: '' }, { name: 'PP_Modeles', role: 'vos modèles' }], 'le rôle vient du manifeste de l\'app');
   assert.equal(question.safeFirst, true, 'le clavier commence sur « Refuser »');
   asks.fabrication.callerGone();
   const refused = setup({ agree: false, answer: async () => {
@@ -368,7 +369,7 @@ test('la fenêtre des tables de l\'import en coulisse est celle d\'avant ; celle
   assert.equal(importing.title, 'Créer des tables pour importer ce fichier ?');
   const making = tablesQuestion({ ...base, kind: 'fab', caller: 'Calendrier+' });
   assert.notEqual(making.title, importing.title);
-  assert.deepEqual([making.items, making.confirmLabel, making.cancelLabel], [importing.items, importing.confirmLabel, importing.cancelLabel]);
+  assert.deepEqual([making.tables, making.confirmLabel, making.cancelLabel], [importing.tables, importing.confirmLabel, importing.cancelLabel]);
   const english = createI18n('en').t;
   assert.equal(tablesQuestion({ ...base, kind: 'fab', caller: 'Calendar+', t: english }).title, 'Create tables to make this file?');
 });

@@ -78,7 +78,7 @@ export function buildSharing(c, inner) {
     port: c.port, transfer: c.transfer, manifests: c.manifests, now: () => Date.now(), container: c.$('stage'),
     inertTargets: c.inertTargets, t: c.t, fullAccess: () => c.fullAccess, rangement: c.rangement,
     locale: () => c.locale, identity: () => c.identity, writeBlock: () => c.writeBlock(), appName: c.appName, spaces: () => c.spaces,
-    pageLink: () => c.doc.referrer || '',
+    tableRole: c.appTableRole, pageLink: () => c.doc.referrer || '',
     other: (file, state) => c.otherDocuments.tab(file, state), otherLinks: () => c.otherDocuments.links(),
       otherStop: link => c.otherDocuments.stop(link), otherNew: () => c.otherDocuments.link(), refresh: () => c.refreshFiles(),
     notice: text => c.notice(text), files: () => c.explorer.files, tidy: () => c.pageTree.tidy(),

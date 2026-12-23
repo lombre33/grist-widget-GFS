@@ -25,7 +25,12 @@
   "icone": "bolt",
   "entree": "index.html",
   "ouverture": { "fichier": false, "nouveau": false, "modele": true },
-  "tables": { "prefixe": "Automation_" },
+  "tables": {
+    "prefixe": "Automation_",
+    "roles": {
+      "Automation_Store": { "fr": "vos automatisations, leurs réglages et leur journal", "en": "your automations, their settings and their log" }
+    }
+  },
   "reglages": ["workflow"],
   "arrivee": { "table": "Automation_Store", "aussi": ["Automation"], "colonne": "Table", "lignes": { "Type": "Workflow" } },
   "permissions": {

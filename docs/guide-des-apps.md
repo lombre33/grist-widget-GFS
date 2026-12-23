@@ -157,7 +157,7 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     (la bibliothèque de la suite n'est plus maintenue, ou une version plus récente casse une autre app) : n'en ajoute pas une deuxième à côté ; dis-le dans « Demandes à GFS » : GFS pose la question au porteur sur une carte, et la
     suite change d'un seul coup. **Fait quand** : chaque bibliothèque que ton app charge, ou famille (un éditeur et ses dépendances : une ligne), a sa ligne « pourquoi celle-là » dans une section « Dépendances : pourquoi celle-là »
     de ton `GFS-ETAT.md` (ce qu'elle fait, ce que tu as essayé sans, sa version, la date de sa dernière publication) ; aucune n'est plus ancienne que celle qu'une autre app de la suite utilise pour la même fonction sans que la raison
-    soit dite ; aucune n'est abandonnée. Pour une app qui existe déjà, la règle vaut à son prochain ajout ou changement de bibliothèque, pas d'un seul coup.
+    soit dite ; aucune n'est abandonnée. Pour une app qui existe déjà, deux temps : **tout de suite, elle signale au porteur** celles de ses bibliothèques d'aujourd'hui qui sortent de (a), (b) ou (c) (décision du porteur du 23/12 : « elles doivent me signaler si actuellement elle utilise une dépendance qui ne respecte pas ses règles »), par un message ou une carte de son projet et dans sa section « Dépendances : pourquoi celle-là », « rien à signaler » compris ; **elle ne change rien d'elle-même** : retirer, remplacer ou monter une bibliothèque est la décision du porteur (un avis de sécurité publié se monte « avant le reste », S7) ; ensuite la règle vaut à chaque ajout ou changement de bibliothèque.
 
 ### 1.2 Quand GFS arrive (étapes 3 à 5 du plan, cahier 10)
 

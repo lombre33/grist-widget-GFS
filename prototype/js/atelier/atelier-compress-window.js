@@ -5,7 +5,6 @@
 // js/atelier/atelier-compress.js le fait.
 
 import { h } from '../ui/dom.js';
-import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
 import { formatBytes } from '../weight/weight.js';
 
@@ -35,7 +34,7 @@ export function openCompressWindow(opts) {
   const status = h('p', { class: 'mod-note at-cp-status', 'aria-live': 'polite' });
   const cancel = h('button', { type: 'button', class: 'btn', dataset: { fk: 'at-cp-cancel' } }, t('at.cancel'));
   const retry = h('button', { type: 'button', class: 'btn', hidden: true, dataset: { fk: 'at-cp-retry' } }, t('at.cp.retry'));
-  const apply = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-cp-apply' } }, icon('check'), t('at.cp.apply'));
+  const apply = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-cp-apply' } }, t('at.cp.apply'));
   const section = h('section', { class: 'mod at-cp', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'at-cp-title' },
     h('header', { class: 'mod-head' }, h('h2', { id: 'at-cp-title' }, t('at.cp.title')),
       h('span', { class: 'at-dc-for' }, t('at.cp.for', { name: opts.name }))),

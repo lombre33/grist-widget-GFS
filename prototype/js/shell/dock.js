@@ -32,6 +32,7 @@ export class Dock {
   #annuaire;
   #guide;
   #atelier;
+  #console;
   #settings;
   #settingsItems;
   #risk = 0;
@@ -45,7 +46,7 @@ export class Dock {
   // root : l'élément de la barre, avec ses boutons ; stage : la scène (sa taille est celle du cadre de l'app) ; onFiles, onOpened, onApps, onWork, onAnnuaire,
   //   onGuide, onAtelier et onLt : les boutons qui font quelque chose ; settings() : les articles du menu « Réglages » (js/shell/settings-menu.js) ;
   //   onNotKept : le navigateur refuse de retenir le bord choisi (il vaut alors pour la page).
-  constructor({ root, stage, onFiles, onOpened, onApps, onWork, onAnnuaire, onGuide, onAtelier, onLt, settings, onNotKept, win = window }) {
+  constructor({ root, stage, onFiles, onOpened, onApps, onWork, onAnnuaire, onGuide, onAtelier, onConsole, onLt, settings, onNotKept, win = window }) {
     this.#root = root;
     this.#stage = stage;
     this.#back = root.querySelector('#floater-back');
@@ -57,6 +58,7 @@ export class Dock {
     this.#annuaire = root.querySelector('#floater-annuaire');
     this.#guide = root.querySelector('#floater-guide');
     this.#atelier = root.querySelector('#floater-atelier');
+    this.#console = root.querySelector('#floater-console');
     this.#lt = root.querySelector('#floater-lt');
     this.#settings = root.querySelector('#floater-settings');
     this.#settingsItems = settings;
@@ -70,6 +72,7 @@ export class Dock {
     this.#annuaire.addEventListener('click', onAnnuaire);
     this.#guide.addEventListener('click', onGuide);
     this.#atelier.addEventListener('click', onAtelier);
+    this.#console.addEventListener('click', onConsole);
     this.#lt.addEventListener('click', onLt);
     this.#settings.addEventListener('click', () => this.#openSettings());
     watchKey(setting, STORAGE_KEY, win);
@@ -106,6 +109,7 @@ export class Dock {
     this.#name(this.#annuaire, 'annuaire', t('an.tip'));
     this.#name(this.#guide, 'guide', t('gd.tip'));
     this.#name(this.#atelier, 'atelier', t('at.tip'));
+    this.#name(this.#console, 'terminal', t('cs.tip'));
     this.#paintLt();
     this.#paintSettings();
   }
@@ -164,7 +168,8 @@ export class Dock {
 
   // Le menu des fichiers ouverts, à côté du bouton ou au-dessous / au-dessus selon le bord (js/explorer/opened-bar.js fournit les articles).
   showOpened(items, start = null) {
-    openMenu(this.#opened, items, { host: this.#stage, side: MENU_SIDE[this.edge], label: this.#t('dock.opened'), className: 'menu-opened', start });
+    openMenu(this.#opened, items, { host: this.#stage, side: MENU_SIDE[this.edge], label: this.#t('dock.opened'), className: 'menu-opened', start,
+      clear: this.#root });
   }
 
   #name(button, iconName, text) {
@@ -206,7 +211,7 @@ export class Dock {
 
   // Le menu « Réglages », à côté de la barre : les mêmes lignes que dans l'explorateur.
   #openSettings() {
-    openMenu(this.#settings, this.#settingsItems(), { host: this.#stage, side: MENU_SIDE[this.edge], label: this.#t('set.menu') });
+    openMenu(this.#settings, this.#settingsItems(), { host: this.#stage, side: MENU_SIDE[this.edge], label: this.#t('set.menu'), clear: this.#root });
   }
 
   // La ligne « Position de la barre » du menu « Réglages » (js/shell/settings-menu.js) : les quatre bords en sous-menu, celui qui vaut est coché.

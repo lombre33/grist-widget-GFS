@@ -16,7 +16,7 @@ export function openLanguageWindow(host) {
     label: h('span') }));
   const title = h('h2', { id: 'lang-title' });
   const text = h('p', { class: 'mod-count' });
-  const close = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'lang-close' } });
+  const close = h('button', { type: 'button', class: 'btn', dataset: { fk: 'lang-close' } });
   const section = h('section', { class: 'mod lang-win', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lang-title' },
     h('header', { class: 'mod-head' }, title, text),
     h('div', { class: 'mod-body' }, h('div', { role: 'radiogroup', 'aria-labelledby': 'lang-title' },

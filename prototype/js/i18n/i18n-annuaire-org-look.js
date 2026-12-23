@@ -4,6 +4,7 @@
 
 export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
   fr: {
+    // Le groupe « Organigramme » de l’onglet « Apparence » et la carte d’exemple de l’aperçu.
     'an.org.set.groupCards': 'Vue « Cartes »',
     'an.org.sample.title': 'Direction',
     'an.org.sample.two': 'Achats',
@@ -14,6 +15,7 @@ export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
     'an.org.sample.value': 'Bâtiment A',
     'an.org.set.group': 'Organigramme',
     'an.org.set.help': 'Comment l’organigramme se dessine : la carte, ce qu’elle montre, le sens de lecture, les couleurs, les traits. Sans rien choisir, il garde son dessin de départ ; votre choix s’écrit quand vous cliquez sur « Enregistrer ».',
+    // Le style de la carte (classique, vitrine, détaillée, profil, étiquette) et les options de la vitrine.
     'an.org.set.style': 'Style des cartes',
     'an.org.set.styleSub': 'L’organigramme',
     'an.org.set.style.classic': 'Classique',
@@ -36,6 +38,7 @@ export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
     'an.org.set.centerSub': 'Noms et lignes au milieu de la carte.',
     'an.org.set.vitrineOnly': 'Disponible avec le style Vitrine.',
     'an.org.set.needBanner': 'Disponible avec le bandeau plein, juste au-dessus.',
+    // La forme de la carte : taille, coins, relief, visuel et indicateur du nombre de personnes.
     'an.org.set.form': 'Forme des cartes',
     'an.org.set.formSub': 'Toutes les cartes',
     'an.org.set.size': 'Taille',
@@ -70,6 +73,7 @@ export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
     'an.org.set.number.none': 'Aucun',
     'an.org.set.noGauge': 'Le style Profil n’a pas de jauge.',
     'an.org.set.oneLinePill': 'L’Étiquette tient sur une ligne : pastille ou rien.',
+    // Ce que la carte dit : type de structure, responsable, contact, un champ au choix, noms et pastilles.
     'an.org.set.type': 'Type de structure',
     'an.org.set.typeSub': 'Pôle, Direction… ; pour une personne, son poste.',
     'an.org.set.resp': 'Responsable',
@@ -89,12 +93,14 @@ export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
     'an.org.set.namesSub': 'Le nom passe à la ligne au lieu d’être coupé ; les cartes grandissent.',
     'an.org.set.dots': 'Fond en points',
     'an.org.set.dotsSub': 'Un quadrillage discret derrière le dessin.',
+    // Le sens de lecture : de haut en bas ou de gauche à droite.
     'an.org.set.flow': 'Sens de lecture',
     'an.org.set.flowSub': 'Dans quel sens se lit l’organigramme',
     'an.org.set.flow.down': 'De haut en bas',
     'an.org.set.flow.downSub': 'Chaque étage sous le précédent.',
     'an.org.set.flow.right': 'De gauche à droite',
     'an.org.set.flow.rightSub': 'Chaque étage dans une colonne, la racine à gauche.',
+    // La couleur : aucune, une seule, par étage ou par branche, teinte, couleur des traits et des noms.
     'an.org.set.color': 'Couleurs',
     'an.org.set.colorSub': 'Les teintes de la charte, éteintes au départ',
     'an.org.set.color.none': 'Aucune',
@@ -113,6 +119,7 @@ export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
     'an.org.set.lineColorSub': 'Le trait prend la teinte de la carte qu’il rejoint.',
     'an.org.set.nameInk': 'Noms dans la teinte',
     'an.org.set.nameInkSub': 'Le nom d’une carte prend sa teinte.',
+    // Les traits : coudés, courbes ou droits, leur épaisseur, puis les textes des cartes de personnes et de champ.
     'an.org.set.lines': 'Traits',
     'an.org.set.linesSub': 'D’une carte vers ses enfants',
     'an.org.set.lines.elbow': 'En équerre',
@@ -130,6 +137,7 @@ export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
     'an.org.card.field': '{label} : {value}',
   },
   en: {
+    // The « Org chart » group of the « Appearance » tab and the sample card of the preview.
     'an.org.set.groupCards': '“Cards” view',
     'an.org.sample.title': 'Finance',
     'an.org.sample.two': 'Sales',
@@ -140,6 +148,7 @@ export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
     'an.org.sample.value': 'Building A',
     'an.org.set.group': 'Org chart',
     'an.org.set.help': 'How the org chart is drawn: the card, what it shows, reading direction, colours, lines. Left untouched, it keeps its default drawing; your choice is written when you click “Save”.',
+    // The card style (classic, showcase, detailed, profile, label) and the showcase options.
     'an.org.set.style': 'Card style',
     'an.org.set.styleSub': 'The org chart',
     'an.org.set.style.classic': 'Classic',
@@ -162,6 +171,7 @@ export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
     'an.org.set.centerSub': 'Names and lines in the middle of the card.',
     'an.org.set.vitrineOnly': 'Available with the Showcase style.',
     'an.org.set.needBanner': 'Available with the solid banner, just above.',
+    // The card shape: size, corners, relief, visual and the indicator of the number of people.
     'an.org.set.form': 'Card shape',
     'an.org.set.formSub': 'All cards',
     'an.org.set.size': 'Size',
@@ -196,6 +206,7 @@ export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
     'an.org.set.number.none': 'None',
     'an.org.set.noGauge': 'The Profile style has no gauge.',
     'an.org.set.oneLinePill': 'The Label fits on one line: badge or nothing.',
+    // What the card says: structure type, manager, contact, a field of your choice, names and dots.
     'an.org.set.type': 'Unit type',
     'an.org.set.typeSub': 'Division, Department…; for a person, their job.',
     'an.org.set.resp': 'Lead',
@@ -215,12 +226,14 @@ export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
     'an.org.set.namesSub': 'The name wraps instead of being cut; the cards grow.',
     'an.org.set.dots': 'Dotted background',
     'an.org.set.dotsSub': 'A discreet grid behind the drawing.',
+    // The reading direction: top to bottom or left to right.
     'an.org.set.flow': 'Reading direction',
     'an.org.set.flowSub': 'Which way the org chart reads',
     'an.org.set.flow.down': 'Top to bottom',
     'an.org.set.flow.downSub': 'Each level under the one before.',
     'an.org.set.flow.right': 'Left to right',
     'an.org.set.flow.rightSub': 'Each level in a column, the root on the left.',
+    // Color: none, a single one, by level or by branch, tint, color of the lines and of the names.
     'an.org.set.color': 'Colours',
     'an.org.set.colorSub': 'The charter’s tints, off by default',
     'an.org.set.color.none': 'None',
@@ -239,6 +252,7 @@ export const ANNUAIRE_ORG_LOOK_STRINGS = Object.freeze({
     'an.org.set.lineColorSub': 'The line takes the tint of the card it reaches.',
     'an.org.set.nameInk': 'Names in the tint',
     'an.org.set.nameInkSub': 'A card’s name takes its tint.',
+    // The lines: elbow, curved or straight, their weight, then the texts of the people and field cards.
     'an.org.set.lines': 'Lines',
     'an.org.set.linesSub': 'Between a card and its children',
     'an.org.set.lines.elbow': 'Elbow',

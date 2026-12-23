@@ -17,22 +17,23 @@ const classes = node => node.elements.map(child => child.className || child.tag)
 const all = (node, test_) => (typeof node === 'string' ? [] : [...(test_(node) ? [node] : []), ...node.children.flatMap(child => all(child, test_))]);
 const symbol = button => button.elements[0].elements[0].attrs.href;
 
-test('la barre des modules est la première chose du cadre : « Fichiers » (où l\'on est), Apps, l\'annuaire, le guide, l\'Atelier PDF, puis « Réglages » en bas ; chacun a son icône et son nom', () => {
+test('la barre des modules est la première chose du cadre : « Fichiers » (où l\'on est), Apps, l\'annuaire, le guide, l\'Atelier PDF, la console, puis « Réglages » en bas ; chacun a son icône et son nom', () => {
   const { root, refs } = buildShell(fr);
   assert.deepEqual(classes(root), ['ex-rail', 'ex-head', 'ex-notices', 'ex-body', 'ex-foot']);
   assert.equal(refs.rail.tag, 'nav');
   assert.equal(refs.rail.attrs['aria-label'], fr.t('ex.rail'));
   const buttons = refs.rail.elements.filter(node => node.tag === 'button');
-  assert.deepEqual(buttons, [refs.filesBtn, refs.appsBtn, refs.annuaireBtn, refs.guideBtn, refs.atelierBtn, refs.settingsBtn]);
-  assert.deepEqual(buttons.map(button => button.textContent), ['Fichiers', 'Apps', 'Annuaire', 'Guide', 'Atelier PDF', 'Réglages']);
-  assert.deepEqual(buttons.map(symbol), ['#i-folder', '#i-modules', '#i-annuaire', '#i-guide', '#i-atelier', '#i-sliders'], 'une icône = une fonction : les mêmes qu\'avant');
+  assert.deepEqual(buttons, [refs.filesBtn, refs.appsBtn, refs.annuaireBtn, refs.guideBtn, refs.atelierBtn, refs.consoleBtn, refs.settingsBtn]);
+  assert.deepEqual(buttons.map(button => button.textContent), ['Fichiers', 'Apps', 'Annuaire', 'Guide', 'Atelier PDF', 'Console', 'Réglages']);
+  assert.deepEqual(buttons.map(symbol), ['#i-folder', '#i-modules', '#i-annuaire', '#i-guide', '#i-atelier', '#i-terminal', '#i-sliders'], 'une icône = une fonction : les mêmes qu\'avant');
   assert.ok(buttons.every(button => button.className === 'tb tb-lbl' && button.title), 'le titre dit le nom quand l\'étroit ne garde que l\'icône');
   assert.equal(refs.filesBtn.attrs['aria-current'], 'page');
   assert.deepEqual([refs.settingsBtn.attrs['aria-haspopup'], refs.settingsBtn.attrs['aria-label']], ['menu', fr.t('set.tip')], 'le nom entier de « Réglages » commence par le mot visible');
   assert.ok(fr.t('set.tip').startsWith('Réglages'));
   const spacer = refs.rail.elements.indexOf(refs.rail.elements.find(node => node.className === 'grow'));
-  assert.equal(spacer, 5, '« Réglages » est poussé en bas de la barre');
+  assert.equal(spacer, 6, '« Réglages » est poussé en bas de la barre');
   assert.equal(refs.atelierBtn.dataset.fk, 'atelier');
+  assert.equal(refs.consoleBtn.dataset.fk, 'console');
 });
 
 test('l\'en-tête tient sur une rangée : précédent / suivant, fil d\'Ariane, « Partout », recherche, filtre de type, cloche, « Nouveau » ; le titre a sa rangée à lui, montrée seulement pendant un choix', () => {
@@ -63,8 +64,8 @@ test('la langue change : les noms de la barre des modules suivent, les boutons r
   const { refs } = buildShell(fr);
   const before = refs.settingsBtn;
   relabel(refs, en);
-  assert.deepEqual([refs.filesBtn, refs.appsBtn, refs.annuaireBtn, refs.guideBtn, refs.atelierBtn, refs.settingsBtn].map(button => button.textContent),
-    ['Files', 'Apps', 'Directory', 'Guide', 'PDF workshop', 'Settings']);
+  assert.deepEqual([refs.filesBtn, refs.appsBtn, refs.annuaireBtn, refs.guideBtn, refs.atelierBtn, refs.consoleBtn, refs.settingsBtn].map(button => button.textContent),
+    ['Files', 'Apps', 'Directory', 'Guide', 'PDF workshop', 'Console', 'Settings']);
   assert.equal(refs.settingsBtn, before);
   assert.equal(refs.rail.attrs['aria-label'], en.t('ex.rail'));
 });

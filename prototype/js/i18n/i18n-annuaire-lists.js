@@ -4,6 +4,7 @@
 
 export const ANNUAIRE_LISTS_STRINGS = Object.freeze({
   fr: {
+    // La fenêtre « Listes de diffusion » : titre, sources, recherche, liste des listes, onglets, compteurs et messages après un geste.
     'an.ls.title': 'Listes de diffusion',
     'an.ls.sources': 'Personnes affichées et listes',
     'an.ls.search': 'Rechercher une liste…',
@@ -31,6 +32,7 @@ export const ANNUAIRE_LISTS_STRINGS = Object.freeze({
     'an.ls.mergedWhy': 'Les listes se gèrent dans un annuaire, pas dans la vue « Tous mes annuaires » : choisissez l’annuaire.',
     'an.ls.subWhy': 'Cette copie n’a pas de listes : elles se gèrent dans l’annuaire d’origine.',
     'an.ls.adminWhy': 'Seuls les administrateurs du document créent et modifient les listes.',
+    // Le format des adresses (lignes, séparateur, tableau, CSV), les colonnes, l’aperçu, puis les façons d’entrer dans une liste et leurs problèmes.
     'an.ls.format': 'Format',
     'an.ls.f.lines': 'Une par ligne',
     'an.ls.f.sep': 'Avec séparateur',
@@ -54,6 +56,7 @@ export const ANNUAIRE_LISTS_STRINGS = Object.freeze({
     'an.ls.issue.vacant': 'Poste vacant',
     'an.ls.issue.gone': 'Introuvable',
     'an.ls.issue.empty': 'Aucune personne',
+    // La lecture d’une liste : ses membres (nom, façon d’y entrer, adresse) et les gestes copier, télécharger et écrire.
     'an.ls.editShort': 'Modifier la liste',
     'an.ls.noMail': 'Sans adresse',
     'an.ls.openFiche': 'Ouvrir la fiche',
@@ -65,6 +68,7 @@ export const ANNUAIRE_LISTS_STRINGS = Object.freeze({
     'an.ls.copy': 'Copier',
     'an.ls.download': 'Télécharger (.{ext})',
     'an.ls.write': 'Écrire…',
+    // Le formulaire d’une liste : nom, membres, exceptions, total et refus de saisie.
     'an.ls.name': 'Nom de la liste',
     'an.ls.newTitle': 'Nouvelle liste',
     'an.ls.editTitle': 'Modifier la liste',
@@ -82,6 +86,7 @@ export const ANNUAIRE_LISTS_STRINGS = Object.freeze({
     'an.ls.dropValue': 'Retirer « {v} »',
     'an.ls.belowOn': 'Avec ce qui est dessous',
     'an.ls.belowOff': 'Cette structure seulement',
+    // Les quatre sortes d’entrées d’une liste (structure, tag, poste, personne) : leurs textes, l’ajout, les exceptions, l’enregistrement, le retrait.
     'an.ls.kind.node': 'Structure',
     'an.ls.kind.tag': 'Tag',
     'an.ls.kind.post': 'Poste',
@@ -106,6 +111,7 @@ export const ANNUAIRE_LISTS_STRINGS = Object.freeze({
     'an.ls.leaveText': 'Ce que vous avez écrit dans cette liste n’est pas enregistré.',
     'an.ls.leave': 'Abandonner',
     'an.ls.stay': 'Continuer',
+    // Le choix d’une entrée dans une liste, puis la liaison d’une liste à un poste ou à une personne.
     'an.ls.pickNode': 'Choisir une structure',
     'an.ls.nValues': '{n} {n|valeur|valeurs}',
     'an.ls.pickTagField': 'Choisir un champ',
@@ -126,6 +132,7 @@ export const ANNUAIRE_LISTS_STRINGS = Object.freeze({
     'an.ls.linkFoot': 'Vous pourrez changer plus tard.',
   },
   en: {
+    // The « Mailing lists » window: title, sources, search, the lists, tabs, counters and messages after a gesture.
     'an.ls.title': 'Mailing lists',
     'an.ls.sources': 'People shown and lists',
     'an.ls.search': 'Search a list…',
@@ -153,6 +160,7 @@ export const ANNUAIRE_LISTS_STRINGS = Object.freeze({
     'an.ls.mergedWhy': 'Lists are managed in one directory, not in the “All my directories” view: choose the directory.',
     'an.ls.subWhy': 'This copy has no lists: they are managed in the original directory.',
     'an.ls.adminWhy': 'Only the document’s administrators create and edit lists.',
+    // The address format (lines, separator, table, CSV), the columns, the preview, then the ways into a list and their problems.
     'an.ls.format': 'Format',
     'an.ls.f.lines': 'One per line',
     'an.ls.f.sep': 'With a separator',
@@ -176,6 +184,7 @@ export const ANNUAIRE_LISTS_STRINGS = Object.freeze({
     'an.ls.issue.vacant': 'Vacant post',
     'an.ls.issue.gone': 'Not found',
     'an.ls.issue.empty': 'Nobody',
+    // Reading a list: its members (name, way in, address) and the copy, download and write gestures.
     'an.ls.editShort': 'Edit the list',
     'an.ls.noMail': 'No address',
     'an.ls.openFiche': 'Open the card',
@@ -187,6 +196,7 @@ export const ANNUAIRE_LISTS_STRINGS = Object.freeze({
     'an.ls.copy': 'Copy',
     'an.ls.download': 'Download (.{ext})',
     'an.ls.write': 'Write…',
+    // The form of a list: name, members, exceptions, total and refused input.
     'an.ls.name': 'List name',
     'an.ls.newTitle': 'New list',
     'an.ls.editTitle': 'Edit the list',
@@ -204,6 +214,7 @@ export const ANNUAIRE_LISTS_STRINGS = Object.freeze({
     'an.ls.dropValue': 'Remove “{v}”',
     'an.ls.belowOn': 'With what is below',
     'an.ls.belowOff': 'This structure only',
+    // The four kinds of entries of a list (structure, tag, post, person): their texts, adding, exceptions, saving, removal.
     'an.ls.kind.node': 'Structure',
     'an.ls.kind.tag': 'Tag',
     'an.ls.kind.post': 'Post',
@@ -228,6 +239,7 @@ export const ANNUAIRE_LISTS_STRINGS = Object.freeze({
     'an.ls.leaveText': 'What you wrote in this list is not saved.',
     'an.ls.leave': 'Discard',
     'an.ls.stay': 'Keep editing',
+    // Picking an entry from a list, then linking a list to a post or to a person.
     'an.ls.pickNode': 'Choose a structure',
     'an.ls.nValues': '{n} {n|value|values}',
     'an.ls.pickTagField': 'Choose a field',

@@ -98,7 +98,7 @@ const clean = options => {
 };
 
 let counter = 0;
-const nonce = () => `${Math.random().toString(36).slice(2)}${(counter++).toString(36)}`;
+const probeMark = () => `${Math.random().toString(36).slice(2)}${(counter++).toString(36)}`; // une marque de recherche en cours, jamais un secret
 
 export class ViewOptions {
   #doc;
@@ -264,7 +264,7 @@ export class ViewOptions {
   // au hasard. Aucune marque du tout dans le délai : GFS n'est pas parmi les candidates, inutile d'insister. Les marques sont toujours retirées.
   async #probe(candidates) {
     for (let attempt = 0; attempt < PROBE_TRIES; attempt++) {
-      const marks = candidates.map(() => nonce());
+      const marks = candidates.map(() => probeMark());
       let seen = null;
       try {
         await this.#doc.applyUserActions(candidates.map((item, i) => ['UpdateRecord', SECTIONS, item.id,

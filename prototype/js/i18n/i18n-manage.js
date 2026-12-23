@@ -3,10 +3,12 @@
 
 export const MANAGE_STRINGS = Object.freeze({
   fr: {
+    // Le choix dans une liste : recherche, chemin et retour.
     'pick.search': 'Chercher…',
     'pick.path': 'Chemin',
     'pick.back': 'Retour',
     'pick.backTo': 'Revenir à « {step} »',
+    // L’entrée « Gérer les partages » : titre, refus (lecture impossible, pas propriétaire, partage inactif) et noms des onglets.
     'manage.open': 'Gérer les partages…',
     'manage.open.hint': 'Les groupes de personnes, les droits de tout le document et la structure.',
     'manage.title': 'Gérer les partages',
@@ -19,6 +21,7 @@ export const MANAGE_STRINGS = Object.freeze({
     'manage.tab.groups': 'Groupes',
     'manage.tab.cats': 'Catégories',
     'manage.tab.spaces': 'Espaces',
+    // L’onglet « Espaces » : créer un espace, ses groupes, ses droits et son retrait.
     'manage.spaces.lead': 'Un espace partagé réunit des fichiers et des dossiers, comme un lecteur partagé de Google Drive. On y entre par des groupes, chacun avec son rôle ; dans l’espace, un dossier ou un fichier peut donner un droit différent à une personne ou à un groupe.',
     'manage.spaces.title': 'Les espaces',
     'manage.spaces.none': 'Aucun espace pour l’instant.',
@@ -47,6 +50,7 @@ export const MANAGE_STRINGS = Object.freeze({
     'manage.spaces.remove.message': 'Les partages de l’espace et de ses dossiers sont supprimés, et ses fichiers en sortent. Les fichiers eux-mêmes ne sont pas supprimés.',
     'manage.spaces.remove.confirm': 'Supprimer l’espace',
     'manage.spaces.rights': 'Pour l’instant, seuls les propriétaires créent un espace et choisissent ses groupes. L’administration d’un espace par un groupe viendra ensuite.',
+    // L’onglet « Options » : structure du document, protections du partage, anciens propriétaires et liens publics.
     'manage.options.structure': 'Structure du document',
     'manage.options.structure.text': 'Par défaut, les éditeurs peuvent ajouter, supprimer ou changer des tables, des colonnes et des pages. Vous pouvez réserver cela aux propriétaires ; activer le partage le fait déjà.',
     'manage.options.harden': 'Protections du partage',
@@ -67,6 +71,7 @@ export const MANAGE_STRINGS = Object.freeze({
     'manage.former.ask.confirm': 'Retirer ces partages',
     'manage.options.links': 'Liens publics',
     'manage.options.links.text': 'Un lien public se crée dans Grist (« Partager » du document). Le panneau « Permissions » les liste et dit ce qu’ils laissent lire ou écrire.',
+    // L’onglet « Groupes » : la liste, la création et la modification d’un groupe, la saisie des adresses, la suppression.
     'manage.groups.lead': 'Un groupe réunit des personnes : on le partage d’un geste, et ses membres changent sans toucher aux partages. Les adresses d’un groupe ne se lisent que des propriétaires.',
     'manage.groups.fromOrg': 'Depuis l’organigramme…',
     'manage.groups.fromOrg.tip': 'Un groupe qui suit un niveau de l’annuaire : ses personnes changent avec lui, sans rien recharger.',
@@ -103,6 +108,7 @@ export const MANAGE_STRINGS = Object.freeze({
     'manage.groups.remove.confirm': 'Supprimer le groupe',
     'manage.groups.exists': 'Un groupe porte déjà ce nom.',
     'manage.groups.invalid': 'Ce nom ne va pas : il faut un nom court, qui ne commence ni par @ ni par #.',
+    // Lire les groupes d’une table et ajouter une adresse connue.
     'manage.read.button': 'Lire les groupes d’une table…',
     'manage.read.noTable': 'Aucune table du document n’a une colonne d’adresses et une colonne de groupes.',
     'manage.read.table': 'Choisir la table',
@@ -127,15 +133,18 @@ export const MANAGE_STRINGS = Object.freeze({
     'manage.read.ask.title': 'Lire les groupes de cette table ?',
     'manage.read.ask.message': '{nom.gfs} crée {n} {n|groupe|groupes} d’après les valeurs de « {group} », et en tire les adresses de « {email} » dans « {table} ». Les membres se mettent à jour quand la table change.',
     'manage.read.ask.confirm': 'Créer les groupes',
+    // L’onglet « Catégories » : les rôles de Grist.
     'manage.cats.lead': 'Les catégories sont les rôles de Grist : « Éditeur » (Editor) et « Lecteur » (Viewer) ; les propriétaires (Owner) ont toujours tous les droits. Un droit donné ici vaut pour tous les fichiers du document, sauf ceux où vous en avez choisi un autre.',
     'manage.cats.none': 'Aucun accès par défaut',
     'manage.cats.hint': 'Chaque fichier garde ses propres partages : ils s’ajoutent à celui-ci.',
   },
   en: {
+    // Picking from a list: search, path and back.
     'pick.search': 'Search…',
     'pick.path': 'Path',
     'pick.back': 'Back',
     'pick.backTo': 'Go back to “{step}”',
+    // The « Manage sharing » entry: title, refusals (cannot read, not an owner, sharing off) and tab names.
     'manage.open': 'Manage sharing…',
     'manage.open.hint': 'Groups of people, rights for the whole document and its structure.',
     'manage.title': 'Manage sharing',
@@ -148,6 +157,7 @@ export const MANAGE_STRINGS = Object.freeze({
     'manage.tab.groups': 'Groups',
     'manage.tab.cats': 'Categories',
     'manage.tab.spaces': 'Spaces',
+    // The « Spaces » tab: create a space, its groups, its rights and its removal.
     'manage.spaces.lead': 'A shared space gathers files and folders, like a Google Drive shared drive. People get in through groups, each with its role; inside the space, a folder or a file can give a different right to a person or a group.',
     'manage.spaces.title': 'Spaces',
     'manage.spaces.none': 'No space yet.',
@@ -176,6 +186,7 @@ export const MANAGE_STRINGS = Object.freeze({
     'manage.spaces.remove.message': 'The shares of the space and of its folders are deleted, and its files leave it. The files themselves are not deleted.',
     'manage.spaces.remove.confirm': 'Delete the space',
     'manage.spaces.rights': 'For now, only owners create a space and choose its groups. A group administering a space will come next.',
+    // The « Options » tab: document structure, sharing protections, former owners and public links.
     'manage.options.structure': 'Document structure',
     'manage.options.structure.text': 'By default, editors can add, delete or change tables, columns and pages. You can keep that for the owners; turning on sharing already does.',
     'manage.options.harden': 'Sharing protections',
@@ -196,6 +207,7 @@ export const MANAGE_STRINGS = Object.freeze({
     'manage.former.ask.confirm': 'Remove these shares',
     'manage.options.links': 'Public links',
     'manage.options.links.text': 'A public link is created in Grist (the document’s “Share”). The “Permissions” panel lists them and says what they let people read or write.',
+    // The « Groups » tab: the list, creating and editing a group, entering addresses, removal.
     'manage.groups.lead': 'A group gathers people: you share it in one gesture, and its members change without touching the shares. A group’s addresses are only readable by the owners.',
     'manage.groups.fromOrg': 'From the org chart…',
     'manage.groups.fromOrg.tip': 'A group that follows a level of the directory: its people change with it, with nothing to reload.',
@@ -232,6 +244,7 @@ export const MANAGE_STRINGS = Object.freeze({
     'manage.groups.remove.confirm': 'Delete the group',
     'manage.groups.exists': 'A group already has this name.',
     'manage.groups.invalid': 'This name does not work: use a short name that starts with neither @ nor #.',
+    // Reading the groups of a table and adding a known address.
     'manage.read.button': 'Read the groups of a table…',
     'manage.read.noTable': 'No table in the document has both an address column and a group column.',
     'manage.read.table': 'Choose the table',
@@ -256,6 +269,7 @@ export const MANAGE_STRINGS = Object.freeze({
     'manage.read.ask.title': 'Read the groups of this table?',
     'manage.read.ask.message': '{nom.gfs} creates {n} {n|group|groups} from the values of “{group}”, and takes the addresses from “{email}” in “{table}”. Members follow the table when it changes.',
     'manage.read.ask.confirm': 'Create the groups',
+    // The « Categories » tab: Grist’s roles.
     'manage.cats.lead': 'Categories are Grist’s roles: Editor and Viewer; owners always have every right. A right given here applies to every file in the document, except those where you chose another.',
     'manage.cats.none': 'No access by default',
     'manage.cats.hint': 'Each file keeps its own shares: they add to this one.',

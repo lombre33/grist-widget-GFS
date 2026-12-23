@@ -193,7 +193,7 @@ function groupsTab(ctx) {
   if (!state.active) return inactiveTab(ctx);
   if (ctx.editing !== null) return h('div', null, h('div', { class: 'sec' }, t(ctx.editing ? 'manage.groups.editing' : 'manage.groups.new')),
     groupForm(ctx, ctx.editing || null));
-  const create = h('button', { type: 'button', class: 'btn', dataset: { fk: 'manage-group-new' } }, icon('plus'), t('manage.groups.new'));
+  const create = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'manage-group-new' } }, icon('plus'), t('manage.groups.new'));
   create.addEventListener('click', () => ctx.edit(false));
   const read = h('button', { type: 'button', class: 'btn', 'aria-disabled': state.tables.length ? null : 'true', dataset: { fk: 'manage-group-read' } },
     icon('table'), t('manage.read.button'));
@@ -253,7 +253,7 @@ function spacesTab(ctx) {
   if (open && ctx.draft && ctx.draft.space === open.key) return h('div', null, h('div', { class: 'sec' }, t('manage.spaces.newGroup', { name: open.name })),
     groupForm(ctx, null, ctx.draft));
   if (open) return spaceDetail(ctx, open);
-  const create = h('button', { type: 'button', class: 'btn', dataset: { fk: 'manage-space-new' } }, icon('plus'), t('manage.spaces.new'));
+  const create = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'manage-space-new' } }, icon('plus'), t('manage.spaces.new'));
   create.addEventListener('click', () => void ctx.addSpace());
   return h('div', null, h('p', { class: 'fine' }, t('manage.spaces.lead')), h('p', { class: 'sg-actions' }, create),
     h('div', { class: 'sec' }, t('manage.spaces.title')),
@@ -325,7 +325,7 @@ export function openManage(opts) {
   const { container, t } = opts;
   const body = h('div', { class: 'ask-body rt-body sh-body' }, h('p', { class: 'rt-none', 'aria-live': 'polite' }, t('share.loading')));
   const status = h('p', { class: 'mod-note', 'aria-live': 'polite' }, t('share.foot'));
-  const close = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'manage-close' } }, t('share.done'));
+  const close = h('button', { type: 'button', class: 'btn', dataset: { fk: 'manage-close' } }, t('share.done'));
   const dialog = h('section', { class: 'mod pt sh mg', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'manage-title' },
     h('header', { class: 'mod-head' }, h('h2', { id: 'manage-title' }, t('manage.title')), h('p', { class: 'mod-count' }, t('manage.sub'))), body,
       h('footer', { class: 'mod-foot' }, status, close));

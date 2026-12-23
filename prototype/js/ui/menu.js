@@ -124,8 +124,19 @@ function sideFor(menu, a, box, side, flip) {
 //   posée sur un bord).
 // `flip` : un menu posé à côté passe de l'autre côté quand il n'y a pas la place du premier, ou se rétrécit quand il n'y en a d'aucun côté (un sous-menu).
 // `point` : { x, y } (coordonnées du cadre) : le menu s'ouvre sous ce point, son bord gauche à lui (le clic droit), au lieu d'être posé à côté de `anchor`.
-function place(menu, anchor, host, align, side, flip = false, point = null) {
-  const rect = point ? { left: point.x, right: point.x, top: point.y, bottom: point.y } : anchor.getBoundingClientRect();
+// `clear` : l'élément que le menu ne doit pas recouvrir (la barre posée sur une app, qui tient sur deux rangées quand ses boutons grandissent) : le menu se
+//   pose hors de lui,
+//   à côté du bouton (`side` 'right' ou 'left') ou à son aplomb (`side` 'below' ou 'above').
+function around(rect, clear, side) {
+  if (!clear) return rect;
+  const box = clear.getBoundingClientRect();
+  if (side === 'right' || side === 'left') return { left: Math.min(rect.left, box.left), right: Math.max(rect.right, box.right), top: rect.top,
+    bottom: rect.bottom };
+  return { left: rect.left, right: rect.right, top: Math.min(rect.top, box.top), bottom: Math.max(rect.bottom, box.bottom) };
+}
+
+function place(menu, anchor, host, align, side, flip = false, point = null, clear = null) {
+  const rect = point ? { left: point.x, right: point.x, top: point.y, bottom: point.y } : around(anchor.getBoundingClientRect(), clear, side);
   const box = host.getBoundingClientRect();
   const at = side === 'right' || side === 'left' ? sideFor(menu, rect, box, side, flip) : side;
   const width = menu.offsetWidth;
@@ -186,8 +197,9 @@ function rowKeys(event) {
 
 // items : { label, icon, family, check, greyed, hint, title, current, drop, run, submenu }, '-' (séparateur) ou { heading } (un titre). `className` : une forme
 //   de plus pour le menu ; `start` : le rang de l'article qui prend le clavier (sinon le coché, sinon le premier) ; `point` : { x, y } (le clic droit) : le
-//   menu s'ouvre sous le pointeur, `anchor` (la liste) ne garde que le clavier à la fermeture : ni son `aria-expanded` ni son clic ne comptent. Rend { close }.
-export function openMenu(anchor, items, { host, align = 'left', label = '', side = 'below', className = '', start = null, point = null } = {}) {
+//   menu s'ouvre sous le pointeur, `anchor` (la liste) ne garde que le clavier à la fermeture : ni son `aria-expanded` ni son clic ne comptent ; `clear` : voir
+//   `around`. Rend { close }.
+export function openMenu(anchor, items, { host, align = 'left', label = '', side = 'below', className = '', start = null, point = null, clear = null } = {}) {
   closeMenu();
   const container = host || document.body;
   const menu = h('div', { class: className ? `menu ${className}` : 'menu', role: 'menu', 'aria-label': label || null });
@@ -245,7 +257,7 @@ export function openMenu(anchor, items, { host, align = 'left', label = '', side
   menu.addEventListener('focusin', event => { if (sub && event.target !== sub.parent) closeSub(); });
   container.append(menu);
   Layers.raise(menu, '--z-menu');
-  place(menu, anchor, container, align, side, false, point);
+  place(menu, anchor, container, align, side, false, point, clear);
   expand('true');
   document.addEventListener('pointerdown', outside, true);
   // Un clic dans le cadre d'une app, ou ailleurs dans la page de Grist, n'envoie aucun `pointerdown` à cette page : le focus la quitte, et c'est tout (`blur`

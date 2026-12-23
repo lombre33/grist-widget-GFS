@@ -72,7 +72,7 @@ function centerOf(selector) {
 // Le contraste des textes de la vitrine, opacité comprise (un bouton grisé à 55 % d'opacité tombait à 2:1 sans que l'ancien essai le voie) : [le texte, le fond sur lequel il se pose].
 const PROBES = {
   text: ['.ap-card .ap-text', '.ap-card'], name: ['.ap-card .ap-name', '.ap-card'], placeholder: ['.ap-shot .ap-ph-name', '.ap-shot'],
-  install: ['.ap-card .btn.primary:not([aria-disabled="true"])', '.ap-card'], disabled: ['.ap-card .btn.primary[aria-disabled="true"]', '.ap-card'],
+  install: ['.ap-card [data-act="install"]:not([aria-disabled="true"])', '.ap-card'], disabled: ['.ap-card [data-act="install"][aria-disabled="true"]', '.ap-card'],
   tag: ['.fp-tag', '.fp-hero'], chip: ['.fp-chips li', '.fp-hero'], chipLink: ['.fp-chip-link', 'li'], heroInstall: ['.fp-hero .btn.primary:not([aria-disabled="true"])', '.fp-hero'],
   heroDisabled: ['.fp-hero .btn.primary[aria-disabled="true"]', '.fp-hero'], heroOpen: ['.fp-hero .btn.primary', '.fp-hero'], remove: ['.fp-hero .btn.quiet:not([aria-disabled="true"])', '.fp-hero'],
   removeDisabled: ['.fp-hero .btn.quiet[aria-disabled="true"]', '.fp-hero'], miniDisabled: ['.fp-head .btn.primary[aria-disabled="true"]', '.mod'],

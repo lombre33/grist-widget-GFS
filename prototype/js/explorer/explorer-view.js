@@ -32,6 +32,7 @@ export function buildShell(i18n) {
       railButton('annuaireBtn', { 'aria-haspopup': 'dialog' }),
       railButton('guideBtn', { 'aria-haspopup': 'dialog' }),
       railButton('atelierBtn', { 'aria-haspopup': 'dialog', dataset: { fk: 'atelier' } }),
+      railButton('consoleBtn', { 'aria-haspopup': 'dialog', dataset: { fk: 'console' } }),
       h('span', { class: 'grow' }),
       railButton('settingsBtn', { 'aria-haspopup': 'menu', 'aria-expanded': 'false' }))),
     h('header', { class: 'ex-head' },
@@ -83,6 +84,7 @@ export function relabel(refs, i18n) {
   labelled(refs.annuaireBtn, 'annuaire', t('an.tip'), t('an.tipLong'));
   labelled(refs.guideBtn, 'guide', t('gd.tip'), t('gd.tipLong'));
   labelled(refs.atelierBtn, 'atelier', t('at.tip'), t('at.tipLong'));
+  labelled(refs.consoleBtn, 'terminal', t('cs.tip'), t('cs.tipLong'));
   labelled(refs.settingsBtn, 'sliders', t('set.menu'), t('set.tip'));
   // Le nom entier (« Réglages de … », le mot visible en est le début), et le point rouge de la sécurité s'il y en avait un (js/shell/risk-mark.js).
   markRisk(refs.settingsBtn, riskOf(refs.settingsBtn), t);

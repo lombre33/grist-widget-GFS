@@ -236,8 +236,9 @@ export class GfsController {
     doc.documentElement.lang = this.lang;
     this.language.onChange(event => this.#onLanguage(event));
     watchStorage(this.language);
-    this.grist.on('message', message => this.state.feed(message));
-    this.grist.ready({ requiredAccess: 'full', onEditOptions: () => this.onEditOptions() });
+    const { grist } = this; // un nom local : `grist.ready` (niveau d'accès demandé) se lit jusqu'à l'API de Grist
+    grist.on('message', message => this.state.feed(message));
+    grist.ready({ requiredAccess: 'full', onEditOptions: () => this.onEditOptions() });
     warmStructure(this.port.doc); // la structure du document se lit en une seule vague, que les étapes du démarrage retrouvent (js/broker/startup-reads.js)
     this.#installPrint();
     // la lecture part avec celles des manifestes : un seul aller-retour de réseau pour les deux (elle ne dépend d'aucun manifeste)
@@ -388,7 +389,7 @@ export class GfsController {
     if (this.modulesWindow) this.modulesWindow.relocalize(live);
     if (this.themeWindow) this.themeWindow.relocalize(live);
     this.templates.relocalize(live);
-    for (const module of [this.annuaire, this.atelier, this.guide]) if (module) module.relocalize(); // les modules chargés au premier clic
+    for (const module of [this.annuaire, this.atelier, this.guide, this.consoleTool]) if (module) module.relocalize(); // les modules chargés au premier clic
     this.dock.relabel(this.t);
     this.workControl.relabel();
     this.#reading.show();

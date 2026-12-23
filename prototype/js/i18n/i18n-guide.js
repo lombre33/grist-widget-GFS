@@ -11,6 +11,7 @@ export const GUIDE_STRINGS = Object.freeze({
     ...GUIDE_WRITE_STRINGS.fr,
     ...GUIDE_STARTER_STRINGS.fr,
     ...GUIDE_DEMO_STRINGS.fr,
+    // Le bouton, le titre et la barre de la fenêtre : changer de guide, nouveau, recherche et vues (thèmes, liste).
     'gd.tip': 'Guide',
     'gd.tipLong': 'Guide des démarches : qui contacter pour faire quoi',
     'gd.title': 'Guide',
@@ -25,6 +26,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.views': 'Affichage',
     'gd.view.themes': 'Thèmes',
     'gd.view.list': 'Liste',
+    // Les états : chargement, aucun guide, erreurs de lecture et d’écriture, accueil et guide vide.
     'gd.loading': 'Lecture du guide…',
     'gd.none.name': 'Aucun guide',
     'gd.none.title': 'Aucun guide dans ce document',
@@ -41,6 +43,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.home': 'Que voulez-vous faire ?',
     'gd.empty.title': 'Aucune démarche pour l’instant',
     'gd.empty': 'Écrivez la première : un titre, les étapes, et qui contacter. Les suivantes se rangent sous des thèmes.',
+    // Le formulaire d’une démarche : ses champs et leurs aides, les contacts, l’enregistrement et la suppression.
     'gd.proc.new': 'Nouvelle démarche',
     'gd.proc.needGuide': 'Ouvrez un guide pour écrire une démarche.',
     'gd.proc.edit': 'Modifier',
@@ -79,6 +82,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.proc.created': 'Démarche « {title} » créée.',
     'gd.proc.removed': 'Démarche « {title} » supprimée.',
     'gd.proc.saveFailed': 'La démarche n’a pas pu être écrite : {reason}',
+    // Les vues « Plan » et « Contacts » : pieds, aides, choix d’une personne et façon dont elle est jointe.
     'gd.view.plan': 'Plan',
     'gd.view.contacts': 'Contacts',
     'gd.foot.plan': 'Plan de {total} {total|démarche|démarches}',
@@ -100,6 +104,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.contacts.lost': 'Introuvable',
     'gd.contacts.lostCount': '{n} {n|contact est introuvable|contacts sont introuvables} : le guide montre alors le rôle « À défaut », s’il y en a un.',
     'gd.contacts.none': 'Aucun contact n’est cité pour l’instant.',
+    // Le type d’une démarche et son lien.
     'gd.proc.f.kind': 'Type',
     'gd.proc.h.kind': 'Le type choisit les champs demandés.',
     'gd.proc.noKind': 'Sans type',
@@ -107,6 +112,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.proc.h.list': 'Séparés par des virgules.',
     'gd.proc.h.link': 'Une adresse web, qui commence par https://',
     'gd.proc.errLink': 'Une adresse web commence par http:// ou https://.',
+    // La carte, puis la fenêtre « Types et champs » : types, champs et formes de champ.
     'gd.map': 'Voir sur la carte',
     'gd.map.off': 'La carte des bâtiments n’est pas encore installée : ce bouton s’activera avec elle.',
     'gd.set.types': 'Types et champs',
@@ -142,6 +148,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.shape.listHint': 'Des éléments séparés par des virgules, montrés en étiquettes',
     'gd.shape.link': 'Une adresse web',
     'gd.shape.linkHint': 'Montrée comme un lien',
+    // La création des colonnes de champs, puis les types livrés (demande, info, rapport, réunion, itinéraire, contact) et leurs champs.
     'gd.fld.askTitle': 'Créer les colonnes des champs ?',
     'gd.fld.askText': '{nom.gfs} ajoute à votre table « {table} » des colonnes de texte, vides : {columns}. Rien d’autre ne change dans votre document.',
     'gd.fld.failed': 'Les colonnes n’ont pas pu être créées : {reason}',
@@ -170,6 +177,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.fld.bring': 'À apporter',
     'gd.fld.booking': 'Prendre rendez-vous',
     'gd.fld.when': 'Quand ?',
+    // La liste des démarches : compteurs, fiche, arbre et pieds de page.
     'gd.count': '{n} {n|démarche|démarches}',
     'gd.alone': 'Sans sous-démarche',
     'gd.all': 'Toutes les démarches',
@@ -184,6 +192,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.foot.list': '{n} {n|démarche|démarches} dans {name} · {total} au total',
     'gd.foot.results': '{n} {n|démarche trouvée|démarches trouvées}',
     'gd.foot.in': 'Guide de {n} {n|démarche|démarches}',
+    // Une fiche : copier, qui contacter, étapes, chemin, rôles hérités, contacts perdus, écrire et appeler.
     'gd.copied': '« {what} » est copié.',
     'gd.copyFailed': 'La copie n’a pas abouti : copiez le texte à la main.',
     'gd.whoToContact': 'Qui contacter',
@@ -223,6 +232,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.set.stepsHint': 'Une étape par ligne.',
     'gd.set.details': 'Détails',
     'gd.set.detailsHint': 'Un texte libre, sous le titre.',
+    // La vue « À vérifier » : ce qui se périme en silence (contacts perdus, sans contact, pas relu, brouillons).
     'gd.view.check': 'À vérifier',
     'gd.foot.check': '{n} {n|démarche à vérifier|démarches à vérifier}',
     'gd.chk.hint': 'Ce qui se périme en silence : des contacts introuvables, des démarches sans contact, des démarches pas relues depuis longtemps, des brouillons.',
@@ -239,6 +249,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.chk.mark': 'Marquer vérifiée',
     'gd.chk.markTip': 'Écrire la date du jour dans la colonne « Vérifiée le » de cette démarche',
     'gd.chk.marked': '« {title} » est marquée vérifiée.',
+    // Le statut et la vérification d’une démarche, puis le réglage : brouillon, relecture, annuaire, rôles et refus.
     'gd.fiche.verified': 'Vérifiée le {date}',
     'gd.status.draft': 'Brouillon',
     'gd.status.published': 'Publiée',
@@ -271,12 +282,14 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.set.errTaken': 'Un guide porte déjà ce nom.',
     'gd.set.errTable': 'Choisissez la table des démarches.',
     'gd.set.errTitle': 'Choisissez la colonne du titre.',
+    // La table que le guide peut créer, avec votre accord.
     'gd.tbl.item': 'Créer une table pour ce guide…',
     'gd.tbl.itemHint': '{nom.gfs} la crée et la tient, avec votre accord',
     'gd.tbl.columns': '{n} {n|colonne|colonnes}',
     'gd.tbl.askTitle': 'Créer la table {table} ?',
     'gd.tbl.askText': '{nom.gfs} ajoute à votre document la table « {table} », vide et dédiée à ce guide : {columns}, et une colonne « Parent » qui désigne la démarche mère. Rien d’autre n’est modifié, et vous la retrouverez dans Grist.',
     'gd.tbl.failed': 'La table n’a pas pu être créée : {reason}',
+    // Les genres de contact (poste ou personne) et les modèles de rôles proposés (demander, valider, problème, suppléance, autre).
     'gd.kind.post': 'Poste (texte)',
     'gd.kind.person': 'Personne de l’annuaire',
     'gd.preset.ask': 'Pour demander',
@@ -294,6 +307,7 @@ export const GUIDE_STRINGS = Object.freeze({
     ...GUIDE_WRITE_STRINGS.en,
     ...GUIDE_STARTER_STRINGS.en,
     ...GUIDE_DEMO_STRINGS.en,
+    // The button, the title and the bar of the window: switch guide, new, search and views (themes, list).
     'gd.tip': 'Guide',
     'gd.tipLong': 'Procedures guide: who to contact for what',
     'gd.title': 'Guide',
@@ -308,6 +322,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.views': 'View',
     'gd.view.themes': 'Themes',
     'gd.view.list': 'List',
+    // The states: loading, no guide, read and write errors, home and empty guide.
     'gd.loading': 'Reading the guide…',
     'gd.none.name': 'No guide',
     'gd.none.title': 'No guide in this document',
@@ -324,6 +339,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.home': 'What do you want to do?',
     'gd.empty.title': 'No procedure yet',
     'gd.empty': 'Write the first one: a title, the steps, and who to contact. The next ones go under themes.',
+    // The form of a procedure: its fields and their hints, the contacts, saving and removal.
     'gd.proc.new': 'New procedure',
     'gd.proc.needGuide': 'Open a guide to write a procedure.',
     'gd.proc.edit': 'Edit',
@@ -362,6 +378,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.proc.created': 'Procedure “{title}” created.',
     'gd.proc.removed': 'Procedure “{title}” deleted.',
     'gd.proc.saveFailed': 'The procedure could not be written: {reason}',
+    // The « Plan » and « Contacts » views: footers, hints, picking a person and how they are reached.
     'gd.view.plan': 'Plan',
     'gd.view.contacts': 'Contacts',
     'gd.foot.plan': 'Plan of {total} {total|procedure|procedures}',
@@ -383,6 +400,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.contacts.lost': 'Not found',
     'gd.contacts.lostCount': '{n} {n|contact cannot be found|contacts cannot be found}: the guide then shows the “Fallback” role, if there is one.',
     'gd.contacts.none': 'No contact is cited yet.',
+    // The type of a procedure and its link.
     'gd.proc.f.kind': 'Type',
     'gd.proc.h.kind': 'The type chooses the fields asked.',
     'gd.proc.noKind': 'No type',
@@ -390,6 +408,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.proc.h.list': 'Separated by commas.',
     'gd.proc.h.link': 'A web address starting with https://',
     'gd.proc.errLink': 'A web address starts with http:// or https://.',
+    // The map, then the « Types and fields » window: types, fields and field shapes.
     'gd.map': 'Show on the map',
     'gd.map.off': 'The buildings map is not installed yet: this button will turn on with it.',
     'gd.set.types': 'Types and fields',
@@ -425,6 +444,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.shape.listHint': 'Items separated by commas, shown as tags',
     'gd.shape.link': 'A web address',
     'gd.shape.linkHint': 'Shown as a link',
+    // Creating the field columns, then the provided types (request, info, report, meeting, route, contact) and their fields.
     'gd.fld.askTitle': 'Create the field columns?',
     'gd.fld.askText': '{nom.gfs} adds empty text columns to your table “{table}”: {columns}. Nothing else changes in your document.',
     'gd.fld.failed': 'The columns could not be created: {reason}',
@@ -453,6 +473,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.fld.bring': 'To bring',
     'gd.fld.booking': 'Book an appointment',
     'gd.fld.when': 'When?',
+    // The list of procedures: counters, card, tree and footers.
     'gd.count': '{n} {n|procedure|procedures}',
     'gd.alone': 'No sub-procedure',
     'gd.all': 'All procedures',
@@ -467,6 +488,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.foot.list': '{n} {n|procedure|procedures} in {name} · {total} in all',
     'gd.foot.results': '{n} {n|procedure found|procedures found}',
     'gd.foot.in': 'Guide of {n} {n|procedure|procedures}',
+    // A card: copy, who to contact, steps, path, inherited roles, lost contacts, write and call.
     'gd.copied': '“{what}” copied.',
     'gd.copyFailed': 'The copy did not work: copy the text by hand.',
     'gd.whoToContact': 'Who to contact',
@@ -486,6 +508,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.write': 'Write to {name}',
     'gd.call': 'Call {name}',
     'gd.copy': 'Copy the contact details of {name}',
+    // The settings.
     'gd.set.titleNew': 'New guide',
     'gd.set.titleEdit': 'Set up the guide',
     'gd.set.create': 'Create the guide',
@@ -505,6 +528,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.set.stepsHint': 'One step per line.',
     'gd.set.details': 'Details',
     'gd.set.detailsHint': 'Free text, under the title.',
+    // The « To check » view: what goes stale in silence (lost contacts, no contact, not reviewed, drafts).
     'gd.view.check': 'To check',
     'gd.foot.check': '{n} {n|procedure|procedures} to check',
     'gd.chk.hint': 'What goes stale in silence: contacts that cannot be found, procedures with no contact, procedures not reviewed for a long time, drafts.',
@@ -521,6 +545,7 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.chk.mark': 'Mark as verified',
     'gd.chk.markTip': 'Write today’s date in the “Verified on” column of this procedure',
     'gd.chk.marked': '“{title}” is marked as verified.',
+    // The status and verification of a procedure, then the settings: draft, review, directory, roles and refusals.
     'gd.fiche.verified': 'Verified on {date}',
     'gd.status.draft': 'Draft',
     'gd.status.published': 'Published',
@@ -553,12 +578,14 @@ export const GUIDE_STRINGS = Object.freeze({
     'gd.set.errTaken': 'A guide already has this name.',
     'gd.set.errTable': 'Choose the procedures table.',
     'gd.set.errTitle': 'Choose the title column.',
+    // The table the guide can create, with your agreement.
     'gd.tbl.item': 'Create a table for this guide…',
     'gd.tbl.itemHint': '{nom.gfs} creates and keeps it, with your consent',
     'gd.tbl.columns': '{n} {n|column|columns}',
     'gd.tbl.askTitle': 'Create the {table} table?',
     'gd.tbl.askText': '{nom.gfs} adds the table “{table}” to your document, empty and dedicated to this guide: {columns}, and a “Parent” column that points to the parent procedure. Nothing else is changed, and you will find it in Grist.',
     'gd.tbl.failed': 'The table could not be created: {reason}',
+    // The kinds of contact (post or person) and the proposed role presets (ask, validate, problem, fallback, other).
     'gd.kind.post': 'Post (text)',
     'gd.kind.person': 'Person from the directory',
     'gd.preset.ask': 'To ask',

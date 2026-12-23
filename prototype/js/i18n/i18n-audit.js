@@ -5,6 +5,7 @@
 
 export const AUDIT_STRINGS = Object.freeze({
   fr: {
+    // L’onglet « Audit » : les apps notées, le verdict et la somme des constats.
     'secw.tab.audit': 'Audit',
     'secw.aud.apps': 'Les apps notées',
     'secw.aud.other': 'Non installées',
@@ -14,6 +15,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.verdict.conforme': 'Conforme',
     'secw.aud.verdict.reserve': 'Conforme sous réserve',
     'secw.aud.verdict.non': 'Non conforme',
+    // Les six parties de la note (A à F) : leur nom, puis ce que chacune mesure.
     'secw.aud.part.A': 'Qualité du code',
     'secw.aud.part.B': 'Lisibilité du code',
     'secw.aud.part.C': 'Sécurité du code',
@@ -26,6 +28,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.about.D': 'Ce que le widget fait quand on l’essaie vraiment.',
     'secw.aud.about.E': 'Les bibliothèques d’autres personnes qu’il emploie.',
     'secw.aud.about.F': 'Règles Grist.Gouv, souveraineté des services, accessibilité.',
+    // Le détail d’une partie : retour, gravités, étiquettes « voulu » et « faux », durées, avis et pied.
     'secw.aud.empty': 'Rien à signaler dans cette partie.',
     'secw.aud.back': 'Retour à la note',
     'secw.aud.sev.bloquant': 'Bloquant',
@@ -37,6 +40,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.times': 'Relevé {n} fois.',
     'secw.aud.say': 'Avis de {nom.gfs} : {why}',
     'secw.aud.foot': 'Les notes de l’outil GW Audit sont des repères, pas une autorisation.',
+    // Pourquoi GFS dit un constat voulu ou faux (bibliotheques/avis-audit.json).
     'secw.aud.why.relais': '{nom.gfs} transmet au document les demandes de vos apps.',
     'secw.aud.why.tables': 'Il crée ses propres tables, avec votre accord.',
     'secw.aud.why.cadres': 'Ces cadres isolés n’ont pas d’adresse, il n’y a pas d’autre façon de leur écrire.',
@@ -44,6 +48,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.why.lectures': 'Ces lignes lisent des tables ou les fichiers de {nom.gfs}. Vers un autre site, il n’y a que le fond de carte d’un plan, quand vous l’affichez.',
     'secw.aud.why.essai': 'La valeur vient d’un fichier d’essai, ce n’est pas un secret.',
     'secw.aud.why.caracteres': 'Ces caractères sont écrits exprès, pour les essais ou pour les retirer des textes.',
+    // Les règles de la partie A, qualité du code : taille, fonctions, erreurs, doublons et langage.
     'secw.aud.r.A-TAILLE-01.t': 'Des fichiers de code très longs',
     'secw.aud.r.A-TAILLE-01.d': 'Un fichier très long se relit mal : une erreur s’y cache plus facilement.',
     'secw.aud.r.A-FONC-01.t': 'Des fonctions trop longues',
@@ -58,6 +63,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.r.A-LANG-01.d': 'Elles peuvent donner un résultat inattendu.',
     'secw.aud.r.A-LANG-02.t': 'Une façon ancienne d’écrire les variables',
     'secw.aud.r.A-LANG-02.d': 'Sans risque en soi, mais plus sujette aux erreurs.',
+    // Les règles de la partie B, lisibilité : noms, commentaires, texte trop long ou illisible.
     'secw.aud.r.B-NOM-01.t': 'Des noms peu parlants dans le code',
     'secw.aud.r.B-NOM-01.d': 'Ils rendent la relecture plus longue.',
     'secw.aud.r.B-COM-01.t': 'De longs fichiers sans explications',
@@ -66,6 +72,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.r.B-VERB-01.d': 'Plus qu’un relecteur bénévole ne peut raisonnablement relire.',
     'secw.aud.r.B-MIN-01.t': 'Du code compacté, sans origine indiquée',
     'secw.aud.r.B-MIN-01.d': 'Illisible tel quel : on ne peut pas le vérifier.',
+    // Les règles de la partie C, sécurité du code.
     'secw.aud.r.C-GRIST-02.t': 'Le niveau d’accès demandé ne se lit pas dans le code',
     'secw.aud.r.C-GRIST-02.d': 'On ne voit pas d’avance ce que le widget demandera à Grist.',
     'secw.aud.r.C-GRIST-03.t': 'Accès complet au document demandé',
@@ -98,6 +105,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.r.C-CLIP-01.d': 'Il lit ce que vous avez copié quand vous collez.',
     'secw.aud.r.C-INVISIBLE-01.t': 'Des caractères cachés dans des fichiers',
     'secw.aud.r.C-INVISIBLE-01.d': 'Ils peuvent faire lire un code pour un autre.',
+    // Les règles de la partie D (sécurité à l’usage) et de la partie E (dépendances).
     'secw.aud.r.D-GRIST-01.t': 'N’a pas demandé son niveau d’accès pendant l’essai',
     'secw.aud.r.D-GRIST-01.d': 'L’essai n’a pas pu voir ce qu’il fait de Grist.',
     'secw.aud.r.E-DEP-02.t': 'Des bibliothèques recopiées sans numéro de version',
@@ -106,6 +114,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.r.E-DEP-04.d': 'Elles peuvent changer d’une installation à l’autre.',
     'secw.aud.r.E-DEP-06.t': 'Beaucoup de bibliothèques',
     'secw.aud.r.E-DEP-06.d': 'Chacune est un code de plus à surveiller.',
+    // Les règles de la partie F, conformité : service extérieur, données à l’ouverture, lecteurs d’écran.
     'secw.aud.r.F-SOUV-01.t': 'Appel à un service extérieur prévu',
     'secw.aud.r.F-SOUV-01.d': 'Quand il l’appelle, ce service voit que vous ouvrez le widget.',
     'secw.aud.r.F-ECO-01.t': 'Beaucoup de données à l’ouverture',
@@ -114,6 +123,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.r.F-RGAA-05.d': 'Une personne aveugle ne sait pas à quoi ils servent.',
   },
   en: {
+    // The « Audit » tab: the scored apps, the verdict and the sum of findings.
     'secw.tab.audit': 'Audit',
     'secw.aud.apps': 'Scored apps',
     'secw.aud.other': 'Not installed',
@@ -123,6 +133,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.verdict.conforme': 'Meets the bar',
     'secw.aud.verdict.reserve': 'Acceptable, fixes expected',
     'secw.aud.verdict.non': 'Does not meet the bar',
+    // The six parts of the score (A to F): their name, then what each one measures.
     'secw.aud.part.A': 'Code quality',
     'secw.aud.part.B': 'Readability',
     'secw.aud.part.C': 'Code security',
@@ -135,6 +146,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.about.D': 'What the widget does when actually tried.',
     'secw.aud.about.E': 'The libraries by other people that it uses.',
     'secw.aud.about.F': 'Grist.Gouv rules, sovereignty of services, accessibility.',
+    // The detail of a part: back, severities, the « intended » and « false » tags, durations, opinion and footer.
     'secw.aud.empty': 'Nothing to report in this part.',
     'secw.aud.back': 'Back to the score',
     'secw.aud.sev.bloquant': 'Blocking',
@@ -146,6 +158,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.times': 'Found {n} times.',
     'secw.aud.say': '{nom.gfs}’s view: {why}',
     'secw.aud.foot': 'GW Audit scores are a guide, not a clearance.',
+    // Why GFS calls a finding intended or false (bibliotheques/avis-audit.json).
     'secw.aud.why.relais': '{nom.gfs} passes your apps’ requests on to the document.',
     'secw.aud.why.tables': 'It creates its own tables, with your consent.',
     'secw.aud.why.cadres': 'These isolated frames have no address, there is no other way to write to them.',
@@ -153,6 +166,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.why.lectures': 'These lines read tables or {nom.gfs}’s own files. The only call to another site is a floor plan’s map background, when you show it.',
     'secw.aud.why.essai': 'The value comes from a test file, it is not a secret.',
     'secw.aud.why.caracteres': 'These characters are written on purpose, for tests or to strip them from texts.',
+    // The rules of part A, code quality: size, functions, errors, duplicates and language.
     'secw.aud.r.A-TAILLE-01.t': 'Very long code files',
     'secw.aud.r.A-TAILLE-01.d': 'A very long file is hard to review: mistakes hide more easily.',
     'secw.aud.r.A-FONC-01.t': 'Functions that are too long',
@@ -167,6 +181,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.r.A-LANG-01.d': 'They can give an unexpected result.',
     'secw.aud.r.A-LANG-02.t': 'An old way of writing variables',
     'secw.aud.r.A-LANG-02.d': 'Harmless in itself, but more error-prone.',
+    // The rules of part B, readability: names, comments, text that is too long or unreadable.
     'secw.aud.r.B-NOM-01.t': 'Unclear names in the code',
     'secw.aud.r.B-NOM-01.d': 'They make review slower.',
     'secw.aud.r.B-COM-01.t': 'Long files without explanations',
@@ -175,6 +190,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.r.B-VERB-01.d': 'More than a volunteer reviewer can realistically read.',
     'secw.aud.r.B-MIN-01.t': 'Compressed code with no stated origin',
     'secw.aud.r.B-MIN-01.d': 'Unreadable as it is: it cannot be checked.',
+    // The rules of part C, code security.
     'secw.aud.r.C-GRIST-02.t': 'The requested access level cannot be read in the code',
     'secw.aud.r.C-GRIST-02.d': 'What the widget will ask Grist cannot be seen in advance.',
     'secw.aud.r.C-GRIST-03.t': 'Asks for full access to the document',
@@ -207,6 +223,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.r.C-CLIP-01.d': 'It reads what you copied when you paste.',
     'secw.aud.r.C-INVISIBLE-01.t': 'Hidden characters in files',
     'secw.aud.r.C-INVISIBLE-01.d': 'They can make code read as something else.',
+    // The rules of part D (security in use) and of part E (dependencies).
     'secw.aud.r.D-GRIST-01.t': 'Did not ask for its access level during the test',
     'secw.aud.r.D-GRIST-01.d': 'The test could not see what it does with Grist.',
     'secw.aud.r.E-DEP-02.t': 'Libraries copied in without a version number',
@@ -215,6 +232,7 @@ export const AUDIT_STRINGS = Object.freeze({
     'secw.aud.r.E-DEP-04.d': 'They can change from one installation to another.',
     'secw.aud.r.E-DEP-06.t': 'Many libraries',
     'secw.aud.r.E-DEP-06.d': 'Each one is more code to watch.',
+    // The rules of part F, compliance: outside service, data at opening, screen readers.
     'secw.aud.r.F-SOUV-01.t': 'Plans to call an outside service',
     'secw.aud.r.F-SOUV-01.d': 'When it does, that service sees that you open the widget.',
     'secw.aud.r.F-ECO-01.t': 'A lot of data at opening',

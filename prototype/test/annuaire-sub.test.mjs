@@ -146,7 +146,7 @@ test('partage : GFS_Directories est une cible du moteur, ouverte pour les annuai
   assert.equal(ANNUAIRES_TARGET.id, null, 'la clé d\'un annuaire est le numéro de sa ligne');
   assert.equal(ANNUAIRES_TARGET.stamped, true, 'Grist écrit l\'auteur à la création');
   assert.equal(ANNUAIRES_TARGET.open, 'not rec.Parent', 'un annuaire principal reste lisible comme avant');
-  assert.deepEqual(targetsOf([]).map(target => target.table), [filesTarget().table, 'GFS_Directories']);
+  assert.deepEqual(targetsOf([]).map(target => target.table), [filesTarget().table, 'GFS_Directories', 'GFS_Scripts'], 'les scripts de la console se partagent aussi');
   const rules = fileRules(ANNUAIRES_TARGET);
   assert.ok(rules.some(rule => rule.formula === 'not rec.Parent' && rule.rights === '+R'), 'les annuaires principaux se lisent');
   assert.equal(rules.at(-1).formula, '', 'la dernière règle refuse le reste');

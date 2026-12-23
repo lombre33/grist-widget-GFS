@@ -651,6 +651,15 @@ test('contrats 2.7, point 4 : `enCoulisse` est facultatif, et doit être un bool
   assert.ok(wrong.some(error => /actions\.importer excel : enCoulisse : un booléen attendu/.test(error)), JSON.stringify(wrong));
 });
 
+test('contrats 2.7, point 4 : une extension de douze signes au plus passe (« .excalidraw », demande de Board+, 23/12), une de treize est refusée', () => {
+  const base = publipostage();
+  const withExtensions = extensions => ({ ...base, actions: { ...base.actions, importer: base.actions.importer.map((item, at) => (at === 0 ? { ...item, extensions } : item)) } });
+  assert.deepEqual(validateManifest(withExtensions(['.excalidraw'])).errors, [], 'dix signes : valide');
+  assert.deepEqual(validateManifest(withExtensions(['.abcdefghijkl'])).errors, [], 'douze signes : valide');
+  const tooLong = validateManifest(withExtensions(['.abcdefghijklm'])).errors;
+  assert.ok(tooLong.some(error => /actions\.importer excel : extensions : une liste de « \.ext » attendue/.test(error)), JSON.stringify(tooLong));
+});
+
 test('contrats 2.7, point 4 : Publipostage+ déclare Excel, Markdown, PowerPoint, Word, HTML et OpenDocument, chacun vers un type qu\'il ouvre', () => {
   const { importer, ouvrir } = publipostage().actions;
   assert.deepEqual(importer.map(item => [item.valeur, item.type]), [['excel', 'grille'], ['markdown', 'document'], ['powerpoint', 'presentation'], ['word', 'document'], ['html', 'document'],

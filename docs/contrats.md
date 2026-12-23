@@ -850,7 +850,7 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
      un `paquet` qui n'est pas un nom npm, une `note` sans français ou sans anglais ;
    - dans `actions.importer` (2.7, point 4) : une entrée sans `valeur` ou sans `nom` en français et en anglais, une `valeur` déjà
      prise, un `type` qui n'est pas dans `actions.ouvrir`, des `extensions` qui ne sont pas une liste non vide de terminaisons (un
-     point, puis un à huit caractères ou chiffres : `.xlsx`), un `enCoulisse` qui n'est pas un booléen ;
+     point, puis un à douze lettres ou chiffres : `.xlsx`, `.excalidraw` ; douze depuis le 23/12, demande de Board+), un `enCoulisse` qui n'est pas un booléen ;
    - dans `actions.lire` (2.7, point 5) : une entrée qui n'est pas un objet ou dont le `type` n'est pas un mot en minuscules (une
      lettre, puis des lettres, des chiffres ou des tirets, 24 signes au plus), un `type` déclaré deux fois, une `extension` qui n'est
      pas déclarée dans `extensions` ;

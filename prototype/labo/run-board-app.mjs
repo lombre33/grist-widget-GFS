@@ -108,7 +108,7 @@ check('GFS ne refuse aucun des gestes de l\'app (sept AddTable, leurs colonnes)'
 
 // ----- 3. Un tableau est un fichier.
 const box = await panelBox();
-await page.mouse.dblclick(box.x + 380, box.y + 220);
+await page.mouse.dblclick(box.x + 380, box.y + 80); // plus haut que les boutons de départ du tableau vide (Board+ 0.19.0, page du 23/12)
 await page.waitForTimeout(800);
 await page.keyboard.type(WORDS.note);
 await page.waitForTimeout(500);

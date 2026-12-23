@@ -9,13 +9,12 @@
 .at-rt-bar .at-ed-seg .ic { width: 16px; height: 16px; }
 .at-rt-revert { flex: none; white-space: nowrap; }
 .at-rt-count { flex: 1 1 auto; min-width: 0; margin-left: auto; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
-.at-rt-bar .btn.is-off, .at-rt-bar .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
 .at-rt-bar .at-ed-seg[aria-pressed="true"] { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); }
 .at-rt-info .btn { margin-inline-start: 4px; }
 .at-rt-layer { cursor: default; touch-action: pan-x pan-y; }
 .at-rt-box { fill: transparent; stroke: var(--accent-solid); stroke-opacity: 0.6; stroke-width: 1px; vector-effect: non-scaling-stroke; pointer-events: all; cursor: text; outline: none; }
 .at-rt-box:hover, .at-rt-box.is-hover { fill: var(--accent-soft); fill-opacity: 0.5; stroke-opacity: 1; }
-.at-rt-box.is-off { stroke: var(--text-muted); stroke-opacity: 1; stroke-dasharray: 3 2; cursor: not-allowed; }
+.at-rt-box.is-off { stroke: var(--text-muted); stroke-opacity: 1; stroke-dasharray: 3 2; cursor: help; }
 .at-rt-box.is-changed { stroke-width: 2px; stroke-opacity: 1; }
 .at-rt-box.is-selected { fill: var(--accent-soft); fill-opacity: 0.5; stroke-width: 2px; stroke-opacity: 1; }
 .at-rt-box:focus-visible { stroke: var(--accent); stroke-width: 3px; stroke-opacity: 1; }

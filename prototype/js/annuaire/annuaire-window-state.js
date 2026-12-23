@@ -13,7 +13,8 @@ export function stateNodes({ state, error }, t) {
     none: ['annuaire', t('an.none.title'), t('an.none.text'), create()],
     error: ['warning', t('an.error.title'), error, state === 'error' ? fix() : null],
   }[state] || ['clock', '', '', null];
-  return [icon(glyph, 'an-state-ic'), h('p', { class: 'an-state-title' }, head), text ? h('p', { class: 'an-note' }, text) : null, action];
+  // sans phrase ni bouton (la lecture en cours), rien : un `null` donné au navigateur s'écrirait « null »
+  return [icon(glyph, 'an-state-ic'), h('p', { class: 'an-state-title' }, head), text ? h('p', { class: 'an-note' }, text) : null, action].filter(Boolean);
 }
 
 // La pastille « copie verrouillée » d'un sous-annuaire (js/annuaire/annuaire-sub.js) : cachée sans `sub`.

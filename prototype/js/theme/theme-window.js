@@ -224,6 +224,7 @@ export class ThemeWindow {
     if (!refs.adjusted.node.hidden) refs.adjusted.text.textContent = i18n.t('theme.adjusted', { hex: message.clair['--accent-solid'].toUpperCase() });
     refs.note.textContent = i18n.t(this.#kept ? 'theme.saved' : 'theme.notKept');
     refs.reset.setAttribute('aria-disabled', String(!setting.hasOwnLook));
+    refs.reset.title = setting.hasOwnLook ? '' : i18n.t('theme.resetNone');
   }
 
   // La mesure sous les choix : le plus faible contraste du texte, et des traits quand l'accessibilité renforcée est allumée (la norme y demande 7:1 et 3:1).

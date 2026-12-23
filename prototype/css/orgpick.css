@@ -18,7 +18,6 @@
 .op-chev.is-open .ic { transform: rotate(90deg); }
 .op-cbtn, .op-all, .op-row { font: inherit; color: inherit; cursor: pointer; }
 .op-cbtn { flex: none; display: inline-flex; padding: 0; border: 0; background: none; border-radius: var(--radius-xs); }
-.op-cbtn[aria-disabled="true"] { cursor: not-allowed; opacity: .75; }
 .op-nm { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 6px; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; font-size: max(12.5px, var(--fs-min)); text-align: left; cursor: pointer; }
 .op-nm span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-nm small.is-follow { color: var(--accent-ink); font-weight: 700; }
@@ -31,20 +30,18 @@
 .op-tb { display: flex; align-items: center; gap: 8px; padding: 8px 12px 4px; }
 .op-search { flex: 1 1 auto; min-width: 0; }
 .op-seg { flex: none; display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
-.op-mode { height: 28px; padding: 0 10px; border: 0; background: var(--surface); color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; }
+.op-mode { height: 28px; padding: 0 10px; border: 0; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .op-mode.is-on { background: var(--accent-solid); color: var(--on-accent); }
 .op-crumb { padding: 0 14px 4px; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .op-rowh, .op-row { display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 28px; width: 100%; box-sizing: border-box; user-select: none; }
 .op-rowh { flex: none; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface-sunken); font-size: max(11px, var(--fs-min)); font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
 .op-all { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font-size: max(12px, var(--fs-min)); color: var(--text); text-transform: none; letter-spacing: 0; text-align: left; font-weight: 700; }
-.op-all[aria-disabled="true"] { color: var(--text-muted); cursor: not-allowed; }
 .op-c2, .op-who { flex: none; width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-c3, .op-where { flex: none; width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-rows { flex: 1; min-height: 0; overflow: auto; }
 .op-row { border: 0; border-bottom: 1px solid var(--border); background: none; text-align: left; font-size: max(12.5px, var(--fs-min)); }
 .op-row:hover { background: var(--surface-sunken); }
 .op-row.is-on { background: var(--accent-soft); }
-.op-row.is-locked { cursor: not-allowed; color: var(--text-muted); }
 .op-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-who, .op-where { color: var(--text-muted); }
 .op-who.is-vacant { font-style: italic; }
@@ -74,7 +71,7 @@
 
 /* « Cochés » du choix à cases (le bouton à côté des deux listes) et « + n autres… » du champ des postes (js/sharing/poste-field.js). */
 .op-only { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.mg .mg-chip.is-more { padding: 0; border-style: dashed; background: var(--surface); }
+.mg .mg-chip.is-more { padding: 0; background: var(--surface); }
 .mg .mg-chip-more { height: 100%; padding: 0 10px; border: 0; border-radius: inherit; background: none; color: var(--accent-ink); font: inherit; font-weight: 600; cursor: pointer; }
 .mg .mg-chip-more:hover { background: var(--accent-soft); }
 .mg .mg-chip-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -88,7 +85,6 @@
 .gp-search { flex: 1 1 140px; min-width: 0; }
 .gp-tb .op-seg { flex: none; }
 .gp-tb .op-mode { padding: 0 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.gp-tb .op-mode[aria-disabled="true"] { color: var(--text-muted); cursor: not-allowed; }
 .gp-table { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--border); }
 .gp-head, .gp-row { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 0 14px; height: 28px; }
 .gp-head { flex: none; border-bottom: 1px solid var(--border); background: var(--surface-sunken); }

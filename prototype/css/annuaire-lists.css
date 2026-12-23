@@ -16,8 +16,6 @@
 .an-ls-items .an-pill { flex: none; }
 .an-ls-flag .ic { width: 13px; height: 13px; }
 .an-ls-new { align-self: flex-start; margin-top: 6px; }
-.an-ls-new[aria-disabled="true"], .an-ls-act .btn[aria-disabled="true"], .an-ls-head .btn[aria-disabled="true"], .an-ls-tbl .btn[aria-disabled="true"],
-.an-ls-add .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
 .an-ls-right { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
 .an-ls-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: max(13px, var(--fs-min)); }
 .an-ls-hname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

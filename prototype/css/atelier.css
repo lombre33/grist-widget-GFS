@@ -17,9 +17,6 @@
 .at-tool .ic, .at-ib2 .ic { flex: none; width: 14px; height: 14px; }
 .at-sep { flex: none; width: 1px; height: 18px; margin: 0 4px; background: var(--border-strong); }
 .at-count { flex: none; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; }
-.mod.at .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
-.mod.at .btn[aria-disabled="true"]:hover { background: var(--surface); }
-.mod.at .btn.primary[aria-disabled="true"] { background: var(--surface); border-color: var(--border-strong); }
 @media (max-width: 899px) { .at-tool:not(.at-add) .at-tool-t { display: none; } .at-tool:not(.at-add) { width: 30px; padding: 0; } }
 
 .at-body { position: relative; padding: 0; background: var(--surface-sunken); }
@@ -125,9 +122,6 @@
 .at-save-status { flex: none; margin: 0; }
 .at-save-status:empty { display: none; }
 .at-save-status.is-error { color: var(--danger-ink); }
-.at-save-body input:disabled, .at-save .btn:disabled { cursor: progress; }
-.at-save .btn:disabled { opacity: 1; border-style: dashed; color: var(--text-muted); }
-.at-save .btn.primary:disabled { background: var(--surface); border-color: var(--border-strong); }
 
 :root[data-ambiance="renforcee"] :is(.at-pb, .at-ib, .at-ib2) { min-width: var(--target); min-height: var(--target); }
 :root[data-ambiance="renforcee"] .at-opt input { width: 22px; height: 22px; }
@@ -183,7 +177,6 @@
 .at-dc-notes .mod-note { margin: 0; }
 .at-dc-warn { color: var(--danger-ink); }
 .at-dc-warn:empty { display: none; }
-.at-decor .btn:disabled { opacity: 1; border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
 @media (max-width: 599px) { .at-dc-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; overflow-y: auto; } .at-dc-sheet { min-height: 200px; } }
 :root[data-ambiance="renforcee"] .at-dc-check input, :root[data-ambiance="renforcee"] .at-dc-radio input { width: 22px; height: 22px; }
 
@@ -222,7 +215,6 @@
 .at-ed-tool, .at-ed-act { width: 36px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .at-ed-tool .ic, .at-ed-act .ic { width: 16px; height: 16px; }
 .at-ed-tool[aria-pressed="true"], .at-ed-seg[aria-pressed="true"], .at-ed-tg[aria-pressed="true"] { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); }
-.at-ed-top .btn.is-off, .at-ed-top .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
 .at-ed-stage { position: relative; display: flex; min-width: 0; min-height: 0; padding: 10px; overflow: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
   background: var(--surface-sunken); }
 .at-ed-msg { margin: auto; text-align: center; }

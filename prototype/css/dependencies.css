@@ -51,12 +51,10 @@
 .dp-seg { margin: 0 0 4px; }
 .dp-attn { display: flex; align-items: flex-start; gap: 5px; color: var(--text); font-weight: 700; }
 .dp-attn .ic { flex: none; width: 13px; height: 13px; margin-top: 2px; stroke-width: 2.3; }
-.dp-verify:disabled { cursor: progress; }
-/* Le pied : « Tout en copie figée » et « Exporter le rapport » à côté de « Fermer » ; un bouton grisé garde son texte à 4,5:1 (bordure en tirets) et dit pourquoi dans la phrase du pied. */
+/* Le pied : « Tout en copie figée » et « Exporter le rapport » à côté de « Fermer » ; un bouton grisé dit pourquoi dans la phrase du pied. */
 .dp .mod-foot .btn { flex: none; }
 .dp .mod-note { min-height: 2.7em; display: flex; align-items: center; }
 .dp .mod-foot .btn .ic { width: 14px; height: 14px; margin-right: 4px; }
-.dp .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
 .dp-export { display: flex; flex-direction: column; gap: 2px; min-width: 220px; max-width: 300px; }
 .dp-export-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 6px 8px; border: 0; border-radius: var(--radius-sm); background: transparent;
   color: var(--text); font: inherit; text-align: left; cursor: pointer; }

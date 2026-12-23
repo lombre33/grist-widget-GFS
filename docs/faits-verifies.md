@@ -5431,3 +5431,13 @@ Choix du porteur : « Oui, le nom » (carte « Donner ton nom aux apps qui le de
 - **Défaut trouvé : annuler un script qui supprime puis ajoute était refusé.** Grist donne aux lignes ajoutées le plus grand numéro + 1 : après la suppression des lignes 24 et 25, les deux lignes ajoutées reprennent **24 et 25**. L'annulation contrôlait chaque pas contre l'état d'aujourd'hui et trouvait « des lignes recréées » sous les numéros à rendre. **Corrigé** (`console-write.js` `undoSteps`, `gone`) : les numéros que les pas défaits avant (les ajouts) retirent déjà ne comptent pas ; une ligne qui porte un de ces numéros sans être retirée bloque toujours (`test/console-python-plan.test.mjs`).
 - **Le réseau est fermé au script** : `fetch`, `pyfetch`, image, balise, fenêtre, navigation, WebSocket (construit, jamais reçu), travailleur et WebRTC ne laissent rien arriver à un serveur ennemi (aucune requête reçue). Dans le travailleur, `window`, `Image`, `sendBeacon` n'existent même pas et `location.href` ne s'écrit pas.
 - **Pas mesuré** : Pyodide depuis le réseau d'un client (pare-feu qui refuse jsDelivr : la phrase le dit, jamais essayé), Safari, 500 000 lignes, un script à plusieurs centaines de secondes (le moteur n'a pas de délai : « Arrêter »).
+
+
+## 378. Un seul grisé : contraste mesuré contrôle par contrôle ; un `null` donné au navigateur s'écrit « null » (23/12 ; vrai Grist, 700 × 400, vraie souris)
+
+- **Ce qui est fait** : `css/greyed.css` (une centaine de règles locales retirées d'une vingtaine de feuilles), raisons au survol, contrats 6.4 point 53.
+- **Avant** (mesures des 17/12 et 22/12) : 26 règles de grisé sur 94 sous 4,5:1 en clair et 13 en sombre ; un bouton bleu grisé à 1,57:1 ; « Prévenir par e-mail » à 3,64:1. L'opacité s'ajoutait au gris du texte.
+- **Après** : sur une quarantaine d'écrans parcourus en français, le plus faible est à 4,71:1 en clair et 5,23:1 en sombre ; « Prévenir par e-mail » à 4,77:1.
+- **Défaut trouvé en chemin** : `replaceChildren(null)` écrit le texte « null » ; l'annuaire affichait « nullnull » sous « Lecture de l'annuaire… » le temps de la première lecture (`annuaire-window-state.js`). `h` du kit écarte `null`, `replaceChildren` et `append` du navigateur non.
+- **Piège de mesure** : le `click()` de Playwright attend qu'`aria-disabled` disparaisse ; un contrôle grisé se clique par `page.mouse.click`.
+- **Pas mesuré** : Firefox ; l'anglais hors des écrans du scénario.

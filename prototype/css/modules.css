@@ -72,7 +72,6 @@
 /* ---------- le bouton radio à deux lignes (nom et phrase) : la fenêtre « Thème » (`.th-col`) ---------- */
 .rd { display: flex; flex: 1 1 200px; align-items: flex-start; gap: 7px; min-width: 0; padding: 3px 0; cursor: pointer; }
 .rd input { flex: none; width: 15px; height: 15px; margin: 1px 0 0; accent-color: var(--accent-solid); }
-.rd input:disabled, .rd.is-off { cursor: not-allowed; }
 .rd-text { display: flex; flex-direction: column; min-width: 0; }
 .rd-label { font-size: max(12.5px, var(--fs-min)); font-weight: 600; }
 .rd-hint { font-size: max(11.5px, var(--fs-min)); color: var(--text-muted); }
@@ -118,7 +117,6 @@
 .wk-alt .ic { width: 15px; height: 15px; }
 .wk-alt.has-text { width: auto; max-width: 40%; gap: 4px; padding: 0 8px; white-space: nowrap; }
 .wk-alt.has-text span { overflow: hidden; text-overflow: ellipsis; }
-.wk-item.is-locked { cursor: not-allowed; }
 .wk-item.is-locked .wk-name { color: var(--text-muted); }
 /* « Créer… » au bout d'une liste qui peut créer (js/ui/pick-window.js `create`) : la couleur d'accent, un filet au-dessus quand des choix le précèdent ; grisé, il garde sa raison
    dessous (jamais masqué). */
@@ -167,11 +165,9 @@
 .th-col { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; margin: 0; padding: 4px 12px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); }
 .th-col legend { padding: 0 4px; font-size: max(11px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
 .th-col .rd { flex: none; align-items: center; }
-.th-col .rd input:disabled + .rd-text .rd-label { color: var(--text-muted); }
 .th-col .dot { display: inline-block; width: 12px; height: 12px; margin-left: 4px; border: 1px solid var(--border-strong); border-radius: 50%; vertical-align: -2px; }
 .th-pick { gap: 6px; }
 .th-pick .sw { width: 14px; height: 14px; border: 1px solid var(--border-strong); border-radius: 4px; }
-.th-pick[aria-disabled="true"], .th-win .mod-foot .btn[aria-disabled="true"] { border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
 /* Le réglage « Accessibilité renforcée » (décision du 04/11) : un interrupteur à part des ambiances, qui se pose sur celle qu'on a choisie, avec ou sans couleur à soi. Une case à cocher au rôle « switch »,
    étendue sur toute la ligne comme une vignette (clic, Espace) ; l'interrupteur dessiné a un contour de 2 px, de la couleur du texte (3:1 sur tout fond), et la poignée change de côté : la position dit
    l'état, pas seulement la couleur. Son nom et sa phrase tiennent sur une seule ligne, à toute largeur (la fenêtre doit rester dans 700 × 400, et dans 520 × 400, sans défiler) : la phrase se coupe par
@@ -200,7 +196,6 @@
 .th-doc-d, .th-doc-w { font-size: max(12.5px, var(--fs-min)); line-height: 1.4; }
 .th-doc-w { color: var(--text-muted); }
 .th-doc-b { display: flex; flex-wrap: wrap; gap: 6px; }
-.th-doc-b .btn[aria-disabled="true"] { border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
 
 /* La fenêtre « Couleur personnalisée » (js/theme/theme-color.js), posée par-dessus la fenêtre « Thème » : le carré, la teinte, l'aperçu et les champs sont ceux du kit (kit/css/color-picker.css), qui demandent 440 px. */
 .mod.th-edit { width: min(var(--win-m), 100%); }
@@ -226,10 +221,6 @@
 .btn.lg .ic { width: 16px; height: 16px; }
 .btn.quiet { border-color: transparent; background: transparent; color: var(--text-muted); }
 .btn.quiet:hover { background: var(--surface-sunken); color: var(--text); }
-/* Grisé, jamais masqué : un bouton d'une app refusée ou d'un document en lecture seule garde son texte lisible (4,5:1 : l'opacité de `.btn[aria-disabled]` le ferait
-   tomber à 2:1, mesuré le 17/11), en pointillé, et dit pourquoi au clic. */
-.ap-win .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
-.ap-win .btn[aria-disabled="true"]:not(.quiet) { border-color: var(--border-strong); background: var(--surface); }
 
 .ap-back { flex: none; display: inline-flex; align-items: center; gap: 2px; padding-left: 4px; }
 .ap-back .ic { width: 14px; height: 14px; }
@@ -242,7 +233,6 @@
 /* La carte : la capture d'abord, puis le nom, le texte et le bouton. */
 .ap-card { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-card); }
 .ap-card.is-locked .ap-name { color: var(--text-muted); }
-.ap-card.is-locked .ap-shot { opacity: .5; }
 .ap-shot { display: block; width: 100%; aspect-ratio: 2 / 1; padding: 0; border: 0; border-bottom: 1px solid var(--border); background: var(--surface-sunken); overflow: hidden; cursor: pointer; }
 .ap-shot:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ap-img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -345,9 +335,6 @@
 .fp-pill { padding: 1px 9px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface); font-size: max(12px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
 .fp-choice-desc { display: block; margin-top: 5px; font-size: max(13px, var(--fs-min)); line-height: 1.4; color: var(--text-muted); }
 .fp-choice:has(input:checked) .fp-choice-desc { color: var(--text); }
-.fp-choice.is-off, .fp-choices:disabled .fp-choice { background: var(--surface-sunken); cursor: not-allowed; }
-.fp-choice.is-off input, .fp-choices:disabled input { cursor: not-allowed; }
-.fp-choices:disabled .fp-choice:has(input:checked) { border-color: var(--border-strong); box-shadow: none; background: var(--surface-sunken); }
 
 /* Le détail, fonction par fonction. */
 .fp-detail { margin-top: 12px; }
@@ -370,10 +357,6 @@
 .fp-segs input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .fp-segs label:has(input:checked) { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent-soft-border); }
 .fp-segs label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
-.fp-segs label.is-off { color: var(--text-muted); cursor: not-allowed; }
-.fp-segs label.is-off input { cursor: not-allowed; }
-.fp-seg:disabled label { color: var(--text-muted); cursor: not-allowed; }
-.fp-seg:disabled label:has(input:checked) { background: var(--surface-sunken); box-shadow: none; color: var(--text); }
 
 /* Les extensions : des cartes, « Ajouter » en bas. */
 .fp-ext-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }

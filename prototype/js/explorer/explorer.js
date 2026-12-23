@@ -539,9 +539,10 @@ export class Explorer {
     const ctx = this.#ctx();
     this.#refs.info.replaceChildren(infoBar(ctx));
     const open = this.#opener.openAs(ctx.selected && (ctx.selected.file || (ctx.selected.lost && ctx.selected)));
-    // Grisé mais cliquable : sans fichier choisi le clic ne fait rien, devant un PDF dont l'app n'est pas prête il dit ce qui la débloque, devant plusieurs
+    // Grisé mais cliquable : sans fichier choisi il dit d'en choisir un, devant un PDF dont l'app n'est pas prête il dit ce qui la débloque, devant plusieurs
     // lignes il dit d'en choisir une (à la corbeille, il les restaure toutes).
     this.#refs.openBtn.setAttribute('aria-disabled', String(ctx.selected ? open.greyed : !(ctx.multi && this.state.view === 'trash')));
+    this.#refs.openBtn.title = ctx.selected || ctx.multi ? '' : this.#opts.i18n.t('ex.openNone');
     // « Ouvrir » devient « Lire » ou « Télécharger » devant un fichier que GFS garde ; en mode choix, le bouton garde son mot (« Choisir »).
     if (!this.#choice) this.#refs.openBtn.textContent = open.label;
   }
@@ -637,8 +638,7 @@ export class Explorer {
 
   #requestClose() {
     if (this.#choice) this.#choice.onCancel();
-    else if (this.#opts.canClose()) this.#opts.onClose();
-    else this.#opts.notice(this.#opts.i18n.t('ex.closeNone'));
+    else if (this.#opts.canClose()) this.#opts.onClose(); // sans app dessous il n'y a rien à fermer : Échap se tait
   }
 
   // Le bouton « Ouvrir » : la ligne choisie ; plusieurs lignes, il restaure celles de la corbeille, sinon il dit d'en choisir une.
@@ -646,6 +646,7 @@ export class Explorer {
     const keys = this.#pick.actors();
     if (keys.length > 1) void this.#batch.activate(keys);
     else if (keys.length) this.#activate(keys[0]);
+    else this.#opts.notice(this.#opts.i18n.t('ex.openNone'));
   }
 
   // Un fichier s'ouvre dans son app, ou, en mode choix, est désigné à l'app qui le demandait.

@@ -137,6 +137,7 @@ export class ListEditor {
     const { t } = this.#o;
     const full = this.#draft.include.length >= LINES_MAX;
     const button = kind => h('button', { type: 'button', class: 'btn sm', 'aria-disabled': full ? 'true' : null,
+      title: full ? t('an.ls.full', { n: LINES_MAX }) : null,
       dataset: { act: 'ls-add', kind, section: 'include',
       fk: `ls-add:${kind}` } }, icon(GLYPHS[kind]), t(`an.ls.add.${kind}`));
     return h('div', { class: 'an-ls-add' }, h('span', { class: 'an-ls-addl' }, t('an.ls.addLabel')), ...Object.keys(KINDS).map(button));

@@ -26,7 +26,8 @@ export function peopleTab(host) {
   const fixed = editing && Boolean(host.schema[table]); // une table qui a disparu du document se remplace
   const split = ui.split || Boolean(config.first);
   const need = { disabled: !table, title: table ? '' : t('an.set.needTable') };
-  const nameInput = h('input', { type: 'text', class: 'an-set-input', value: name, disabled: editing, autocomplete: 'off', 'aria-label': t('an.set.nameLabel'),
+  const nameInput = h('input', { type: 'text', class: 'an-set-input', value: name, disabled: editing, title: editing ? t('an.set.nameFixed') : null,
+    autocomplete: 'off', 'aria-label': t('an.set.nameLabel'),
     placeholder: t('an.set.namePlaceholder'), dataset: { fk: 'set-name', input: 'name' } });
   const column = key => formRow(`${t(KEYS[key][0] === 'an.set.name' && split ? 'an.set.last' : KEYS[key][0])}${KEYS[key][1] ? ' *' : ''}`,
     chooser(t, `pc:${key}`, config[key], { act: 'pick-person', key }, need), t(key === 'name' && split ? 'an.set.lastHint' : `${KEYS[key][0]}Hint`));

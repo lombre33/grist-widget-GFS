@@ -301,10 +301,12 @@ export const specsOf = pages => pages.map(page => ({ ...(page.blank ? { blank: t
   ...(page.edits && page.edits.length ? { edits: page.edits } : {}) }));
 
 // « Enregistrer… » a-t-il quelque chose à écrire ? Non : pas de document final, un document final sans page, ou le PDF d'origine tel quel. Le bouton se grise
-// alors (jamais masqué) et son clic dit pourquoi.
-export function canSave(work) {
+// alors (jamais masqué) ; `saveWhy` rend la clé de sa raison (l'info-bulle ; le clic la dit en entier), ou ''.
+export function saveWhy(work) {
   const line = finalLine(work);
-  return Boolean(line && line.pages.length && !isUnchanged(work));
+  if (!line) return 'at.final.none';
+  if (!line.pages.length) return 'at.zero.title';
+  return isUnchanged(work) ? 'at.unchanged.title' : '';
 }
 
 // Le document final est-il le PDF d'origine tel quel (rien à enregistrer) ?

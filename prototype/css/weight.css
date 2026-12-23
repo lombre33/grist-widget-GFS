@@ -8,7 +8,6 @@
    Grisée, jamais masquée, quand GFS ne peut pas lire les pièces jointes : tirets et texte en `--text-muted` (4,5:1), sans opacité ; la raison est écrite dessous. */
 .wd-content > .wd-pj { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin-top: 8px; cursor: pointer; }
 .wd-pj input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent-solid); cursor: inherit; }
-.wd-pj.is-grey { color: var(--text-muted); cursor: not-allowed; }
 .wd-pj.is-grey input { outline: 1px dashed var(--border-strong); outline-offset: 1px; }
 .wd-content > .wd-pj-state { margin-top: 2px; padding-left: 23px; color: var(--text-muted); }
 .wd-sec h3 { margin: 0 0 4px; font-size: max(12px, var(--fs-min)); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }

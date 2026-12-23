@@ -396,6 +396,18 @@ button { cursor: pointer; }
   .ex-body { grid-column: 1; grid-row: 4; }
   .ex-foot { grid-column: 1; grid-row: 5; }
 }
+/* Le même arrangement quand la console fixée en bas (js/console/console-dock.js) ne laisse à la scène que moins de 320 px : la fenêtre en fait 400, la règle de hauteur ci-dessus ne le voit pas.
+   `data-cs-short` est posé par le panneau ; `test/explorer-rail.test.mjs` refuse que les deux listes diffèrent. */
+body[data-cs-short] .ex { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+body[data-cs-short] .ex-rail { grid-column: 1; grid-row: 1; flex-direction: row; align-items: center; width: auto; min-width: 0; margin: var(--gap) var(--gap) 0; padding: 4px 10px; border-right: 0; border-bottom: var(--divider-w) solid var(--divider); }
+body[data-cs-short] .ex-rail .tb { flex: none; flex-direction: row; gap: 5px; width: auto; min-width: 28px; min-height: 28px; padding: 0 6px; font-size: max(12px, var(--fs-min)); white-space: nowrap; }
+body[data-cs-short] .ex-rail .tb .ic { width: 16px; height: 16px; }
+body[data-cs-short] .ex-rail .tb .risk-dot { top: 4px; left: 17px; }
+body[data-cs-short] .ex-module { grid-column: 1; grid-row: 2 / 6; }
+body[data-cs-short] .ex-head { grid-column: 1; grid-row: 2; }
+body[data-cs-short] .ex-notices { grid-column: 1; grid-row: 3; }
+body[data-cs-short] .ex-body { grid-column: 1; grid-row: 4; }
+body[data-cs-short] .ex-foot { grid-column: 1; grid-row: 5; }
 /* ---------- étroit : le volet se replie, il reste le fil d'Ariane, Récents et Favoris (cahier 4.4) ; le pied prend deux lignes : l'information, puis le total, l'affichage et les boutons. ---------- */
 @media (max-width: 519px) {
   .ex-head { padding: 8px 10px 6px; }

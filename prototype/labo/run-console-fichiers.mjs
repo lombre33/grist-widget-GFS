@@ -287,7 +287,9 @@ const dockBox = run => run.frame.evaluate(() => {
   const ex = at('.ex');
   const foot = at('.ex-foot');
   return { stage: stage && Math.round(stage.height), dock: dock && Math.round(dock.height), page: Math.round(document.body.getBoundingClientRect().height), ex: ex && Math.round(ex.height),
-    footBottom: foot && Math.round(foot.bottom), dockTop: dock && Math.round(dock.top), rows: document.querySelectorAll('.ls-row').length };
+    footBottom: foot && Math.round(foot.bottom), dockTop: dock && Math.round(dock.top), rows: document.querySelectorAll('.ls-row').length,
+    railBottom: Math.max(0, ...[...document.querySelectorAll('.ex-rail .tb')].filter(node => node.getClientRects().length).map(node => Math.round(node.getBoundingClientRect().bottom))),
+    railRow: 'csShort' in document.body.dataset };
 });
 const typed = async (run, text) => {
   await inputOf(run).click();
@@ -338,6 +340,7 @@ async function playComfort(run) {
   let box = await dockBox(run);
   check('« Fixer en bas » pose le panneau et ferme la fenêtre ; la scène perd la hauteur du panneau et rien d\'autre', box.dock >= 120 && Math.abs(box.stage + box.dock - box.page) <= 2 && Math.abs(box.ex - box.stage) <= 1, [free, box]);
   check('l\'explorateur reste utilisable au-dessus : son pied est au-dessus du panneau et la liste montre au moins trois lignes', box.footBottom <= box.dockTop + 1 && box.rows >= 3, box);
+  check('la barre des modules ne passe pas sur le panneau : quand la scène a moins de 320 px elle se couche en haut', box.railBottom <= box.dockTop + 1 && (box.stage >= 320 || box.railRow), box);
   check('le panneau fixé se lit (4,5:1) et ses éléments tiennent dedans', (await contrastProblems(frame, '.cs-dock')).length === 0, await contrastProblems(frame, '.cs-dock'));
   check('le journal et le dossier ont suivi : même invite, même journal, le clavier dans la ligne', (await promptOf(run)) === '/ $' && (await logOf(run)).some(line => line.includes('ls')) && (await frame.evaluate(() => document.activeElement.classList.contains('cs-cmd'))), await promptOf(run));
   await shot(run, '8-fixee');

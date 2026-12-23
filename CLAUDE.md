@@ -32,6 +32,9 @@ Dans ces documents, `contexte/`, `maquettes/` et `outils/` désignent des dossie
   (guide des apps, règle 19). Si la bibliothèque de la suite n'est plus maintenue : pas une deuxième à côté, une carte au porteur. Chaque app signale au porteur, tout de suite (23/12), celles de ses dépendances d'aujourd'hui qui n'y répondent pas, sans rien changer d'elle-même.
 - Le kit propre et à jour pour chaque app qui l'utilise (le porteur, 23/12 : « garder le kit propre et à jour pour chaque app qui l'utilise ») : pas de code mort ni de doublon dans le kit, son README et son CHANGELOG justes, ses essais verts ; une version nouvelle du kit part avec une consigne aux apps dont la référence est en retard, et GFS avance la sienne dans la foulée. À chaque lecture des apps, dire laquelle est en retard.
 - Isolement : une app par sous-cadre, sans `allow-same-origin` ; GFS est le seul à parler à Grist.
+  Sans `allow-popups` depuis le 23/12 (audit de sécurité ; décidé par le porteur : « GFS ouvrira les liens à la place des apps ») : une app demande à GFS d'ouvrir un lien (`ouvrirLien`, contrats 5.4 point 31), GFS montre l'adresse entière
+  et la personne dit « Ouvrir » ou « Annuler » ; le droit ne vient que de la ligne `fenetres` du catalogue (`js/apps/catalogue.js`) : `diaporama` pour Publipostage+ (une vraie deuxième fenêtre, durable), `transition` pour les apps qui n'ont pas encore pris
+  le geste du kit, ligne retirée le jour où leur page d'état dit qu'elles l'ont pris (jamais retirée d'avance : le lien d'une app mourrait en silence).
 - Interopérabilité par la donnée et par des contrats écrits, jamais par l'import du code d'une app dans une autre.
 - Fonctions sans leur extension : grisées, jamais cachées ; un clic explique comment passer à GFS (changer l'adresse dans le
   champ du panneau de droite de Grist, jamais par la galerie).

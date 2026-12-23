@@ -96,7 +96,7 @@
   .dp .mod-foot { flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; }
   .dp .mod-note { flex: 1 1 100%; min-height: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .dp-more-btn .ic, .sc-seg-thumb, .sc-turn .ic, .sc-volet-body { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dp-more-btn .ic, .sc-seg-thumb, .sc-turn .ic, .sc-volet-body, .sc-aud-app, .sc-aud-part { transition: none; } .sc-meter i { animation: none; } }
 
 /* La rangée du haut : le titre, puis les onglets (les mêmes que « Gérer les partages », css/share.css) ou le retour d'un détail. Le trait sous l'onglet glisse. */
 .sc-title-row { display: flex; align-items: center; gap: 4px 18px; flex-wrap: wrap; min-height: 30px; }
@@ -211,6 +211,50 @@
 .sc-acc.is-open .sc-volet-body { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .25s ease; }
 .sc-acc-lines { margin: 0; padding: 0 12px 8px 34px; font-size: max(12.5px, var(--fs-min)); color: var(--text); }
 .sc-acc-lines li + li { margin-top: 2px; }
+
+/* L'onglet « Audit » (js/apps/security-audit-view.js) : les apps à gauche, la note et ses parties à droite. */
+.sc-aud { display: flex; gap: 12px; min-width: 0; }
+.sc-aud-apps { display: flex; flex: none; flex-direction: column; gap: 2px; width: 164px; padding-right: 8px; border-right: 1px solid var(--border); }
+.sc-aud-app { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 6px 0 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text);
+  font: inherit; font-weight: 600; text-align: left; cursor: pointer; transition: background-color .2s; }
+.sc-aud-app:hover { background: var(--surface-sunken); }
+.sc-aud-app[aria-current="true"] { background: var(--accent-soft); color: var(--accent-ink); }
+.sc-aud-app:focus-visible, .sc-aud-part:focus-visible, .sc-aud-find:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sc-aud-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-aud-score { min-width: 28px; padding: 1px 4px; border-radius: var(--radius-pill); background: var(--surface-sunken); font-size: max(12px, var(--fs-min)); text-align: center;
+  color: var(--text); font-variant-numeric: tabular-nums; }
+.sc-aud-app[aria-current="true"] .sc-aud-score { background: var(--surface); }
+.sc-aud-group { margin-top: 8px; padding-left: 10px; }
+.sc-aud-pane { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 0; }
+.sc-aud-pane p { margin: 0; }
+.sc-aud-sum { display: flex; align-items: center; gap: 14px; }
+.sc-aud-sum strong { display: block; font-size: 15px; color: var(--text); }
+.sc-ring { display: grid; flex: none; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: conic-gradient(var(--text) calc(var(--v) * 1%), var(--surface-sunken) 0); }
+.sc-ring b { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--surface); font-size: 19px; color: var(--text); font-variant-numeric: tabular-nums; }
+.sc-aud-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.sc-aud-part { display: block; min-height: 46px; padding: 6px 10px 8px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-muted);
+  font: inherit; font-size: max(12.5px, var(--fs-min)); text-align: left; cursor: pointer; transition: background-color .2s, border-color .2s; }
+.sc-aud-part:hover { border-color: var(--border-strong); background: var(--surface); }
+.sc-aud-line { display: flex; justify-content: space-between; gap: 8px; }
+.sc-aud-line b { color: var(--text); font-variant-numeric: tabular-nums; }
+.sc-meter { display: block; height: 4px; margin-top: 7px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.sc-meter i { display: block; width: calc(var(--v) * 1%); height: 100%; border-radius: 2px; background: var(--text); animation: sc-grow .5s ease-out; }
+@keyframes sc-grow { from { width: 0; } }
+.sc-aud-back { align-self: flex-start; font-weight: 700; color: var(--text); }
+.sc-aud-find { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 2px 10px; border: 0; border-radius: var(--radius-sm); background: transparent;
+  color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sc-aud-find:hover { background: var(--surface-sunken); }
+.sc-aud-title { flex: 1; min-width: 0; }
+.sc-aud-tag { flex: none; font-size: max(11.5px, var(--fs-min)); font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.sc-acc.is-open .sc-aud-find .sc-turn .ic { transform: rotate(90deg); }
+.sc-aud-text { padding: 0 10px 8px 34px; font-size: max(12.5px, var(--fs-min)); color: var(--text); }
+.sc-aud-text p + p { margin-top: 3px; }
+.sc-aud-empty { margin: 0; color: var(--text-muted); }
+@media (max-width: 520px) {
+  .sc-aud { flex-direction: column; }
+  .sc-aud-apps { flex-direction: row; flex-wrap: wrap; width: auto; padding: 0 0 8px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .sc-aud-group { width: 100%; }
+}
 
 /* Le détail d'une bibliothèque (js/apps/security-library.js). */
 .sc-lib-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }

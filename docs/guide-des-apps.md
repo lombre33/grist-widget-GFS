@@ -133,6 +133,17 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     pose aucun appel du kit pour elles). **Fait quand** : chaque état vide, grisé ou en refus de l'app a son bouton ou sa raison, listés dans « Impasses » de son `GFS-ETAT.md` (état, bouton, appel du kit) ; mesuré dans un vrai Grist, à la
     vraie souris, en français et en anglais. GFS tient le relevé de ses propres impasses dans `docs/impasses.md`.
 
+18. **Les composants communs : un seul jeu de boutons, de grisés, d'écrans vides, d'onglets et de titres** (décision du porteur du 23/12, après l'audit de Grist-BI : 26 sortes de boutons, 134 écrans sur 159 avec
+    au moins deux bleus pleins, cinq rendus du grisé dont un à 1,5:1 ; « le kit, pour toutes les apps, pour qu'elles prennent les bonnes pratiques dès le départ et se mettent ensuite à jour » ; kit 0.52.0,
+    `css/composants.css` et `js/composants.js`). Tu **prends** ces composants au lieu d'écrire les tiens, et tu retires les tiens : (a) **le bouton**, trois tailles (24 px dans une ligne ou une tuile, 26 px dans une
+    barre, 30 px dans une fenêtre), une graisse, un rayon ; **un seul bleu plein par écran, à l'action** ; « Annuler » et « Fermer » neutres, à droite ; une action qui détruit n'est jamais en bleu plein ;
+    (b) **le grisé**, un seul rendu : bord en pointillé, texte discret, aucune transparence (au moins 4,5:1, 5,4:1 en clair et 6,3:1 en sombre sur le fond d'une fenêtre), jamais caché (règle 17), `aria-disabled` et
+    jamais `disabled`, la raison en infobulle et au clic (`Components.grey`) ; une fenêtre du kit grise un de ses boutons avec `reason` (`Dialogs.choose`) ou `confirmReason` (`prompt`, `confirm`) ; (c) **l'écran
+    vide** : une icône au trait, un titre, une phrase, un bouton (règle 17) ; (d) **l'onglet**, une seule forme (le soulignement d'accent) ; (e) **le titre de section**, 13 px, demi-gras, casse normale.
+    Les couleurs viennent des jetons, comme partout. Une app qui monte sa référence du kit reçoit les évolutions ; un rendu qui reste à toi doit être dit dans ton `GFS-ETAT.md`, avec la raison, et attend l'accord du
+    porteur. **Fait quand** : dans ton app, mesurée à 700 × 400, en clair et en sombre, en français et en anglais, il n'y a qu'un bleu plein par écran, qu'un rendu du grisé (4,5:1 au moins) et plus de style de
+    bouton, d'écran vide, d'onglet ou de titre à toi ; ce que tu gardes est listé dans ton `GFS-ETAT.md`.
+
 ### 1.2 Quand GFS arrive (étapes 3 à 5 du plan, cahier 10)
 
 1. Référencer le kit en sous-module (`kit/`) et remplacer ses propres copies par celles du kit, une à une, sans changer

@@ -23,6 +23,7 @@ import { SHARING_STRINGS } from './i18n-sharing.js';
 import { TEMPLATE_STRINGS } from './i18n-templates.js';
 import { DEPENDENCIES_STRINGS } from './i18n-dependencies.js';
 import { SECURITY_STRINGS } from './i18n-security.js';
+import { AUDIT_STRINGS } from './i18n-audit.js';
 import { ANNUAIRE_STRINGS } from './i18n-annuaire.js';
 import { GUIDE_STRINGS } from './i18n-guide.js';
 import { ATELIER_STRINGS } from './i18n-atelier.js';
@@ -58,6 +59,7 @@ const STRINGS = {
     ...TEMPLATE_STRINGS.fr,
     ...DEPENDENCIES_STRINGS.fr,
     ...SECURITY_STRINGS.fr,
+    ...AUDIT_STRINGS.fr,
     ...ANNUAIRE_STRINGS.fr,
     ...GUIDE_STRINGS.fr,
     ...ATELIER_STRINGS.fr,
@@ -299,6 +301,7 @@ const STRINGS = {
     ...TEMPLATE_STRINGS.en,
     ...DEPENDENCIES_STRINGS.en,
     ...SECURITY_STRINGS.en,
+    ...AUDIT_STRINGS.en,
     ...ANNUAIRE_STRINGS.en,
     ...GUIDE_STRINGS.en,
     ...ATELIER_STRINGS.en,

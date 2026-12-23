@@ -14,15 +14,18 @@ import { allUnits } from './dependencies-source.js';
 import { saveText, newSerial } from './dependencies-export.js';
 import { securityPoints } from './security-points.js';
 import { appsAccessOf } from './security-access.js';
+import { auditOf, isNotes } from './security-audit.js';
 
 export const RELEVE_PATH = 'bibliotheques/releve.json';
 export const SECURITE_PATH = 'bibliotheques/securite.json';
+export const NOTES_PATH = 'bibliotheques/notes-audit.json';
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 export class DependenciesControl {
   #opts;
   #releve = null; // le relevé, gardé quand il s'est lu ; un fichier absent ou illisible se relit à l'ouverture suivante
   #securite = null; // le contrôle de sécurité des apps (bibliotheques/securite.json), de même
+  #notes = null; // les notes de GW Audit (bibliotheques/notes-audit.json), de même
   #checks = new Map(); // l'id d'un fichier -> sa vérification (rendue à la personne qui rouvre la fenêtre : la copie ne change pas entre deux ouvertures)
   #opened = false;
 
@@ -43,6 +46,7 @@ export class DependenciesControl {
       const { container, inertTargets, t, locale, lang, model } = this.#opts;
       const releve = await this.#read();
       const report = await this.#readSecurity();
+      const notes = await this.#readNotes();
       const { blocked, apply, toggle, ask, doc, openSheet, person } = this.#opts;
       await openDependencies({ container, inertTargets, t, locale: locale(), lang: lang(),
         rows: () => this.#rows(releve),
@@ -50,7 +54,8 @@ export class DependenciesControl {
         security: () => this.#security(report),
           checkCarried: report ? entry => carriedCheck(report, entry) : null,
         surveyed: releve ? releve.releve : null, verify: row => this.#verify(row), blocked, apply, toggle, ask, openSheet, person,
-          access: () => appsAccessOf({ modules: model(), lang: lang() }), units: () => allUnits(model(), lang()),
+          access: () => appsAccessOf({ modules: model(), lang: lang() }), audit: () => auditOf({ notes, modules: model(), lang: lang() }),
+            units: () => allUnits(model(), lang()),
           now: () => new Date(),
         uuid: () => newSerial(), save: (name, text, type) => saveText(doc, name, text, type) });
     } finally { this.#opened = false; }
@@ -99,6 +104,19 @@ export class DependenciesControl {
       console.warn('GFS : le contrôle de sécurité des apps est illisible', error);
     }
     return this.#securite;
+  }
+
+  // Les notes de GW Audit, ou null : sans elles, l'onglet « Audit » le dit.
+  async #readNotes() {
+    if (this.#notes) return this.#notes;
+    try {
+      const notes = await this.#opts.readJson(NOTES_PATH);
+      if (!isNotes(notes)) throw new Error('forme inattendue');
+      this.#notes = notes;
+    } catch (error) {
+      console.warn('GFS : les notes de GW Audit sont illisibles', error);
+    }
+    return this.#notes;
   }
 
   // Relit chaque fichier de la ligne et recalcule son empreinte ; un fichier déjà vérifié, intact, n'est pas relu.

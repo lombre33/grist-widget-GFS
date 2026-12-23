@@ -10,7 +10,7 @@ import { Adresses } from '../kit/js/adresses.js';
 import { ROOT, readJson } from './helpers.mjs';
 
 // Les pages de GFS qui portent une politique de sécurité (les sous-cadres inclus) ; le 3e champ dit ce qui n'est pas une adresse de la liste.
-const PAGES = ['index.html', 'atelier/index.html', 'carte/index.html', 'transfer/index.html'];
+const PAGES = ['index.html', 'atelier/index.html', 'carte/index.html', 'python/index.html', 'transfer/index.html'];
 const DYNAMIC = Object.freeze({ 'transfer/index.html': ['connect-src https:'] });
 
 const cspOf = file => {

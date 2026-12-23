@@ -171,6 +171,18 @@
       }
     }
   },
+  "portees": [
+    {
+      "id": "grist-api",
+      "nom": "API de Grist",
+      "adresse": "https://docs.getgrist.com/",
+      "quand": "demarrage",
+      "note": {
+        "fr": "Le script de l’API des widgets de Grist : indispensable pour parler au document, demandé à cette adresse, sans copie dans l’app.",
+        "en": "The script of Grist’s widget API: needed to talk to the document, asked for at this address, with no copy in the app."
+      }
+    }
+  ],
   "extensions": [
     {
       "id": "design",

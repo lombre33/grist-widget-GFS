@@ -1,13 +1,13 @@
-// Board+ (la VRAIE app, dépôt `grist-widget-boardPlus` à c7d7e0c = 0.6.0, kit 0.51.0 dans l'app) dans GFS, dans un vrai Grist (grist-static), à 700 × 400, à la vraie souris (inscription au catalogue,
-// demande du 23/12 : `gfs.json` copié tel quel dans `manifestes/board.json`, ses huit modèles dans `modeles/board/`). Ce que GFS donne à l'app, et ce que l'app fait de ce que GFS lui donne :
+// Board+ (la VRAIE app, dépôt `grist-widget-boardPlus` à a7d01b4 = 0.10.0, kit 0.51.0 dans l'app) dans GFS, dans un vrai Grist (grist-static), à 700 × 400, à la vraie souris (inscription au catalogue,
+// demande du 23/12 : `gfs.json` copié tel quel dans `manifestes/board.json`, ses vingt modèles dans `modeles/board/`). Ce que GFS donne à l'app, et ce que l'app fait de ce que GFS lui donne :
 //   1. L'app s'installe par sa carte (« Installer », puis « Ouvrir »), sans pastille de niveau (le porteur ne l'a pas choisi), s'ouvre dans le sous-cadre isolé (origine « null », sans stockage), démarre
 //      sans refus du courtier et sans erreur.
 //   2. Rien n'est créé sans accord : « Nouveau tableau » ouvre la fenêtre « Préparer le document » de l'app (les sept tables `Board_`), « Annuler » n'écrit rien, « Créer les tables » crée les sept
 //      tables que dit le manifeste (préfixe `Board_`), sans refus du courtier ; GFS range leurs sept pages en retrait sous la sienne (contrats 6.2, point 5).
 //   3. Un tableau est un fichier : une note posée par la personne écrit une ligne de `Board_Boards` (type `tableau`, auteur = le nom que GFS donne à l'app) et une ligne de `Board_Elements` ; l'explorateur
 //      le liste sous son nom, au type « Tableau blanc », avec un poids que comptent ses éléments (`poids.liees`) ; un double-clic le rouvre dans l'app.
-//   4. « Nouveau › Tableau blanc » ouvre un tableau vierge sans rien écrire (l'app écrit au premier geste) ; « Depuis un modèle » : la pastille de Board+ dit huit modèles, huit cartes « Tableau blanc »
-//      libres ; « Kanban » écrit une ligne nommée et ses éléments.
+//   4. « Nouveau › Tableau blanc » ouvre un tableau vierge sans rien écrire (l'app écrit au premier geste) ; « Depuis un modèle » : la pastille de Board+ dit vingt modèles, vingt cartes « Tableau blanc » dont huit libres
+//      et douze grisées tant que l'extension « Design et maquettes » n'est pas posée (grisé, jamais caché ; la raison est dite) ; « Kanban » écrit une ligne nommée et ses éléments.
 //   5. « Nouveau › Importer » : les six formats de Board+ (au nom de l'app) à côté du Markdown de Publipostage+ (deux articles pour `.md`, chacun avec son app) ; un fichier FreeMind choisi arrive à l'app,
 //      qui montre son aperçu ; « Annuler » n'écrit rien, « Poser sur le tableau » écrit le tableau.
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark.
@@ -19,9 +19,9 @@ const scheme = process.env.LAB_SCHEME || 'light';
 const run = `board-${lang}-${scheme}`;
 const WORDS = lang === 'fr'
   ? { app: 'Board+', newBoard: 'Nouveau tableau', prepare: 'Préparer le document', create: 'Créer les tables', cancel: 'Annuler', kind: 'Tableau blanc', untitled: 'Tableau sans titre', note: 'Première idée',
-    menuTemplate: 'Depuis un modèle…', kanban: 'Kanban', mm: 'Carte mentale FreeMind ou Freeplane', mdBoard: 'Plan en Markdown', mdDoc: 'Markdown', pose: 'Poser sur le tableau', preview: 'Importer une carte mentale', mindName: 'Ouvrir l’atelier d’été', importWord: 'Importer' }
+    menuTemplate: 'Depuis un modèle…', designExt: 'Design et maquettes', kanban: 'Kanban', mm: 'Carte mentale FreeMind ou Freeplane', mdBoard: 'Plan en Markdown', mdDoc: 'Markdown', pose: 'Poser sur le tableau', preview: 'Importer une carte mentale', mindName: 'Ouvrir l’atelier d’été', importWord: 'Importer' }
   : { app: 'Board+', newBoard: 'New board', prepare: 'Set up the document', create: 'Create the tables', cancel: 'Cancel', kind: 'Whiteboard', untitled: 'Untitled board', note: 'First idea',
-    menuTemplate: 'From a template…', kanban: 'Kanban', mm: 'FreeMind or Freeplane mind map', mdBoard: 'Markdown outline', mdDoc: 'Markdown', pose: 'Add to the board', preview: 'Import a mind map', mindName: 'Ouvrir l’atelier d’été', importWord: 'Import' };
+    menuTemplate: 'From a template…', designExt: 'Design and mockups', kanban: 'Kanban', mm: 'FreeMind or Freeplane mind map', mdBoard: 'Markdown outline', mdDoc: 'Markdown', pose: 'Add to the board', preview: 'Import a mind map', mindName: 'Ouvrir l’atelier d’été', importWord: 'Import' };
 const TABLES = ['Board_Boards', 'Board_Elements', 'Board_Images', 'Board_Comments', 'Board_Votes', 'Board_Live', 'Board_Answers'];
 const APP_URL = /(apps\/board|grist-widget-boardPlus)\//;
 const IMPORTED = 'atelier'; // le tableau importé porte le nom du fichier
@@ -145,13 +145,20 @@ await frame.locator('.menu-item', { hasText: WORDS.menuTemplate }).click();
 await gallery.waitFor({ state: 'visible' });
 await page.waitForTimeout(600);
 const chip = gallery.locator('.tp-chip', { hasText: WORDS.app });
-check('la pastille de Board+ dit ses huit modèles et n\'est pas grisée', (await chip.getAttribute('aria-disabled')) === null && /8/.test(await chip.innerText()), await chip.innerText());
+check('la pastille de Board+ dit ses vingt modèles et n\'est pas grisée', (await chip.getAttribute('aria-disabled')) === null && /20/.test(await chip.innerText()), await chip.innerText());
 await chip.click();
 const cards = gallery.locator('.tp-card');
-check('Board+ montre ses huit cartes, libres, sous le type « ' + WORDS.kind + ' »', (await cards.count()) === 8 && (await gallery.locator('.tp-card[aria-disabled="true"]').count()) === 0 && (await gallery.locator('.tp-card', { hasText: WORDS.kind }).count()) === 8,
-  { cartes: await cards.count(), grisees: await gallery.locator('.tp-card[aria-disabled="true"]').count() });
+const greyed = gallery.locator('.tp-card[aria-disabled="true"]');
+check('Board+ montre ses vingt cartes sous le type « ' + WORDS.kind + ' » : huit libres, douze grisées (l\'extension « Design et maquettes » n\'est pas posée)',
+  (await cards.count()) === 20 && (await greyed.count()) === 12 && (await gallery.locator('.tp-card', { hasText: WORDS.kind }).count()) === 20,
+  { cartes: await cards.count(), grisees: await greyed.count() });
+const greyedTitles = await greyed.evaluateAll(nodes => nodes.map(node => node.title));
+check('chaque carte grisée dit pourquoi (au survol) : l\'extension qui lui manque', greyedTitles.length === 12 && greyedTitles.every(text => new RegExp(WORDS.designExt, 'i').test(text)), greyedTitles.slice(0, 2));
+await greyed.first().click({ force: true }); // une carte grisée porte `aria-disabled` : Playwright la tient pour « non activée », le clic reste celui de la vraie souris
+const footNote = await gallery.locator('.tp-note').innerText();
+check('un clic sur une carte grisée dit la raison au pied de la fenêtre, sans rien créer', new RegExp(WORDS.designExt, 'i').test(footNote) && (await rowsOf('Board_Boards')).length === 1, footNote);
 const thumbs = await gallery.locator('.tp-card img').evaluateAll(images => images.map(image => [image.complete, image.naturalWidth]));
-check('chaque carte montre sa vignette (servie par GFS, `modeles/board/`)', thumbs.length === 8 && thumbs.every(([complete, width]) => complete && width > 0), thumbs);
+check('chaque carte montre sa vignette (servie par GFS, `modeles/board/`)', thumbs.length === 20 && thumbs.every(([complete, width]) => complete && width > 0), thumbs.length);
 await lab.shotPanel(run, '4-galerie', frame);
 await gallery.locator('.tp-card', { hasText: WORDS.kanban }).first().click();
 await gallery.locator('[data-act="create"]').click();

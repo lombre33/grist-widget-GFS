@@ -1972,14 +1972,8 @@
           ]
         },
         "S5": {
-          "etat": "non-verifiable",
-          "motifs": [
-            {
-              "code": "rien-declare",
-              "gravite": "non-verifiable",
-              "hotes": []
-            }
-          ]
+          "etat": "tenue",
+          "motifs": []
         },
         "S6": {
           "etat": "non-verifiable",

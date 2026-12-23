@@ -367,13 +367,15 @@ test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, 
 
 // Board+ n'a de plus que son `gfs.json` ce que GFS déclare pour elle en attendant qu'elle le déclare (`suppression.liees`, consigne 001) : quand la copie du sous-module est là, les deux
 // se ressemblent hors cette clé (sinon, avancer la référence demande de recopier le manifeste). Quand l'app la déclare, GFS retire sa propre ligne et les deux sont identiques.
-test('Board+ : le manifeste de GFS est celui du dépôt de l\'app, plus la seule suppression.liees', { skip: !existsSync(join(ROOT, 'apps/board/gfs.json')) && 'sous-module absent : `git submodule update --init prototype/apps/board`' }, () => {
+test('Board+ : le manifeste de GFS est celui du dépôt de l\'app, plus `suppression.liees` et `portees` (ce que GFS écrit pour elle)', { skip: !existsSync(join(ROOT, 'apps/board/gfs.json')) && 'sous-module absent : `git submodule update --init prototype/apps/board`' }, () => {
   const own = readJson('apps/board/gfs.json');
   const ours = board();
   const theirs = structuredClone(ours);
   if (!own.fichiers[0].suppression.liees) delete theirs.fichiers[0].suppression.liees;
+  if (!own.portees) delete theirs.portees; // GFS écrit `portees` d'après la section de la page d'état de l'app (contrats 2.6, point 17)
   assert.deepEqual(own, theirs);
   assert.equal(ours.fichiers[0].suppression.liees.length, 6);
+  assert.deepEqual(ours.portees.map(item => item.id), ['grist-api'], 'ECharts vient de l\'extension « graphique », que GFS porte : ce n\'est pas une portée de l\'app');
 });
 
 // Form+ (consigne 007) : l'app est dans le catalogue, son type de fichier est « Formulaire », et sa déclaration ne nomme rien de ce que le

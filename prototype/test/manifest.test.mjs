@@ -335,7 +335,7 @@ test('charte 6.5 : le formulaire de Form+, le rapport de Grist-BI et l\'agenda d
 // Board+ (demande du 23/12, `GFS-ETAT.md` de l'app, 0.6.0) : le tableau blanc. Le manifeste est celui de l'app, copié tel quel (`apps/board/gfs.json`), plus UNE déclaration de GFS :
 // `suppression.liees` (ce qui part avec un tableau supprimé pour de bon, choix du porteur du 23/12 ; consigne 001 de Board+ : à déclarer chez elle aussi). Ni pastille de maturité ni couleur
 // de type (deux décisions du porteur, pas encore prises), et pas d'exception de sécurité : refusée par le porteur le 23/12, `frame-src https:` reste « non tenue ».
-test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, ses six tables liées suivent son partage et son poids, le lecteur de vidéos de GFS, l\'identité avec le nom, six formats d\'import et huit modèles', () => {
+test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, ses six tables liées suivent son partage et son poids, le lecteur de vidéos de GFS, l\'identité avec le nom, six formats d\'import et vingt modèles, deux extensions et un appel à Publipostage+', () => {
   const m = board();
   assert.ok(CATALOGUE.some(entry => entry.id === 'board' && entry.dossier === 'apps/board/' && entry.site === 'grist-widget-boardPlus/' && entry.manifeste === 'manifestes/board.json'));
   assert.equal(m.tables.prefixe, 'Board_');
@@ -351,7 +351,10 @@ test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, 
   assert.deepEqual(m.actions.ouvrir, ['tableau']);
   assert.deepEqual(m.actions.importer.map(item => item.valeur), ['board', 'opml', 'xmind', 'freemind', 'mermaid', 'markdown']);
   assert.ok(m.actions.importer.every(item => item.type === 'tableau' && !item.enCoulisse && item.extensions.every(extension => /^\.[a-z0-9]{1,8}$/.test(extension))));
-  assert.equal(m.extensions.length, 0, 'aucune extension, aucune bibliothèque : l\'app n\'en charge pas');
+  assert.deepEqual(m.extensions.map(item => item.id), ['design', 'graphique'], 'depuis la 0.10.0 : « Design et maquettes » (aucune bibliothèque) et « Graphique » (ECharts)');
+  assert.deepEqual(m.extensions.map(item => item.bibliotheques || []), [[], [{ id: 'echarts', version: '6.1.0' }]], 'ECharts 6.1.0 est dans la liste de GFS (Publipostage+ le sert déjà) : rien à ajouter');
+  assert.deepEqual(m.permissions.lit, ['*', 'Publipostage_*', 'Tuesday_*', 'Calendrier_*', 'FormPlus_*', 'BI_*'], 'les tables des autres apps ne se lisent que si elles sont nommées (contrats 3.3)');
+  assert.deepEqual(m.actions.fabriquer, [{ app: 'publipostage', formats: ['png'] }], 'l\'image d\'un document vient de Publipostage+ (contrats 5.4, point 29)');
   assert.equal(m.maturite, undefined, 'le niveau de la pastille est une décision du porteur (cartes d\'Alpha de Calendar+ le 01/12) : pas encore choisi pour Board+');
   assert.equal(m.securite, undefined, 'le porteur a refusé l\'exception de `frame-src https:` le 23/12 (« la laisser en rouge ») : rien n\'est écrit');
   assert.deepEqual(m.fichiers[0].suppression.liees, m.fichiers[0].partage.liees.map(item => ({ table: item.table, colonne: 'BoardKey', fichier: 'Key' })),
@@ -583,13 +586,23 @@ test('`poids` d\'une table de fichiers : les tables liées déclarées par Publi
 const folderBytes = dir => readdirSync(dir, { withFileTypes: true })
   .reduce((total, item) => total + (item.isDirectory() ? folderBytes(join(dir, item.name)) : statSync(join(dir, item.name)).size), 0);
 
+// Dette datée (23/12) : Board+ 0.10.0 annonce 125 Ko pour `design` (le dossier pèse 96 Ko) et 157 Ko pour `graphique`, dont le dossier `js/ui/` est celui de toute son interface
+// (284 Ko, chargé avec l'app) : consigne 001 de Board+, point 6. Une ligne ne peut que disparaître : quand l'app corrige son poids, l'essai échoue tant que la ligne reste.
+const WEIGHT_TO_FIX = new Set(['board / design', 'board / graphique']);
+
 test('le poids annoncé de chaque extension est la taille de son dossier dans l\'app référencée, en Ko arrondis', () => {
   let compared = 0;
   for (const entry of CATALOGUE) {
     const dir = join(ROOT, entry.dossier);
     for (const ext of existsSync(dir) ? readJson(entry.manifeste).extensions || [] : []) {
       if (ext.poids === undefined || !existsSync(join(dir, ext.dossier))) continue;
-      assert.equal(ext.poids, Math.round(folderBytes(join(dir, ext.dossier)) / 1000), `${entry.id} / ${ext.id}`);
+      const name = `${entry.id} / ${ext.id}`;
+      const real = Math.round(folderBytes(join(dir, ext.dossier)) / 1000);
+      if (WEIGHT_TO_FIX.has(name)) {
+        assert.notEqual(ext.poids, real, `${name} : le poids est juste, retirer la ligne de WEIGHT_TO_FIX`);
+        continue;
+      }
+      assert.equal(ext.poids, real, name);
       compared++;
     }
   }

@@ -1919,6 +1919,7 @@
     },
     "board": {
       "depot": "lombre33/grist-widget-boardPlus",
+      "reference": "a7d01b4d9a15049951d8b517578afdb011973f37",
       "entree": "index.html",
       "lecture": {
         "page": true,
@@ -2030,7 +2031,7 @@
         },
         "S5": {
           "etat": "tenue",
-          "texte": "tenue · aucune bibliothèque extérieure"
+          "texte": "tenue · ECharts 6.1.0 seulement, par l'extension, version et empreinte fixées"
         },
         "S6": {
           "etat": "tenue",

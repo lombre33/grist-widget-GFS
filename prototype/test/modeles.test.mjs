@@ -209,13 +209,16 @@ test('le catalogue de Calendrier+ que GFS copie : neuf modèles bien formés, to
   assert.deepEqual(files.sort(), models.map(model => model.vignette).sort(), 'aucune vignette orpheline');
 });
 
-test('le catalogue de Board+ que GFS copie : huit modèles bien formés, tous du type « tableau » (un type que l\'app ouvre), chacun avec sa vignette légère', () => {
+test('le catalogue de Board+ que GFS copie : vingt modèles bien formés, tous du type « tableau » (un type que l\'app ouvre), chacun avec sa vignette légère', () => {
   const manifest = catalogue().find(entry => entry.id === 'board');
   assert.equal(manifest.modeles.catalogue, 'board/modeles.json');
   const raw = readJson('modeles/board/modeles.json');
   const { models, dropped } = parseCatalogue(raw, manifest);
   assert.deepEqual(dropped, []);
-  assert.deepEqual(models.map(model => model.id), ['retro', 'kanban', 'mindmap', 'flow', 'swot', 'timeline', 'empathy', 'meeting']);
+  assert.deepEqual(models.map(model => model.id), [
+    'retro', 'kanban', 'mindmap', 'flow', 'swot', 'timeline', 'empathy', 'meeting', 'poster', 'invitation', 'post', 'story', 'cover', 'badge', 'deck',
+    'banner', 'certificate', 'app', 'site', 'widget',
+  ]);
   for (const model of models) {
     assert.equal(model.type, 'tableau', `${model.id} : le type d'un modèle est celui des tableaux, que l'app ouvre et déclare`);
     assert.ok(statSync(join(ROOT, 'modeles', 'board', model.vignette)).size <= THUMB_MAX, `${model.id} : une vignette légère`);

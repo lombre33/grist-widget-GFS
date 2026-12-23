@@ -199,6 +199,17 @@ export class Page {
       ...along, { type: 'pause', duration: 150 }, { type: 'pointerUp', button: 0 }]);
   }
 
+  // La molette tournée au point (x, y), `dy` pixels (négatif : vers l'avant, loin de soi), des touches tenues (`held`, par exemple Control) le temps du geste.
+  wheel(x, y, dy, held = []) {
+    const hold = held.map(key => ({ type: 'keyDown', value: KEYS[key] || key }));
+    const release = held.map(key => ({ type: 'keyUp', value: KEYS[key] || key }));
+    const actions = [
+      { type: 'key', id: 'clavier', actions: [...hold, { type: 'pause' }, ...release] },
+      { type: 'wheel', id: 'molette', actions: [...hold.map(() => ({ type: 'pause' })), { type: 'scroll', x: Math.round(x), y: Math.round(y), deltaX: 0, deltaY: dy }] },
+    ];
+    return this.#bidi.send('input.performActions', { context: this.#context, actions });
+  }
+
   press(...keys) {
     const actions = keys.flatMap(key => [{ type: 'keyDown', value: KEYS[key] || key }, { type: 'keyUp', value: KEYS[key] || key }]);
     return this.#bidi.send('input.performActions', { context: this.#context, actions: [{ type: 'key', id: 'clavier', actions }] });

@@ -63,7 +63,6 @@ function mini({ style = 'classic', kind = 'elbow', flow = 'down', tints = ['', '
 }
 
 // Les vignettes montrent le sens de lecture choisi (`flow`, de haut en bas quand on ne le dit pas).
-export const styleMini = (style, tint, flow) => mini({ style, flow, tints: style === 'classic' ? ['', '', ''] : [tint, tint, tint] });
 export const colorMini = (color, tint, style, flow) => mini({ style, flow, tints: {
   none: ['', '', ''], single: [tint, tint, tint], level: ['blue', 'purple', 'purple'], branch: ['', 'blue', 'orange'] }[color] });
 export const linesMini = (kind, flow) => mini({ kind, flow });

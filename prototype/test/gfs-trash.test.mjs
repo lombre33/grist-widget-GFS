@@ -17,7 +17,8 @@ const models = () => ({
 });
 
 test('la recette : `suppression.ligne: true` dit comment GFS retire et remet un fichier ; sans elle, ou autrement, rien ne se supprime', () => {
-  assert.deepEqual(recipeOf(spec), { ligne: true, uniques: ['Jeton'], exclusives: ['EstParDefaut'] });
+  const liees = [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton' }]; // ses versions partent avec le fichier (23/12, contrats 11.19 point 9)
+  assert.deepEqual(recipeOf(spec), { ligne: true, uniques: ['Jeton'], exclusives: ['EstParDefaut'], liees });
   assert.equal(recipeOf({ ...spec, suppression: undefined }), null);
   assert.equal(recipeOf({ ...spec, suppression: { ligne: false } }), null);
   assert.equal(recipeOf({ ...spec, suppression: {} }), null);

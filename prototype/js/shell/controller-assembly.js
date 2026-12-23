@@ -18,6 +18,7 @@ import { RightsControl } from '../rights/rights-control.js';
 import { WeightControl } from '../weight/weight-control.js';
 import { skipMemory } from '../weight/weight-guard.js';
 import { AppLinks } from '../broker/links.js';
+import { createLinkDoor } from './link-door.js';
 import { loadAttachments, loadFiles } from '../explorer/explorer-data.js';
 import { createOrgGroup, posteSource, savePosteGroup, openGroupLevel, pickPerson, cancelPick, directories, places, createDirectory,
   createPlaces } from './annuaire-entry.js';
@@ -96,6 +97,7 @@ export function buildSharing(c, inner) {
 
 // Les liens entre apps (js/broker/links.js, contrats 5.4) : ce que le contrôleur prête à `choisir` et `ouvrir`, appelés par une app.
 export function buildLinks(c) {
+  c.linkDoor = createLinkDoor(c); // la porte « ouvrir le lien » (js/shell/link-door.js, contrats 5.4 point 31)
   return new AppLinks({
     explorer: () => c.explorer, session: () => c.session, manifests: c.manifests, appById: id => c.appById(id), appName: c.appName,
     fullAccess: () => c.fullAccess, t: c.t, notice: text => c.notice(text), lockOf: c.lockOf, unlock: lock => c.unlock(lock),
@@ -107,5 +109,6 @@ export function buildLinks(c) {
     openIn: (appId, opening) => c.openings.openIn(appId, opening, 'ex.notice.open'), manifestOf: id => c.manifestOf(id),
     pickPerson: opts => pickPerson(c, opts), cancelPick: () => cancelPick(c), directories: () => directories(c),
     places: () => places(c), createDirectory: () => createDirectory(c), createPlaces: () => createPlaces(c),
+    askLink: opts => c.linkDoor.ask(opts), cancelLink: () => c.linkDoor.cancel(),
   });
 }

@@ -53,11 +53,13 @@ import { PEOPLE_ACT_STRINGS } from './i18n-people-act.js';
 import { PEOPLE_TRANSFER_STRINGS } from './i18n-people-transfer.js';
 import { LEAVE_STRINGS } from './i18n-leave.js';
 import { TABLES_STRINGS } from './i18n-tables.js';
+import { WEBLINK_STRINGS } from './i18n-weblink.js';
 import { namesFor, fillNames } from '../../kit/js/noms.js';
 
 const STRINGS = {
   fr: {
     ...TABLES_STRINGS.fr,
+    ...WEBLINK_STRINGS.fr,
     ...TRASH_STRINGS.fr,
     ...FOLDER_STRINGS.fr,
     ...WEIGHT_STRINGS.fr,
@@ -309,6 +311,7 @@ const STRINGS = {
   },
   en: {
     ...TABLES_STRINGS.en,
+    ...WEBLINK_STRINGS.en,
     ...TRASH_STRINGS.en,
     ...FOLDER_STRINGS.en,
     ...WEIGHT_STRINGS.en,

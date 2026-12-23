@@ -5,7 +5,17 @@ import { CONTRACT } from '../apps/manifest.js';
 // Ce que Grist ajoute à l'adresse d'un widget, GFS le donne à l'app sous les mêmes noms (1.3, point 3) ; `access` est le niveau de l'APP.
 const PREFERENCES = ['language', 'culture', 'timeZone', 'currency'];
 
-export const SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals allow-downloads';
+// Les droits d'un cadre d'app : jamais `allow-same-origin`, et plus `allow-popups` (audit de sécurité du 23/12 : une app compromise ouvrait une fenêtre vers
+// une adresse qui portait ce qu'elle savait, même sous une politique de sécurité fermée ; sans ce droit, rien ne sort, mesuré dans Chromium et Firefox). Une
+// app qui veut ouvrir un lien le demande à GFS (`ouvrirLien`, contrats 5.4 point 31), qui montre l'adresse entière. `allow-downloads` reste : un export est un
+// téléchargement.
+export const SANDBOX = 'allow-scripts allow-forms allow-modals allow-downloads';
+export const SANDBOX_WINDOWS = `${SANDBOX} allow-popups`;
+
+// Les cadres qui gardent le droit d'ouvrir des fenêtres : la ligne du catalogue de GFS dit `fenetres` (js/apps/catalogue.js), jamais le manifeste de l'app ni
+// un
+// message : une app piratée ne peut pas se le redonner. Aucune ligne, aucun droit.
+export const sandboxFor = entry => (entry && entry.fenetres ? SANDBOX_WINDOWS : SANDBOX);
 
 // Les essais servent l'app telle qu'elle est en ligne, sur son propre site (le porteur, 22/10) ; `?live=0` dans l'adresse du widget ramène à la copie figée (le
 // sous-module).
@@ -40,11 +50,11 @@ export function readPreferences(search) {
   return out;
 }
 
-export function buildFrame(url, title) {
+export function buildFrame(url, title, sandbox = SANDBOX) {
   const frame = document.createElement('iframe');
   frame.className = 'app-frame';
   frame.title = title;
-  frame.setAttribute('sandbox', SANDBOX);
+  frame.setAttribute('sandbox', sandbox);
   frame.setAttribute('allow', 'clipboard-write');
   frame.src = url;
   return frame;

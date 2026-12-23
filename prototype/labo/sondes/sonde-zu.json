@@ -1,0 +1,32 @@
+{
+  "contrat": 0,
+  "id": "sonde-zu",
+  "nom": {
+    "fr": "Sonde ZU",
+    "en": "Probe ZU"
+  },
+  "version": "0.0.1",
+  "texte": {
+    "fr": "Une app qui demande à GFS d'ouvrir un lien (ouvrirLien), comme Form+ ou Board+, et qui tente aussi de sortir par elle-même",
+    "en": "An app that asks GFS to open a link (ouvrirLien), like Form+ or Board+, and also tries to get out by itself"
+  },
+  "icone": "doc",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "SondeZu_"
+  },
+  "reglages": [],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*"
+    ],
+    "ecrit": [
+      "*"
+    ]
+  },
+  "actions": {
+    "ouvrir": [],
+    "choisir": []
+  }
+}

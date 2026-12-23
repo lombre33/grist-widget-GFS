@@ -5,7 +5,7 @@ import { EnvelopePeer, isEnvelope } from './envelope.js';
 import { makePolicy, lowestAccess, levelOf } from './filter.js';
 import { optionsFor, contentChanged } from './options-slice.js';
 import { makeCallHandler } from './broker.js';
-import { frameUrl, buildFrame } from './frames.js';
+import { frameUrl, buildFrame, sandboxFor } from './frames.js';
 import { label } from '../apps/manifest.js';
 
 const READY_TIMEOUT_MS = 15000;
@@ -83,7 +83,7 @@ export class AppSession {
     if (live) this.#pinnedUrl = frameUrl({ ...where, live: false });
     // Les messages propres à GFS (contrats 5.1) passent par le même canal, mais jamais par la même file : ils n'attendent pas le `ready` de l'app.
     this.#envelope = new EnvelopePeer({ send: msg => this.frameWindow.postMessage(msg, '*'), handlers: ctx.envelopeHandlers(this) });
-    this.#frame = buildFrame(url, label(this.manifest.nom, ctx.lang));
+    this.#frame = buildFrame(url, label(this.manifest.nom, ctx.lang), sandboxFor(ctx.entry));
     this.#frame.classList.add('app-frame--hidden');
     ctx.container.append(this.#frame);
     // Le routeur reconnaît la fenêtre dès que l'élément est dans la page : avant le premier message de l'app.

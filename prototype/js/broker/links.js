@@ -4,6 +4,7 @@
 // sait faire (l'explorateur, le grisé et sa fenêtre, l'ouverture d'une app) par l'objet `host` : ni lui ni ce module ne connaît le code d'une app.
 
 import { ERR, Refus, readRefusal } from './filter.js';
+import { readLink, LinkLimiter } from './open-link.js';
 
 const NAME_MAX = 64;
 const ID_MAX = 200;
@@ -116,6 +117,7 @@ export class AppLinks {
   #host;
   #choice = null;
   #asking = false; // une fenêtre de l'annuaire est ouverte pour une app (« Choisir une personne », « Nouvel annuaire »)
+  #limiter;
 
   // host : { explorer(), session(), manifests(), appById(id), appName(id), fullAccess(), t(clé, vars), notice(texte), lockOf(fichier), unlock(grisé) ->
   //   Promise, showExplorer(), hideExplorer(),
@@ -125,13 +127,13 @@ export class AppLinks {
   //          17), places() -> Promise<[{ nom, table, colonneNom, colonneUsage, colonneCapacite }]> (les tables de lieux lues, 5.4 point 21), createDirectory()
   //          -> Promise<{ cree, raison? }> (la fenêtre « Nouvel annuaire », 5.4 point 19), createPlaces() -> Promise<{ cree, raison? }> (la table des lieux et
   //          son annuaire, 5.4 point 28) }
-  constructor(host) { this.#host = host; }
+  constructor(host) { this.#host = host; this.#limiter = new LinkLimiter(host.now); }
 
   // Les appels de l'app à GFS, pour la table des poignées de l'enveloppe (5.1).
   handlers(session) {
     return { choisir: args => this.choose(session, args), ouvrir: args => this.open(session, args), choisirPersonne: args => this.choosePerson(session, args),
       annuaires: () => this.directories(session), creerAnnuaire: () => this.createDirectory(session), creerLieux: () => this.createPlaces(session),
-      lieux: () => this.places(session) };
+      lieux: () => this.places(session), ouvrirLien: args => this.openLink(session, args) };
   }
 
   // ---------- choisirPersonne ----------
@@ -159,6 +161,27 @@ export class AppLinks {
 
   // L'app lit-elle cette table ? (son manifeste : `permissions.lit`) : ce que GFS lui dit de l'annuaire ne dépasse pas ce qu'elle lit déjà.
   #reads(session, table) { return Boolean(session.policy) && readRefusal(session.policy, table) === null; }
+
+  // ---------- ouvrirLien ----------
+
+  // `ouvrirLien { adresse }` (5.4, point 31) -> { ouvert } : GFS montre l'adresse entière dans sa page, avec le nom de l'app qui la demande, et la personne
+  // l'ouvre dans un nouvel onglet ou non (`ouvert: false`). Aucune déclaration au manifeste : c'est la question qui garde. Une adresse hors de la liste des
+  // schémas, une question déjà posée, la pause qui suit « Annuler » : GFS_REFUSE ; l'app remplacée pendant la question n'a plus de destinataire.
+  async openLink(session, args) {
+    const link = readLink(args);
+    this.#limiter.begin(session);
+    let answer;
+    try {
+      answer = await this.#host.askLink({ link, app: this.#host.appName(session.id) }) === true;
+      this.#stillActive(session);
+      return { ouvert: answer };
+    } catch (error) {
+      answer = undefined;
+      throw error;
+    } finally {
+      this.#limiter.end(session, answer);
+    }
+  }
 
   // ---------- annuaires ----------
 
@@ -248,6 +271,7 @@ export class AppLinks {
   drop() {
     this.#end(null, false);
     if (this.#asking) this.#host.cancelPick();
+    if (this.#host.cancelLink) this.#host.cancelLink();
   }
 
   #end(result, hide) {

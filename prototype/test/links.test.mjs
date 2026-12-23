@@ -180,9 +180,9 @@ test('ouvrir : l\'app qui a demandé a été remplacée pendant l\'attente, rien
   assert.equal(log.filter(entry => entry[0] === 'openIn').length, 0);
 });
 
-test('les poignées de l\'enveloppe : `choisir`, `ouvrir`, `choisirPersonne`, `annuaires`, `lieux`, `creerAnnuaire` et `creerLieux`, rien d\'autre', () => {
+test('les poignées de l\'enveloppe : `choisir`, `ouvrir`, `ouvrirLien`, `choisirPersonne`, `annuaires`, `lieux`, `creerAnnuaire` et `creerLieux`, rien d\'autre', () => {
   const { links } = setup();
-  assert.deepEqual(Object.keys(links.handlers('S1')).sort(), ['annuaires', 'choisir', 'choisirPersonne', 'creerAnnuaire', 'creerLieux', 'lieux', 'ouvrir']);
+  assert.deepEqual(Object.keys(links.handlers('S1')).sort(), ['annuaires', 'choisir', 'choisirPersonne', 'creerAnnuaire', 'creerLieux', 'lieux', 'ouvrir', 'ouvrirLien']);
 });
 
 // ---------- choisirPersonne (contrats 5.4, point 16) ----------

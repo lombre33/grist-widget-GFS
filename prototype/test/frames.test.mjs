@@ -2,6 +2,7 @@
 // adresse venue d'ailleurs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { frameUrl, liveSwitch } from '../js/broker/frames.js';
 import { CATALOGUE } from '../js/apps/catalogue.js';
 import { publipostage, form } from './helpers.mjs';
@@ -51,4 +52,30 @@ test('le vivant est le défaut des essais ; `live=0` ramène à la copie figée,
   assert.equal(liveSwitch('?access=full&live=0&language=fr'), false);
   assert.equal(liveSwitch('?live=1'), true);
   assert.equal(liveSwitch('?live=non'), true);
+});
+
+// ---------- les droits du cadre d'une app (audit de sécurité du 23/12, contrats 1.3 point 1) ----------
+
+test('le cadre d\'une app n\'a plus `allow-popups` : sans lui, rien ne sort par une fenêtre ; `allow-downloads` reste, `allow-same-origin` n\'y est jamais', async () => {
+  const { SANDBOX, SANDBOX_WINDOWS, sandboxFor } = await import('../js/broker/frames.js');
+  assert.doesNotMatch(SANDBOX, /allow-popups/);
+  assert.match(SANDBOX, /allow-downloads/, 'un export (.ics, PNG, PDF) est un téléchargement');
+  assert.match(SANDBOX_WINDOWS, /allow-popups/);
+  for (const value of [SANDBOX, SANDBOX_WINDOWS]) assert.doesNotMatch(value, /allow-same-origin|allow-top-navigation|allow-popups-to-escape-sandbox/);
+  assert.equal(sandboxFor({ id: 'inconnue' }), SANDBOX, 'aucune ligne, aucun droit');
+  assert.equal(sandboxFor(null), SANDBOX);
+  assert.equal(sandboxFor({ id: 'x', fenetres: 'diaporama' }), SANDBOX_WINDOWS);
+});
+
+test('le droit d\'ouvrir des fenêtres vient du seul catalogue de GFS : Publipostage+ (diaporama, durable), les cinq autres le temps de prendre le geste `ouvrirLien` ; aucun manifeste ne le donne', async () => {
+  const { sandboxFor, SANDBOX_WINDOWS } = await import('../js/broker/frames.js');
+  const reasons = Object.fromEntries(CATALOGUE.filter(entry => entry.fenetres).map(entry => [entry.id, entry.fenetres]));
+  assert.deepEqual(reasons, { publipostage: 'diaporama', automation: 'transition', form: 'transition', bi: 'transition', calendrier: 'transition', board: 'transition' },
+    'une ligne de plus ou de moins est un choix : il se fait ici, avec sa raison (la consigne de la porte dit quelle app a pris `ouvrirLien`)');
+  for (const entry of CATALOGUE) assert.equal(sandboxFor(entry) === SANDBOX_WINDOWS, Boolean(entry.fenetres), entry.id);
+  for (const id of ['publipostage', 'automation', 'form', 'bi', 'calendrier', 'board']) {
+    const manifest = JSON.parse(readFileSync(new URL(`../manifestes/${id}.json`, import.meta.url), 'utf8'));
+    assert.equal(JSON.stringify(manifest).includes('allow-popups'), false, `${id} : un manifeste ne donne aucun droit au cadre`);
+    assert.equal(manifest.fenetres, undefined, `${id} : la ligne \`fenetres\` n'est pas dans le manifeste d'une app`);
+  }
 });

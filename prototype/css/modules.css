@@ -375,3 +375,8 @@
   .fp-stripwrap { margin-top: 12px; }
   .mod-body.fp-body { padding-top: 12px; }
 }
+
+/* L'adresse que la porte « ouvrir le lien » montre (23/12, js/shell/link-door.js) : entière, coupée à la ligne là où il faut, jamais raccourcie ; le nom du site en gras. */
+.ask-body .ask-address { margin-top: 10px; padding: 8px 10px; max-height: 9em; overflow-y: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--surface-sunken); color: var(--text-muted); font: max(12px, var(--fs-min)) / 1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.ask-address b { color: var(--text); font-weight: 700; }

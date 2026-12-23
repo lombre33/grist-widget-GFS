@@ -9,6 +9,7 @@ import { WorkControl } from '../apps/work-control.js';
 import { OpenedBar } from '../explorer/opened-bar.js';
 import { openAnnuaire } from './annuaire-entry.js';
 import { openGuide } from './guide-entry.js';
+import { openAtelier } from './atelier-entry.js';
 import { bindSteps, followSteps, paintStep } from './place-steps.js';
 import { NewTab } from '../broker/new-tab.js';
 import { setInert } from '../ui/modal.js';
@@ -60,14 +61,21 @@ function buildSteps(c) {
     (canBack, canForward) => { paintStep(back, canBack); paintStep(forward, canForward); }]);
 }
 
-// La barre au-dessus de l'app ouverte : ses boutons ouvrent l'explorateur et la fenêtre des apps ; quand ce qu'elle recouvre change, l'app ouverte le sait
-// (événement `barre`, contrats 5.2, point 7).
+// Les points de sécurité à régler (js/controller.js `countSecurity`) : le point rouge de « Réglages », sur la barre des modules de l'explorateur et sur la
+// barre posée sur une app.
+export function showRisk(c) {
+  c.dock.setRisk(c.securityCount);
+  if (c.explorer) c.explorer.setRisk(c.securityCount);
+}
+
+// La barre au-dessus de l'app ouverte : ses boutons ouvrent l'explorateur, les modules et le menu « Réglages » ; quand ce qu'elle recouvre change, l'app
+// ouverte le sait (événement `barre`, contrats 5.2, point 7).
 export function buildDock(c) {
   c.correcteurs = new Correcteurs({ win: window }); // deux choix retenus sur ce navigateur, dits aux apps (js/shell/correcteurs.js, contrats 5.2, point 13)
   c.dock = new Dock({
     root: c.$('floaters'), stage: c.$('stage'), onFiles: () => c.showExplorer(), onOpened: () => c.openedBar.show(),
       onApps: () => void c.openModules(), onWork: () => void c.workControl.open(), onAnnuaire: () => void openAnnuaire(c), onGuide: () => void openGuide(c),
-        onLt: () => c.langtool.toggle(),
+        onAtelier: () => void openAtelier(c), onLt: () => c.langtool.toggle(), settings: () => c.settingsMenu(),
     onNotKept: () => c.notice(c.t('lang.notKept')),
   });
   c.langtool = new LangtoolBar({ correcteurs: c.correcteurs, dock: c.dock, session: () => c.session, notice: text => c.notice(text), t: c.t });

@@ -1,6 +1,6 @@
 // Le 5e bouton de la barre, « Fichiers ouverts », et le 6e, « LanguageTool » (12/11), sous Firefox (règle du 03/11 : toute nouvelle interface ajoute ses mesures à ce banc ; décision d'Antoine du 11/11). La vraie barre de index.html, le vrai `Dock` et le
 // vrai `OpenedBar` (test/pages/barre-ouverts.js) sur des fichiers d'essai, avec les feuilles de style de index.html. Ce que l'essai mesure, à 700 × 400 (et la liste à 400 px de large), en français et en anglais, en clair
-// et en sombre, à la vraie souris et au vrai clavier : les six boutons dans l'ordre et la barre de 34 × 184 ; le bouton grisé sans fichier ouvert et son menu (titre, article grisé qui explique, « Ouvrir un autre
+// et en sombre, à la vraie souris et au vrai clavier : les dix boutons dans l'ordre (23/12 : celui de la barre de l'explorateur) et la barre de 34 × 304 ; le bouton grisé sans fichier ouvert et son menu (titre, article grisé qui explique, « Ouvrir un autre
 // fichier… ») ; la pastille et le nom qui portent le nombre ; chaque ligne (28 px, contenu dans la ligne, fichier affiché en gras avec son mot, indice de l'app, croix de 24 px au moins) ; un clic sur un fichier l'ouvre,
 // sur le fichier affiché ne fait rien ; la croix retire la ligne et rouvre le menu ; le clavier (↓, →, ←, Suppr, Début, Fin, Échap) ; le menu sur les quatre bords, sans recouvrir la barre et dans la page ; un nom
 // très long coupé par « … » avec son texte entier au survol ; la croix du fichier affiché, grisée (23/11) ; un clic dans le cadre d'une app, qui referme le menu (23/11 : un vrai cadre sandboxé sur la page d'essai ; le `blur` de la fenêtre,
@@ -17,6 +17,8 @@ const near = (a, b, tolerance = 0.6) => Math.abs(a - b) <= tolerance;
 const overlaps = (a, b) => a[0] < b[2] - 0.5 && a[2] > b[0] + 0.5 && a[1] < b[3] - 0.5 && a[3] > b[1] + 0.5;
 const inside = (box, [width, height]) => box[0] >= -0.5 && box[1] >= -0.5 && box[2] <= width + 0.5 && box[3] <= height + 0.5;
 const SIDES = { gauche: 'à droite', haut: 'au-dessous', droite: 'à gauche', bas: 'au-dessus' };
+// Les boutons de la barre, dans l'ordre de celle de l'explorateur (23/12) ; « LanguageTool », quand il est montré, vient juste avant « Réglages ».
+const ORDER = ['back', 'forward', 'files', 'opened', 'work', 'apps', 'annuaire', 'guide', 'atelier', 'settings'].map(name => `floater-${name}`);
 
 // La page d'essai : les feuilles de style et la carte d'importation de index.html (dans leur ordre), sa barre telle quelle, et la phrase d'état.
 export function barrePages() {
@@ -147,19 +149,19 @@ class Bar extends Run {
   openMenu() { return this.clickAt('le bouton « Fichiers ouverts »', centerOf, '#floater-opened'); }
 }
 
-// La barre : six boutons dans l'ordre (le sixième, « Annuaire », le 25/11), 34 × 184 au bord gauche, le bouton de 28 px, grisé et sans pastille quand rien n'est ouvert.
+// La barre : dix boutons dans l'ordre de la barre de l'explorateur (23/12), 34 × 304 au bord gauche, le bouton de 28 px, grisé et sans pastille quand rien n'est ouvert.
 async function layout(run) {
   await run.setup(0);
   const view = await run.state();
   const { t } = run;
-  if (view.ids.join() !== 'floater-files,floater-opened,floater-apps,floater-work,floater-annuaire,floater-place') run.note('les boutons', `l'ordre devait être Fichiers, Fichiers ouverts, Apps, Table de travail, Annuaire, Position (${view.ids.join()})`);
+  if (view.ids.join() !== ORDER.join()) run.note('les boutons', `l'ordre devait être Précédent, Suivant, Fichiers, Fichiers ouverts, Table de travail, Apps, Annuaire, Guide, Atelier PDF, Réglages (${view.ids.join()})`);
   const [left, top, right, bottom] = view.bar;
-  if (!near(right - left, 34) || !near(bottom - top, 184) || !near(left, 4) || !near((top + bottom) / 2, view.view[1] / 2, 1)) run.note('la barre', `la barre devait mesurer 34 × 184 px, à 4 px du bord gauche et centrée (${view.bar.map(Math.round)})`);
+  if (!near(right - left, 34) || !near(bottom - top, 304) || !near(left, 4) || !near((top + bottom) / 2, view.view[1] / 2, 1)) run.note('la barre', `la barre devait mesurer 34 × 304 px, à 4 px du bord gauche et centrée (${view.bar.map(Math.round)})`);
   if (view.sizes.some(([w, h]) => w !== 28 || h !== 28)) run.note('les boutons', `chaque bouton devait mesurer 28 × 28 px (${JSON.stringify(view.sizes)})`);
   if (view.name !== t('dock.opened') || view.title !== t('dock.opened') || view.empty !== 'true' || view.badge) run.note('le bouton vide', `grisé, nommé « ${t('dock.opened')} », sans pastille (${view.name}, ${view.empty}, ${JSON.stringify(view.badge)})`);
 }
 
-// Le 7e bouton, « LanguageTool » (demande du 12/11 ; le 6e est « Annuaire » depuis le 25/11) : caché tant que la personne ne l'a pas voulu (la barre garde ses six boutons, 34 × 184) ; montré, il se met entre « Annuaire » et « Position » (34 × 214), mesure
+// Le 7e bouton, « LanguageTool » (demande du 12/11 ; le 6e est « Annuaire » depuis le 25/11) : caché tant que la personne ne l'a pas voulu (la barre garde ses dix boutons, 34 × 304) ; montré, il se met entre « Atelier PDF » et « Réglages » (34 × 214), mesure
 // 28 px, est enfoncé tant que LanguageTool travaille et relevé quand il est coupé, son nom dit l'état ; un clic à la souris le fait basculer (Espace et Entrée : labo/run-correcteurs.mjs) ; sur les quatre bords
 // la barre tient dans la page ; l'accessibilité renforcée le met à 36 px.
 async function langTool(run) {
@@ -168,12 +170,12 @@ async function langTool(run) {
   await run.page.run(() => window.__bar.lt(false, false));
   await new Promise(resolve => setTimeout(resolve, 100));
   let view = await run.state();
-  if (!view.lt.hidden || view.ids.length !== 6 || !near(view.bar[3] - view.bar[1], 184)) run.note('LanguageTool : caché', `sans le réglage le bouton devait rester caché et la barre à six boutons de 184 px (${view.lt.hidden}, ${view.ids.length}, ${Math.round(view.bar[3] - view.bar[1])})`);
+  if (!view.lt.hidden || view.ids.length !== 10 || !near(view.bar[3] - view.bar[1], 304)) run.note('LanguageTool : caché', `sans le réglage le bouton devait rester caché et la barre à dix boutons de 304 px (${view.lt.hidden}, ${view.ids.length}, ${Math.round(view.bar[3] - view.bar[1])})`);
   await run.page.run(() => window.__bar.lt(true, false));
   await new Promise(resolve => setTimeout(resolve, 100));
   view = await run.state();
-  if (view.ids.join() !== 'floater-files,floater-opened,floater-apps,floater-work,floater-annuaire,floater-lt,floater-place') run.note('LanguageTool : la place', `le bouton devait venir entre « Annuaire » et « Position » (${view.ids.join()})`);
-  if (!near(view.bar[2] - view.bar[0], 34) || !near(view.bar[3] - view.bar[1], 214)) run.note('LanguageTool : la barre', `la barre à sept boutons devait mesurer 34 × 214 px (${view.bar.map(Math.round)})`);
+  if (view.ids.join() !== [...ORDER.slice(0, -1), 'floater-lt', ORDER.at(-1)].join()) run.note('LanguageTool : la place', `le bouton devait venir entre « Atelier PDF » et « Réglages » (${view.ids.join()})`);
+  if (!near(view.bar[2] - view.bar[0], 34) || !near(view.bar[3] - view.bar[1], 334)) run.note('LanguageTool : la barre', `la barre à onze boutons devait mesurer 34 × 334 px (${view.bar.map(Math.round)})`);
   if (view.sizes.some(([w, h]) => w !== 28 || h !== 28)) run.note('LanguageTool : la taille', `chaque bouton devait mesurer 28 × 28 px (${JSON.stringify(view.sizes)})`);
   if (view.lt.pressed !== 'true' || view.lt.name !== t('dock.ltOn') || view.lt.title !== t('dock.ltOn')) run.note('LanguageTool : enfoncé', `LanguageTool travaille : le bouton devait être enfoncé et dire « ${t('dock.ltOn')} » (${view.lt.pressed}, ${view.lt.name})`);
   if (!(await run.clickAt('le bouton « LanguageTool »', centerOf, '#floater-lt'))) return;
@@ -184,13 +186,13 @@ async function langTool(run) {
     view = await run.state();
     const horizontal = edge === 'haut' || edge === 'bas';
     const [w, h] = [view.bar[2] - view.bar[0], view.bar[3] - view.bar[1]];
-    if (!inside(view.bar, view.view) || !near(horizontal ? w : h, 214) || !near(horizontal ? h : w, 34) || view.lt.box[0] < view.bar[0] - 0.5 || view.lt.box[2] > view.bar[2] + 0.5) run.note(`LanguageTool : le bord ${edge}`, `la barre à sept boutons devait tenir dans la page, 34 × 214 px (${view.bar.map(Math.round)} / ${view.view})`);
+    if (!inside(view.bar, view.view) || !near(horizontal ? w : h, 334) || !near(horizontal ? h : w, 34) || view.lt.box[0] < view.bar[0] - 0.5 || view.lt.box[2] > view.bar[2] + 0.5) run.note(`LanguageTool : le bord ${edge}`, `la barre à onze boutons devait tenir dans la page, 34 × 334 px (${view.bar.map(Math.round)} / ${view.view})`);
   }
   await run.setup(0, 'gauche');
   await run.page.run(() => window.__bar.access(true));
   await new Promise(resolve => setTimeout(resolve, 150));
   view = await run.state();
-  if (view.sizes.length !== 7 || view.sizes.some(([w, h]) => w < 36 || h < 36) || !inside(view.bar, view.view)) run.note('LanguageTool : accessibilité renforcée', `les sept boutons devaient mesurer 36 px au moins et tenir dans la page (${JSON.stringify(view.sizes)})`);
+  if (view.sizes.length !== 11 || view.sizes.some(([w, h]) => w < 36 || h < 36) || !inside(view.bar, view.view)) run.note('LanguageTool : accessibilité renforcée', `les onze boutons devaient mesurer 36 px au moins et tenir dans la page, sur deux rangées s'il le faut (${JSON.stringify(view.sizes)})`);
   await run.page.run(() => { window.__bar.access(false); window.__bar.lt(false, false); });
 }
 

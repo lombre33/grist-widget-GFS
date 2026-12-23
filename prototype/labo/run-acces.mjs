@@ -147,7 +147,7 @@ const expectedZone = (rect, stage) => {
 say('la barre renforcée :', { geometry, barre: context.barre });
 check(`les ${geometry.buttons.length} boutons de la barre de GFS (cinq au moins : elle en a gagné depuis la décision du 04/11) mesurent 36 × 36 px au moins`, geometry.buttons.length >= 5 && geometry.buttons.every(([width, height]) => width >= MIN_TARGET - 0.05 && height >= MIN_TARGET - 0.05), geometry.buttons);
 check('l\'app reçoit la zone qu\'elle doit laisser libre : la barre agrandie, mesurée, et 4 px autour', JSON.stringify(context.barre && context.barre.zone) === JSON.stringify(expectedZone(geometry.rect, geometry.stage)), { zone: context.barre && context.barre.zone, attendue: expectedZone(geometry.rect, geometry.stage) });
-await frame.locator('#floater-place').focus();
+await frame.locator('#floater-settings').focus();
 await page.keyboard.press('Tab');
 await page.keyboard.press('Shift+Tab');
 const barRing = await frame.evaluate(focusStop);

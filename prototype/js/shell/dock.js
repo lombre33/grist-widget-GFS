@@ -1,8 +1,8 @@
-// La barre de GFS au-dessus d'une app (cahier 6.3, contrats 5.2 point 7) : six boutons à icône seule (« Fichiers », « Fichiers ouverts » avec son nombre,
-// « Apps », la ligne de travail, contrats 4.5, l'annuaire et la position de la barre), et un septième, « LanguageTool », que la personne ajoute par les
-// réglages (contrats
-// 5.2,
-// point 13), posés par-dessus le cadre de l'app, au bord que la personne choisit, centrés sur ce
+// La barre de GFS au-dessus d'une app (cahier 6.3, contrats 5.2 point 7). Depuis le 23/12 elle porte les modules de la barre de l'explorateur
+// (js/explorer/explorer-view.js `buildShell`), dans le même ordre et avec les mêmes icônes, sans leur nom (l'info-bulle le dit) : se déplacer (« Précédent »,
+// « Suivant ») ; ce document (« Fichiers », « Fichiers ouverts » avec son nombre, la ligne de travail, contrats 4.5) ; les modules (« Apps », l'annuaire, le
+// guide, l'Atelier PDF) ; puis « LanguageTool », que la personne ajoute par les réglages (contrats 5.2, point 13), et « Réglages », le même menu que dans
+// l'explorateur : « Position de la barre » s'y range. Les boutons sont posés par-dessus le cadre de l'app, au bord que la personne choisit, centrés sur ce
 // bord. Le cadre de l'app reste plein : la barre ne prend de place à personne, et dit à l'app ce qu'elle recouvre (`dock-state.js`). Le bord est retenu dans le
 // `localStorage` de GFS (clé `gfs.barre`), comme la langue : jamais dans le document.
 
@@ -12,10 +12,11 @@ import { openMenu } from '../ui/menu.js';
 import { StoredChoice, keyStore, watchKey } from './stored-choice.js';
 import { paintStep } from './place-steps.js';
 import { DockState, EDGES, DEFAULT_EDGE, STORAGE_KEY, barHandlers } from './dock-state.js';
+import { markRisk } from './risk-mark.js';
 
 // L'icône de chaque bord : un cadre dont le trait montre de quel côté est la barre.
 const EDGE_ICONS = Object.freeze({ gauche: 'dock-left', haut: 'dock-top', droite: 'dock-right', bas: 'dock-bottom' });
-// Où s'ouvre le menu de position, pour ne pas recouvrir la barre : à côté d'une barre verticale, au-dessous ou au-dessus d'une barre horizontale.
+// Où s'ouvrent les menus de la barre, pour ne pas la recouvrir : à côté d'une barre verticale, au-dessous ou au-dessus d'une barre horizontale.
 const MENU_SIDE = Object.freeze({ gauche: 'right', droite: 'left', haut: 'below', bas: 'above' });
 
 export class Dock {
@@ -30,19 +31,21 @@ export class Dock {
   #work;
   #annuaire;
   #guide;
+  #atelier;
+  #settings;
+  #settingsItems;
+  #risk = 0;
   #workTip = null;
   #lt;
   #ltState = { shown: false, coupes: false };
-  #place;
   #state;
   #t = key => key;
   #onNotKept;
 
-  // root : l'élément de la barre, avec ses boutons ; stage : la scène (sa taille est celle du cadre de l'app) ; onFiles, onOpened, onApps, onWork, onAnnuaire
-  //   et onLt : les
-  //   boutons qui font quelque chose (le menu de position est celui de la barre) ; onNotKept : le navigateur refuse de retenir le bord choisi (il vaut alors
-  //   pour la page).
-  constructor({ root, stage, onFiles, onOpened, onApps, onWork, onAnnuaire, onGuide, onLt, onNotKept, win = window }) {
+  // root : l'élément de la barre, avec ses boutons ; stage : la scène (sa taille est celle du cadre de l'app) ; onFiles, onOpened, onApps, onWork, onAnnuaire,
+  //   onGuide, onAtelier et onLt : les boutons qui font quelque chose ; settings() : les articles du menu « Réglages » (js/shell/settings-menu.js) ;
+  //   onNotKept : le navigateur refuse de retenir le bord choisi (il vaut alors pour la page).
+  constructor({ root, stage, onFiles, onOpened, onApps, onWork, onAnnuaire, onGuide, onAtelier, onLt, settings, onNotKept, win = window }) {
     this.#root = root;
     this.#stage = stage;
     this.#back = root.querySelector('#floater-back');
@@ -53,8 +56,10 @@ export class Dock {
     this.#work = root.querySelector('#floater-work');
     this.#annuaire = root.querySelector('#floater-annuaire');
     this.#guide = root.querySelector('#floater-guide');
+    this.#atelier = root.querySelector('#floater-atelier');
     this.#lt = root.querySelector('#floater-lt');
-    this.#place = root.querySelector('#floater-place');
+    this.#settings = root.querySelector('#floater-settings');
+    this.#settingsItems = settings;
     this.#onNotKept = onNotKept;
     const setting = new StoredChoice({ choices: EDGES, fallback: DEFAULT_EDGE, store: keyStore(win, STORAGE_KEY) });
     this.#state = new DockState({ setting, measure: () => this.#measure(), render: view => this.#render(view) });
@@ -64,13 +69,14 @@ export class Dock {
     this.#work.addEventListener('click', onWork);
     this.#annuaire.addEventListener('click', onAnnuaire);
     this.#guide.addEventListener('click', onGuide);
+    this.#atelier.addEventListener('click', onAtelier);
     this.#lt.addEventListener('click', onLt);
-    this.#place.addEventListener('click', () => this.#openPlaceMenu());
+    this.#settings.addEventListener('click', () => this.#openSettings());
     watchKey(setting, STORAGE_KEY, win);
     // La barre est centrée sur son bord : un cadre qui change de taille la déplace ; et la zone qu'elle dit à l'app est sa taille : l'accessibilité renforcée
     // (cibles de 36 px, css/acces.css) l'agrandit sans que le cadre bouge, la zone se relit donc aussi quand c'est la barre qui change de taille.
     if (win.ResizeObserver) {
-      const observer = new win.ResizeObserver(() => this.#state.refresh());
+      const observer = new win.ResizeObserver(() => { this.#paintSeparators(); this.#state.refresh(); });
       observer.observe(stage);
       observer.observe(root);
     }
@@ -95,13 +101,24 @@ export class Dock {
     this.#name(this.#forward, 'chev-right', t('pl.forwardTip'));
     this.#name(this.#files, 'folder', t('gfs.filesTip'));
     this.#paintOpened();
-    this.#name(this.#apps, 'modules', t('gfs.appsTip'));
     this.#name(this.#work, 'work-row', this.#workTip || t('work.title'));
+    this.#name(this.#apps, 'modules', t('gfs.appsTip'));
     this.#name(this.#annuaire, 'annuaire', t('an.tip'));
     this.#name(this.#guide, 'guide', t('gd.tip'));
+    this.#name(this.#atelier, 'atelier', t('at.tip'));
     this.#paintLt();
-    this.#name(this.#place, EDGE_ICONS[this.edge], t('dock.place'));
-    this.#place.dataset.edge = this.edge;
+    this.#paintSettings();
+  }
+
+  // Les points de sécurité à régler : le point rouge de « Réglages », que le nom du bouton dit aussi (js/shell/risk-mark.js).
+  setRisk(count) {
+    this.#risk = count;
+    this.#paintSettings();
+  }
+
+  #paintSettings() {
+    this.#name(this.#settings, 'sliders', this.#t('set.tip'));
+    markRisk(this.#settings, this.#risk, this.#t);
   }
 
   // Les flèches « précédent / suivant » (js/shell/place-steps.js) : grisées quand il n'y a rien avant ou après, jamais masquées.
@@ -160,10 +177,18 @@ export class Dock {
   #render({ edge, visible }) {
     this.#root.dataset.edge = edge;
     this.#root.hidden = !visible;
-    if (this.#place.dataset.edge !== edge) {
-      this.#place.dataset.edge = edge;
-      this.#place.replaceChildren(icon(EDGE_ICONS[edge]));
-    }
+    this.#paintSeparators();
+  }
+
+  // Les traits entre les groupes (`data-sep`, css/gfs.css). Sur un bord trop court pour tous ses boutons la barre prend une deuxième rangée : le trait d'un
+  // bouton qui finit sa rangée n'a plus rien à séparer (`data-sep="end"`).
+  #paintSeparators() {
+    const { edge } = this.#root.dataset; // lu sur la barre : l'état la dessine dès sa construction
+    const along = edge === 'gauche' || edge === 'droite' ? 'offsetLeft' : 'offsetTop';
+    const shown = [...this.#root.children].filter(button => !button.hidden);
+    shown.forEach((button, i) => {
+      if (button.dataset.sep !== undefined) button.dataset.sep = shown[i + 1] && shown[i + 1][along] === button[along] ? '' : 'end';
+    });
   }
 
   // La barre dans le cadre de l'app, telle qu'elle est posée.
@@ -179,12 +204,12 @@ export class Dock {
     return EDGES.map(edge => ({ label: this.#t(`dock.${edge}`), icon: EDGE_ICONS[edge], check: edge === this.edge, run: () => this.#choose(edge) }));
   }
 
-  #openPlaceMenu() {
-    openMenu(this.#place, this.#edgeItems(), { host: this.#stage, side: MENU_SIDE[this.edge], label: this.#t('dock.place') });
+  // Le menu « Réglages », à côté de la barre : les mêmes lignes que dans l'explorateur.
+  #openSettings() {
+    openMenu(this.#settings, this.#settingsItems(), { host: this.#stage, side: MENU_SIDE[this.edge], label: this.#t('set.menu') });
   }
 
-  // La ligne « Position de la barre » du menu « Réglages » de l'explorateur (js/shell/settings-menu.js) : le même choix que le dernier bouton de la barre, ses
-  // quatre bords en sous-menu.
+  // La ligne « Position de la barre » du menu « Réglages » (js/shell/settings-menu.js) : les quatre bords en sous-menu, celui qui vaut est coché.
   placeRow() {
     return { label: this.#t('dock.place'), icon: EDGE_ICONS[this.edge], submenu: this.#edgeItems() };
   }

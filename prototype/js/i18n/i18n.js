@@ -166,6 +166,7 @@ const STRINGS = {
 
     // Le menu « Réglages ».
     'set.tip': 'Réglages de {nom.suite}',
+    'set.tipRisk': 'Réglages de {nom.suite} (sécurité : {n} {n|point à régler|points à régler})',
     'set.menu': 'Réglages',
     'set.theme': 'Thème…',
     'set.advanced': 'Réglages avancés',
@@ -408,6 +409,7 @@ const STRINGS = {
 
     // Le menu « Réglages ».
     'set.tip': '{nom.suite} settings',
+    'set.tipRisk': '{nom.suite} settings (security: {n} {n|item to deal with|items to deal with})',
     'set.menu': 'Settings',
     'set.theme': 'Theme…',
     'set.advanced': 'Advanced settings',

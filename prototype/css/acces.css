@@ -20,7 +20,7 @@
 :root[data-ambiance="renforcee"] :is(.btn, .btn.sm, .trash-bar .btn, .inp-search input, .nw-input) { height: var(--target); }
 :root[data-ambiance="renforcee"] .inp-search .ic { left: 10px; top: calc(50% - 7px); }
 :root[data-ambiance="renforcee"] .inp-search input { padding-left: 32px; }
-:root[data-ambiance="renforcee"] .floater { width: var(--target); height: var(--target); }
+:root[data-ambiance="renforcee"] .floaters { --floater: var(--target); }
 :root[data-ambiance="renforcee"] .floater .ic { width: 18px; height: 18px; }
 :root[data-ambiance="renforcee"] .crumbs :is(button, .here) { min-height: var(--target); }
 :root[data-ambiance="renforcee"] .crumbs button { padding: 0 8px; }

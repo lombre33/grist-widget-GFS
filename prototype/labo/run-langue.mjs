@@ -25,11 +25,15 @@ const NAMES = { fr: 'Français', en: 'English' };
 // Ce que le labo cherche à l'écran, dans chaque langue (les textes de js/i18n/i18n.js).
 const WORDS = {
   fr: { title: 'Mes fichiers', add: 'Nouveau', open: 'Ouvrir', close: 'Fermer', search: 'Rechercher…', allTypes: 'Tous les types', recent: 'Récents', today: 'Auj.', locked: 'Créé avec une version plus récente', filesTip: 'Ouvrir l’explorateur de fichiers',
-    appsTitle: 'Apps et extensions', settingsTip: 'Réglages de Grist Factory Suite', settingsMenu: 'Réglages', menu: 'Langue', auto: n => `Comme Grist (${n})`, notKept: 'Ce choix ne sera pas gardé : votre navigateur refuse l’enregistrement.' },
+    appsTitle: 'Apps et extensions', settingsTip: 'Réglages de Grist Factory Suite', settingsRisk: n => `Réglages de Grist Factory Suite (sécurité : ${n} ${n > 1 ? 'points' : 'point'} à régler)`,
+    settingsMenu: 'Réglages', menu: 'Langue', auto: n => `Comme Grist (${n})`, notKept: 'Ce choix ne sera pas gardé : votre navigateur refuse l’enregistrement.' },
   en: { title: 'My files', add: 'New', open: 'Open', close: 'Close', search: 'Search…', allTypes: 'All types', recent: 'Recent', today: 'Today', locked: 'Created with a newer version', filesTip: 'Open the file explorer',
-    appsTitle: 'Apps and extensions', settingsTip: 'Grist Factory Suite settings', settingsMenu: 'Settings', menu: 'Language', auto: n => `Same as Grist (${n})`, notKept: 'This choice will not be kept: your browser refuses to store it.' },
+    appsTitle: 'Apps and extensions', settingsTip: 'Grist Factory Suite settings', settingsRisk: n => `Grist Factory Suite settings (security: ${n} ${n > 1 ? 'items' : 'item'} to deal with)`,
+    settingsMenu: 'Settings', menu: 'Language', auto: n => `Same as Grist (${n})`, notKept: 'This choice will not be kept: your browser refuses to store it.' },
 };
 const words = WORDS[lang];
+// Avec un point de sécurité à régler, le nom de « Réglages » le dit (23/12) : le labo lit le nombre que le bouton porte.
+const settingsName = (table, state) => (state.risk ? table.settingsRisk(Number(state.risk)) : table.settingsTip);
 const wordsOther = WORDS[other];
 
 const lab = await startLab({ lang, colorScheme: scheme, probes: true });
@@ -50,6 +54,7 @@ const screen = () => frame.evaluate(() => {
   const foot = [...document.querySelectorAll('.ex-foot .btn')].map(node => node.textContent.trim());
   return {
     html: document.documentElement.lang, title: text('.ex-title'), settingsLabel: attr('.ex-rail .tb[aria-haspopup="menu"]:not(.tb-bell)', 'aria-label'), settingsTip: attr('.ex-rail .tb[aria-haspopup="menu"]:not(.tb-bell)', 'title'),
+    risk: attr('.ex-rail .tb[aria-haspopup="menu"]:not(.tb-bell)', 'data-risk'),
     add: text('.btn.primary'), open: foot[0], close: foot[1], search: attr('.inp-search input', 'placeholder'), allTypes: text('.ex-nav-row .btn[aria-haspopup="menu"] .ty-all'), // le nom entier du filtre ; sous 820 px le bouton écrit « Type » (23/12)
     recent: text('.tr-row[data-view="recent"]'), head: text('.ls-head'), contract: rowText(/Contrat de prestation/), slides: rowText(/Support de session/),
     onSettings: document.activeElement === document.querySelector('.ex-rail .tb[aria-haspopup="menu"]:not(.tb-bell)'),
@@ -69,7 +74,7 @@ say('panneau :', await (await frame.frameElement()).boundingBox());
 let now = await screen();
 say('écran au départ :', now);
 check('GFS parle la langue de Grist', now.html === lang && now.title === words.title && now.add === words.add && now.search === words.search, now);
-check('le bouton « Réglages » porte son nom accessible entier et son info-bulle (son mot visible, « Réglages », en est le début)', now.settingsLabel === words.settingsTip && now.settingsTip === words.settingsTip, { label: now.settingsLabel, tip: now.settingsTip });
+check('le bouton « Réglages » porte son nom accessible entier et son info-bulle (son mot visible, « Réglages », en est le début)', now.settingsLabel === settingsName(words, now) && now.settingsTip === settingsName(words, now), { label: now.settingsLabel, tip: now.settingsTip });
 check('rien n\'est retenu tant que la personne n\'a rien choisi', (await stored()) === null, await stored());
 const layout = await frame.evaluate(() => {
   const rect = selector => { const node = document.querySelector(selector); const r = node.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), width: Math.round(r.width) }; };
@@ -112,7 +117,7 @@ check('tout ce que l\'explorateur écrit passe dans l\'autre langue : page, titr
   now.html === other && now.title === wordsOther.title && now.add === wordsOther.add && now.open === wordsOther.open && now.search === wordsOther.search && now.allTypes === wordsOther.allTypes
   && now.recent === wordsOther.recent && (other === 'en' ? /Name.*Modified/.test(now.head) : /Nom.*Modifié/.test(now.head)), now);
 check('les dates et les raisons de grisé de la liste aussi (Auj. / Today, Créé avec une version plus récente / Created with a newer version)', Boolean(now.contract && now.contract.includes(wordsOther.today)) && Boolean(now.slides && now.slides.includes(wordsOther.locked)), { contract: now.contract, slides: now.slides });
-check('le bouton « Réglages » dit son nom dans la nouvelle langue', now.settingsLabel === wordsOther.settingsTip && now.settingsTip === wordsOther.settingsTip, { label: now.settingsLabel, tip: now.settingsTip });
+check('le bouton « Réglages » dit son nom dans la nouvelle langue', now.settingsLabel === settingsName(wordsOther, now) && now.settingsTip === settingsName(wordsOther, now), { label: now.settingsLabel, tip: now.settingsTip });
 check('le clavier reste sur le bouton « Réglages » (on ne perd pas sa place)', now.onSettings, now.onSettings);
 check('le choix est retenu sur le navigateur, dans la clé de GFS', (await stored()) === other, await stored());
 await openMenu();
@@ -222,7 +227,7 @@ say('les deux sections :', shape);
 await chooseLanguage(sibling, NAMES[other]);
 const followed = await waitFor('GFS suit l\'autre section', async () => (await screen()).html === other);
 now = await screen();
-check('une autre section change le choix : GFS suit sans rechargement (événement `storage` du navigateur)', followed && now.title === wordsOther.title && now.settingsLabel === wordsOther.settingsTip, { html: now.html, title: now.title });
+check('une autre section change le choix : GFS suit sans rechargement (événement `storage` du navigateur)', followed && now.title === wordsOther.title && now.settingsLabel === settingsName(wordsOther, now), { html: now.html, title: now.title });
 check('l\'autre section est passée dans la langue choisie elle aussi', (await sibling.evaluate(() => document.documentElement.lang)) === other);
 await shot('6-section-suivie');
 await frame.locator('.ex-rail .tb[aria-haspopup="dialog"]:not([hidden])').first().click(); // « Apps », le premier des modules qui ouvrent une fenêtre

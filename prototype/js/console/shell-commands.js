@@ -12,6 +12,7 @@
 import { parseLine, splitFlags, quoteName } from './shell-parse.js';
 import { makeTree, lookup, entriesIn, countIn, showPath } from './shell-paths.js';
 import { MOVES, WRITES } from './shell-moves.js';
+import { FAMILY_NAMES } from '../explorer/explorer-model.js';
 
 const nameOf = file => file.name || '';
 
@@ -20,17 +21,27 @@ function pwd(env) { env.out.push({ kind: 'out', text: showPath(env.cwd) }); }
 // Le nom d'un élément tel qu'il s'écrit dans une ligne : un dossier finit par « / », un nom qui en a besoin est entre apostrophes.
 const shown = entry => (entry.kind === 'dir' ? `${quoteName(entry.name)}/` : quoteName(entry.name));
 
+// La famille de couleur d'un fichier (celle de l'explorateur : document bleu, grille vert, présentation orange…), ou rien : un dossier, un fichier d'un type
+// sans famille et une famille inconnue restent de la couleur du texte. La couleur ne dit jamais seule le type : `ls -l` écrit le mot du type, comme
+// l'explorateur.
+const familyOf = entry => (entry.kind === 'file' && FAMILY_NAMES.includes(entry.file.family) ? entry.file.family : null);
+
+// Une ligne du journal faite de morceaux, dont certains ont leur couleur : le texte entier reste dans `text` (ce qui se copie, ce que les essais lisent).
+const line = runs => ({ kind: 'out', text: runs.map(run => run.text).join(''), runs });
+
 function longLine(env, entry) {
   const { t, door } = env;
-  if (entry.kind === 'dir') return `d  ${shown(entry)}  ·  ${t('cs.sh.lsDir', { n: countIn(env.tree, entry.path) })}`;
-  return `-  ${shown(entry)}  ·  ${door.typeLabel(entry.file)}  ·  ${door.appName(entry.file.app)}`;
+  if (entry.kind === 'dir') return line([{ text: `d  ${shown(entry)}  ·  ${t('cs.sh.lsDir', { n: countIn(env.tree, entry.path) })}` }]);
+  const fam = familyOf(entry);
+  return line([{ text: '-  ' }, { text: shown(entry), fam }, { text: '  ·  ' }, { text: door.typeLabel(entry.file), fam },
+    { text: `  ·  ${door.appName(entry.file.app)}` }]);
 }
 
 function listDir(env, path, long) {
   const entries = entriesIn(env.tree, path);
   if (!entries.length) { env.say('out', 'cs.sh.empty'); return; }
-  if (long) { for (const entry of entries) env.out.push({ kind: 'out', text: longLine(env, entry) }); return; }
-  env.out.push({ kind: 'out', text: entries.map(shown).join('  ') });
+  if (long) { for (const entry of entries) env.out.push(longLine(env, entry)); return; }
+  env.out.push(line(entries.flatMap((entry, at) => [...(at ? [{ text: '  ' }] : []), { text: shown(entry), fam: familyOf(entry) }])));
 }
 
 function ls(env, { flags, args }) {
@@ -42,8 +53,8 @@ function ls(env, { flags, args }) {
       listDir(env, found.path, flags.has('l'));
     } else if (found.kind === 'file' || found.kind === 'files') {
       for (const file of found.kind === 'file' ? [found.file] : found.files) {
-        env.out.push({ kind: 'out', text: flags.has('l') ? longLine(env, { kind: 'file', name: nameOf(file), file }) :
-          shown({ kind: 'file', name: nameOf(file) }) });
+        const entry = { kind: 'file', name: nameOf(file), file };
+        env.out.push(flags.has('l') ? longLine(env, entry) : line([{ text: shown(entry), fam: familyOf(entry) }]));
       }
     } else {
       env.say('err', 'cs.sh.notFound', { command: 'ls', name: text });
@@ -73,14 +84,14 @@ function cd(env, { args }) {
 // ce qu'elle fait ; sans phrase, la commande dit seulement que c'est fait (`says`).
 const history = kind => env => env.door[kind]();
 
-const HELP = ['pwd', 'ls', 'cd', 'mkdir', 'mv', 'cp', 'rm', 'rmdir', 'undo', 'redo', 'clear', 'help'];
+export const COMMAND_NAMES = ['pwd', 'ls', 'cd', 'mkdir', 'mv', 'cp', 'rm', 'rmdir', 'undo', 'redo', 'clear', 'help'];
 
 function help(env, { args }) {
   const asked = args.length ? args[0].text : '';
-  if (asked && !HELP.includes(asked)) { env.say('err', 'cs.sh.unknown', { name: asked }); return; }
+  if (asked && !COMMAND_NAMES.includes(asked)) { env.say('err', 'cs.sh.unknown', { name: asked }); return; }
   if (asked) { env.say('out', `cs.sh.help.${asked}`); return; }
   env.say('out', 'cs.sh.help.intro');
-  for (const name of HELP) env.say('out', `cs.sh.help.${name}`);
+  for (const name of COMMAND_NAMES) env.say('out', `cs.sh.help.${name}`);
   env.say('out', 'cs.sh.help.outro');
 }
 

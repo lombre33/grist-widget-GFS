@@ -25,9 +25,11 @@ window.__statements = [];
 window.__notices = [];
 window.__actions = [];
 // L'explorateur de doublure du volet « Fichiers » (test/fake-door.mjs) : quelques fichiers dans trois dossiers, assez pour que le journal défile.
-const door = makeDoor({ files: [file('pp:1', 'Contrat', ''), file('pp:2', 'Facture mars.pdf', 'Factures'), file('pp:3', 'Facture avril.pdf', 'Factures'),
+const door = makeDoor({ files: [file('pp:1', 'Contrat', '', 'pp', 'doc'), file('pp:2', 'Facture mars.pdf', 'Factures', 'pp', 'pdf'), file('pp:3', 'Facture avril.pdf', 'Factures', 'pp', 'pdf'),
   file('pp:4', 'Plan', 'Factures/2024'), file('pp:5', 'Notes', 'Notes')], folders: ['Vide'] });
 window.__door = door;
+// L'explorateur ouvre un dossier (la souris, dans la vraie page) : la porte le dit aux écouteurs, comme à chaque dessin de l'explorateur.
+window.__explorerGoes = path => { door.state.cwd = path; door.state.watchers.forEach(listener => listener()); };
 const control = new ConsoleControl({ port: { doc }, container: document.getElementById('stage'), t: (key, vars) => i18n.t(key, vars), inertTargets: () => [],
   notice: text => window.__notices.push(text), win: { sessionStorage: undefined },
   sql: async statement => {

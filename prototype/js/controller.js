@@ -192,7 +192,7 @@ export class GfsController {
   $ = id => this.doc.getElementById(id);
   t = (key, vars) => this.i18n.t(key, vars);
   // Ce que chaque fenêtre du widget rend inerte tant qu'elle est ouverte : l'explorateur, les cadres des apps, la barre.
-  inertTargets = () => [this.explorer.root, this.$('frames'), this.$('floaters')];
+  inertTargets = () => [this.explorer.root, this.$('frames'), this.$('floaters'), ...this.$('stage').ownerDocument.querySelectorAll('.cs-dock')];
   // Les manifestes des apps valides (ce que les fenêtres et les liens lisent à chaque appel).
   manifests = () => this.validApps().map(item => item.manifest);
 

@@ -99,6 +99,8 @@
 .cs-line-in:first-child { margin-top: 0; }
 .cs-line-err { color: var(--danger-ink); }
 .cs-line-note { color: var(--text-muted); }
+/* un nom de fichier porte la teinte de sa famille (explorer.css : `[data-fam]`), la même que dans l'explorateur ; la couleur ne dit jamais seule le type */
+.cs-line [data-fam] { color: var(--tc-ink); }
 .cs-promptbar { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .cs-ps1 { flex: none; max-width: 40%; overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap;
   font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(13px, var(--fs-min)); }
@@ -106,6 +108,25 @@
   background: var(--surface); color: var(--text); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(13px, var(--fs-min)); }
 .cs-cmd:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 .cs-promptbar .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
+
+/* Les deux réglages de la console de fichiers, dans le pied de la fenêtre et dans l'en-tête du panneau fixé : grisés devant la requête (jamais cachés) ; « Suivre
+   l'explorateur » allumé se lit au trait de son contour et au gras, pas à la seule couleur (et `aria-pressed` le dit). */
+.cs-foot-btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
+.cs-foot-btn[aria-pressed="true"], .cs-dock-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* La console de fichiers fixée en bas (js/console/console-dock.js) : la page devient une colonne, la scène (explorateur, cadres, barre) en garde tout sauf la hauteur
+   du panneau. Fermé, rien de cela ne s'applique : la page est celle d'avant. */
+body[data-cs-dock] { display: flex; flex-direction: column; }
+body[data-cs-dock] .stage { flex: 1 1 0; height: auto; min-height: 0; }
+.cs-dock { position: relative; z-index: var(--z-float); flex: none; box-sizing: border-box; display: flex; flex-direction: column; height: var(--cs-dock-h, 180px); min-height: 0;
+  border-top: 1px solid var(--border-strong); background: var(--surface); }
+.cs-dock-grip { position: absolute; top: 0; left: 0; right: 0; height: 7px; z-index: 1; cursor: ns-resize; touch-action: none; }
+.cs-dock-grip:hover { background: var(--accent-soft); }
+.cs-dock-grip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
+.cs-dock-head { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 8px 0; }
+.cs-dock-title { overflow: hidden; font-weight: 600; font-size: max(13px, var(--fs-min)); text-overflow: ellipsis; white-space: nowrap; }
+.cs-dock-btn { flex: none; height: 26px; }
+.cs-dock .cs-shell { flex: 1 1 auto; border: 0; border-radius: 0; box-shadow: none; background: transparent; padding: 4px 8px 8px; }
 
 /* ---------- étroit (la même limite que l'explorateur) : « Copier » et « CSV » ne gardent que leur icône (leur titre les nomme), la liste des tables se resserre ---------- */
 @media (max-width: 519px) {
@@ -117,4 +138,10 @@
   .mod-body.cs-body { grid-template-columns: minmax(96px, 120px) minmax(0, 1fr); gap: 6px; padding: 6px; }
   .cs-promptbar .btn .cs-label { display: none; }
   .cs-promptbar .btn { padding: 0 8px; }
+  .cs-foot-btn .cs-label, .cs-dock-btn .cs-label { display: none; }
+  .cs-foot-btn, .cs-dock-btn { padding: 0 8px; }
 }
+
+/* les noms que Tab laisse à choisir sous la requête : une ligne, coupée par des points de suspension (la liste entière est en info-bulle) */
+.cs-hint { margin: 0; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-hint[hidden] { display: none; }

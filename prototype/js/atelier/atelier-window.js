@@ -122,13 +122,14 @@ export class AtelierWindow {
   // ---------- ce qui se voit ----------
 
   // L'état des outils : `s` = { canUndo, canRedo, selected (le nombre de pages choisies), final (le nom du document final, ou ''), hasLines, reading (la phrase
-  // d'un PDF en lecture, ou ''), canSave (« Enregistrer… » a quelque chose à écrire) }. Un outil qui n'a rien à faire est grisé (`aria-disabled`), jamais
+  // d'un PDF en lecture, ou ''), saveWhy (pourquoi « Enregistrer… » n'a rien à écrire, ou '') }. Un outil qui n'a rien à faire est grisé (`aria-disabled`),
+  // jamais
   // masqué : le contrôle dit pourquoi à son clic.
   paint(s) {
     const { t } = this.#o;
     const refs = this.#refs;
     if (!refs) return;
-    const grey = (node, off) => { node.setAttribute('aria-disabled', String(off)); node.classList.toggle('is-off', off); };
+    const grey = (node, off) => node.setAttribute('aria-disabled', String(off));
     grey(refs.undo, !s.canUndo);
     grey(refs.redo, !s.canRedo);
     for (const node of refs.tools) {
@@ -137,7 +138,8 @@ export class AtelierWindow {
     }
     grey(refs.addBlank, false);
     grey(refs.discard, !s.hasLines);
-    grey(refs.save, !s.canSave);
+    grey(refs.save, Boolean(s.saveWhy));
+    refs.save.title = s.saveWhy;
     refs.count.textContent = s.selected ? t('at.sel', { n: s.selected }) : t('at.selNone');
     refs.final.textContent = s.final ? `· ${s.final}` : '';
     refs.final.title = s.final ? t('at.line.final') : t('at.final.none');

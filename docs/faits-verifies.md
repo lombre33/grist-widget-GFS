@@ -5420,3 +5420,13 @@ Choix du porteur : « Oui, le nom » (carte « Donner ton nom aux apps qui le de
 - **Mesuré** (`labo/run-tables-questions.mjs`, 52 contrôles par passe, français clair et anglais sombre) : rangement, PDF, index et guide de démonstration (cinq tables) tiennent sans défiler ; huit tables de Board+ laissent 30 px (la dernière phrase) ; le partage (sept tables) en laisse 316 en français, 281 en anglais ; « Annuler » ne crée aucune table.
 - **Piège de mesure** : `.ask-body` est aussi la classe du corps des fenêtres du partage ; viser `.mod.ask .ask-body` quand une question est posée par-dessus.
 - **Pas mesuré** : Firefox (`test/activation-firefox.mjs` et sa page sont adaptés, pas rejoués) ; la question des démarches d'un guide et celle des annuaires, qui passent par la même fonction, n'ont pas leur capture ici.
+
+
+## 378. Un seul grisé : contraste mesuré contrôle par contrôle ; un `null` donné au navigateur s'écrit « null » (23/12 ; vrai Grist, 700 × 400, vraie souris)
+
+- **Ce qui est fait** : `css/greyed.css` (une centaine de règles locales retirées d'une vingtaine de feuilles), raisons au survol, contrats 6.4 point 53.
+- **Avant** (mesures des 17/12 et 22/12) : 26 règles de grisé sur 94 sous 4,5:1 en clair et 13 en sombre ; un bouton bleu grisé à 1,57:1 ; « Prévenir par e-mail » à 3,64:1. L'opacité s'ajoutait au gris du texte.
+- **Après** : sur une quarantaine d'écrans parcourus en français, le plus faible est à 4,71:1 en clair et 5,23:1 en sombre ; « Prévenir par e-mail » à 4,77:1.
+- **Défaut trouvé en chemin** : `replaceChildren(null)` écrit le texte « null » ; l'annuaire affichait « nullnull » sous « Lecture de l'annuaire… » le temps de la première lecture (`annuaire-window-state.js`). `h` du kit écarte `null`, `replaceChildren` et `append` du navigateur non.
+- **Piège de mesure** : le `click()` de Playwright attend qu'`aria-disabled` disparaisse ; un contrôle grisé se clique par `page.mouse.click`.
+- **Pas mesuré** : Firefox ; l'anglais hors des écrans du scénario.

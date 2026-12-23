@@ -3722,6 +3722,14 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - **« Activer le partage dans ce document ? »** : en clair, ce qui change pour les personnes (la structure, les apps à ouvrir d'abord, les fichiers déjà là, le prix de la première règle), les tables créées et le rechargement ; dans le détail, chaque protection posée, les tables d'apps qui reçoivent des colonnes d'aide et où retrouver les règles. Rien n'a été retiré. Une mise à jour qui n'ajoute que des protections les dit en clair : elle n'a rien d'autre à dire.
     - Ce qu'on déplie vient à la vue ; les boutons ne bougent pas.
     - [T] `test/ask-tables.test.mjs`. [M] `labo/run-tables-questions.mjs` (vrai Grist, six fenêtres ouvertes par leur geste, français clair et anglais sombre).
+53. [T] **Un seul grisé, écrit une fois (23/12, changement 5 de l'audit de l'interface du 22/12)**.
+    - **Une seule feuille** : `css/greyed.css`, chargée après celles des fenêtres et avant `acces.css`. Aucune autre feuille n'écrit de règle pour `aria-disabled` ou `:disabled`, ni un pointeur « interdit » (`test/greyed.test.mjs` le refuse). Les valeurs sont celles de `.gf-greyed` du kit, comparées une à une par le même essai : texte `--text-muted`, fond transparent, bord en pointillé, opacité 1, pointeur « aide ».
+    - **Trois formes, un seul rendu** : un contrôle qui a son propre dessin (bouton, champ, liste) prend le pointillé ; un morceau d'un ensemble (ligne de menu, segment, icône seule dans une rangée) garde son bord et ne change que de texte, sinon une rangée grisée ferait une grille de pointillés ; ce qui est choisi **et** grisé garde un fond en creux (`--surface-sunken`), pour qu'on voie encore le choix.
+    - **Le pointillé dit « indisponible », rien d'autre** : une proposition que l'on peut cliquer (suggestion de champ, « ajouter un regroupement ») a un trait plein.
+    - **Jamais d'opacité sur un texte** ; elle ne reste que sur une image ou une pastille de couleur, qui ne se lisent pas.
+    - **Un contrôle grisé dit sa raison au survol** (`title`, ou la mention d'une ligne de menu) et la redit au clic (guide des apps, règle 17). Raisons ajoutées dans ce lot : « Ouvrir » de l'explorateur, « Enregistrer… » de l'Atelier PDF (`plan.saveWhy`), le nom d'un annuaire déjà créé, « Créer » de la fenêtre des modèles, « Relire… » d'une fiche, « Remettre » du thème, les listes de diffusion.
+    - **Échap, sans rien à fermer dans l'explorateur, ne dit plus rien.**
+    - [T] `test/greyed.test.mjs`, `test/annuaire-cadre.test.mjs`, `test/atelier-plan.test.mjs`. [M] `labo/run-grise.mjs` (vrai Grist : explorateur, menus, fenêtres et annuaire ; français clair et anglais sombre).
 
 ### 6.5 Préserver l'inconnu
 

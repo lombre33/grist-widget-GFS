@@ -160,7 +160,9 @@ export class TemplatesWindow {
     refs.note.textContent = text;
     refs.note.classList.toggle('is-warn', Boolean(entry && entry.greyed && !this.#note));
     refs.see.hidden = !seeApps;
-    refs.create.setAttribute('aria-disabled', entry && !entry.greyed ? 'false' : 'true');
+    const ready = Boolean(entry && !entry.greyed);
+    refs.create.setAttribute('aria-disabled', String(!ready));
+    refs.create.title = ready ? '' : text;
   }
 
   #restoreFocus(key) {

@@ -134,20 +134,20 @@ test('document inchangé, poids estimé, versions gardées', () => {
 });
 
 test('« Enregistrer… » n\'a quelque chose à écrire que s\'il y a un document final avec des pages qui ne sont pas le PDF d\'origine (le bouton se grise sinon)', () => {
-  assert.equal(plan.canSave(plan.newWork()), false, 'aucune ligne');
+  assert.equal(plan.saveWhy(plan.newWork()), 'at.final.none', 'aucune ligne');
   const { work, lineA } = twoFiles();
-  assert.equal(plan.canSave(work), false, 'le PDF d\'origine tel quel');
+  assert.equal(plan.saveWhy(work), 'at.unchanged.title', 'le PDF d\'origine tel quel');
   plan.removePages(work, lineA.id, [lineA.pages[0].uid]);
   plan.commit(work, { key: 'at.step.remove', vars: { n: 1 } });
-  assert.equal(plan.canSave(work), true, 'une page retirée');
+  assert.equal(plan.saveWhy(work), '', 'une page retirée');
   plan.removePages(work, lineA.id, plan.lineOf(work, lineA.id).pages.map(page => page.uid));
   plan.commit(work, { key: 'at.step.remove', vars: { n: 3 } });
-  assert.equal(plan.canSave(work), false, 'plus aucune page : le clic le dit et propose d\'annuler');
+  assert.equal(plan.saveWhy(work), 'at.zero.title', 'plus aucune page : le clic le dit et propose d\'annuler');
   const fresh = plan.newWork();
   const images = plan.addSource(fresh, { name: 'Images.pdf', pages: 2, size: 200, ...SIZE, origin: { generated: true } });
   plan.addFileLine(fresh, images);
   plan.commit(fresh, { key: 'at.step.open', vars: {} });
-  assert.equal(plan.canSave(fresh), true, 'un PDF fabriqué d\'images n\'a pas d\'original : l\'enregistrer est toujours un travail');
+  assert.equal(plan.saveWhy(fresh), '', 'un PDF fabriqué d\'images n\'a pas d\'original : l\'enregistrer est toujours un travail');
 });
 
 test('une ligne vierge comme document final : sa version vide n\'est pas gardée', () => {

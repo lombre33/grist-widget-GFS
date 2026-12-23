@@ -19,7 +19,6 @@
 .tp-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tp-chip[aria-pressed="true"] { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); }
 .tp-chip[aria-pressed="true"] b { color: var(--accent-ink); }
-.tp-chip[aria-disabled="true"] { border-style: dashed; background: var(--surface-sunken); color: var(--text-muted); }
 
 .mod-body.tp-body { padding: 10px 12px 12px; }
 .tp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 10px; align-content: start; }
@@ -41,12 +40,7 @@
 .tp-type { display: inline-flex; align-items: center; gap: 3px; color: var(--tc-ink, var(--text-muted)); font-weight: 600; }
 .tp-type .ic, .tp-tables .ic { width: 12px; height: 12px; }
 .tp-tables { display: inline-flex; align-items: center; margin-left: auto; }
-.tp-card[aria-disabled="true"] { border-style: dashed; }
-.tp-card[aria-disabled="true"] .tp-img, .tp-card[aria-disabled="true"] .tp-ph { opacity: .5; }
-.tp-card[aria-disabled="true"] .tp-name, .tp-card[aria-disabled="true"] .tp-type { color: var(--text-muted); }
 
 /* Le pied : la consigne, la raison d'un modèle grisé (ambre, avec un mot, jamais la couleur seule), « Voir dans Apps », « Fermer », « Créer ». */
 .tp-note { min-height: 2.7em; display: flex; align-items: center; }
 .tp-note.is-warn { color: var(--warn-ink); font-weight: 600; }
-.mod.tp .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
-.mod.tp .btn.primary[aria-disabled="true"] { border-color: var(--border-strong); background: var(--surface); }

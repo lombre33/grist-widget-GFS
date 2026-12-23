@@ -154,7 +154,9 @@ export class EditWindow {
     const review = this.#mode === 'review';
     this.#refs.next.setAttribute('aria-disabled', !review && n === 0 ? 'true' : 'false');
     if (this.#busy) return;
-    this.#say(review ? '' : this.#o.t(n ? this.#words.count : this.#words.nothing, { n }), false);
+    const note = review ? '' : this.#o.t(n ? this.#words.count : this.#words.nothing, { n });
+    this.#refs.next.title = review || n ? '' : note;
+    this.#say(note, false);
   }
 
   // La rangée des fiches préparées, redessinée seule (le nom de la pastille suit la frappe sans toucher au formulaire).

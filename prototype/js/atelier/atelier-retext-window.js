@@ -472,7 +472,7 @@ class RetextWindow {
 }
 
 // Un bouton grisé : jamais masqué, il garde son rôle et un clic dit pourquoi.
-const grey = (node, off) => { node.setAttribute('aria-disabled', String(off)); node.classList.toggle('is-off', off); };
+const grey = (node, off) => node.setAttribute('aria-disabled', String(off));
 
 // Ouvre la fenêtre ; rend une promesse, tenue à sa fermeture : 'edit' quand la personne demande à ajouter du texte (« Modifier la page »), sinon null.
 export function openRetextWindow(opts) {

@@ -35,7 +35,7 @@ export const EXPLORER_STRINGS = {
     'ex.by': 'Par',
     'ex.open': 'Ouvrir',
     'ex.close': 'Retour à l’app',
-    'ex.closeNone': 'Aucune app n’est ouverte : choisissez d’abord un fichier.',
+    'ex.openNone': 'Choisissez d’abord un fichier ou un dossier dans la liste.',
     'ex.untitled': '(sans nom)',
     // Les comptes (avec leurs pluriels) et ce que dit une liste vide, selon la vue.
     'ex.fileCount': '{n} {n|fichier|fichiers}',
@@ -238,7 +238,7 @@ export const EXPLORER_STRINGS = {
     'ex.by': 'By',
     'ex.open': 'Open',
     'ex.close': 'Back to the app',
-    'ex.closeNone': 'No app is open: pick a file first.',
+    'ex.openNone': 'Pick a file or a folder in the list first.',
     'ex.untitled': '(untitled)',
     // Les comptes (avec leurs pluriels) et ce que dit une liste vide, selon la vue.
     'ex.fileCount': '{n} {n|file|files}',

@@ -1,6 +1,6 @@
 // Le 5e bouton de la barre, « Fichiers ouverts » (js/explorer/opened-bar.js, contrats 5.2 point 7 et 6.4 point 14), dans un vrai Grist, à 700 × 400, à la vraie souris et au vrai clavier : la liste des fichiers que GFS a
 // ouverts dans une app, à un clic de l'app, pour y revenir et faire des allers-retours sans repasser par l'explorateur. Les deux apps sont les sondes O (labo/sondes/o-ouvrir/, qui répond à `fermer` selon
-// `body[data-fermer]`) et Q (qui ne connaît pas l'appel). Mesuré : la place du bouton (deuxième, entre « Fichiers » et « Apps ») et la barre de 34 × 274 (neuf boutons) ; le bouton grisé sans fichier ouvert (jamais masqué)
+// `body[data-fermer]`) et Q (qui ne connaît pas l'appel). Mesuré : la place du bouton (quatrième, après « Fichiers ») et la barre de 34 × 304 (dix boutons depuis le 23/12) ; le bouton grisé sans fichier ouvert (jamais masqué)
 // et son menu qui le dit ; la pastille et le nom du bouton qui portent le nombre ; l'ordre du plus récent au plus ancien ; le fichier affiché marqué par un mot (pas une couleur seule) ; le va-et-vient par la
 // barre (l'app active est priée de se fermer, le fichier part dans l'ouverture) ; un clic sur le fichier affiché ne relance rien ; la croix à la souris, Suppr au clavier (→ pour y aller, ↓ ne s'y arrête
 // pas) ; « Ouvrir un autre fichier… » montre l'explorateur ; le nombre est celui de la ligne « Ouverts » de l'explorateur ; le menu s'ouvre sans recouvrir la barre et tient dans le cadre sur les quatre
@@ -9,6 +9,7 @@
 import { startLab } from './lab-setup.mjs';
 import { say, check, probeDeclares, contrastAudit } from './lab-common.mjs';
 import { isGfsWarning } from './sondes-muettes.mjs';
+import { chooseBarEdge } from './reglages-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -90,13 +91,14 @@ await lab.openApp('sonde-q', Q, frame);
 await ready(Q);
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-say('=== 1. la place du bouton et la barre : neuf boutons (les deux flèches en tête), « Fichiers ouverts » le quatrième, 34 × 274 ===');
+say('=== 1. la place du bouton et la barre : dix boutons (les deux flèches en tête), « Fichiers ouverts » le quatrième, 34 × 304 ===');
 await bar.waitFor({ state: 'visible' });
 const order = await frame.evaluate(() => [...document.querySelectorAll('#floaters .floater:not([hidden])')].map(b => b.id));
-check('neuf boutons : Précédent, Suivant, Fichiers, Fichiers ouverts, Apps, Table de travail, Annuaire, Guide, Position', JSON.stringify(order) === JSON.stringify(['floater-back', 'floater-forward', 'floater-files', 'floater-opened', 'floater-apps', 'floater-work', 'floater-annuaire', 'floater-guide', 'floater-place']), order);
+check('dix boutons, dans l\'ordre de la barre de l\'explorateur : Précédent, Suivant ; Fichiers, Fichiers ouverts, Table de travail ; Apps, Annuaire, Guide, Atelier PDF ; Réglages',
+  JSON.stringify(order) === JSON.stringify(['back', 'forward', 'files', 'opened', 'work', 'apps', 'annuaire', 'guide', 'atelier', 'settings'].map(name => `floater-${name}`)), order);
 const barRect = await rectOf('#floaters');
 const stage = await stageBox();
-check('la barre mesure 34 × 274 px, à 4 px du bord gauche et centrée sur lui', near(barRect.width, 34) && near(barRect.height, 274) && near(barRect.left - stage.left, 4) && near((barRect.top + barRect.bottom) / 2, (stage.top + stage.bottom) / 2, 1), barRect);
+check('la barre mesure 34 × 304 px, à 4 px du bord gauche et centrée sur lui', near(barRect.width, 34) && near(barRect.height, 304) && near(barRect.left - stage.left, 4) && near((barRect.top + barRect.bottom) / 2, (stage.top + stage.bottom) / 2, 1), barRect);
 const named = await button.evaluate(b => ({ title: b.title, label: b.getAttribute('aria-label'), text: b.textContent.trim(), icons: b.querySelectorAll('svg').length, popup: b.getAttribute('aria-haspopup'), empty: b.dataset.empty, expanded: b.getAttribute('aria-expanded') }));
 check('sans fichier ouvert : icône seule, nom = info-bulle = « Fichiers ouverts », sans pastille, grisé (jamais masqué)', named.title === WORD.tip && named.label === WORD.tip && named.text === '' && named.icons === 1 && named.popup === 'menu' && named.empty === 'true' && (await badge()) === '', named);
 const box = await rectOf('#floater-opened');
@@ -245,8 +247,7 @@ await closeMenu();
 say('=== 9. le menu sur les quatre bords : à côté de la barre sans la recouvrir, dans le cadre ===');
 const SIDE = { gauche: 'right', haut: 'below', droite: 'left', bas: 'above' };
 for (const edge of ['gauche', 'haut', 'droite', 'bas']) {
-  await frame.locator('#floater-place').click();
-  await frame.locator('.menu .menu-item', { hasText: WORD.edges[edge] }).click();
+  await chooseBarEdge(frame, edge);
   await page.waitForTimeout(250);
   await openMenu();
   const m = await rectOf('.menu-opened');
@@ -260,8 +261,7 @@ for (const edge of ['gauche', 'haut', 'droite', 'bas']) {
   if (edge === 'droite') await shot('4-bord-droite');
   await closeMenu();
 }
-await frame.locator('#floater-place').click();
-await frame.locator('.menu .menu-item', { hasText: WORD.edges.gauche }).click();
+await chooseBarEdge(frame, 'gauche');
 await page.waitForTimeout(250);
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -288,7 +288,7 @@ say('=== 11. l\'accessibilité renforcée : cibles de 36 px, la barre et le menu
 await frame.evaluate(() => document.documentElement.setAttribute('data-ambiance', 'renforcee'));
 await page.waitForTimeout(300);
 const targets = await frame.evaluate(() => [...document.querySelectorAll('#floaters .floater:not([hidden])')].map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
-check('les neuf boutons de la barre mesurent 36 × 36 px', targets.length === 9 && targets.every(([w, h]) => w >= 36 && h >= 36), targets);
+check('les dix boutons de la barre mesurent 36 × 36 px', targets.length === 10 && targets.every(([w, h]) => w >= 36 && h >= 36), targets);
 await openMenu();
 const big = await rectOf('.menu-opened');
 const bigBar = await rectOf('#floaters');

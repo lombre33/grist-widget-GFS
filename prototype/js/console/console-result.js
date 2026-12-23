@@ -6,9 +6,10 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { STATEMENT_MAX } from './console-guard.js';
-import { cellText } from './console-export.js';
+import { grid, SHOWN_ROWS } from './console-grid.js';
+import { previewView, appliedView, journalView } from './console-write-view.js';
 
-export const SHOWN_ROWS = 500;
+export { SHOWN_ROWS };
 
 // Un refus : sa phrase, et ce que Grist en a dit quand il le dit.
 export function problemText(result, t) {
@@ -18,23 +19,15 @@ export function problemText(result, t) {
   return t(`cs.p.${problem}`, vars);
 }
 
-function cell(value, t) {
-  if (value === null || value === undefined) return h('td', { class: 'cs-null' }, t('cs.result.null'));
-  const text = cellText(value);
-  return h('td', { title: text.length > 40 ? text : null, class: typeof value === 'number' ? 'cs-num' : null }, text);
-}
-
-function grid(result, t) {
-  const head = h('tr', null, h('th', { class: 'cs-row-n', scope: 'col' }), ...result.columns.map(name => h('th', { scope: 'col', title: name }, name)));
-  const rows = result.rows.slice(0, SHOWN_ROWS).map((row, at) => h('tr', null, h('th', { class: 'cs-row-n', scope: 'row' }, String(at + 1)),
-    ...row.map(value => cell(value, t))));
-  return h('div', { class: 'cs-scroll', tabindex: '0', role: 'region', 'aria-label': t('cs.title') },
-    h('table', { class: 'cs-grid' }, h('thead', null, head), h('tbody', null, ...rows)));
-}
-
-// `result` : { state: 'idle' } | { state: 'running' } | { ok: true, columns, rows, total, truncated, ms } | { ok: false, problem, detail }. Rend { node, note
-//   } : le nœud à poser sous la requête, et la ligne d'état du pied (le compte des lignes, ou rien).
+// `result` : { state: 'idle' } | { state: 'running' } | { ok: true, columns, rows, total, truncated, ms } | { ok: false, problem, detail } | { state: 'preview'
+//   |
+//   'applied' | 'journal', … } (une modification, js/console/console-write-view.js). Rend { node, note } : le nœud à poser sous la requête, et la ligne d'état
+//   du
+//   pied (le compte des lignes, ou rien).
 export function resultView(result, t) {
+  if (result.state === 'preview') return previewView(result, t);
+  if (result.state === 'applied') return appliedView(result, t);
+  if (result.state === 'journal') return journalView(result, t);
   if (result.state === 'running') return { node: h('p', { class: 'cs-state' }, t('cs.running')), note: '' };
   if (result.ok === undefined) return { node: h('p', { class: 'cs-state' }, t('cs.idle')), note: '' };
   if (!result.ok) {

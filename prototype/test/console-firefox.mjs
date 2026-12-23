@@ -1,7 +1,7 @@
-// La console SQL de GFS sous Firefox (règle du 03/11 : toute nouvelle interface ajoute ses mesures ; lot 1 du 23/12, contrats 6.4 point 45), sur la page d'essai test/pages/console.js : la vraie fenêtre, les
+// La console SQL de GFS sous Firefox (règle du 03/11 : toute nouvelle interface ajoute ses mesures ; lots 1 et 5 du 23/12, contrats 6.4 points 45 et 46), sur la page d'essai test/pages/console.js : la vraie fenêtre, les
 // vraies feuilles de style, une réponse fixe de vingt-cinq lignes. À 700 × 400, à la vraie souris et au vrai clavier : la fenêtre tient dans la page et ses deux volets défilent dans leur cadre
 // (le titre et le pied restent en place), la requête se tape et se lance au clavier (Ctrl+Entrée) comme à la souris, le résultat se montre en tableau dont l'en-tête reste en haut quand il défile,
-// l'onglet Python grisé dit sa raison au clic, un nom de table écrit son nom dans la requête, Échap ferme la fenêtre et la requête tapée est encore là à la réouverture. Ce que Grist répond
+// l'onglet Python grisé dit sa raison au clic, un UPDATE montre son aperçu sans rien écrire puis s'applique au clic « Appliquer » et s'annule par le journal, un nom de table écrit son nom dans la requête, Échap ferme la fenêtre et la requête tapée est encore là à la réouverture. Ce que Grist répond
 // vraiment se mesure dans un vrai Grist (labo/run-console-sql.mjs).
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -15,7 +15,7 @@ const state = () => {
   const inside = selector => { const node = mod.querySelector(selector); if (!node) return null; const at = node.getBoundingClientRect();
     return at.left >= box.left - 1 && at.right <= box.right + 1 && at.top >= box.top - 1 && at.bottom <= box.bottom + 1; };
   // Ce qui défile (le tableau, la liste des tables) déborde de son cadre par nature : seul ce qui est hors de ces deux volets compte.
-  const overflowing = [...mod.querySelectorAll('*')].filter(node => !node.closest('.cs-scroll, .cs-tables') && node.getClientRects().length).filter(node => {
+  const overflowing = [...mod.querySelectorAll('*')].filter(node => !node.closest('.cs-scroll, .cs-tables, .cs-journal') && node.getClientRects().length).filter(node => {
     const at = node.getBoundingClientRect();
     return at.width > 0 && (at.right > box.right + 1 || at.left < box.left - 1 || at.bottom > box.bottom + 1 || at.top < box.top - 1);
   }).map(node => node.getAttribute('class') || node.tagName).slice(0, 5);
@@ -27,7 +27,9 @@ const state = () => {
     scrolls: scroll ? scroll.scrollHeight > scroll.clientHeight : false, query: editor ? editor.value : null, note: mod.querySelector('.cs-note').textContent, problem: Boolean(mod.querySelector('.cs-problem')),
     focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk || document.activeElement.className : null,
     pythonOff: mod.querySelector('[data-act=python]').getAttribute('aria-disabled'), copyOff: mod.querySelector('[data-act=copy]').getAttribute('aria-disabled'), tables: mod.querySelectorAll('.cs-tn').length,
-    statements: window.__statements.length };
+    statements: window.__statements.length, actions: window.__actions.length, banner: mod.querySelector('.cs-banner p') ? mod.querySelector('.cs-banner p').textContent : null,
+    applyOff: mod.querySelector('[data-act=apply]') ? mod.querySelector('[data-act=apply]').getAttribute('aria-disabled') : null, done: Boolean(mod.querySelector('.cs-done')),
+    journalRows: mod.querySelectorAll('.cs-j-row').length };
 };
 const centerOf = selector => { const node = document.querySelector(`.mod.cs ${selector}`); if (!node || !node.getClientRects().length) return null; node.scrollIntoView({ block: 'nearest' });
   const box = node.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; };
@@ -93,14 +95,47 @@ export async function consoleProblems(page, language, tag, { base, width = 700, 
   const gap = await page.run(headerGap);
   if (Math.abs(gap) > 2) note('en-tête collé', `l'en-tête devait rester en haut du tableau qui défile (écart ${gap} px)`);
 
-  // Un refus : la console lit seulement ; rien ne part au serveur.
+  // Une modification : l'aperçu ne part qu'en lecture et n'écrit rien ; « Appliquer » (à la vraie souris) envoie UNE action ; le journal l'annule.
+  const before = await page.run(state);
+  await page.click(...await page.run(centerOf, '.cs-editor'));
+  await page.chord('Control', 'a');
+  await page.press(...'update Personnes set Age = Age + 1'.split(''));
+  await page.chord('Control', 'Enter');
+  s = await page.until(() => (document.querySelector('.mod.cs .cs-banner [data-act=apply]') ? { ok: true } : null), [], 5000).catch(() => null);
+  if (!s) { note('aperçu', 'un UPDATE devait montrer son aperçu avec « Appliquer »'); return found; }
+  s = await page.run(state);
+  if (!/25/.test(s.banner || '')) note('aperçu', `le bandeau devait dire les 25 lignes (« ${s.banner} »)`);
+  if (s.applyOff === 'true') note('aperçu', '« Appliquer » devait être actif');
+  if (s.actions !== before.actions) note('aperçu', 'l\'aperçu ne devait rien écrire');
+  if (s.statements !== before.statements + 1) note('aperçu', `l'aperçu devait envoyer une seule lecture (${s.statements - before.statements})`);
+  if (s.overflowing.length) note('débordement', `ces éléments sortent de la fenêtre avec un aperçu : ${s.overflowing.join(', ')}`);
+  if (s.rows !== 25) note('aperçu', `l'aperçu devait montrer 25 lignes (${s.rows})`);
+  await page.click(...await page.run(centerOf, '[data-act=apply]'));
+  s = await page.until(() => (document.querySelector('.mod.cs .cs-done') ? { ok: true } : null), [], 5000).catch(() => null);
+  if (!s) { note('application', 'le clic sur « Appliquer » devait montrer la modification faite'); return found; }
+  s = await page.run(state);
+  if (s.actions !== before.actions + 1) note('application', `« Appliquer » devait envoyer une seule action (${s.actions - before.actions})`);
+  await page.click(...await page.run(centerOf, '[data-act=journal]'));
+  await page.until(() => (document.querySelector('.mod.cs .cs-j-row') ? { ok: true } : null), [], 3000).catch(() => null);
+  s = await page.run(state);
+  if (s.journalRows !== 1) note('journal', `le journal devait montrer une modification (${s.journalRows})`);
+  if (s.overflowing.length) note('débordement', `ces éléments sortent de la fenêtre avec le journal : ${s.overflowing.join(', ')}`);
+  const at = await page.run(centerOf, '.cs-j-row [data-act=undo]');
+  const hit = await page.run((x, y) => { const node = document.elementFromPoint(x, y); return node ? (node.closest('[data-act]') ? node.closest('[data-act]').dataset.act : node.className) : null; }, ...at);
+  if (hit !== 'undo') note('journal', `le bouton « Annuler » du journal devait se laisser cliquer (le clic tombe sur « ${hit} », à ${at} ; ${await page.run(() => JSON.stringify(['.cs-out', '.cs-journal', '.cs-j-row', '[data-act=undo]'].map(q => { const r = document.querySelector(`.mod.cs ${q}`).getBoundingClientRect(); return [q, Math.round(r.left), Math.round(r.right), Math.round(r.top), Math.round(r.bottom)]; })))})`);
+  await page.click(...at);
+  await delay(400);
+  s = await page.run(state);
+  if (s.actions !== before.actions + 2) note('annulation', `l'annulation devait envoyer une action de retour (${s.actions - before.actions})`);
+
+  // Un refus : ce que la console ne fait pas se dit, et rien ne part au serveur.
   const sent = (await page.run(state)).statements;
   await page.click(...await page.run(centerOf, '.cs-editor'));
   await page.chord('Control', 'a');
-  await page.press(...'update Personnes set Age = 0'.split(''));
+  await page.press(...'drop table Personnes'.split(''));
   await page.chord('Control', 'Enter');
   s = await page.until(() => (document.querySelector('.mod.cs .cs-problem') ? { ok: true } : null), [], 3000).catch(() => null);
-  if (!s) note('refus', 'une requête UPDATE devait être refusée en toutes lettres');
+  if (!s) note('refus', 'une requête DROP devait être refusée en toutes lettres');
   if ((await page.run(state)).statements !== sent) note('refus', 'une requête refusée ne devait pas partir au serveur');
 
   // Échap ferme ; rouverte, la requête tapée est là.
@@ -110,6 +145,6 @@ export async function consoleProblems(page, language, tag, { base, width = 700, 
   await page.run(() => { window.__open(); return true; });
   await page.until(() => document.querySelector('.mod.cs .cs-editor'), [], 3000).catch(() => null);
   s = await page.run(state);
-  if (!s || s.query !== 'update Personnes set Age = 0') note('requête gardée', `la requête tapée devait être là à la réouverture (« ${s && s.query} »)`);
+  if (!s || s.query !== 'drop table Personnes') note('requête gardée', `la requête tapée devait être là à la réouverture (« ${s && s.query} »)`);
   return found;
 }

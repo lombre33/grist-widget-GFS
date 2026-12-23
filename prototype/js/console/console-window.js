@@ -40,7 +40,8 @@ export class ConsoleWindow {
   #result = { state: 'idle' };
   #note = '';
 
-  // opts : { container, t, inertTargets(), draft() -> le texte gardé, onDraft(texte), onRun(texte), onCopy(), onCsv(), onClose() }
+  // opts : { container, t, inertTargets(), draft() -> le texte gardé, onDraft(texte), onRun(texte), onApply(), onDiscard(), onUndo(numéro), onJournal(),
+  //   onCopy(), onCsv(), onClose() }
   constructor(opts) { this.#o = opts; }
 
   get isOpen() { return this.#root !== null; }
@@ -108,11 +109,13 @@ export class ConsoleWindow {
       close: h('button', { type: 'button', class: 'btn', dataset: { act: 'close', fk: 'close' } }),
     };
     refs.run = this.#button('run', 'play', { class: 'btn primary' });
+    refs.journal = this.#button('journal', 'clock');
     refs.copy = this.#button('copy', 'copy');
     refs.csv = this.#button('csv', 'download');
     this.#refs = refs;
     const side = h('aside', { class: 'cs-side' }, h('label', { class: 'inp-search cs-search' }, icon('search'), refs.search), refs.tables);
-    const main = h('div', { class: 'cs-main' }, refs.editor, h('div', { class: 'cs-bar' }, refs.run, h('span', { class: 'cs-grow' }), refs.copy, refs.csv),
+    const main = h('div', { class: 'cs-main' }, refs.editor, h('div', { class: 'cs-bar' }, refs.run, h('span', { class: 'cs-grow' }), refs.journal, refs.copy,
+      refs.csv),
       refs.out);
     const section = h('section', { class: 'mod cs', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cs-title' },
       h('header', { class: 'mod-head cs-head' }, h('div', { class: 'cs-top' }, icon('terminal', 'cs-logo'), refs.title,
@@ -138,7 +141,8 @@ export class ConsoleWindow {
     r.search.setAttribute('aria-label', t('cs.schema.search'));
     r.editor.placeholder = t('cs.editor.placeholder');
     r.editor.setAttribute('aria-label', t('cs.editor.label'));
-    for (const [button, label, tip] of [[r.run, 'cs.run', 'cs.run.tip'], [r.copy, 'cs.copy', 'cs.copy.tip'], [r.csv, 'cs.csv', 'cs.csv.tip']]) {
+    for (const [button, label, tip] of [[r.run, 'cs.run', 'cs.run.tip'], [r.journal, 'cs.journal', 'cs.journal.tip'], [r.copy, 'cs.copy', 'cs.copy.tip'],
+      [r.csv, 'cs.csv', 'cs.csv.tip']]) {
       button.querySelector('.cs-label').textContent = t(label);
       button.title = t(tip);
     }
@@ -216,15 +220,15 @@ export class ConsoleWindow {
     const button = event.target.closest('[data-act]');
     if (!button || !this.#root.contains(button)) return;
     const { act, table, column } = button.dataset;
-    const off = button.getAttribute('aria-disabled') === 'true';
-    if (act === 'close') this.close();
-    else if (act === 'python') this.#say(this.#o.t('cs.python.soon'));
-    else if (act === 'toggle') this.#toggle(table);
-    else if (act === 'table') this.#insert(sqlName(table));
-    else if (act === 'column') this.#insert(sqlName(column));
-    else if (act === 'run' && !off) this.#o.onRun(this.#refs.editor.value);
-    else if (act === 'copy' && !off) this.#o.onCopy();
-    else if (act === 'csv' && !off) this.#o.onCsv();
+    const o = this.#o;
+    const free = { close: () => this.close(), python: () => this.#say(o.t('cs.python.soon')), toggle: () => this.#toggle(table),
+      table: () => this.#insert(sqlName(table)), column: () => this.#insert(sqlName(column)), journal: () => o.onJournal(), discard: () => o.onDiscard() };
+    const gated = { run: () => o.onRun(this.#refs.editor.value), apply: () => o.onApply(), undo: () => o.onUndo(Number(button.dataset.entry)),
+      copy: () => o.onCopy(),
+      csv: () => o.onCsv() };
+    if (act in free) free[act]();
+    else if (act in gated && button.getAttribute('aria-disabled') !== 'true') gated[act]();
+    else if ((act === 'apply' || act === 'undo') && button.title) this.#say(button.title); // un geste grisé dit pourquoi
   }
 
   // Une phrase au pied de la fenêtre (la raison d'un geste grisé, le retour d'une copie) ; le prochain résultat la remplace.

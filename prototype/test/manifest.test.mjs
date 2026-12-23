@@ -903,3 +903,12 @@ test('Publipostage+ déclare actions.exporter pour ses quatre types, et pas pour
   assert.equal(exportFormat(manifest, 'macro'), null);
   assert.deepEqual(validateManifest(manifest), { ok: true, errors: [] });
 });
+
+test('`partage.liees[].estampille` : { auteur, date? } en texte (contrats 2.4, 11.19 point 10) ; une forme fausse est refusée avec le manifeste', () => {
+  const withLink = link => { const m = publipostage(); m.fichiers[0].partage = { liees: [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton', ...link }] }; return validateManifest(m, [automation()]); };
+  assert.ok(withLink({ estampille: { auteur: 'Author', date: 'Date' } }).ok);
+  assert.ok(withLink({ estampille: { auteur: 'Author' } }).ok);
+  assert.match(withLink({ estampille: { date: 'Date' } }).errors.join(' | '), /partage\.liees\[\]\.estampille/);
+  assert.match(withLink({ estampille: { auteur: 'Author', date: 3 } }).errors.join(' | '), /partage\.liees\[\]\.estampille/);
+  assert.match(withLink({ estampille: 'Author' }).errors.join(' | '), /partage\.liees\[\]\.estampille/);
+});

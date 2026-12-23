@@ -131,7 +131,10 @@ function adaptWeight(weight, own, at) {
 function adaptSharing(sharing, own, at) {
   if (!sharing || typeof sharing !== 'object' || !Array.isArray(sharing.liees)) return sharing;
   return { ...sharing, liees: sharing.liees.map(link => ({ ...link, table: at.table(link.table), colonne: at.column(link.table, link.colonne),
-    ...(typeof link.fichier === 'string' ? { fichier: own(link.fichier) } : {}) })) };
+    ...(typeof link.fichier === 'string' ? { fichier: own(link.fichier) } : {}),
+    ...(link.estampille && typeof link.estampille === 'object' ? { estampille: { ...link.estampille,
+      ...(typeof link.estampille.auteur === 'string' ? { auteur: at.column(link.table, link.estampille.auteur) } : {}),
+      ...(typeof link.estampille.date === 'string' ? { date: at.column(link.table, link.estampille.date) } : {}) } } : {}) })) };
 }
 
 // Les commentaires du fichier (contrats 11.18, point 5) : leur table et les quatre colonnes que GFS y lit, sous les noms du document.

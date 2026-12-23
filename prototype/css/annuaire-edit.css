@@ -2,7 +2,6 @@
    (`.an-set` : lignes « libellé, contrôle, aide », champs, listes avec recherche, interrupteur). Couleurs par jetons seulement. */
 .an-edit-b { display: inline-flex; align-items: center; gap: 6px; }
 .an-edit-b .ic { width: 14px; height: 14px; }
-.an-edit-b[aria-disabled="true"] { background: var(--surface-sunken); color: var(--text-muted); cursor: not-allowed; }
 
 .an-ed-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .an-ed-who { color: var(--text-muted); font-size: max(13px, var(--fs-min)); font-weight: 600; overflow-wrap: anywhere; }
@@ -55,7 +54,6 @@
 .an-ed-draft.is-current { border-color: var(--accent-soft-border); background: var(--accent-soft); }
 .an-ed-draft.is-current .an-ed-draft-b { color: var(--accent-ink); font-weight: 600; }
 .an-ed-draft .an-ib { width: 24px; height: 24px; margin-right: 1px; }
-.an-ed-draft .an-ib[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 
 .an-ed-new { margin-top: 8px; }
 .an-ed-new h3 { margin: 0 0 4px; overflow-wrap: anywhere; }

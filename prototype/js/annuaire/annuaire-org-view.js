@@ -5,6 +5,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { emptyState } from '../ui/empty.js';
 import { layoutOrg, defaultOpen, allOpen, step, fitZoom, ZOOMS } from './annuaire-org.js';
 import { wheelFactor } from './annuaire-plan-zoom.js';
 import { revealScroll, below, autoZoom } from './annuaire-org-reveal.js';
@@ -54,7 +55,7 @@ export class OrgView {
       fit: button('org-fit', 'fit'), all: button('org-all', 'plus'), full: button('org-full', 'expand'),
       tools: h('div', { class: 'an-org-tools' }), filters: h('div', { class: 'an-org-fbar' }),
       canvas: h('div', { class: 'an-org-canvas' }),
-      empty: h('p', { class: 'an-org-none', hidden: true }),
+      empty: h('div', { class: 'an-org-none', hidden: true }),
       legend: h('div', { class: 'an-org-legend', hidden: true, role: 'group' }),
     };
     this.#refs.sheet = h('div', { class: 'an-org-sheet' }, this.#refs.canvas);
@@ -178,7 +179,8 @@ export class OrgView {
     full.replaceChildren(icon(this.#full ? 'shrink' : 'expand'), ...(this.#full ? [h('span', { class: 'an-ib-t' }, t('an.org.fullExit'))] : []));
     scroll.setAttribute('aria-label', t('an.org.label'));
     modes.setAttribute('aria-label', t('an.org.modes'));
-    this.#refs.empty.textContent = this.#emptyText || t('an.org.none');
+    this.#refs.empty.replaceChildren(emptyState(this.#emptyText ? { glyph: 'search', title: this.#emptyText } :
+      { glyph: 'org', title: t('an.org.none'), text: t('an.org.none.text') }));
   }
 
   #allOpen() {

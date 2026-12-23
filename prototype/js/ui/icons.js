@@ -142,6 +142,7 @@ const ICONS = {
   // La console (23/12) : un terminal (une fenêtre, l'invite « > » et le curseur) ; « Exécuter » : un triangle plein, une seule icône pour une seule fonction.
   terminal: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/>',
   play: '<path d="M7 5l12 7-12 7z"/>',
+  save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h9.5a6.5 6.5 0 0 1 0 13H9"/>',
   redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9h-9.5a6.5 6.5 0 0 0 0 13H15"/>',
   // Les repères dessinés dans un dossier et la goutte de « Apparence… » (js/ui/icons-looks.js).

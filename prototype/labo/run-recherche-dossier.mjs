@@ -124,10 +124,10 @@ async function playEmpty(run) {
   await type(page, frame, 'facture');
   check('« facture » n\'est pas dans « Contrats » : la phrase le dit avec le nom du dossier, et propose de chercher partout', await emptyOf(frame) === `${t('ex.emptySearchHere', { folder: 'Contrats' })} ${t('ex.scope.searchAll')}`, await emptyOf(frame));
   await shot(frame, 'recherche-3-vide');
-  await frame.locator('[data-fk="empty-scope"]').click();
+  await frame.locator('[data-fk="empty-everywhere"]').click();
   check('« Chercher partout » (à la vraie souris) trouve « Facture-contrat.pdf »', same(await shownNames(page, frame, 1), ['Facture-contrat.pdf']) && (await scopeButton(frame).getAttribute('aria-pressed')) === 'true', await names(frame));
   await type(page, frame, 'zzzz');
-  check('partout et rien : la phrase d\'avant, sans bouton de plus', await emptyOf(frame) === t('ex.emptySearch') && await frame.locator('[data-fk="empty-scope"]').count() === 0, await emptyOf(frame));
+  check('partout et rien : la phrase le dit, et le bouton efface la recherche', await emptyOf(frame) === `${t('ex.emptySearch')} ${t('ex.emptySearch.text')} ${t('ex.emptySearch.clear')}` && await frame.locator('[data-fk="empty-everywhere"]').count() === 0, await emptyOf(frame));
 }
 
 // ----- 3. Repartir de « ce dossier »

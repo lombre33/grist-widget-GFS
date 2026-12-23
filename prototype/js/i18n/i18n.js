@@ -29,6 +29,8 @@ import { ANNUAIRE_STRINGS } from './i18n-annuaire.js';
 import { GUIDE_STRINGS } from './i18n-guide.js';
 import { CONSOLE_STRINGS } from './i18n-console.js';
 import { CONSOLE_SHELL_STRINGS } from './i18n-console-shell.js';
+import { CONSOLE_PYTHON_STRINGS } from './i18n-console-python.js';
+import { CONSOLE_SCRIPT_STRINGS } from './i18n-console-script.js';
 import { ATELIER_STRINGS } from './i18n-atelier.js';
 import { ATELIER_DECOR_STRINGS } from './i18n-atelier-decor.js';
 import { ATELIER_COMPRESS_STRINGS } from './i18n-atelier-compress.js';
@@ -70,6 +72,8 @@ const STRINGS = {
     ...GUIDE_STRINGS.fr,
     ...CONSOLE_STRINGS.fr,
     ...CONSOLE_SHELL_STRINGS.fr,
+    ...CONSOLE_PYTHON_STRINGS.fr,
+    ...CONSOLE_SCRIPT_STRINGS.fr,
     ...ATELIER_STRINGS.fr,
     ...ATELIER_DECOR_STRINGS.fr,
     ...ATELIER_COMPRESS_STRINGS.fr,
@@ -235,6 +239,7 @@ const STRINGS = {
     'theme.saved': 'S’applique tout de suite, gardé pour vous.',
     'theme.notKept': 'Ce choix vaut pour cette page seulement : le document ne peut pas le garder pour vous.',
     'theme.reset': 'Revenir à {nom.marque}',
+    'theme.resetNone': 'Rien à rétablir : vous n’avez pas changé le thème.',
     'theme.close': 'Fermer',
     'theme.doc.title': 'Thème du document',
     'theme.doc.open': 'Thème du document…',
@@ -318,6 +323,8 @@ const STRINGS = {
     ...GUIDE_STRINGS.en,
     ...CONSOLE_STRINGS.en,
     ...CONSOLE_SHELL_STRINGS.en,
+    ...CONSOLE_PYTHON_STRINGS.en,
+    ...CONSOLE_SCRIPT_STRINGS.en,
     ...ATELIER_STRINGS.en,
     ...ATELIER_DECOR_STRINGS.en,
     ...ATELIER_COMPRESS_STRINGS.en,
@@ -483,6 +490,7 @@ const STRINGS = {
     'theme.saved': 'Applies right away, kept for you.',
     'theme.notKept': 'This choice only holds for this page: the document cannot keep it for you.',
     'theme.reset': 'Back to {nom.marque}',
+    'theme.resetNone': 'Nothing to reset: you have not changed the theme.',
     'theme.close': 'Close',
     'theme.doc.title': 'Document theme',
     'theme.doc.open': 'Document theme…',

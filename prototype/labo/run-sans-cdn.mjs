@@ -55,7 +55,7 @@ check('le mode se choisit maintenant (les deux)', !(await row('edition').locator
 // ----- Sans CDN : l'option CDN reste là, grisée, avec la raison ; la copie de GFS est choisie. Avec CDN : rien ne change.
 check('édition : l\'option CDN est grisée', await radio('edition', 'cdn').isDisabled());
 check('édition : l\'option CDN n\'est pas cochée', !(await radio('edition', 'cdn').isChecked()));
-check('édition : le pointeur dit « interdit » sur l\'option grisée, pas sur l\'autre', (await option('edition', 'cdn').evaluate(node => getComputedStyle(node).cursor)) === 'not-allowed' && (await option('edition', 'vendorise').evaluate(node => getComputedStyle(node).cursor)) === 'pointer');
+check('édition : le pointeur dit « aide » (contrats 6.4, un seul grisé) sur l\'option grisée, pas sur l\'autre', (await option('edition', 'cdn').evaluate(node => getComputedStyle(node).cursor)) === 'help' && (await option('edition', 'vendorise').evaluate(node => getComputedStyle(node).cursor)) === 'pointer');
 check('édition : la copie de GFS est cochée et se choisit', (await radio('edition', 'vendorise').isChecked()) && !(await radio('edition', 'vendorise').isDisabled()));
 const hint = (await sentence('edition').innerText()).trim();
 say('raison affichée :', hint);

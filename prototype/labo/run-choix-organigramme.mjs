@@ -202,7 +202,7 @@ async function play(run) {
   check('avec une recherche, « Tout cocher » ne coche que les lignes montrées', direct >= 1 && direct < COUNTS.pole && (await ticked(frame)) === direct, [direct, await ticked(frame)]);
   await frame.locator('[data-fk="orgpick-all"]').click();
   await frame.locator('[data-fk="orgpick-search"]').fill('zzzz');
-  check('une recherche sans réponse le dit, avec « Chercher dans tout l\'organigramme » (jamais une impasse)', (await frame.locator('.op-empty').innerText()).includes(t('orgpick.empty'))
+  check('une recherche sans réponse le dit, avec « Chercher dans tout l\'organigramme » (jamais une impasse)', (await frame.locator('.op-rows .gf-empty').innerText()).includes(t('orgpick.empty'))
     && (await frame.locator('[data-fk="orgpick-widen"]').count()) === 1);
   await frame.locator('[data-fk="orgpick-widen"]').click();
   await frame.locator('[data-fk="orgpick-search"]').fill('archiviste');

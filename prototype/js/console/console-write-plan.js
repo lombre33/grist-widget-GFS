@@ -13,8 +13,8 @@ import { toCell, sameCell } from './console-write-values.js';
 // le 23/12), et une erreur d'une telle taille n'est pas de celles qu'un aperçu fait relire.
 export const WRITE_MAX = 5000;
 
-const PROTECTED = /^(?:_grist|GFS_)/i;
-const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+export const PROTECTED = /^(?:_grist|GFS_)/i;
+export const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 export const quote = name => `"${String(name).replace(/"/g, '""')}"`;
 
@@ -65,7 +65,7 @@ export function readQuery(parsed, found) {
 // Une valeur telle que la personne la lit : une liste de Grist (`['L', …]`) s'écrit comme son JSON.
 const shown = value => (Array.isArray(value) && value[0] === 'L' ? JSON.stringify(value.slice(1)) : value);
 
-function updatePlan(parsed, found, records) {
+export function updatePlan(found, records) {
   const { table, columns } = found;
   const rows = records.map(record => ({ id: record.__id,
     before: columns.map((column, at) => toCell(column.type, record[`__o${at}`])),
@@ -81,7 +81,7 @@ function updatePlan(parsed, found, records) {
       after: cells(changed, 'after') } };
 }
 
-function deletePlan(found, records) {
+export function deletePlan(found, records) {
   const { table, columns } = found;
   const ids = records.map(record => record.__id);
   const values = Object.fromEntries(columns.map((column, at) => [column.name, records.map(record => toCell(column.type, record[`__c${at}`]))]));
@@ -93,7 +93,7 @@ function deletePlan(found, records) {
       order: records.map(record => record.__m) } };
 }
 
-function insertPlan(parsed, found, records) {
+export function insertPlan(found, records) {
   const { table, columns } = found;
   const lines = records.map(record => Object.values(record));
   if (lines.some(line => line.length !== columns.length)) return { problem: 'arity', detail: String(columns.length) };
@@ -111,9 +111,9 @@ function insertPlan(parsed, found, records) {
 export function buildPlan(parsed, found, records) {
   if (records.length > WRITE_MAX) return { problem: 'ceiling', detail: String(WRITE_MAX) };
   let plan;
-  if (parsed.kind === 'update') plan = updatePlan(parsed, found, records);
+  if (parsed.kind === 'update') plan = updatePlan(found, records);
   else if (parsed.kind === 'delete') plan = deletePlan(found, records);
-  else plan = insertPlan(parsed, found, records);
+  else plan = insertPlan(found, records);
   // L'empreinte : ce qui s'écrirait ET ce que les lignes valaient (l'aperçu montre l'avant) ; `applyWrite` la compare à celle d'une relecture juste avant
   //   d'écrire.
   return plan.problem ? plan : { ...plan, fingerprint: JSON.stringify([plan.actions, plan.undo]) };

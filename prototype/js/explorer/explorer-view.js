@@ -4,13 +4,12 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { person, formatDate, pathParts, stampOf, authorOf, rowKey, searchesHere, FAMILY_NAMES } from './explorer-model.js';
-import { folderName } from './explorer-scope.js';
 import { SPACES_ROOT, folderLabel, isSpacePath } from '../sharing/spaces-filing.js';
 import { formatBytes } from '../weight/weight.js';
 import { folderIcon, lookColor, lookIn } from './folder-look-view.js';
 import { lostHint, lostKind, lostSentence } from './explorer-lost.js';
 import { favoriteKey } from './explorer-tree-favorites.js';
-import { pjCrumbs, pjCaption, pjUnread, pjFacts, pjEmpty } from './explorer-pj-view.js';
+import { homeCrumb, pjCrumbs, pjCaption, pjUnread, pjFacts } from './explorer-pj-view.js';
 import { markRisk, riskOf } from '../shell/risk-mark.js';
 
 export const SORT_HEADERS = [['name', 'ex.name'], ['type', 'ex.type'], ['poids', 'ex.weight'], ['mod', 'ex.modified'], ['by', 'ex.by']];
@@ -139,15 +138,14 @@ export function crumbs(ctx) {
   const sep = () => h('span', { class: 'sp' }, icon('chev-right'));
   // Le nom entier au survol : sur une seule rangée, un étage du milieu se serre (« … ») avant le dossier où l'on est (css/explorer.css).
   const link = (path, name) => h('button', { type: 'button', title: name, dataset: { path } }, name);
-  // Récents et Favoris gardent le chemin du retour à « Moi » : en vue étroite, le volet des dossiers est replié.
-  if (state.view === 'opened') return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, icon('stack'), t('ex.opened'))];
-  if (state.view === 'recent') return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, icon('clock'), t('ex.recent'))];
-  if (state.view === 'fav') return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, icon('pin'), t('ex.fav'))];
-  if (state.view === 'trash') return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, icon('trash'), t('trash.view'))];
+  // Une vue (Ouverts, Récents, Favoris, Partagés avec moi, Corbeille) n'est pas un dossier de « Moi » : son nom seul (23/12, changement 6 de l'audit de
+  // l'interface). Dans une vue étroite, le volet n'a plus la ligne « Moi » : le chemin du retour reste devant (`homeCrumb`).
+  const view = { opened: ['stack', 'ex.opened'], recent: ['clock', 'ex.recent'], fav: ['pin', 'ex.fav'], trash: ['trash', 'trash.view'],
+    shared: ['users', 'rx.view'] }[state.view];
   if (state.view === 'pj') return pjCrumbs(ctx);
-  if (state.view === 'shared' && state.group) return [link('', t('ex.me')), sep(), h('button', { type: 'button', dataset: { view: 'shared' } }, t('rx.view')),
+  if (state.view === 'shared' && state.group) return [homeCrumb(t), h('button', { type: 'button', dataset: { view: 'shared' } }, t('rx.view')),
     sep(), h('span', { class: 'here' }, icon('folder'), state.group.slice(state.group.indexOf(':') + 1))];
-  if (state.view === 'shared') return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, icon('users'), t('rx.view'))];
+  if (view) return [homeCrumb(t), h('span', { class: 'here' }, icon(view[0]), t(view[1]))];
   if (ctx.filtering && !searchesHere(state)) return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, t('ex.results'))];
   // Une recherche dans un dossier garde le chemin du dossier (chaque étage y ramène), puis « Résultats » : on voit où elle cherche.
   const results = ctx.filtering;
@@ -349,36 +347,6 @@ export function tile(ctx, row) {
   h('span', { class: 'tn', title: lock ? `${name} · ${lock.text}` : name }, name),
   h('div', { class: 'tt' }, icon(glyph), caption),
   h('div', { class: 'tw' }, weight));
-}
-
-// Rien ne correspond à la recherche : « Lecture… » tant que « Partout » lit les tables des pièces jointes, sinon la phrase de ce dossier ou de tout le
-// document.
-function emptySearch(ctx) {
-  const { t, state } = ctx;
-  if (ctx.pjf && ctx.pjf.sweeping) return t('pj.sweeping');
-  return searchesHere(state) ? t('ex.emptySearchHere', { folder: folderName(t, state.path) }) : t('ex.emptySearch');
-}
-
-// Le message d'une liste vide : jamais une page blanche.
-export function emptyMessage(ctx) {
-  const { t, state } = ctx;
-  if (ctx.filtering) return emptySearch(ctx);
-  if (ctx.choosing && ctx.totalFiles === 0) return t('ex.choose.empty');
-  if (state.view === 'trash') return t('trash.emptyList');
-  if (state.view === 'pj') return pjEmpty(ctx);
-  if (state.view === 'shared') return t('rx.empty');
-  if (state.view === 'fav') return t('ex.emptyFav');
-  if (state.view === 'opened') return t('ex.emptyOpened');
-  // « Aucun fichier » ne vaut qu'à la racine : un dossier (créé vide, ou vidé) est « vide » même quand le document n'a aucun fichier.
-  if (state.view === 'recent' || (ctx.totalFiles === 0 && state.path === '')) return t('ex.emptyAll');
-  return t('ex.emptyFolder');
-}
-
-// « Aucun fichier » (jamais d'impasse) : le bouton « Nouveau » à côté de la phrase, qui ouvre le même menu que celui de la barre.
-export function emptyNewButton(t, open) {
-  const button = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'empty-new' } }, icon('plus'), t('ex.new'));
-  button.addEventListener('click', open);
-  return button;
 }
 
 const infoLine1 = (...nodes) => h('div', { class: 'l1' }, ...nodes);

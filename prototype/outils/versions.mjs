@@ -26,7 +26,7 @@ const FOLDERS = ['css', 'kit/css', 'kit/js'];
 // Les dossiers que GFS charge avec tous leurs sous-dossiers : ses propres modules (js/, rangés par sujet : broker/, explorer/…) et le moteur de partage du kit (kit/js/synchro/, logic/, source/, target/). Les autres modules du kit (le calendrier…) ne sont pas ceux de GFS.
 const NESTED = ['js', 'kit/js/synchro'];
 // Les pages qui citent un script de leur propre dossier : { page, dossier }.
-const SIDE_PAGES = [{ page: 'transfer/index.html', folder: 'transfer' }, { page: 'carte/index.html', folder: 'carte' }, { page: 'atelier/index.html', folder: 'atelier' }];
+const SIDE_PAGES = [{ page: 'transfer/index.html', folder: 'transfer' }, { page: 'carte/index.html', folder: 'carte' }, { page: 'atelier/index.html', folder: 'atelier' }, { page: 'python/index.html', folder: 'python' }];
 const SIDE_TAG_RE = /(<script\b[^>]*?\bsrc="|<link\b[^>]*?\bhref=")([^"?:/]+\.(?:js|css))(?:\?v=([^"]*))?(")/g;
 
 // Les balises locales de la page : <link ... href="css/x.css?v=…"> et <script ... src="js/x.js?v=…">.

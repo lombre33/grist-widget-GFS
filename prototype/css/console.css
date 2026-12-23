@@ -19,7 +19,6 @@
 .cs-seg-b:hover { background: var(--surface-sunken); }
 .cs-seg-b .ic { width: 14px; height: 14px; }
 .cs-seg-b[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
-.cs-seg-b[aria-disabled="true"] { color: var(--text-muted); cursor: not-allowed; }
 .cs-seg-b:focus-visible, .cs-tg:focus-visible, .cs-tn:focus-visible, .cs-col:focus-visible, .cs-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* Le corps : à gauche les tables, à droite la requête et son résultat. */
@@ -49,8 +48,6 @@
   background: var(--surface); color: var(--text); font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(13px, var(--fs-min)); resize: vertical; }
 .cs-editor:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 .cs-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.cs-bar .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
-.cs-bar .btn.primary[aria-disabled="true"] { color: var(--text-muted); }
 .cs-out { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-input); background: var(--surface); overflow: auto; }
 .cs-state { margin: 0; padding: 14px; color: var(--text-muted); font-size: max(12.5px, var(--fs-min)); }
 .cs-problem { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; color: var(--danger-ink); }
@@ -75,7 +72,6 @@
 .cs-banner > .ic { flex: none; width: 16px; height: 16px; color: var(--accent); }
 .cs-banner p { flex: 1 1 14em; min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: max(12.5px, var(--fs-min)); }
 .cs-banner .btn { height: 28px; }
-.cs-banner .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
 .cs-journal { flex: none; margin: 0; padding: 0; list-style: none; }
 .cs-j-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: max(12.5px, var(--fs-min)); }
 .cs-j-when { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -83,7 +79,6 @@
 .cs-j-sql { flex: 1 1 100%; min-width: 0; overflow: hidden; color: var(--text-muted); font-size: max(12px, var(--fs-min)); text-overflow: ellipsis; white-space: nowrap; }
 .cs-j-state { flex: none; color: var(--text-muted); }
 .cs-j-row .btn { height: 26px; }
-.cs-j-row .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
 
 /* Le volet « Fichiers » (lot 4) : à la place des tables et de la requête, un journal et, dessous, l'invite : le dossier où l'on est, le champ, « Exécuter ». Le texte est à
    chasse fixe (la police du système) et se replie ; une réponse d'erreur prend le rouge de texte, une phrase de l'explorateur le gris. */
@@ -107,11 +102,9 @@
 .cs-cmd { flex: 1 1 auto; box-sizing: border-box; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-input);
   background: var(--surface); color: var(--text); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(13px, var(--fs-min)); }
 .cs-cmd:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
-.cs-promptbar .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
 
 /* Les deux réglages de la console de fichiers, dans le pied de la fenêtre et dans l'en-tête du panneau fixé : grisés devant la requête (jamais cachés) ; « Suivre
    l'explorateur » allumé se lit au trait de son contour et au gras, pas à la seule couleur (et `aria-pressed` le dit). */
-.cs-foot-btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
 .cs-foot-btn[aria-pressed="true"], .cs-dock-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
 
 /* La console de fichiers fixée en bas (js/console/console-dock.js) : la page devient une colonne, la scène (explorateur, cadres, barre) en garde tout sauf la hauteur
@@ -130,8 +123,8 @@ body[data-cs-dock] .stage { flex: 1 1 0; height: auto; min-height: 0; }
 
 /* ---------- étroit (la même limite que l'explorateur) : « Copier » et « CSV » ne gardent que leur icône (leur titre les nomme), la liste des tables se resserre ---------- */
 @media (max-width: 519px) {
-  .cs-bar .btn:not(.primary) .cs-label { display: none; }
-  .cs-bar .btn:not(.primary) { padding: 0 8px; }
+  .cs-bar .btn:not(.primary) .cs-label, .cs-py-file .btn .cs-label { display: none; }
+  .cs-bar .btn:not(.primary), .cs-py-file .btn { padding: 0 8px; }
   .cs-banner .btn:not(.primary) .cs-label { display: none; }
   .cs-banner .btn:not(.primary) { padding: 0 8px; }
   .cs-banner p { flex-basis: 9em; }
@@ -145,3 +138,28 @@ body[data-cs-dock] .stage { flex: 1 1 0; height: auto; min-height: 0; }
 /* les noms que Tab laisse à choisir sous la requête : une ligne, coupée par des points de suspension (la liste entière est en info-bulle) */
 .cs-hint { margin: 0; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cs-hint[hidden] { display: none; }
+
+/* Le volet « Python » (lot 2) : le script (même champ à chasse fixe que la requête, plus haut), ses gestes, ce qu'il écrit, puis ce qu'il propose de modifier
+   (l'aperçu du SQL qui modifie, un tableau par pas). La sortie et l'aperçu partagent la place qui reste (un tiers, deux tiers) et défilent chacun pour soi ;
+   sans aperçu, la sortie prend tout. Une ligne d'erreur prend le rouge de texte. */
+.cs-py[hidden] { display: none; }
+/* Lot 3 : la ligne du fichier que le script est : son nom (ou « sans nom »), puis un mot quand le texte n'est pas gardé (jamais une couleur seule). */
+.cs-py-file { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: max(13px, var(--fs-min)); color: var(--text); }
+.cs-py-fic { flex: none; width: 15px; height: 15px; color: var(--text-muted); }
+.cs-py-name { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-py-none { font-weight: 400; color: var(--text-muted); }
+.cs-py-mark { flex: none; color: var(--text-muted); font-size: max(12px, var(--fs-min)); }
+.cs-py-mark:not(:empty)::before { content: "· "; }
+.cs-py-editor { flex: 0 1 auto; min-height: 52px; max-height: 40%; white-space: pre; overflow: auto; tab-size: 4; }
+/* trois lignes dans le panneau de référence (700 × 400) : la ligne du fichier et l'aperçu gardent leur place ; une fenêtre plus haute en donne davantage */
+@media (min-height: 560px) { .cs-py-editor { flex: none; min-height: 110px; } }
+.cs-py-status { flex: 1 1 8em; min-width: 0; margin: 0 6px; }
+.cs-py-out { overflow: hidden; }
+.cs-py-log { flex: 1 1 30%; min-height: 3.2em; margin: 0; padding: 6px 10px; overflow: auto; background: var(--surface-sunken);
+  color: var(--text); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(13px, var(--fs-min)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-py-log[hidden] { display: none; }
+.cs-py-result:not(:empty) .cs-write { border-top: 1px solid var(--border); }
+.cs-py-err { color: var(--danger-ink); }
+.cs-py-result { flex: 1 1 70%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.cs-py-result:empty { display: none; }
+.cs-step-t { margin: 0; padding: 8px 10px 2px; font-weight: 600; font-size: max(12.5px, var(--fs-min)); }

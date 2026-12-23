@@ -178,8 +178,8 @@ async function playBackArrow(run) {
   await frame.locator('.ex').waitFor();
   await waitFor(page, 'le dossier des pièces', async () => (await names(frame)).join() === 'contrat.pdf,devis.pdf,logo.png');
   const crumbs = await crumbsOf(frame);
-  check('la flèche ramène au dossier d\'où la pièce vient : Moi › Pièces jointes de Grist › Dossiers › Piece, avec ses trois pièces',
-    new RegExp(`^(Moi|Me) (${PIECES.source}) Dossiers Piece$`).test(crumbs) && (await names(frame)).join() === 'contrat.pdf,devis.pdf,logo.png', crumbs);
+  check('la flèche ramène au dossier d\'où la pièce vient : Pièces jointes de Grist › Dossiers › Piece, avec ses trois pièces',
+    new RegExp(`^(${PIECES.source}) Dossiers Piece$`).test(crumbs) && (await names(frame)).join() === 'contrat.pdf,devis.pdf,logo.png', crumbs);
   check('« suivant » est grisé : on est à l\'endroit le plus récent', (await frame.locator('#floater-forward').getAttribute('aria-disabled')) === 'true');
   await shot(frame, 'pj-lire-9-retour');
   // un rechargement de la page : la vue rouvre le même dossier (la reprise retient aussi « Pièces jointes de Grist »)
@@ -191,7 +191,7 @@ async function playBackArrow(run) {
   await waitFor(page, 'la vue rouverte', async () => (await again.locator('.ex').isVisible()) && (await names(again)).join() === 'contrat.pdf,devis.pdf,logo.png');
   const reopened = await crumbsOf(again);
   check('après un rechargement, la vue rouvre le même dossier des pièces jointes et relit sa table',
-    new RegExp(`^(Moi|Me) (${PIECES.source}) Dossiers Piece$`).test(reopened), reopened);
+    new RegExp(`^(${PIECES.source}) Dossiers Piece$`).test(reopened), reopened);
   run.frame = again;
   // l'app montre de nouveau la pièce (l'état que la suite attend : explorateur fermé, app devant)
   await row(again, 'contrat.pdf').dblclick();

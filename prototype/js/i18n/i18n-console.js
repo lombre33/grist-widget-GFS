@@ -1,7 +1,7 @@
 // Les textes de la console (demande du porteur du 23/12 : « une console Python et pareil en SQL »), en français (vouvoiement) et en anglais dans le même lot.
 // La
 // logique : js/console/ ; la fenêtre : js/console/console-window.js ; la porte : js/shell/console-entry.js. Lots 1 (la console SQL en lecture) et 5 (le SQL qui
-//   modifie, avec aperçu) ; l'onglet Python est là, grisé, avec sa raison (jamais masqué).
+//   modifie, avec aperçu) ; le volet Python : js/i18n/i18n-console-python.js.
 
 export const CONSOLE_STRINGS = Object.freeze({
   fr: {
@@ -11,7 +11,6 @@ export const CONSOLE_STRINGS = Object.freeze({
     'cs.loadFailed': 'La console n’a pas pu se charger. Rechargez la page, puis réessayez.',
     'cs.tab.sql': 'SQL',
     'cs.tab.python': 'Python',
-    'cs.python.soon': 'La console Python n’est pas encore là : elle viendra dans une prochaine version de {nom.gfs}.',
     'cs.schema.label': 'Tables du document',
     'cs.schema.search': 'Table ou colonne…',
     'cs.schema.loading': 'Lecture des tables…',
@@ -109,7 +108,6 @@ export const CONSOLE_STRINGS = Object.freeze({
     'cs.loadFailed': 'The console could not load. Reload the page, then try again.',
     'cs.tab.sql': 'SQL',
     'cs.tab.python': 'Python',
-    'cs.python.soon': 'The Python console is not here yet: it will come in a later version of {nom.gfs}.',
     'cs.schema.label': 'Tables of the document',
     'cs.schema.search': 'Table or column…',
     'cs.schema.loading': 'Reading the tables…',

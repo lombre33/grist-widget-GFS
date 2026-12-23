@@ -6,7 +6,8 @@ import { installFakeDocument } from './fake-dom.mjs';
 import { OpenedFiles, OPENED_LIMIT, NO_OPENED } from '../js/explorer/opened-files.js';
 
 installFakeDocument();
-const { tree, crumbs, emptyMessage, fileRow } = await import('../js/explorer/explorer-view.js');
+const { tree, crumbs, fileRow } = await import('../js/explorer/explorer-view.js');
+const { emptyFacts } = await import('../js/explorer/explorer-empty.js');
 const { createI18n } = await import('../js/i18n/i18n.js');
 
 const walk = (node, found = []) => { found.push(node); if (typeof node !== 'string') for (const child of node.children) walk(child, found); return found; };
@@ -70,9 +71,11 @@ test('le volet : « Ouverts » est la première ligne, avec le nombre de fichier
 });
 
 test('le fil d\'Ariane et le message vide disent « Ouverts »', () => {
-  assert.equal(text({ children: crumbs(ctx()), get textContent() { return this.children.map(text).join(''); } }), `${t('ex.me')}${t('ex.opened')}`);
-  assert.equal(emptyMessage(ctx()), t('ex.emptyOpened'));
-  assert.equal(emptyMessage(ctx({ filtering: true })), t('ex.emptySearch'), 'une recherche sans résultat garde sa phrase');
+  const [home, here] = crumbs(ctx());
+  assert.deepEqual([home.className, text(home)], ['cr-narrow', t('ex.me')], 'une vue n\'est pas rangée sous « Moi » : le chemin du retour ne se voit que dans une vue étroite');
+  assert.equal(text(here), t('ex.opened'));
+  assert.equal(emptyFacts(ctx()).title, t('ex.emptyOpened'));
+  assert.equal(emptyFacts(ctx({ filtering: true })).title, t('ex.emptySearch'), 'une recherche sans résultat garde sa phrase');
 });
 
 test('« affiché » : le mot sur la ligne du fichier que l\'app affiche, dans « Ouverts » seulement', () => {

@@ -1,0 +1,36 @@
+/* Le grisé : un seul rendu pour tout ce que l'état du document, de la personne ou de la saisie ne permet pas encore (audit de l'interface du 22/12, changement 5). Les valeurs sont celles
+   de `.gf-greyed` du kit (kit/css/composants.css), que les apps prennent aussi : test/greyed.test.mjs lit les deux fichiers et refuse un écart, comme il refuse un grisé écrit ailleurs.
+   - Le texte reste lisible (`--text-muted`, jamais d'opacité : elle le ferait passer sous 4,5:1), le bord en pointillé dit « pas maintenant », le pointeur annonce une explication.
+   - Jamais caché ; la raison est dans l'info-bulle et au clic (`aria-disabled` plutôt que `disabled`, pour que le clavier l'atteigne).
+   - `:not(#_)` (aucun élément n'a cet identifiant) donne à ces règles le poids d'un identifiant : elles défont les variantes (bouton bleu, rouge, enfoncé) et le survol, sans
+     qu'une fenêtre ait à les recopier. */
+
+/* 1. Ce qui a sa forme à soi : boutons, champs, puces, cartes. */
+[aria-disabled="true"]:not(#_, .an-ot, .menu-item, .tr-row, .wk-item, .op-row, .opt, .an-ib, .gd-ibtn, .tb-group .tb, .an-seg-b, .an-ob-seg-b, .cs-seg-b, .gd-seg-b, .op-mode, .rp-view, .at-tool, .at-ib2),
+:is(button, select, textarea, input:not([type="radio"], [type="checkbox"], [type="color"])):disabled:not(#_),
+.fp-choice.is-off:not(#_), .fp-choices:disabled .fp-choice:not(#_) {
+  color: var(--text-muted); background: transparent; border-style: dashed; border-color: var(--text-muted); opacity: 1; cursor: help; box-shadow: none;
+}
+
+/* 2. Ce qui est un morceau d'un ensemble : une ligne d'une liste ou d'un menu, un segment, une icône seule, le nom d'une case. Son bord, s'il en a un, sépare : il ne change pas. */
+[aria-disabled="true"]:not(#_):is(.menu-item, .tr-row, .wk-item, .op-row, .opt, .an-ib, .gd-ibtn, .tb-group .tb, .an-seg-b, .an-ob-seg-b, .cs-seg-b, .gd-seg-b, .op-mode, .rp-view, .at-tool, .at-ib2),
+.fp-segs label.is-off:not(#_), .fp-seg:disabled label:not(#_), .wd-pj.is-grey:not(#_), .rd:has(input:disabled):not(#_) {
+  color: var(--text-muted); background: transparent; opacity: 1; cursor: help;
+}
+
+/* 3. Choisi et grisé à la fois : le choix se lit encore, par un fond creusé au lieu du bleu. */
+[aria-disabled="true"]:not(#_):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current="true"]),
+.fp-choices:disabled .fp-choice:not(#_):has(input:checked), .fp-seg:disabled label:not(#_):has(input:checked) { background: var(--surface-sunken); }
+
+/* 4. Ce qui a sa couleur à soi dedans (l'icône d'un type, un nom, une phrase) la perd avec le reste ; une zone entière qu'un réglage éteint (la hiérarchie, l'arbre des groupes) aussi. */
+[aria-disabled="true"]:not(#_) :is(.ic, .tp-ph, .tp-name, .tp-type), :is(.fp-choices:disabled .fp-choice, .fp-choice.is-off):not(#_) :is(.ic, .fp-choice-desc) { color: inherit; }
+:is(.an-hier-body, .an-grp-tree).is-off :not(#_) { color: var(--text-muted); }
+
+/* 5. Ce qui n'est pas du texte : une pastille de couleur garde sa couleur, une vignette son image, à demi effacées ; l'interrupteur grisé garde son curseur du bon côté. */
+.an-ot[aria-disabled="true"] { opacity: .45; cursor: help; }
+.tp-card[aria-disabled="true"] .tp-img, .ap-card.is-locked .ap-shot { opacity: .5; }
+.an-sw[aria-disabled="true"] .an-sw-k { background: var(--text-muted); }
+:is(.rd, .fp-choices, .fp-segs, .wd-pj) input:is(:disabled, [aria-disabled="true"]) { cursor: help; }
+
+/* 6. En cours : le même rendu pendant que GFS écrit ou vérifie, avec le pointeur de l'attente. */
+.at-save :is(input, .btn):disabled:not(#_), .dp-verify:disabled:not(#_) { cursor: progress; }

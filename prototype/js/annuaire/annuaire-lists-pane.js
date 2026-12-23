@@ -47,7 +47,7 @@ export function previewBox({ text, cut, format, t }) {
 }
 
 // Les membres d'une liste, groupés par ligne de la liste ; une ligne qui ne désigne personne y figure en gris avec sa raison et le bouton qui la règle.
-export function membersTable({ got, list, ctx, t, canEdit }) {
+export function membersTable({ got, list, ctx, t, can }) {
   const via = at => h('span', { class: 'an-ls-via', title: t(`an.ls.kind.${list.include[at].kind}`) }, icon(GLYPHS[list.include[at].kind]),
     t(`an.ls.via.${list.include[at].kind}`));
   const warn = text => h('span', { class: 'an-ls-warn' }, text);
@@ -55,7 +55,8 @@ export function membersTable({ got, list, ctx, t, canEdit }) {
     if (!row.person) {
       return h('tr', { class: 'is-off' }, h('td', null, lineLabel(list.include[row.line], ctx)), h('td', null, via(row.line)),
         h('td', null, warn(t(`an.ls.issue.${row.issue}`)),
-        h('button', { type: 'button', class: 'btn sm', 'aria-disabled': canEdit ? null : 'true', dataset: { act: 'ls-edit', fk: `ls-m:${row.line}` } },
+        h('button', { type: 'button', class: 'btn sm', 'aria-disabled': can.edit ? null : 'true', title: can.edit ? null : can.why,
+          dataset: { act: 'ls-edit', fk: `ls-m:${row.line}` } },
           t('an.ls.editShort'))));
     }
     const { person } = row;
@@ -73,10 +74,10 @@ export function membersTable({ got, list, ctx, t, canEdit }) {
 }
 
 // La barre des gestes : ce que le format donne (le compte) à gauche, copier, télécharger, écrire à droite ; un geste impossible est grisé, jamais retiré.
-// `none` : rien à copier ni à télécharger ; `noMail` : aucune adresse pour écrire.
-export function actionBar({ info, ext, none, noMail, t }) {
+// `none` : rien à copier ni à télécharger ; `noMail` : aucune adresse pour écrire ; `why(geste)` : la raison d'un geste grisé, au survol comme au clic.
+export function actionBar({ info, ext, none, noMail, why, t }) {
   const button = (act, glyph, label, off) => h('button', { type: 'button', class: `btn${act === 'ls-copy' ? ' primary' : ''}`,
-    'aria-disabled': off ? 'true' : null,
+    'aria-disabled': off ? 'true' : null, title: off ? why(act) : null,
     dataset: { act, fk: act } }, icon(glyph), label);
   return h('div', { class: 'an-ls-act' }, h('span', { class: 'an-ls-info' }, info),
     h('span', { class: 'an-ls-btns' }, button('ls-copy', 'copy', t('an.ls.copy'), none),

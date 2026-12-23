@@ -10,6 +10,10 @@ import { searchesHere } from './explorer-model.js';
 
 const parts = path => String(path || '').split('/').filter(Boolean);
 
+// Devant le nom d'une vue : « Moi › », dans une vue étroite seulement (css/explorer.css, `.cr-narrow`), où le volet replié ne montre plus « Moi ».
+export const homeCrumb = t => h('span', { class: 'cr-narrow' }, h('button', { type: 'button', dataset: { path: '' } }, t('ex.me')),
+  h('span', { class: 'sp' }, icon('chev-right')));
+
 // Le fil d'Ariane : « Moi › Pièces jointes de Grist › Table › Colonne » ; chaque étage ramène à son dossier. Pendant une recherche, « Résultats » suit le
 // dossier cherché (js/explorer/explorer-scope.js) ; « Partout », il suit la vue entière.
 export function pjCrumbs(ctx) {
@@ -23,7 +27,7 @@ export function pjCrumbs(ctx) {
   const steps = names.map((name, i) => (i === last && !results ? h('span', { class: 'here' }, icon('folder'), name)
     : h('button', { type: 'button', dataset: { pj: names.slice(0, i + 1).join('/') } }, name)));
   const tail = results ? [sep(), h('span', { class: 'here' }, t('ex.results'))] : [];
-  return [h('button', { type: 'button', dataset: { path: '' } }, t('ex.me')), sep(), root, ...steps.flatMap(step => [sep(), step]), ...tail];
+  return [homeCrumb(t), root, ...steps.flatMap(step => [sep(), step]), ...tail];
 }
 
 // Ce que dit la ligne d'un dossier à la place de « n fichiers » : rien de faux tant que sa table n'est pas lue (un tiret), « Lecture… » pendant, « Illisible »
@@ -57,14 +61,16 @@ export function pjBar(ctx) {
     h('button', { type: 'button', class: 'btn', dataset: { pjRetry: '' } }, t('pj.retry')))];
 }
 
-// Le message d'une liste vide de cette vue : jamais une page blanche (une lecture qui a échoué le dit par sa barre).
+// Ce que dit une liste vide de cette vue (la forme de js/explorer/explorer-empty.js), jamais une page blanche ; `null` : une lecture qui a échoué le dit par sa
+// barre.
 export function pjEmpty(ctx) {
   const { t, state, pjf } = ctx;
-  if (pjf.phase === 'restricted') return t('gfs.needsFullAccess');
-  if (pjf.phase === 'reading' || pjf.phase === 'idle') return t('pj.reading');
-  if (pjf.phase === 'failed') return '';
-  if (pjf.none) return t('pj.none');
+  const reading = { glyph: 'clock', title: t('pj.reading') };
+  if (pjf.phase === 'restricted') return { glyph: 'lock', title: t('ex.emptyNoAccess'), text: t('gfs.needsFullAccess') };
+  if (pjf.phase === 'reading' || pjf.phase === 'idle') return reading;
+  if (pjf.phase === 'failed') return null;
+  if (pjf.none) return { glyph: 'paperclip', title: t('pj.none'), text: t('pj.none.text') };
   const status = pjf.of(state.path);
-  if (status.phase === 'reading' || status.phase === 'unread') return t('pj.reading');
-  return status.phase === 'failed' ? '' : t('pj.emptyColumn');
+  if (status.phase === 'reading' || status.phase === 'unread') return reading;
+  return status.phase === 'failed' ? null : { glyph: 'paperclip', title: t('pj.emptyColumn'), text: t('pj.emptyColumn.text') };
 }

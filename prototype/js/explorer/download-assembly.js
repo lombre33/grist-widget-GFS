@@ -9,6 +9,8 @@ import { downloadReason } from '../files/download-reason.js';
 import { saveText } from '../apps/dependencies-export.js';
 import { formatBytes } from '../weight/weight.js';
 import { exportFormat, exportFormats } from '../apps/manifest-fabrication.js';
+import { SCRIPTS_APP } from '../files/script-files.js';
+import { scriptTable, scriptFile } from '../files/script-table.js';
 
 // Un document d'app que son app sait rendre dans son format naturel (`actions.exporter`, contrats 5.4, point 29), installée et allumée : ce que rien ne bloque.
 function exportable(c, file) {
@@ -33,17 +35,21 @@ async function exportApp(c, file, format) {
   return { blob: made.fichier, extension: !format && endsWith(file.name, made.type) ? undefined : made.type };
 }
 
+// Un script Python que GFS garde (js/files/script-table.js) part comme un `.py` ; le document d'une app, par son app.
+const readOther = (c, file, item) => (file.app === SCRIPTS_APP ? scriptFile(scriptTable({ port: c.port }), file) : exportApp(c, file, item && item.format));
+
 // `offerOpen(fichier, texte)` : la phrase « rien ne peut entrer » avec son bouton « Ouvrir le fichier » (js/explorer/explorer-assembly.js).
 export function buildDownloads(c, offerOpen) {
   const jobs = new Downloads({
-    read: (file, item) => (file.pj ? c.pjFolder.fetch(file) : (c.kept.has(file) ? c.kept.fetch(file) : exportApp(c, file, item && item.format))),
+    read: (file, item) => (file.pj ? c.pjFolder.fetch(file) : (c.kept.has(file) ? c.kept.fetch(file) : readOther(c, file, item))),
       deliver: (name, blob, type) => saveText(c.doc, name, blob, type || 'application/zip'), t: c.t,
       notice: text => c.notice(text),
     reason: error => downloadReason(error, c.t), size: bytes => formatBytes(bytes, c.locale, c.t), now: () => new Date(),
   });
   const control = new DownloadControl({
     jobs, files: () => (c.explorer ? c.explorer.files : []), folders: () => (c.explorer ? c.explorer.folders : []),
-    can: file => !file.shortcut && !file.trashed && (c.kept.has(file) || exportable(c, file)), formatsOf: file => formatsOf(c, file),
+    can: file => !file.shortcut && !file.trashed && (c.kept.has(file) || file.app === SCRIPTS_APP || exportable(c, file)),
+      formatsOf: file => formatsOf(c, file),
       view: () => (c.explorer ? c.explorer.state.view : 'folder'),
       pj: c.pjFolder, t: c.t, locale: c.locale, appName: c.appName, lockOf: file => c.lockOf(file), offerOpen,
       notice: text => c.notice(text), now: () => new Date(),

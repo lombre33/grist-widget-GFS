@@ -106,12 +106,12 @@ async function playRead(run) {
   const { frame } = run;
   say('--- 1. l\'onglet « Fichiers », pwd, ls, help ---');
   await openConsole(run);
-  check('trois onglets : SQL (choisi), Python (grisé), Fichiers', (await frame.locator('[data-fk=tab-sql]').getAttribute('aria-pressed')) === 'true'
-    && (await frame.locator('[data-fk=tab-python]').getAttribute('aria-disabled')) === 'true' && (await frame.locator('[data-fk=tab-files]').count()) === 1);
+  check('trois onglets : SQL (choisi), Python, Fichiers', (await frame.locator('[data-fk=tab-sql]').getAttribute('aria-pressed')) === 'true'
+    && (await frame.locator('[data-fk=tab-python]').getAttribute('aria-disabled')) !== 'true' && (await frame.locator('[data-fk=tab-files]').count()) === 1);
   await frame.locator('[data-fk=tab-files]').click();
   await inputOf(run).waitFor({ state: 'visible' });
   check('l\'onglet « Fichiers » montre l\'invite à la racine, le clavier est dans le champ, la requête SQL est cachée', (await promptOf(run)) === '/ $'
-    && (await frame.evaluate(() => document.activeElement.classList.contains('cs-cmd'))) && !(await frame.locator('.cs-editor').isVisible()), await promptOf(run));
+    && (await frame.evaluate(() => document.activeElement.classList.contains('cs-cmd'))) && !(await frame.locator('.cs-main:not(.cs-py) .cs-editor').isVisible()), await promptOf(run));
   check('le journal vide dit à quoi sert l\'onglet', (await frame.locator('.cs-log').innerText()).includes(t('cs.sh.intro').slice(0, 40)), await frame.locator('.cs-log').innerText());
   check('la fenêtre tient dans le panneau à 700 × 400 et se lit (4,5:1)', await fits(frame, '.mod.cs'));
   await shot(run, '1-onglet');
@@ -257,7 +257,7 @@ async function playInput(run) {
   const pipe = await command(run, 'ls | grep x');
   check('un signe de terminal que la console ne fait pas est refusé, sans rien lancer', pipe.length === 1 && pipe[0].startsWith('err:'), pipe);
   await frame.locator('[data-fk=tab-sql]').click();
-  check('l\'onglet SQL se retrouve, la ligne de commande ne s\'y mêle pas', await frame.locator('.cs-editor').isVisible() && !(await frame.locator('.cs-cmd').isVisible()) && (await frame.locator('.cs-editor').inputValue()) === '');
+  check('l\'onglet SQL se retrouve, la ligne de commande ne s\'y mêle pas', await frame.locator('.cs-main:not(.cs-py) .cs-editor').isVisible() && !(await frame.locator('.cs-cmd').isVisible()) && (await frame.locator('.cs-main:not(.cs-py) .cs-editor').inputValue()) === '');
   await frame.locator('[data-fk=tab-files]').click();
   await shot(run, '5-saisie');
 }

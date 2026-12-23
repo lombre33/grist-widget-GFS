@@ -14,14 +14,15 @@ import { receivedFolders } from '../sharing/received-folders.js';
 import { directFiles } from '../sharing/direct-shares.js';
 import { NO_OPENED } from './opened-files.js';
 import { words } from '../ui/search.js';
-import { buildShell, relabel, paintBell, crumbs, tree, listHead, fileRow, folderRow, tile, emptyMessage, infoBar, trashBar, groupBar, totalBar,
-  totalState, emptyNewButton, railMenuPlace } from './explorer-view.js';
+import { buildShell, relabel, paintBell, crumbs, tree, listHead, fileRow, folderRow, tile, infoBar, trashBar, groupBar, totalBar,
+  totalState, railMenuPlace } from './explorer-view.js';
 import { markRisk } from '../shell/risk-mark.js';
 import { sumWeights } from '../weight/weight.js';
 import { PiecesBox } from './explorer-pj.js';
 import { NO_PJ } from './pj-folder.js';
 import { pjBar } from './explorer-pj-view.js';
-import { paintScope, emptyAllButton, wantsAllButton, ScopeControl } from './explorer-scope.js';
+import { paintScope, ScopeControl } from './explorer-scope.js';
+import { emptyFacts, paintEmpty } from './explorer-empty.js';
 import { Removal } from './explorer-removal.js';
 import { PickControl } from './explorer-pick.js';
 import { Batch } from './explorer-batch.js';
@@ -105,7 +106,8 @@ export class Explorer {
     choice: () => this.#choice !== null, kept: () => this.#kept, shared: () => this.#shared, pjReader: file => this.#pjf.reader(file),
       targetOf: file => this.#targetOf(file) });
   // « Ce dossier, ou partout » (js/explorer/explorer-scope.js)
-  #scope = new ScopeControl({ state: () => this.state, pj: () => this.#pjf, redraw: () => { this.#renderCrumbs(); this.#renderList(); } });
+  #scope = new ScopeControl({ state: () => this.state, pj: () => this.#pjf, redraw: () => { this.#renderCrumbs(); this.#renderList(); },
+    reset: () => { this.#refs.search.value = ''; this.render(); this.#refs.search.focus(); } });
   #loading = false;
   #problems = [];
   #restricted = false;
@@ -486,12 +488,7 @@ export class Explorer {
     // le poids du document dépasse la limite (js/weight/weight-alert.js)
     const alerts = this.#opts.alerts ? this.#opts.alerts({ detail: () => this.#openWeight() }) : [];
     notices.replaceChildren(...alerts, ...this.#problems.map(text => h('div', { class: 'banner', role: 'alert' }, icon('warning'), text)), ...this.#bars(ctx));
-    const message = this.#loading ? this.#opts.i18n.t('ex.loading') : (this.#rows.length ? '' :
-      (this.#restricted ? this.#opts.i18n.t('ex.emptyNoAccess') : emptyMessage(ctx)));
-    empty.textContent = message;
-    empty.hidden = !message;
-    if (message && !this.#choice && message === this.#opts.i18n.t('ex.emptyAll')) empty.append(' ', emptyNewButton(this.#opts.i18n.t, () => this.#newMenu()));
-    else if (message && !this.#loading && !this.#restricted && wantsAllButton(ctx)) empty.append(' ', emptyAllButton(ctx, () => this.#scope.set(true)));
+    this.#paintEmpty(empty, ctx);
     scroll.scrollTop = top;
     this.#win.paint();
     this.#roving();
@@ -539,9 +536,10 @@ export class Explorer {
     const ctx = this.#ctx();
     this.#refs.info.replaceChildren(infoBar(ctx));
     const open = this.#opener.openAs(ctx.selected && (ctx.selected.file || (ctx.selected.lost && ctx.selected)));
-    // Grisé mais cliquable : sans fichier choisi le clic ne fait rien, devant un PDF dont l'app n'est pas prête il dit ce qui la débloque, devant plusieurs
+    // Grisé mais cliquable : sans fichier choisi il dit d'en choisir un, devant un PDF dont l'app n'est pas prête il dit ce qui la débloque, devant plusieurs
     // lignes il dit d'en choisir une (à la corbeille, il les restaure toutes).
     this.#refs.openBtn.setAttribute('aria-disabled', String(ctx.selected ? open.greyed : !(ctx.multi && this.state.view === 'trash')));
+    this.#refs.openBtn.title = ctx.selected || ctx.multi ? '' : this.#opts.i18n.t('ex.openNone');
     // « Ouvrir » devient « Lire » ou « Télécharger » devant un fichier que GFS garde ; en mode choix, le bouton garde son mot (« Choisir »).
     if (!this.#choice) this.#refs.openBtn.textContent = open.label;
   }
@@ -637,8 +635,7 @@ export class Explorer {
 
   #requestClose() {
     if (this.#choice) this.#choice.onCancel();
-    else if (this.#opts.canClose()) this.#opts.onClose();
-    else this.#opts.notice(this.#opts.i18n.t('ex.closeNone'));
+    else if (this.#opts.canClose()) this.#opts.onClose(); // sans app dessous il n'y a rien à fermer : Échap se tait
   }
 
   // Le bouton « Ouvrir » : la ligne choisie ; plusieurs lignes, il restaure celles de la corbeille, sinon il dit d'en choisir une.
@@ -646,6 +643,7 @@ export class Explorer {
     const keys = this.#pick.actors();
     if (keys.length > 1) void this.#batch.activate(keys);
     else if (keys.length) this.#activate(keys[0]);
+    else this.#opts.notice(this.#opts.i18n.t('ex.openNone'));
   }
 
   // Un fichier s'ouvre dans son app, ou, en mode choix, est désigné à l'app qui le demandait.
@@ -701,6 +699,15 @@ export class Explorer {
   #settingsMenu() {
     const { t } = this.#opts.i18n;
     openMenu(this.#refs.settingsBtn, this.#opts.settings(), { host: this.root, ...railMenuPlace(this.#refs.rail), label: t('set.menu') });
+  }
+
+  // Rien à montrer : l'écran vide de la vue et son bouton (js/explorer/explorer-empty.js). « Recevoir » est l'article « D'un autre document Grist… » de
+  // « Nouveau > Importer ».
+  #paintEmpty(node, ctx) {
+    const facts = this.#rows.length && !this.#loading ? null : emptyFacts(ctx, { loading: this.#loading, restricted: this.#restricted });
+    const receive = facts && facts.action === 'receive' && !this.#choice ? this.#opts.importTypes().find(entry => entry.action === 'receive') : null;
+    paintEmpty(node, facts, this.#opts.i18n.t, { new: () => this.#newMenu(), everywhere: () => this.#scope.set(true), clear: () => this.#scope.clear(),
+      ...(receive ? { receive: () => this.#opts.onImport(receive) } : {}) }, { receive: receive ? receive.reason : '' });
   }
 
   // Le menu « Nouveau » (ses articles : js/explorer/explorer-menus.js), sous le bouton ; au clic droit dans le vide de la liste (`point`), sous le pointeur,

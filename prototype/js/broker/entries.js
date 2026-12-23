@@ -10,6 +10,7 @@ import { rowKey } from '../apps/modules-window.js';
 import { FILES_APP } from '../files/gfs-files.js';
 import { ANNUAIRES_APP, ANNUAIRES_MANIFEST } from '../files/annuaire-files.js';
 import { GUIDES_APP, GUIDES_MANIFEST } from '../files/guide-files.js';
+import { SCRIPTS_APP, SCRIPTS_MANIFEST } from '../files/script-files.js';
 import { RECEIVED_APP } from '../sharing/received-files.js';
 import { importFormats, acceptsOpening } from '../files/import-file.js';
 import { readersOf, chooseReader } from './reading.js';
@@ -30,8 +31,9 @@ export class Entries {
     if (!c.fullAccess) return { text: c.t('gfs.needsFullAccess'), hint: c.t('gfs.needsFullAccessHint') };
     // un fichier que GFS garde, ou reçu d'un autre document et accepté : aucune app à installer (une arrivée en attente est grisée par
     // js/sharing/received-control.js)
-    // un annuaire ou un guide : le module de GFS qui le lit (js/annuaire/, js/guide/), aucune app à installer
-    if (file.app === FILES_APP || file.app === RECEIVED_APP || file.app === ANNUAIRES_APP || file.app === GUIDES_APP) return null;
+    // un annuaire, un guide ou un script : le module de GFS qui le lit (js/annuaire/, js/guide/, js/console/), aucune app à installer
+    if (file.app === FILES_APP || file.app === RECEIVED_APP || file.app === ANNUAIRES_APP || file.app === GUIDES_APP
+      || file.app === SCRIPTS_APP) return null;
     if (!c.registry.has(file.app)) return { text: c.t('ex.lockedApp', { app: c.appName(file.app) }), focus: rowKey(file.app) };
     if (!file.known) return { text: c.t('ex.lockedType', { app: c.appName(file.app) }) };
     const extension = file.typeInfo.extension;
@@ -82,7 +84,7 @@ export class Entries {
         }
       }
     }
-    entries.push(this.#annuaireEntry(), this.#guideEntry(), this.#repertoireEntry());
+    entries.push(this.#annuaireEntry(), this.#guideEntry(), this.#repertoireEntry(), this.#scriptEntry());
     return entries;
   };
 
@@ -105,6 +107,16 @@ export class Entries {
     const lock = this.lockOf({ app: GUIDES_APP, known: true, typeInfo: type });
     return { ...this.#entry(GUIDES_MANIFEST, type, lock), kind: 'guide', label: label(type.nom, c.lang),
       hint: lock ? (lock.hint || lock.text) : c.t('gd.newMenuHint') };
+  }
+
+  // L'article « Script Python » de « Nouveau » (console, lot 3 du 23/12) : le script s'écrit dans la console de GFS, aucune app ; `kind` le distingue d'un type
+  // d'app (js/broker/openings.js, `openNew`).
+  #scriptEntry() {
+    const { c } = this;
+    const type = SCRIPTS_MANIFEST.fichiers[0].types[0];
+    const lock = this.lockOf({ app: SCRIPTS_APP, known: true, typeInfo: type });
+    return { ...this.#entry(SCRIPTS_MANIFEST, type, lock), kind: 'script', label: label(type.nom, c.lang),
+      hint: lock ? (lock.hint || lock.text) : c.t('cs.script.newMenuHint') };
   }
 
   // L'article « Répertoire… » de « Nouveau » (14/12, première version du répertoire) : la porte qui demande ce qu'on veut répertorier (des personnes, des

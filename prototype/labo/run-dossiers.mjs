@@ -62,8 +62,8 @@ const enterPath = async (frame, path) => { await goHome(frame); for (const part 
 const pillOf = frame => (name) => textOf(folderRow(frame, name).locator('.pill'));
 // Le message de la liste vide, ou null ; attendu un instant, hors « Lecture des fichiers… » : la phrase d'un geste de la corbeille précède la relecture de la liste.
 const emptyText = async frame => {
-  await frame.waitForFunction(loading => { const node = document.querySelector('.ex-scroll .empty'); return node && !node.hidden && node.textContent.trim() && node.textContent.trim() !== loading; }, t('ex.loading'), { timeout: 8000 }).catch(() => {});
-  return (await frame.locator('.ex-scroll .empty').isVisible()) ? (await frame.locator('.ex-scroll .empty').textContent()).trim() : null;
+  await frame.waitForFunction(loading => { const node = document.querySelector('.ex-scroll .empty:not([hidden]) .gf-empty-title'); return node && node.textContent.trim() && node.textContent.trim() !== loading; }, t('ex.loading'), { timeout: 8000 }).catch(() => {});
+  return (await frame.locator('.ex-scroll .empty').isVisible()) ? (await frame.locator('.ex-scroll .empty .gf-empty-title').textContent()).trim() : null;
 };
 // Les lignes d'état de dossier d'une personne dans GFS_Filing : ni app ni fichier, un chemin ; ce que la personne garde sans fichier.
 const stateRows = async (run, who = ME) => (await run.rest.rows(FILING)).filter(row => row.User === who && !row.App && !row.File && row.Folder).map(row => row.Folder).sort();

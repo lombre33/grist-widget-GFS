@@ -653,7 +653,7 @@ ligne 330 ; seul `macro` a sa branche, ligne 270) et peut devenir le modèle de 
   livre à part.
 - Pas « tout vendoriser » ; pas de lien CDN non figé.
 - Pas de bouton de plus dans la barre d'outils (gelée) : l'explorateur s'ouvre par « Organiser ».
-- Pas de calcul dans le widget.
+- Pas de calcul dans le widget (pas de calcul permanent dans un affichage ; la console Python de GFS, qui n'écrit qu'au clic de la personne, n'est pas une app et ne change rien pour les apps).
 - Pas d'écriture de réglage sans geste de la personne : seule, l'app ferait afficher « Enregistrer » à Grist pour rien ; dans GFS,
   la vue changerait sans que la personne l'ait voulu.
 

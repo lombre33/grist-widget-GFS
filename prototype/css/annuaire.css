@@ -38,7 +38,6 @@
 .an-ib .ic { width: 15px; height: 15px; }
 .an-ib.is-wide { width: auto; gap: 6px; padding: 0 9px; font: inherit; font-size: max(12.5px, var(--fs-min)); font-weight: 600; white-space: nowrap; }
 .an-ib.is-wide[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
-.an-ib[aria-disabled="true"] { color: var(--text-muted); cursor: not-allowed; opacity: .6; }
 .an-seg { display: inline-flex; flex: none; border: 1px solid var(--border-strong); border-radius: var(--radius-btn); background: var(--surface); overflow: hidden; }
 .an-seg[hidden] { display: none; }
 .an-seg-b { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border: 0; background: transparent; color: var(--text); font: inherit;
@@ -49,7 +48,6 @@
 /* Les quatre affichages sont des icônes seules (leur titre dit le nom) : la rangée garde la même forme d'une vue à l'autre. */
 .an-top .an-seg-t { display: none; }
 .an-seg-b[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
-.an-seg-b[aria-disabled="true"] { background: var(--surface-sunken); color: var(--text-muted); }
 .an-name:focus-visible, .an-ib:focus-visible, .an-seg-b:focus-visible, .an-tb:focus-visible, .an-tt:focus-visible, .an-person:focus-visible, .an-pcard:focus-visible,
 .an-reset:focus-visible, .an-ch:focus-visible, .an-oc:focus-visible, .an-fold:focus-visible, .an-link-b:focus-visible, .an-link:focus-visible, .an-pickbtn:focus-visible, .an-org-scroll:focus-visible
 { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -69,11 +67,8 @@
 .an-body[data-view="org"][data-side="true"] { grid-template-columns: minmax(0, 1fr) var(--an-side); }
 .an-card { min-width: 0; min-height: 0; overflow: auto; background: var(--surface); }
 .an-card[hidden], .an-state[hidden] { display: none; }
-.an-state { grid-column: 1 / -1; grid-row: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; }
-.an-state-ic { width: 28px; height: 28px; color: var(--text-muted); }
-.an-state-title { margin: 0; font-weight: 700; }
+.an-state { grid-column: 1 / -1; grid-row: 1 / -1; display: flex; align-items: center; justify-content: center; }
 .an-note { margin: 0; font-size: max(12.5px, var(--fs-min)); color: var(--text-muted); }
-.an-state .an-note { max-width: 46ch; }
 
 /* La pastille grise (un niveau, un nombre, une valeur) et l'avatar à initiales teinté de bleu. */
 .an-pill { display: inline-block; vertical-align: middle; flex: 0 1 auto; min-width: 0; max-width: 100%; height: 20px; padding: 0 8px; border-radius: 999px;
@@ -169,7 +164,6 @@
 .an-fp-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; padding: 0 4px 3px 8px;
   border-bottom: 1px solid var(--border); background: var(--surface); }
 .an-fp-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: max(12px, var(--fs-min)); }
-.an-reset[aria-disabled="true"] { color: var(--text-muted); font-weight: 400; cursor: not-allowed; }
 .inp-search.an-fsearch { display: block; width: auto; margin: 2px 4px 4px; }
 .an-fsearch input { height: 28px; }
 .an-fnone { margin: 0; padding: 4px 8px 6px; color: var(--text-muted); font-size: max(12px, var(--fs-min)); }
@@ -295,7 +289,6 @@
 .an-write .ic { width: 14px; height: 14px; }
 .an-insert-b, .an-reserve-b { display: inline-flex; align-items: center; gap: 6px; }
 .an-insert-b .ic, .an-reserve-b .ic { width: 14px; height: 14px; }
-.an-reserve-b[aria-disabled="true"] { background: var(--surface-sunken); color: var(--text-muted); cursor: not-allowed; }
 .an-fs { padding: 10px 0 12px; border-top: 1px solid var(--border); }
 .an-fs-h { margin: 0 0 8px; font-size: max(11px, var(--fs-min)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 .an-hp { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -380,7 +373,7 @@
   border-radius: 999px; background: var(--surface); color: var(--text-muted); font: inherit; font-size: max(11px, var(--fs-min)); font-weight: 700; transform: translateX(-50%); cursor: pointer; }
 .an-fold:hover { background: var(--surface-sunken); color: var(--text); }
 .an-fold .ic { width: 12px; height: 12px; }
-.an-org-none { flex: 1 1 auto; margin: 24px; text-align: center; color: var(--text-muted); }
+.an-org-none { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; }
 .an-org-none[hidden] { display: none; }
 
 /* Le réglage : une fenêtre à trois onglets (Personnes, Hiérarchie, Champs de la fiche), sur la maquette. Grisé, jamais masqué : un bouton sans table choisie reste là, grisé, avec sa
@@ -411,12 +404,10 @@
 .an-set-example { margin: 0; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text); font-size: max(13px, var(--fs-min)); overflow-wrap: anywhere; }
 .an-set-input { width: 100%; height: 30px; padding: 0 8px; box-sizing: border-box; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-input); background: var(--surface);
   color: var(--text); font: inherit; font-size: max(12.5px, var(--fs-min)); }
-.an-set-input:disabled { background: var(--surface-sunken); color: var(--text-muted); }
 .an-set-area { height: auto; min-height: 72px; padding: 6px 8px; line-height: 1.4; resize: vertical; }
 .an-pickbtn { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 30px; padding: 0 8px; border: var(--bw) solid var(--border-strong);
   border-radius: var(--radius-input); background: var(--surface); color: var(--text); font: inherit; font-size: max(12.5px, var(--fs-min)); text-align: left; cursor: pointer; overflow: hidden; white-space: nowrap; }
 .an-pickbtn .ic { flex: none; width: 13px; height: 13px; color: var(--text-muted); }
-.an-pickbtn[aria-disabled="true"] { background: var(--surface-sunken); color: var(--text-muted); cursor: not-allowed; }
 .an-pickbtn[aria-invalid="true"], .an-set-input[aria-invalid="true"], .an-lv-todo[aria-invalid="true"], .btn[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
 .an-set-note { min-height: 1.4em; }
 .an-set-note.is-warn { color: var(--warn-ink); font-weight: 600; }
@@ -435,10 +426,9 @@
 .an-disclose-b .ic { width: 13px; height: 13px; color: var(--text-muted); }
 .an-disclose-tag { padding: 0 7px; border: 1px solid var(--accent-soft-border); border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: max(11px, var(--fs-min));
   font-weight: 600; }
-.an-sug { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px 0 6px; border: 1px dashed var(--border-strong); border-radius: 12px; background: var(--surface);
+.an-sug { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px 0 6px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface);
   color: var(--accent-ink); font: inherit; font-size: max(12px, var(--fs-min)); font-weight: 600; cursor: pointer; }
 .an-sug:hover { background: var(--accent-soft); }
-.an-sug[aria-disabled="true"] { color: var(--text-muted); cursor: not-allowed; }
 .an-sug .ic { width: 12px; height: 12px; }
 
 /* L'interrupteur (un bouton à rôle « switch ») et la carte de l'option « postes et hiérarchie ». */
@@ -446,14 +436,12 @@
 .an-sw-k { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-muted); }
 .an-sw.is-on { border-color: var(--accent-solid); background: var(--accent-solid); }
 .an-sw.is-on .an-sw-k { left: 14px; background: var(--on-accent); }
-.an-sw[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .an-opt { display: flex; align-items: center; gap: 12px; margin: 8px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-sunken); }
 .an-opt-text { flex: 1 1 auto; min-width: 0; }
 .an-opt h3 { margin: 0 0 2px; font-size: max(13.5px, var(--fs-min)); text-transform: none; letter-spacing: normal; color: var(--text); }
 .an-opt p { margin: 0; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
 
 /* La hiérarchie : la liste des niveaux (du plus haut au plus bas) et l'aperçu de l'arbre, côte à côte. Un niveau sans colonne est orange ; le niveau qu'on vient d'ajouter est bleu. */
-.an-hier-body.is-off { opacity: .55; }
 .an-hier-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .an-hier-left, .an-hier-right { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .an-hier-left > .btn { align-self: flex-start; margin-top: 2px; }
@@ -486,12 +474,10 @@
 .an-gb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-gb-chip .an-ib { width: 20px; height: 20px; color: var(--accent-ink); }
 .an-gb-chip .an-ib .ic { width: 11px; height: 11px; }
-.an-gb-add { display: inline-flex; align-items: center; gap: 4px; padding: 0 9px 0 6px; border: 1px dashed var(--border-strong); border-radius: 999px; background: transparent;
+.an-gb-add { display: inline-flex; align-items: center; gap: 4px; padding: 0 9px 0 6px; border: 1px solid var(--border-strong); border-radius: 999px; background: transparent;
   color: var(--text-muted); font: inherit; font-size: max(11.5px, var(--fs-min)); cursor: pointer; }
 .an-gb-add .ic { width: 11px; height: 11px; }
 .an-gb-add:hover { border-color: var(--accent); color: var(--accent-ink); }
-.an-gb-add[aria-disabled="true"] { background: var(--surface-sunken); cursor: not-allowed; }
-.an-gb-add[aria-disabled="true"]:hover { border-color: var(--border-strong); color: var(--text-muted); }
 .an-lv-gb .an-gb-why { flex: 1 1 100%; margin: 0; }
 /* La phrase du volet quand le regroupement ne se dessine pas (la colonne d'aide manque) : discrète, avec « Comment l'activer ? ». */
 .an-gb-note { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0 0 6px; padding: 5px 8px; border: 1px dashed var(--border-strong); border-radius: 8px;

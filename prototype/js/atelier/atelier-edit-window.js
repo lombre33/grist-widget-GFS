@@ -243,7 +243,7 @@ class EditWindow {
     const session = this.#session;
     const refs = this.#refs;
     if (!refs) return;
-    const grey = (node, off) => { node.setAttribute('aria-disabled', String(off)); node.classList.toggle('is-off', off); };
+    const grey = (node, off) => node.setAttribute('aria-disabled', String(off));
     for (const node of refs.tools) node.setAttribute('aria-pressed', String(node.dataset.tool === session.tool));
     grey(refs.undo, !session.canUndo);
     grey(refs.redo, !session.canRedo);

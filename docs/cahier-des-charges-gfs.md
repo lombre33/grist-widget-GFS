@@ -107,7 +107,7 @@ Slides+ (`lombre33/SlidesPlus`) n'est pas une app de GFS : les diapositives devi
 | Une fonction dont la dépendance n'est pas activée est grisée, et un clic explique comment passer à l'adresse de GFS | 14/10 | Texte commun du grisé (guide des apps, section 5) |
 | On passe d'une app seule à GFS et on revient sans perte de données | 14/10 | Section 7 |
 | GFS charge l'app sans changer l'adresse du widget | 14/10 | Sous-cadre servi depuis le site de GFS |
-| Pas de calcul dans le widget : les valeurs se calculent dans Grist | 09/10 | Aucun moteur de formules dans une app |
+| Pas de calcul dans le widget : les valeurs se calculent dans Grist | 09/10 | Aucun moteur de formules dans une app. Lu le 23/12 par le porteur (console Python) : pas de calcul **permanent dans un affichage** ; un script lancé par la personne, écrit dans Grist après aperçu et sur son clic, est permis |
 | Limiter le nombre de tables créées dans le document | 08/10 | Une ligne réservée d'une table existante avant une table de plus |
 | Reprendre le code, ne pas dupliquer ; une refonte est acceptée si elle évite des copies | 08/10 et 12/10 | Kit commun |
 | Charte Grist Factory : monochrome, un seul bleu d'accent, police du système, grisé jamais masqué, panneau de 700 × 400, français et anglais dans le même lot | 18/09 au 12/10 | Section 3.4 et `contexte/charte-ui-ux-grist-factory.md` |

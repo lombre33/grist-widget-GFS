@@ -268,8 +268,82 @@ test('sql : `writable` demande le jeton qui peut écrire (un propriétaire d\'un
   await run.transfer.sql('SELECT 1 AS octets');
   await run.transfer.sql('SELECT 1 AS octets', { writable: true });
   await run.transfer.sql('SELECT 1 AS octets', {});
-  assert.deepEqual(run.asked, [{ readOnly: true }, { readOnly: false }, { readOnly: true }]);
+  assert.deepEqual(run.asked, [{ readOnly: true }, { readOnly: false }], 'un jeton par sorte : la troisième lecture reprend celui de la première, qui est jeune');
   finish(run);
+});
+
+const records = [{ fields: { octets: 1 } }];
+const answerRows = request => ({ id: request.id, ok: true, value: { records } });
+
+test('sql : les lectures d\'un même passage se partagent UN jeton, demandé une seule fois même si elles partent ensemble', async () => {
+  const run = setup({ frame: { answer: answerRows } });
+  await Promise.all([run.transfer.sql('SELECT 1'), run.transfer.sql('SELECT 2'), run.transfer.sql('SELECT 3')]);
+  assert.deepEqual(run.asked, [{ readOnly: true }]);
+  assert.equal(run.frames.requests.length, 3, 'chaque lecture part bien, avec le même jeton dans son adresse');
+  assert.equal(new Set(run.frames.requests.map(request => /auth=([^&]+)/.exec(request.url)[1])).size, 1);
+  finish(run);
+});
+
+test('sql : le jeton ne sert plus au bout de 15 secondes, ni à la moitié de sa vie quand Grist la dit (ttlMsecs) ; il se redemande alors', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+  const run = setup({ frame: { answer: answerRows } });
+  await run.transfer.sql('SELECT 1');
+  t.mock.timers.tick(14000);
+  await run.transfer.sql('SELECT 1');
+  assert.equal(run.asked.length, 1, 'à 14 secondes : le même jeton');
+  t.mock.timers.tick(2000);
+  await run.transfer.sql('SELECT 1');
+  assert.equal(run.asked.length, 2, 'à 16 secondes : un jeton neuf');
+  finish(run);
+  const short = setup({ frame: { answer: answerRows }, given: { ...GIVEN, ttlMsecs: 8000 } });
+  await short.transfer.sql('SELECT 1');
+  t.mock.timers.tick(3900);
+  await short.transfer.sql('SELECT 1');
+  assert.equal(short.asked.length, 1, 'un jeton qui vit 8 secondes sert 4 secondes');
+  t.mock.timers.tick(200);
+  await short.transfer.sql('SELECT 1');
+  assert.equal(short.asked.length, 2);
+  finish(short);
+});
+
+test('sql : un jeton que Grist n\'a pas donné n\'est pas gardé : la lecture suivante le redemande ; close() oublie celui qu\'on tenait', async () => {
+  const failing = setup({ tokenError: new Error('refusé') });
+  await assert.rejects(() => failing.transfer.sql('SELECT 1'), error => error instanceof TransferError && error.kind === 'token');
+  failing.transfer.close();
+  await assert.rejects(() => failing.transfer.sql('SELECT 1'));
+  assert.equal(failing.asked.length, 2, 'un échec ne se retient pas');
+  const run = setup({ frame: { answer: answerRows } });
+  await run.transfer.sql('SELECT 1');
+  run.transfer.close();
+  await run.transfer.sql('SELECT 1');
+  assert.equal(run.asked.length, 2, 'refermé : plus rien n\'est tenu');
+  finish(run);
+});
+
+test('warm : le cadre s\'ouvre et un jeton en lecture seule est demandé sans rien attendre ; la première lecture SQL les trouve prêts', async () => {
+  const run = setup({ frame: { answer: answerRows } });
+  run.transfer.warm();
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.deepEqual(run.asked, [{ readOnly: true }]);
+  assert.equal(run.frames.created.length, 1);
+  await run.transfer.sql('SELECT 1');
+  assert.equal(run.asked.length, 1, 'la lecture reprend le jeton préparé');
+  assert.equal(run.frames.created.length, 1, 'et le cadre déjà ouvert');
+  finish(run);
+});
+
+test('warm : un échec ne se dit pas (ni exception, ni rejet sans suite) ; la lecture qui en a besoin refait elle-même sa demande', async () => {
+  let fail = true;
+  const { frames, createFrame } = fakeFrames({ answer: answerRows });
+  const asked = [];
+  const doc = { getAccessToken: async request => { asked.push(request); if (fail) throw new Error('pas de jeton'); return GIVEN; } };
+  const transfer = new Transfer({ doc, base: BASE, createFrame });
+  transfer.warm();
+  await new Promise(resolve => setTimeout(resolve, 5));
+  fail = false;
+  assert.deepEqual(await transfer.sql('SELECT 1'), [{ octets: 1 }]);
+  assert.equal(asked.length, 2);
+  finish({ transfer, frames });
 });
 
 test('sql : un refus du serveur (403 : pas le droit de tout copier ; 400 : lecture coupée) revient en « http » avec son code ; une réponse sans lignes est « answer »', async () => {

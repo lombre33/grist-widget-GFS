@@ -78,6 +78,9 @@ button { cursor: pointer; }
 .banner--danger { border-top-color: var(--danger); background: var(--danger-soft); color: var(--danger-ink); }
 .banner--danger .banner-text { flex: 1; min-width: 0; }
 .banner--danger .btn { flex: none; height: 26px; padding: 0 8px; }
+/* La proposition de l'index des noms (js/explorer/index-offer.js) : le bandeau d'avertissement, le texte garde la place et les boutons ne se serrent pas. */
+.banner--offer .banner-text { flex: 1; min-width: 0; }
+.banner--offer .btn { flex: none; height: 26px; padding: 0 8px; }
 
 /* La corbeille : sa barre (la règle, « Vider la corbeille… »), une ligne du volet grisée pendant le choix d'un fichier. */
 .trash-bar { display: flex; align-items: center; gap: 8px; padding: 4px 16px; border-top: 1px solid var(--border-strong); background: var(--surface-sunken); color: var(--text-muted); font-size: max(12.5px, var(--fs-min)); }

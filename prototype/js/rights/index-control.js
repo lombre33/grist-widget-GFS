@@ -17,6 +17,14 @@ export class IndexControl {
   // Pourquoi « Index des noms… » est grisé (une phrase), ou null. Le propriétaire est vérifié au clic (le geste dit à qui s'adresser).
   why() { return this.#o.fullAccess() ? (this.#o.writeBlock() || null) : this.#o.t('share.noAccess'); }
 
+  // Le geste est-il possible ici, pour qu'on le propose sans impasse (js/explorer/index-offer.js) : le propriétaire prouvé, des tables à indexer, aucune règle
+  // d'autrui dessus. Rien ne s'écrit.
+  async possible() {
+    if (this.why()) return false;
+    const plan = await this.#o.writer.indexPlan();
+    return Boolean(plan && plan.ok);
+  }
+
   // Le geste entier : le plan, la question, l'écriture. Rend true quand Grist a accepté.
   async open() {
     const o = this.#o;

@@ -9,6 +9,7 @@ import { DocNames } from '../apps/doc-names.js';
 import { countRows } from '../apps/row-count.js';
 import { createSqlGate } from '../broker/sql-gate.js';
 import { createLightReader } from '../explorer/explorer-sql.js';
+import { createIndexOffer } from '../explorer/index-offer.js';
 import { LiveList } from '../explorer/live-list.js';
 import { NoticeStore, noticeStorage } from '../sharing/notice-store.js';
 import { createOtherDocuments } from '../sharing/share-other.js';
@@ -31,6 +32,9 @@ export function buildLive(c, docId, inner) {
     storage: async () => noticeStorage(await docId(), c.identity, key => keyStore(window, key)) });
   c.liveList = new LiveList({ doc: c.doc, refresh: opts => c.refreshFiles(opts), isOpen: () => Boolean(c.explorer && c.explorer.isOpen),
     canRead: () => c.fullAccess, loading: () => inner.reading().loading || c.pending.size > 0 });
+  // La proposition de l'index des noms quand le serveur refuse la lecture légère et que la liste se lit en entier (js/explorer/index-offer.js)
+  c.indexOffer = createIndexOffer({ t: c.t, possible: () => c.rights.index.possible(), open: () => c.rights.index.open(), repaint: () => inner.reading().show(),
+    docId, store: key => keyStore(window, key, 'sessionStorage') });
 }
 
 // La galerie commune des modèles de départ des apps (contrats 5.4, point 13) : ses catalogues se lisent à l'ouverture de la fenêtre, pas au démarrage.

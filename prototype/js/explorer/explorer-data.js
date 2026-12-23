@@ -126,7 +126,9 @@ async function readEverything(real, apps, reader, guard) {
     commentsFor(real).read(real, tables, apps)]);
   // seulement les tables que le document a : un document sans aucune table de fichiers ne demande ni cadre d'envoi ni jeton
   const plan = tables ? lightPlan(tables, apps).filter(item => tables.includes(item.table)) : [];
-  if (light && plan.length) await light.prepare(plan);
+  // les colonnes des tables se tirent de la structure que le démarrage a déjà lue (js/broker/startup-reads.js), au premier passage : ni jeton ni lecture de
+  // plus
+  if (light && plan.length) await light.prepare(plan, () => Promise.all(['_grist_Tables', '_grist_Tables_column'].map(name => real.doc.fetchTable(name))));
   const specs = apps.flatMap(({ manifest }) => (manifest.fichiers || []).map(spec => ({ manifest, spec })));
   const [bin, ...found] = await Promise.all([readTable(port, tables, BIN_TABLE, light, BIN_LIGHT),
     ...specs.map(({ spec }) => readSpec(port, tables, spec, light))]);
@@ -169,6 +171,8 @@ export async function loadFiles(port, apps, identity = '', reader = null, guard 
   stats.bytes = [...files, ...trash].reduce((sum, file) => sum + file.weight, 0);
   stats.light = Boolean(raw.usedLight && raw.light.isActive());
   stats.indexed = noContent(raw);
+  // le serveur a refusé la lecture légère : tout se lit en entier (js/explorer/index-offer.js)
+  stats.refused = Boolean(reader && reader.refused && reader.refused());
   if (reader) reader.learn(stats.bytes, problems.length > 0);
   stats.ms = Math.round(performance.now() - started);
   return { files, trash, folders, pinned, received: raw.received, spaces: raw.spaces, notices: raw.notices, comments: raw.comments, problems, stats,

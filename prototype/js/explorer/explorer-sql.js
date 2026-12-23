@@ -68,6 +68,35 @@ export function rowsStatement(table, columns, wanted) {
   return { statement: `SELECT id${keep.map(column => `, ${quote(column.colId)}`).join('')}, ${bytes} AS gfs_octets FROM ${quote(table)}`, keep };
 }
 
+// Les mêmes colonnes que `schemaStatement`, d'après `_grist_Tables` et `_grist_Tables_column` tels que `fetchTable` les rend : le démarrage les a déjà lues
+// (js/broker/startup-reads.js), la lecture de la structure par SQL (un jeton, un aller-retour de réseau) n'a rien à y ajouter. Rend un Map { tableId : [{
+// colId, type }] } comme elle, ou null quand une des tables n'y est pas (rien n'est deviné : la lecture SQL refait ce travail). Même filtre : ni les colonnes
+// d'aide de Grist, ni le rang, et le même ordre.
+const leftOut = colId => colId === 'manualSort' || /^gristhelper/i.test(colId);
+
+export function schemaFromStructure(tables, columns, names) {
+  try {
+    const numbers = new Map(); // le nom d'une table -> son numéro
+    (tables.id || []).forEach((id, at) => numbers.set(String(tables.tableId[at]), id));
+    const found = new Map();
+    const owner = new Map(); // le numéro d'une table du plan -> son nom
+    for (const name of new Set(names.filter(valid))) {
+      if (!numbers.has(name)) return null;
+      found.set(name, []);
+      owner.set(numbers.get(name), name);
+    }
+    const rows = [];
+    (columns.id || []).forEach((id, at) => {
+      const table = owner.get(columns.parentId[at]);
+      const colId = String(columns.colId[at]);
+      if (table && !leftOut(colId)) rows.push({ table, parent: columns.parentId[at], colId, type: String(columns.type[at]) });
+    });
+    rows.sort((a, b) => a.parent - b.parent || (a.colId < b.colId ? -1 : a.colId > b.colId ? 1 : 0));
+    for (const { table, colId, type } of rows) found.get(table).push({ colId, type });
+    return found;
+  } catch (error) { return null; }
+}
+
 // Une liste de Grist telle que `fetchTable` la rend (`['L', 3, 5]`) d'après le texte JSON que SQLite garde (`[3,5]`).
 function decodeList(value) {
   if (typeof value !== 'string' || !value.startsWith('[')) return value;
@@ -93,8 +122,28 @@ export function createLightReader({ sql, threshold = HEAVY_BYTES, warn = () => {
   let heavy = null; // ce que GFS sait du document : rien encore (null : la lecture légère d'abord), lourd (true) ou léger (false : la lecture complète)
   let broken = false;
   let schema = null;
+  let first = true; // la structure déjà lue par le démarrage ne sert qu'au premier passage : les suivants la relisent par SQL, comme avant
   let prepared = new Map();
   const stop = error => { if (!broken) warn(error); broken = true; schema = null; return null; };
+  // Les colonnes des tables du plan : d'après la structure que le démarrage a lue (`structure()` rend [`_grist_Tables`, `_grist_Tables_column`]), sinon par
+  // SQL.
+  async function readSchema(names, statement, structure) {
+    if (first && structure) {
+      first = false;
+      try {
+        const [tables, columns] = await structure();
+        const known = schemaFromStructure(tables, columns, names);
+        if (known) return known;
+      } catch (error) { /* la structure ne vient pas : la lecture SQL la rend */ }
+    }
+    first = false;
+    const found = new Map();
+    for (const row of await sql(statement)) {
+      if (!found.has(row.tableId)) found.set(row.tableId, []);
+      found.get(row.tableId).push({ colId: String(row.colId), type: String(row.type) });
+    }
+    return found;
+  }
   // La lecture d'une table : { data, weights }, ou null (lecture éteinte, table inconnue, échec : l'appelant lit comme avant).
   async function fetchRows(table, wanted) {
     if (broken || !schema || !schema.has(table)) return null;
@@ -105,6 +154,9 @@ export function createLightReader({ sql, threshold = HEAVY_BYTES, warn = () => {
   return {
     // Prête à servir : le document n'est pas connu léger, et rien n'a échoué depuis.
     isActive: () => heavy !== false && !broken,
+    // Grist, ou le pare-feu devant lui, a refusé la lecture légère : elle est éteinte pour cette page (js/broker/sql-gate.js) et les tables se lisent en
+    // entier.
+    refused: () => broken,
     // `bytes` : ce que la dernière lecture (l'une ou l'autre : elles comptent le même poids) a compté pour les fichiers du document. `partial` : une app n'a
     //   pas pu être lue, son poids manque ; « lourd » reste sûr, « léger » ne le serait pas.
     learn(bytes, partial = false) {
@@ -112,20 +164,16 @@ export function createLightReader({ sql, threshold = HEAVY_BYTES, warn = () => {
       else if (!partial) heavy = false;
     },
     // `plan` : [{ table, wanted }], toutes les lectures du prochain passage. Lit les colonnes de ces tables en une fois, puis lance les lectures ensemble ; une
-    //   erreur éteint la lecture légère pour la session.
-    async prepare(plan) {
+    //   erreur éteint la lecture légère pour la session. `structure` (facultative) : rend les tables internes de Grist que le démarrage a déjà lues ; au
+    //   premier
+    //   passage, les colonnes s'en tirent sans demander de jeton ni de lecture à Grist.
+    async prepare(plan, structure = null) {
       schema = null;
       prepared = new Map();
-      const statement = schemaStatement([...new Set(plan.map(item => item.table))]);
+      const names = [...new Set(plan.map(item => item.table))];
+      const statement = schemaStatement(names);
       if (!statement || broken) return null;
-      try {
-        const found = new Map();
-        for (const row of await sql(statement)) {
-          if (!found.has(row.tableId)) found.set(row.tableId, []);
-          found.get(row.tableId).push({ colId: String(row.colId), type: String(row.type) });
-        }
-        schema = found;
-      } catch (error) { return stop(error); }
+      try { schema = await readSchema(names, statement, structure); } catch (error) { return stop(error); }
       for (const { table, wanted } of plan) {
         const key = planKey(table, wanted);
         if (!prepared.has(key)) prepared.set(key, fetchRows(table, wanted));

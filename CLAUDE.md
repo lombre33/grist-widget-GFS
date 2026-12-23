@@ -30,6 +30,7 @@ Dans ces documents, `contexte/`, `maquettes/` et `outils/` désignent des dossie
   GFS ne peut imposer aucune politique à un sous-cadre : mesuré à l'étape 2). Pas « tout vendoriser ».
 - Choix d'une dépendance (décidé le 23/12) : **le moins possible** ; **reprendre celles déjà utilisées dans GFS et ses apps** (même bibliothèque, même version) ; sinon **la plus à jour et maintenue**
   (guide des apps, règle 19). Si la bibliothèque de la suite n'est plus maintenue : pas une deuxième à côté, une carte au porteur. Chaque app signale au porteur, tout de suite (23/12), celles de ses dépendances d'aujourd'hui qui n'y répondent pas, sans rien changer d'elle-même.
+- Les tables d'une app (décidé le 23/12, après l'audit des tables des sept apps) : **une seule façon de les créer, celle du kit** (`Tables`, kit 0.56.0 ; guide des apps, règle 20) : l'accord avant l'envoi au premier geste qui en a besoin (jamais à l'ouverture), l'identifiant réel que Grist rend, le double retiré, la page rangée sauf dans GFS, les seules colonnes qui manquent ; chaque app audite la sienne (« Tables : mon audit » de son `GFS-ETAT.md`) avant de changer quoi que ce soit.
 - Le kit propre et à jour pour chaque app qui l'utilise (le porteur, 23/12 : « garder le kit propre et à jour pour chaque app qui l'utilise ») : pas de code mort ni de doublon dans le kit, son README et son CHANGELOG justes, ses essais verts ; une version nouvelle du kit part avec une consigne aux apps dont la référence est en retard, et GFS avance la sienne dans la foulée. À chaque lecture des apps, dire laquelle est en retard.
 - Isolement : une app par sous-cadre, sans `allow-same-origin` ; GFS est le seul à parler à Grist.
 - Interopérabilité par la donnée et par des contrats écrits, jamais par l'import du code d'une app dans une autre.
@@ -66,7 +67,7 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   remplacerait l'écoute du script d'API de Grist).
 - Aucun accès au stockage du navigateur hors d'un `try/catch` ; le code marche sans lui.
 - Données : changements additifs seulement ; ne jamais écrire une colonne absente (une seule annule tout le lot) ; relire
-  l'identifiant réel après un `AddTable` ; aucune table créée sans l'accord de la personne.
+  l'identifiant réel après un `AddTable` ; aucune table créée sans l'accord de la personne (pour une app : `Tables.create` du kit).
 - Réglages de la vue : jamais écrits sans un geste de la personne (Grist afficherait « Enregistrer » pour rien) ; clés de
   GFS préfixées `gfs.`.
 - Pas de `console.log` dans le code publié (avertissements et erreurs seulement). Aucun prénom de personne dans le code

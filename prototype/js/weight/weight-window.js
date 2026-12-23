@@ -123,7 +123,7 @@ export function buildWeightView({ t, locale, estimate }) {
 // opts : { container, t, locale, inertTargets, estimate, load(update, cancelled) }. Rend la promesse de la fermeture.
 export function openWeight({ container, t, locale, inertTargets, estimate, load }) {
   const view = buildWeightView({ t, locale, estimate });
-  const close = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'weight-close' } }, t('wd.close'));
+  const close = h('button', { type: 'button', class: 'btn', dataset: { fk: 'weight-close' } }, t('wd.close'));
   const dialog = h('section', { class: 'mod wd', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'wd-title' },
     h('header', { class: 'mod-head' }, h('h2', { id: 'wd-title' }, t('wd.title'))),
     h('div', { class: 'ask-body wd-body' }, view.root),

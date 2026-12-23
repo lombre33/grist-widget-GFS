@@ -95,7 +95,7 @@ const ring = async (label, selector) => {
   check(`${label} : l'anneau de focus (3 px, deux couleurs, jamais coupé) à chacune des ${keys.size} commandes que le clavier visite`, keys.size >= 4 && faults.length === 0, { stops: keys.size, faults: faults.slice(0, 4) });
 };
 await ring('la fenêtre « Thème »', '.th-win .mod-head');
-await frame.locator('.th-win .btn.primary').click();
+await frame.locator('.th-win [data-fk="close"]').click();
 await page.waitForTimeout(200);
 
 // ---------- 1 et 2, suite : l'explorateur, le menu « Réglages », la fenêtre « Apps et extensions » ----------
@@ -176,7 +176,7 @@ await frame.locator('.th-acc').click();
 await waitFor('l\'accessibilité éteinte', async () => (await ambiance()) === null);
 const ambOff = await frame.evaluate(forcedTheme);
 check('contraste forcé : l\'interrupteur dessine son état (la poignée change de côté et de couleur)', amb.handle.left !== ambOff.handle.left && amb.handle.background !== ambOff.handle.background, { allume: amb.handle, eteint: ambOff.handle });
-await frame.locator('.th-win .btn.primary').click();
+await frame.locator('.th-win [data-fk="close"]').click();
 await page.emulateMedia({ forcedColors: 'none' });
 
 // ---------- éteint : tout comme avant (l'interrupteur vient d'être éteint, à la souris) ----------

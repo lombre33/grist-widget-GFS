@@ -292,7 +292,7 @@ export function openShare(opts) {
   const { container, t, file } = opts;
   const body = h('div', { class: 'ask-body rt-body sh-body' }, h('p', { class: 'rt-none', 'aria-live': 'polite' }, t('share.loading')));
   const status = h('p', { class: 'mod-note', 'aria-live': 'polite' }, t('share.foot'));
-  const close = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'share-close' } }, t('share.done'));
+  const close = h('button', { type: 'button', class: 'btn', dataset: { fk: 'share-close' } }, t('share.done'));
   // « Gérer les partages… » : les groupes, les catégories et la structure (js/sharing/manage-window.js) ; grisé avec sa raison pour qui n'est pas propriétaire.
   const manage = h('button', { type: 'button', class: 'btn', 'aria-disabled': opts.onManage ? null : 'true', dataset: { fk: 'share-manage' } }, icon('users'),
     t('manage.open'));

@@ -6,7 +6,6 @@
 // jamais un texte tapé : il n'est gardé qu'une fois posé.
 
 import { h } from '../ui/dom.js';
-import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
 import { SignPad } from './atelier-sign-pad.js';
 import { ColorField, ColorMenus } from './atelier-color-field.js';
@@ -20,7 +19,7 @@ export function openSignWindow({ container, inertTargets, t, lang = () => 'fr', 
   const clear = button('clear', [t('at.sg.clear')]);
   const reuse = button('reuse', [t('at.sg.reuse')], { title: t('at.sg.reuseTitle') });
   const cancel = button('cancel', [t('at.cancel')]);
-  const place = button('place', [icon('check'), t('at.sg.place')], { class: 'btn primary' });
+  const place = button('place', [t('at.sg.place')], { class: 'btn primary' });
   const pad = new SignPad({ ink: INK, label: t('at.sg.pad'), onChange: () => { status.textContent = ''; paint(); } });
   const colors = new ColorMenus({ lang, container, inertTargets, host: () => section.parentNode });
   const ink = new ColorField({ t, menus: colors, label: t('at.ed.color'), fk: 'at-sg-ink', noneLabel: null,

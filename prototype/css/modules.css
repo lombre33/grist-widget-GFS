@@ -18,7 +18,7 @@
 
 .mod-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 8px; }
 
-.mod-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 16px 10px; border-top: 1px solid var(--border); background: var(--surface-sunken); }
+.mod-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 8px 16px 10px; border-top: 1px solid var(--border); background: var(--surface-sunken); }
 .mod-note { flex: 1; min-width: 0; margin: 0; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
 
 /* La question posée par-dessus (ask-window.js, la création de la table du document) : la même base, plus étroite, les boutons à droite. */

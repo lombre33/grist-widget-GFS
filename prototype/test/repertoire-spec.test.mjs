@@ -47,7 +47,7 @@ test('modèles : les noms des champs s\'écrivent dans la langue de l\'écran, l
     assert.equal(problemOf(en), '', `${id} : les noms anglais sont uniques`);
   }
   assert.equal(draftOf('actions', '', 'en').fields[1].label, 'Owner');
-  assert.equal(draftOf('blank', '', 'en').name, 'My directory');
+  assert.equal(draftOf('blank', '', 'en').name, 'My catalogue');
   assert.equal(modelName('tools', 'en'), 'Tools');
   assert.equal(modelName('tools'), 'Outils');
 });

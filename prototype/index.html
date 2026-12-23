@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-D/2Dq0hdJBe3WjPbdADyTJwxWCbQQUWyHbPRk3EA9ng='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-ZAd4yZEukEcay2SM9h4IVQZWQBo9JGgUEVy4yYoJLkE='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=4b8d4d68ef">
 <link rel="stylesheet" href="css/explorer.css?v=6f8e16f41e">
 <link rel="stylesheet" href="css/modules.css?v=60868bc20b">
@@ -725,18 +725,20 @@
     "./kit/js/color-math.js": "./kit/js/color-math.js?v=e9650179cf",
     "./kit/js/color-palette.js": "./kit/js/color-palette.js?v=963db900e8",
     "./kit/js/color-strings.js": "./kit/js/color-strings.js?v=1bae4317a5",
+    "./kit/js/composants.js": "./kit/js/composants.js?v=2229565e03",
     "./kit/js/context-message.js": "./kit/js/context-message.js?v=65e32a3d07",
     "./kit/js/correcteurs-message.js": "./kit/js/correcteurs-message.js?v=3a8146c622",
     "./kit/js/correcteurs-pose.js": "./kit/js/correcteurs-pose.js?v=1fe72ae9d1",
     "./kit/js/correcteurs.js": "./kit/js/correcteurs.js?v=4d2246e0c2",
     "./kit/js/deposit-message.js": "./kit/js/deposit-message.js?v=bceed5bc88",
-    "./kit/js/dialogs.js": "./kit/js/dialogs.js?v=e2e71809c1",
+    "./kit/js/dialogs.js": "./kit/js/dialogs.js?v=d59493ce43",
     "./kit/js/dom.js": "./kit/js/dom.js?v=bb61d5ebe7",
     "./kit/js/fabrication-message.js": "./kit/js/fabrication-message.js?v=725b778f92",
     "./kit/js/gfs-link.js": "./kit/js/gfs-link.js?v=0ef62ac1b1",
     "./kit/js/gfs-redirections.js": "./kit/js/gfs-redirections.js?v=ed3cf827db",
+    "./kit/js/grey.js": "./kit/js/grey.js?v=27247ea81c",
     "./kit/js/host.js": "./kit/js/host.js?v=771e95a4f9",
-    "./kit/js/i18n.js": "./kit/js/i18n.js?v=d5c00f8bd7",
+    "./kit/js/i18n.js": "./kit/js/i18n.js?v=f2b5de2e1a",
     "./kit/js/layers.js": "./kit/js/layers.js?v=0a7ababe40",
     "./kit/js/libraries-message.js": "./kit/js/libraries-message.js?v=f54bd20d8e",
     "./kit/js/marque.js": "./kit/js/marque.js?v=c24415617f",
@@ -824,7 +826,7 @@
     "./kit/js/synchro/textes.js": "./kit/js/synchro/textes.js?v=5417057647",
     "./kit/js/synchro/version.js": "./kit/js/synchro/version.js?v=404c42bdb9",
     "./kit/js/theme.js": "./kit/js/theme.js?v=55b9ccfb58",
-    "./kit/js/violations-message.js": "./kit/js/violations-message.js?v=bc00472600",
+    "./kit/js/violations-message.js": "./kit/js/violations-message.js?v=0e55be1993",
     "./kit/js/violations-pose.js": "./kit/js/violations-pose.js?v=42826f2d54",
     "./kit/js/violations-start.js": "./kit/js/violations-start.js?v=ebb25b673e",
     "./kit/js/violations.js": "./kit/js/violations.js?v=5dca5d589e"
@@ -1010,7 +1012,7 @@
 <link rel="modulepreload" href="./js/apps/natives.js?v=1595303d5d">
 <link rel="modulepreload" href="./js/apps/modules-model.js?v=c3fd60515a">
 <link rel="modulepreload" href="./js/sharing/received-folders.js?v=001980669e">
-<link rel="modulepreload" href="./kit/js/i18n.js?v=d5c00f8bd7">
+<link rel="modulepreload" href="./kit/js/i18n.js?v=f2b5de2e1a">
 <link rel="modulepreload" href="./js/sharing/sync-rules.js?v=7c89a0d3cc">
 <link rel="modulepreload" href="./js/ui/names-window.js?v=19688016dd">
 <link rel="modulepreload" href="./js/shell/lazy-failure.js?v=cd568ce6a5">

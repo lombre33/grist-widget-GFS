@@ -3,6 +3,7 @@
 
 export const ATELIER_STRINGS = Object.freeze({
   fr: {
+    // Le nom du producteur inscrit dans le PDF, puis le bouton, le titre et la barre d’outils de la fenêtre.
     'at.producer': '{nom.gfs}',
     'at.tip': 'Atelier PDF',
     'at.tipLong': 'Réorganiser, fusionner et découper des PDF dans une seule fenêtre',
@@ -23,6 +24,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.selNone': 'Aucune page choisie',
     'at.sel': '{n} {n|page choisie|pages choisies}',
     'at.needSel': 'Choisissez d’abord une ou plusieurs pages (un clic sur leur vignette).',
+    // Les lignes du plan et leurs pages : ligne finale, ligne vierge, poids, aides au glissé.
     'at.line.final': 'Document final',
     'at.line.makeFinal': 'Faire de cette ligne le document final',
     'at.line.remove': 'Retirer cette ligne',
@@ -41,6 +43,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.lines': 'Les PDF de l’atelier, une ligne chacun',
     'at.copyHint': 'Copier {n} {n|page|pages}',
     'at.moveHint': 'Déplacer {n} {n|page|pages}',
+    // Le plan vide et l’ajout d’un PDF : du document, de l’ordinateur ou des pièces jointes.
     'at.empty.title': 'Aucun PDF dans l’atelier',
     'at.empty.text': 'Ajoutez un PDF de ce document ou de votre ordinateur, ou des images, pour en réorganiser, tourner, supprimer ou copier les pages.',
     'at.empty.fromDoc': 'Un PDF de ce document…',
@@ -63,6 +66,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.pj.downloadFailed': '« {name} » n’a pas pu être téléchargé : {reason}',
     'at.pick.computer': 'Un PDF de mon ordinateur…',
     'at.pick.computerHint': 'Le fichier est lu ici, il n’est pas enregistré tant que vous ne l’enregistrez pas.',
+    // La lecture des PDF ajoutés, leur fusion en une ligne, les refus et le moteur de lecture.
     'at.reading': 'Lecture de {name}…',
     'at.waiting': 'Ouverture de {name}…',
     'at.waiting.images': 'Lecture de {n} {n|image|images}…',
@@ -85,6 +89,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.engine.library': 'Une bibliothèque de lecture des PDF ({which}) n’a pas pu être chargée. Vérifiez la connexion, puis réessayez.',
     'at.engine.frame': 'Le moteur de l’atelier ne répond pas. Rechargez {nom.gfs}, puis réessayez.',
     'at.engine.retry': 'Réessayer',
+    // L’insertion d’un PDF au glissé, les phrases de l’historique (`at.step.*`), annuler, rétablir et coller.
     'at.step.insertPdf': 'Insertion de {name}',
     'at.inserted': '{name} est inséré dans « {line} » ({n} {n|page|pages}).',
     'at.drop.newLine': 'Déposez ici pour créer une nouvelle ligne',
@@ -111,6 +116,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.nothing.redo': 'Rien à rétablir.',
     'at.copied': '{n} {n|page copiée|pages copiées} : Ctrl+V la colle après la page choisie.',
     'at.pasteEmpty': 'Rien à coller : choisissez des pages, puis Ctrl+C.',
+    // L’enregistrement : ce qu’on garde, le détail des versions, les noms refusés, l’avancement et la fin.
     'at.save': 'Enregistrer…',
     'at.save.title': 'Enregistrer le PDF',
     'at.save.name': 'Nom du fichier',
@@ -148,6 +154,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.save.failed': 'L’enregistrement n’a pas abouti : {reason} Votre travail reste dans l’atelier.',
     'at.save.download': 'Télécharger une copie',
     'at.save.downloaded': 'La copie est téléchargée : {name}.',
+    // Les cas à part : rien à enregistrer, aucune page, enregistrement refusé en lecture seule.
     'at.unchanged.title': 'Rien à enregistrer',
     'at.unchanged.text': 'Le document final est identique au PDF d’origine : aucune page n’a changé.',
     'at.unchanged.continue': 'Continuer le travail',
@@ -157,6 +164,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.readonly.title': 'Vous ne pouvez pas enregistrer ici',
     'at.readonly.text': 'Votre accès à ce document ne permet pas d’y écrire : Grist refuse toute écriture.',
     'at.readonly.keep': 'Votre travail reste dans l’atelier, et vous pouvez en télécharger une copie.',
+    // Garder, reprendre ou abandonner le travail sur ce navigateur.
     'at.final.none': 'Aucun document final : ajoutez un PDF ou choisissez une ligne.',
     'at.kept': 'Votre travail est gardé sur ce navigateur : rouvrez l’atelier pour le reprendre.',
     'at.keptTemp': 'Votre travail est gardé tant que cette page reste ouverte : ce navigateur ne peut pas le garder plus longtemps.',
@@ -177,6 +185,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.final.pick': 'Choisir cette ligne comme document final',
   },
   en: {
+    // The producer name written in the PDF, then the button, the title and the toolbar of the window.
     'at.producer': '{nom.gfs}',
     'at.tip': 'PDF workshop',
     'at.tipLong': 'Reorder, merge and split PDFs in a single window',
@@ -197,6 +206,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.selNone': 'No page chosen',
     'at.sel': '{n} {n|page chosen|pages chosen}',
     'at.needSel': 'Choose one or more pages first (click their thumbnail).',
+    // The plan lines and their pages: final line, blank line, weight, drag hints.
     'at.line.final': 'Final document',
     'at.line.makeFinal': 'Make this line the final document',
     'at.line.remove': 'Remove this line',
@@ -215,6 +225,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.lines': 'The PDFs in the workshop, one line each',
     'at.copyHint': 'Copy {n} {n|page|pages}',
     'at.moveHint': 'Move {n} {n|page|pages}',
+    // The empty plan and adding a PDF: from the document, from the computer or from attachments.
     'at.empty.title': 'No PDF in the workshop',
     'at.empty.text': 'Add a PDF from this document or from your computer, or some images, to reorder, rotate, delete or copy its pages.',
     'at.empty.fromDoc': 'A PDF from this document…',
@@ -237,6 +248,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.pj.downloadFailed': '“{name}” could not be downloaded: {reason}',
     'at.pick.computer': 'A PDF from my computer…',
     'at.pick.computerHint': 'The file is read here; it is not saved until you save it.',
+    // Reading the added PDFs, merging them into one line, refusals and the reading engine.
     'at.reading': 'Reading {name}…',
     'at.waiting': 'Opening {name}…',
     'at.waiting.images': 'Reading {n} {n|image|images}…',
@@ -259,6 +271,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.engine.library': 'A PDF reading library ({which}) could not be loaded. Check the connection, then try again.',
     'at.engine.frame': 'The workshop engine is not answering. Reload {nom.gfs}, then try again.',
     'at.engine.retry': 'Try again',
+    // Inserting a PDF by dragging, the history sentences (`at.step.*`), undo, redo and paste.
     'at.step.insertPdf': 'Inserting {name}',
     'at.inserted': '{name} is inserted into “{line}” ({n} {n|page|pages}).',
     'at.drop.newLine': 'Drop here to create a new line',
@@ -285,6 +298,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.nothing.redo': 'Nothing to redo.',
     'at.copied': '{n} {n|page copied|pages copied}: Ctrl+V pastes after the chosen page.',
     'at.pasteEmpty': 'Nothing to paste: choose pages, then Ctrl+C.',
+    // Saving: what is kept, the detail of the versions, refused names, progress and the end.
     'at.save': 'Save…',
     'at.save.title': 'Save the PDF',
     'at.save.name': 'File name',
@@ -322,6 +336,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.save.failed': 'Saving did not work: {reason} Your work stays in the workshop.',
     'at.save.download': 'Download a copy',
     'at.save.downloaded': 'The copy is downloaded: {name}.',
+    // The special cases: nothing to save, no page, saving refused on a read-only document.
     'at.unchanged.title': 'Nothing to save',
     'at.unchanged.text': 'The final document is identical to the original PDF: no page has changed.',
     'at.unchanged.continue': 'Keep working',
@@ -331,6 +346,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.readonly.title': 'You cannot save here',
     'at.readonly.text': 'Your access to this document does not allow writing: Grist refuses any write.',
     'at.readonly.keep': 'Your work stays in the workshop, and you can download a copy.',
+    // Keeping, resuming or discarding the work on this browser.
     'at.final.none': 'No final document: add a PDF or choose a line.',
     'at.kept': 'Your work is kept in this browser: open the workshop again to pick it up.',
     'at.keptTemp': 'Your work is kept while this page stays open: this browser cannot keep it any longer.',

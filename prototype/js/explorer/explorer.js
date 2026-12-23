@@ -151,7 +151,8 @@ export class Explorer {
 
   // opts : { container, i18n, locale, now(), appName(id), typeLabel(file), lockOf(file), newTypes(), importTypes(), onOpen(file), onNew(entry),
   //   onImport(entry), onDrop(planned, folder) (des fichiers de l'ordinateur déposés : js/explorer/explorer-drop.js), imports (la liste d'import :
-  //   js/files/import-queue.js), onTemplates(), onClose(), onApps(), onAnnuaire(), onGuide(), onAtelier(file | null) (le fichier choisi dans la liste, ou
+  //   js/files/import-queue.js), onTemplates(), onClose(), onApps(), onAnnuaire(), onGuide(), onConsole(), onAtelier(file | null) (le fichier choisi dans la
+  //   liste, ou
   //   rien), canClose(), notice(text),
   //          settings() → les articles du menu « Réglages » (js/shell/settings-menu.js : langue, thème, position de la barre, « À propos »),
   //          alerts({ detail }) → [élément] (le bandeau d'erreur du poids du document, rien sous la limite ; `detail()` ouvre le poids exact),

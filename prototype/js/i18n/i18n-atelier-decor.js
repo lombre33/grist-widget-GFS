@@ -4,6 +4,7 @@
 
 export const ATELIER_DECOR_STRINGS = Object.freeze({
   fr: {
+    // La fenêtre « Numéros, filigrane, infos » : titre, onglets et boutons.
     'at.decor': 'Numéros, filigrane, infos',
     'at.decor.title': 'Numéros, filigrane et infos',
     'at.decor.for': 'Document : {name}',
@@ -14,6 +15,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.decor.tab.watermark': 'Filigrane',
     'at.decor.tab.frame': 'En-tête et pied',
     'at.decor.tab.info': 'Informations',
+    // L’onglet « Numéros » : position, format et départ de la numérotation.
     'at.decor.num.on': 'Numéroter les pages',
     'at.decor.num.pos': 'Où',
     'at.decor.pos.tl': 'En haut à gauche',
@@ -28,6 +30,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.decor.num.page': 'Page {n}',
     'at.decor.num.start': 'Premier numéro',
     'at.decor.num.from': 'Dès la page',
+    // L’onglet « Filigrane » : texte, force et angle.
     'at.decor.wm.on': 'Ajouter un filigrane',
     'at.decor.wm.text': 'Texte du filigrane',
     'at.decor.wm.p1': 'CONFIDENTIEL',
@@ -40,6 +43,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.decor.wm.angle': 'Sens',
     'at.decor.wm.diagonal': 'En diagonale',
     'at.decor.wm.flat': 'À l’horizontale',
+    // L’onglet « En-tête et pied » : les trois zones (gauche, centre, droite) de chacun.
     'at.decor.fr.header': 'En-tête',
     'at.decor.fr.footer': 'Pied de page',
     'at.decor.fr.left': 'À gauche',
@@ -47,6 +51,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.decor.fr.right': 'À droite',
     'at.decor.fr.skip': 'Pas sur la première page',
     'at.decor.fr.hint': 'Vous pouvez écrire {n}, {total}, {date} et {title}.',
+    // L’onglet « Infos » : titre, auteur, sujet et mots-clés du PDF.
     'at.decor.info.title': 'Titre',
     'at.decor.info.titleHint': 'Le nom du fichier si vous ne mettez rien',
     'at.decor.info.author': 'Auteur',
@@ -54,6 +59,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.decor.info.keywords': 'Mots-clés',
     'at.decor.info.keywordsHint': 'séparés par des virgules',
     'at.decor.info.note': 'Rien n’est écrit sur vous : l’auteur reste vide tant que vous ne le remplissez pas.',
+    // L’aperçu des pages et le compteur de caractères.
     'at.decor.preview': 'Aperçu',
     'at.decor.previewLoading': 'Aperçu en cours…',
     'at.decor.previewFailed': 'L’aperçu ne s’est pas dessiné. Les réglages sont gardés ; l’enregistrement fabrique le PDF.',
@@ -62,6 +68,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.decor.next': 'Page suivante',
     'at.decor.pageOf': 'Page {n} sur {total}',
     'at.decor.chars': 'Ces caractères ne s’impriment pas dans le PDF, ils y deviennent « ? » : {chars}',
+    // La ligne du plan et les repères qu’elle porte (numéros, en-tête, pied, filigrane, infos).
     'at.step.decor': 'Numéros, filigrane ou infos',
     'at.line.marks': 'Repères',
     'at.line.marksTip': 'Ajoutés à ce PDF : {parts}',
@@ -71,6 +78,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.mk.watermark': 'filigrane',
     'at.mk.info': 'informations du PDF',
     'at.decor.none': 'Il n’y a pas de document final : ajoutez un PDF ou une ligne vierge d’abord.',
+    // « Pages en images » : choix des images, lecture, puis la fenêtre de sortie (PNG ou JPEG, résolution, ZIP).
     'at.toImages': 'Pages en images',
     'at.empty.fromImages': 'Des images de mon ordinateur…',
     'at.pick.images': 'Des images de mon ordinateur…',
@@ -107,6 +115,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.img.pageWord': 'page',
   },
   en: {
+    // The « Numbers, watermark, info » window: title, tabs and buttons.
     'at.decor': 'Numbers, watermark, info',
     'at.decor.title': 'Numbers, watermark and info',
     'at.decor.for': 'Document: {name}',
@@ -117,6 +126,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.decor.tab.watermark': 'Watermark',
     'at.decor.tab.frame': 'Header and footer',
     'at.decor.tab.info': 'Information',
+    // The « Numbers » tab: position, format and start of the numbering.
     'at.decor.num.on': 'Number the pages',
     'at.decor.num.pos': 'Where',
     'at.decor.pos.tl': 'Top left',
@@ -131,6 +141,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.decor.num.page': 'Page {n}',
     'at.decor.num.start': 'First number',
     'at.decor.num.from': 'From page',
+    // The « Watermark » tab: text, strength and angle.
     'at.decor.wm.on': 'Add a watermark',
     'at.decor.wm.text': 'Watermark text',
     'at.decor.wm.p1': 'CONFIDENTIAL',
@@ -143,6 +154,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.decor.wm.angle': 'Direction',
     'at.decor.wm.diagonal': 'Diagonal',
     'at.decor.wm.flat': 'Horizontal',
+    // The « Header and footer » tab: the three zones (left, center, right) of each.
     'at.decor.fr.header': 'Header',
     'at.decor.fr.footer': 'Footer',
     'at.decor.fr.left': 'Left',
@@ -150,6 +162,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.decor.fr.right': 'Right',
     'at.decor.fr.skip': 'Not on the first page',
     'at.decor.fr.hint': 'You can write {n}, {total}, {date} and {title}.',
+    // The « Info » tab: title, author, subject and keywords of the PDF.
     'at.decor.info.title': 'Title',
     'at.decor.info.titleHint': 'The file name if you leave it empty',
     'at.decor.info.author': 'Author',
@@ -157,6 +170,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.decor.info.keywords': 'Keywords',
     'at.decor.info.keywordsHint': 'separated by commas',
     'at.decor.info.note': 'Nothing is written about you: the author stays empty until you fill it in.',
+    // The page preview and the character counter.
     'at.decor.preview': 'Preview',
     'at.decor.previewLoading': 'Drawing the preview…',
     'at.decor.previewFailed': 'The preview could not be drawn. Your settings are kept; saving builds the PDF.',
@@ -165,6 +179,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.decor.next': 'Next page',
     'at.decor.pageOf': 'Page {n} of {total}',
     'at.decor.chars': 'These characters cannot be printed in the PDF, they become “?”: {chars}',
+    // The plan line and the marks it carries (numbers, header, footer, watermark, info).
     'at.step.decor': 'Numbers, watermark or info',
     'at.line.marks': 'Marks',
     'at.line.marksTip': 'Added to this PDF: {parts}',
@@ -174,6 +189,7 @@ export const ATELIER_DECOR_STRINGS = Object.freeze({
     'at.mk.watermark': 'watermark',
     'at.mk.info': 'PDF information',
     'at.decor.none': 'There is no final document: add a PDF or a blank line first.',
+    // « Pages as images »: picking the images, reading, then the output window (PNG or JPEG, resolution, ZIP).
     'at.toImages': 'Pages as images',
     'at.empty.fromImages': 'Images from my computer…',
     'at.pick.images': 'Images from my computer…',

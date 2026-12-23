@@ -6,17 +6,19 @@
 let loading = null;
 
 async function load(deps) {
-  const [{ startSyncEngine }, exporting, inviting, resending, acting, filing, failing, tabling, sourcing, enginePort, { linksFrom }] = await Promise.all([
+  const [{ startSyncEngine }, exporting, inviting, resending, acting, filing, failing, tabling, sourcing, enginePort, { linksFrom },
+    renaming] = await Promise.all([
     import('./sync-port.js'), import('../../kit/js/synchro/source/export.js'), import('../../kit/js/synchro/source/invite.js'),
       import('../../kit/js/synchro/source/resend.js'),
     import('../../kit/js/synchro/source/actions.js'), import('../../kit/js/synchro/source/files.js'), import('../../kit/js/synchro/errors.js'),
     import('../../kit/js/synchro/logic/exports.js'), import('../../kit/js/synchro/source/synchro.js'), import('../../kit/js/synchro/port.js'),
-      import('./share-links.js'),
+      import('./share-links.js'), import('../../kit/js/synchro/source/renames.js'),
   ]);
   startSyncEngine(deps);
   // Le rattrapage du moteur (il envoie le contenu des fichiers, et reprend un envoi que la page a laissé en route) tourne tant que la page est ouverte ; sans
-  // la table technique, il ne fait presque rien.
-  resending.startAutoCatchUp(() => {});
+  // la table technique, il ne fait presque rien. Une table dont une colonne envoyée a été renommée ou supprimée dans Grist attend, au lieu d'envoyer une
+  // colonne vide : `repairFrozen` remet l'export d'accord sans qu'aucun écran ne l'appelle (moteur 5.11.0).
+  resending.startAutoCatchUp(() => {}, { frozen: renaming.repairFrozen });
   // Les documents reliés : ce que la table technique, ses webhooks et leur état disent (js/sharing/share-links.js). Sans droit sur les webhooks (pas
   // propriétaire), la liste est vide : rien n'est dit de ce qu'on ne lit pas.
   const readLinks = async () => {

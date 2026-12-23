@@ -1,7 +1,7 @@
 // L'explorateur sur une rangée en haut et une ligne en bas, les modules dans une barre à gauche avec leur nom (23/12, changement 1 de l'audit de l'interface du 22/12 : à 700 × 400, l'en-tête et le pied
 // prenaient 141 px sur 400 et la liste montrait 8 fichiers). Joué dans un VRAI serveur Grist (`bash vrai-serveur.sh`), à la vraie souris et au vrai clavier.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-explorateur-une-rangee.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
-//   1. À 700 × 400 : la barre des modules à gauche (« Fichiers » enfoncé, Apps, Annuaire, Guide, Atelier PDF, puis « Réglages » en bas), chaque nom écrit en entier ; l'en-tête sur une rangée, le pied sur
+//   1. À 700 × 400 : la barre des modules à gauche (« Fichiers » enfoncé, Apps, Annuaire, Guide, Atelier PDF, Console, puis « Réglages » en bas), chaque nom écrit en entier ; l'en-tête sur une rangée, le pied sur
 //      une ligne et sans case à cocher ; dix lignes de fichiers tiennent dans la liste ; le nom du fichier garde 116 px au moins ; rien ne déborde ni ne se coupe ; les textes se lisent (4,5:1).
 //   2. La vraie souris : « Apps » ouvre sa fenêtre ; « Réglages » ouvre son menu à côté de la barre, dans le panneau, et Échap rend le clavier au bouton ; « Fichiers » donne le clavier à la liste.
 //   3. La case des pièces jointes a quitté le pied : elle est dans la fenêtre « Poids du document », cochée, qu'un clic sur le total ouvre ; décochée, la phrase le dit.
@@ -23,7 +23,7 @@ const { t } = createI18n(lang);
 const HEAD_ROW = 48; // l'en-tête sur une rangée : 46 px (84 quand le titre et la barre d'outils avaient leur ligne)
 const NAME_MIN = 116; // le nom d'un fichier à 700 px : 120 px en français, 117 en anglais (« Directory » et « workshop » élargissent la barre des modules de 4 px) ; 138 avant le 23/12
 const NAME_LAPTOP = 118; // ce qu'il gardait à 640 px, le portable du porteur, avant le 23/12 : il n'y descend pas dessous (122 en français, 119 en anglais)
-const RAIL_NAMES = ['ex.files', 'gfs.apps', 'an.tip', 'gd.tip', 'at.tip', 'set.menu'];
+const RAIL_NAMES = ['ex.files', 'gfs.apps', 'an.tip', 'gd.tip', 'at.tip', 'cs.tip', 'set.menu'];
 
 // Ce que l'écran montre du cadre de l'explorateur, à la largeur du moment.
 const measure = frame => frame.evaluate(() => {
@@ -55,7 +55,7 @@ const measure = frame => frame.evaluate(() => {
   };
 });
 
-// La barre des modules : six boutons dans l'ordre, chacun sous le doigt (rien ne le couvre), avec son info-bulle ; `named` : les noms sont écrits (dès 600 px), entiers.
+// La barre des modules : sept boutons dans l'ordre, chacun sous le doigt (rien ne le couvre), avec son info-bulle ; `named` : les noms sont écrits (dès 600 px), entiers.
 function railFaults(seen, named) {
   const faults = [];
   const wanted = RAIL_NAMES.map(key => t(key));
@@ -115,7 +115,7 @@ try {
   let seen = await measure(frame);
   say('mesures :', seen);
   check('la barre des modules est là, à gauche, sur toute la hauteur, et porte son nom (« Modules »)', Boolean(seen) && seen.rail.left <= 12 && seen.rail.width >= 52 && seen.rail.width <= 72 && seen.rail.height >= 360 && seen.railLabel === t('ex.rail'), seen && seen.rail);
-  check('ses boutons : Fichiers (où l\'on est), Apps, Annuaire, Guide, Atelier PDF, puis Réglages ; chaque nom écrit en entier, chaque bouton sous le doigt', railFaults(seen, true).length === 0, railFaults(seen, true));
+  check('ses boutons : Fichiers (où l\'on est), Apps, Annuaire, Guide, Atelier PDF, Console, puis Réglages ; chaque nom écrit en entier, chaque bouton sous le doigt', railFaults(seen, true).length === 0, railFaults(seen, true));
   check('« Réglages » est en bas de la barre, sous un vide ; son nom accessible reste entier', seen.buttons.at(-1).box.bottom >= seen.rail.bottom - 12 && seen.buttons.at(-1).box.top - seen.buttons.at(-2).box.bottom >= 40
     && seen.buttons.at(-1).label === t('set.tip'), seen.buttons.slice(-2));
   check(`l'en-tête tient sur une rangée (${HEAD_ROW} px au plus ; 84 avant) : flèches, fil d'Ariane, recherche, type, cloche et « Nouveau » sur la même ligne, rien de coupé`,
@@ -213,12 +213,12 @@ try {
   check('400 px : le menu « Réglages » s\'ouvre sous la barre, entier dans le panneau', narrowMenu.top >= narrowMenu.rail - 1 && narrowMenu.left >= 0 && narrowMenu.right <= narrowMenu.view[0] && narrowMenu.bottom <= narrowMenu.view[1], narrowMenu);
   await page.keyboard.press('Escape');
 
-  say('--- 5. un panneau bas : la barre debout n\'y tiendrait pas (ses six boutons demandent 288 px) ---');
+  say('--- 5. un panneau bas : la barre debout n\'y tiendrait pas (ses sept boutons demandent 336 px) ---');
   await fitPanel(page, frame, 700, 240);
   await page.waitForTimeout(400);
   seen = await measure(frame);
   say('700 × 240 :', { rail: seen.rail, head: seen.head, foot: seen.foot, overflow: seen.overflow });
-  check('700 × 240 : la barre se couche en haut, ses six boutons gardent leur nom, à côté de l\'icône, et restent sous le doigt', seen.rail.width > seen.rail.height && seen.rail.height <= 44 && railFaults(seen, true).length === 0,
+  check('700 × 240 : la barre se couche en haut, ses sept boutons gardent leur nom, à côté de l\'icône, et restent sous le doigt', seen.rail.width > seen.rail.height && seen.rail.height <= 44 && railFaults(seen, true).length === 0,
     [seen.rail, railFaults(seen, true)]);
   check('700 × 240 : « Réglages » est dans le panneau, rien ne défile', seen.buttons.at(-1).box.bottom <= seen.view[1] && seen.buttons.at(-1).box.right <= seen.view[0] && seen.overflow[0] <= 0 && seen.overflow[1] <= 0,
     [seen.buttons.at(-1).box, seen.overflow]);

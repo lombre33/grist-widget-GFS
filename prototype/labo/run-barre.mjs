@@ -1,9 +1,9 @@
-// La barre de GFS au-dessus d'une app (contrats 5.2 point 7 et 5.1 `barre.masquer`), dans un vrai Grist (grist-static) : dix boutons à icône seule (23/12 : les modules de la barre de l'explorateur, dans le même ordre) posés par-dessus le cadre de l'app, au bord
+// La barre de GFS au-dessus d'une app (contrats 5.2 point 7 et 5.1 `barre.masquer`), dans un vrai Grist (grist-static) : onze boutons à icône seule (23/12 : les modules de la barre de l'explorateur, dans le même ordre) posés par-dessus le cadre de l'app, au bord
 // que la personne choisit (gauche, haut, droite, bas), sans prendre de place à l'app, qui apprend la zone à laisser libre. La sonde R (labo/sondes/r-barre/) fait ce que fera Publipostage+ :
 // elle note `contexte.barre` et chaque événement `barre`, écarte son titre et sa légende de la zone, et sait appeler `barre.masquer`. LAB_LANG=fr|en, LAB_SCHEME=light|dark.
 // Tout se fait à 700 × 400, à la vraie souris (et au vrai clavier pour le premier choix). Ce que la passe mesure :
-//   1. le départ : pas de barre sous l'explorateur ; l'app ouverte, la barre est à gauche, 34 × 304 px (dix boutons en trois groupes et « Réglages » : Précédent, Suivant ; Fichiers, Fichiers ouverts, Table de travail ;
-//      Apps, Annuaire, Guide, Atelier PDF ; Réglages) à 4 px du bord, centrée ; GFS n'a rien écrit sans un geste ; le contexte dit la zone mesurée ;
+//   1. le départ : pas de barre sous l'explorateur ; l'app ouverte, la barre est à gauche, 34 × 334 px (onze boutons en trois groupes et « Réglages » : Précédent, Suivant ; Fichiers, Fichiers ouverts, Table de travail ;
+//      Apps, Annuaire, Guide, Atelier PDF, Console ; Réglages) à 4 px du bord, centrée ; GFS n'a rien écrit sans un geste ; le contexte dit la zone mesurée ;
 //   2. les quatre bords, un par un : « Réglages », le dernier bouton, ouvre son menu à côté de la barre sans la recouvrir ; sa ligne « Position de la barre » ouvre les quatre bords ; le choix est gardé (`gfs.barre`), la barre se pose au bord et au milieu, l'app reçoit un événement
 //      `barre` (et un contexte) qui disent exactement la zone mesurée, son titre et sa légende s'en écartent, les coins et les trois autres milieux de côté restent cliquables, pas le milieu du côté de la barre ;
 //   3. la taille du cadre change (un bord vertical, un bord horizontal) : la barre reste centrée et l'app le sait ; à 560 × 300 la barre debout passe sur deux rangées au lieu de sortir du cadre ;
@@ -126,7 +126,7 @@ say('au départ :', { barre: seen.contextes[0].barre, rect, stage, state });
 check('le cadre de GFS mesure bien 700 × 400', near(stage.largeur, 700) && near(stage.hauteur, 400), stage);
 check('l\'app ouverte, la barre est à l\'écran, à gauche par défaut', state.visible && state.edge === 'gauche', state);
 check('GFS n\'a rien écrit sans un geste de la personne (pas de clé `gfs.barre`)', state.stored === null, state.stored);
-check('la barre mesure 34 × 304 px (dix boutons), à 4 px du bord gauche et centrée sur lui', near(rect.largeur, 34, 0.6) && near(rect.hauteur, 304, 0.6) && placedAt('gauche', rect, stage), rect);
+check('la barre mesure 34 × 334 px (onze boutons), à 4 px du bord gauche et centrée sur lui', near(rect.largeur, 34, 0.6) && near(rect.hauteur, 334, 0.6) && placedAt('gauche', rect, stage), rect);
 // Les boutons à l'écran, dans l'ordre, et ce que la barre en fait : une rangée ou plusieurs, aucun bouton hors de la barre ni la barre hors du cadre, les traits entre les groupes.
 const layout = () => frame.evaluate(() => {
   const bar = document.getElementById('floaters');
@@ -140,12 +140,12 @@ const layout = () => frame.evaluate(() => {
     seps: shown.filter(button => button.dataset.sep === '' && getComputedStyle(button, '::after').content !== 'none').map(button => button.id.replace('floater-', '')),
     ends: shown.filter(button => button.dataset.sep === 'end').map(button => button.id.replace('floater-', '')) };
 });
-const ORDER_OF_BAR = ['back', 'forward', 'files', 'opened', 'work', 'apps', 'annuaire', 'guide', 'atelier', 'settings'];
+const ORDER_OF_BAR = ['back', 'forward', 'files', 'opened', 'work', 'apps', 'annuaire', 'guide', 'atelier', 'console', 'settings'];
 let laid = await layout();
-check('dix boutons, dans l\'ordre de la barre de l\'explorateur : Précédent, Suivant ; Fichiers, Fichiers ouverts, Table de travail ; Apps, Annuaire, Guide, Atelier PDF ; Réglages (plus de bouton de position)',
+check('onze boutons, dans l\'ordre de la barre de l\'explorateur : Précédent, Suivant ; Fichiers, Fichiers ouverts, Table de travail ; Apps, Annuaire, Guide, Atelier PDF, Console ; Réglages (plus de bouton de position)',
   JSON.stringify(laid.ids) === JSON.stringify(ORDER_OF_BAR) && (await frame.locator('#floater-place').count()) === 0, laid.ids);
-check('une seule rangée à 700 × 400, tout dans le cadre, un trait après chaque groupe (« Suivant », « Table de travail », « Atelier PDF »)',
-  laid.rows === 1 && laid.inside && JSON.stringify(laid.seps) === JSON.stringify(['forward', 'work', 'atelier']) && laid.ends.length === 0, laid);
+check('une seule rangée à 700 × 400, tout dans le cadre, un trait après chaque groupe (« Suivant », « Table de travail », « Console »)',
+  laid.rows === 1 && laid.inside && JSON.stringify(laid.seps) === JSON.stringify(['forward', 'work', 'console']) && laid.ends.length === 0, laid);
 check('le groupe de boutons a un nom accessible (« Grist Factory Suite ») et un rôle de groupe', state.role === 'group' && state.label === WORDS.group, state);
 const names = await frame.evaluate(() => ['floater-files', 'floater-opened', 'floater-apps', 'floater-work', 'floater-atelier', 'floater-settings'].map(id => { const b = document.getElementById(id); return { title: b.title, label: b.getAttribute('aria-label'), text: b.textContent.trim(), icons: b.querySelectorAll('svg').length }; }));
 // Le nom du bouton « Table de travail » dit aussi ce qui vaut (la table de la page, ou celle choisie) : seul son début est fixe.
@@ -163,7 +163,7 @@ const colors = await frame.evaluate(() => {
 });
 check('l\'icône se lit sur le fond de la barre à 4,5:1 au moins (jetons de la charte)', colors.icone >= 4.5, colors);
 check('le contexte de l\'app dit la zone mesurée : { bord, epaisseur, zone } = la barre et 4 px autour', flat(seen.contextes[0].barre) === flat(expectedBarre('gauche', rect, stage)), { recu: seen.contextes[0].barre, attendu: expectedBarre('gauche', rect, stage) });
-check('à 700 × 400 la zone du bord gauche est x 0, y 44, 42 × 312 (épaisseur 42)', stage.largeur !== 700 || stage.hauteur !== 400 || flat(seen.contextes[0].barre) === 'gauche,42,0,44,42,312', seen.contextes[0].barre);
+check('à 700 × 400 la zone du bord gauche est x 0, y 29, 42 × 342 (épaisseur 42)', stage.largeur !== 700 || stage.hauteur !== 400 || flat(seen.contextes[0].barre) === 'gauche,42,0,29,42,342', seen.contextes[0].barre);
 const documentBefore = await lab.rangement(frame);
 let reach = await reachability();
 say('cliquable :', reach);
@@ -288,9 +288,9 @@ for (const edge of ['haut', 'droite', 'gauche', 'bas']) {
     const small = await lastEvent();
     check(`${edge} : le cadre est devenu ${Math.round(stage.largeur)} × ${Math.round(stage.hauteur)} : la barre reste centrée sur son bord et l'app a reçu la nouvelle zone`, placedAt(edge, rect, stage) && flat(small.barre) === flat(expectedBarre(edge, rect, stage)) && (await eventsCount()) > countBefore, { rect, stage, event: small.barre });
     laid = await layout();
-    check(edge === 'droite' ? 'droite, cadre de 300 px de haut : la barre debout ne tient plus sur une rangée, elle en prend deux au lieu de sortir du cadre ; le trait d\'« Atelier PDF », qui finit sa rangée, s\'efface'
+    check(edge === 'droite' ? 'droite, cadre de 300 px de haut : la barre debout ne tient plus sur une rangée, elle en prend deux au lieu de sortir du cadre (la coupure tombe entre « Atelier PDF » et « Console » : aucun trait ne finit une rangée ; le trait qui finit une rangée s\'efface, essai test/dock-bar.test.mjs)'
       : 'bas, cadre de 560 px de large : la barre couchée tient encore sur une rangée, dans le cadre',
-    laid.inside && JSON.stringify(laid.ids) === JSON.stringify(ORDER_OF_BAR) && (edge === 'droite' ? laid.rows === 2 && JSON.stringify(laid.ends) === JSON.stringify(['atelier']) : laid.rows === 1 && laid.ends.length === 0), laid);
+    laid.inside && JSON.stringify(laid.ids) === JSON.stringify(ORDER_OF_BAR) && (edge === 'droite' ? laid.rows === 2 && laid.ends.length === 0 : laid.rows === 1 && laid.ends.length === 0), laid);
     await lab.shotPanel(RUN, `3-petit-${edge}`, frame);
     await lab.fitPanel(frame, 700, 400);
     await waitFor('la barre revient', async () => { const s = await stageSize(); const e = await lastEvent(); return near(s.hauteur, 400, 2) && near(s.largeur, 700, 2) && e.barre && flat(e.barre) === flat(expectedBarre(edge, await dockRect(), s)); });

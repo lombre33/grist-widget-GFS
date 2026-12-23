@@ -59,7 +59,7 @@ export class DocumentWindow {
     const refs = { title: h('h2', { id: 'thd-title' }), text: h('p', { class: 'mod-count' }), state: h('p', { class: 'th-doc-d' }),
       why: h('p', { class: 'th-doc-w' }),
       note: h('p', { class: 'mod-note', 'aria-live': 'polite' }), use: button('doc:use'), set: button('doc:set'), clear: button('doc:clear'),
-      close: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'doc:close' } }) };
+      close: h('button', { type: 'button', class: 'btn', dataset: { fk: 'doc:close' } }) };
     refs.section = h('section', { class: 'mod th-docwin', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'thd-title' },
       h('header', { class: 'mod-head' }, refs.title, refs.text),
       h('div', { class: 'mod-body th-doc-body' }, refs.state, h('div', { class: 'th-doc-b' }, refs.use, refs.set, refs.clear), refs.why),

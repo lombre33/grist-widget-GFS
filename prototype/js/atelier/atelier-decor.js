@@ -6,7 +6,6 @@
 // ».
 
 import { h } from '../ui/dom.js';
-import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
 import { cleanDecor, unsupportedIn } from './atelier-marks.js';
 import { numbersPanel, watermarkPanel, framePanel, infoPanel } from './atelier-decor-panels.js';
@@ -57,7 +56,7 @@ export function openDecorWindow(opts) {
   const pane = new PreviewPane({ t, count: opts.count, preview: opts.preview });
   const ctx = { t, state: cleanDecor(opts.decor), toggles: {}, changed: () => change() };
   const tabs = buildTabs(ctx);
-  const done = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-dc-done' } }, icon('check'), t('at.decor.done'));
+  const done = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-dc-done' } }, t('at.decor.done'));
   const section = h('section', { class: 'mod at-decor', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'at-dc-title' },
     h('header', { class: 'mod-head' }, h('h2', { id: 'at-dc-title' }, t('at.decor.title')),
       h('span', { class: 'at-dc-for' }, t('at.decor.for', { name: opts.name }))),

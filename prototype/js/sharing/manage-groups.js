@@ -72,6 +72,17 @@ function applyPick({ tree, answer, postes, people, known, nodes, has }) {
   return wanted;
 }
 
+// Les niveaux de l'organigramme, ou la question « Régler l'organigramme… » quand il n'y en a pas (jamais une impasse) : rend la lecture des postes quand
+// l'arbre est là, `null` sinon (la raison est dite, ou le réglage reste à faire).
+async function orgSourceOf(ctx, t) {
+  const source = ctx.postes.source || await ctx.readPostes();
+  if (!source || !source.ok) { ctx.say(source ? source.why : t('an.pgrp.readFail')); return null; }
+  if (source.org) return source;
+  if (!source.orgFix) { ctx.say(t('orgpick.noLevels')); return null; }
+  await ctx.fixPoste(source.orgFix);
+  return ctx.postes.source && ctx.postes.source.org ? ctx.postes.source : null;
+}
+
 // Les postes et les adresses du formulaire : l'annuaire se lit une fois (au premier formulaire), il sert au champ « postes » et aux adresses de
 // l'autocomplétion ; `ctx.readPostes(true)` le relit après le réglage que le bouton du champ a mené (« Choisir la colonne du poste… », « Créer un annuaire… »).
 function postesGestures(ctx, opts) {
@@ -106,15 +117,10 @@ function postesGestures(ctx, opts) {
   };
   // « Choisir dans l'organigramme… » (23/12) : la fenêtre part de ce que le formulaire a déjà (les postes du champ, les adresses de personnes de l'annuaire) et
   // le remplace à « Ajouter au groupe » : un poste ou une personne qu'on y décoche sort du champ ; une adresse tapée qui n'est celle de personne y reste.
+  ctx.orgSource = () => orgSourceOf(ctx, t);
   ctx.orgPick = async (people, postes, { only = false } = {}) => {
-    const source = ctx.postes.source || await ctx.readPostes();
-    if (!source || !source.ok) { ctx.say(source ? source.why : t('an.pgrp.readFail')); return; }
-    if (!source.org) {
-      if (!source.orgFix) { ctx.say(t('orgpick.noLevels')); return; }
-      await ctx.fixPoste(source.orgFix);
-      if (ctx.postes.source && ctx.postes.source.org) await ctx.orgPick(people, postes, { only });
-      return;
-    }
+    const source = await ctx.orgSource();
+    if (!source) return;
     const tree = source.org;
     const known = new Set(tree.postes.map(poste => poste.id));
     const nodes = new Set(tree.nodes.map(node => node.id));
@@ -128,10 +134,11 @@ function postesGestures(ctx, opts) {
       people: wanted.size }));
   };
   // « Voir les personnes » (23/12) : la liste propre de ce que le groupe prend aujourd'hui (une personne par ligne, recherche, filtre par origine, tri) ;
-  // « Modifier la sélection… » rouvre le choix à cases. Sans organigramme lisible, un clic dit pourquoi (jamais une impasse).
+  // « Modifier la sélection… » rouvre le choix à cases. Sans niveaux, la question du bouton d'au-dessus (« Régler l'organigramme… »), puis la liste (jamais une
+  // impasse).
   ctx.listPeople = async (people, postes) => {
-    const source = ctx.postes.source;
-    if (!source || !source.ok || !source.org) { ctx.say(source && !source.ok ? source.why : t('orgpick.noLevels')); return; }
+    const source = await ctx.orgSource();
+    if (!source) return;
     const rows = peopleOfGroup({ tree: source.org, ids: postes.ids(), follow: postes.follow(), addresses: people.addresses() });
     if (await openGroupPeople({ container: ctx.container, inertTargets: opts.inertTargets, t, rows }) === 'edit') await ctx.orgPick(people, postes);
   };

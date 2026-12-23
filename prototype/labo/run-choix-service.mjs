@@ -195,7 +195,8 @@ async function playService(run, frame0) {
   await frame.locator('[data-fk="manage-poste-all"]').click();
   await frame.locator('[data-fk="manage-poste-done"]').click();
   const shown = await frame.locator('.mg-postebox .mg-chip').count();
-  check('avec tous les postes, le champ montre quatre pastilles et « + n autres… » (plus de mur de pastilles)', shown === 5 && (await frame.locator('[data-fk="manage-poste-more"]').innerText()) === t('gp.more', { n: postes - 4 }),
+  check('avec tous les postes, le champ montre quatre pastilles et « + n autres… » (plus de mur de pastilles)', shown === 5 && (await frame.locator('[data-fk="manage-poste-more"]').count()) === 1
+    && (await frame.locator('[data-fk="manage-poste-more"]').innerText()) === t('gp.more', { n: postes - 4 }),
     [postes, shown]);
   const clear = await frame.evaluate(() => {
     const note = document.querySelector('.mg-poste-note').getBoundingClientRect();
@@ -312,12 +313,17 @@ async function playAnnuaire(run, frame0) {
   await frame.locator('.mod.an-grp').waitFor({ state: 'visible' });
   await fitPanel(page, frame, 700, 900);
   await page.waitForTimeout(500);
+  // La fenêtre est plus haute que la colonne des niveaux (la colonne de droite, plus longue, étire la rangée) : la recherche ne prend que sa hauteur, la liste suit juste dessous.
+  // `style` en CSSOM (pas un attribut) : la politique de sécurité ne l'interdit pas ; c'est l'état d'une colonne de droite chargée (nom, avertissement, aperçu).
   const gap = await frame.evaluate(() => {
+    const right = document.querySelector('.an-grp-body > .an-grp-col:last-child');
+    right.style.minHeight = '560px';
     const search = document.querySelector('.an-grp-search').getBoundingClientRect();
     const tree = document.querySelector('.an-grp-tree').getBoundingClientRect();
-    return { gap: Math.round(tree.top - search.bottom), high: window.innerHeight };
+    return { gap: Math.round(tree.top - search.bottom), search: Math.round(search.height), tree: Math.round(tree.height), high: window.innerHeight };
   });
-  check('à 700 × 900, la liste des niveaux suit la recherche (moins de 12 px d\'écart)', gap.high >= 800 && gap.gap >= 0 && gap.gap <= 12, gap);
+  check('à 700 × 900, colonne de droite longue : la liste des niveaux suit la recherche (moins de 12 px d\'écart, la recherche ne s\'étire pas)',
+    gap.high >= 800 && gap.gap >= 0 && gap.gap <= 12 && gap.search <= 44, gap);
   await fitPanel(page, frame, 700, 400);
   await frame.locator('[data-fk="grp-cancel"]').click();
   check('aucune erreur de GFS dans la console', unexpected(run).length === 0, unexpected(run));

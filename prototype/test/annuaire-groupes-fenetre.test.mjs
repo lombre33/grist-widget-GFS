@@ -3,6 +3,7 @@
 // en sombre (labo/run-groupes-organigramme-ui.mjs) ; ce que les règles font se mesure plus bas (labo/run-groupes-organigramme.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { readConfig } from '../js/annuaire/annuaire-config.js';
 import { buildTree } from '../js/annuaire/annuaire-model.js';
@@ -247,4 +248,11 @@ test('« Cocher plusieurs… » : le choix part du niveau choisi (suivi tout ent
   assert.equal(many.suggest, '', 'plusieurs choses : la personne donne le nom');
   assert.equal(many.summary, '1 service suivi · 1 poste · 2 personnes');
   assert.equal(multiChoice({ answer: { postes: [], people: [], follow: [] }, orgTree: org, tree: TREE, t }), null);
+});
+
+test('la recherche de la colonne des niveaux garde sa hauteur : `.inp-search` a une base de 150 px, qui dans une colonne est une hauteur (mesuré : 150 px sans `flex: none`, 30 px avec)', () => {
+  const base = readFileSync(new URL('../css/explorer.css', import.meta.url), 'utf8').match(/^\.inp-search \{[^}]*\}/m)[0];
+  assert.match(base, /flex: 0 1000000 150px/, 'la base de 150 px que la règle suivante doit défaire dans une colonne');
+  const rule = readFileSync(new URL('../css/annuaire-tools.css', import.meta.url), 'utf8').match(/^\.inp-search\.an-grp-search \{[^}]*\}/m)[0];
+  assert.match(rule, /flex: none/, 'sans cela, la recherche mesure 150 px quand la colonne de droite est plus haute : un vide entre la recherche et la liste');
 });

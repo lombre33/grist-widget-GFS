@@ -4,34 +4,27 @@
    Les classes de ce module portent toutes `gd-` : aucune ne rejoint celles de l'explorateur ni de l'annuaire. La couleur du type « Guide » (magenta) ne vit que dans
    l'explorateur (cahier 6.5) : la fenêtre garde l'accent bleu. */
 
-.mod-scrim.gd-scrim { padding: 6px; }
 .mod.gd { width: min(var(--win-l), 100%); height: 100%; container: gd / inline-size; }
 
 /* L'en-tête : le logo, le titre, le guide montré, la recherche, l'affichage, les réglages. */
 .gd-head { padding: 8px 12px; }
-.gd-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.gd-top h2 { margin-right: 2px; }
+.gd-top { display: flex; align-items: center; gap: 6px 8px; }
+@container gd (max-width: 640px) { .gd-top { flex-wrap: wrap; } }
+.gd-top h2 { flex: none; margin-right: 2px; white-space: nowrap; }
 .gd-logo { flex: none; width: 18px; height: 18px; color: var(--accent); }
 .gd-grow { flex: 1 1 0; min-width: 0; }
 .inp-search.gd-search { flex: 1 1 120px; width: auto; min-width: 96px; max-width: 230px; }
-.gd-name { display: inline-flex; align-items: center; gap: 6px; max-width: 140px; height: 28px; padding: 0 8px 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill);
-  background: var(--surface); color: var(--text); font: inherit; font-size: max(12.5px, var(--fs-min)); font-weight: 600; cursor: pointer; }
+.gd-name { flex: 0 3 auto; min-width: 96px; display: inline-flex; align-items: center; gap: 6px; max-width: 140px; height: var(--h-win); padding: 0 8px 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--text); font: inherit; font-size: max(13px, var(--fs-min)); font-weight: 600; cursor: pointer; }
 .gd-name:hover { background: var(--surface-sunken); }
 .gd-name-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gd-name .ic { flex: none; width: 13px; height: 13px; color: var(--text-muted); }
-.gd-ibtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: var(--radius-btn);
+.gd-ibtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--h-win); height: var(--h-win); padding: 0; border: 1px solid transparent; border-radius: var(--radius-btn);
   background: transparent; color: var(--text); cursor: pointer; }
 .gd-ibtn:hover { background: var(--surface-sunken); }
 .gd-ibtn .ic { width: 15px; height: 15px; }
-.gd-seg { display: inline-flex; flex: none; border: 1px solid var(--border-strong); border-radius: var(--radius-btn); background: var(--surface); overflow: hidden; }
-.gd-seg-b { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border: 0; background: transparent; color: var(--text); font: inherit;
-  font-size: max(12.5px, var(--fs-min)); font-weight: 600; white-space: nowrap; cursor: pointer; }
-.gd-seg-b + .gd-seg-b { border-left: 1px solid var(--border); }
-.gd-seg-b:hover { background: var(--surface-sunken); }
-.gd-seg-b .ic { width: 14px; height: 14px; }
 .gd-seg-b:not([aria-pressed="true"]) .gd-seg-t { display: none; }
-.gd-seg-b[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
-.gd-name:focus-visible, .gd-ibtn:focus-visible, .gd-seg-b:focus-visible, .gd-tile:focus-visible, .gd-row:focus-visible, .gd-tn-b:focus-visible, .gd-tn-tg:focus-visible,
+.gd-name:focus-visible, .gd-ibtn:focus-visible, .gd-tile:focus-visible, .gd-row:focus-visible, .gd-tn-b:focus-visible, .gd-tn-tg:focus-visible,
 .gd-crumb:focus-visible, .gd-kid:focus-visible, .gd-ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* Le corps : le fond gris clair, les volets sont des cartes. */
@@ -73,10 +66,10 @@
 .gd-treecard { padding: 8px 6px; }
 .gd-tree, .gd-tree ul { margin: 0; padding: 0; list-style: none; }
 .gd-tn { display: flex; align-items: center; padding-left: calc(var(--d, 0) * 12px); }
-.gd-tn-tg, .gd-tn-sp { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--text-muted); }
+.gd-tn-tg, .gd-tn-sp { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--h-line); height: 28px; padding: 0; border: 0; background: transparent; color: var(--text-muted); }
 .gd-tn-tg { cursor: pointer; }
 .gd-tn-tg .ic { width: 13px; height: 13px; }
-.gd-tn-b { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 28px; padding: 0 6px 0 8px; border: 0;
+.gd-tn-b { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 28px; padding: 0 6px 0 4px; border: 0;
   border-radius: calc(var(--radius-lg) * 1.25); background: transparent; color: var(--text); font: inherit; font-size: max(12.5px, var(--fs-min)); text-align: left; cursor: pointer; }
 .gd-tn.is-top .gd-tn-b { font-weight: 700; }
 .gd-tn-b:hover { background: var(--surface-sunken); }
@@ -88,7 +81,7 @@
 .gd-list-h { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px 6px; }
 .gd-list-h h3 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-head); }
 .gd-quick { flex: none; display: flex; gap: 6px; padding: 0 14px 8px; }
-.gd-quick-in { flex: 1 1 auto; min-width: 0; height: 28px; padding: 0 8px; box-sizing: border-box; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-input); background: var(--surface); color: var(--text); font: inherit; font-size: max(13px, var(--fs-min)); }
+.gd-quick-in { flex: 1 1 auto; min-width: 0; height: var(--h-win); padding: 0 8px; box-sizing: border-box; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-input); background: var(--surface); color: var(--text); font: inherit; font-size: max(13px, var(--fs-min)); }
 .gd-list { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .gd-results .gd-list { overflow: visible; }
 
@@ -124,7 +117,7 @@
 .gd-warn .ic { flex: none; width: 15px; height: 15px; margin-top: 2px; }
 .gd-details { margin: 0 0 10px; white-space: pre-line; overflow-wrap: anywhere; }
 .gd-block { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--border); }
-.gd-sec { margin: 0 0 6px; color: var(--text-muted); font-size: max(11.5px, var(--fs-min)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.gd-sec { margin: 0 0 6px; }
 .gd-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .gd-steps li { display: flex; align-items: flex-start; gap: 10px; }
 .gd-step-n { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 999px; background: var(--surface-sunken); color: var(--text-muted);
@@ -151,15 +144,16 @@
 .gd-person-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gd-person-sub { color: var(--text-muted); font-size: max(12px, var(--fs-min)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gd-acts { flex: none; display: inline-flex; gap: 2px; }
-.gd-ib { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-btn); background: transparent; color: var(--text);
+.gd-ib { display: inline-flex; align-items: center; justify-content: center; width: var(--h-bar); height: var(--h-bar); padding: 0; border: 0; border-radius: var(--radius-btn); background: transparent; color: var(--text);
   cursor: pointer; }
 .gd-ib:hover { background: var(--surface-sunken); }
 .gd-ib .ic { width: 16px; height: 16px; }
 
 /* Le réglage : une page, une ligne par choix ; les rôles en dessous. */
 .gd-set-body { gap: 10px; }
-.gd-set-h { margin: 8px 0 0; font-size: var(--fs-head); }
+.gd-set-h { margin: 8px 0 0; }
 .gd-set-role { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto auto; align-items: center; gap: 6px; }
+.gd-set-role > .an-ib { width: var(--h-win); height: var(--h-win); }
 .gd-preset { white-space: nowrap; }
 .gd-set-add { align-self: flex-start; }
 
@@ -180,7 +174,7 @@
 /* Les types de démarche (27/11) : la pastille du type (même magenta que le fichier), la réponse en grand, le numéro à appeler, le lieu, le bouton d'action, l'ordre d'un parcours. */
 .gd-chip.is-type { background: var(--t-guide-soft); color: var(--t-guide-ink); border-color: var(--t-guide-line); }
 .gd-chip.is-when { margin-right: 6px; font-variant-numeric: tabular-nums; }
-.gd-chip.is-toggle { cursor: pointer; }
+.gd-chip.is-toggle { height: var(--h-line); cursor: pointer; }
 .gd-chip.is-toggle[aria-pressed="true"] { background: var(--accent-soft, var(--t-guide-soft)); border-color: var(--accent-solid); color: var(--text); font-weight: 600; }
 .gd-answer { margin: 4px 0; font-size: calc(var(--fs-head) * 1.05); font-weight: 600; line-height: 1.4; }
 .gd-urgent { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--danger-ink); border-radius: var(--radius-lg); color: var(--danger-ink); text-decoration: none; }
@@ -243,7 +237,7 @@
 
 /* La vue « À vérifier » */
 .gd-cks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.gd-ck { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding: 6px 0; }
+.gd-ck { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding: 6px 14px 6px 10px; }
 .gd-ck-b { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; padding: 2px 4px; cursor: pointer; }
 .gd-ck-b:hover .gd-ck-t { color: var(--accent-ink); }
 .gd-ck-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

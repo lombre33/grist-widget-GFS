@@ -102,14 +102,14 @@ export class ListEditor {
     const off = !found.people.length;
     const detail = this.#detail(line, found);
     const chips = this.#chips(line, at, section);
-    const below = line.kind === 'node' ? h('button', { type: 'button', class: 'btn sm', 'aria-pressed': String(line.below),
+    const below = line.kind === 'node' ? h('button', { type: 'button', class: 'btn xs', 'aria-pressed': String(line.below),
       dataset: { act: 'ls-below', section, at: String(at),
       fk: `ls-below:${section}:${at}` } }, t(line.below ? 'an.ls.belowOn' : 'an.ls.belowOff')) : null;
     return h('div', { class: `an-ls-kd${off ? ' is-off' : ''}` }, h('span', { class: 'an-ls-i', 'aria-hidden': 'true' }, icon(GLYPHS[line.kind])),
       h('span', { class: 'an-ls-k' }, t(`an.ls.kind.${line.kind}`)),
       h('span', { class: 'an-ls-v' }, h('span', { class: 'an-ls-vt' }, line.kind === 'node' ? nodePath(line.node, ctx.tree.name) : lineLabel(line, ctx)),
         ...chips, h('small', null, detail)), below,
-      h('button', { type: 'button', class: 'btn sm', dataset: { act: 'ls-drop', section, at: String(at), fk: `ls-drop:${section}:${at}` } }, t('an.ls.drop')));
+      h('button', { type: 'button', class: 'btn xs', dataset: { act: 'ls-drop', section, at: String(at), fk: `ls-drop:${section}:${at}` } }, t('an.ls.drop')));
   }
 
   // Ce qu'on peut retirer d'une ligne sans la retirer : une valeur d'un tag qui en a plusieurs, un tag qui restreint une structure.

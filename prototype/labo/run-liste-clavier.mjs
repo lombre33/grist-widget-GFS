@@ -25,12 +25,9 @@ const selected = () => frame.locator('.ls-row[aria-selected="true"]');
 const names = async () => (await rows.locator('.t').allInnerTexts()).map(text => text.trim());
 const current = async () => (await selected().count()) === 1 ? (await selected().locator('.t').innerText()).trim() : null;
 const crumbs = async () => (await frame.locator('.crumbs').innerText()).replace(/\s+/g, ' ').trim();
-// Revenir à « Moi » : le fil d'Ariane quand il montre un lien vers la racine, sinon le volet des dossiers (à la racine, rien à faire).
+// Revenir à « Moi » : la ligne du volet des dossiers (une vue comme Favoris ne la montre plus dans le fil d'Ariane, contrats 6.4 point 54).
 const goMe = async () => {
-  const link = frame.locator('.crumbs [data-path=""]');
-  const me = frame.locator('.tr-row', { hasText: /^\s*(Moi|Me)\s*$/ });
-  if (await link.count()) await link.click();
-  else if (await me.isVisible()) await me.click();
+  await frame.locator('.tr-row[data-path=""]').first().click();
   await page.waitForTimeout(150);
 };
 const press = async key => { await page.keyboard.press(key); await page.waitForTimeout(80); };

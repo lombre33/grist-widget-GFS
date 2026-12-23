@@ -13,7 +13,7 @@
 .at-grow { flex: 1 1 auto; }
 .at-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .at-tool, .at-ib2 { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-.at-ib2 { width: 28px; padding: 0; }
+.at-ib2 { width: var(--h-bar); padding: 0; }
 .at-tool .ic, .at-ib2 .ic { flex: none; width: 14px; height: 14px; }
 .at-sep { flex: none; width: 1px; height: 18px; margin: 0 4px; background: var(--border-strong); }
 .at-count { flex: none; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; }
@@ -55,7 +55,7 @@
 .at-page.is-selected .at-n { color: var(--accent-ink); font-weight: 700; }
 .at-acts { position: absolute; top: 7px; right: 7px; display: flex; gap: 2px; opacity: 0; }
 .at-page:hover .at-acts, .at-page:focus-within .at-acts, .at-page.is-selected .at-acts { opacity: 1; }
-.at-pb { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--border-strong);
+.at-pb { display: inline-flex; align-items: center; justify-content: center; width: var(--h-line); height: var(--h-line); padding: 0; border: 1px solid var(--border-strong);
   border-radius: var(--radius-xs); background: var(--surface); color: var(--text); cursor: pointer; }
 .at-pb:hover { background: var(--surface-sunken); }
 .at-pb .ic { width: 13px; height: 13px; }
@@ -102,7 +102,7 @@
 /* Les pages caviardées deviennent des images et le PDF d'origine garde ce qui était caché : dit avant les choix, en texte plein (pas en note pâle). */
 .at-save-redacted { flex: none; margin: 0; padding: 4px 0 4px 8px; border-left: 3px solid var(--border-strong); color: var(--text); }
 .at-keeps { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 4px 0 0; padding: 0; border: 0; }
-.at-keeps legend { margin-bottom: 6px; padding: 0; font-size: max(12px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
+.at-keeps legend { margin-bottom: 6px; padding: 0; }
 .at-opt { display: flex; gap: 10px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface); cursor: pointer; }
 .at-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .at-opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -131,10 +131,7 @@
 .at-dc-for { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
 .at-dc-body { display: grid; grid-template-columns: minmax(0, 1fr) 190px; grid-template-rows: minmax(0, 1fr); gap: 12px; padding: 8px 14px; overflow: hidden; }
 .at-dc-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.at-dc-tabs { flex: none; display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
-.at-dc-tab { padding: 5px 10px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-muted); font: inherit; cursor: pointer; }
-.at-dc-tab[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text); font-weight: 600; }
-.at-dc-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.at-dc-tabs { margin-bottom: 8px; }
 .at-dc-panel { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 2px 4px; }
 .at-dc-panel[hidden] { display: none; }
 .at-dc-panel-in { display: flex; flex-direction: column; gap: 8px; }
@@ -191,7 +188,7 @@
 .at-cp-body { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
 .at-cp-text { margin: 0; }
 .at-cp-levels { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.at-cp-legend { margin-bottom: 4px; padding: 0; font-size: max(12px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
+.at-cp-legend { margin-bottom: 4px; padding: 0; }
 .at-cp-row { align-items: center; padding: 6px 10px; }
 .at-cp-row .at-opt-b { flex: 1 1 auto; }
 .at-cp-row .at-opt input { margin: 0; }
@@ -256,6 +253,5 @@
 .at-ed-bar.is-thick { height: 4px; }
 .at-ed-size { width: 72px; }
 .at-ed-del { align-self: flex-start; }
-.at-ed-del .ic { width: 14px; height: 14px; margin-right: 4px; }
 @media (max-width: 599px) { .at-ed-body { grid-template-columns: 76px minmax(0, 1fr); } .at-ed-props { grid-column: 1 / -1; max-height: 96px; flex-direction: row; flex-wrap: wrap; } }
 :root[data-ambiance="renforcee"] :is(.at-ed-cf, .at-ed-tool, .at-ed-act, .at-ed-seg, .at-ed-tg) { min-width: var(--target); min-height: var(--target); }

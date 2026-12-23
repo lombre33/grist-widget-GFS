@@ -84,8 +84,9 @@ test('le contraste forcé pèse autant que l\'accessibilité renforcée : chacun
 
 test('la fiche d\'une app : le segment « CDN | Copie figée », le lien des extensions et les flèches des captures font 36 px, la case d\'une carte 22 px', () => {
   const text = sheet('acces.css');
-  assert.match(text, /:root\[data-ambiance="renforcee"\] :is\(\.ap-name, \.fp-chip-link, \.fp-segs label\) \{ min-height: var\(--target\); \}/);
-  assert.match(text, /:root\[data-ambiance="renforcee"\] \.fp-nav \{ width: var\(--target\); height: var\(--target\); \}/);
+  assert.match(text, /:root\[data-ambiance="renforcee"\] :is\(\.ap-name, \.fp-chip-link\) \{ min-height: var\(--target\); \}/);
+  assert.match(text, /:is\([^)]*\.fp-segs\) \{ --seg-h: calc\(var\(--target\) \+ 2 \* var\(--bw\)\); \}/, 'le segment : la hauteur commune des groupes (css/controls.css), plus son bord');
+  assert.match(sheet('modules.css'), /\.fp-nav \{[^}]*width: var\(--h-win\); height: var\(--h-win\);/, 'les flèches : la hauteur des fenêtres, que l\'accessibilité renforcée porte à 36 px');
   assert.match(text, /\.fp-choice input/);
 });
 

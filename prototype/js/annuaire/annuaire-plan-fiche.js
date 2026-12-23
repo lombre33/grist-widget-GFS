@@ -17,6 +17,6 @@ export function placeContent(person, ctx) {
   const steps = pathOf(plan, place.id).map((each, depth) => h('li', { class: `an-hp-step${depth ? ' is-sub' : ''}`, vars: { '--d': depth } },
     h('span', { class: 'an-hp-k' }, t(`an.plan.kind.${kindAt(each)}`)), h('span', { class: 'an-hp-v' }, each.name)));
   return [h('ol', { class: 'an-hp', 'aria-label': t('an.fiche.place') }, ...steps),
-    h('button', { type: 'button', class: 'btn sm an-see', dataset: { act: 'plan-open', row: String(person.row), fk: 'plan-open' } }, icon('plan'),
+    h('button', { type: 'button', class: 'btn xs an-see', dataset: { act: 'plan-open', row: String(person.row), fk: 'plan-open' } }, icon('plan'),
       t('an.plan.see'))];
 }

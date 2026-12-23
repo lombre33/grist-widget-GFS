@@ -2,11 +2,12 @@
    Une seule base : le titre et le pied restent en place, seule la liste défile. Grisé, jamais masqué : une ligne indisponible garde son texte
    (jeton à 4,5:1), son cadenas et sa raison. Les couleurs de l'état (vert « Actif », ambre « manque ») ne servent qu'à l'état, avec un mot et une icône. */
 
-.mod-scrim { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: var(--scrim); }
+.mod-scrim { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 6px; background: var(--scrim); }
 /* Une fenêtre posée par-dessus une autre (« Gérer les partages » depuis « Partager ») cache celle du dessous, voile compris : un seul voile, une seule fenêtre à lire. */
 .mod-scrim.is-under { visibility: hidden; }
 /* Les trois largeurs de la charte (section 1, « une nouvelle fenêtre choisit l'une des trois ») : 400 px (question, saisie), 480 px (formulaire), grande (liste ou tableau : 960 px plafonnés au panneau).
-   Une quatrième, très large (1440 px plafonnés au panneau), pour l'Annuaire seul (demande du porteur du 25/11 : « une version plus large par défaut »). */
+   Une quatrième, très large (1440 px plafonnés au panneau), pour l'Annuaire seul (demande du porteur du 25/11 : « une version plus large par défaut »).
+   Le voile laisse 6 px autour de la plus grande : à 700 px de panneau, toute grande fenêtre fait 688 px (test/tailles.test.mjs refuse une largeur écrite en px). */
 :root { --win-s: 400px; --win-m: 480px; --win-l: 960px; --win-xl: 1440px; }
 .mod { display: flex; flex-direction: column; width: min(var(--win-l), 100%); max-height: 100%; overflow: hidden; background: var(--surface); color: var(--text);
   border: var(--bw) solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-float); font-family: var(--font-ui); font-size: max(13px, var(--fs-min)); line-height: 1.35; }
@@ -57,7 +58,6 @@
 .nw-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .nw-note { margin-top: 6px; color: var(--danger-ink); }
 
-.btn.sm { height: 26px; padding: 0 8px; font-size: max(12px, var(--fs-min)); }
 
 /* L'état en un mot et une icône : la couleur ne le porte jamais seule. */
 .badge, .lvl { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 7px; border: 1px solid var(--border-strong); border-radius: calc(var(--radius-pill) - 1px);
@@ -87,7 +87,7 @@
 .wk-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
 .wk-crumbs-l { margin-right: 2px; font-size: max(11px, var(--fs-min)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 .wk-crumbs .ic { flex: none; width: 12px; height: 12px; color: var(--text-muted); }
-.wk-crumb { padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); font-size: max(12px, var(--fs-min)); }
+.wk-crumb { box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); font-size: max(12px, var(--fs-min)); }
 .wk-crumb:last-child { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 /* Une étape déjà parcourue est un bouton (retour arrière, retour du porteur du 25/11). */
 .wk-crumb.is-link { color: var(--text); font: inherit; font-size: max(12px, var(--fs-min)); cursor: pointer; }
@@ -113,7 +113,7 @@
 .wk-item[aria-current="true"] .wk-sample { color: var(--accent-ink); }
 /* Le second geste d'une ligne (js/ui/pick-window.js `alt` : « nouvel onglet » de la recherche de fichiers de la barre) : un bouton à icône seule, que la souris atteint et → au clavier. */
 .wk-row > .wk-item { min-width: 0; }
-.wk-alt { flex: none; justify-content: center; width: 30px; padding: 0; }
+.wk-alt { flex: none; justify-content: center; width: var(--h-line); padding: 0; }
 .wk-alt .ic { width: 15px; height: 15px; }
 .wk-alt.has-text { width: auto; max-width: 40%; gap: 4px; padding: 0 8px; white-space: nowrap; }
 .wk-alt.has-text span { overflow: hidden; text-overflow: ellipsis; }
@@ -163,7 +163,7 @@
 .mn-p { flex: none; width: 17px; height: 8px; border: 1px solid var(--pill-line, var(--tc-line)); border-radius: min(var(--radius-pill), 4px); background: var(--pill-bg, var(--tc-soft)); }
 /* La couleur d'accent : celle de l'ambiance, ou la sienne. Grisé, jamais masqué : le bouton « Choisir ma couleur » garde son texte lisible et dit pourquoi au clic. */
 .th-col { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; margin: 0; padding: 4px 12px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); }
-.th-col legend { padding: 0 4px; font-size: max(11px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
+.th-col legend { padding: 0 4px; }
 .th-col .rd { flex: none; align-items: center; }
 .th-col .dot { display: inline-block; width: 12px; height: 12px; margin-left: 4px; border: 1px solid var(--border-strong); border-radius: 50%; vertical-align: -2px; }
 .th-pick { gap: 6px; }
@@ -203,7 +203,6 @@
 
 /* ---------- étroit : l'état et le geste passent sous le texte ---------- */
 @media (max-width: 519px) {
-  .mod-scrim { padding: 6px; }
   .mod-head { padding: 10px 12px 6px; }
   .mod-foot { padding: 6px 12px 8px; }
   .amb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -215,12 +214,6 @@
 .mod.ap-win.is-fixed { height: 100%; }
 .mod-body.ap-body { padding: 6px 10px 8px; scroll-padding: 8px; } /* l'anneau de focus (3 px + son décalage) d'une carte amenée en vue ne finit pas sous le bord du corps qui défile */
 .fp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
-/* Deux boutons de plus : le grand (l'appel à l'action de la fiche) et le discret (« Retirer »). */
-.btn.lg { height: 40px; padding: 0 20px; font-size: max(14px, var(--fs-min)); }
-.btn.lg .ic { width: 16px; height: 16px; }
-.btn.quiet { border-color: transparent; background: transparent; color: var(--text-muted); }
-.btn.quiet:hover { background: var(--surface-sunken); color: var(--text); }
 
 .ap-back { flex: none; display: inline-flex; align-items: center; gap: 2px; padding-left: 4px; }
 .ap-back .ic { width: 14px; height: 14px; }
@@ -300,7 +293,7 @@
 .fp-shot .ap-ph .ic { width: 44px; height: 44px; }
 .fp-shot .ap-ph-name { font-size: max(15px, var(--fs-min)); }
 .fp-slide figcaption { margin-top: 7px; font-size: max(13px, var(--fs-min)); color: var(--text-muted); }
-.fp-nav { position: absolute; top: 42%; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface); color: var(--text); box-shadow: var(--shadow-float); transform: translateY(-50%); }
+.fp-nav { position: absolute; top: 42%; display: grid; place-items: center; width: var(--h-win); height: var(--h-win); padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface); color: var(--text); box-shadow: var(--shadow-float); transform: translateY(-50%); }
 .fp-nav[hidden] { display: none; }
 .fp-nav.prev { left: 8px; }
 .fp-nav.next { right: 8px; }
@@ -312,7 +305,7 @@
 
 /* Les rubriques. */
 .fp-sec { margin-top: 28px; }
-.fp-sec h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; font-family: var(--font-head); font-size: max(17px, var(--fs-min)); font-weight: 700; }
+.fp-sec h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; font-family: var(--font-head); font-size: var(--fs-head); font-weight: 700; }
 .fp-count { font-family: var(--font-ui); font-size: max(13px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
 .fp-long { max-width: 68ch; margin: 0; font-size: max(14.5px, var(--fs-min)); line-height: 1.6; }
 .fp-lead { max-width: 68ch; margin: 0 0 12px; font-size: max(13.5px, var(--fs-min)); color: var(--text-muted); }
@@ -350,13 +343,8 @@
 
 /* Le segment « CDN | Copie figée » : deux boutons radio dans une rangée. */
 .fp-seg { min-width: 0; margin: 0; padding: 0; border: 0; }
-.fp-segs { display: inline-flex; max-width: 100%; overflow: hidden; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-btn); background: var(--surface); }
-.fp-segs label { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 12px; font-size: max(13px, var(--fs-min)); font-weight: 600; white-space: nowrap; cursor: pointer; }
-.fp-segs label + label { border-left: 1px solid var(--border-strong); }
-.fp-segs label:hover { background: var(--surface-sunken); }
+.fp-segs label { position: relative; }
 .fp-segs input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.fp-segs label:has(input:checked) { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent-soft-border); }
-.fp-segs label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* Les extensions : des cartes, « Ajouter » en bas. */
 .fp-ext-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -367,7 +355,7 @@
 .fp-ext-tile { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--accent-soft-border); border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent-ink); }
 .fp-ext-tile .ic { width: 18px; height: 18px; }
 .fp-ext.is-off .fp-ext-tile { border-color: var(--border-strong); background: var(--surface-sunken); color: var(--text-muted); }
-.fp-ext-head h3 { flex: 1; min-width: 0; margin: 0; font-size: max(15px, var(--fs-min)); font-weight: 700; }
+.fp-ext-head h3 { flex: 1; min-width: 0; margin: 0; }
 .fp-ext-size { flex: none; font-size: max(12.5px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; }
 .fp-ext-text { margin: 0; font-size: max(13.5px, var(--fs-min)); line-height: 1.45; }
 .fp-ext-libs { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding-top: 9px; border-top: 1px dashed var(--border-strong); }

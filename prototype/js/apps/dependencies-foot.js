@@ -75,7 +75,7 @@ function footNote() {
 function personButton(opts, flash, onPerson) {
   if (!opts.person) return null;
   const why = opts.person().why;
-  return h('button', { type: 'button', class: 'btn sm', hidden: true, dataset: { fk: 'sc-person' }, 'aria-disabled': why === null ? null : 'true',
+  return h('button', { type: 'button', class: 'btn', hidden: true, dataset: { fk: 'sc-person' }, 'aria-disabled': why === null ? null : 'true',
     title: why === null ? opts.t('secw.acc.person.tip') : why, on: { click: () => (why === null ? onPerson() : flash(why)) } },
   icon('users'), opts.t('secw.acc.person'));
 }
@@ -87,8 +87,8 @@ export function buildFoot({ opts, state, date, refresh, close, onPerson }) {
   const { t } = opts;
   const note = footNote();
   const { flash } = note;
-  const all = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'dep-all' } });
-  const exporter = h('button', { type: 'button', class: 'btn sm', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: t('dep.export.tip'),
+  const all = h('button', { type: 'button', class: 'btn', dataset: { fk: 'dep-all' } });
+  const exporter = h('button', { type: 'button', class: 'btn', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: t('dep.export.tip'),
     dataset: { fk: 'dep-export' } }, icon('download'), t('dep.export'));
   const person = personButton(opts, flash, onPerson);
   let panel = null;

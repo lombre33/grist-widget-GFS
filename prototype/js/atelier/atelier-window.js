@@ -75,7 +75,7 @@ export class AtelierWindow {
       note: h('p', { class: 'mod-note at-foot-note', 'aria-live': 'polite' }), empty: h('div', { class: 'at-empty', hidden: true }),
       waiting: h('div', { class: 'at-waiting', role: 'status', hidden: true }, icon('refresh', 'at-spin'), h('p', { class: 'gf-empty-title' })),
       body: h('div', { class: 'mod-body at-body' }),
-      discard: button('discard', 'trash', 'at.discard'),
+      discard: button('discard', 'trash', 'at.discard', { class: 'btn at-tool' }),
       close: h('button', { type: 'button', class: 'btn', dataset: { fk: 'at-close' } }, t('at.close')),
       save: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-save' } }, t('at.save')),
     };

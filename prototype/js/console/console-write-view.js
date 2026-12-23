@@ -18,8 +18,9 @@ function headName(cell, t) {
 // Un geste du bandeau. Un seul est plein (le bleu va à l'action, contrats 6.4 point 46 du 23/12 : « Appliquer ») et, comme tout bouton qui valide, il n'a pas
 // de coche
 // (`glyph` : null) ; « Ne pas appliquer » et « Annuler » sont neutres.
-function action(act, glyph, label, { primary = false, off = '', extra = {} } = {}) {
-  return h('button', { type: 'button', class: primary ? 'btn primary' : 'btn', dataset: { act, fk: act, ...extra }, 'aria-disabled': off ? 'true' : null,
+function action(act, glyph, label, { primary = false, off = '', extra = {}, line = false } = {}) {
+  return h('button', { type: 'button', class: `btn${line ? ' xs' : ''}${primary ? ' primary' : ''}`, dataset: { act, fk: act, ...extra },
+    'aria-disabled': off ? 'true' : null,
     title: off || null }, glyph ? icon(glyph) : null, h('span', { class: 'cs-label' }, label));
 }
 
@@ -67,7 +68,7 @@ function when(at) {
 function journalButton(entry, undoableId, t) {
   if (entry.state === 'undone') return h('span', { class: 'cs-j-state' }, t('cs.w.j.undone'));
   const off = entry.id === undoableId ? '' : t(entry.undo ? 'cs.w.undo.order' : 'cs.w.undo.lost');
-  return action('undo', 'undo', t('cs.w.undo.short'), { off, extra: { entry: String(entry.id) } });
+  return action('undo', 'undo', t('cs.w.undo.short'), { off, extra: { entry: String(entry.id) }, line: true });
 }
 
 // `result` : { state: 'journal', entries (la plus récente d'abord), undoableId }.

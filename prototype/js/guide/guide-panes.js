@@ -36,7 +36,7 @@ export function quickRow({ t, node, why }) {
   const input = h('input', { type: 'text', class: 'gd-quick-in', autocomplete: 'off', 'aria-label': t('gd.quick.label'), readonly: why ? '' : null,
     'aria-disabled': why ? 'true' : null, title: why || null, placeholder: node ? t('gd.quick.under', { name: node.title }) : t('gd.quick.root'),
     dataset: { fk: 'quick' } });
-  return h('div', { class: 'gd-quick' }, input, h('button', { type: 'button', class: 'btn sm', 'aria-disabled': why ? 'true' : null, title: why || null,
+  return h('div', { class: 'gd-quick' }, input, h('button', { type: 'button', class: 'btn', 'aria-disabled': why ? 'true' : null, title: why || null,
     dataset: { act: 'quick', fk: 'quick-add' } }, icon('plus'), t('gd.quick.add')));
 }
 

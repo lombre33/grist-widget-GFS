@@ -26,7 +26,7 @@ function hero(t, { points, certain, onPoint }) {
       const { title, text } = pointText(t, point);
       return h('li', { class: 'sc-point', dataset: { point: point.key, kind: point.kind } },
         h('span', { class: 'sc-point-main' }, h('strong', null, title), h('span', { class: 'sc-sub' }, text)),
-        h('button', { type: 'button', class: `btn sm${at === 0 ? ' primary' : ''}`, dataset: { fk: `sc-point-${point.key}` },
+        h('button', { type: 'button', class: `btn xs${at === 0 ? ' primary' : ''}`, dataset: { fk: `sc-point-${point.key}` },
           'aria-label': t('secw.view.label', { title }), on: { click: () => onPoint(point) } }, t('secw.view')));
     });
     return h('section', { class: 'sc-hero is-alert', 'aria-labelledby': 'sc-hero-title' },

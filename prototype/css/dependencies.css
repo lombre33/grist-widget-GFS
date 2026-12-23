@@ -54,7 +54,6 @@
 /* Le pied : « Tout en copie figée » et « Exporter le rapport » à côté de « Fermer » ; un bouton grisé dit pourquoi dans la phrase du pied. */
 .dp .mod-foot .btn { flex: none; }
 .dp .mod-note { min-height: 2.7em; display: flex; align-items: center; }
-.dp .mod-foot .btn .ic { width: 14px; height: 14px; margin-right: 4px; }
 .dp-export { display: flex; flex-direction: column; gap: 2px; min-width: 220px; max-width: 300px; }
 .dp-export-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 6px 8px; border: 0; border-radius: var(--radius-sm); background: transparent;
   color: var(--text); font: inherit; text-align: left; cursor: pointer; }
@@ -63,7 +62,7 @@
 
 /* La vue « Sécurité » (js/apps/dependencies-security-view.js, cahier 3.2.2) : une section par app, une ligne par règle (état en mot et icône, motifs, d'où vient le jugement). */
 .dp-group-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 7px 14px 6px; border-bottom: 1px solid var(--border); background: var(--surface-sunken); }
-.dp-group-head h3 { margin: 0; font-size: 1em; font-weight: 700; color: var(--text); }
+.dp-group-head h3 { margin: 0; }
 .dp-group-head .dp-chip { margin-left: auto; }
 .dp-empty { margin: 0; color: var(--text-muted); }
 .dp-sec-intro { margin: 0; padding: 10px 14px 6px; font-size: max(12.5px, var(--fs-min)); color: var(--text); }
@@ -104,7 +103,7 @@
 .sc-tabs .mg-tab[aria-selected="true"] { border-bottom-color: transparent; }
 .sc-ind { position: absolute; left: 0; bottom: 0; width: 0; height: 2px; background: var(--accent); }
 .sc-ind.is-ready { transition: transform .22s ease, width .22s ease; }
-.sc-back { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted);
+.sc-back { display: inline-flex; align-items: center; gap: 4px; height: var(--h-win); padding: 0 10px 0 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted);
   font: inherit; font-weight: 600; cursor: pointer; }
 .sc-back[hidden] { display: none; }
 .sc-back:hover { background: var(--surface-sunken); color: var(--text); }
@@ -136,7 +135,7 @@
 .sc-point .btn { flex: none; }
 .sc-point-main { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .sc-sub { font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
-.sc-h { margin: 3px 0 0; font-size: max(11.5px, var(--fs-min)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.sc-h { margin: 3px 0 0; }
 .sc-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
 .sc-tile { background: var(--surface-sunken); }
 .sc-tile-ic { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: var(--radius-sm); background: var(--surface); color: var(--text-muted); }
@@ -151,7 +150,6 @@
 .sc-why, .sc-card p { margin: 0; }
 .sc-card { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-sunken); }
 .sc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.sc-actions .btn .ic { width: 14px; height: 14px; margin-right: 4px; }
 .sc-more { border-top: 1px solid var(--border); }
 .sc-fold[hidden] { display: none; }
 .sc-fold .dp-sec-rule, .sc-fold .dp-sec-alert { padding-left: 0; padding-right: 0; }

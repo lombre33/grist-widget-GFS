@@ -17,6 +17,7 @@ import { ROOT } from './helpers.mjs';
 const EXEMPT = {
   'annuaire/annuaire-lists-window.js': 'le seul champ est le séparateur « autre » des listes de diffusion : il s\'écrit dans les préférences à chaque frappe (`#set` -> `prefs.write`), rien à perdre ; '
     + 'la fenêtre d\'une liste, elle, est gardée (annuaire-lists-edit.js)',
+  'apps/addresses-window.js': 'le champ est en lecture seule : il ne montre la liste des adresses que si le navigateur refuse de la copier',
 };
 
 // `fichier` (depuis js/) -> ce qu'on y tape ; à brancher sur `leaveGuard` (une ligne par lot poussé : la retirer d'ici).

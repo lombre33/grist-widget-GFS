@@ -24,7 +24,7 @@ function checkRow({ proc, issues }, { t, mark }) {
   const stale = issues.some(issue => issue.code === 'stale');
   return h('li', { class: 'gd-ck' }, h('button', { type: 'button', class: 'gd-ck-b', dataset: { act: 'open', row: String(proc.row), fk: `ck:${proc.row}` } },
     h('span', { class: 'gd-ck-t' }, proc.title), h('span', { class: 'gd-ck-chips' }, ...issues.map(issue => issueChip(issue, t)))),
-  stale ? h('button', { type: 'button', class: 'btn sm gd-ck-mark', 'aria-disabled': mark.blocked ? 'true' : null, title: mark.blocked || t('gd.chk.markTip'),
+  stale ? h('button', { type: 'button', class: 'btn xs gd-ck-mark', 'aria-disabled': mark.blocked ? 'true' : null, title: mark.blocked || t('gd.chk.markTip'),
     dataset: { act: 'mark', row: String(proc.row), fk: `ckm:${proc.row}` } }, icon('check'), t('gd.chk.mark')) : null);
 }
 

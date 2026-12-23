@@ -18,7 +18,7 @@
 .an-ed-chip .ic { width: 12px; height: 12px; }
 .an-ed-pill { gap: 2px; padding: 0 2px 0 10px; background: var(--accent-soft); border-color: var(--accent-soft-border); color: var(--accent-ink); font-weight: 600; cursor: default; }
 .an-ed-pill > span { overflow-wrap: anywhere; }
-.an-ed-pill .an-ib { width: 22px; height: 22px; }
+.an-ed-pill .an-ib { width: var(--h-line); height: var(--h-line); }
 .an-ed-photo { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .an-ed-photo-body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
 .an-ed-photo-acts { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -53,7 +53,7 @@
 .an-ed-draft:hover:not(.is-current) { background: var(--surface-sunken); }
 .an-ed-draft.is-current { border-color: var(--accent-soft-border); background: var(--accent-soft); }
 .an-ed-draft.is-current .an-ed-draft-b { color: var(--accent-ink); font-weight: 600; }
-.an-ed-draft .an-ib { width: 24px; height: 24px; margin-right: 1px; }
+.an-ed-draft .an-ib { width: var(--h-line); height: var(--h-line); margin-right: 1px; }
 
 .an-ed-new { margin-top: 8px; }
 .an-ed-new h3 { margin: 0 0 4px; overflow-wrap: anywhere; }
@@ -64,7 +64,6 @@
    ce qui a changé, avant et après, et on peut valider ou revenir en arrière ») ; js/annuaire/annuaire-edit-card.js. Le haut du formulaire porte la photo, le nom et le poste
    (ils suivent la frappe) ; une ligne dont la valeur n'est plus celle de la fiche prend un filet et le mot « Modifié » (jamais la couleur seule) ; à partir de 760 px de
    large les groupes se posent sur deux colonnes. Jetons seulement, aucun attribut `style`. */
-.mod.an-set.an-edit { width: min(920px, 100%); }
 .an-ed-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 12px 0 10px; border-bottom: 1px solid var(--border); }
 .an-ed-top .an-ed-photo { flex: 0 1 auto; }
 .an-ed-top-id { display: flex; flex-direction: column; gap: 2px; flex: 1 1 180px; min-width: 0; }
@@ -81,7 +80,7 @@
 .an-ed-card-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--surface-sunken); }
 .an-ed-card-name { margin: 0; font-size: max(15px, var(--fs-min)); overflow-wrap: anywhere; }
 .an-ed-card-sec { padding: 8px 14px 6px; min-width: 0; }
-.an-ed-card-sec h4 { margin: 0 0 4px; font-size: max(11px, var(--fs-min)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.an-ed-card-sec h4 { margin: 0 0 4px; }
 .an-ed-card .an-ed-review { margin: 0; gap: 2px; }
 .an-ed-card :is(.an-ed-change, .an-ed-same) { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px; align-items: baseline; margin: 0 -8px; padding: 4px 8px; border: 0;
   border-radius: var(--radius-sm); background: transparent; }

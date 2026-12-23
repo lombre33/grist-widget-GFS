@@ -69,7 +69,7 @@ const typeOf = (table, column) => frame.evaluate(async ([name, col]) => {
 const showFiles = async () => {
   await frame.locator('#floater-files').click();
   await frame.locator('.ls-row').first().waitFor().catch(() => {});
-  if (await frame.locator('.crumbs [data-path=""]').count()) await frame.locator('.crumbs [data-path=""]').click();
+  if (await frame.locator('.tr-row[data-path=""]').first().count()) await frame.locator('.tr-row[data-path=""]').first().click();
 };
 const row = text => frame.locator('.ls-row', { hasText: text }).first();
 // L'appel `origines`, tel que le cadre d'une app le poste à GFS (l'enveloppe de 5.1, comme `section`) ; la réponse revient par un message du cadre parent.

@@ -36,7 +36,7 @@ export const viewButtons = (current, why, t) => VIEWS.map(([id, glyph, key]) => 
 // grisé, avec sa raison au survol, quand la personne n'est pas reconnue : un clic la redit dans le pied et mène à la recherche.
 export function mineButton(state, t) {
   const label = state.why ? t(state.why, { email: state.email || '' }) : t('an.mine.tip');
-  return h('button', { type: 'button', class: 'btn sm an-tbtn an-minebtn', title: label, 'aria-label': label, 'aria-disabled': state.why ? 'true' : null,
+  return h('button', { type: 'button', class: 'btn an-tbtn an-minebtn', title: label, 'aria-label': label, 'aria-disabled': state.why ? 'true' : null,
     dataset: { act: 'mine', fk: 'mine' } }, icon('user'), h('span', { class: 'an-tb-t' }, t('an.mine')));
 }
 

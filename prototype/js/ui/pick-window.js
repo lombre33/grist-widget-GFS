@@ -47,7 +47,7 @@ function rowOf(item, index, { current, alt }) {
   sample ? h('span', { class: 'wk-sample' }, sample) : null,
   item.value === current ? icon('check') : null);
   const withText = alt && alt.text ? alt.text(item) : '';
-  const second = alt && item.alt !== false ? h('button', { type: 'button', class: `btn sm wk-alt${withText ? ' has-text' : ''}`, tabindex: '-1',
+  const second = alt && item.alt !== false ? h('button', { type: 'button', class: `btn xs wk-alt${withText ? ' has-text' : ''}`, tabindex: '-1',
     title: alt.label(item),
     'aria-label': alt.label(item), dataset: { ...mark, fk: `pick-alt-${item.value}` } }, withText ? h('span', null, withText) : null, icon(alt.icon)) : null;
   return h('li', { class: 'wk-row' }, main, second);

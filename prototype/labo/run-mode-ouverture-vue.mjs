@@ -35,7 +35,7 @@ const restart = async () => {
   await page.waitForTimeout(800);
 };
 const row = text => frame.locator('.ls-row', { hasText: text }).first();
-const goRoot = async () => { if (await frame.locator('.crumbs [data-path=""]').count()) await frame.locator('.crumbs [data-path=""]').click(); };
+const goRoot = async () => { if (await frame.locator('.tr-row[data-path=""]').first().count()) await frame.locator('.tr-row[data-path=""]').first().click(); };
 const showFiles = async () => {
   await frame.locator('#floater-files').click();
   await frame.locator('.ls-row').first().waitFor();

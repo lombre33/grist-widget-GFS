@@ -14,7 +14,7 @@ export function valuesEditor({ t, fk, values = [], onChange = () => {} }) {
   let off = '';
   const input = h('input', { type: 'text', class: 'an-set-input', autocomplete: 'off', placeholder: t('an.val.placeholder'), 'aria-label': t('an.val.label'),
     dataset: { fk: `${fk}-in` } });
-  const add = h('button', { type: 'button', class: 'btn sm', dataset: { fk: `${fk}-add` } }, icon('plus'), t('an.val.add'));
+  const add = h('button', { type: 'button', class: 'btn', dataset: { fk: `${fk}-add` } }, icon('plus'), t('an.val.add'));
   const chips = h('div', { class: 'an-vals', role: 'list', 'aria-label': t('an.val.label') });
   const node = h('div', { class: 'an-vals-ed' }, h('div', { class: 'an-vals-in' }, input, add), chips);
   const pill = (value, at) => h('span', { class: 'an-val', role: 'listitem' }, h('span', { class: 'an-val-t', title: value }, value),

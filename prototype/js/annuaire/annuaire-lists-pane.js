@@ -15,7 +15,7 @@ const MEMBERS_SHOWN = 300;
 // Les quatre formats, un bouton chacun (un seul est pressé).
 export function formatBar({ prefs, t }) {
   return h('div', { class: 'an-ls-seg an-ls-formats', role: 'group', 'aria-label': t('an.ls.format') },
-    ...FORMATS.map(format => h('button', { type: 'button', 'aria-pressed': String(prefs.format === format),
+    ...FORMATS.map(format => h('button', { type: 'button', class: 'an-ls-seg-b', 'aria-pressed': String(prefs.format === format),
       dataset: { act: 'ls-format', format, fk: `ls-f:${format}` } }, t(`an.ls.f.${format}`))));
 }
 
@@ -62,7 +62,7 @@ export function membersTable({ got, list, ctx, t, can }) {
     const { person } = row;
     const noMail = !String(person.email || '').trim();
     return h('tr', { class: noMail ? 'is-off' : null }, h('td', null, person.name), h('td', null, via(row.line)),
-      h('td', null, noMail ? [warn(t('an.ls.noMail')), h('button', { type: 'button', class: 'btn sm',
+      h('td', null, noMail ? [warn(t('an.ls.noMail')), h('button', { type: 'button', class: 'btn xs',
         dataset: { act: 'ls-open', row: String(person.row), fk: `ls-o:${person.row}` } },
         t('an.ls.openFiche'))] : person.email));
   });

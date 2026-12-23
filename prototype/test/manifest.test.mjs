@@ -628,6 +628,12 @@ test('Grist-BI déclare `ouverture.rechargement` (sa consigne 042, faite le 22/1
   assert.deepEqual(validateManifest(manifest, [automation()]).errors, []);
 });
 
+test('Form+ déclare `ouverture.rechargement` (sa consigne 046, sa demande du 22/12) : « Recharger la page » la rouvre sans fichier, elle rouvre elle-même son dernier formulaire', () => {
+  const manifest = form();
+  assert.equal(manifest.ouverture.rechargement, true);
+  assert.deepEqual(validateManifest(manifest, [publipostage(), automation()]).errors, []);
+});
+
 // « Nouveau > Importer » (contrats 2.7, point 4) : les formats qu'une app reçoit d'un autre logiciel, chacun avec le type qu'il crée.
 test('contrats 2.7, point 4 : `enCoulisse` est facultatif, et doit être un booléen (« Importer » en coulisse, décision du 01/12)', () => {
   const base = publipostage();

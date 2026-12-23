@@ -88,12 +88,13 @@ export function editBlock(person, data, blocked, t, locale) {
 }
 
 // Les groupes d'une personne, pour sa fiche (03/12, suite des groupes de l'organigramme) : ceux dont l'adresse de la personne est l'un des membres, avec leur
-// origine (`org` : l'organigramme, `poste` : un poste, `table` : lu d'une table, `typed` : saisi). `groups` : ce que `groupsOf` rend
-// (js/sharing/sharing-model.js).
+// origine (`org` : l'organigramme, `poste` : un poste, `service` : des services suivis, `table` : lu d'une table, `typed` : saisi). `groups` : ce que
+// `groupsOf` rend (js/sharing/sharing-model.js).
 export function groupsOfPerson(person, groups) {
   const mail = String(person.email || '').trim().toLowerCase();
   return !mail ? [] : groups.filter(group => group.members.includes(mail)).map(group =>
-    ({ name: group.name, kind: group.org ? 'org' : (group.poste ? 'poste' : (group.source ? 'table' : 'typed')) }));
+    ({ name: group.name, kind: group.org ? 'org' : (group.poste ? (!group.poste.ids.length && (group.poste.follow || []).length ? 'service' : 'poste') :
+      (group.source ? 'table' : 'typed')) }));
 }
 
 // Ce que la fiche dit des groupes de la personne : null quand l'annuaire n'a pas lu les groupes (une liste fusionnée, une copie), sinon { state, items } ;

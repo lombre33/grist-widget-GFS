@@ -21,7 +21,7 @@
   "modeles": { "catalogue": "form/modeles.json" },
   "icone": "form",
   "entree": "poc/widget.html",
-  "ouverture": { "fichier": true, "nouveau": true, "modele": true },
+  "ouverture": { "fichier": true, "nouveau": true, "modele": true, "rechargement": true },
   "tables": { "prefixe": "FormPlus_" },
   "noms": {
     "FormPlus_Formulaires": {

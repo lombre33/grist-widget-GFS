@@ -9,6 +9,7 @@ import { DocNames } from '../apps/doc-names.js';
 import { countRows } from '../apps/row-count.js';
 import { createSqlGate } from '../broker/sql-gate.js';
 import { createLightReader } from '../explorer/explorer-sql.js';
+import { createIndexOffer } from '../explorer/index-offer.js';
 import { LiveList } from '../explorer/live-list.js';
 import { NoticeStore, noticeStorage } from '../sharing/notice-store.js';
 import { createOtherDocuments } from '../sharing/share-other.js';
@@ -31,6 +32,9 @@ export function buildLive(c, docId, inner) {
     storage: async () => noticeStorage(await docId(), c.identity, key => keyStore(window, key)) });
   c.liveList = new LiveList({ doc: c.doc, refresh: opts => c.refreshFiles(opts), isOpen: () => Boolean(c.explorer && c.explorer.isOpen),
     canRead: () => c.fullAccess, loading: () => inner.reading().loading || c.pending.size > 0 });
+  // La proposition de l'index des noms quand le serveur refuse la lecture légère et que la liste se lit en entier (js/explorer/index-offer.js)
+  c.indexOffer = createIndexOffer({ t: c.t, possible: () => c.rights.index.possible(), open: () => c.rights.index.open(), repaint: () => inner.reading().show(),
+    docId, store: key => keyStore(window, key, 'sessionStorage') });
 }
 
 // La galerie commune des modèles de départ des apps (contrats 5.4, point 13) : ses catalogues se lisent à l'ouverture de la fenêtre, pas au démarrage.
@@ -51,7 +55,7 @@ export function buildLightReads(c, docId) {
   // Les noms que le document donne aux tables et aux colonnes des apps (js/apps/doc-names.js) : lus avant chaque lecture des fichiers ; le nombre de lignes
   // d'une table n'est lu que si le document la porte sous deux noms.
   c.names = new DocNames({ doc: c.port.doc, count: table => countRows(table, { sql: statement => c.sqlGate.read(statement), doc: c.port.doc }) });
-  c.fileReader = createLightReader({ sql: statement => c.sqlGate.read(statement),
+  c.fileReader = createLightReader({ sql: statement => c.sqlGate.read(statement), refusal: () => c.sqlGate.refused(),
     warn: error => console.warn('GFS : la lecture légère des fichiers est éteinte pour cette session, l\'explorateur relit les tables en entier', error) });
 }
 

@@ -60,11 +60,11 @@ test('les lignes d\'un groupe d\'un poste : `Node` est une liste de numéros, ja
 
 test('les groupes pour la fenêtre : le poste se dit sans fausse source ; un éditeur, qui ne lit pas `Node`, sait que le groupe vient d\'un poste sans ses numéros', () => {
   const [owner] = model.groupsOf([{ id: 1, Name: 'Soins', Count: 2, ...model.groupRecord({ name: 'Soins', poste: POSTE }), Members: ['a@x.fr', 'b@x.fr'] }]);
-  assert.deepEqual(owner.poste, { table: 'People', email: 'Email', column: 'Poste', ids: [3, 1] });
+  assert.deepEqual(owner.poste, { table: 'People', email: 'Email', column: 'Poste', ids: [3, 1], follow: [] });
   assert.equal(owner.source, '', 'ce n\'est pas un groupe lu d\'une table');
   assert.equal(owner.org, null);
   const [editor] = model.groupsOf([{ id: 1, Name: 'Soins', Count: 2, Source: 'poste:People' }]);
-  assert.deepEqual(editor.poste, { table: 'People', email: '', column: '', ids: [] });
+  assert.deepEqual(editor.poste, { table: 'People', email: '', column: '', ids: [], follow: [] });
   assert.equal(model.groupsOf([{ id: 2, Name: 'Achats', Count: 1, People: 'a@x.fr' }])[0].poste, null);
 });
 
@@ -234,6 +234,17 @@ test('les postes à proposer : triés par libellé (les nombres comme des nombre
   assert.deepEqual(posteChoices({ postRows: POSTES, people: [], column: 'Poste', label: '' }).map(poste => poste.label), ['#1', '#2', '#3', '#4', '#5'], 'sans colonne de libellé, le numéro');
   assert.equal(posteChoices({ postRows: [{ id: 1, Intitule: ['L', 'Soins'] }], people: [], column: 'Poste', label: 'Intitule' })[0].label, 'Soins');
   assert.deepEqual(posteChoices({ postRows: [], people: PEOPLE, column: 'Poste', label: 'Intitule' }), []);
+});
+
+test('les postes à proposer disent leurs titulaires (pour l\'info-bulle) : le nom de la fiche, à défaut son adresse, triés ; un poste vacant n\'en a aucun', () => {
+  const people = [{ id: 1, Nom: 'Zoé', Email: 'z@x.fr', Poste: 1 }, { id: 2, Nom: 'Ana', Email: 'a@x.fr', Poste: 1 }, { id: 3, Nom: '', Email: 'c@x.fr', Poste: 1 },
+    { id: 4, Nom: '', Email: '', Poste: 2 }];
+  const found = posteChoices({ postRows: POSTES.slice(0, 3), people, column: 'Poste', label: 'Intitule', who: 'Nom', mail: 'Email' });
+  assert.deepEqual(found.find(poste => poste.id === 1).names, ['Ana', 'c@x.fr', 'Zoé']);
+  assert.equal(found.find(poste => poste.id === 1).holders, 3);
+  assert.deepEqual(found.find(poste => poste.id === 2).names, [], 'une fiche sans nom ni adresse : comptée, jamais nommée');
+  assert.equal(found.find(poste => poste.id === 2).holders, 1);
+  assert.deepEqual(found.find(poste => poste.id === 3).names, []);
 });
 
 test('ce qui empêche de créer un groupe de poste : une liste fusionnée, une copie, une écriture bloquée, un compte qui n\'administre pas ; un annuaire sans niveau n\'empêche rien', () => {

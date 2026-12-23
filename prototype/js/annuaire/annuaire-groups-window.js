@@ -9,14 +9,15 @@ import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
 import { leaveGuard } from '../ui/leave-guard.js';
 import { treeList } from './annuaire-panes.js';
-import { SEP, filterTree, groupDraft, openAt } from './annuaire-groups-view.js';
+import { SEP, filterTree, groupDraft, openAt, nameProblem } from './annuaire-groups-view.js';
+import { startOf, multiNodes } from './annuaire-groups-multi.js';
 import { formRow } from './annuaire-setup-shared.js';
 import { codeBlock } from './annuaire-lock-window.js';
 
 // Le choix « ce niveau et dessous » / « ce niveau seulement » : deux boutons à rôle « radio » (les flèches passent de l'un à l'autre).
 function scopeNodes(state, t) {
   return ['below', 'only'].map(scope => h('button', { type: 'button', role: 'radio', class: `an-grp-opt${state.scope === scope ? ' is-on' : ''}`,
-    'aria-checked': String(state.scope === scope), tabindex: state.scope === scope ? '0' : '-1',
+    'aria-checked': String(state.scope === scope), tabindex: state.scope === scope ? '0' : '-1', 'aria-disabled': state.multi ? 'true' : null,
       dataset: { act: 'grp-scope', scope, fk: `grp-scope-${scope}` } },
   h('span', { class: 'an-grp-radio' }), h('span', { class: 'an-grp-opt-t' }, h('b', null, t(`an.grp.scope.${scope}`)),
     h('small', null, t(`an.grp.scope.${scope}.sub`)))));
@@ -35,11 +36,40 @@ function previewNodes(draft, t) {
   h('p', { class: 'an-grp-live' }, icon('refresh'), t('an.grp.live'))];
 }
 
+// Le nom que le groupe portera et ce qui l'empêche : { written, problem } ; un choix à cases propose son nom, un niveau le sien.
+function problemOf({ state, taken }, draft) {
+  const written = state.multi ? (state.edited ? state.name : state.multi.suggest) : (draft ? draft.name : '');
+  return { written, problem: state.multi ? nameProblem(written, taken).problem : (!draft ? 'node' : draft.problem) };
+}
+
+// Tout redessiner d'après l'état : l'arbre (grisé quand un choix à cases remplace le niveau), la portée, ce que le groupe contiendra, le nom et le pied.
+// Rend { draft, written, problem }.
+function paintWindow(env) {
+  const { t, tree, levels, annuaire, taken, state, refs } = env;
+  const draft = groupDraft({ tree, id: state.id, scope: state.scope, name: state.name, edited: state.edited, taken, t });
+  const { root, open } = filterTree(tree, state.query);
+  refs.tree.replaceChildren(root.ch.length ? treeList(root, { t, selected: state.id, open: open || state.open, levels, skipRoot: true }) :
+    h('p', { class: 'an-set-hint' }, t('an.grp.noLevel')));
+  refs.tree.classList.toggle('is-off', Boolean(state.multi));
+  refs.scope.replaceChildren(...scopeNodes(state, t));
+  refs.preview.replaceChildren(...(state.multi ? multiNodes(state.multi, t) : previewNodes(draft, t)));
+  if (refs.multi) refs.multi.textContent = t(state.multi ? 'an.grp.multi.edit' : 'an.grp.multi');
+  const { written, problem } = problemOf(env, draft);
+  if (!state.edited) refs.name.value = written;
+  refs.name.disabled = !state.multi && !draft;
+  refs.why.textContent = problem ? t(`an.grp.p.${problem}`) : t('an.grp.foot', { name: annuaire });
+  refs.ok.setAttribute('aria-disabled', problem ? 'true' : 'false');
+  refs.ok.title = problem ? t(`an.grp.p.${problem}`) : '';
+  return { draft, written, problem };
+}
+
 // opts : { container, inertTargets(), t, tree (la hiérarchie : js/annuaire/annuaire-model.js, `buildTree`), levels (ceux du réglage), annuaire (son nom), node
-//   (le niveau choisi d'avance, ou ''), taken (les noms de groupes déjà pris, en minuscules) }. Rend { name, node, scope } quand la personne crée, null quand
-//   elle renonce.
-export function openGroupWindow({ container, inertTargets, t, tree, levels, annuaire, node = '', taken }) {
-  const state = { id: node, scope: 'below', name: '', edited: false, query: '', open: openAt(tree, node) };
+//   (le niveau choisi d'avance, ou ''), taken (les noms de groupes déjà pris, en minuscules), pick(choix) -> Promise<le choix à cases ou null> (le bouton
+//   « Cocher
+//   plusieurs… » : voir js/annuaire/annuaire-groups-multi.js ; sans lui, pas de bouton) }. Rend { name, node, scope } quand la personne crée un niveau, { name,
+//   multi } quand elle crée d'après un choix à cases, null quand elle renonce.
+export function openGroupWindow({ container, inertTargets, t, tree, levels, annuaire, node = '', taken, pick = null }) {
+  const state = { id: node, scope: 'below', name: '', edited: false, query: '', open: openAt(tree, node), multi: null };
   const refs = { search: h('input', { type: 'search', class: 'an-set-input', autocomplete: 'off', placeholder: t('an.grp.search'),
     'aria-label': t('an.grp.level'),
     dataset: { fk: 'grp-q' } }),
@@ -48,25 +78,12 @@ export function openGroupWindow({ container, inertTargets, t, tree, levels, annu
   name: h('input', { type: 'text', class: 'an-set-input', autocomplete: 'off', 'aria-label': t('an.grp.name'), dataset: { fk: 'grp-name' } }),
   preview: h('div', { class: 'an-grp-pv', 'aria-live': 'polite' }), why: h('span', { class: 'an-grp-why', role: 'status' }),
   cancel: h('button', { type: 'button', class: 'btn', dataset: { fk: 'grp-cancel' } }, t('an.lock.cancel')),
-  ok: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'grp-ok' } }, t('an.grp.create')) };
-  const draftOf = () => groupDraft({ tree, id: state.id, scope: state.scope, name: state.name, edited: state.edited, taken, t });
-  const paint = () => {
-    const draft = draftOf();
-    const { root, open } = filterTree(tree, state.query);
-    refs.tree.replaceChildren(root.ch.length ? treeList(root, { t, selected: state.id, open: open || state.open, levels, skipRoot: true }) :
-      h('p', { class: 'an-set-hint' }, t('an.grp.noLevel')));
-    refs.scope.replaceChildren(...scopeNodes(state, t));
-    refs.preview.replaceChildren(...previewNodes(draft, t));
-    if (!state.edited) refs.name.value = draft ? draft.name : '';
-    refs.name.disabled = !draft;
-    const problem = !draft ? 'node' : draft.problem;
-    refs.why.textContent = problem ? t(`an.grp.p.${problem}`) : t('an.grp.foot', { name: annuaire });
-    refs.ok.setAttribute('aria-disabled', problem ? 'true' : 'false');
-    refs.ok.title = problem ? t(`an.grp.p.${problem}`) : '';
-    return draft;
-  };
+  ok: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'grp-ok' } }, t('an.grp.create')),
+  multi: pick ? h('button', { type: 'button', class: 'btn sm', title: t('an.grp.multi.tip'), dataset: { fk: 'grp-multi' } }, t('an.grp.multi')) : null };
+  const env = { t, tree, levels, annuaire, taken, state, refs };
+  const paint = () => paintWindow(env);
   const body = h('div', { class: 'mod-body an-set-body an-grp-body' },
-    h('div', { class: 'an-grp-col' }, h('span', { class: 'an-set-label' }, t('an.grp.level')),
+    h('div', { class: 'an-grp-col' }, h('div', { class: 'an-grp-lh' }, h('span', { class: 'an-set-label' }, t('an.grp.level')), refs.multi),
       h('label', { class: 'inp-search an-grp-search' }, icon('search'), refs.search),
       refs.tree),
     h('div', { class: 'an-grp-col' }, formRow(t('an.grp.name'), refs.name), refs.scope, refs.preview));
@@ -74,22 +91,35 @@ export function openGroupWindow({ container, inertTargets, t, tree, levels, annu
     h('header', { class: 'mod-head an-ed-head' }, h('h2', { id: 'an-grp-title' }, t('an.grp.title')), h('span', { class: 'an-ed-who' }, annuaire)), body,
     h('footer', { class: 'mod-foot an-grp-foot' }, refs.why, refs.cancel, refs.ok));
   // Le nom tapé ne part jamais sans question (le niveau et le choix « et dessous » se refont d'un clic : ils ne comptent pas).
-  const guard = leaveGuard({ container, inertTargets, t, dirty: () => state.edited && state.name.trim() !== '' });
+  const guard = leaveGuard({ container, inertTargets, t, dirty: () => (state.edited && state.name.trim() !== '') || Boolean(state.multi) });
   const { done, result } = openModal({ container, section, inertTargets, first: refs.search, cancel: null,
     keepOpen: () => guard.hold(() => done(null)) });
-  const create = () => { const draft = paint(); if (draft && !draft.problem) done({ name: draft.clean, node: draft.node.id, scope: draft.scope }); };
+  const create = () => {
+    const { draft, written, problem } = paint();
+    if (problem) return;
+    if (state.multi) done({ name: nameProblem(written, taken).clean, multi: state.multi });
+    else done({ name: draft.clean, node: draft.node.id, scope: draft.scope });
+  };
+  // Le choix à cases se rouvre là où la personne l'avait laissé ; ce qu'elle ne coche pas la ramène au niveau seul.
+  const choose = async () => {
+    const answer = await pick(startOf({ multi: state.multi, node: state.id, scope: state.scope }));
+    if (answer) { state.multi = answer; paint(); }
+    refs.multi.focus();
+  };
   body.addEventListener('click', event => {
     const target = event.target.closest('[data-act]');
     if (!target) return;
     const { act, id, scope } = target.dataset;
-    if (act === 'tree-toggle') { if (!state.open.delete(id)) state.open.add(id); }
+    if (act === 'grp-multi-clear') state.multi = null;
+    else if (state.multi && ['tree-pick', 'grp-scope'].includes(act)) { refs.why.textContent = t('an.grp.multi.locked'); return; }
+    else if (act === 'tree-toggle') { if (!state.open.delete(id)) state.open.add(id); }
     else if (act === 'tree-pick') { state.id = id; state.open.add(id); }
     else if (act === 'grp-scope') state.scope = scope;
     else return;
     paint();
   });
   refs.scope.addEventListener('keydown', event => {
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    if (state.multi || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();
     state.scope = state.scope === 'below' ? 'only' : 'below';
     paint();
@@ -98,6 +128,7 @@ export function openGroupWindow({ container, inertTargets, t, tree, levels, annu
   refs.search.addEventListener('input', () => { state.query = refs.search.value; paint(); });
   refs.name.addEventListener('input', () => { state.name = refs.name.value; state.edited = true; paint(); });
   refs.name.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); create(); } });
+  if (refs.multi) refs.multi.addEventListener('click', choose);
   refs.cancel.addEventListener('click', () => guard.request(() => done(null)));
   refs.ok.addEventListener('click', create);
   paint();
@@ -110,7 +141,7 @@ function poseItems(plan, t, { groupAdds }) {
   const named = kind => plan.helpers.filter(action => action[0] === kind).map(action => action[2]);
   const add = named('AddColumn');
   const fix = named('ModifyColumn');
-  const suffix = plan.kind === 'poste' ? '.poste' : '';
+  const suffix = groupAdds.includes('Follow') ? '.follow' : plan.kind === 'poste' ? '.poste' : '';
   return [...(add.length ? [{ glyph: 'table', title: t('an.grp.pose.helper', { names: add.join(', ') }), text: t('an.grp.pose.helperText') }] : []),
     ...(fix.length ? [{ glyph: 'table', title: t('an.grp.pose.update', { names: fix.join(', ') }), text: t('an.grp.pose.updateText') }] : []),
     ...(groupAdds.length ? [{ glyph: 'users', title: t(`an.grp.pose.groups${suffix}`, { names: groupAdds.join(', ') }),

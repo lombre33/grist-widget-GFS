@@ -30,6 +30,7 @@ Dans ces documents, `contexte/`, `maquettes/` et `outils/` désignent des dossie
   GFS ne peut imposer aucune politique à un sous-cadre : mesuré à l'étape 2). Pas « tout vendoriser ».
 - Choix d'une dépendance (décidé le 23/12) : **le moins possible** ; **reprendre celles déjà utilisées dans GFS et ses apps** (même bibliothèque, même version) ; sinon **la plus à jour et maintenue**
   (guide des apps, règle 19). Si la bibliothèque de la suite n'est plus maintenue : pas une deuxième à côté, une carte au porteur. Chaque app signale au porteur, tout de suite (23/12), celles de ses dépendances d'aujourd'hui qui n'y répondent pas, sans rien changer d'elle-même.
+- Le kit propre et à jour pour chaque app qui l'utilise (le porteur, 23/12 : « garder le kit propre et à jour pour chaque app qui l'utilise ») : pas de code mort ni de doublon dans le kit, son README et son CHANGELOG justes, ses essais verts ; une version nouvelle du kit part avec une consigne aux apps dont la référence est en retard, et GFS avance la sienne dans la foulée. À chaque lecture des apps, dire laquelle est en retard.
 - Isolement : une app par sous-cadre, sans `allow-same-origin` ; GFS est le seul à parler à Grist.
 - Interopérabilité par la donnée et par des contrats écrits, jamais par l'import du code d'une app dans une autre.
 - Fonctions sans leur extension : grisées, jamais cachées ; un clic explique comment passer à GFS (changer l'adresse dans le
@@ -113,6 +114,9 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   les modules), puis « LanguageTool » et « Réglages », qui ouvre le même menu (`c.settingsMenu`) ; « Position de la barre » n'est qu'une ligne de ce menu. **Un module nouveau entre dans les deux barres, au même rang** ;
   sur une app son nom reste une info-bulle. Sur un bord trop court la barre passe à la rangée (file en `writing-mode`, pas une grille : mesuré). Le point rouge de « Réglages » (`shell/risk-mark.js`) est le même
   sur les deux. Contrats 6.4 point 43, fait 362 ; essais `test/dock-bar.test.mjs`, `labo/run-barre.mjs`.
+- Le bleu va à l'action (23/12, changement 4 du même audit) : **un seul bouton plein (`.btn.primary`) par écran** (la page, une fenêtre, un menu, un formulaire), celui de l'action ; « Fermer » et « Annuler » sont
+  toujours neutres, à droite ; une fenêtre où tout est déjà enregistré n'en a pas ; plusieurs gestes de même rang côte à côte (les « Installer » de la mosaïque) n'en ont aucun ; pas de coche devant un bouton qui valide ;
+  les boutons d'un pied de fenêtre sont à droite. Un essai ne cherche pas un bouton par sa couleur. Contrats 6.4 point 46, fait 366 ; essais `test/un-seul-bleu.test.mjs`, `labo/run-un-seul-bleu.mjs`.
 - Marque blanche (décidée le 04/12) : `?marque=0` dans l'adresse du widget retire le logo et « Grist Factory », sauf la licence, sans rien mettre à la place ; c'est la seule
   exception à « le logo reste » de la charte. GFS le lit (`controller.whiteLabel`), le donne aux sous-cadres (`frameUrl`) et chaque app l'applique elle-même (kit 0.43.0,
   `Marque`), par une consigne (`docs/etude-marque-blanche.md`). **Le nom de la suite est à un seul endroit, `kit/js/noms.js`** (décidé le 04/12 : GFS sera peut-être renommé) : un texte n'écrit jamais

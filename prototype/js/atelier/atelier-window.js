@@ -68,7 +68,7 @@ export class AtelierWindow {
       title: h('h2', { id: 'at-title' }, t('at.title')), final: h('span', { class: 'at-final-name' }),
       undo: h('button', { type: 'button', class: 'btn sm at-ib2', dataset: { fk: 'at-undo' }, title: t('at.undo'), 'aria-label': t('at.undo') }, icon('undo')),
       redo: h('button', { type: 'button', class: 'btn sm at-ib2', dataset: { fk: 'at-redo' }, title: t('at.redo'), 'aria-label': t('at.redo') }, icon('redo')),
-      add: h('button', { type: 'button', class: 'btn sm primary at-tool', dataset: { fk: 'at-add' }, title: t('at.addPdf'), 'aria-label': t('at.addPdf') },
+      add: h('button', { type: 'button', class: 'btn sm at-tool at-add', dataset: { fk: 'at-add' }, title: t('at.addPdf'), 'aria-label': t('at.addPdf') },
         icon('plus'), h('span', { class: 'at-tool-t' }, t('at.addPdf'))),
       addBlank: button('addBlank', 'line-plus', 'at.addBlankLine'), count: h('span', { class: 'at-count', 'aria-live': 'polite' }),
       note: h('p', { class: 'mod-note at-foot-note', 'aria-live': 'polite' }), empty: h('div', { class: 'at-empty', hidden: true }),
@@ -76,7 +76,7 @@ export class AtelierWindow {
       body: h('div', { class: 'mod-body at-body' }),
       discard: button('discard', 'trash', 'at.discard'),
       close: h('button', { type: 'button', class: 'btn', dataset: { fk: 'at-close' } }, t('at.close')),
-      save: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-save' } }, icon('check'), t('at.save')),
+      save: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-save' } }, t('at.save')),
     };
     refs.tools = [...PAGE_TOOLS, ...LINE_TOOLS].map(([key, glyph, text]) => button(key, glyph, text));
     refs.body.append(refs.empty, refs.waiting);

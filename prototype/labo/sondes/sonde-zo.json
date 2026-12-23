@@ -1,0 +1,37 @@
+{
+  "contrat": 0,
+  "id": "sonde-zo",
+  "nom": {
+    "fr": "Sonde O",
+    "en": "Probe O"
+  },
+  "version": "0.0.1",
+  "texte": {
+    "fr": "Une app écrite avec le kit commun qui écrit chez elle ce qu'une autre app lui demande (GfsLink.onDemande), comme Calendar+",
+    "en": "An app written with the common kit that writes in its own tables what another app asks (GfsLink.onDemande), like Calendar+"
+  },
+  "icone": "doc",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "SondeO_"
+  },
+  "reglages": [],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*"
+    ],
+    "ecrit": [
+      "*"
+    ]
+  },
+  "actions": {
+    "ouvrir": [],
+    "choisir": [],
+    "accepte": [
+      {
+        "action": "evenement.creer"
+      }
+    ]
+  }
+}

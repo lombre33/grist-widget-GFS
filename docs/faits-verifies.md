@@ -5295,3 +5295,42 @@ Choix du porteur : « Oui, le nom » (carte « Donner ton nom aux apps qui le de
 - **Défaut trouvé par cette mesure** : un résultat réussi n'avait pas de champ `state` et la fenêtre le prenait pour l'invitation du départ : la requête partait (200) et rien ne se montrait. Corrigé, avec `test/console-result.test.mjs` (échoue sur l'ancien code).
 - **Pas mesuré** : le pare-feu de la DINUM lui-même (simulé : la page ne reçoit qu'une erreur de réseau quand « case when » est coupé) ; un document de plus de 20 000 lignes de résultat (GFS n'en garde que 20 000) ; un compte éditeur ou lecteur (Grist ne donne `/sql` qu'à qui peut tout copier : la phrase de refus est mesurée en essai, pas avec ces comptes) ; Safari.
 
+
+## 366. Le bleu va à l'action : un seul bouton bleu plein par écran, « Fermer » et « Annuler » neutres, les boutons d'une fenêtre à droite (23/12, audit de l'interface du 22/12, changement 4 ; contrats 6.4 point 46)
+
+**Ce qui était vrai avant** (relevé de l'audit du 22/12, 115 écrans) : « Fermer » était le bouton bleu de cinq fenêtres (« Thème », « À propos », « Poids du document », « Partager », « Gérer les partages ») et un bouton blanc dans six autres ; la mosaïque des apps montrait jusqu'à quatre « Installer » bleus ; « Gérer les partages » avait « Fermer » en bleu et son vrai geste, « Nouveau groupe », en blanc ; l'Atelier PDF avait deux boutons bleus (« Ajouter un PDF » et « Enregistrer… ») ; « Nouveau répertoire » et « Compresser le PDF » avaient leurs boutons à gauche du pied.
+
+**Mesuré** (vrai Grist 1.7.19, 700 × 400, vraie souris et vrai clavier, `labo/run-un-seul-bleu.mjs` : 23 contrôles, 0 échec, en français clair et en anglais sombre ; le bleu se lit à la couleur peinte, pas à la classe) :
+
+- L'explorateur : un seul bouton bleu, « Nouveau ».
+- « Thème », « À propos », « Poids du document » : aucun bouton bleu ; « Fermer » au trait, à 16 px du bord droit du pied.
+- « Gérer les partages », partage pas encore activé : aucun bleu sur « Options », « Activer le partage… » seul sur « Groupes ». Partage activé : « Nouveau groupe » seul sur « Groupes », puis « Créer le groupe » seul dans son formulaire (« Annuler » et « Fermer » au trait) ; « Nouvel espace » sur « Espaces » ; « Choisir une personne… » sur « Personnes » ; un bleu au plus sur « Options », « Catégories » et « Autres documents ».
+- « Sécurité » : un bouton bleu (« Voir »), « Fermer » au trait.
+- « Apps » : quatre « Installer » dans la mosaïque, aucun bleu ; un seul sur la fiche d'une app.
+- L'Atelier PDF vide : « Un PDF de ce document… » seul en bleu ; « Enregistrer… », grisé, ne l'est pas ; « Ajouter un PDF » garde son nom écrit dans la barre, au trait ; plus de coche devant « Enregistrer… ».
+- « Nouveau répertoire » : boutons contre le bord droit du pied. « Compresser le PDF » (`labo/run-atelier-compress.mjs`) : boutons à 16 px du bord droit (299 px du bord gauche), « Appliquer » sans coche.
+- « Partager… » un fichier, partage pas encore activé : « Activer le partage… » seul en bleu.
+
+**Sous Node** : `test/un-seul-bleu.test.mjs` lit chaque `h('button', …)` de `js/` (plus de cinquante boutons bleus) : aucun ne porte un repère ou un mot qui ferme, ni une coche. Ses sept essais échouent sur le code d'avant.
+
+**Essais voisins rejoués** (vrai Grist) : `run-atelier` 83, `run-atelier-decor` 42, `run-repertoire-creer` 40, `run-explorateur-une-rangee` 69 ; (grist-static) `run-acces` 26, `run-modules` 47, `run-structure` 26 : 0 échec. Trois scénarios et un essai Firefox cherchaient un bouton par sa couleur (`.btn.primary`) : ils le cherchent par son rôle (`[data-act="install"]`, `[data-fk="close"]`).
+
+**Vu en route, pas de ce lot**
+
+- `run-partager-fenetre` : 19 OK, 2 échecs sur le même défaut connu depuis le 17/12, « Prévenir par e-mail » grisé à 3,64:1 (changement 5, le rendu du grisé).
+- `run-atelier-compress` : 32 OK, 1 échec, un avertissement « la lecture légère des fichiers est éteinte pour cette session… Le transfert est trop long » (le cadre de transfert n'a pas répondu à temps pendant la compression, machine chargée) ; pas rejoué.
+
+**Pas mesuré** : Firefox (l'essai `test/vitrine-firefox.mjs` est adapté, pas rejoué) ; les fenêtres de l'annuaire et du guide une à une (l'essai sous Node les lit, le relevé de l'audit n'y comptait qu'un bleu par fenêtre) ; un bouton plein grisé, qui garde son rendu d'aujourd'hui jusqu'au changement 5.
+
+## 367. Demander à une autre app d'écrire chez elle : une app demande, l'autre écrit dans SES tables, GFS refuse tout ce qui sort du contrat avant de démarrer et ne devine jamais un événement créé (23/12, décision du porteur « Oui, Calendar+ crée l'événement » ; mesuré dans un vrai Grist (grist-static 0.1.6), Chromium, deux apps de test écrites avec le vrai client du kit 0.53.0 (local, pas encore publié), à 700 × 400, à la vraie souris ; contrats 2.7 point 9, 5.4 point 30)
+
+- **Ce qui est fait** : GFS (le courtier `demander`, les déclarations `actions.demander` et `actions.accepte`, `test/demande.test.mjs`, 18 essais) et le kit en local (`GfsLink.demander` et `GfsLink.onDemande`, 6 essais de plus dans le kit). L'app qui reçoit tourne dans le même second cadre caché que `fabriquer`.
+- **Mesuré** (`labo/run-demander.mjs`, deux sondes : `labo/sondes/zd-demande-ecriture/` demande, `labo/sondes/zo-recoit-demande/` reçoit ; 49 contrôles par passe, français clair puis anglais sombre, tout vert) :
+  - **Refusé avant de démarrer** (huit cas, aucun cadre ne s'ouvre, aucune table n'est créée) : une action hors liste, une date qui n'existe pas (2026-13-01), une fin avant le début, une clé inconnue (le kit refuse sans rien envoyer, `GFS_REFUSE`) ; une app inconnue (`GFS_INTROUVABLE`), une app qui se demande à elle-même, une app que l'app n'a pas déclarée, une app qui n'accepte pas l'action (`GFS_REFUSE`, avec les mots de GFS).
+  - **La question des tables** : quand l'app qui reçoit veut créer sa table, la fenêtre « Créer des tables pour recevoir cette demande ? » nomme les deux apps, ce qui est demandé (« ajout de 1 événement ») et la table ; son cadre est caché pendant la question ; « Refuser » : `GFS_ANNULE` et rien n'est écrit ; « Créer » : les deux événements sont écrits dans l'ordre.
+  - **Des événements ordinaires** : l'app qui reçoit reçoit `{ de, action, valeurs }` et rien d'autre, **les événements tels que l'app les a écrits** (dates d'un jour, d'un jour et heure, avec ou sans `fin`, `agenda`, `lieu`, `note`) ; trois lignes de plus dans SA table ; les numéros rendus sont ceux des lignes ; l'agenda par défaut est rendu quand la demande n'en donne pas ; son cadre est caché (`visibility: hidden`, derrière), un seul cadre pour toutes les demandes ; elle n'a pas le droit de choisir, ranger ni ouvrir (`GFS_INCONNU`).
+  - **Des refus par événement** : sur cinq événements, deux créés et trois refusés, **chacun dans une liste** ; le refus d'accès (`GFS_ACCES`) et l'agenda absent (`GFS_INTROUVABLE`) gardent leur code et leur raison ; **l'événement dont l'app n'a rien dit est rendu refusé par GFS** (`GFS_ECHEC`, « Sonde O n'a rien répondu pour cet élément. »), jamais deviné créé ; seules les deux lignes créées sont dans la table. Une erreur de toute la demande garde son code et son texte, et l'appel suivant réussit.
+  - **La file et la phrase** : deux demandes d'un coup se font une à la fois, dans l'ordre (8 s mesurées pour deux fois 2 s d'attente et un démarrage) ; la ligne d'état dit « Sonde O : ajout de 1 événement… » puis « ajout de 2 événements… ».
+  - **Les cadres** : l'app qui demande n'est plus l'app active : le cadre caché est détruit aussitôt ; 32 s sans demande : il est détruit, la demande suivante le redémarre et réussit. Rien n'est écrit chez l'app qui demande ; aucun avertissement inattendu dans la console.
+- **Défaut trouvé en route** : le texte de l'avertissement du kit, « demande demandée par GFS en échec », se lisait mal : « écriture demandée par GFS en échec » (le kit n'est pas poussé : corrigé avant).
+- **Pas mesuré** : l'appel avec les vraies apps (Board+ ne sait pas encore demander, Calendar+ ne sait pas encore recevoir : consignes à poser après le kit) ; un vrai serveur Grist (Docker absent dans ce cloud : l'appel n'écrit que dans le document, `run-fabriquer.mjs` reste celui du vrai serveur) ; la réponse mal formée d'une app qui n'utilise pas le kit (essai unitaire seulement, `test/demande.test.mjs`) ; Firefox.

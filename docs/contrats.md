@@ -2767,8 +2767,9 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
       n'est pas de la forme `GFS_…` devient `GFS_ECHEC`, une raison est bornée à 300 signes ; si la personne refuse la fenêtre « Créer des tables… » (titre « Créer des tables pour recevoir cette demande ? »), `GFS_ANNULE`
       et rien n'est écrit ; la ligne d'état dit « Calendar+ : ajout de 3 événements… » pendant l'attente. Le même cadre caché sert `fabriquer` et `demander` ; une seule demande à la fois, dans l'ordre d'arrivée.
     - [T] **Fait** : validation des deux déclarations (`js/apps/manifest-fabrication.js`), lecture de la demande et de la réponse (`js/broker/demande-file.js`), routage de l'appel dans le courtier (même sous-cadre,
-      `demander` à côté de `fabriquer`), essais `test/demande.test.mjs`. **À faire** : `GfsLink.demander` et `GfsLink.onDemande` dans le kit (le kit ne se pousse qu'après le « oui » du porteur), puis un essai dans un
-      vrai Grist avec les deux vraies apps.
+      `demander` à côté de `fabriquer`), essais `test/demande.test.mjs` ; **le kit 0.53.0** (`GfsLink.demander`, `GfsLink.onDemande`, `js/demande-message.js`, `js/demande-link.js`), prêt, publié après le « oui » du porteur ;
+      **l'essai avec deux apps de test dans un vrai Grist** (`labo/run-demander.mjs`, 49 contrôles, fait 367). **À faire** : Board+ (`actions.demander`, le bouton) et Calendar+ (`actions.accepte`, `onDemande`) par leurs
+      consignes, puis un essai avec les deux vraies apps.
 
 ### 5.5 La table d'un direct : être prévenu quand une autre table change
 
@@ -3648,6 +3649,25 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - **L'onglet Python est là, grisé**, avec sa raison au clic (« pas encore là ») : jamais masqué. Les commandes de fichiers, les scripts enregistrés et le SQL qui modifie viennent dans des lots à part, chacun sur le go du porteur.
     - **Aucun texte tapé n'est perdu** : la requête est gardée à chaque caractère (en mémoire, puis dans `sessionStorage`, clé `gfs.console.sql`), à la fermeture comme au rechargement de la page. Échap ferme ; un clic sur le voile ne ferme rien.
     - [M] vrai Grist 1.7.19, 700 × 400, vraie souris et vrai clavier, français et anglais, clair et sombre (`labo/run-console-sql.mjs`, 41 contrôles par passe) : la fenêtre liste `Clients`, `Personnes`, `Secrets` et aucune table `_grist*` ; Ctrl+Entrée et le bouton lancent la requête ; un compte par service rend 5 lignes ; `UPDATE`, `DELETE`, deux instructions, `_grist_Shares` et un guillemet ouvert sont refusés, le document garde ses 25 lignes et ses tables ; la requête survit à la fermeture et au rechargement ; « Copier » met l'en-tête et les lignes (tabulations) dans le presse-papiers, « CSV » enregistre `resultat-AAAA-MM-JJ.csv` ; un pare-feu simulé qui coupe « case when » donne la phrase du réseau ; avec une règle d'accès (`Secrets` réservée au propriétaire), le premier envoi est refusé (403) et le second, avec le jeton qui peut écrire, rend la ligne ; aucune table créée, aucun avertissement de GFS dans la console du navigateur. Sous Firefox (`test/console-firefox.test.mjs`) : la fenêtre tient à 700 px et à 360 px, le tableau défile sous un en-tête fixe, Ctrl+Entrée lance, le refus se lit, la requête est là à la réouverture. [T] `test/console-sql.test.mjs` (17), `test/console-result.test.mjs` (5 : un résultat réussi ne se lit plus comme l'invitation du départ, défaut trouvé dans le vrai Grist).
+
+46. [T] **Le bleu va à l'action : un seul bouton bleu plein par écran, « Fermer » et « Annuler » neutres, les boutons d'une fenêtre à droite (23/12, audit de l'interface du 22/12, changement 4 ; les mots du bouton du
+    kit 0.52.0, `kit/css/composants.css` : « À L'ACTION : un seul par écran »).** L'audit comptait « Fermer » en bleu dans cinq fenêtres et en blanc dans six autres, quatre « Installer » bleus côte à côte, deux boutons
+    bleus dans l'Atelier PDF, et deux fenêtres aux boutons à gauche.
+    - **Un écran** : la page de l'explorateur, une fenêtre, un menu ouvert, un formulaire. Une fenêtre posée sur une autre compte seule (celle du dessous est inerte).
+    - **Le bouton plein** (`.btn.primary`) est l'action de l'écran, une seule. « Fermer » et « Annuler » ne le sont jamais et restent à droite. Une fenêtre où tout est déjà enregistré (« Thème », « Thème du document »,
+      « Langue », « Poids du document », « Partager », « Gérer les partages ») n'a de bouton plein que le geste du moment : « Activer le partage… », « Nouveau groupe », « Nouvel espace », « Choisir une personne… »,
+      puis « Créer le groupe » dans son formulaire.
+    - **Un compte rendu** : une question (`ask`, `js/ui/ask-window.js`) sans « Annuler » n'a que son bouton qui ferme, neutre (« À propos », les comptes rendus) ; avec « Annuler », le bouton qui confirme est plein.
+    - **Plusieurs gestes de même rang côte à côte** : aucun n'est plein. Les « Installer » et « Ouvrir » des cartes de la mosaïque des apps sont au trait ; la fiche d'une app garde son bouton plein (`mainButton`, `solid`).
+    - **Atelier PDF** : le plein va à « Enregistrer… » ; tant qu'il n'y a pas de page, « Enregistrer… » est grisé et le plein va à « Un PDF de ce document… ». « Ajouter un PDF », dans la barre, garde son nom écrit, au
+      trait. **Aucune coche devant un bouton qui valide** (« Terminé », « Appliquer », « Enregistrer », « Poser ») : le plein suffit à le dire.
+    - **Le pied d'une fenêtre** : ses boutons sont à droite (`.mod-foot` en `justify-content: flex-end`), qu'une phrase (`.mod-note`) les précède ou non : « Nouveau répertoire » et « Compresser le PDF » les avaient à
+      gauche.
+    - Un essai ou un scénario ne cherche plus un bouton par sa couleur quand elle n'est pas son rôle : `[data-act="install"]`, `[data-fk="close"]`.
+    - Pas dans ce point : le rendu d'un bouton plein grisé (changement 5), les tailles de bouton et les largeurs de fenêtre (changement 7).
+    - [T] `test/un-seul-bleu.test.mjs` (7, rouges sur le code d'avant). [M] vrai Grist 1.7.19, 700 × 400, vraie souris et vrai clavier, français clair et anglais sombre : `labo/run-un-seul-bleu.mjs` (23 contrôles :
+      l'explorateur, six fenêtres, la mosaïque et la fiche d'une app, l'Atelier PDF vide, « Nouveau répertoire », « Partager », puis les six onglets de « Gérer les partages » une fois le partage activé),
+      `labo/run-atelier-compress.mjs` (le pied) ; faits vérifiés, 366.
 
 ### 6.5 Préserver l'inconnu
 

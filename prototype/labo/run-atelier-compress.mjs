@@ -165,6 +165,12 @@ async function playWindow(run) {
   await cp(frame).waitFor();
   const fits = await chromeFits(frame, '.mod.at-cp');
   check('la fenêtre tient dans le panneau, son cadre ne déborde pas', fits.inPanel && fits.overflowing.length === 0 && fits.cut.length === 0, fits);
+  const footEdge = await cp(frame).evaluate(node => {
+    const foot = node.querySelector('.mod-foot').getBoundingClientRect();
+    const buttons = [...node.querySelectorAll('.mod-foot .btn')].filter(button => button.getClientRects().length).map(button => button.getBoundingClientRect());
+    return { right: Math.round(foot.right - buttons[buttons.length - 1].right), left: Math.round(buttons[0].left - foot.left), check: node.querySelectorAll('[data-fk="at-cp-apply"] svg').length };
+  });
+  check('ses boutons sont contre le bord droit du pied (ils étaient à gauche), et « Appliquer » n\'a plus de coche (23/12)', footEdge.right <= 20 && footEdge.left > 100 && footEdge.check === 0, footEdge);
   check('quatre niveaux : « Telle quelle » choisi d\'abord, « Moyen » conseillé', await cp(frame).locator('input[type="radio"]').count() === 4 && await fk(frame, 'at-cp-none').isChecked()
     && await cp(frame).locator('.at-badge').count() === 1 && await fk(frame, 'at-cp-medium').locator('xpath=ancestor::label').locator('.at-badge').count() === 1);
   const early = await frame.locator('.at-cp-status').textContent();

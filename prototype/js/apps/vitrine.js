@@ -55,8 +55,8 @@ export const nameOf = (item, lang) => (item.manifest ? label(item.manifest.nom, 
 
 // Le bouton qui dit quoi faire de l'app : « Ouvrir » quand elle est installée, sinon « Installer » ; grisé (`aria-disabled`, jamais masqué) avec sa raison
 // quand l'app est refusée ou que le document est en lecture seule : un clic dit pourquoi, dans le pied de la fenêtre. `prefix` distingue les doubles de la
-// barre du haut de la fiche (`mini-open:…`), `size` : 'sm' (la carte, la barre) ou 'lg' (le haut de la fiche), `solid` : « Ouvrir » plein, comme « Installer »
-// (la fiche) ; sur la carte il reste au trait.
+// barre du haut de la fiche (`mini-open:…`), `size` : 'sm' (la carte, la barre) ou 'lg' (le haut de la fiche), `solid` : le bouton plein (la fiche, où il est
+// l'action de l'écran) ; sur la carte il reste au trait, « Installer » comme « Ouvrir » : une mosaïque n'a pas quatre boutons bleus (23/12).
 export function mainButton(ctx, item, reason, { prefix = '', size = 'sm', solid = false } = {}) {
   const { t, lang, key } = ctx;
   if (item.installed && item.ok) {
@@ -65,7 +65,7 @@ export function mainButton(ctx, item, reason, { prefix = '', size = 'sm', solid 
     return h('button', { type: 'button', class: `btn${solid ? ' primary' : ''} ${size}`, title: t('mod.openTip', { app: nameOf(item, lang) }), dataset },
       icon('open'), t('mod.open'));
   }
-  return h('button', { type: 'button', class: `btn primary ${size}`, 'aria-disabled': reason ? 'true' : null, title: reason,
+  return h('button', { type: 'button', class: `btn${solid ? ' primary' : ''} ${size}`, 'aria-disabled': reason ? 'true' : null, title: reason,
     dataset: { act: 'install', id: item.id, reason: reason || '', fk: `${prefix}${key(item.id)}` } },
     t('ap.install'));
 }

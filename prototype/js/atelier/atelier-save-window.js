@@ -37,7 +37,7 @@ export function openSaveWindow(opts) {
   const note = h('p', { class: 'mod-note at-detail-note' }, t('at.save.detailNote'));
   const cancel = h('button', { type: 'button', class: 'btn', dataset: { fk: 'at-save-cancel' } }, t('table.cancel'));
   const copy = h('button', { type: 'button', class: 'btn', dataset: { fk: 'at-save-copy' } }, icon('download'), t('at.save.download'));
-  const confirm = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-save-confirm' } }, icon('check'), t('at.save.confirmTemp'));
+  const confirm = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-save-confirm' } }, t('at.save.confirmTemp'));
   const section = h('section', { class: 'mod at-save', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'at-save-title' },
     h('header', { class: 'mod-head' }, h('h2', { id: 'at-save-title' }, t('at.save.title'))),
     h('div', { class: 'mod-body at-save-body' },
@@ -58,7 +58,7 @@ export function openSaveWindow(opts) {
     all.line.textContent = t('at.save.allLine', { n: many.count, size: size(many.bytes) });
     detail.replaceChildren(...many.rows.map(row => h('li', {}, h('span', {}, row.label), h('span', { class: 'at-detail-w' },
       row.here ? t('at.save.detailHere', { size: size(row.bytes) }) : `≈ ${size(row.bytes)}`))));
-    confirm.replaceChildren(icon('check'), t(keep === KEEP.all ? 'at.save.confirmAll' : 'at.save.confirmTemp'));
+    confirm.replaceChildren(t(keep === KEEP.all ? 'at.save.confirmAll' : 'at.save.confirmTemp'));
     hint.textContent = !input.value.trim() ? t('at.save.nameEmpty') : (opts.taken(input.value, keep) ? t('at.save.nameTaken') : '');
   };
   const lock = on => {

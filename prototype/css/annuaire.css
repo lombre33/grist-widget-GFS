@@ -494,6 +494,8 @@
 .an-prev li { padding: 1px 0 0; }
 .an-prev li .an-tag { margin-left: 6px; }
 .an-prev p { margin: 0; }
+.an-prev-gaps { margin: 0 0 6px; padding: 0 0 6px; border-bottom: 1px solid var(--border); }
+.an-prev-gaps p + p { margin-top: 2px; }
 @container anset (max-width: 560px) { .an-hier-grid { grid-template-columns: minmax(0, 1fr); } .an-set-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } .an-set-label { padding-top: 0; }
   .an-set-add { padding-left: 0; } }
 

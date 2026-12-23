@@ -19,6 +19,7 @@ import { modifyActions } from './annuaire-field-edit.js';
 import { shownTree } from './annuaire-group-layer.js';
 import { regroupStep } from './annuaire-setup-groupby.js';
 import { Sampler } from './annuaire-sample.js';
+import { hierarchyGaps } from './annuaire-hier-gaps.js';
 import { peopleTab, peopleAct, nameFormatInput, peopleProblem } from './annuaire-setup-people.js';
 import { hierarchyTab, hierarchyAct, levelInput, paintPreview } from './annuaire-setup-levels.js';
 import { relationsTab, relationsAct, relationInput } from './annuaire-setup-relations.js';
@@ -37,7 +38,7 @@ export class AnnuaireSetup {
   #draft;
   #ui;
   #refs = {};
-  #preview = { state: 'idle', tree: null, counts: null };
+  #preview = { state: 'idle', tree: null, counts: null, gaps: null };
   #cache = new Map();
   #sampler = null;
   #stamp = 0;
@@ -91,8 +92,8 @@ export class AnnuaireSetup {
       const sampler = new Sampler({ schema, table, fetch: name => this.#fetch(name),
         format: (value, genre) => (genre === 'bool' ? t(value === 'true' ? 'an.yes' : 'an.no') : value) });
       this.#sampler = sampler;
-      if (table) { sampler.load(); sampler.whenLoaded(() => { if (this.#sampler === sampler && this.#ui.tab === 'people' && this.#refs.body) this.#paint(); });
-        }
+      const repaint = () => { if (this.#sampler === sampler && this.#ui.tab === 'people' && this.#refs.body) this.#paint(); };
+      if (table) { sampler.load(); sampler.whenLoaded(repaint); sampler.onMore(repaint); }
     }
     return this.#sampler;
   }
@@ -355,17 +356,17 @@ export class AnnuaireSetup {
   async #load() {
     const { name, table, config } = this.#draft;
     const usable = Boolean(table) && config.hierarchy && config.levels.some(level => level.path.length);
-    if (!usable) { this.#set({ state: 'idle', tree: null, counts: null }); return; }
+    if (!usable) { this.#set({ state: 'idle', tree: null, counts: null, gaps: null }); return; }
     const stamp = ++this.#stamp;
-    if (this.#preview.state !== 'ready') this.#set({ state: 'loading', tree: null, counts: null });
+    if (this.#preview.state !== 'ready') this.#set({ state: 'loading', tree: null, counts: null, gaps: null });
     try {
       const data = await this.#o.read({ name: name.trim() || this.#o.t('an.title'), table, config }, this.#cache);
       if (stamp !== this.#stamp) return;
       const counts = config.levels.map((_, i) => new Set([...data.people.map(person => person.levels[i]), ...(data.empties || []).map(values => values[i])]
         .filter(Boolean)).size);
-      this.#set({ state: 'ready', tree: shownTree(data), counts });
+      this.#set({ state: 'ready', tree: shownTree(data), counts, gaps: hierarchyGaps(data.people, config, table, data.data, data.schema) });
     } catch (error) {
-      if (stamp === this.#stamp) this.#set({ state: 'error', tree: null, counts: null });
+      if (stamp === this.#stamp) this.#set({ state: 'error', tree: null, counts: null, gaps: null });
     }
   }
 

@@ -16,6 +16,7 @@ import { pickPath } from './annuaire-setup-path.js';
 import { groupByRow, addGroup, removeGroup } from './annuaire-setup-groupby.js';
 
 const PREVIEW_NODES = 80; // combien de lignes l'aperçu écrit avant « … »
+const GAP_LINES = 3; // combien de liens coupés l'aperçu nomme sous sa phrase
 
 // Ce qu'un niveau lit, en morceaux : la table des personnes, les colonnes suivies, et la colonne que Grist montre pour la dernière quand c'est une référence.
 function sourceOf(host, level) {
@@ -72,7 +73,22 @@ function previewTree(host) {
       kids.length ? h('ul', null, ...kids) : null);
   };
   const root = walk(preview.tree);
-  return h('div', { class: 'an-prev-tree' }, h('ul', { class: 'an-prev-root' }, root), used >= PREVIEW_NODES ? h('p', { class: 'an-set-hint' }, '…') : null);
+  const tree = h('div', { class: 'an-prev-tree' }, h('ul', { class: 'an-prev-root' }, root),
+    used >= PREVIEW_NODES ? h('p', { class: 'an-set-hint' }, '…') : null);
+  const note = gapsNote(host);
+  return note ? h('div', { class: 'an-prev-body' }, note, tree) : tree;
+}
+
+// Ce qui retient des personnes à la racine de l'arbre (js/annuaire/annuaire-hier-gaps.js) : une phrase, puis les liens en cause (trois au plus) ; une table
+// sans personne le dit aussi. Rien quand tout le monde est rangé.
+function gapsNote(host) {
+  const { t, preview } = host;
+  const gaps = preview.gaps;
+  if (!gaps) return null;
+  const cuts = gaps.cuts.slice(0, GAP_LINES).map(cut => h('p', { class: 'an-set-hint' }, t(`an.hier.gap.${cut.kind}`,
+    { path: cut.path.join(' › '), n: cut.n, table: cut.table || '' })));
+  return h('div', { class: 'an-prev-gaps', role: 'status', dataset: { fk: 'prev-gaps' } },
+    h('p', null, gaps.total ? t('an.hier.gap.head', { n: gaps.unplaced, total: gaps.total }) : t('an.hier.gap.nobody')), ...cuts);
 }
 
 // L'aperçu et les comptes des cartes, redessinés seuls : la frappe dans le nom d'un niveau garde son curseur.

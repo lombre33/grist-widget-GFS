@@ -25,6 +25,8 @@ import { copyText } from '../annuaire/annuaire-copy.js';
 import { normalize } from '../ui/search.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { redirect } from '../ui/redirect.js';
+import { tablesAsk } from '../ui/ask-tables.js';
+import { ANNUAIRES_TABLE } from '../files/annuaire-files.js';
 
 const NEW = '__new__';
 
@@ -47,9 +49,8 @@ export class GuideControl {
   //   deux fichiers) }
   constructor(opts) {
     this.#o = opts;
-    const consent = () => (this.#agreed ? Promise.resolve(true) : opts.ask({ title: opts.t('gd.table.title'), message: opts.t('gd.table.text'),
-      confirmLabel: opts.t('table.create'),
-      cancelLabel: opts.t('table.cancel') }));
+    const consent = () => (this.#agreed ? Promise.resolve(true) : opts.ask(tablesAsk(opts.t, { title: opts.t('gd.table.title'),
+      tables: [GUIDES_TABLE], note: opts.t('gd.table.note'), details: opts.t('gd.table.details') })));
     this.#store = new GuideStore({ port: opts.port, consent });
     this.#annuaires = new AnnuaireStore({ port: opts.port, consent: () => Promise.resolve(false) }); // le guide lit les annuaires, il n'en crée jamais
     this.#window = new GuideWindow({ container: opts.container, t: opts.t, inertTargets: opts.inertTargets, onSwitch: () => void this.#switch(),
@@ -246,9 +247,8 @@ export class GuideControl {
   async #makeTable(schema) {
     const { t } = this.#o;
     const name = this.#newTableName(schema);
-    const ok = await this.#o.ask({ title: t('gd.tbl.askTitle', { table: name }),
-      message: t('gd.tbl.askText', { table: name, columns: PROCEDURE_COLUMNS.map(col => col.id).join(', ') }),
-      confirmLabel: t('table.create'), cancelLabel: t('table.cancel') });
+    const ok = await this.#o.ask(tablesAsk(t, { title: t('gd.tbl.askTitle'), tables: [{ name, role: t('gd.tbl.role') }],
+      details: t('gd.tbl.details', { columns: PROCEDURE_COLUMNS.map(col => col.id).join(', ') }) }));
     return ok ? this.#addProcedureTable(schema, name) : null;
   }
 
@@ -256,7 +256,7 @@ export class GuideControl {
   // Rend { clé : identifiant réel de la colonne } (Grist choisit l'identifiant), ou null quand elle refuse.
   async #makeColumns(schema, table, specs) {
     const { t } = this.#o;
-    const ok = await this.#o.ask({ title: t('gd.fld.askTitle'), message: t('gd.fld.askText', { table, columns: specs.map(spec => spec.name).join(', ') }),
+    const ok = await this.#o.ask({ title: t('gd.fld.askTitle'), message: t('gd.fld.askText', { table }), items: specs.map(spec => spec.name),
       confirmLabel: t('table.create'), cancelLabel: t('table.cancel') });
     if (!ok) return null;
     const made = {};
@@ -327,8 +327,10 @@ export class GuideControl {
     const directories = (await this.#directories()).map(each => each.name);
     const names = demoNames(schema, t, this.#list.map(each => each.name), directories);
     const counts = demoCounts();
-    if (!await this.#o.ask({ title: t('gd.demo.askTitle'), message: t('gd.demo.askText', { ...names, ...counts }), confirmLabel: t('gd.demo.create'),
-      cancelLabel: t('table.cancel') })) return 'declined';
+    const role = (key, name) => ({ name, role: t(`gd.demo.role.${key}`, counts) });
+    const tables = [role('services', names.services), role('people', names.people), role('procedures', names.procedures),
+      ...[ANNUAIRES_TABLE, GUIDES_TABLE].filter(name => !schema[name])];
+    if (!await this.#o.ask(tablesAsk(t, { title: t('gd.demo.askTitle'), tables, confirmLabel: t('gd.demo.create') }))) return 'declined';
     this.#agreed = true;
     try {
       const made = await buildDemo({ t, port: this.#o.port, store: this.#store, names, today: new Date().toISOString().slice(0, 10),

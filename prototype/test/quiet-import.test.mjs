@@ -28,7 +28,8 @@ function setup({ open = true, served = true, answer = { ouvert: true }, writes =
   } };
   if (open) state.session = session;
   const c = {
-    t, ask: opts => { log.asked.push(opts); return ask(opts); }, appName: id => (id === 'publipostage' ? 'Publipostage+' : id), explorer: { get isOpen() { return state.explorer; } },
+    t, ask: opts => { log.asked.push(opts); return ask(opts); }, appName: id => (id === 'publipostage' ? 'Publipostage+' : id),
+    appTableRole: table => (table === 'Publipostage_Liens' ? 'les liens de vos modèles' : ''), explorer: { get isOpen() { return state.explorer; } },
     isOpen: id => Boolean(state.session) && state.session.id === id, get contextServed() { return state.served; }, get session() { return state.session; },
     activateBehind: id => { log.activated.push(id); if (!activate) return false; state.session = session; session.behind = true; state.open = true; setTimeout(() => { state.served = true; }, 5); return true; },
     showExplorer: () => { log.shown += 1; state.explorer = true; },
@@ -132,7 +133,8 @@ test('l\'app que la personne ne voit pas veut créer une table : une fenêtre le
   assert.equal(done.state, 'done');
   assert.deepEqual(log.creating, [[true, true]]);
   assert.equal(log.asked.length, 1, 'une seule fenêtre pour ce fichier');
-  assert.deepEqual([log.asked[0].title, log.asked[0].items, log.asked[0].safeFirst], [t('ex.imp.tables.title'), [t('ex.imp.tables.item', { table: 'Publipostage_Liens' })], true]);
+  assert.deepEqual([log.asked[0].title, log.asked[0].tables, log.asked[0].safeFirst],
+    [t('ex.imp.tables.title'), [{ name: 'Publipostage_Liens', role: 'les liens de vos modèles' }], true]);
   assert.match(log.asked[0].message, /Publipostage\+/);
   assert.match(log.asked[0].message, /Notes\.md/);
 });
@@ -147,12 +149,13 @@ test('la personne refuse la création : la table n\'est pas créée, la ligne di
   assert.equal(log.asked.length, 1, 'refusé une fois, refusé pour tout l\'import');
 });
 
-test('une fenêtre qui plante vaut un refus ; le gabarit de la question est celui d\'une table ou de plusieurs, les noms au-delà de six sont comptés', async () => {
+test('une fenêtre qui plante vaut un refus ; le gabarit de la question est celui d\'une table ou de plusieurs, les noms au-delà de douze sont comptés', async () => {
   const broken = setup({ ask: async () => { throw new Error('fenêtre'); }, writes: false, creates: async (q, session) => q.agreeTables(session, ['A']) });
   assert.equal((await broken.quiet.run(ENTRY, FILE, '')).text, t('ex.imp.noTables', { name: 'Notes.md', app: 'Publipostage+' }));
-  const many = tablesQuestion({ t, app: 'Publipostage+', name: 'Notes.md', tables: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] });
-  assert.equal(many.items.length, 7);
-  assert.equal(many.items[6], t('ex.imp.tables.more', { n: 2 }));
+  const many = tablesQuestion({ t, app: 'Publipostage+', name: 'Notes.md', tables: [...'ABCDEFGHIJKLMN'], role: table => (table === 'A' ? 'un rôle' : '') });
+  assert.equal(many.tables.length, 13);
+  assert.deepEqual([many.tables[0], many.tables[1], many.tables[12]],
+    [{ name: 'A', role: 'un rôle' }, { name: 'B', role: '' }, { name: t('ex.imp.tables.more', { n: 2 }), role: '' }]);
   assert.match(tablesQuestion({ t, app: 'Publipostage+', name: 'Notes.md', tables: ['A'] }).message, /une table/);
   assert.match(many.message, /des tables/);
 });

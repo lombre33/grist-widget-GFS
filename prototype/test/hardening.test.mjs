@@ -99,7 +99,7 @@ test('la question dit ce qui est ajouté : un partage déjà là qui ne manque q
   for (const kind of ['valid', 'identifier', 'trash', 'lists']) assert.ok(only.items.includes(t(`rights.ask.sharing.harden.${kind}`)), kind);
   const fresh = askOptions(t, 'sharing', plan(base()));
   assert.equal(fresh.title, t('rights.ask.sharing.title'));
-  assert.ok(fresh.items.includes(t('rights.ask.sharing.harden.trash')));
+  assert.ok(!fresh.items.includes(t('rights.ask.sharing.harden.trash')) && fresh.details.text.includes(t('rights.ask.sharing.harden.trash')), 'à l\'activation, les protections sont dans le détail');
 });
 
 // Les listes d'adresses (défaut 3, choix du porteur du 04/12) : cachées aux non-propriétaires, une règle de colonnes par table de fichiers ; ce que l'explorateur lit pour

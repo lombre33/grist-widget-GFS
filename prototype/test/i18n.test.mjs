@@ -113,7 +113,7 @@ test('aucun texte ne raconte l\'histoire du projet : ni « comme aujourd\'hui »
 
 test('un texte ne promet pas que GFS ne modifie jamais la table des personnes ou des démarches : « Modifier », « Ajouter » et « Marquer comme vérifiée » y écrivent', () => {
   const faux = /ne la modifie pas|sans (jamais )?la modifier|never changes? it|reads (it|the table)[^.]*(never|not) chang|without changing it|and never changes/i;
-  for (const key of ['an.none.text', 'an.table.text', 'gd.table.text', 'gd.set.tableHint']) {
+  for (const key of ['an.none.text', 'an.table.note', 'an.table.details', 'gd.table.note', 'gd.table.details', 'gd.set.tableHint']) {
     for (const language of ['fr', 'en']) assert.doesNotMatch(STRING_TABLES[language][key], faux, `${language} ${key}`);
   }
 });

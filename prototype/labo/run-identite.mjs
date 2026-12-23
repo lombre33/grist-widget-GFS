@@ -91,10 +91,10 @@ check('la barre du bas dit le rangement commun au document : GFS ne connaît pas
 await row(contract).hover();
 await row(contract).locator('.rb.pin').click();
 await frame.locator('.ask').waitFor({ timeout: 5000 });
-const question = (await frame.locator('.ask').innerText()).replace(/\s+/g, ' ');
+const question = (await frame.locator('.ask').textContent()).replace(/\s+/g, ' ');
 await shot('1-question-table');
 check('l\'étoile demande de créer la table, et dit que GFS y lit l\'adresse de la personne (une ligne ajoutée puis retirée)',
-  /GFS_Filing/.test(question) && /l’adresse de la personne|the person’s address/.test(question) && /ajoutée puis retirée|added and removed/.test(question), question);
+  /GFS_Filing/.test(question) && /Votre adresse|Your address/.test(question) && /ajoute puis retire|adds and removes/.test(question), question);
 const tooTall = await frame.locator('.ask').evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight, inside: el.getBoundingClientRect().bottom <= window.innerHeight }));
 check('la question tient dans le panneau de 700 × 400', tooTall.inside, tooTall);
 await frame.locator('[data-fk="ask-yes"]').click();

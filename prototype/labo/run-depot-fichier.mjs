@@ -194,7 +194,7 @@ try {
   await dropper.hover([files.Facture], inStock, { from: { x: inStock.x, y: inStock.y + 40 } });
   await dropper.drop([files.Facture], inStock);
   await frame.locator('.mod.ask').waitFor({ timeout: 15000 });
-  check('la table de GFS n\'existe pas : la personne est interrogée avant tout (comme pour « Nouveau > Importer > PDF »)', /GFS_Files/.test(await frame.locator('#ask-title').textContent()) && !(await lab.rest.tables()).includes('GFS_Files'));
+  check('la table de GFS n\'existe pas : la personne est interrogée avant tout (comme pour « Nouveau > Importer > PDF »)', /GFS_Files/.test(await frame.locator('.ask-tables').textContent()) && !(await lab.rest.tables()).includes('GFS_Files'));
   check('pendant la question, la ligne dit « Envoi… »', same((await listed()).map(row => row.slice(0, 2)), [['Facture.pdf', 'sending']]), await listed());
   await answerAsks(frame, () => listed().then(rowsNow => rowsNow.every(row => row[1] !== 'sending')));
   check('la ligne passe à « Importé »', same(await listed(), [['Facture.pdf', 'done', t('ex.imp.added')]]), await listed());

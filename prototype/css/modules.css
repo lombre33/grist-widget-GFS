@@ -28,6 +28,14 @@
 .ask-items { margin: 8px 0 0; padding-left: 18px; }
 .ask-items li + li { margin-top: 4px; }
 .ask-body .ask-note { margin-top: 8px; }
+/* Les tables que « oui » crée (23/12) : une ligne à puce par table, son nom puis son rôle ; un nom long se coupe plutôt que de pousser la fenêtre. */
+.ask-body .ask-lead { margin-top: 10px; }
+.ask-tables { color: var(--text-muted); }
+.ask-tables b { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.ask-more { margin-top: 8px; }
+.ask-more > summary { width: max-content; max-width: 100%; min-height: 24px; box-sizing: border-box; padding: 2px 0; color: var(--accent-ink); font-weight: 600; cursor: pointer; }
+.ask-more > p { margin: 4px 0 0; color: var(--text-muted); }
+.ask-more > p + p { margin-top: 6px; }
 .ask-body .ask-again { display: flex; align-items: center; gap: 8px; margin-top: 12px; cursor: pointer; }
 .ask-again input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent-solid); cursor: pointer; }
 .ask-foot { justify-content: flex-end; }

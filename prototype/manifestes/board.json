@@ -9,7 +9,17 @@
   "maturite": "alpha",
   "entree": "index.html",
   "tables": {
-    "prefixe": "Board_"
+    "prefixe": "Board_",
+    "roles": {
+      "Board_Boards": { "fr": "les tableaux", "en": "the boards" },
+      "Board_Elements": { "fr": "ce qui est posé sur chaque tableau", "en": "what sits on each board" },
+      "Board_Images": { "fr": "les images des tableaux", "en": "the boards’ images" },
+      "Board_Comments": { "fr": "les commentaires", "en": "the comments" },
+      "Board_Votes": { "fr": "les votes", "en": "the votes" },
+      "Board_Live": { "fr": "qui est sur le tableau en ce moment", "en": "who is on the board right now" },
+      "Board_Answers": { "fr": "les réponses des participants", "en": "the participants’ answers" },
+      "Board_Versions": { "fr": "les versions gardées d’un tableau", "en": "the saved versions of a board" }
+    }
   },
   "fichiers": [
     {

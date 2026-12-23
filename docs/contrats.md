@@ -368,6 +368,9 @@ Un champ inconnu est ignoré (le contrat s'étend par ajout) ; un champ obligato
    casse.
 2. [T] `GFS_` est réservé à GFS (3.2).
 3. [T] Le préfixe possédé est lisible et modifiable par son app sans autre déclaration.
+4. [T] **`tables.roles`** (facultatif, 23/12) : `{ "<Table>": { fr, en } }`, à quoi sert chaque table de l'app, en quelques mots et sans majuscule (« vos modèles et vos documents »). Le nom de la table commence par le
+   préfixe, sous son nom d'aujourd'hui (celui que l'app crée) ; un document qui porte encore un autre nom de `noms` lit le même rôle. GFS s'en sert dans toute fenêtre qui nomme ces tables (6.4 point 51) ; une table sans rôle
+   y garde son nom seul.
 
 ### 2.4 Les fichiers
 
@@ -3712,6 +3715,13 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - **« Suivre l'explorateur »** (`console/shell-follow.js`) : allumé au départ (comme avant le retour), la console et l'explorateur n'ont qu'un dossier : `cd` déplace l'explorateur et l'invite suit chaque dossier que l'explorateur ouvre (`explorer-door.js` `watch`, appelé à chaque dessin de l'explorateur par `notifyPlace`, qui ne fait rien si le dossier est le même). Éteint (gardé sur l'onglet, `gfs.console.follow`), la console **garde son dossier** : `cd` ne bouge pas l'explorateur, l'explorateur ne bouge pas la console ; les fichiers restent ceux de l'explorateur (un `mv` ou un `rm` agit sur les vrais fichiers, avec la corbeille et Ctrl+Z). Éteindre garde le dossier où l'on est ; allumer reprend celui de l'explorateur ; un dossier gardé qui n'existe plus (renommé ou supprimé à la souris) ramène à la racine, sans dossier fantôme. Le même interrupteur est dans le pied de la fenêtre et dans l'en-tête du panneau (`aria-pressed`, contour et gras : jamais la seule couleur).
     - **Pas fait** : le panneau ne se rouvre pas seul après un rechargement de la page ; pas de panneau pour l'onglet « SQL » ; Tab ne complète pas le chemin d'un dossier dont le nom contient `*` ou `?` (joker) ; pas mesuré : Safari.
     - [T] `test/console-shell-complete.test.mjs` (11, complétion et couleur de `ls`), `test/console-sql-complete.test.mjs` (8), `test/console-shell-follow.test.mjs` (6) ; `test/console-firefox.mjs` (Tab à la vraie touche dans les deux onglets, la couleur et son contraste, le panneau : la scène perd sa hauteur, la ligne tapée passe, la poignée à la souris et aux flèches, « Suivre l'explorateur », « Dans une fenêtre », « Fermer », 700 et 360 px, clair et sombre) ; `labo/run-console-fichiers.mjs` (vrai Grist, quatre passes : le panneau, l'ouverture d'un dossier à la souris dans l'explorateur, la poignée à la vraie souris) ; `labo/run-console-barre.mjs` (grist-static, la sonde R : le panneau devant une app et sa barre, la zone dite à l'app, la barre au bord du bas au-dessus du panneau).
+51. [T] **Une fenêtre qui crée des tables les dit en liste, une puce par table : son nom, puis son rôle (23/12, demande du porteur : « la lecture des tables comme ça fait pâté illisible, peut-être une liste à puce avec le nom de la table et son rôle » ; changement 9 de l'audit du 22/12)**.
+    - **Une seule forme** (`ui/ask-tables.js`, `tablesAsk`, dessinée par `ui/ask-window.js`) : un titre en mots, sans nom de table ; « GFS ajoute ces tables à votre document : » ; la liste ; une ou deux phrases qui aident à décider, qui finissent par « Vos autres tables ne changent pas. » ; le reste replié sous « Détails ». Un nom de table n'est écrit qu'une fois.
+    - **Le rôle est écrit à un seul endroit** : `tbl.<table>` (`i18n/i18n-tables.js`) pour une table de GFS, `tables.roles` du manifeste (2.3 point 4) pour celle d'une app. Aucune phrase n'aligne plus des noms de tables (`test/ask-tables.test.mjs`).
+    - **Les fenêtres** : le rangement, les PDF, la corbeille, les annuaires, les guides, la table des démarches d'un guide, le guide de démonstration, les tables d'une app en arrière-plan (5.4 points 1, 20 et 30 : douze au plus, le reste compté), l'index des noms et l'activation du partage.
+    - **« Activer le partage dans ce document ? »** : en clair, ce qui change pour les personnes (la structure, les apps à ouvrir d'abord, les fichiers déjà là, le prix de la première règle), les tables créées et le rechargement ; dans le détail, chaque protection posée, les tables d'apps qui reçoivent des colonnes d'aide et où retrouver les règles. Rien n'a été retiré. Une mise à jour qui n'ajoute que des protections les dit en clair : elle n'a rien d'autre à dire.
+    - Ce qu'on déplie vient à la vue ; les boutons ne bougent pas.
+    - [T] `test/ask-tables.test.mjs`. [M] `labo/run-tables-questions.mjs` (vrai Grist, six fenêtres ouvertes par leur geste, français clair et anglais sombre).
 
 ### 6.5 Préserver l'inconnu
 

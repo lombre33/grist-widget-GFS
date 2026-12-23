@@ -32,6 +32,8 @@ import { GroupsControl } from './annuaire-groups-control.js';
 import { GroupByControl, othersOf } from './annuaire-groupby-control.js';
 import { ListsControl } from './annuaire-lists-control.js';
 import { redirect } from '../ui/redirect.js';
+import { tablesAsk } from '../ui/ask-tables.js';
+import { ANNUAIRES_TABLE } from '../files/annuaire-files.js';
 import { isSub, parentOf, orderAnnuaires } from './annuaire-sub.js';
 import { MergedView, canMerge } from './annuaire-merge-view.js';
 import { MERGED_ROW } from './annuaire-merge.js';
@@ -77,8 +79,8 @@ export class AnnuaireControl {
   constructor(opts) {
     this.#o = opts;
     useImages(opts.images || null);
-    const consent = () => opts.ask({ title: opts.t('an.table.title'), message: opts.t('an.table.text'), confirmLabel: opts.t('table.create'),
-      cancelLabel: opts.t('table.cancel') });
+    const consent = () => opts.ask(tablesAsk(opts.t, { title: opts.t('an.table.title'), tables: [ANNUAIRES_TABLE], note: opts.t('an.table.note'),
+      details: opts.t('an.table.details') }));
     this.#store = new AnnuaireStore({ port: opts.port, consent });
     this.#sub = new SubControl({ store: this.#store, t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets,
       ask: o => opts.ask(o),

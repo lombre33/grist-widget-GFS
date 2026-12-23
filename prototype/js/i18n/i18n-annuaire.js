@@ -139,8 +139,9 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.saveFailed': 'L’enregistrement a échoué : {reason}',
     'an.loadFailed': 'L’annuaire n’a pas pu se charger. Rechargez la page, puis réessayez.',
     'an.declined': 'Rien n’a été créé : la table GFS_Directories n’a pas été créée.',
-    'an.table.title': 'Créer la table GFS_Directories ?',
-    'an.table.text': '{nom.gfs} y garde la définition de vos annuaires (leur table, leurs niveaux, leurs champs) : une ligne par annuaire. Les personnes restent dans leur table, que {nom.gfs} ne modifie que sur votre geste (modifier une fiche, ajouter des personnes). La table est ajoutée au document.',
+    'an.table.title': 'Créer la table des annuaires ?',
+    'an.table.note': 'Les personnes restent dans leur table.',
+    'an.table.details': 'Une ligne par annuaire. {nom.gfs} ne modifie la table des personnes que sur votre geste : modifier une fiche, ajouter des personnes.',
     // L'organigramme.
     'an.org.label': 'Organigramme',
     'an.org.modes': 'Organigramme à afficher',
@@ -396,8 +397,9 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.saveFailed': 'Saving failed: {reason}',
     'an.loadFailed': 'The directory could not load. Reload the page, then try again.',
     'an.declined': 'Nothing was created: the GFS_Directories table was not created.',
-    'an.table.title': 'Create the GFS_Directories table?',
-    'an.table.text': '{nom.gfs} keeps the definition of your directories there (their table, levels and fields): one row per directory. The people stay in their own table, which {nom.gfs} only changes when you act (editing a card, adding people). The table is added to the document.',
+    'an.table.title': 'Create the directories table?',
+    'an.table.note': 'The people stay in their own table.',
+    'an.table.details': 'One row per directory. {nom.gfs} only changes the people table when you act: editing a card, adding people.',
     // The org chart.
     'an.org.label': 'Org chart',
     'an.org.modes': 'Org chart to show',

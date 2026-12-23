@@ -46,7 +46,7 @@ async function playOwner(run) {
   await openShareFor(frame, 'Facture.pdf');
   await frame.locator('[data-fk="share-activate"]').click();
   await frame.locator('.mod.ask').waitFor();
-  const asking = (await frame.locator('.mod.ask').innerText()).replace(/\s+/g, ' ');
+  const asking = (await frame.locator('.mod.ask').textContent()).replace(/\s+/g, ' ');
   check('la question dit que le rangement de chacun n\'est plus lisible ni modifiable par une autre personne', asking.includes(t('rights.ask.sharing.filing').slice(0, 60)), asking);
   check('la question dit que la structure se ferme : seuls les propriétaires changent tables, colonnes et pages, les éditeurs gardent leurs lignes', asking.includes(t('rights.ask.sharing.structure').slice(0, 90)) && !asking.includes(t('rights.ask.sharing.item2')), asking);
   await Promise.all([waitReload(page, frame).then(next => { frame = next; }), frame.locator('[data-fk="ask-yes"]').click()]);

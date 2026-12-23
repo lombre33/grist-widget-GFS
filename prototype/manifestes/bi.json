@@ -23,7 +23,14 @@
   "icone": "chart",
   "entree": "index.html",
   "ouverture": { "fichier": true, "nouveau": true, "modele": true, "rechargement": true },
-  "tables": { "prefixe": "BI_" },
+  "tables": {
+    "prefixe": "BI_",
+    "roles": {
+      "BI_Dashboard_Config": { "fr": "vos tableaux de bord", "en": "your dashboards" },
+      "BI_Dashboard_Comments": { "fr": "les commentaires", "en": "the comments" },
+      "BI_Dashboard_UserProbe": { "fr": "l’adresse de la personne, lue puis effacée", "en": "the person’s address, read then erased" }
+    }
+  },
   "noms": {
     "BI_Dashboard_Config": {
       "colonnes": {

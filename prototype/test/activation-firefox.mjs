@@ -10,7 +10,7 @@ async function answerWith(run, t, button, answer) {
   await run.reset();
   await run.page.run(() => window.__askSharing());
   // `fits` rend « dans la page » en tête quand la fenêtre est dans la page mais que sa liste défile (voulu) ; « hors de la page » quand la fenêtre sort.
-  const open = await run.expect('la question', 'la fenêtre devait s\'ouvrir avec son titre, dans la page, six lignes', state => state.modal && state.modal.title === t('rights.ask.sharing.title') && !state.modal.fits.includes('hors de la page') && state.modal.items === 6);
+  const open = await run.expect('la question', 'la fenêtre devait s\'ouvrir avec son titre, dans la page, quatre effets, sept tables créées et trois tables d\'apps dans le détail', state => state.modal && state.modal.title === t('rights.ask.sharing.title') && !state.modal.fits.includes('hors de la page') && state.modal.items === 14);
   if (open.modal && open.modal.focus !== 'ask-no') run.note('la question', `le clavier devait être sur « ${t('rights.ask.cancel')} », le choix sûr (il est sur « ${open.modal.focus} »)`);
   const text = await run.page.run(() => document.querySelector('.mod.ask') ? document.querySelector('.mod.ask').textContent.replace(/\s+/g, ' ') : '');
   for (const key of ['rights.ask.sharing.structure', 'rights.ask.close.item2']) if (!text.includes(t(key).slice(0, 70))) run.note('la question', `la fenêtre devait dire « ${t(key).slice(0, 70)}… »`);

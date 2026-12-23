@@ -27,7 +27,20 @@
   "entree": "index.html",
   "ouverture": { "fichier": true, "nouveau": true, "importer": true, "lire": true, "modele": true, "rechargement": true },
   "permanente": true,
-  "tables": { "prefixe": "Publipostage_" },
+  "tables": {
+    "prefixe": "Publipostage_",
+    "roles": {
+      "Publipostage_Templates": { "fr": "vos modèles et vos documents", "en": "your templates and documents" },
+      "Publipostage_Comments": { "fr": "les commentaires des documents", "en": "the documents’ comments" },
+      "Publipostage_Versions": { "fr": "les versions gardées d’un document", "en": "the saved versions of a document" },
+      "Publipostage_TemplatePreferences": { "fr": "les réglages de chacun, par modèle", "en": "each person’s settings, per template" },
+      "Publipostage_TableLinks": { "fr": "les liens entre vos tables", "en": "the links between your tables" },
+      "Publipostage_Abbreviations": { "fr": "les abréviations de chacun", "en": "each person’s abbreviations" },
+      "Publipostage_PageFormats": { "fr": "vos formats de page", "en": "your page formats" },
+      "Publipostage_Direct": { "fr": "l’écriture à plusieurs, en direct", "en": "live writing with others" },
+      "Publipostage_UserProbe": { "fr": "l’adresse de la personne, lue puis effacée", "en": "the person’s address, read then erased" }
+    }
+  },
   "noms": {
     "Publipostage_Modeles": {
       "aussi": ["Publipostage_Templates"],

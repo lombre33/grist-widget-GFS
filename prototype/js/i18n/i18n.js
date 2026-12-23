@@ -49,10 +49,12 @@ import { PEOPLE_STRINGS } from './i18n-people.js';
 import { PEOPLE_ACT_STRINGS } from './i18n-people-act.js';
 import { PEOPLE_TRANSFER_STRINGS } from './i18n-people-transfer.js';
 import { LEAVE_STRINGS } from './i18n-leave.js';
+import { TABLES_STRINGS } from './i18n-tables.js';
 import { namesFor, fillNames } from '../../kit/js/noms.js';
 
 const STRINGS = {
   fr: {
+    ...TABLES_STRINGS.fr,
     ...TRASH_STRINGS.fr,
     ...FOLDER_STRINGS.fr,
     ...WEIGHT_STRINGS.fr,
@@ -268,8 +270,9 @@ const STRINGS = {
     'doc.legacy': 'Les tables de {nom.gfs} de ce document portent encore leurs anciens noms : une personne propriétaire du document doit l’ouvrir avec {nom.gfs} pour les mettre à jour. En attendant, rien ne s’y enregistre.',
     'doc.newer': 'Ce document a été préparé par une version plus récente de {nom.gfs} : il se lit, mais rien ne s’y enregistre. Pour y écrire, mettez l’adresse de la dernière version de {nom.gfs} dans le champ du panneau de droite de Grist.',
     // Les questions « Créer la table … ? » : aucune table n'est créée sans l'accord de la personne.
-    'table.title': 'Créer la table GFS_Filing ?',
-    'table.text': '{nom.gfs} y retient les apps installées de ce document, le rangement de ses fichiers (favoris, dossiers) et les choix de chacun dans les apps (thème, affichage…). Pour que ce rangement et ces choix soient à chacun, {nom.gfs} y lit aussi l’adresse de la personne : Grist l’inscrit dans une ligne ajoutée puis retirée aussitôt. La table est ajoutée au document, avec une page pour elle ; les apps ne l’écrivent jamais. Sans elle, rien ne s’installe ni ne se range.',
+    'table.title': 'Créer la table de rangement ?',
+    'table.note': 'Votre adresse y sert à reconnaître vos choix. Sans elle, rien ne s’installe ni ne se range.',
+    'table.details': '{nom.gfs} y lit votre adresse dans une ligne que Grist ajoute puis retire aussitôt : le rangement (dossiers, favoris) et les réglages des apps (thème, affichage…) restent ainsi à chacun. La table a sa page dans Grist ; les apps ne l’écrivent jamais.',
     'table.create': 'Créer la table',
     'table.cancel': 'Annuler',
     // La question « Ouvrir au public ? » : ce qu'une app demande d'ouvrir à toute personne qui aura le lien d'un formulaire.
@@ -298,6 +301,7 @@ const STRINGS = {
     'link.gone': '{app} n’a plus ce fichier : le lien ne peut pas s’ouvrir.',
   },
   en: {
+    ...TABLES_STRINGS.en,
     ...TRASH_STRINGS.en,
     ...FOLDER_STRINGS.en,
     ...WEIGHT_STRINGS.en,
@@ -513,8 +517,9 @@ const STRINGS = {
     'doc.legacy': 'This document’s {nom.gfs} tables still use their old names: an owner of the document needs to open it with {nom.gfs} to update them. Until then, nothing is saved in it.',
     'doc.newer': 'This document was prepared by a newer version of {nom.gfs}: you can read it, but nothing is saved in it. To write to it, put the address of the latest version of {nom.gfs} in the field of Grist’s right panel.',
     // Les questions « Créer la table … ? » : aucune table n'est créée sans l'accord de la personne.
-    'table.title': 'Create the GFS_Filing table?',
-    'table.text': '{nom.gfs} keeps this document’s installed apps there, how its files are filed (favorites, folders) and each person’s choices in the apps (theme, display…). So that the filing and these choices belong to each person, {nom.gfs} also reads the person’s address there: Grist writes it into a row that is added and removed straight away. The table is added to the document, with a page of its own; apps never write to it. Without it, nothing can be installed or filed.',
+    'table.title': 'Create the filing table?',
+    'table.note': 'Your address is used there to recognise your choices. Without it, nothing can be installed or filed.',
+    'table.details': '{nom.gfs} reads your address from a row that Grist adds and removes straight away: filing (folders, favorites) and app settings (theme, display…) then belong to each person. The table has its own page in Grist; apps never write to it.',
     'table.create': 'Create the table',
     'table.cancel': 'Cancel',
     // La question « Ouvrir au public ? » : ce qu'une app demande d'ouvrir à toute personne qui aura le lien d'un formulaire.

@@ -232,7 +232,7 @@ async function fullProblems(page, run, entry, { click }, t) {
     const button = document.querySelector('[data-fk="org-full"]');
     const shown = node => Boolean(node && node.getClientRects().length);
     return { full: document.querySelector('.an-scrim').dataset.full || '', win: box(document.querySelector('.mod.an')), zone: box(document.querySelector('.an-org-scroll')),
-      head: shown(document.querySelector('.an-head')), foot: shown(document.querySelector('.an-scrim .mod-foot')), open: Boolean(document.querySelector('.mod.an')),
+      head: shown(document.querySelector('.an-head')), foot: shown(document.querySelector('.an-scrim .an-foot')), open: Boolean(document.querySelector('.mod.an')),
       label: button ? button.getAttribute('aria-label') : null, pressed: button ? button.getAttribute('aria-pressed') : null, text: button ? button.textContent.trim() : null,
       same: button ? [...document.querySelectorAll('.an-zoombar .an-ib')].filter(each => each.innerHTML === button.innerHTML).length : 0,
       view: { width: innerWidth, height: innerHeight } };

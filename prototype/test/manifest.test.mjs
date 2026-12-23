@@ -117,7 +117,7 @@ test('contrats 2.4 : la recette de suppression est `ligne: true`, avec des liste
   const none = publipostage();
   delete none.fichiers[0].suppression;
   assert.deepEqual(validateManifest(none), { ok: true, errors: [] });
-  assert.deepEqual(publipostage().fichiers[0].suppression, { ligne: true, uniques: ['Jeton'], exclusives: ['EstParDefaut'] }, 'Publipostage+ : un modèle est une ligne, son jeton le désigne, un seul est par défaut');
+  assert.deepEqual(publipostage().fichiers[0].suppression, { ligne: true, uniques: ['Jeton'], exclusives: ['EstParDefaut'], liees: [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton' }] }, 'Publipostage+ : un modèle est une ligne, son jeton le désigne, un seul est par défaut, ses versions partent avec lui à la suppression définitive');
 });
 
 // L'appel à l'app (contrats 2.4, `appel` ; 5.4, points 10 et 11) : un fichier qui tient à plus qu'une ligne (un formulaire et son lien public) est supprimé et copié avec l'aide de l'app ouverte.
@@ -342,8 +342,9 @@ test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, 
   assert.equal(m.fichiers.length, 1);
   assert.deepEqual(m.fichiers[0].colonnes, { id: 'id', nom: 'Name', type: 'BoardType', dossier: 'Folder', date: 'ModifiedAt', par: 'ModifiedBy' });
   assert.deepEqual([m.fichiers[0].typeParDefaut, m.fichiers[0].types.map(item => [item.valeur, item.icone, item.couleur])], ['tableau', [['tableau', 'shape-poly', undefined]]], 'un type neutre : pas de mot de couleur, la palette des types est pleine (carte à poser)');
-  assert.deepEqual(m.fichiers[0].partage.liees.map(item => item.table), ['Board_Elements', 'Board_Images', 'Board_Comments', 'Board_Votes', 'Board_Answers', 'Board_Live'], 'les six tables qui suivent le partage d\'un tableau');
-  assert.deepEqual(m.fichiers[0].poids.liees.map(item => item.table), ['Board_Elements', 'Board_Images'], 'le poids d\'un tableau compte ses éléments et ses images');
+  assert.deepEqual(m.fichiers[0].partage.liees.map(item => item.table), ['Board_Elements', 'Board_Images', 'Board_Comments', 'Board_Votes', 'Board_Answers', 'Board_Live', 'Board_Versions'], 'les six tables qui suivent le partage d\'un tableau, plus ses versions (23/12 : lues et écrites de ceux qui écrivent le tableau seulement, contrats 11.19 point 9)');
+  assert.deepEqual(m.fichiers[0].partage.liees.find(item => item.table === 'Board_Versions'), { table: 'Board_Versions', colonne: 'Board', acces: 'ecriture' });
+  assert.deepEqual(m.fichiers[0].poids.liees.map(item => item.table), ['Board_Elements', 'Board_Images', 'Board_Versions'], 'le poids d\'un tableau compte ses éléments, ses images et ses versions');
   assert.deepEqual(m.permissions.lecteurs.fournisseurs, ['youtube', 'vimeo'], 'la vidéo d\'un tableau est jouée par le lecteur de GFS (contrats 3.4, point 7)');
   assert.ok(m.permissions.identite.pourquoi.fr && m.permissions.identite.pourquoi.en);
   assert.deepEqual(m.permissions.gristInterne.map(entry => entry.tables), [['_grist_Tables', '_grist_Tables_column'], ['_grist_Views_section', '_grist_Pages']]);
@@ -359,9 +360,8 @@ test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, 
   assert.deepEqual(m.actions.fabriquer, [{ app: 'publipostage', formats: ['png'] }], 'l\'image d\'un document vient de Publipostage+ (contrats 5.4, point 29)');
   assert.equal(m.maturite, 'alpha', 'ouverte sur Internet, Board+ s\'affiche en préversion : choix du porteur du 23/12 (« Fermer BI, étiqueter Board+ »)');
   assert.equal(m.securite, undefined, 'le porteur a refusé l\'exception de `frame-src https:` le 23/12 (« la laisser en rouge ») : rien n\'est écrit');
-  assert.deepEqual(m.fichiers[0].suppression.liees, [...m.fichiers[0].partage.liees.map(item => ({ table: item.table, colonne: 'BoardKey', fichier: 'Key' })),
-    { table: 'Board_Versions', colonne: 'BoardKey', fichier: 'Key' }],
-    'ce qui part avec un tableau : les six tables du partage, par la clé (la Référence `Board` est vidée par Grist quand la ligne part), plus ses versions nommées (0.11.0) : une version ne suit pas le partage, exprès (elle peut contenir ce qui a été retiré avant)');
+  assert.deepEqual(m.fichiers[0].suppression.liees, m.fichiers[0].partage.liees.map(item => ({ table: item.table, colonne: 'BoardKey', fichier: 'Key' })),
+    'ce qui part avec un tableau : les tables du partage (versions comprises), par la clé (la Référence `Board` est vidée par Grist quand la ligne part)');
   assert.deepEqual(m.actions.exporter, { tableau: ['json', 'pdf'] }, 'depuis la 0.15.0 l\'app répond à `onFabriquer` : « Télécharger » donne le `.json` et le PDF (choix du porteur du 23/12)');
   assert.deepEqual(m.modeles, { catalogue: 'board/modeles.json' });
   const names = iconNames();
@@ -376,6 +376,12 @@ test('Board+ : le manifeste de GFS est celui du dépôt de l\'app, plus `portees
   const theirs = structuredClone(ours);
   if (!own.portees) delete theirs.portees; // GFS écrit `portees` d'après la section de la page d'état de l'app (contrats 2.6, point 17)
   if (!own.maturite) delete theirs.maturite; // la pastille est écrite par GFS tant que l'app ne la déclare pas
+  // Les versions d'un tableau : GFS les déclare (partage « écriture seulement » et poids, contrats 11.19 point 9) tant que l'app ne le fait pas (consigne 007).
+  for (const key of ['partage', 'poids']) {
+    if (!(own.fichiers[0][key] || { liees: [] }).liees.some(link => link.table === 'Board_Versions')) {
+      theirs.fichiers[0][key].liees = theirs.fichiers[0][key].liees.filter(link => link.table !== 'Board_Versions');
+    }
+  }
   assert.deepEqual(own, theirs);
   assert.equal(ours.fichiers[0].suppression.liees.length, 7);
   assert.deepEqual(ours.portees.map(item => item.id), ['grist-api', 'polices-libres'], 'ECharts vient de l\'extension « graphique », que GFS porte : ce n\'est pas une portée de l\'app ; les polices de l\'extension « polices » sont lues chez jsDelivr par l\'app (0.12.0) : une portée, comme Publipostage+');
@@ -836,7 +842,19 @@ test('`partage.liees` d\'une table de fichiers (contrats 2.4, 11.19) : les table
   assert.match(errorsOf({ liees: [{ table: 'Publipostage_Versions' }] }), /partage\.liees : \{ table, colonne \} attendu/);
   assert.match(errorsOf({ liees: [{ table: 'Clients', colonne: 'Agenda' }] }), /partage\.liees\[\]\.table hors du préfixe/);
   const none = publipostage();
-  assert.equal(none.fichiers[0].partage, undefined, 'aucune app n\'en a besoin tant que sa table liée n\'est pas déclarée');
+  assert.ok(none.fichiers[0].partage, 'Publipostage+ déclare ses versions (contrats 11.19 point 9)');
+});
+
+test('`partage.liees` par une clé et en écriture seulement (contrats 2.4, 11.19 point 9) : `fichier` dit la colonne du fichier qui porte la même clé, `acces` ne vaut que « ecriture »', () => {
+  const withLink = link => { const m = publipostage(); m.fichiers[0].partage = { liees: [link] }; return validateManifest(m, [automation()]); };
+  assert.ok(withLink({ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton', acces: 'ecriture' }).ok);
+  assert.match(withLink({ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 7 }).errors.join(' | '), /partage\.liees\[\]\.fichier/);
+  assert.match(withLink({ table: 'Publipostage_Versions', colonne: 'Jeton', acces: 'lecture' }).errors.join(' | '), /partage\.liees\[\]\.acces/);
+  const [spec] = publipostage().fichiers;
+  assert.deepEqual(spec.partage.liees, [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton', acces: 'ecriture' }],
+    'les versions d\'un modèle (rangées par son jeton) ne se lisent ni ne s\'écrivent que de ceux qui écrivent le modèle');
+  assert.deepEqual(spec.suppression.liees, [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton' }], 'supprimé pour de bon, un modèle emporte ses versions');
+  assert.deepEqual(spec.poids.liees, spec.suppression.liees, 'et les versions pèsent avec lui');
 });
 
 test('`commentaires` de Grist-BI (consigne 031) : la table de commentaires, avec `ReportId` pour le rapport ; les anciens commentaires (rapport 0) ne disent rien d\'un fichier', () => {

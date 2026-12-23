@@ -1,4 +1,4 @@
-// La console « Fichiers » fixée en bas de GFS, devant une app ouverte et sa barre (contrats 6.4 point 49 ; la barre : 5.2 point 7), dans un vrai Grist (grist-static) avec la sonde R (labo/sondes/r-barre/),
+// La console « Fichiers » fixée en bas de GFS, devant une app ouverte et sa barre (contrats 6.4 point 50 ; la barre : 5.2 point 7), dans un vrai Grist (grist-static) avec la sonde R (labo/sondes/r-barre/),
 // qui note la zone que la barre recouvre. À 700 × 400, à la vraie souris et au vrai clavier. Ce que la passe mesure : le panneau posé, la scène perd SA hauteur et la barre, qui est dans la scène, reste
 // centrée sur son bord et dit à l'app exactement la zone qu'elle recouvre ; au bord du bas elle se pose au-dessus du panneau et jamais dessus ; les coins de l'app restent cliquables ; le panneau reçoit
 // le clavier et une commande tapée y part ; fermé, la page et la barre retrouvent leur place d'avant. LAB_LANG=fr|en, LAB_SCHEME=light|dark.

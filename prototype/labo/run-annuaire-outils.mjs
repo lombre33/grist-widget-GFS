@@ -246,7 +246,7 @@ async function playMine(run) {
   check('un clic redit la raison dans le pied, et le clavier est dans la recherche, sans rien ouvrir', foot.includes(why.slice(0, 30)) && focused.startsWith('INPUT')
     && (await frame.locator('.an-side').isHidden()), { foot, focused, side: await frame.locator('.an-side').isHidden() });
   await frame.evaluate(async () => grist.docApi.applyUserActions([['AddRecord', 'Personnes', null, { Nom: 'Essai Personne', Poste: 'Testeuse', Email: 'essai@example.com', Structure: 4 }]]));
-  await frame.locator('[data-fk="close"]').click().catch(() => page.keyboard.press('Escape'));
+  await frame.locator('.ex-rail .tb').first().click(); // « Fichiers » (contrats 6.4 point 49)
   await frame.locator('.mod.an').waitFor({ state: 'detached', timeout: 10000 });
   await openAnnuaire(run);
   const open = frame.locator('[data-fk="mine"]');
@@ -327,7 +327,7 @@ async function playPresenceShow(run) {
   await page.keyboard.press('Backspace');
   await page.waitForTimeout(300);
   say('--- 7 bis. une personne ajoutée apparaît tout de suite ---');
-  await frame.locator('.an-crumb [data-fk="add"]').click();
+  await frame.locator('.an-top [data-fk="add"]').click();
   await frame.locator('.mod.an-edit').waitFor({ state: 'visible' });
   await frame.locator('[data-fk="ef:name"]').fill('Zéphyrine Test');
   await frame.locator('[data-fk="ed-next"]').click();

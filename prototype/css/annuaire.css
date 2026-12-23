@@ -1,25 +1,31 @@
-/* Le module Annuaire (demande du porteur du 25/11 ; style des maquettes du projet de l'Université Paris Cité, retenu par le porteur) : des cartes blanches aux coins arrondis sur
-   un fond gris clair, un seul bleu d'accent, des avatars à initiales teintés de bleu, des pastilles grises, des lignes aérées. Tout par les jetons de gfs.css (clair, sombre et
-   ambiances : le rayon des cartes suit celui de la fenêtre), jamais une couleur en dur, aucun attribut `style`. Une seule base de fenêtre (modules.css) : le titre, la recherche
-   et le pied restent en place, seuls les volets défilent. Les classes de ce module portent toutes `an-` : aucune ne rejoint celles de l'explorateur. */
+/* Le module Annuaire (demande du porteur du 25/11) : la hiérarchie, les personnes, la fiche. Depuis le 23/12 (audit de l'interface du 22/12, changement 3 ; contrats 6.4 point 49) il est dans le
+   cadre de l'explorateur, à la place de la liste des fichiers : une seule rangée en haut, trois volets séparés par des filets, ni voile, ni fond gris, ni pied. Tout par les jetons de gfs.css
+   (clair, sombre et ambiances), jamais une couleur en dur, aucun attribut `style` ; seuls les volets défilent. Les classes de ce module portent toutes `an-`. */
 
+/* Où il est posé (js/shell/annuaire-place.js) : dans le cadre de l'explorateur, il remplit la place et suit l'ambiance de la liste ; par-dessus une autre fenêtre, il garde un voile et un bord. */
 .mod-scrim.an-scrim { padding: 6px; }
+.mod-scrim.an-scrim[data-framed="true"] { padding: 0; background: transparent; }
 .mod.an { width: min(var(--win-xl), 100%); height: 100%; container: an / inline-size; }
-/* Le plein écran de l'organigramme (22/12) : la fenêtre remplit tout le cadre, sans son en-tête ni son pied ; on en sort par le bouton de la barre de l'organigramme ou Échap. */
-.mod-scrim.an-scrim[data-full="true"] { padding: 0; }
-.an-scrim[data-full="true"] .mod.an { width: 100%; max-height: none; border-radius: 0; border: 0; box-shadow: none; }
-.an-scrim[data-full="true"] .an-head, .an-scrim[data-full="true"] .mod-foot { display: none; }
-.an-scrim[data-full="true"] .mod-body.an-body { padding: 0; gap: 0; }
-.an-scrim[data-full="true"] .an-card { border-radius: 0; border-width: 0; }
-.an-scrim[data-full="true"] .an-side { border-left-width: 1px; }
+.an-scrim[data-framed="true"] > .mod.an { width: 100%; max-height: none; border: 0; border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
+/* Le plein écran de l'organigramme (22/12) : l'annuaire couvre tout le cadre, barre des modules comprise, sans sa rangée du haut ; on en sort par le bouton de la barre de l'organigramme ou Échap. */
+.mod-scrim.an-scrim[data-full="true"] { padding: 0; background: var(--surface); }
+.an-scrim[data-full="true"] > .mod.an { width: 100%; max-height: none; border-radius: 0; border: 0; box-shadow: none; }
+.an-scrim[data-full="true"] .an-head, .an-scrim[data-full="true"] .an-foot { display: none; }
 
-/* L'en-tête : le titre, l'annuaire montré, la recherche, l'affichage, les réglages. */
-.an-head { padding: 8px 12px; }
-.an-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.an-top h2 { margin-right: 2px; }
-.an-grow { flex: 1 1 0; min-width: 0; }
-.inp-search.an-search { flex: 1 1 130px; width: auto; min-width: 110px; max-width: 230px; }
-.an-name { display: inline-flex; align-items: center; gap: 6px; max-width: 170px; height: 28px; padding: 0 8px 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill);
+/* La rangée du haut, la même pour les quatre vues : le retour, l'annuaire montré, la recherche, les outils, les vues, le réglage, « Ajouter » (le bouton bleu). 46 px, comme l'en-tête de
+   l'explorateur ; ce qui se resserre d'abord est le nom, puis la recherche. */
+.an-head { flex: none; padding: 0 12px; border-bottom: 1px solid var(--border); }
+.an-top { display: flex; align-items: center; gap: 6px; min-height: 46px; box-sizing: border-box; padding: 6px 0; }
+.an-top > * { flex: none; }
+.an-top > .an-grow { flex: 1 1 0; min-width: 0; }
+.an-top > .inp-search.an-search { flex: 0 1 150px; width: auto; min-width: 100px; }
+.an-top .btn { height: 28px; padding: 0 10px; }
+.an-top-add:empty { display: none; }
+.an-back[hidden] { display: none; }
+@container an (max-width: 900px) { .an-top .an-back { width: 28px; padding: 0; justify-content: center; } .an-back .an-tb-t { display: none; } }
+.an-top > .an-name { flex: 0 3 auto; min-width: 96px; max-width: 176px; }
+@container an (min-width: 900px) { .an-top > .an-name { max-width: 280px; } }
+.an-name { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill);
   background: var(--surface); color: var(--text); font: inherit; font-size: max(12.5px, var(--fs-min)); font-weight: 600; cursor: pointer; }
 .an-name:hover { background: var(--surface-sunken); }
 .an-name-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -40,37 +46,34 @@
 .an-seg-b + .an-seg-b { border-left: 1px solid var(--border); }
 .an-seg-b:hover { background: var(--surface-sunken); }
 .an-seg-b .ic { width: 14px; height: 14px; }
-/* Les trois affichages sont des icônes ; celui qui est choisi dit aussi son nom. */
-.an-seg-b:not([aria-pressed="true"]) .an-seg-t { display: none; }
+/* Les quatre affichages sont des icônes seules (leur titre dit le nom) : la rangée garde la même forme d'une vue à l'autre. */
+.an-top .an-seg-t { display: none; }
 .an-seg-b[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
 .an-seg-b[aria-disabled="true"] { background: var(--surface-sunken); color: var(--text-muted); }
 .an-name:focus-visible, .an-ib:focus-visible, .an-seg-b:focus-visible, .an-tb:focus-visible, .an-tt:focus-visible, .an-person:focus-visible, .an-pcard:focus-visible,
 .an-reset:focus-visible, .an-ch:focus-visible, .an-oc:focus-visible, .an-fold:focus-visible, .an-link-b:focus-visible, .an-link:focus-visible, .an-pickbtn:focus-visible, .an-org-scroll:focus-visible
 { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* Le corps : le fond gris clair des maquettes, les volets sont des cartes. */
-.mod-body.an-body { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; padding: 10px; overflow: hidden;
-  background: var(--bg); }
+/* Le corps : trois volets côte à côte, séparés par des filets. */
+.mod-body.an-body { display: grid; grid-template-columns: minmax(150px, 176px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); padding: 0; overflow: hidden; }
 /* Le volet de droite (la fiche d'une personne ou d'une structure, avec ses personnes) : 190 à 230 px dans un cadre étroit ; au-delà de 780 px il suit le cadre (26 % de sa largeur, de 230 à
    360 px) : retour du porteur, 22/12, « rendre le volet de droite un peu plus large pour faciliter la lecture et éviter les retours à la ligne » (à 1 400 px, les boutons de la fiche passaient
    sur deux lignes et un niveau tombait sous son numéro). Le panneau de 700 px et la liste du milieu ne changent pas. Une seule mesure, `--an-side`, pour la liste, l'organigramme et le plan
    (css/annuaire-plan.css). */
 .an-body { --an-side: minmax(190px, 230px); }
 @container an (min-width: 781px) { .an-body { --an-side: minmax(230px, clamp(230px, 26cqi, 360px)); } }
-.an-body[data-side="true"] { grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) var(--an-side); }
+.an-body[data-side="true"] { grid-template-columns: minmax(150px, 176px) minmax(0, 1fr) var(--an-side); }
 .an-body[data-tree="false"] { grid-template-columns: minmax(0, 1fr); }
 .an-body[data-tree="false"][data-side="true"] { grid-template-columns: minmax(0, 1fr) var(--an-side); }
 .an-body[data-view="org"] { grid-template-columns: minmax(0, 1fr); }
 .an-body[data-view="org"][data-side="true"] { grid-template-columns: minmax(0, 1fr) var(--an-side); }
-.an-card { min-width: 0; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: calc(var(--radius-lg) * 1.5); background: var(--surface);
-  box-shadow: var(--shadow-card); }
+.an-card { min-width: 0; min-height: 0; overflow: auto; background: var(--surface); }
 .an-card[hidden], .an-state[hidden] { display: none; }
 .an-state { grid-column: 1 / -1; grid-row: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; }
 .an-state-ic { width: 28px; height: 28px; color: var(--text-muted); }
 .an-state-title { margin: 0; font-weight: 700; }
 .an-note { margin: 0; font-size: max(12.5px, var(--fs-min)); color: var(--text-muted); }
 .an-state .an-note { max-width: 46ch; }
-.an-foot { min-height: 1.4em; }
 
 /* La pastille grise (un niveau, un nombre, une valeur) et l'avatar à initiales teinté de bleu. */
 .an-pill { display: inline-block; vertical-align: middle; flex: 0 1 auto; min-width: 0; max-width: 100%; height: 20px; padding: 0 8px; border-radius: 999px;
@@ -102,7 +105,7 @@
 .an-av-xl { width: 48px; height: 48px; font-size: max(15px, var(--fs-min)); }
 
 /* La hiérarchie : une ligne par nœud, le nœud choisi teinté de bleu, le nombre de personnes en pastille. */
-.an-tree { padding: 8px 6px; }
+.an-tree { padding: 6px 4px; background: var(--surface-sunken); border-right: 1px solid var(--border); }
 .an-tree-list { margin: 0; padding: 0; list-style: none; }
 .an-tn { display: flex; align-items: center; padding-left: calc(var(--d, 0) * 12px); }
 .an-tt { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--text-muted);
@@ -110,7 +113,7 @@
 .an-tt .ic { width: 13px; height: 13px; }
 .an-tb { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 28px; padding: 0 6px 0 8px; border: 0;
   border-radius: calc(var(--radius-lg) * 1.25); background: transparent; color: var(--text); font: inherit; font-size: max(12.5px, var(--fs-min)); text-align: left; cursor: pointer; }
-.an-tb:hover { background: var(--surface-sunken); }
+.an-tb:hover { background: var(--surface); }
 .an-tn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-tn[aria-selected="true"] .an-tb { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .an-tn[aria-selected="true"] .an-pill { background: var(--surface); color: var(--accent-ink); }
@@ -121,7 +124,7 @@
 /* Le fil et la barre des filtres sont posés dans un seul bloc (`an-main-head`) : sans effet à large (ses deux rangées restent les rangées de la colonne), il reste en haut quand la
    colonne défile d'un bloc (540 px et moins). */
 .an-main-head { display: contents; }
-.an-crumb { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px 6px; }
+.an-crumb { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-bottom: 1px solid var(--border); }
 .an-crumb h3 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-head); }
 /* Les boutons de la barre (« Filtres », « Personnes ») : les boutons communs, allumés d'un accent quand ils servent (retour du porteur, 25/11 : ils doivent ressembler
    à ceux de la maquette de l'annuaire et du suivi de projet). Le nombre de choix d'un filtre est une pastille pleine. */
@@ -131,7 +134,12 @@
 .an-tbtn.is-on, .an-tbtn[aria-pressed="true"] { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); }
 .an-badge { flex: none; min-width: 16px; height: 16px; padding: 0 5px; border-radius: 8px; background: var(--accent-solid); color: var(--on-accent); font-size: max(10.5px, var(--fs-min));
   font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
-.an-count { margin-left: auto; flex: none; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
+.an-count { margin-right: auto; flex: none; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
+/* Étroit : le nom du nœud est dans la hiérarchie, à côté ; la rangée garde le nombre de personnes et les outils. */
+@container anmain (max-width: 640px) {
+  .an-crumb h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .an-count { font-weight: 600; color: var(--text); }
+}
 /* Le panneau des filtres (js/annuaire/annuaire-filters.js, posé par le menu commun) : un titre par filtre, une case par valeur avec son nombre de personnes ; les
    filtres au-delà des deux premiers sont repliés avec le nombre de leurs valeurs (la maquette de l'annuaire). Il défile quand la fenêtre est basse. */
 .menu-panel:has(> .an-fpanel) { max-width: calc(100% - 8px); padding: 4px; }
@@ -184,8 +192,10 @@
 .an-freset { flex: none; height: 26px; }
 .an-fb-reset { margin-left: auto; }
 .an-fpanel-bar { width: 260px; }
-/* Le pied : le nombre de personnes, les valeurs choisies, et « Réinitialiser » pour les retirer d'un clic. */
-.an-foot { display: flex; align-items: center; gap: 8px; }
+/* La ligne du bas : une phrase, ou les valeurs choisies et « Réinitialiser » pour les retirer d'un clic. Sans rien à ajouter (`data-quiet`), elle ne se voit pas ; un lecteur d'écran la lit. */
+.an-foot { flex: none; display: flex; align-items: center; gap: 8px; margin: 0; min-height: 28px; box-sizing: border-box; padding: 3px 14px; border-top: 1px solid var(--border);
+  background: var(--surface-sunken); font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
+.an-foot[data-quiet="true"] { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .an-foot-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-reset { flex: none; height: 24px; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: var(--accent-ink); font: inherit; font-weight: 600; cursor: pointer; }
 .an-reset:hover { background: var(--accent-soft); }
@@ -215,14 +225,21 @@
 .an-ch:hover, .an-ch.is-sorted { color: var(--text); }
 .an-pe-col { min-width: 0; font-size: max(12px, var(--fs-min)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-person.has-cols .an-pe-pills { max-width: none; }
+/* À large, les colonnes et la pastille prennent les cases de la grille ; sans colonnes, la pastille est au bout de la ligne. */
+.an-pe-more { display: contents; }
+/* Étroit : une personne tient sur deux lignes, le nom et le poste à gauche, la colonne et la pastille à droite (plusieurs colonnes se suivent et passent à la ligne). La ligne de titres s'efface :
+   une valeur qui ne se dit pas d'elle-même garde son libellé. Rien n'est retiré. */
 @container anmain (max-width: 560px) {
   .an-cols-head { display: none; }
-  .an-person.has-cols { grid-template-columns: 32px minmax(0, 1fr); row-gap: 1px; min-width: 0; }
-  .an-person.has-cols > .an-pe-col, .an-person.has-cols > .an-pe-pills { grid-column: 1 / -1; padding-left: 42px; }
-  .an-person.has-cols > .an-pe-pills { justify-content: flex-start; }
+  .an-person.has-cols { grid-template-columns: 32px minmax(0, 1fr) fit-content(188px); min-width: 0; padding: 6px 8px; }
+  .an-person.has-cols > .an-pe-more { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px 8px; min-width: 0; max-width: 100%; }
+  .an-person.has-cols > .an-pe-more:has(> .an-pe-col ~ .an-pe-col) { flex-flow: row wrap; align-items: center; justify-content: flex-end; }
+  .an-person.has-cols .an-pe-col { max-width: 100%; color: var(--text-muted); }
+  .an-person.has-cols[aria-pressed="true"] .an-pe-col { color: var(--text); }
   .an-pe-col::before { content: attr(data-label) "\00a0: "; color: var(--text-muted); }
   :lang(en) .an-pe-col::before { content: attr(data-label) ": "; }
-  .an-pe-col:empty { display: none; }
+  .an-pe-col.is-plain::before { content: none; }
+  .an-pe-col:empty, .an-pe-more > .an-pe-pills:empty { display: none; }
 }
 
 /* Étroit (le panneau de 700 px et moins) : la fiche prend la place de la hiérarchie tant qu'elle est ouverte, et la liste n'écrit plus les niveaux de chaque personne. */
@@ -238,10 +255,16 @@
   .mod-body.an-body, .an-body[data-side="true"], .an-body[data-tree="false"][data-side="true"], .an-body[data-view="org"], .an-body[data-view="org"][data-side="true"] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr); }
-  .an-tree { grid-row: 1; max-height: 84px; }
-  /* L'en-tête : les réglages montent sur la première ligne (à droite du titre) ; la recherche, l'affichage et les outils prennent la deuxième. */
-  .an-top > .an-ib[data-fk="configure"] { order: 1; }
+  .an-tree { grid-row: 1; max-height: 84px; border-right: 0; border-bottom: 1px solid var(--border); }
+  /* La rangée du haut passe sur deux : l'annuaire, le réglage et « Ajouter » (son icône) ; puis la recherche, les outils et les vues. */
+  .an-top { flex-wrap: wrap; }
+  .an-top > .an-ib[data-fk="configure"], .an-top > .an-top-add { order: 1; }
   .an-top > :is(.an-search, .an-top-tools, .an-seg) { order: 2; }
+  .an-top > .an-name { flex: 1 1 calc(100% - 130px); max-width: none; }
+  .an-top > .an-name .an-name-t { margin-right: auto; }
+  .an-top > .inp-search.an-search { flex: 1 1 96px; }
+  .an-top .an-addbtn { width: 28px; padding: 0; justify-content: center; }
+  .an-addbtn .an-tb-t { display: none; }
   .an-main { grid-row: 2; }
   .an-side { grid-row: 1 / -1; }
   .an-body[data-side="true"] .an-tree, .an-body[data-side="true"] .an-main { display: none; }
@@ -263,7 +286,7 @@
 .an-pc-line .ic { flex: none; width: 13px; height: 13px; }
 
 /* La fiche : l'avatar, le nom, le poste, les niveaux en pastilles, puis une ligne par information. */
-.an-side { position: relative; padding: 0; }
+.an-side { position: relative; padding: 0; border-left: 1px solid var(--border); }
 .an-side-x { position: absolute; top: 6px; right: 6px; }
 .an-fiche-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 4px; }
 /* La fiche en sections (retour du porteur, 25/11 : le découpage hiérarchique, comme sa carte du suivi de projet) : un titre en petites capitales, un filet au-dessus. */

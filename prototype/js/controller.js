@@ -304,7 +304,7 @@ export class GfsController {
       if (table) id = await arrivalTableApp(this.port.doc, probes, table.tableId);
     }
     if (id) await identified; // l'app reçoit l'adresse de la personne dans son contexte (contrats 5.2, point 9)
-    if (id && this.activate(id, null)) {
+    if (id && !this.explorer.moduleId && this.activate(id, null)) { // un module déjà ouvert : la personne a choisi où aller, elle y reste
       this.hideExplorer();
       return true;
     }

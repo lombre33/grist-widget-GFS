@@ -14,6 +14,8 @@ import { board, publipostage } from './helpers.mjs';
 
 const FR = createI18n('fr');
 const manifest = board();
+// Publipostage+ déclare désormais ses versions (23/12) : pour « une app qui ne déclare rien », la même sans sa liste de tables liées.
+const withoutLiees = () => { const copy = publipostage(); delete copy.fichiers[0].suppression.liees; return copy; };
 const NOW = 1762000000000;
 const BOARD_COLUMNS = ['Name', 'Key', 'BoardType', 'Folder', 'ModifiedAt', 'ModifiedBy', 'Settings'];
 const BOARD_DATA = BOARD_COLUMNS.map(id => ({ id, type: 'Text' }));
@@ -58,7 +60,7 @@ test('Board+ déclare ce qui part avec un tableau : sept tables liées par la cl
     ['Board_Elements', 'Board_Images', 'Board_Comments', 'Board_Votes', 'Board_Answers', 'Board_Live', 'Board_Versions']);
   assert.ok(purgedWith(spec).every(link => link.colonne === 'BoardKey' && link.fichier === 'Key'));
   assert.deepEqual(validateManifest(manifest, [publipostage()]), { ok: true, errors: [] });
-  assert.deepEqual(purgedWith(publipostage().fichiers[0]), [], 'une app qui ne déclare rien : rien ne part avec ses fichiers');
+  assert.deepEqual(purgedWith(withoutLiees().fichiers[0]), [], 'une app qui ne déclare rien : rien ne part avec ses fichiers');
 });
 
 test('une déclaration mal formée est refusée avec son manifeste', () => {
@@ -170,13 +172,35 @@ test('une app sans `liees` garde ses fichiers vides comme avant : seule l\'entr�
   let listed = 0;
   const wrapped = fake.port.doc.listTables;
   fake.port.doc.listTables = async () => { listed += 1; return wrapped(); };
-  const trash = new AppFiles({ port: fake.port, apps: () => [{ manifest: publipostage() }], consent: async () => true, now: () => NOW, readonly: () => false,
+  const trash = new AppFiles({ port: fake.port, apps: () => [{ manifest: withoutLiees() }], consent: async () => true, now: () => NOW, readonly: () => false,
     fullAccess: () => true, t: FR.t, columnsOf: async () => ['Nom', 'Contenu', 'TypeModele', 'DateModif', 'ModifiePar', 'EstParDefaut', 'Jeton'].map(id => ({ id, type: 'Text' })) });
-  const { files } = await loadFiles(fake.port, [{ manifest: publipostage() }], '');
+  const { files } = await loadFiles(fake.port, [{ manifest: withoutLiees() }], '');
   assert.equal(await trash.trash(files[0]), true);
-  const { trash: bin } = await loadFiles(fake.port, [{ manifest: publipostage() }], '');
+  const { trash: bin } = await loadFiles(fake.port, [{ manifest: withoutLiees() }], '');
   listed = 0;
   assert.equal(await trash.empty([bin[0]]), 1);
   assert.deepEqual(fake.batches.at(-1).map(action => action[0]), ['RemoveRecord']);
   assert.equal(listed, 1, 'la seule liste des tables est celle de la corbeille : rien de plus quand la recette ne dit rien de lié');
+});
+
+test('Publipostage+ : « Supprimer définitivement » un modèle emporte ses versions (clé `Jeton`, 23/12), dans le même lot que son entrée ; celles des autres modèles restent', async () => {
+  const columns = ['Nom', 'Contenu', 'TypeModele', 'DateModif', 'ModifiePar', 'EstParDefaut', 'Jeton'];
+  const model = (id, Jeton) => ({ id, Nom: `Modèle ${id}`, Contenu: '<p></p>', TypeModele: 'document', DateModif: 100 * id, ModifiePar: '', EstParDefaut: false, Jeton, Pieces: null });
+  const fake = fakeGrist({
+    Publipostage_Modeles: { columns: ['id', ...columns, 'Pieces'], rows: [model(1, 'j1'), model(2, 'j2')] },
+    Publipostage_Versions: { columns: ['id', 'Jeton', 'Auteur', 'Nom', 'Genre', 'Donnees'], rows: [
+      { id: 1, Jeton: 'j1', Auteur: 'a', Nom: '', Genre: '', Donnees: 'x' }, { id: 2, Jeton: 'j1', Auteur: 'a', Nom: '', Genre: '', Donnees: 'y' },
+      { id: 3, Jeton: 'j2', Auteur: 'a', Nom: '', Genre: '', Donnees: 'z' }, { id: 4, Jeton: '', Auteur: 'a', Nom: '', Genre: '', Donnees: 'sans clé' }] } });
+  const apps = [{ manifest: publipostage() }];
+  const trash = new AppFiles({ port: fake.port, apps: () => apps, consent: async () => true, now: () => NOW, readonly: () => false, fullAccess: () => true, t: FR.t,
+    columnsOf: async () => columns.map(id => ({ id, type: 'Text' })) });
+  const { files } = await loadFiles(fake.port, apps, '');
+  assert.equal(await trash.trash(files.find(file => file.name === 'Modèle 1')), true);
+  assert.deepEqual(fake.tables.Publipostage_Versions.rows.map(row => row.id), [1, 2, 3, 4], 'à la corbeille, les versions restent : restaurer rend tout');
+  const { trash: bin } = await loadFiles(fake.port, apps, '');
+  fake.batches.length = 0;
+  assert.equal(await trash.empty(bin), 1);
+  assert.equal(fake.batches.length, 1, 'un seul lot : tout ou rien');
+  assert.deepEqual(fake.batches[0].map(action => action[1]), ['Publipostage_Versions', BIN_TABLE]);
+  assert.deepEqual(fake.tables.Publipostage_Versions.rows.map(row => row.id), [3, 4], 'les versions de l\'autre modèle et celle sans clé restent');
 });

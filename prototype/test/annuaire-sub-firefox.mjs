@@ -11,7 +11,7 @@ const SUB_ROW = 3; // la ligne de « Pôle Ressources » dans `GFS_Directories` 
 const PROBES = { 'le titre': ['.an-sub h2', '.an-sub'], 'le nom de l\'origine': ['.an-sub-of', '.an-sub'], 'un libellé': ['.an-sub .an-set-label', '.an-sub'],
   'un mot': ['.an-sub-w', '.an-sub'], 'une valeur': ['.an-sub-val', '.an-sub-val'], 'le nombre': ['.an-sub-count', '.an-sub-row'], 'le verrou': ['.an-sub-lock', '.an-sub-lock'],
   'une aide': ['.an-sub .an-set-hint', '.an-sub'] };
-const BAR_PROBES = { 'la pastille': ['.an-sub-tag', '.an-sub-tag'], 'le pied': ['.an-foot', '.mod'] };
+const BAR_PROBES = { 'la pastille': ['.an-sub-tag', '.an-sub-tag'], 'le pied': ['.an-foot', '.an-foot'] };
 
 // ---------- ce qui s'exécute dans la page ----------
 

@@ -87,6 +87,11 @@
             "table": "Board_Images",
             "colonne": "BoardKey",
             "fichier": "Key"
+          },
+          {
+            "table": "Board_Versions",
+            "colonne": "BoardKey",
+            "fichier": "Key"
           }
         ]
       },
@@ -115,6 +120,11 @@
           {
             "table": "Board_Live",
             "colonne": "Board"
+          },
+          {
+            "table": "Board_Versions",
+            "colonne": "Board",
+            "acces": "ecriture"
           }
         ]
       }

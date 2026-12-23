@@ -212,12 +212,9 @@
   .an-top-tools .an-minebtn { padding: 0 8px; }
 }
 
-/* Le bouton « Ajouter » de la barre (liste et organigramme), à côté de « Écrire » : grisé quand la personne ne peut pas ajouter (le survol dit pourquoi). */
+/* « Ajouter », au bout de la rangée du haut : le bouton bleu de l'annuaire (contrats 6.4 point 46), le même dans les quatre vues ; grisé quand la personne ne peut pas ajouter (le survol dit
+   pourquoi). */
 .an-addbtn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
-@container anmain (max-width: 420px) {
-  .an-crumb .an-addbtn .an-tb-t { display: none; }
-  .an-crumb .an-addbtn { padding: 0 8px; }
-}
 
 /* Les groupes de l'organigramme (03/12 ; js/annuaire/annuaire-groups-window.js) : le bouton « Groupe » de la barre, la fenêtre du niveau (la hiérarchie à gauche, le nom,
    « ce niveau et dessous » ou « seulement » et ce que cela donne à droite) et « Avant la première pose ». Elles réutilisent la base du réglage (`.an-set`). Couleurs par

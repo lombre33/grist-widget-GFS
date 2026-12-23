@@ -110,7 +110,7 @@ test('le volet de droite suit la largeur du cadre : 190 à 230 px, puis 230 à 3
   const plan = readFileSync(new URL('../css/annuaire-plan.css', import.meta.url), 'utf8');
   assert.match(css, /\.an-body \{ --an-side: minmax\(190px, 230px\); \}/);
   assert.match(css, /@container an \(min-width: 781px\) \{ \.an-body \{ --an-side: minmax\(230px, clamp\(230px, 26cqi, 360px\)\); \} \}/);
-  assert.match(css, /\.an-body\[data-side="true"\] \{ grid-template-columns: minmax\(150px, 190px\) minmax\(0, 1fr\) var\(--an-side\); \}/, 'la liste avec sa hiérarchie');
+  assert.match(css, /\.an-body\[data-side="true"\] \{ grid-template-columns: minmax\(150px, 176px\) minmax\(0, 1fr\) var\(--an-side\); \}/, 'la liste avec sa hiérarchie');
   assert.match(css, /\.an-body\[data-view="org"\]\[data-side="true"\] \{ grid-template-columns: minmax\(0, 1fr\) var\(--an-side\); \}/, 'l\'organigramme');
   assert.match(plan, /\.an-body\[data-view="plan"\]\[data-side="true"\] \{ grid-template-columns: minmax\(0, 1fr\) var\(--an-side\); \}/, 'le plan');
   assert.doesNotMatch(css + plan, /data-side="true"\][^{]*\{ grid-template-columns: [^}]*minmax\(190px, 230px\)/, 'aucune colonne de fiche ne garde sa mesure en dur');

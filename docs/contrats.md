@@ -619,36 +619,36 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     le défaut est le CDN, comme avant. Le jour où l'app nomme l'adresse (la consigne qui remplace la 016 pour Publipostage+), GFS retire le champ : le défaut redevient le CDN, sans
     toucher aux choix déjà écrits. L'app ne lit jamais ce champ : il est à GFS. [M]
 
-16. [D] **La fenêtre « Dépendances » : ce que GFS sert, version par version, avec le choix de la source et l'export du rapport** (demande du porteur, 18/11 : « transparent pour les utilisateurs et simple à
-    comprendre et à auditer » ; « pas de mode administration, mais le plus d'options possible sur les dépendances, clarté et audit de sécurité »). Une ligne « Dépendances… » du menu
+16. [D] **La fenêtre « Sécurité » (ex « Dépendances ») : ce que GFS sert, version par version, avec le choix de la source et l'export du rapport** (demande du porteur, 18/11 : « transparent pour les utilisateurs et simple à
+    comprendre et à auditer » ; « pas de mode administration, mais le plus d'options possible sur les dépendances, clarté et audit de sécurité »). Une ligne « Sécurité… » du menu
     « Réglages » ouvre une fenêtre sur la base commune (7.3), qui liste **un paquet par ligne** (16 au 18/11 : les paquets que le catalogue sert, ceux d'un fichier assemblé comptés
-    un à un), avec : ce qui l'utilise et l'état (**active** : une extension cochée d'une app installée, ou une fonction native en copie figée ; **installée, non utilisée** ; **prête,
-    pas encore servie** : l'app n'est pas installée ; **au catalogue, demandée par aucune app**), la version que GFS sert (celle du contenu du fichier, jamais le numéro de
+    un à un), avec : ce qui l'utilise et son état (voir « La liste » plus bas), la version que GFS sert (celle du contenu du fichier, jamais le numéro de
     l'entrée), ses modes (copie figée toujours, CDN quand le catalogue en a une), la dernière version stable et l'écart (correctif, mineure, majeure ; en 0.x une mineure compte pour
-    une majeure), l'avis de sécurité le plus grave, et un lien vers le site ou le dépôt. Un clic déplie l'**audit** : qui l'utilise, les fichiers servis et leur empreinte SHA-384,
+    une majeure), l'avis de sécurité le plus grave, et un lien vers le site ou le dépôt. Le détail d'une bibliothèque donne son **audit** : qui l'utilise, les fichiers servis et leur empreinte SHA-384,
     **« Vérifier la copie »** (GFS relit le fichier qu'il sert et recalcule l'empreinte : intacte, différente ou illisible ; un fichier vérifié intact n'est pas relu), les adresses que
     le navigateur contacte en mode CDN (ou « aucune »), les avis (niveau, titre, fiche, version qui corrige), la licence face à la GPL 3.0 de GFS (d'après l'identifiant SPDX :
     « compatible » ou « à vérifier », jamais « incompatible » par ignorance) et les liens. **Les versions et les avis ne se lisent pas dans le navigateur** (choix du porteur,
     « relevé par GFS, sans appel externe ») : ils viennent de `bibliotheques/releve.json`, que l'outil `outils/releve-dependances.mjs` écrit d'après le registre npm et que GFS
     commite ; le pied de la fenêtre en dit la date. Un relevé fait pour une autre version que celle servie ne dit rien de sûr : ni avis ni écart, la ligne le signale ; sans relevé
     (fichier absent), la fenêtre montre ce que GFS sert et le dit. Les liens sont des adresses `https` du relevé (jamais d'un réglage, d'une table ou d'un message), dans un nouvel
-    onglet, sans rien transmettre (`noopener`). **Rangée par app** (demande du porteur, 18/11 soir : « regroupé par app, par défaut seulement celles des apps activées, un panneau refermé pour les autres ») : une section par app **installée**
-    (son nom, « n bibliothèques », « Installée »), et sous elles un **panneau refermé** « Montrer également les dépendances des apps non installées et celles sans app (n) » qui garde les apps
-    non installées (« Non installée ») et les bibliothèques qu'aucune app ne demande (section « Aucune app »). Une bibliothèque se trouve sous **chaque app qui l'utilise**, vue depuis cette app
-    (`scopeRow` : son état, ses fonctions et le choix de sa source ne parlent que d'elle ; le détail nomme tous les usages) ; la colonne « Aussi utilisée par » n'apparaît que lorsqu'une
-    bibliothèque sert à plusieurs apps. Les compteurs des filtres (Toutes, Actives, Mises à jour, Avis) et l'export portent sur toutes les bibliothèques, panneau fermé ou non : rien d'une
-    liste d'audit n'est caché, seulement replié (le nombre du panneau suit les filtres et la recherche ; quand seules les apps non installées correspondent, le vide le dit). Code :
-    `js/apps/dependencies-list.js`, `groupsOf` et `scopeRow` de `js/apps/dependencies-model.js`. **La source** (lot 3, 18/11) : le détail d'une ligne offre le **même segment « CDN | Copie figée » que la fiche d'une app**, pour la bibliothèque. Le choix n'est pas par bibliothèque mais par
+    onglet, sans rien transmettre (`noopener`). **La liste** (onglet « Bibliothèques », maquette validée le 23/12) : d'abord ce que **les réglages font charger** (une extension ajoutée d'une app
+    installée), puis des volets : chargées par les apps **quand on s'en sert** (les fonctions natives d'une app installée), **que les apps chargent elles-mêmes** (point 17), **désactivées** (une
+    extension retirée) et **pour aucune de vos apps** (app non installée, ou bibliothèque qu'aucune app ne demande). Une bibliothèque est **une seule ligne** même commune à deux apps (elle nomme leurs
+    fonctions et leurs apps) ; une ligne dit en un mot et une icône : faille, plus récente (avec la version), à jour, ou rien (rien n'est chargé). La recherche (mots dans n'importe quel ordre) et « En
+    retard » (une faille, ou une version plus récente de ce qui se charge) filtrent et ouvrent les volets. Un clic ouvre le **détail**, à la place de la liste (le retour rend la ligne et sa place) :
+    l'état, « Désactiver « … » » ou « Activer « … » » (une extension, par app ; « Annuler » au pied remet l'extension avec son choix de source), « Enregistrer le signalement » quand elle a une faille,
+    la source (ci-dessous) et, repliés, licence et vérification de la copie. Code : `js/apps/security-shelf.js` (les groupes), `security-libs.js` (la liste), `security-library.js` (le détail).
+    **La source** (lot 3, 18/11) : le détail d'une bibliothèque offre le **même segment « CDN | Copie figée » que la fiche d'une app**, pour la bibliothèque. Le choix n'est pas par bibliothèque mais par
     fonction (une extension d'une app, ou une fonction native, points 12 et 14) : celui d'une bibliothèque vaut pour **chaque fonction qui l'utilise** et s'écrit dans la même table (`modes`), **une seule
     écriture par app** (`AppsState.setSources`) ; les autres bibliothèques de ces fonctions suivent, et le détail le dit. Grisé, jamais masqué, avec sa raison : le CDN d'une fonction dont une bibliothèque
     n'a pas d'adresse publique (pdf.js), la copie d'une fonction native dont GFS n'a pas toutes les bibliothèques, une app non installée, une extension non ajoutée, le document en lecture seule ou sans
     accès complet (la raison de `writeBlock`). Rien ne s'écrit sans un geste de la personne ; un refus de la table se dit et l'état revient à ce qu'elle dit. **« Tout en copie figée »** (pied de la
     fenêtre) : le réglage des réseaux fermés ; une question (une fenêtre du widget) dit les apps et leurs fonctions, « Annuler » n'écrit rien, confirmer écrit une fois par app ; quand chaque fonction qui le
-    peut y est déjà, le bouton devient « Tout en CDN » (le retour, avec sa question). **« Exporter »** : deux fichiers JSON fabriqués dans le navigateur, sans rien envoyer : le rapport de GFS
+    peut y est déjà, le bouton devient « Tout en ligne » (le retour, avec sa question). **« Exporter »** : deux fichiers JSON fabriqués dans le navigateur, sans rien envoyer : le rapport de GFS
     (`gfs-dependances-AAAA-MM-JJ.json` : ce que la fenêtre montre, source retenue comprise) et l'inventaire **CycloneDX 1.5** (`….cdx.json` : un composant par bibliothèque avec `purl`, licence, empreinte
     SHA-384 en hexadécimal quand un seul fichier la porte seul, adresses du CDN avec leur empreinte, avis du relevé en `vulnerabilities`). **Les bibliothèques que chaque app porte
     elle-même** : point 17. Code : `js/apps/dependencies-model.js` (lignes), `-source.js` (ce qui se choisit, le plan d'écriture), `-source-view.js`, `-foot.js`, `-export.js`,
-    `-cyclonedx.js`, `-audit.js`, `-detail.js`, `-window.js`, `-control.js`, `licences.js`, `version-gap.js` (la règle de l'écart, partagée avec l'outil). Mesuré dans un vrai Grist (faits vérifiés 119, `labo/run-dependances.mjs`) : le choix s'écrit et revient au rechargement, la question de « Tout… » rend la fenêtre inerte, la lecture seule n'écrit rien. [M]
+    `-cyclonedx.js`, `-audit.js`, `-detail.js`, `-carried-view.js`, `-window.js`, `-control.js`, `licences.js`, `version-gap.js` (la règle de l'écart, partagée avec l'outil). Mesuré dans un vrai Grist (faits vérifiés 119, `labo/run-dependances.mjs`) : le choix s'écrit et revient au rechargement, la question de « Tout… » rend la fenêtre inerte, la lecture seule n'écrit rien. [M]
 
 
     **Refonte « Sécurité » (maquette validée par le porteur le 23/12).** La ligne du menu s'appelle « Sécurité… » (bouclier) et porte, au bout, le nombre de points à régler. La fenêtre a un
@@ -657,8 +657,8 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     ou « Rien à régler » (seulement si le contrôle et le relevé se sont lus, et en disant les apps installées pas encore contrôlées), puis **ce que les réglages chargent** (une tuile par
     extension ajoutée) et deux liens : les bibliothèques chargées à l'usage (onglet « Bibliothèques ») et **toutes les vérifications, règle par règle** (la vue d'avant, entière). « Voir »
     ouvre le détail d'un point : à qui revient la correction, « Enregistrer le signalement » (un fichier texte, rien n'est envoyé), « Ouvrir la fiche de l'app » et les détails techniques
-    repliés ; une faille mène à sa ligne dans « Bibliothèques ». **« Bibliothèques »** est la liste décrite ci-dessus, inchangée. Le pied dit la date du contrôle (ou du relevé sur la liste) ;
-    « Tout en copie figée » n'est offert que sur la liste. Les onglets « Accès » et « Audit » suivent.
+    repliés ; une faille mène à sa ligne dans « Bibliothèques ». **« Bibliothèques »** est la liste décrite ci-dessus. Le pied dit la date du contrôle (ou du relevé sur la liste) ;
+    « Tout en copie figée » n'est offert que sur la liste. Les onglets « Accès » et « Audit » suivent. Mesuré dans un vrai Grist (`labo/run-dependances.mjs`, français et anglais, clair et sombre, lecture seule) et sous Firefox à 700 × 400 (`test/securite-fenetre-firefox.mjs`).
 17. [D] **« Portées par l'app » : ce que chaque app charge elle-même** (demande du porteur, 18/11 : « es-tu sûr que ta fenêtre est exhaustive ? », puis la carte « Afficher aussi ce que chaque app charge elle-même ? » : « Oui, déclaré par chaque app »).
     La fenêtre du point 16 ne listait que ce que GFS sert : elle ne disait rien de ce qu'une app charge de son côté (l'éditeur de Publipostage+ depuis esm.sh, ses bibliothèques d'export depuis cdnjs, l'API de Grist depuis
     docs.getgrist.com, Leaflet de Form+…). Le champ `portees` du manifeste (2.2) le dit, app par app : une liste de `{ id, nom, version?, adresse, quand, contient?, paquet?, note? }`. `id` : minuscules, chiffres et tirets,
@@ -669,18 +669,19 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     Une liste vide dit que l'app n'en charge aucune ; le champ absent, qu'elle n'a encore rien déclaré (la fenêtre le dit sous sa liste). **Qui écrit quoi** : l'app déclare dans la section « Bibliothèques que l'app charge
     elle-même » de son `GFS-ETAT.md` (guide des apps 1.2, point 24 ; `consignes/LISEZ-MOI.md`), GFS recopie dans le manifeste qu'il tient pour elle (le contrat s'étend par ajout) ; **GFS n'en vérifie rien** (ni la version,
     ni l'adresse, ni l'empreinte) et n'offre aucun choix de source : c'est l'app qui charge. La fenêtre l'écrit en toutes lettres (« déclarée par l'app » : sous le titre du bloc, sur la note, dans le détail) et **n'offre aucune
-    adresse déclarée en lien** : elle vient de l'app, pas du relevé de GFS. **Rangement** : sous chaque app, installée ou non comme ses lignes de GFS, un bloc « Portées par l'app » à trois colonnes (la bibliothèque et son moment,
-    la version déclarée, l'adresse contactée), le démarrage avant le premier usage ; un clic déplie l'origine, la version, ce que la bibliothèque contient, l'adresse, le moment, la précision de l'app et, quand `paquet` en est un
-    que GFS garde, « GFS garde aussi une copie figée ». Elles ne se montrent que sous « Toutes » (GFS n'en connaît ni l'état, ni l'écart, ni les avis), se cherchent par nom, version, hôte et contenu, et le sous-titre les compte
-    (« n bibliothèques déclarées par les apps ») ; une app qui déclare n'en charger aucune le dit. **L'export les garde** : le rapport de GFS porte une clé `declarees` (par app, `nombre` et la liste, chaque entrée
+    adresse déclarée en lien** : elle vient de l'app, pas du relevé de GFS. **Rangement** (23/12) : le volet « Que les apps chargent elles-mêmes » de l'onglet « Bibliothèques » (point 16) : une ligne
+    par déclaration, avec l'app et le moment ; la note du volet dit ce que le contrôle a vérifié (l'adresse retrouvée dans le code de l'app) ; le détail donne l'origine, la version, ce que la
+    bibliothèque contient, l'adresse, le moment, la précision de l'app et, quand `paquet` en est un que GFS garde, « GFS garde aussi une copie figée ». La recherche les trouve par nom, version, hôte
+    et contenu ; « En retard » ne les garde que si le contrôle a retrouvé une faille ou une version plus récente ; le compte du bas de la liste dit combien les apps en déclarent.
+    **L'export les garde** : le rapport de GFS porte une clé `declarees` (par app, `nombre` et la liste, chaque entrée
     `declaree_par: "app"` et `verifiee: false`) ; l'inventaire CycloneDX un composant `gfs:declared:<app>:<id>` sans `purl`, sans licence et sans empreinte, avec les propriétés `gfs:declared-by-app`, `gfs:verified` (`false`) et
     `gfs:loaded`. **Pas encore** (second lot) : la dernière version stable et les avis de ces bibliothèques, que le relevé ne couvre pas. Code : `js/apps/manifest-carried.js` (la validation), `dependencies-carried.js` (le modèle),
-    `dependencies-carried-view.js` (le bloc et son détail), `groupsOf` de `dependencies-model.js`. Mesuré sous Firefox à 700 × 400 (`test/dependances-carried-firefox.mjs`) et dans un vrai Grist (`labo/run-dependances.mjs` :
+    `dependencies-carried-view.js` (son détail). Mesuré sous Firefox à 700 × 400 (`test/securite-fenetre-firefox.mjs`) et dans un vrai Grist (`labo/run-dependances.mjs` :
     le manifeste de Publipostage+ en déclare neuf, la fenêtre n'appelle aucune des adresses déclarées ; faits vérifiés 132). [M]
 
 18. [D] **Le contrôle de sécurité des apps : `bibliotheques/securite.json`** (choix du porteur, 18/11, « Idem + alertes relayées par les apps » ; cahier 3.2.1 et 3.2.2 ; guide des apps 1.4 ; faits
     vérifiés 133). Le fichier est écrit par `outils/controle-securite.mjs` (à la main, ou chaque lundi par `.github/workflows/controle-securite.yml`, qui pousse une branche `controle-securite-AAAAMMJJ` (en `--force` : une 2e exécution le même jour remplace la 1re ; jamais une demande de fusion : choix du porteur, 25/11) si autre chose que la date
-    change) et commité ; **la fenêtre « Dépendances » le lit, le navigateur de la personne n'appelle rien**. `{ contrat: 0, controle: <date ISO>, origine: 'local' | 'actions', apps: { <id>: … } }`, une entrée par app du
+    change) et commité ; **la fenêtre « Sécurité » le lit, le navigateur de la personne n'appelle rien**. `{ contrat: 0, controle: <date ISO>, origine: 'local' | 'actions', apps: { <id>: … } }`, une entrée par app du
     catalogue : `depot`, `reference` (le commit du sous-module), `entree` (la page que le manifeste ouvre : celle qui compte, pas la page d'accueil), `lecture` (`page`, `code` : GFS a lu la copie de l'app
     et pas seulement sa page, `etat` : son `GFS-ETAT.md` a les sections de sécurité, `empreintes` : recalculées à ce passage), `pages` (nombre de scripts, de feuilles, d'entrées de carte d'importation,
     de scripts en ligne et de politiques), **`regles`** (`S1` à `S9`, chacune `{ etat: tenue | a-noter | non-tenue | non-verifiable, motifs: [{ code, gravite, … }], notes? }` : des codes et leurs paramètres,

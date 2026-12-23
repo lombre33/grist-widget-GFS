@@ -42,9 +42,7 @@ import { liensEspacesProblems } from './liens-espaces-firefox.mjs';
 import { poidsFenetreProblems } from './poids-fenetre-firefox.mjs';
 import { poidsAlerteProblems } from './poids-alerte-firefox.mjs';
 import { lectureRetenueProblems } from './lecture-retenue-firefox.mjs';
-import { dependancesProblems } from './dependances-firefox.mjs';
-import { carriedProblems } from './dependances-carried-firefox.mjs';
-import { securiteProblems } from './dependances-securite-firefox.mjs';
+import { securiteFenetreProblems } from './securite-fenetre-firefox.mjs';
 import { importerProblems } from './importer-firefox.mjs';
 import { iconProblems } from './icones-firefox.mjs';
 import { dossiersProblems } from './dossiers-firefox.mjs';
@@ -316,7 +314,7 @@ async function columnProblems(page, width, language, tag) {
   return found;
 }
 
-// Le bouton « Réglages » à la vraie souris, puis la ligne `row` du menu (0 : Langue, 1 : Thème, 2 : Gérer les partages, 3 : Index des noms, 4 : Dépendances, 5 : Réglages avancés, 6 : Position de la barre, 7 : À propos) ; rend ce que le menu montrait avant ce clic.
+// Le bouton « Réglages » à la vraie souris, puis la ligne `row` du menu (0 : Langue, 1 : Thème, 2 : Gérer les partages, 3 : Index des noms, 4 : Sécurité, 5 : Réglages avancés, 6 : Position de la barre, 7 : À propos) ; rend ce que le menu montrait avant ce clic.
 async function openSettings(page, row) {
   await page.click(...await page.run(centerOfGlyph, 'sliders'));
   const shown = await page.until(measureSettingsMenu, [], 1500);
@@ -324,8 +322,8 @@ async function openSettings(page, row) {
   return shown;
 }
 
-const SETTINGS_ROWS = { fr: ['Langue', 'Thème…', 'Gérer les partages…', 'Index des noms…', 'Dépendances…', 'Réglages avancés', 'Position de la barre', 'À propos…'],
-  en: ['Language', 'Theme…', 'Manage sharing…', 'Name index…', 'Dependencies…', 'Advanced settings', 'Bar position', 'About…'] };
+const SETTINGS_ROWS = { fr: ['Langue', 'Thème…', 'Gérer les partages…', 'Index des noms…', 'Sécurité…', 'Réglages avancés', 'Position de la barre', 'À propos…'],
+  en: ['Language', 'Theme…', 'Manage sharing…', 'Name index…', 'Security…', 'Advanced settings', 'Bar position', 'About…'] };
 const ADVANCED_ROWS = { fr: ['Bouton LanguageTool', 'Rouvrir au rechargement'], en: ['LanguageTool button', 'Reopen after a reload'] };
 const LANGUAGE_ROWS = { fr: ['Comme Grist (Français)', 'Français', 'English'], en: ['Same as Grist (English)', 'Français', 'English'] };
 const EDGE_ROWS = { fr: ['À gauche', 'En haut', 'À droite', 'En bas'], en: ['Left', 'Top', 'Right', 'Bottom'] };
@@ -691,9 +689,7 @@ describe('l\'interface sous Firefox', () => {
         problems.push(...await poidsFenetreProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await poidsAlerteProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await lectureRetenueProblems(page, language, caption(language, 700, 1, mode)));
-        problems.push(...await dependancesProblems(page, language, caption(language, 700, 1, mode)));
-        problems.push(...await carriedProblems(page, language, caption(language, 700, 1, mode)));
-        problems.push(...await securiteProblems(page, language, caption(language, 700, 1, mode)));
+        problems.push(...await securiteFenetreProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await importerProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await dossiersProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await favorisDossiersProblems(page, language, caption(language, 700, 1, mode)));

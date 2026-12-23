@@ -21,6 +21,9 @@ const USES = {
 };
 export const shelfUses = (row, group) => row.uses.filter(USES[group]);
 
+// « En retard » : une faille, ou une version plus récente de ce qui se charge (ce qui ne charge rien n'a rien à prendre).
+const isLate = state => state === 'flaw' || state === 'newer';
+
 // Ce que la ligne dit de sa version : « flaw » (un avis de sécurité), « idle » (rien n'est chargé), « unknown » (le relevé ne dit rien), « newer » ou « ok ».
 export function servedState(row, group, surveyed) {
   if (row.flagged) return 'flaw';
@@ -49,7 +52,7 @@ function served(row, surveyed) {
   const apps = unique(uses.map(use => use.appName)).join(', ');
   return { id: row.key, kind: 'served', group, row, title: what || row.paquet,
     detail: [what ? `${row.paquet} ${row.version}` : row.version, apps].filter(Boolean).join(' · '),
-    state: servedState(row, group, surveyed), latest: row.latest, late: row.updatable || row.flagged, text: searchText(row) };
+    state: servedState(row, group, surveyed), latest: row.latest, late: isLate(servedState(row, group, surveyed)), text: searchText(row) };
 }
 
 // Une bibliothèque qu'une app déclare charger elle-même ; celle d'une app non installée se range avec ce qui ne sert à aucune des apps de la personne.
@@ -57,7 +60,7 @@ function own(entry, check, installed) {
   const state = ownState(entry, check);
   const library = check && check.library;
   return { id: entry.key, kind: 'own', group: installed ? 'own' : 'none', entry, title: entry.name, detail: [entry.version, entry.appName]
-    .filter(Boolean).join(' · '), state, latest: (library && library.derniere) || null, late: state === 'flaw' || state === 'newer', text: carriedText(entry) };
+    .filter(Boolean).join(' · '), state, latest: (library && library.derniere) || null, late: isLate(state), text: carriedText(entry) };
 }
 
 // Ce qui demande un geste d'abord, puis par nom.

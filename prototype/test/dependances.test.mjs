@@ -1,6 +1,6 @@
-// La fenêtre « Dépendances » des réglages, sa partie sans écran : les lignes que le modèle tire du catalogue, du relevé daté et des apps installées, la licence face à la GPL 3.0,
+// La fenêtre « Sécurité » des réglages, ses bibliothèques sans écran : les lignes que le modèle tire du catalogue, du relevé daté et des apps installées, la licence face à la GPL 3.0,
 // l'audit d'une copie (SHA-384 recalculé) et les adresses que la fenêtre accepte d'offrir en lien. La fenêtre elle-même, à la souris et au clavier, à 700 × 400, en clair et en
-// sombre, se mesure sous Firefox (test/dependances-firefox.mjs, lancé par test/interfaces-firefox.test.mjs).
+// sombre, se mesure sous Firefox (test/securite-fenetre-firefox.mjs, lancé par test/interfaces-firefox.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

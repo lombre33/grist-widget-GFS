@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-ODZuvE4/xfOHra0kBZz2uTf7mHur0x3aFeNsao9uxsw='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-OSxHo/ZyAACSI3mRTIozgFPhDh3M8U5abJBamiQYQuY='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=4b8d4d68ef">
 <link rel="stylesheet" href="css/explorer.css?v=6f8e16f41e">
 <link rel="stylesheet" href="css/modules.css?v=60868bc20b">
@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="css/rights.css?v=bece849c11">
 <link rel="stylesheet" href="css/share.css?v=aa1c5351f7">
 <link rel="stylesheet" href="css/weight.css?v=0fe4de769b">
-<link rel="stylesheet" href="css/dependencies.css?v=c95739a6cf">
+<link rel="stylesheet" href="css/dependencies.css?v=365d0e2ccf">
 <link rel="stylesheet" href="css/annuaire.css?v=78e2f4cb4a">
 <link rel="stylesheet" href="css/annuaire-edit.css?v=b5864ebbcf">
 <link rel="stylesheet" href="css/annuaire-tools.css?v=36890683e1">
@@ -242,7 +242,7 @@
     "./js/apps/security-points.js": "./js/apps/security-points.js?v=c7221f131c",
     "./js/apps/security-policy.js": "./js/apps/security-policy.js?v=f4d868b1d4",
     "./js/apps/security-rules.js": "./js/apps/security-rules.js?v=b51c512cf5",
-    "./js/apps/security-shelf.js": "./js/apps/security-shelf.js?v=59ed38c991",
+    "./js/apps/security-shelf.js": "./js/apps/security-shelf.js?v=2d1cf7f94e",
     "./js/apps/settings.js": "./js/apps/settings.js?v=5f554c2362",
     "./js/apps/templates-catalogue.js": "./js/apps/templates-catalogue.js?v=fc118f400d",
     "./js/apps/templates-control.js": "./js/apps/templates-control.js?v=2d04c161a5",
@@ -1205,7 +1205,7 @@
 <link rel="modulepreload" href="./js/apps/dependencies-security-view.js?v=b3b333d75d">
 <link rel="modulepreload" href="./js/apps/security-overview.js?v=e74bad0b76">
 <link rel="modulepreload" href="./js/apps/security-point.js?v=5d3e160011">
-<link rel="modulepreload" href="./js/apps/security-shelf.js?v=59ed38c991">
+<link rel="modulepreload" href="./js/apps/security-shelf.js?v=2d1cf7f94e">
 <link rel="modulepreload" href="./js/apps/security-libs.js?v=0abbc18cce">
 <link rel="modulepreload" href="./js/apps/security-library.js?v=dde9b51fcf">
 <link rel="modulepreload" href="./js/rights/rights-actions.js?v=7b7b2f8884">

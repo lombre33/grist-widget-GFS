@@ -61,7 +61,7 @@ check('rien d\'ouvert devant le réglage', (await frame.locator('.mod').count())
 await openSettings(frame);
 const menuLine = settingsRows(frame).filter({ hasText: MENU_ENTRY });
 say('ligne du menu :', await text(menuLine));
-check('la ligne « Sécurité… » annonce les points à régler', (await menuLine.locator('.menu-badge').count()) === (readonly ? 0 : 1), await text(menuLine));
+check('la ligne « Sécurité… » annonce les points à régler (en lecture seule aussi : le fait reste vrai)', (await menuLine.locator('.menu-badge').count()) === 1, await text(menuLine));
 await page.keyboard.press('Escape');
 await openWindow('overview');
 say('aperçu :', await text(frame.locator('.sc-overview')));
@@ -95,7 +95,7 @@ if (!readonly) {
   await frame.locator('.dp').waitFor({ state: 'hidden' });
   check('« Ouvrir la fiche de l\'app » ferme la fenêtre et ouvre la fiche', (await frame.locator('.mod').count()) === 1 && /Publipostage\+/.test(await text(frame.locator('.mod'))));
   await closeModules(page, frame);
-}
+} else await closeWindow();
 
 // ----- L'onglet « Bibliothèques » : ce que les réglages font charger, puis les volets.
 await openWindow();
@@ -184,7 +184,7 @@ if (readonly) {
 const echarts = await openLib('echarts');
 await shot('1-detail');
 say('détail :', await text(echarts));
-check('le détail : la fonction, la bibliothèque et l\'app, le retour à la place des onglets', /Graphique/.test(await text(echarts.locator('h3'))) && /echarts 6\.1\.0/.test(await text(echarts.locator('.sc-lib-head')))
+check('le détail : la fonction, la bibliothèque et l\'app, le retour à la place des onglets', /Graphique|Chart/.test(await text(echarts.locator('h3'))) && /echarts 6\.1\.0/.test(await text(echarts.locator('.sc-lib-head')))
   && (await frame.locator('[data-fk="sc-back"]').isVisible()));
 await frame.locator('[data-fk="sc-audit"]').click();
 check('« Licence et vérification de la copie » : la licence, les fichiers, l\'intégrité', /Apache-2\.0/.test(await text(echarts)) && /sha384-/.test(await text(echarts)) && (await frame.locator('[data-fk^="dep-verify-"]').count()) === 1, await text(echarts));

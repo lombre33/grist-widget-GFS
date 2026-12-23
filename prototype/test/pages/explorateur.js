@@ -875,7 +875,7 @@ async function mount() {
     window.__weightEstimate = estimate;
     return openWeight({ container: stage, t: i18n.t, locale, inertTargets: () => [explorer.root], estimate, load: (update, cancelled) => readWeight(fakeSql(window.__weightKind), update, cancelled) });
   };
-  // La fenêtre « Dépendances » (js/apps/dependencies-window.js, test/dependances-firefox.mjs) : la vraie fenêtre, le vrai catalogue et le vrai relevé de GFS (servis par la page d'essai), le vrai audit des copies
+  // La fenêtre « Sécurité » (js/apps/dependencies-window.js, test/securite-fenetre-firefox.mjs) : la vraie fenêtre, le vrai catalogue et le vrai relevé de GFS (servis par la page d'essai), le vrai audit des copies
   // (les fichiers de vendor/, relus par la page) et les vraies apps : le vrai manifeste de Publipostage+ et le vrai `AppsState`, dont la table du document est une mémoire (`window.__dependencyMemory`). Publipostage+ est
   // installé, ses extensions « Graphique » et « Lecture de PDF » cochées : les lignes d'Écriture en direct, d'ExcelJS… restent « au catalogue ». `window.__tamper` (un bout de chemin) change les octets que la page lit
   // pour ce fichier : l'audit doit alors dire que la copie ne correspond pas. `window.__dependencyBlocked` (un texte) rend les choix impossibles ; `window.__saved` garde les rapports que la page aurait offerts.
@@ -895,7 +895,7 @@ async function mount() {
       return { catalogue, releve, securite };
     });
   window.__dependencyModules = () => dependencyData.then(() => appsState.model());
-  // Ce que les apps déclarent charger elles-mêmes (« Portées par l'app », js/apps/dependencies-carried.js, test/dependances-carried-firefox.mjs) : sans `window.__carried`, aucune app ne déclare rien
+  // Ce que les apps déclarent charger elles-mêmes (« Portées par l'app », js/apps/dependencies-carried.js, test/securite-fenetre-firefox.mjs) : sans `window.__carried`, aucune app ne déclare rien
   // (les mesures de la fenêtre sans cette partie) ; avec, le vrai manifeste de Publipostage+ déclare les siennes, Automation+ (installée) déclare n'en charger aucune, Form+ (pas installée) déclare Leaflet.
   const carriedModel = () => {
     const model = appsState.model();

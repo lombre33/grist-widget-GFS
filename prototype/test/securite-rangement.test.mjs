@@ -92,6 +92,7 @@ test('la recherche prend les mots dans n\'importe quel ordre ; « En retard » n
   assert.deepEqual(found, ['echarts']);
   assert.deepEqual(all.filter(item => matchesShelf(item, [], true)).map(item => item.late), all.filter(item => item.late).map(() => true));
   assert.ok(all.some(item => item.late), 'le relevé du jour a des versions à prendre');
+  assert.ok(all.every(item => item.late === ['flaw', 'newer'].includes(item.state)), 'ce qui ne charge rien n\'est pas « en retard »');
   assert.ok(!matchesShelf(paquet(shelf(), 'echarts'), [], true));
 });
 

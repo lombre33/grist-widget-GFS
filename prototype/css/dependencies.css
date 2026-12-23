@@ -64,6 +64,10 @@
 .dp-export-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* La vue « Sécurité » (js/apps/dependencies-security-view.js, cahier 3.2.2) : une section par app, une ligne par règle (état en mot et icône, motifs, d'où vient le jugement). */
+.dp-group-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 7px 14px 6px; border-bottom: 1px solid var(--border); background: var(--surface-sunken); }
+.dp-group-head h3 { margin: 0; font-size: 1em; font-weight: 700; color: var(--text); }
+.dp-group-head .dp-chip { margin-left: auto; }
+.dp-empty { margin: 0; color: var(--text-muted); }
 .dp-sec-intro { margin: 0; padding: 10px 14px 6px; font-size: max(12.5px, var(--fs-min)); color: var(--text); }
 .dp-sec-none { padding: 14px; }
 .dp-sec-more { border-top: 0; border-bottom: 1px solid var(--border); }

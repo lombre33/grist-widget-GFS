@@ -1,6 +1,6 @@
 // « Portées par l'app » (demande du porteur, 18/11 : « Oui, déclaré par chaque app ») : la validation de `portees` dans le manifeste, ce que la fenêtre en tire (js/apps/
 // dependencies-carried.js), leur place dans le rapport exporté. La fenêtre elle-même se mesure sous Firefox
-// (test/dependances-firefox.mjs).
+// (test/securite-fenetre-firefox.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

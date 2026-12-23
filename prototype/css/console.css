@@ -103,9 +103,19 @@
   background: var(--surface); color: var(--text); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(13px, var(--fs-min)); }
 .cs-cmd:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 
-/* Les deux réglages de la console de fichiers, dans le pied de la fenêtre et dans l'en-tête du panneau fixé : grisés devant la requête (jamais cachés) ; « Suivre
-   l'explorateur » allumé se lit au trait de son contour et au gras, pas à la seule couleur (et `aria-pressed` le dit). */
+/* Les deux réglages de la console de fichiers, dans le pied de la fenêtre et dans l'en-tête du panneau fixé : grisés devant la requête (jamais cachés). « Fixer en bas »
+   allumé se lit au trait de son contour et au gras, pas à la seule couleur (et `aria-pressed` le dit). Le commutateur du dossier (js/console/follow-switch.js) a
+   trois positions côte à côte (le segment de la console) : celle qui est choisie a le même trait et le même gras. */
 .cs-foot-btn[aria-pressed="true"], .cs-dock-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
+.cs-follow { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+.cs-follow-cap { display: none; font-size: max(12.5px, var(--fs-min)); font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.cs-follow-seg .cs-seg-b { height: 26px; padding: 0 8px; }
+.cs-follow-seg .cs-seg-b[aria-pressed="true"] { font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
+/* À 700 px il n'y a pas la place de trois mots : seule la position choisie garde son nom, les deux autres ne gardent que leur icône (leur nom est en info-bulle et
+   lu par `aria-label`). Dès que la fenêtre ou le panneau est large, les trois mots et le mot « Dossier » reviennent. */
+.cs-follow-seg .cs-seg-b:not([aria-pressed="true"]) .cs-seg-t { display: none; }
+@container cs (min-width: 880px) { .cs-follow-cap { display: inline; } .cs-follow-seg .cs-seg-b:not([aria-pressed="true"]) .cs-seg-t { display: inline; } }
+@container csd (min-width: 880px) { .cs-follow-cap { display: inline; } .cs-follow-seg .cs-seg-b:not([aria-pressed="true"]) .cs-seg-t { display: inline; } }
 
 /* La console de fichiers fixée en bas (js/console/console-dock.js) : la page devient une colonne, la scène (explorateur, cadres, barre) en garde tout sauf la hauteur
    du panneau. Fermé, rien de cela ne s'applique : la page est celle d'avant. */
@@ -116,7 +126,7 @@ body[data-cs-dock] .stage { flex: 1 1 0; height: auto; min-height: 0; }
 .cs-dock-grip { position: absolute; top: 0; left: 0; right: 0; height: 7px; z-index: 1; cursor: ns-resize; touch-action: none; }
 .cs-dock-grip:hover { background: var(--accent-soft); }
 .cs-dock-grip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
-.cs-dock-head { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 8px 0; }
+.cs-dock-head { container: csd / inline-size; flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 8px 0; }
 .cs-dock-title { overflow: hidden; font-weight: 600; font-size: max(13px, var(--fs-min)); text-overflow: ellipsis; white-space: nowrap; }
 .cs-dock-btn { flex: none; height: 26px; }
 .cs-dock .cs-shell { flex: 1 1 auto; border: 0; border-radius: 0; box-shadow: none; background: transparent; padding: 4px 8px 8px; }
@@ -133,6 +143,8 @@ body[data-cs-dock] .stage { flex: 1 1 0; height: auto; min-height: 0; }
   .cs-promptbar .btn { padding: 0 8px; }
   .cs-foot-btn .cs-label, .cs-dock-btn .cs-label { display: none; }
   .cs-foot-btn, .cs-dock-btn { padding: 0 8px; }
+  .cs-follow-seg .cs-seg-t { display: none; }
+  .cs-follow-seg .cs-seg-b:not([aria-pressed="true"]) { display: none; }
 }
 
 /* les noms que Tab laisse à choisir sous la requête : une ligne, coupée par des points de suspension (la liste entière est en info-bulle) */

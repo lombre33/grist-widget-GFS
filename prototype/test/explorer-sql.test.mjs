@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFiles } from '../js/explorer/explorer-data.js';
-import { createLightReader, neededColumns, rowsStatement, schemaStatement, readRows, HEAVY_BYTES } from '../js/explorer/explorer-sql.js';
+import { createLightReader, neededColumns, rowsStatement, schemaStatement, schemaFromStructure, readRows, HEAVY_BYTES } from '../js/explorer/explorer-sql.js';
 import { rowWeigher } from '../js/weight/weight.js';
 import { filesEntry, filesManifest } from '../js/files/gfs-files.js';
 import { BIN_COLUMNS } from '../js/files/gfs-trash.js';
@@ -348,4 +348,75 @@ test('une colonne que le document n\'a pas (un document ancien) se lit comme vid
   assert.deepEqual(second.files, first.files);
   assert.ok(second.files.every(file => file.by === ''));
   assert.equal(await reader.read('Table_inconnue', ['Nom']), null);
+});
+
+// ── Les colonnes tirées de la structure que le démarrage a déjà lue (17/12, « cinq échanges ramenés à deux ») : pas de jeton ni de lecture SQL de la structure au premier passage ──
+
+// La lecture SQL de la structure (`schemaStatement`) parmi les appels de la base d'essai, qui compte aussi ses propres lectures des tables internes.
+const schemaReads = db => db.calls.filter(call => call.includes('c.colId NOT LIKE')).length;
+
+// Les tables internes de Grist telles que `fetchTable` les rend (en colonnes), lues dans la base d'essai ; `refuse` : Grist ne les donne pas.
+const columnar = rows => Object.fromEntries(Object.keys(rows[0] || { id: 0 }).map(key => [key, rows.map(row => row[key])]));
+function withStructure(db, { refuse = false } = {}) {
+  const fetchTable = async name => {
+    if (!name.startsWith('_grist_')) return db.port.doc.fetchTable(name);
+    db.calls.push(`fetchTable ${name}`);
+    if (refuse) throw new Error('refusé');
+    return columnar(await db.sql(`SELECT * FROM ${name} ORDER BY id`));
+  };
+  return { ...db, port: { doc: { ...db.port.doc, fetchTable } } };
+}
+const structureOf = async db => [columnar(await db.sql('SELECT * FROM _grist_Tables ORDER BY id')), columnar(await db.sql('SELECT * FROM _grist_Tables_column ORDER BY id'))];
+
+test('schemaFromStructure : les mêmes colonnes, les mêmes types et le même ordre que la lecture SQL de la structure, sans les colonnes d\'aide ni le rang (SQLite réel)', { skip }, async () => {
+  const db = makeDb(document());
+  const names = ['Publipostage_Modeles', 'Publipostage_Versions', 'GFS_Files', 'GFS_Trash'];
+  const sqlRows = await db.sql(schemaStatement(names));
+  const expected = new Map();
+  for (const row of sqlRows) expected.set(row.tableId, [...(expected.get(row.tableId) || []), { colId: String(row.colId), type: String(row.type) }]);
+  const [tables, columns] = await structureOf(db);
+  const found = schemaFromStructure(tables, columns, names);
+  assert.deepEqual([...found.keys()].sort(), [...expected.keys()].sort());
+  for (const [name, list] of expected) assert.deepEqual(found.get(name), list, `${name} : les colonnes`);
+  assert.ok(![...found.values()].flat().some(({ colId }) => colId === 'manualSort' || /^gristhelper/i.test(colId)));
+});
+
+test('schemaFromStructure : une table que la structure ne dit pas, ou une structure illisible, ne donne rien de sûr (null : la lecture SQL refait ce travail)', { skip }, async () => {
+  const db = makeDb(document());
+  const [tables, columns] = await structureOf(db);
+  assert.equal(schemaFromStructure(tables, columns, ['GFS_Files', 'Table_Absente']), null);
+  assert.equal(schemaFromStructure(null, columns, ['GFS_Files']), null);
+  assert.equal(schemaFromStructure({ id: [1], tableId: ['GFS_Files'] }, {}, ['GFS_Files']).get('GFS_Files').length, 0, 'une table sans colonne dans la structure est une table sans colonne');
+  assert.deepEqual([...schemaFromStructure(tables, columns, ['Nom invalide"; DROP', 'GFS_Files']).keys()], ['GFS_Files'], 'un nom qui n\'est pas un identifiant de Grist est écarté, comme par la lecture SQL');
+});
+
+test('loadFiles : au premier passage, les colonnes viennent de la structure déjà lue (aucune lecture SQL de la structure) et rendent les mêmes fichiers, au même poids ; les passages suivants relisent par SQL', { skip }, async () => {
+  const base = makeDb(document());
+  const apps = [{ manifest: publipostage() }, { manifest: form() }, filesEntry()];
+  const full = await loadFiles(base.port, apps, '');
+  const db = withStructure(makeDb(document()));
+  const reader = createLightReader({ sql: db.sql, threshold: 1000 });
+  const first = await loadFiles(db.port, apps, '', reader);
+  assert.equal(first.stats.light, true);
+  assert.deepEqual(first.files, full.files);
+  assert.deepEqual(first.trash, full.trash);
+  assert.equal(first.stats.bytes, full.stats.bytes);
+  assert.ok(db.calls.includes('fetchTable _grist_Tables') && db.calls.includes('fetchTable _grist_Tables_column'), 'la structure est celle que le port rend (déjà lue par le démarrage)');
+  assert.equal(schemaReads(db), 0, 'aucune lecture SQL de la structure');
+  assert.equal(db.calls.filter(call => call.startsWith('SELECT id')).length, 4, 'une lecture de lignes par table, comme avant');
+  db.calls.length = 0;
+  const second = await loadFiles(db.port, apps, '', reader);
+  assert.equal(second.stats.light, true);
+  assert.deepEqual(second.files, full.files);
+  assert.equal(schemaReads(db), 1, 'le passage suivant relit la structure par SQL : il ne lit pas deux tables internes entières à chaque relecture');
+  assert.ok(!db.calls.includes('fetchTable _grist_Tables_column'));
+});
+
+test('loadFiles : la structure que Grist refuse (ou ne rend pas) ne coûte rien : les colonnes se lisent par SQL, la lecture légère reste allumée', { skip }, async () => {
+  const db = withStructure(makeDb(document()), { refuse: true });
+  const reader = createLightReader({ sql: db.sql, threshold: 1000, warn: () => assert.fail('rien ne doit s\'éteindre') });
+  const first = await loadFiles(db.port, [{ manifest: publipostage() }, filesEntry()], '', reader);
+  assert.equal(first.stats.light, true);
+  assert.equal(schemaReads(db), 1);
+  assert.equal(reader.isActive(), true);
 });

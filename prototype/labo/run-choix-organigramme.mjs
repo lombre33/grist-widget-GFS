@@ -33,7 +33,11 @@ const unexpected = run => run.problems.filter(problem => !run.allow.some(known =
 const nodeOf = (frame, name) => frame.locator('.op-tn', { has: frame.locator('.op-nm > span', { hasText: new RegExp(`^${name}$`) }) });
 const ticked = frame => frame.locator('.op-row.is-on').count();
 const summary = async frame => norm(await frame.locator('.op-sum b').innerText());
-const chips = frame => frame.locator('.mg-postebox .mg-chip');
+// Le champ « postes » se résume au-delà de six pastilles (quatre et « + n autres… ») : le nombre de postes est celui des pastilles montrées plus n.
+const chips = { count: async frame => {
+  const more = frame.locator('.mg-postebox [data-fk="manage-poste-more"]');
+  return (await frame.locator('.mg-postebox .mg-chip:not(.is-more)').count()) + ((await more.count()) ? Number((await more.innerText()).match(/\d+/)[0]) : 0);
+} };
 const groupOf = async (run, name) => ((await rowsOf(run, 'GFS_Groups')) || []).find(each => each.Name === name);
 
 async function play(run) {
@@ -79,6 +83,20 @@ async function play(run) {
   await shot(frame, '1-formulaire');
 
   say('--- 1. sans niveaux, le bouton n\'est jamais une impasse : il pose la question et mène au réglage de l\'organigramme ---');
+  // « Voir les personnes » (au bout de la phrase du champ) pose la même question, sans rien perdre : « Annuler » laisse le formulaire comme il était
+  await postes.click();
+  await frame.locator('.menu.sug-multi .sug-multi-item').first().click();
+  await frame.locator('[data-fk="manage-poste-done"]').click();
+  // le bouton est grisé (pas d'organigramme lisible) : Playwright ne clique pas un `aria-disabled`, le clavier le fait (Entrée sur le bouton pris au Tab)
+  await frame.locator('[data-fk="manage-poste-people"]').focus();
+  await page.keyboard.press('Enter');
+  await frame.locator('.mod.ask').waitFor({ state: 'visible', timeout: 20000 });
+  const askedPeople = norm(await frame.locator('.mod.ask').innerText());
+  check('« Voir les personnes » sans niveaux pose la même question avec « Régler l\'organigramme… » (jamais une impasse)', askedPeople.includes(t('an.grp.noLevels')) && askedPeople.includes(t('imp.levels.set')), askedPeople.slice(0, 200));
+  await frame.locator('[data-fk="ask-no"]').click();
+  await frame.locator('.mod.ask').waitFor({ state: 'detached' });
+  check('« Annuler » laisse le formulaire et sa pastille de poste comme ils étaient', (await chips.count(frame)) === 1 && (await frame.locator('.mod.mg').count()) === 1);
+  await frame.locator('.mg-postebox .mg-chip-x').first().click();
   await org.click();
   await frame.locator('.mod.ask').waitFor({ state: 'visible', timeout: 20000 });
   const asked = norm(await frame.locator('.mod.ask').innerText());
@@ -111,28 +129,28 @@ async function play(run) {
   check('elle tient dans le cadre, lisible', await popupFits(frame, '.menu.sug-multi') && (await contrastProblems(frame, '.menu.sug-multi')).length === 0, [await contrastProblems(frame, '.menu.sug-multi')]);
   await shot(frame, '2-postes-liste');
   await rows.nth(1).click();
-  check('un clic coche un poste : la liste reste ouverte, la pastille est là, la case est pleine', (await frame.locator('.menu.sug-multi').count()) === 1 && (await chips(frame).count()) === 1
+  check('un clic coche un poste : la liste reste ouverte, la pastille est là, la case est pleine', (await frame.locator('.menu.sug-multi').count()) === 1 && (await chips.count(frame)) === 1
     && (await frame.locator('.sug-multi-item .sug-cb.is-on').count()) === 1);
   await rows.nth(5).click({ modifiers: ['Shift'] });
-  check('Maj + clic coche la plage (du 2e au 6e : cinq postes)', (await chips(frame).count()) === 5 && (await frame.locator('.sug-multi-item .sug-cb.is-on').count()) === 5, await chips(frame).count());
+  check('Maj + clic coche la plage (du 2e au 6e : cinq postes)', (await chips.count(frame)) === 5 && (await frame.locator('.sug-multi-item .sug-cb.is-on').count()) === 5, await chips.count(frame));
   await frame.locator('[data-fk="manage-poste-all"]').waitFor();
   const label = norm(await frame.locator('[data-fk="manage-poste-all"]').innerText());
   check('« Cocher les n postes » dit le nombre qu\'il reste à cocher', label === norm(t('manage.groups.postes.all', { n: COUNTS.all - 5 })), label);
   await postes.fill('directeur');
   const found = await frame.locator('.menu.sug-multi .sug-multi-item').count();
   await frame.locator('[data-fk="manage-poste-all"]').click();
-  check('avec une recherche, « Cocher les n postes » ne coche que ce que la liste montre', found >= 2 && (await chips(frame).count()) >= 5 && (await chips(frame).count()) < COUNTS.all, [found, await chips(frame).count()]);
+  check('avec une recherche, « Cocher les n postes » ne coche que ce que la liste montre', found >= 2 && (await chips.count(frame)) >= 5 && (await chips.count(frame)) < COUNTS.all, [found, await chips.count(frame)]);
   await postes.fill('');
   await frame.locator('[data-fk="manage-poste-all"]').click();
-  check('sans recherche, il coche tout : les 20 postes sont dans le champ', (await chips(frame).count()) === COUNTS.all, await chips(frame).count());
+  check('sans recherche, il coche tout : les 20 postes sont dans le champ', (await chips.count(frame)) === COUNTS.all, await chips.count(frame));
   check('plus rien à cocher : le bouton « Cocher les n postes » disparaît', (await frame.locator('[data-fk="manage-poste-all"]').count()) === 0);
   await rows.nth(0).click();
   await rows.nth(1).click();
-  check('un clic sur un poste coché le décoche (sa pastille part)', (await chips(frame).count()) === COUNTS.all - 2, await chips(frame).count());
+  check('un clic sur un poste coché le décoche (sa pastille part)', (await chips.count(frame)) === COUNTS.all - 2, await chips.count(frame));
   await frame.locator('[data-fk="manage-poste-done"]').click();
-  check('« Fermer » referme la liste ; les pastilles restent', (await frame.locator('.menu.sug-multi').count()) === 0 && (await chips(frame).count()) === COUNTS.all - 2);
-  for (let left = await chips(frame).count(); left > 0; left--) await frame.locator('.mg-postebox .mg-chip-x').first().click();
-  check('les pastilles se retirent une à une d\'un clic', (await chips(frame).count()) === 0);
+  check('« Fermer » referme la liste ; les pastilles restent', (await frame.locator('.menu.sug-multi').count()) === 0 && (await chips.count(frame)) === COUNTS.all - 2);
+  for (let left = await chips.count(frame); left > 0; left--) await frame.locator('.mg-postebox .mg-chip-x').first().click();
+  check('les pastilles se retirent une à une d\'un clic', (await chips.count(frame)) === 0);
 
   say('--- 3. la fenêtre : l\'arbre à gauche, les postes à droite, à 700 × 400 ---');
   await org.click();
@@ -216,7 +234,7 @@ async function play(run) {
   check('Flèche bas passe au nœud suivant ; Espace le coche', focused !== '' && (await summary(frame)) !== '' && (await frame.locator('.op-tn[aria-checked="true"]').count()) >= 1, focused);
   await page.keyboard.press('Escape');
   await frame.locator('.mod.op').waitFor({ state: 'detached' });
-  check('Échap ferme la fenêtre sans rien ajouter : le champ « postes » et les adresses sont comme avant', (await chips(frame).count()) === 0 && (await frame.locator('.mg-chipbox:not(.mg-postebox) .mg-chip').count()) === 0
+  check('Échap ferme la fenêtre sans rien ajouter : le champ « postes » et les adresses sont comme avant', (await chips.count(frame)) === 0 && (await frame.locator('.mg-chipbox:not(.mg-postebox) .mg-chip').count()) === 0
     && (await frame.locator('[data-fk="manage-group-name"]').inputValue()) === 'Ressources');
 
   say('--- 8. « Ajouter au groupe » : les postes vont dans le champ, les personnes dans les adresses ---');
@@ -227,8 +245,8 @@ async function play(run) {
   await frame.locator('.op-row', { hasText: 'Zoé Mercier' }).click();
   await frame.locator('[data-fk="orgpick-ok"]').click();
   await frame.locator('.mod.op').waitFor({ state: 'detached' });
-  check('le champ « postes » reçoit les 8 postes du pôle (pastilles) ; l\'adresse de la personne cochée est une pastille d\'adresse', (await chips(frame).count()) === COUNTS.pole
-    && (await frame.locator('.mg-chip[data-person="zoe.mercier@exemple.fr"]').count()) === 1, [await chips(frame).count(), await frame.locator('.mg-chipbox:not(.mg-postebox) .mg-chip').count()]);
+  check('le champ « postes » reçoit les 8 postes du pôle (pastilles) ; l\'adresse de la personne cochée est une pastille d\'adresse', (await chips.count(frame)) === COUNTS.pole
+    && (await frame.locator('.mg-chip[data-person="zoe.mercier@exemple.fr"]').count()) === 1, [await chips.count(frame), await frame.locator('.mg-chipbox:not(.mg-postebox) .mg-chip').count()]);
   check('le formulaire dit ce qui s\'est passé (« 8 postes · 1 personne choisis dans l\'organigramme »)', norm(await frame.locator('.mod.mg .mod-foot .mod-note').innerText()) === norm(t('orgpick.done', { postes: COUNTS.pole, people: 1 })),
     await frame.locator('.mod.mg .mod-foot .mod-note').innerText());
   await shot(frame, '6-formulaire-rempli');
@@ -241,7 +259,7 @@ async function play(run) {
   await frame.locator('.op-row', { hasText: 'Zoé Mercier' }).click();
   await frame.locator('[data-fk="orgpick-ok"]').click();
   await frame.locator('.mod.op').waitFor({ state: 'detached' });
-  check('tout décocher puis « Ajouter au groupe » retire du formulaire ces postes et cette adresse (la fenêtre remplace, elle n\'ajoute pas seulement)', (await chips(frame).count()) === 0
+  check('tout décocher puis « Ajouter au groupe » retire du formulaire ces postes et cette adresse (la fenêtre remplace, elle n\'ajoute pas seulement)', (await chips.count(frame)) === 0
     && (await frame.locator('.mg-chip[data-person="zoe.mercier@exemple.fr"]').count()) === 0);
   await org.click();
   await frame.locator('.mod.op').waitFor({ state: 'visible' });
@@ -280,7 +298,7 @@ async function play(run) {
   await nodeOf(frame, 'Direction des finances').locator('.op-cbtn').click();
   await frame.locator('[data-fk="orgpick-ok"]').click();
   await frame.locator('.mod.op').waitFor({ state: 'detached' });
-  check('le champ garde 4 postes (le pôle moins la direction des finances)', (await chips(frame).count()) === COUNTS.pole - COUNTS.direction, await chips(frame).count());
+  check('le champ garde 4 postes (le pôle moins la direction des finances)', (await chips.count(frame)) === COUNTS.pole - COUNTS.direction, await chips.count(frame));
   await frame.locator('[data-fk="manage-group-save"]').click();
   await frame.locator('.mod.mg [data-fk="manage-group-new"]').waitFor({ timeout: 40000 });
   await page.waitForTimeout(500);

@@ -179,7 +179,7 @@ export class GfsController {
       explorer: () => this.explorer, openedBar: () => this.openedBar, appName: this.appName, t: this.t, onSpaces: spaces => this.#onSpaces(spaces),
       onFiles: files => void this.followFolders(files),
       onNotices: result => void this.notices.update(noticeInput(result)),
-      onStats: stats => { this.doc.body.dataset.explorerStats = JSON.stringify(stats); this.liveList.note(stats); },
+      onStats: stats => { this.doc.body.dataset.explorerStats = JSON.stringify(stats); this.liveList.note(stats); this.indexOffer.note(stats); },
     });
     buildLive(this, docId, this.#inner);
     this.templates = buildTemplates(this, entries, readJson); // « Nouveau > Depuis un modèle » (js/apps/templates-control.js)
@@ -240,6 +240,7 @@ export class GfsController {
     grist.on('message', message => this.state.feed(message));
     grist.ready({ requiredAccess: 'full', onEditOptions: () => this.onEditOptions() });
     warmStructure(this.port.doc); // la structure du document se lit en une seule vague, que les étapes du démarrage retrouvent (js/broker/startup-reads.js)
+    this.transfer.warm(); // le cadre d'envoi et un jeton pour la première lecture SQL se préparent pendant cette vague (js/broker/transfer.js)
     this.#installPrint();
     // la lecture part avec celles des manifestes : un seul aller-retour de réseau pour les deux (elle ne dépend d'aucun manifeste)
     const libraries = this.#loadLibraries();

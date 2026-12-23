@@ -2,7 +2,7 @@
 // 08/12) : le travail de l'atelier (le plan : lignes, pages, rotations, historique, et plus tard les textes ajoutés) est gardé sur le navigateur de GFS à
 // chaque geste, avec les PDF dont il a besoin, pour que recharger la page ou quitter la page de Grist ne le perde pas. Rien n'est écrit dans Grist : le
 // brouillon vit dans la base du navigateur (IndexedDB, `gfs-atelier`), par document, et s'efface quand on enregistre, qu'on abandonne le travail, ou au bout de
-// 30 jours.
+// 30 jours (au démarrage de GFS, js/atelier/atelier-draft-sweep.js).
 //
 // Ce module est la logique, sans navigateur (essayée sous Node avec un faux fond) : `backend` (js/atelier/atelier-draft-idb.js en vrai) sait `get`, `put`,
 // `delete` et `keys` sur deux casiers, `plan` (un enregistrement par document) et `blobs` (un PDF par source). Un navigateur qui refuse de garder (cadre sans
@@ -10,9 +10,10 @@
 
 import { cleanDecor } from './atelier-marks.js';
 import { cleanEdits, REF } from './atelier-edits.js';
+import { DRAFT_MAX_AGE_MS } from './atelier-draft-sweep.js';
 
 export const DRAFT_VERSION = 1;
-export const DRAFT_MAX_AGE_MS = 30 * 24 * 3600 * 1000;
+export { DRAFT_MAX_AGE_MS };
 const WRITE_DELAY_MS = 400;
 
 // Les images (lot 4b) que le travail pose, dans ses lignes et dans chaque point de retour : l'ensemble de leurs références.

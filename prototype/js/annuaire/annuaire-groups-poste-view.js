@@ -9,15 +9,19 @@ function textOf(value) {
   return value === null || value === undefined || typeof value === 'object' ? '' : String(value).trim();
 }
 
-// Les postes à proposer : [{ id (la ligne), label, holders (combien de fiches portent ce poste) }], triés par libellé (les nombres comme des nombres).
-// `postRows` : les lignes de la table des postes ; `people` : celles de la table des personnes ; `column` : la colonne du poste dans les personnes ; `label` :
-// la colonne qui nomme un poste (ou '' : le numéro de la ligne). Un poste sans libellé s'appelle « #n » : jamais une ligne sans nom, jamais une ligne retirée.
-export function posteChoices({ postRows, people, column, label }) {
+// Les postes à proposer : [{ id (la ligne), label, holders (combien de fiches portent ce poste), names (leurs noms, pour l'info-bulle) }], triés par libellé
+// (les nombres comme des nombres). `postRows` : les lignes de la table des postes ; `people` : celles de la table des personnes ; `column` : la colonne du
+// poste dans les personnes ; `label` : la colonne qui nomme un poste (ou '' : le numéro de la ligne) ; `who` : la colonne qui nomme une personne (ou '' : son
+// adresse, ou rien). Un poste sans libellé s'appelle « #n » : jamais une ligne sans nom, jamais une ligne retirée.
+export function posteChoices({ postRows, people, column, label, who = '', mail = '' }) {
   const held = new Map();
   for (const person of people || []) {
     const id = Number(person[column]);
-    if (Number.isInteger(id) && id > 0) held.set(id, (held.get(id) || 0) + 1);
+    if (!Number.isInteger(id) || id <= 0) continue;
+    const name = (who && textOf(person[who])) || (mail && textOf(person[mail])) || '';
+    held.set(id, [...(held.get(id) || []), name]);
   }
-  return (postRows || []).map(row => ({ id: row.id, label: (label && textOf(row[label])) || `#${row.id}`, holders: held.get(row.id) || 0 }))
+  return (postRows || []).map(row => ({ id: row.id, label: (label && textOf(row[label])) || `#${row.id}`, holders: (held.get(row.id) || []).length,
+    names: (held.get(row.id) || []).filter(Boolean).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })) }))
     .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' }) || a.id - b.id);
 }

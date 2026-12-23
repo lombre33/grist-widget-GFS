@@ -34,8 +34,10 @@ export function orgSourcesOf(rows) {
   return [...seen.values()];
 }
 
-// Les groupes de l'organigramme qui lisent la table `table` : de quoi savoir si ses colonnes de niveau doivent rester aux propriétaires.
-export const orgGroupsOn = (rows, table) => (rows || []).filter(row => row.Node && row.Source === `${ORG_PREFIX}${table}`);
+// Les groupes de l'organigramme qui lisent la table `table` : de quoi savoir si ses colonnes de niveau doivent rester aux propriétaires. Un groupe qui suit des
+// services (`Follow`, plus bas) les lit aussi : ses niveaux ne se changent pas non plus de n'importe quelle main.
+export const orgGroupsOn = (rows, table) => (rows || []).filter(row => (row.Node && row.Source === `${ORG_PREFIX}${table}`) ||
+  followGroupsOn([row], table).length);
 
 // Un groupe d'un poste (22/12, « Groupe par poste ») : `Source` vaut `poste:<table des personnes>`, `SourceEmail` dit la colonne des adresses, `SourceGroup` la
 // colonne de ces personnes qui porte le poste (une référence vers la table des postes) et `Node` les numéros de ligne des postes, séparés par une virgule (la
@@ -62,3 +64,29 @@ export function posteSourcesOf(rows) {
 // Les groupes d'un poste qui lisent la table `table`, et les colonnes de poste qu'ils lisent : de quoi savoir ce que le verrou garde aux propriétaires.
 export const posteGroupsOn = (rows, table) => (rows || []).filter(row => row.Source === `${POSTE_PREFIX}${table}` && posteIdsOf(row.Node).length);
 export const posteColumnsOn = (rows, table) => [...new Set(posteGroupsOn(rows, table).map(row => row.SourceGroup).filter(isIdent))];
+
+// Un groupe qui suit des services (23/12, « Service entier » du choix par l'organigramme) : la colonne `Follow` (additive : une table d'avant la reçoit) porte
+// les nœuds de l'organigramme que le groupe suit, séparés par un caractère de contrôle qu'aucun nom de service ne contient ; le groupe prend **toutes les
+// personnes rangées à ce nœud ou dessous** (la colonne d'aide `GFS_Node`, comme un groupe de l'organigramme) : un poste créé ou supprimé plus tard entre ou
+// sort tout seul. La ligne garde son origine `poste:<table>` (ses postes et ses adresses tapées restent : une ligne n'a qu'une `Source`), ou `org:<table>` ;
+// `SourceEmail` dit la colonne des adresses. Un éditeur ne lit pas `Follow`.
+export const FOLLOW_COLUMN = 'Follow';
+export const FOLLOW_SEP = '\x1e';
+export const followIdsOf = text => [...new Set(String(text ?? '').split(FOLLOW_SEP).filter(Boolean))];
+export const followText = ids => [...new Set((ids || []).map(String).filter(id => id && !id.includes(FOLLOW_SEP)))].join(FOLLOW_SEP);
+const followTable = row => (isPosteSource(row.Source) ? String(row.Source).slice(POSTE_PREFIX.length) : isOrgSource(row.Source) ?
+  String(row.Source).slice(ORG_PREFIX.length) : '');
+
+// Les annuaires que des groupes à services suivis lisent : { table, email } distincts, les identifiants vérifiés avant d'entrer dans une formule.
+export function followSourcesOf(rows) {
+  const seen = new Map();
+  for (const row of rows || []) {
+    const table = followTable(row);
+    if (!followIdsOf(row.Follow).length || !isIdent(table) || !isIdent(row.SourceEmail)) continue;
+    seen.set(`${table}/${row.SourceEmail}`, { table, email: row.SourceEmail });
+  }
+  return [...seen.values()];
+}
+
+// Les groupes qui suivent des services de la table `table`.
+export const followGroupsOn = (rows, table) => (rows || []).filter(row => followIdsOf(row.Follow).length && followTable(row) === table);

@@ -1,8 +1,9 @@
 // Le souvenir du poids d'un document (24/11, choix du porteur : « Liste plus vite au démarrage » ; 25/11 : « la liste légère dès la première visite »).
-// L'explorateur lit ses fichiers en lecture légère tant qu'il ne sait rien du document, et tant qu'il le sait lourd (js/explorer/explorer-sql.js) ; un
-// document léger se lit plus vite en entier (ni cadre d'envoi ni jeton). Ce que la dernière visite a compté dit d'avance laquelle des deux lectures prendre :
-// lourd, la lecture légère (0,9 s au lieu de 3 s sur 42 Mo) ; léger, la lecture complète ; rien, la lecture légère, qui compte le poids sans lire le contenu.
-// Les tables ne se lisent jamais en entier derrière la liste : l'app qui s'ouvre lit la sienne (la copie gardée pour l'app a été retirée le 25/11, fait 157).
+// L'explorateur lit ses fichiers en lecture légère tant qu'il ne sait rien du document, et tant qu'il le sait lourd (js/explorer/explorer-sql.js) ; un document
+// léger se lit plus vite en entier (aucune lecture SQL à attendre : le cadre d'envoi et le jeton que le démarrage prépare, `Transfer.warm`, ne servent pas). Ce
+// que la dernière visite a compté dit d'avance laquelle des deux lectures prendre : lourd, la lecture légère (0,9 s au lieu de 3 s sur 42 Mo) ; léger, la
+// lecture complète ; rien, la lecture légère, qui compte le poids sans lire le contenu. Les tables ne se lisent jamais en entier derrière la liste : l'app qui
+// s'ouvre lit la sienne (la copie gardée pour l'app a été retirée le 25/11, fait 157).
 //
 // Ce qui se garde : un seul nombre par document (le poids de ses fichiers en octets, à la dernière visite), sur le navigateur de GFS, sous la clé
 // `gfs.heavy.<identifiant du document>` (le nom de la clé date du temps où seuls les documents lourds se retenaient ; il reste, pour les souvenirs déjà

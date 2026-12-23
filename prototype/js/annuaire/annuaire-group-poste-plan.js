@@ -33,20 +33,20 @@ export function posteColumn({ config, table, schema }) {
   return { column: col.id, table: col.ref, label: plain ? named.id : col.visible || '' };
 }
 
-// Ce qu'il faut écrire pour un groupe `{ name, ids }` (les numéros de ligne des postes ; `people` : ses adresses, gardées avec les postes ; `id` : la ligne
+// Ce qu'il faut écrire pour un groupe `{ name, ids, follow }` (les numéros de ligne des postes, les nœuds de l'organigramme qu'il suit tout entiers ;
+// `people` : ses adresses, gardées avec les postes ; `id` : la ligne
 // d'un
 // groupe qu'on modifie au lieu d'en créer un) de l'annuaire `{ table, config }` : { ok: true, spec, record, helpers
 // (les colonnes d'aide à poser avant : aucune quand tout est là), group (la colonne, la formule et la ligne du groupe), rules (des règles sont à poser),
 // firstRule, protect, guard, column }, ou { ok: false, reason } : 'no-table', 'no-email', 'level' (voir `lockSpec`), 'no-title', 'no-column', 'text', 'list',
 // 'formula' (voir `posteColumn`), 'foreign' (une règle d'un autre auteur est sur la table), 'exists' (le nom est pris), 'invalid'.
-export function planPosteGroup({ raw, groupRows, groupColumns, table, config, schema, name, ids, people = '', id = null, say }) {
+export function planPosteGroup({ raw, groupRows, groupColumns, table, config, schema, name, ids, follow = [], people = '', id = null, say }) {
   if (!table || !schema || !schema[table]) return { ok: false, reason: 'no-table' };
   const found = posteColumn({ config, table, schema });
   if (found.why) return { ok: false, reason: found.why };
-  const asks = groupsAskOf(groupRows, table);
-  const spec = groupLockSpec({ raw, table, config, schema, groups: asks.groups, posts: [...new Set([...posteColumnsOn(groupRows, table), found.column])] });
+  const spec = specOf({ raw, groupRows, table, config, schema, column: found.column, follow });
   if (!spec.ok) return { ok: false, reason: spec.reason };
-  const poste = { table, email: spec.email, column: found.column, ids };
+  const poste = { table, email: spec.email, column: found.column, ids, follow };
   const record = groupRecord({ name, people, poste });
   const added = id === null ? planGroupPoste(groupRows, record, groupColumns) : planGroupPosteUpdate(groupRows, id, { people, poste }, groupColumns);
   if (!added.ok) return { ok: false, reason: added.reason };
@@ -54,7 +54,14 @@ export function planPosteGroup({ raw, groupRows, groupColumns, table, config, sc
   if (!lock.ok && lock.reason !== 'already' && lock.reason !== 'no-helper') return { ok: false, reason: lock.reason };
   const rules = lock.reason === 'no-helper' || (lock.ok && lock.actions.length > 0);
   return { ok: true, kind: 'poste', spec, record, helpers: lock.columns || [], group: added.actions, rules, firstRule: Boolean(lock.firstRule),
-    protect: spec.protect,
-    guard: spec.guard,
-    column: found.column };
+    protect: spec.protect, guard: spec.guard, column: found.column };
+}
+
+// Les règles à poser pour ce groupe : la colonne de poste de chaque groupe de la table, l'adresse, et — dès qu'un groupe suit un service — le chemin
+// `GFS_Node` et les colonnes des niveaux ; { ok: false, reason: 'no-level' } quand l'annuaire n'a pas de niveaux (rien à suivre).
+function specOf({ raw, groupRows, table, config, schema, column, follow }) {
+  const asks = groupsAskOf(groupRows, table);
+  const spec = groupLockSpec({ raw, table, config, schema, groups: asks.groups || follow.length > 0,
+    posts: [...new Set([...posteColumnsOn(groupRows, table), column])] });
+  return spec.ok && follow.length && !spec.nodes ? { ok: false, reason: 'no-level' } : spec;
 }

@@ -169,14 +169,14 @@ await settle();
 check('« Archives » est dans « Contrats » avec son fichier et ses dossiers gardés (« Archives » et « 2025 » suivent)', (await placeOf(1)) === 'Contrats/Archives' && JSON.stringify(await keptFolders()) === JSON.stringify(['Contrats', 'Contrats/Archives', 'Contrats/Archives/2025']), { place: await placeOf(1), gardes: await keptFolders() });
 check('la phrase nomme le dossier', await said(t('clip.moved', { name: 'Archives', folder: 'Contrats' })) === t('clip.moved', { name: 'Archives', folder: 'Contrats' }));
 await quiet();
-await frame.locator('.tb-group .tb').nth(1).click();
+await frame.locator('.ex-foot .tb-group .tb').nth(1).click();
 await tile('Contrats').waitFor();
 mid = await drag(tile('Bilan'), tile('Contrats'), { during: async () => ({ lit: await lit(), drag: await tile('Bilan').getAttribute('draggable') }) });
 check('en vignettes, la vignette du dossier s\'éclaire', JSON.stringify(mid.lit) === JSON.stringify(['dir:Contrats']) && mid.drag === 'true', mid);
 await settle();
 check('« Bilan » est dans « Contrats »', (await placeOf(3)) === 'Contrats', await filing());
 await quiet();
-await frame.locator('.tb-group .tb').nth(0).click();
+await frame.locator('.ex-foot .tb-group .tb').nth(0).click();
 await row('Contrats').waitFor();
 
 // ---------------------------------------------------------------------------------------------------------------------------------

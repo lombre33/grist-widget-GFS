@@ -5,10 +5,11 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { layoutOrg, defaultOpen, allOpen, step, fitZoom } from './annuaire-org.js';
+import { layoutOrg, defaultOpen, allOpen, step, fitZoom, ZOOMS } from './annuaire-org.js';
+import { wheelFactor } from './annuaire-plan-zoom.js';
 import { revealScroll, below, autoZoom } from './annuaire-org-reveal.js';
 import { structureCard, personCard, lineageOf } from './annuaire-org-card.js';
-import { ORG_DEFAULT, ORG_BOXES, ORG_SCALE, orgGeometry, shown, tintOf } from './annuaire-org-look.js';
+import { ORG_DEFAULT, ORG_BOXES, ORG_SCALE, canvasClasses, orgGeometry, shown, tintOf } from './annuaire-org-look.js';
 import { needsEdges, edgePaths } from './annuaire-org-edges.js';
 import { linkPaths } from './annuaire-org-link-paths.js';
 import { onScrollbar } from './annuaire-org-pan.js';
@@ -66,6 +67,7 @@ export class OrgView {
     this.#refs.canvas.style.setProperty('--oh', `${ORG_BOXES.classic.h}px`);
     this.element.addEventListener('click', event => this.#click(event));
     this.#refs.scroll.addEventListener('pointerdown', event => this.#pan(event));
+    this.#refs.scroll.addEventListener('wheel', event => this.#wheel(event), { passive: false });
   }
 
   relabel(t) {
@@ -329,6 +331,27 @@ export class OrgView {
     scroll.scrollTop = Math.max(0, centre.y * next - scroll.clientHeight / 2);
   }
 
+  // Ctrl + molette (Cmd sur Mac ; le pincement du pavé tactile arrive comme tel) : le zoom change autour de la souris, sans que la page zoome ; le point sous
+  // la souris reste où il est. La molette seule fait défiler, comme avant. Une fois réglé à la main, le zoom ne s'adapte plus tout seul (jusqu'à « Tout voir
+  // »).
+  #wheel(event) {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    const next = Math.min(ZOOMS.at(-1), Math.max(ZOOMS[0], this.#zoom * wheelFactor(event.deltaY, event.deltaMode)));
+    if (next === this.#zoom) return;
+    const { scroll } = this.#refs;
+    const zone = scroll.getBoundingClientRect();
+    const mouse = { x: event.clientX - zone.left - scroll.clientLeft, y: event.clientY - zone.top - scroll.clientTop };
+    const before = this.#origin();
+    const point = { x: (scroll.scrollLeft + mouse.x - before.x) / this.#zoom, y: (scroll.scrollTop + mouse.y - before.y) / this.#zoom };
+    this.#manual = true;
+    this.#zoom = next;
+    this.#paintZoom();
+    const after = this.#origin();
+    scroll.scrollLeft = after.x + point.x * next - mouse.x;
+    scroll.scrollTop = after.y + point.y * next - mouse.y;
+  }
+
   #click(event) {
     const button = event.target.closest('[data-act]');
     if (!button || !this.element.contains(button)) return;
@@ -438,16 +461,6 @@ export class OrgView {
 // Ce que le bouton de repli porte (14/12 : « des boutons +/− pour re/dé plier ») : un « − » qui replie une branche ouverte, ou « + » et combien d'enfants une
 // branche repliée cache.
 const foldLabel = (opened, count) => (opened ? icon('minus') : `+${count}`);
-
-// Les classes du dessin : le style, les coins, le relief, les cases et l'épaisseur du trait.
-function canvasClasses(look) {
-  const colored = look.color !== 'none';
-  const vitrine = look.style === 'vitrine';
-  const banner = vitrine && look.banner;
-  return ['an-org-canvas', `is-${look.style}`, `w-${look.weight}`, `c-${look.corners}`, `r-${look.relief}`, colored && 'is-tinted',
-    colored && look.lineColor && 'has-lc', colored && look.nameInk && 'has-ink', look.flow === 'right' && 'flow-right', banner && 'has-banner',
-    vitrine && look.inside && 'has-inside', banner && look.center && 'is-ctr', look.names && 'is-names'].filter(Boolean).join(' ');
-}
 
 // L'apparence sur le dessin : les classes, la taille et la teinte unique en variable et en attribut (aucun attribut `style` : la politique de sécurité le
 // refuse), le fond en points sur la zone qui défile.

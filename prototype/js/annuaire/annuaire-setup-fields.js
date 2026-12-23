@@ -14,7 +14,8 @@ import { columnAt } from './annuaire-schema.js';
 import { FIELD_SEPARATOR, FIXED_COLUMNS, fieldPath, fieldLabel } from './annuaire-config.js';
 import { TINTS, fieldTints, isVitrine } from './annuaire-look.js';
 import { switchButton, iconButton, shift, typeLabel, takenColumns, FILTERABLE, GLYPHS } from './annuaire-setup-shared.js';
-import { pickPath } from './annuaire-setup-path.js';
+import { pickPath, createWindow } from './annuaire-setup-path.js';
+import { offersFunctional, FUNCTIONAL_TYPE } from './annuaire-functional.js';
 import { FIELD_TYPES } from './annuaire-field-edit.js';
 import { editField } from './annuaire-field-window.js';
 
@@ -22,14 +23,17 @@ const SUGGESTED = 6;
 // l'ordre des suggestions : ce qui donne un filtre d'abord
 const KINDS = Object.freeze(['choice', 'choicelist', 'bool', 'date', 'ref', 'reflist', 'text', 'number']);
 
-// Les suggestions : les colonnes libres, celles qui donnent un filtre d'abord.
+// Les suggestions : les colonnes libres, celles qui donnent un filtre d'abord, puis « Adresse fonctionnelle » quand la table n'a pas encore de colonne de ce
+// nom (js/annuaire/annuaire-functional.js) : elle se crée au clic, avec l'accord de la personne.
 function suggestions(host) {
   const { schema, draft, t } = host;
   const cols = (schema[draft.table] ? schema[draft.table].columns : []).filter(col => col.genre !== 'file');
   const taken = takenColumns(draft.config);
   const free = cols.filter(col => !taken.has(col.id)).sort((a, b) => KINDS.indexOf(a.genre) - KINDS.indexOf(b.genre)).slice(0, SUGGESTED);
+  const functional = offersFunctional(schema[draft.table], draft.config) ? [h('button', { type: 'button', class: 'an-sug', title: t('an.fld.functionalHint'),
+    dataset: { act: 'sug-functional', fk: 'sug-functional' } }, icon('plus'), t('an.fld.functional'))] : [];
   return [...free.map(col => h('button', { type: 'button', class: 'an-sug', title: typeLabel(col, draft.table, t),
-    dataset: { act: 'sug', col: col.id, fk: `sug:${col.id}` } }, icon('plus'), col.id))];
+    dataset: { act: 'sug', col: col.id, fk: `sug:${col.id}` } }, icon('plus'), col.id)), ...functional];
 }
 
 function head(t) {
@@ -155,6 +159,7 @@ const ACTS = Object.freeze({
   'fld-down': (host, data) => reorder(host, Number(data.index), 1),
   'fld-remove': (host, data) => { host.draft.config.fields.splice(Number(data.index), 1); host.repaint(); },
   sug: (host, data) => { addField(host, [data.col]); },
+  'sug-functional': host => void addFunctional(host),
   'fld-edit': (host, data) => void editField(host, Number(data.index)),
   'field-add': host => void pickField(host),
 });
@@ -187,6 +192,16 @@ async function pickTint(host, at) {
   if (chosen) field.tint = chosen; else delete field.tint;
   host.repaint();
   host.focus(`ft:${at}`);
+}
+
+// « Adresse fonctionnelle » : la fenêtre « Créer une colonne » (un oui/non, nommé d'avance, qui dit ce qui s'écrit dans le document) ; la colonne créée devient
+// un champ, avec son filtre. Rien ne change quand la personne renonce.
+async function addFunctional(host) {
+  const { t, draft } = host;
+  const made = await createWindow(host, { table: draft.table, types: [{ type: FUNCTIONAL_TYPE, label: t('an.type.bool'), suggest: t('an.fld.functional'),
+    hint: t('an.fld.functionalHint') }] });
+  if (made) addField(host, [made]);
+  else host.focus('sug-functional');
 }
 
 // Un champ nouveau : le chemin de ses colonnes depuis la personne ; un champ déjà là n'est pas ajouté deux fois (le focus va à sa ligne).

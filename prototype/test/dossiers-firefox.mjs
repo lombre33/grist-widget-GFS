@@ -160,14 +160,14 @@ async function fromRecent(run, t) {
 async function tilesAndTree(run, t) {
   await run.reset();
   await seed(run, 'Vide');
-  await run.clickSelector('.tb-group .tb:nth-child(2)');
+  await run.clickSelector('.ex-foot .tb-group .tb:nth-child(2)');
   await run.expect('vignettes', 'la vue en vignettes devait montrer « Vide »', state => state.tiles.includes('Vide'));
   const caption = await run.page.run(captionOf, 'Vide');
   if (caption !== t('ex.fileCount', { n: 0 })) run.note('vignette', `la vignette de « Vide » devait dire « ${t('ex.fileCount', { n: 0 })} » (« ${caption} »)`);
   await run.click('Vide');
   await run.page.press('Delete');
   await run.expect('Suppr en vignettes', 'Suppr devait supprimer la vignette « Vide »', state => !state.tiles.includes('Vide') && state.notices.at(-1) === t('ex.folderDeleted', { name: 'Vide' }));
-  await run.clickSelector('.tb-group .tb:nth-child(1)');
+  await run.clickSelector('.ex-foot .tb-group .tb:nth-child(1)');
 }
 
 // Pendant le choix d'un fichier pour une app (contrats 5.4), les dossiers sans fichier ne sont pas montrés (rien à y choisir) ; « Nouveau » est grisé ; la liste revient après.

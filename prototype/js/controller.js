@@ -100,6 +100,8 @@ export class GfsController {
   #storageSync = null; // les choix des apps dans le document, montés à la première demande (contrats 5.3)
   #fabrication = null; // `fabriquer` (contrats 5.4, point 20), monté à la première demande
   #redirections = null; // les boutons « jamais d'impasse » (contrats 5.4, points 23 à 27), montés à la première demande
+  #security = null; // la fenêtre « Sécurité » (js/apps/dependencies-control.js), montée à la première demande
+  securityCount = 0; // ses points à régler : la ligne « Sécurité… » du menu « Réglages » les annonce
 
   // env : { grist, router, search, doc }
   constructor({ grist, router, search, doc = document }) {
@@ -161,7 +163,7 @@ export class GfsController {
     // `joindre` (contrats 5.4, point 12)
     this.attach = new Attach({ doc: this.port.doc, transfer: this.transfer, session: () => this.session, readonly: () => this.readonly });
     // les appels que la politique d'une app bloque, relayés par le kit (contrats 5.4, point 14), pour la session seulement
-    this.relay = new SecurityRelay({ appName: this.appName, t: this.t, notice: text => this.notice(text), now: () => new Date() });
+    this.relay = new SecurityRelay({ appName: this.appName, t: this.t, notice: text => this.#blockedCall(text), now: () => new Date() });
     buildSharing(this, this.#inner);
     this.pending = new Pending(); // les gestes de rangement affichés avant d'être écrits (js/explorer/pending.js) ; l'explorateur se redessine à chacun
     this.#reading = new FilesReading({
@@ -271,6 +273,7 @@ export class GfsController {
         console.warn('GFS : le partage entre documents ne reprend pas', error));
     if (this.fullAccess) this.rangement.sweepLater(); // les lignes-sondes restées s'enlèvent plus tard, en tâche de fond (js/files/rangement.js)
     this.weight.watch(); // le poids du document, 5 s plus tard (js/weight/weight-guard.js) : en dernier, rien d'autre n'attend après lui
+    setTimeout(() => void this.countSecurity(), 1500); // les points à régler, pour le menu « Réglages » : après tout ce qui se voit
   }
 
   // Les noms des tables de GFS passent à l'anglais avant toute lecture (js/files/names-update.js) : la fenêtre commune du kit, pour qui est propriétaire. Sans
@@ -440,16 +443,31 @@ export class GfsController {
     return openThemeWindow(this);
   }
 
-  // La ligne « Dépendances… » du menu « Réglages » : la fenêtre des bibliothèques que GFS sert, avec le choix de leur source et l'export du rapport
+  // Un appel qu'une app a vu bloqué (js/broker/security-relay.js) : dit à la personne, et compté dans les points à régler.
+  #blockedCall(text) {
+    this.notice(text);
+    void this.countSecurity();
+  }
+
+  // La fenêtre « Sécurité » (ligne du menu « Réglages ») : points à régler, bibliothèques que GFS sert, leur source et l'export
   // (js/apps/dependencies-control.js).
-  openDependencies() {
-    this.dependencies ??= new DependenciesControl({ container: this.$('stage'), inertTargets: this.inertTargets, t: this.t, locale: () => this.locale,
+  get securityControl() {
+    this.#security ??= new DependenciesControl({ container: this.$('stage'), inertTargets: this.inertTargets, t: this.t, locale: () => this.locale,
       lang: () => this.lang,
       base: this.doc.baseURI, model: () => this.registry.model(), catalogue: () => this.registry.catalogue, readJson, relay: () => this.relay.snapshot(),
       readBytes: async address => (await readFile(address)).arrayBuffer(), blocked: () => this.writeBlock(), ask: opts => this.ask(opts), doc: this.doc,
+      openSheet: app => void this.openModules({ focus: rowKey(app) }),
       apply: (plan, mode) => Promise.all(plan.map(({ app, extensions, natives }) =>
         this.#saved(this.registry.setSources(app, { extensions, natives }, mode)))) });
-    void this.dependencies.open();
+    return this.#security;
+  }
+
+  openSecurity() { void this.securityControl.open().then(() => this.countSecurity()); }
+
+  // Le nombre de points à régler : compté à froid après l'ouverture, puis quand les apps, les appels signalés ou la fenêtre changent quelque chose.
+  countSecurity() {
+    return this.securityControl.count().then(count => { this.securityCount = count; },
+      error => console.warn('GFS : les points de sécurité ne se comptent pas', error));
   }
 
   // ---------- la fenêtre « Apps et extensions » ----------
@@ -558,6 +576,7 @@ export class GfsController {
     this.doc.body.dataset.registry = this.registry.busy ? 'busy' : 'idle';
     if (!this.registry.busy) this.#idleWaiters.splice(0).forEach(resolve => resolve());
     if (!this.explorer) return;
+    if (!this.registry.busy) void this.countSecurity();
     if (this.modulesWindow) this.modulesWindow.refresh();
     if (this.explorer.isOpen) this.explorer.render();
     if (this.session && !this.registry.has(this.session.id)) {

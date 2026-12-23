@@ -35,7 +35,7 @@ const shot = async name => {
   await lab.shotPanel(run, name);
 };
 
-await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-guide"]') }).click();
+await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-guide"]') }).click();
 const win = frame.locator('.mod.gd');
 await win.waitFor({ state: 'visible' });
 await page.waitForTimeout(500);

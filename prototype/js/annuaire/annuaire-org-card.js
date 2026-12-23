@@ -115,14 +115,15 @@ function tailBody(card, contacts, ctx) {
 }
 
 // La carte d'une structure, ou d'une personne de l'organigramme des responsables : { body (le bouton), acts (les liens posés dessus, ou rien) }.
-// `ctx` : { t, look, show, selected, lineage (les identifiants de la lignée choisie, ou null), fieldLabel }.
+// `ctx` : { t, look, show, selected, lineage (les identifiants de la lignée choisie, ou null), fieldLabel, preview }. `preview` : la carte d'une vignette du
+// réglage (js/annuaire/annuaire-setup-org-previews.js), ni bouton ni lien, la vignette étant déjà un bouton.
 export function structureCard(entry, ctx) {
   const { item } = entry;
   const { card } = item;
   const { show, look } = ctx;
   const framed = show.inside && entry.stack > 0;
   const parts = visual(card, show, item.pick && item.pick.person !== undefined);
-  const contacts = framed ? [] : contactsOf(card.who, show, ctx.t);
+  const contacts = framed ? [] : contactsOf(card.who, show, ctx.t).map(each => (ctx.preview ? { ...each, href: '' } : each));
   let content;
   if (look.style === 'label') content = labelBody(card, parts, ctx);
   else if (look.style === 'profile') content = profileBody(card, parts, ctx);
@@ -140,6 +141,7 @@ export function personCard(entry, ctx) {
 
 // Le bouton d'une carte : choisi (`aria-pressed`), estompé hors de la lignée choisie.
 function button(entry, ctx, klass, content, title = null) {
+  if (ctx.preview) return h('span', { class: klass }, ...content);
   const { id } = entry.item;
   const off = ctx.lineage && !ctx.lineage.has(id) ? ' is-off-line' : '';
   return h('button', { type: 'button', class: `${klass}${off}`, 'aria-pressed': String(id === ctx.selected), title,

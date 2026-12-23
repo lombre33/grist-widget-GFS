@@ -268,6 +268,43 @@ async function fullProblems(page, run, entry, { click }, t) {
   if (now.full || !now.head) run.note('plein écran', 'un second clic sur le bouton ne sort pas du plein écran');
 }
 
+// Ctrl + molette : le zoom change autour de la souris (le point sous elle reste), la page ne zoome pas ; la molette seule ne le change pas.
+async function wheelProblems(page, run) {
+  const look = () => page.run(() => {
+    const zone = document.querySelector('.an-org-scroll').getBoundingClientRect();
+    const cards = [...document.querySelectorAll('.an-org-canvas .an-ocw:not(.is-person) .an-oc')].map(node => node.getBoundingClientRect());
+    const scroll = document.querySelector('.an-org-scroll');
+    return { zoom: Number(document.querySelector('.an-zoom').textContent.replace(/\D/g, '')), prevented: window.__wheel, over: { x: scroll.scrollWidth - scroll.clientWidth > 2, y: scroll.scrollHeight - scroll.clientHeight > 2 },
+      middle: { x: zone.left + zone.width / 2, y: zone.top + zone.height / 2 }, cards: cards.map(box => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 })) };
+  });
+  await page.run(() => { document.addEventListener('wheel', event => { window.__wheel = event.defaultPrevented; }); });
+  let now = await look();
+  const roll = async (at, dy, held) => { await page.wheel(at.x, at.y, dy, held); await delay(150); now = await look(); };
+  const start = now.zoom;
+  await roll(now.middle, -100, ['Control']);
+  await roll(now.middle, -100, ['Control']);
+  await roll(now.middle, -100, ['Control']);
+  if (now.zoom <= start) run.note('molette', `Ctrl + molette vers l'avant n'agrandit pas (${start} % puis ${now.zoom} %)`);
+  if (now.prevented !== true) run.note('molette', 'Ctrl + molette laisse le navigateur zoomer la page');
+  const nearest = list => list.reduce((best, card) => (Math.hypot(card.x - now.middle.x, card.y - now.middle.y) < Math.hypot(best.x - now.middle.x, best.y - now.middle.y) ? card : best));
+  const held = nearest(now.cards);
+  const before = now.zoom;
+  const over = now.over; // un dessin plus petit que la zone reste centré : la place ne se garde que dans le sens où il dépasse
+  await roll(held, -60, ['Control']);
+  const moved = Math.min(...now.cards.map(card => Math.hypot(over.x ? card.x - held.x : 0, over.y ? card.y - held.y : 0)));
+  if (now.zoom <= before || (!over.x && !over.y) || moved > 3) run.note('molette', `le point sous la souris ne reste pas en place (${before} % puis ${now.zoom} %, à ${Math.round(moved)} px, dépasse ${over.x}/${over.y})`);
+  const high = now.zoom;
+  await roll(now.middle, 100, ['Control']);
+  if (now.zoom >= high) run.note('molette', `Ctrl + molette vers soi ne rétrécit pas (${high} % puis ${now.zoom} %)`);
+  for (let i = 0; i < 12; i++) await roll(now.middle, -200, ['Control']);
+  if (now.zoom !== 150) run.note('molette', `le zoom monte à ${now.zoom} % (150 % au plus)`);
+  for (let i = 0; i < 14; i++) await roll(now.middle, 200, ['Control']);
+  if (now.zoom !== 25) run.note('molette', `le zoom descend à ${now.zoom} % (25 % au moins)`);
+  await page.run(() => { window.__wheel = null; });
+  await roll(now.middle, 100, []);
+  if (now.zoom !== 25 || now.prevented !== false) run.note('molette', 'la molette seule change le zoom ou n\'est plus laissée à la zone');
+}
+
 async function interactionProblems(page, run, entry, { snap, click }) {
   const person = snap.people[0];
   if (person) {
@@ -332,6 +369,15 @@ export async function scrollbarProblems(page, run, entry, where) {
   if (now.pan) run.note('glissé de la main', 'le glissé de la main reste lancé après le lâcher');
 }
 
+// Les vignettes de style montrent la carte de chaque style (23/12) : rien n'y dépasse ni n'est coupé, l'Étiquette en montre trois, les autres une.
+const vignetteCards = () => [...document.querySelectorAll('[data-fk^="ox:style:"]')].map(button => {
+  const view = button.querySelector('.an-look-pv').getBoundingClientRect();
+  const parts = [...button.querySelectorAll('.an-ocw, .an-oc-title, .an-oc-sub, .an-oc-resp, .an-oc-act span, .an-pill')];
+  const out = parts.filter(node => { const r = node.getBoundingClientRect(); return r.right > view.right + 0.5 || r.left < view.left - 0.5 || r.bottom > view.bottom + 0.5 || r.top < view.top - 0.5; });
+  const cut = parts.filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 1);
+  return { style: button.dataset.fk.split(':')[2], cards: button.querySelectorAll('.an-oc').length, out: out.map(node => node.className), cut: cut.map(node => node.textContent) };
+});
+
 // Le réglage : les vignettes, les cases grisées, un clic qui choisit, l'enregistrement qui redessine.
 async function settingProblems(page, run, t, { language, width, mode }) {
   const base = await page.run(() => `${location.origin}${location.pathname}`);
@@ -357,6 +403,13 @@ async function settingProblems(page, run, t, { language, width, mode }) {
   for (const key of ['lineColor', 'nameInk', 'banner', 'inside', 'center']) if (!off(key) || !off(key).off || !off(key).title) run.note('grisé', `la case « ${key} » devrait être grisée avec sa raison, au départ`);
   if (!s.read['ox:tint:blue'].off) run.note('grisé', 'les teintes devraient être grisées tant que « Une seule teinte » n\'est pas choisi');
   if (s.sideways > 1) run.note('place', `le réglage déborde de ${s.sideways} px sur le côté`);
+  const vignettes = await page.run(vignetteCards);
+  if (vignettes.length !== ORG_STYLES.length) run.note('vignettes', `${vignettes.length} vignettes de style (${ORG_STYLES.length} attendues)`);
+  for (const { style, cards, out, cut } of vignettes) {
+    if (cards !== (style === 'label' ? 3 : 1)) run.note('vignettes', `la vignette « ${style} » montre ${cards} carte(s)`);
+    if (out.length) run.note('vignettes', `la vignette « ${style} » laisse dépasser ${out.join(', ')}`);
+    if (cut.length) run.note('vignettes', `la vignette « ${style} » coupe ${cut.join(' | ')}`);
+  }
   await click('[data-fk="ox:style:vitrine"]');
   await click('[data-fk="ox:flag:banner"]');
   await click('[data-fk="ox:flag:inside"]');
@@ -394,6 +447,7 @@ export async function organigrammeProblems(page, language, tag, { width, mode })
       lookProblems(shown.snap, entry, (kind, text) => scoped.note(kind, text));
       if (entry.view) await viewProblems(page, scoped, entry, shown);
       if (entry.view) await fullProblems(page, scoped, entry, shown, t);
+      if (entry.view) await wheelProblems(page, scoped);
       await interactionProblems(page, scoped, entry, shown);
     }
     await scrollbarProblems(page, new Run(page, `${tag}, barres de défilement`, found, FAMILY), LOOKS[0], { language, width, mode });

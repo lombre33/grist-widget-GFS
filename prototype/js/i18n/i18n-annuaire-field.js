@@ -4,6 +4,8 @@
 
 export const ANNUAIRE_FIELD_STRINGS = Object.freeze({
   fr: {
+    'an.fld.functional': 'Adresse fonctionnelle',
+    'an.fld.functionalHint': 'Pour une adresse sans personne fixe derrière (« Accueil CNRS », « Juriste IOGS ») : une case à cocher sur sa ligne, qui sert de filtre. Écrivez son nom entier dans la colonne du nom et laissez le prénom vide.',
     'an.fld.edit': 'Modifier le champ « {name} »',
     'an.fld.win.groups': 'Groupes des valeurs',
     'an.fld.win.groupsHint': 'Pour le filtre du champ : des menus à plusieurs niveaux, où un groupe coche d’un clic tout ce qui est dessous. Rien n’est écrit dans Grist pour ce choix.',
@@ -67,6 +69,8 @@ export const ANNUAIRE_FIELD_STRINGS = Object.freeze({
     'an.new.valuesHint': 'Les valeurs que la colonne propose ; vous pourrez en ajouter plus tard.',
   },
   en: {
+    'an.fld.functional': 'Functional address',
+    'an.fld.functionalHint': 'For an address with no fixed person behind it (“Reception”, “Legal officer”): a checkbox on its row, used as a filter. Write its whole name in the name column and leave the first name empty.',
     'an.fld.edit': 'Edit the field “{name}”',
     'an.fld.win.groups': 'Value groups',
     'an.fld.win.groupsHint': 'For the field’s filter: multi-level menus, where one group ticks everything below it in a click. Nothing is written to Grist for this choice.',

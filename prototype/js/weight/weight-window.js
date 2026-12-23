@@ -10,6 +10,7 @@
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
 import { attachmentsText, formatBytes } from './weight.js';
+import { pjChoice } from './weight-pj.js';
 
 const LINES = ['file', 'data', 'attachments', 'history', 'rest'];
 
@@ -26,11 +27,23 @@ function linesBlock(t) {
 }
 
 // Le contenu, ses éléments mis à jour par `update(état)` (l'état de js/weight/weight-reader.js, ou null avant la première lecture) et par `attachments(total)`
-// (toutes les pièces jointes d'après la table de Grist, `{ bytes }` ou null : voir `paintAttachments`). `estimate` : { list (octets), pj (null ou { bytes }) }.
+// (toutes les pièces jointes d'après la table de Grist, `{ bytes }` ou null : voir `paintAttachments`). `estimate` : { list (octets), box (la case « pièces
+// jointes » de l'explorateur : js/weight/weight-pj.js) } ; sans `box`, `pj` (null ou { bytes }) dit ce que les pièces jointes ajoutent.
+// Le haut de la fenêtre : ce que la liste montre, puis la case qui compte les pièces jointes du document dans son total (js/weight/weight-pj.js) ; sans la case
+// (`estimate.box`), la phrase seule quand `estimate.pj` dit ce qu'elles ajoutent. Rend { nodes, stop() (la fenêtre se ferme : la case n'écoute plus) }.
+function leadBlock({ t, show, estimate }) {
+  const nodes = [h('p', { class: 'wd-lead' }, h('b', null, `${t('wd.estimate')} : `), t('wd.estimateText', { list: show(estimate.list) }))];
+  if (estimate.box) {
+    const choice = pjChoice({ t, show, list: estimate.list, box: estimate.box });
+    return { nodes: [...nodes, ...choice.nodes], stop: choice.stop };
+  }
+  if (estimate.pj) nodes.push(h('p', { class: 'wd-lead' }, t('wd.estimatePj', { total: show(estimate.list + estimate.pj.bytes) })));
+  return { nodes, stop: () => {} };
+}
+
 export function buildWeightView({ t, locale, estimate }) {
   const show = bytes => (bytes === null || bytes === undefined ? t('wd.none') : formatBytes(bytes, locale, t));
-  const lead = [h('p', { class: 'wd-lead' }, h('b', null, `${t('wd.estimate')} : `), t('wd.estimateText', { list: show(estimate.list) }))];
-  if (estimate.pj) lead.push(h('p', { class: 'wd-lead' }, t('wd.estimatePj', { total: show(estimate.list + estimate.pj.bytes) })));
+  const { nodes: lead, stop } = leadBlock({ t, show, estimate });
   const message = h('p', { class: 'wd-state', role: 'status', 'aria-live': 'polite' }, t('wd.loading'));
   const { node: lines, values, names } = linesBlock(t);
   const progress = h('span', { class: 'wd-progress' });
@@ -104,7 +117,7 @@ export function buildWeightView({ t, locale, estimate }) {
     exact.dataset.state = state.status;
     tables.dataset.state = state.status;
   }
-  return { root, update, attachments(total) { tableTotal = total; paintAttachments(); } };
+  return { root, update, attachments(total) { tableTotal = total; paintAttachments(); }, stop };
 }
 
 // opts : { container, t, locale, inertTargets, estimate, load(update, cancelled) }. Rend la promesse de la fermeture.
@@ -117,6 +130,7 @@ export function openWeight({ container, t, locale, inertTargets, estimate, load 
     h('footer', { class: 'mod-foot' }, h('p', { class: 'mod-note' }, t('wd.foot')), close));
   const { done, result } = openModal({ container, section: dialog, inertTargets, first: close, cancel: null });
   close.addEventListener('click', () => done(null));
+  void result.then(view.stop);
   void load(state => { if (dialog.isConnected) view.update(state); }, () => !dialog.isConnected);
   // Le poids de toutes les pièces jointes d'après la table de Grist, lu à côté de la base : un échec ne change rien (la ligne garde ce que la base dit).
   if (estimate && estimate.attachments) {

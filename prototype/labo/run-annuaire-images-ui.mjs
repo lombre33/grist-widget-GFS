@@ -77,7 +77,7 @@ const idOf = cell => (Array.isArray(cell) ? cell.filter(each => typeof each === 
 
 // Ouvre la fenêtre de l'annuaire (le bouton du titre de l'explorateur).
 async function openAnnuaire(frame, page) {
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
   await frame.locator('.mod.an').waitFor({ state: 'visible' });
   await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
   await page.waitForTimeout(600);

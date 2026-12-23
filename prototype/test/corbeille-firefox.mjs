@@ -293,7 +293,7 @@ async function searching(run) {
 // En vignettes ↑ et ↓ changent de rangée ; ← et → de vignette.
 async function tiles(run) {
   await run.reset();
-  await run.clickSelector('.tb-group .tb:nth-child(2)');
+  await run.clickSelector('.ex-foot .tb-group .tb:nth-child(2)');
   const first = await run.expect('vignettes', 'la vue en vignettes devait s\'afficher', state => state.tiles.length > 5);
   if (first.cut.length) run.note('texte coupé sans info-bulle', `des vignettes ont un nom coupé sans son texte entier au survol : ${first.cut.slice(0, 3).join(' ; ')}`);
   if (first.perRow < 2) { run.note('vignettes', `moins de deux vignettes par rangée (${first.perRow}) : ↓ ne se mesure pas`); return; }
@@ -304,7 +304,7 @@ async function tiles(run) {
   await run.expect('→ en vignettes', '→ devait aller à la vignette suivante', state => state.selected === first.tiles[first.perRow + 1]);
   await run.page.press('ArrowUp');
   await run.expect('↑ en vignettes', '↑ devait remonter d\'une rangée', state => state.selected === first.tiles[1]);
-  await run.clickSelector('.tb-group .tb:nth-child(1)');
+  await run.clickSelector('.ex-foot .tb-group .tb:nth-child(1)');
   await run.expect('retour en liste', 'la liste devait revenir', state => state.rows.length > 5);
 }
 

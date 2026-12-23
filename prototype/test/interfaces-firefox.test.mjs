@@ -52,7 +52,7 @@ import { favorisDossiersProblems } from './favoris-dossiers-firefox.mjs';
 import { compositeProblems } from './composite-firefox.mjs';
 import { glisserProblems } from './glisser-firefox.mjs';
 import { fenetrageProblems } from './fenetrage-firefox.mjs';
-import { piecesJointesProblems } from './pieces-jointes-firefox.mjs';
+import { piecesJointesProblems, uncheckPieces } from './pieces-jointes-firefox.mjs';
 import { annulerProblems } from './annuler-firefox.mjs';
 import { voileProblems } from './voile-firefox.mjs';
 import { nativesProblems } from './natives-firefox.mjs';
@@ -65,11 +65,11 @@ import { fenetresProblems } from './fenetres-firefox.mjs';
 import { bulleProblems } from './bulle-firefox.mjs';
 import { lecteurPages, lecteurProblems, stubProviders } from './lecteur-firefox.mjs';
 import { accesProblems, contrasteForceProblems } from './acces-firefox.mjs';
-import { ROW_BUTTON, ROW_BUTTON_ACCESS, ROW_HEIGHT, ROW_HEIGHT_ACCESS, TILE_MIN, columnFaults, expectedTileColumns, measureColumns, measureRows, measureTiles } from '../labo/mesures-liste.mjs';
+import { ROW_BUTTON, ROW_BUTTON_ACCESS, ROW_HEIGHT, ROW_HEIGHT_ACCESS, TILE_MIN, columnFaults, columnsAt, expectedTileColumns, measureColumns, measureRows, measureTiles } from '../labo/mesures-liste.mjs';
 import { calendarLogs, calendarProblems } from './mesures-calendrier.mjs';
 import { namesLogs, namesWindowProblems } from './mesures-noms-kit.mjs';
 
-const WIDTHS = [700, 640, 600, 520, 500, 400]; // 700 : le panneau de référence ; 640 : le portable du porteur ; 600 : la plus étroite où la liste a toutes ses colonnes ; 520 : la dernière où le volet reste (liste sans « Modifié » ni « Par ») ; 500 et 400 : la vue étroite
+const WIDTHS = [700, 640, 600, 520, 500, 400]; // 700 : le panneau de référence ; 640 : le portable du porteur (la liste sans « Par » de 600 à 699 px, 23/12) ; 600 : la plus étroite où la liste garde « Modifié » ; 520 : la dernière où le volet reste (liste sans « Modifié » ni « Par ») ; 500 et 400 : la vue étroite
 const SCALES = [1, 1.5];
 const MODES = ['light', 'dark'];
 const LANGUAGES = ['fr', 'en'];
@@ -291,14 +291,14 @@ const TOTAL = { fr: '18,1 Mo', en: '18.1 MB' };
 // Les colonnes de la liste (le poids, demande du porteur du 04/11) et le total du pied : en-têtes qui ne se recouvrent pas, aucune cellule coupée, le poids collé à droite, le total entier et juste ;
 // mesurés avec le tri de chaque colonne (sa flèche élargit l'en-tête), un clic puis deux ; la colonne « Poids » trie le plus lourd d'abord, puis le plus léger ; le tri par nom est rétabli à la fin.
 async function columnProblems(page, width, language, tag) {
-  const narrow = width < 600; // la liste perd « Modifié » et « Par » sous 600 px
   const found = [];
-  // Ici le total est celui de la liste seule : la case « + pièces jointes », cochée de départ depuis le 25/11, ajouterait les pièces (elle se mesure dans test/pieces-jointes-firefox.mjs).
-  await page.run(() => { const box = document.querySelector('.ex-pj input'); if (box && box.checked) box.click(); });
-  const measure = async what => found.push(...columnFaults(await page.run(measureColumns), narrow, `${tag}, ${what}`, TOTAL[language]));
+  // Ici le total est celui de la liste seule : la case des pièces jointes, cochée de départ depuis le 25/11, ajouterait les pièces (elle se mesure dans test/pieces-jointes-firefox.mjs ; depuis le 23/12 elle
+  // est dans la fenêtre « Poids du document »).
+  await uncheckPieces(page);
+  const measure = async what => found.push(...columnFaults(await page.run(measureColumns), width, `${tag}, ${what}`, TOTAL[language]));
   const header = key => page.run(centerOfSelector, `.ls-head .hd[data-sort="${key}"]`);
   await measure('tri par nom');
-  for (const key of narrow ? ['type', 'poids'] : ['type', 'poids', 'mod', 'by']) {
+  for (const key of columnsAt(width).slice(1)) { // « Par » se cache de 600 à 699 px, « Modifié » aussi sous 600 px (labo/mesures-liste.mjs)
     await page.click(...await header(key));
     await measure(`tri par « ${key} », un clic`);
     if (key === 'poids') {

@@ -102,6 +102,11 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
   police du système, jamais une police d'un autre site ; icônes SVG au trait, ni emoji ni police d'icônes ; une icône = une
   fonction.
 - Grisé, jamais masqué. On ajoute, on ne retire rien sans l'accord du porteur.
+- Cadre de l'explorateur (23/12, changement 1 de l'audit de l'interface du 22/12) : les modules sont dans une barre à gauche (`nav.ex-rail` : icône et nom, « Fichiers » enfoncé, « Réglages » en bas), l'en-tête tient sur
+  **une rangée** et le pied sur **une ligne** : dix lignes de fichiers à 700 × 400. Un bouton nouveau n'ajoute ni rangée ni ligne : un module va dans la barre, un geste sur la liste dans la rangée du haut ou dans un
+  menu, un réglage du total dans la fenêtre « Poids du document » (la case des pièces jointes y est : `weight/weight-pj.js`). Largeurs : 700 px tout ; de 600 à 699 sans « Par » ; sous 640 deux rangées en haut ; sous 600
+  la barre en icônes ; sous 520 px de large, ou sous 320 px de haut, la barre se couche en haut. `labo/mesures-liste.mjs` `columnsAt(largeur)` dit les colonnes attendues ; contrats 6.4 point 42, fait 359 ; essai
+  `labo/run-explorateur-une-rangee.mjs`.
 - Marque blanche (décidée le 04/12) : `?marque=0` dans l'adresse du widget retire le logo et « Grist Factory », sauf la licence, sans rien mettre à la place ; c'est la seule
   exception à « le logo reste » de la charte. GFS le lit (`controller.whiteLabel`), le donne aux sous-cadres (`frameUrl`) et chaque app l'applique elle-même (kit 0.43.0,
   `Marque`), par une consigne (`docs/etude-marque-blanche.md`). **Le nom de la suite est à un seul endroit, `kit/js/noms.js`** (décidé le 04/12 : GFS sera peut-être renommé) : un texte n'écrit jamais

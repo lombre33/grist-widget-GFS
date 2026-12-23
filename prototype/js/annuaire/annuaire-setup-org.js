@@ -10,7 +10,8 @@ import { TINTS } from './annuaire-look.js';
 import { ORG_STYLES, ORG_COLORS, ORG_LINES, ORG_FLOWS, ORG_WEIGHTS, ORG_SIZES, ORG_CORNERS, ORG_RELIEFS, ORG_VISUALS, ORG_NUMBERS, ORG_FLAGS, ORG_AUTO,
   orgRules, shown } from './annuaire-org-look.js';
 import { fieldLabel } from './annuaire-config.js';
-import { styleMini, colorMini, linesMini, flowMini } from './annuaire-setup-org-minis.js';
+import { colorMini, linesMini, flowMini } from './annuaire-setup-org-minis.js';
+import { stylePreview } from './annuaire-setup-org-previews.js';
 import { switchRow, block, chooser } from './annuaire-setup-shared.js';
 
 // Les choix à une valeur, par clé de `look.org`.
@@ -87,8 +88,7 @@ export function orgBlocks(host) {
   const show = shown(look);
   const ctx = { t, look, show, rules: orgRules(look) };
   return [groupTitle(t('an.org.set.group')), h('p', { class: 'an-set-help' }, t('an.org.set.help')),
-    block(t('an.org.set.style'), t('an.org.set.styleSub'), grid(ctx, 'style', 'three',
-      style => styleMini(style, look.color === 'single' ? look.tint : '', look.flow))),
+    block(t('an.org.set.style'), t('an.org.set.styleSub'), grid(ctx, 'style', 'three', style => stylePreview(style, config, t))),
     block(t('an.org.set.vitrine'), t('an.org.set.vitrineSub'), flagRow(ctx, 'banner'), flagRow(ctx, 'inside'), flagRow(ctx, 'center')),
     block(t('an.org.set.form'), t('an.org.set.formSub'), segRow(ctx, 'size', look.size), segRow(ctx, 'corners', look.corners),
       segRow(ctx, 'relief', look.relief)),

@@ -4,6 +4,13 @@
 .wd-content > * + * { margin-top: 12px; }
 .wd-lead { margin: 0; }
 .wd-lead + .wd-lead { margin-top: 2px; color: var(--text-muted); }
+/* La case qui compte les pièces jointes du document dans le total de la liste (js/weight/weight-pj.js ; dans le pied de l'explorateur jusqu'au 23/12), et sous elle ce qu'elle fait au total.
+   Grisée, jamais masquée, quand GFS ne peut pas lire les pièces jointes : tirets et texte en `--text-muted` (4,5:1), sans opacité ; la raison est écrite dessous. */
+.wd-content > .wd-pj { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin-top: 8px; cursor: pointer; }
+.wd-pj input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent-solid); cursor: inherit; }
+.wd-pj.is-grey { color: var(--text-muted); cursor: not-allowed; }
+.wd-pj.is-grey input { outline: 1px dashed var(--border-strong); outline-offset: 1px; }
+.wd-content > .wd-pj-state { margin-top: 2px; padding-left: 23px; color: var(--text-muted); }
 .wd-sec h3 { margin: 0 0 4px; font-size: max(12px, var(--fs-min)); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
 .wd-progress { font-weight: 400; text-transform: none; letter-spacing: 0; }
 .wd-state { margin: 0 0 6px; color: var(--text-muted); }

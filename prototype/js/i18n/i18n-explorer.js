@@ -7,6 +7,8 @@ export const EXPLORER_STRINGS = {
     // L'explorateur de fichiers : titre, barre, arbre, liste, menus, messages.
     // La barre du haut : titre, affichage, chemin, recherche, filtre par type, « Nouveau » et « Importer ».
     'ex.title': 'Mes fichiers',
+    'ex.rail': 'Modules',
+    'ex.files': 'Fichiers',
     'ex.display': 'Affichage',
     'ex.list': 'Liste',
     'ex.tiles': 'Vignettes',
@@ -208,6 +210,8 @@ export const EXPLORER_STRINGS = {
     // L'explorateur de fichiers : titre, barre, arbre, liste, menus, messages.
     // La barre du haut : titre, affichage, chemin, recherche, filtre par type, « Nouveau » et « Importer ».
     'ex.title': 'My files',
+    'ex.rail': 'Modules',
+    'ex.files': 'Files',
     'ex.display': 'View',
     'ex.list': 'List',
     'ex.tiles': 'Tiles',

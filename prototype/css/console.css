@@ -145,3 +145,19 @@ body[data-cs-dock] .stage { flex: 1 1 0; height: auto; min-height: 0; }
 /* les noms que Tab laisse à choisir sous la requête : une ligne, coupée par des points de suspension (la liste entière est en info-bulle) */
 .cs-hint { margin: 0; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cs-hint[hidden] { display: none; }
+
+/* Le volet « Python » (lot 2) : le script (même champ à chasse fixe que la requête, plus haut), ses gestes, ce qu'il écrit, puis ce qu'il propose de modifier
+   (l'aperçu du SQL qui modifie, un tableau par pas). La sortie et l'aperçu partagent la place qui reste (un tiers, deux tiers) et défilent chacun pour soi ;
+   sans aperçu, la sortie prend tout. Une ligne d'erreur prend le rouge de texte. */
+.cs-py[hidden] { display: none; }
+.cs-py-editor { min-height: 64px; max-height: 40%; white-space: pre; overflow: auto; tab-size: 4; }
+.cs-py-status { flex: 1 1 8em; min-width: 0; margin: 0 6px; }
+.cs-py-out { overflow: hidden; }
+.cs-py-log { flex: 1 1 30%; min-height: 3.2em; margin: 0; padding: 6px 10px; overflow: auto; background: var(--surface-sunken);
+  color: var(--text); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(13px, var(--fs-min)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-py-log[hidden] { display: none; }
+.cs-py-result:not(:empty) .cs-write { border-top: 1px solid var(--border); }
+.cs-py-err { color: var(--danger-ink); }
+.cs-py-result { flex: 1 1 70%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.cs-py-result:empty { display: none; }
+.cs-step-t { margin: 0; padding: 8px 10px 2px; font-weight: 600; font-size: max(12.5px, var(--fs-min)); }

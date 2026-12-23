@@ -69,7 +69,7 @@ export async function applyWrite(text, preview, opts) {
 }
 
 // Les lignes de `table` dont le numéro est dans `ids`, lues par morceaux : Map(numéro → valeurs des colonnes `columns` ([{ name, type }]), traduites).
-async function readById(opts, table, ids, columns) {
+export async function readById(opts, table, ids, columns) {
   const found = new Map();
   for (let at = 0; at < ids.length; at += CHUNK) {
     const picks = columns.map((column, i) => `, ${quote(column.name)} AS ${quote(`__c${i}`)}`).join('');
@@ -91,28 +91,46 @@ function drifted(undo, current, expected, missing) {
   });
 }
 
-async function undoDelete(undo, opts) {
-  const back = await readById(opts, undo.table, undo.ids, []);
-  if (back.size) return { ok: false, problem: 'exists', detail: String(back.size) };
-  const values = { ...undo.values, manualSort: undo.order };
-  await opts.apply([['BulkAddRecord', undo.table, undo.ids, values]]);
-  return { ok: true, count: undo.ids.length };
+// Ce qu'il faut écrire pour défaire UNE modification, sans l'écrire : { ok: true, actions, count } ou { ok: false, problem, detail } (ceux de `undoWrite`).
+// `gone` : les numéros de lignes que les pas défaits avant celui-ci retirent déjà (table → Set) : un script qui supprime des lignes puis en ajoute reprend
+//   leurs numéros (mesuré le 23/12, vrai Grist) ; celles qui les portent aujourd'hui s'en vont avant que les lignes supprimées reviennent, ce n'est pas « des
+//   lignes recréées ».
+async function undoSteps(undo, opts, gone = new Map()) {
+  if (undo.kind === 'delete') {
+    const back = await readById(opts, undo.table, undo.ids, []);
+    const leaving = gone.get(undo.table) || new Set();
+    const stay = [...back.keys()].filter(id => !leaving.has(id));
+    if (stay.length) return { ok: false, problem: 'exists', detail: String(stay.length) };
+    return { ok: true, actions: [['BulkAddRecord', undo.table, undo.ids, { ...undo.values, manualSort: undo.order }]], count: undo.ids.length };
+  }
+  const current = await readById(opts, undo.table, undo.ids, undo.columns);
+  const bad = drifted(undo, current, undo.kind === 'update' ? undo.after : undo.values, undo.kind === 'update');
+  if (bad.length) return { ok: false, problem: 'changed', detail: String(bad.length) };
+  if (undo.kind === 'update') return { ok: true, actions: [['BulkUpdateRecord', undo.table, undo.ids, undo.before]], count: undo.ids.length };
+  const left = undo.ids.filter(id => current.has(id));
+  gone.set(undo.table, new Set([...(gone.get(undo.table) || []), ...left]));
+  return { ok: true, actions: left.length ? [['BulkRemoveRecord', undo.table, left]] : [], count: undo.ids.length };
 }
 
 // opts : ceux de `applyWrite`. `entry` : une entrée du journal. Rend { ok: true, count } ou { ok: false, problem, detail } : `nodata` (la console n'a pas gardé
 //   de quoi revenir : page rechargée, ou numéros que Grist n'a pas dits), `changed` (des lignes ont été retouchées depuis : `detail` en dit le nombre),
-//   `exists` (des lignes supprimées ont été recréées sous leur numéro), `rejected` (Grist refuse) ou ceux de la lecture.
+//   `exists` (des lignes supprimées ont été recréées sous leur numéro), `rejected` (Grist refuse) ou ceux de la lecture. Un script Python (`undo.kind`
+//   'multi') a plusieurs pas : ils se défont dans l'ordre inverse, tous contrôlés AVANT qu'un seul soit écrit, puis écrits d'un seul envoi.
 export async function undoWrite(entry, opts) {
   const { undo } = entry;
   if (!undo) return { ok: false, problem: 'nodata', detail: '' };
   try {
-    if (undo.kind === 'delete') return await undoDelete(undo, opts);
-    const current = await readById(opts, undo.table, undo.ids, undo.columns);
-    const bad = drifted(undo, current, undo.kind === 'update' ? undo.after : undo.values, undo.kind === 'update');
-    if (bad.length) return { ok: false, problem: 'changed', detail: String(bad.length) };
-    if (undo.kind === 'update') await opts.apply([['BulkUpdateRecord', undo.table, undo.ids, undo.before]]);
-    else if (undo.ids.some(id => current.has(id))) await opts.apply([['BulkRemoveRecord', undo.table, undo.ids.filter(id => current.has(id))]]);
-    return { ok: true, count: undo.ids.length };
+    const actions = [];
+    const gone = new Map();
+    let count = 0;
+    for (const step of undo.kind === 'multi' ? [...undo.steps].reverse() : [undo]) {
+      const made = await undoSteps(step, opts, gone);
+      if (!made.ok) return made;
+      actions.push(...made.actions);
+      count += made.count;
+    }
+    if (actions.length) await opts.apply(actions);
+    return { ok: true, count };
   } catch (error) {
     const reason = describe(error);
     return { ok: false, problem: reason.problem === 'failed' ? 'rejected' : reason.problem,

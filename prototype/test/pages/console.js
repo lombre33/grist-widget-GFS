@@ -21,6 +21,20 @@ const doc = { fetchTable: async name => (name === '_grist_Tables'
 const people = Array.from({ length: 25 }, (unused, at) => ({ id: at + 1, manualSort: at + 1, Nom: `Personne ${String(at + 1).padStart(2, '0')}`, Service: ['Accueil', 'Comptabilité', 'Direction'][at % 3],
   Age: 22 + at, Order: 'x' }));
 
+// Le moteur Python de doublure (js/console/python-frame.js) : ce que Pyodide fait vraiment se mesure dans un vrai navigateur (labo/run-console-python.mjs). Il écrit trois
+// lignes, lit la table « Personnes » par la page, et propose de passer l'âge de quatre personnes à 99.
+window.__scripts = [];
+const fakePython = () => ({ element: document.createElement('span'), phase: 'ready', busy: false, ready: Promise.resolve(), onStatus() {},
+  async run(opts) {
+    window.__scripts.push(opts.code);
+    opts.onOutput({ stream: 'stdout', text: 'bonjour' });
+    opts.onOutput({ stream: 'stderr', text: 'avertissement' });
+    const table = JSON.parse(await opts.read('Personnes'));
+    opts.onOutput({ stream: 'stdout', text: `${table.ids.length} lignes lues` });
+    return { ok: true, error: '', changes: JSON.stringify([{ kind: 'update', table: 'Personnes', rows: table.ids.slice(0, 4).map(id => ({ id, values: { Age: 99 } })) }]) };
+  },
+  close() {} });
+
 window.__statements = [];
 window.__notices = [];
 window.__actions = [];
@@ -38,7 +52,7 @@ const control = new ConsoleControl({ port: { doc }, container: document.getEleme
     if (/WHERE id IN/.test(statement)) return people.map(row => ({ __id: row.id, __c0: row.Age + 1 })); // le retour en arrière relit : les lignes sont comme l'UPDATE les a laissées
     return people;
   },
-  apply: async actions => { window.__actions.push(actions); return { retValues: [null] }; }, denied: async () => false, door });
+  apply: async actions => { window.__actions.push(actions); return { retValues: [null] }; }, denied: async () => false, door, frame: () => fakePython() });
 window.__console = control;
 window.__open = () => control.open();
 window.__ready = Promise.resolve(true);

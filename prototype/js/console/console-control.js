@@ -7,6 +7,7 @@
 
 import { ConsoleWindow } from './console-window.js';
 import { ConsoleDock } from './console-dock.js';
+import { PythonConsole } from './console-python.js';
 import { followDoor, setFollow } from './shell-follow.js';
 import { readSchema } from './console-schema.js';
 import { runStatement } from './console-sql.js';
@@ -25,6 +26,7 @@ import { buildDoor } from '../explorer/explorer-door.js';
 export const DRAFT_KEY = 'gfs.console.sql';
 export const TAB_KEY = 'gfs.console.tab';
 export const SHELL_KEY = 'gfs.console.files'; // la ligne de commande tapée et pas encore partie
+export const PYTHON_KEY = 'gfs.console.python'; // le script tapé
 export const FOLLOW_KEY = 'gfs.console.follow'; // « Suivre l'explorateur » : '0' quand la personne l'a éteint
 export const HISTORY_KEY = 'gfs.console.history'; // les lignes de commande d'avant (une ligne chacune)
 const HISTORY_MAX = 100;
@@ -44,6 +46,8 @@ export class ConsoleControl {
   #stores;
   #tab = 'sql'; // le volet où la personne était : gardé en mémoire d'abord (le navigateur peut refuser le stockage), sur l'onglet ensuite
   #typed = ''; // la ligne de commande tapée
+  #script = ''; // le script Python tapé
+  #python; // la console Python (js/console/console-python.js)
   #history = [];
   #place = { follow: true, own: '' }; // le dossier de la console : celui de l'explorateur, ou le sien (js/console/shell-follow.js)
   #door; // la porte de l'explorateur vue par les commandes (`cwd` et `goTo` suivent le réglage)
@@ -51,7 +55,7 @@ export class ConsoleControl {
   #seen = null; // le dossier que l'invite montre devant le champ
   #unwatch = null;
 
-  // opts : { port ({ doc }), container, t, inertTargets(), sql(statement, writable), denied(), apply(actions), notice(texte), door
+  // opts : { port ({ doc }), container, t, lang() -> 'fr' | 'en', inertTargets(), sql(statement, writable), denied(), apply(actions), notice(texte), door
   //   (js/explorer/explorer-door.js),
   //   win?, now? }
   constructor(opts) {
@@ -60,19 +64,28 @@ export class ConsoleControl {
     this.#draft = this.#store.read() || '';
     this.#journal = new Journal(opts.win || window);
     this.#stores = { tab: keyStore(opts.win || window, TAB_KEY, 'sessionStorage'), shell: keyStore(opts.win || window, SHELL_KEY, 'sessionStorage'),
-      history: keyStore(opts.win || window, HISTORY_KEY, 'sessionStorage') };
+      history: keyStore(opts.win || window, HISTORY_KEY, 'sessionStorage'), python: keyStore(opts.win || window, PYTHON_KEY, 'sessionStorage') };
+    this.#script = this.#stores.python.read() || '';
     this.#typed = this.#stores.shell.read() || '';
-    this.#tab = this.#stores.tab.read() === 'files' ? 'files' : 'sql';
+    const saved = this.#stores.tab.read();
+    this.#tab = saved === 'files' || saved === 'python' ? saved : 'sql';
     this.#stores.follow = keyStore(opts.win || window, FOLLOW_KEY, 'sessionStorage');
     this.#place.follow = this.#stores.follow.read() !== '0';
     this.#door = followDoor(opts.door, this.#place);
     this.#history = String(this.#stores.history.read() || '').split('\n').filter(Boolean).slice(-HISTORY_MAX);
+    this.#python = new PythonConsole({ pane: () => this.#window.python, t: opts.t, lang: opts.lang || (() => 'fr'), doc: opts.container.ownerDocument,
+      container: opts.container, port: opts.port, writeOpts: () => this.#writeOpts(), journal: this.#journal, say: text => this.#window.say(text),
+        now: opts.now,
+      frame: opts.frame });
     this.#window = new ConsoleWindow({ tab: () => this.#tab, onTab: tab => this.#chooseTab(tab), shell: this.#shellOpts(),
+      python: { draft: () => this.#script, onDraft: text => this.#keepScript(text), onRun: code => void this.#python.run(code),
+        onStop: () => this.#python.stop() },
       follow: () => this.#place.follow, onFollow: on => this.#setFollow(on), onDock: () => this.#dockNow(),
         container: opts.container, t: opts.t, inertTargets: opts.inertTargets, draft: () => this.#draft,
       onDraft: text => this.#keep(text),
-      onRun: text => void this.#run(text), onApply: () => void this.#apply(), onDiscard: () => this.#discard(), onUndo: id => void this.#undo(id),
-      onJournal: () => this.#showJournal(), onCopy: () => void this.#copy(), onCsv: () => this.#save(), onClose: () => {} });
+      onRun: text => void this.#run(text), onApply: () => (this.#onPython ? void this.#python.apply() : void this.#apply()),
+      onDiscard: () => (this.#onPython ? this.#python.discard() : this.#discard()), onUndo: id => void this.#undo(id),
+      onJournal: () => this.#showJournal(), onCopy: () => void this.#copy(), onCsv: () => this.#save(), onClose: () => this.#python.close() });
   }
 
   get window() { return this.#window; }
@@ -89,6 +102,7 @@ export class ConsoleControl {
     if (this.#dock && this.#dock.isOpen) { this.#dock.pane.focus(); return; }
     if (!this.#window.isOpen) this.#window.open();
     if (this.#window.tab === 'files') this.#showShell();
+    if (this.#window.tab === 'python') this.#python.warm();
     await this.#readSchema();
   }
 
@@ -161,6 +175,15 @@ export class ConsoleControl {
     this.#tab = tab;
     this.#stores.tab.write(tab);
     if (tab === 'files') this.#showShell();
+    if (tab === 'python') this.#python.warm();
+  }
+
+  get #onPython() { return this.#window.tab === 'python'; }
+
+  // Chaque caractère du script est gardé : en mémoire d'abord, sur l'onglet si le navigateur le veut bien.
+  #keepScript(text) {
+    this.#script = text;
+    this.#stores.python.write(text === '' ? null : text);
   }
 
   // Le volet « Fichiers » se montre : le dossier de l'explorateur devant le champ, le journal de la session. La liste des fichiers se relit d'abord si elle est
@@ -281,6 +304,7 @@ export class ConsoleControl {
   #showJournal() {
     const undoable = this.#journal.undoable();
     this.#pending = null;
+    this.#python.forget();
     this.#window.showResult({ state: 'journal', entries: this.#journal.all(), undoableId: undoable ? undoable.id : 0 });
   }
 
@@ -313,7 +337,7 @@ export class ConsoleControl {
 }
 
 export function createConsole(c) {
-  return new ConsoleControl({ port: c.port, container: c.$('stage'), t: c.t, inertTargets: c.inertTargets, notice: text => c.notice(text),
+  return new ConsoleControl({ port: c.port, container: c.$('stage'), t: c.t, lang: () => c.lang, inertTargets: c.inertTargets, notice: text => c.notice(text),
     sql: (statement, writable) => c.transfer.sql(statement, { writable }), denied: () => c.sqlGate.denied(),
       apply: actions => c.port.doc.applyUserActions(actions), door: buildDoor(c) });
 }

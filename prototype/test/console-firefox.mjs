@@ -1,7 +1,7 @@
 // La console SQL de GFS sous Firefox (règle du 03/11 : toute nouvelle interface ajoute ses mesures ; lots 1 et 5 du 23/12, contrats 6.4 points 45 et 46), sur la page d'essai test/pages/console.js : la vraie fenêtre, les
 // vraies feuilles de style, une réponse fixe de vingt-cinq lignes. À 700 × 400, à la vraie souris et au vrai clavier : la fenêtre tient dans la page et ses deux volets défilent dans leur cadre
 // (le titre et le pied restent en place), la requête se tape et se lance au clavier (Ctrl+Entrée) comme à la souris, le résultat se montre en tableau dont l'en-tête reste en haut quand il défile,
-// l'onglet Python grisé dit sa raison au clic, un UPDATE montre son aperçu sans rien écrire puis s'applique au clic « Appliquer » et s'annule par le journal, un nom de table écrit son nom dans la requête, Échap ferme la fenêtre et la requête tapée est encore là à la réouverture. Ce que Grist répond
+// le volet Python (script, sortie, aperçu, « Appliquer »), un UPDATE montre son aperçu sans rien écrire puis s'applique au clic « Appliquer » et s'annule par le journal, un nom de table écrit son nom dans la requête, Échap ferme la fenêtre et la requête tapée est encore là à la réouverture. Ce que Grist répond
 // vraiment se mesure dans un vrai Grist (labo/run-console-sql.mjs).
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -15,7 +15,7 @@ const state = () => {
   const inside = selector => { const node = mod.querySelector(selector); if (!node) return null; const at = node.getBoundingClientRect();
     return at.left >= box.left - 1 && at.right <= box.right + 1 && at.top >= box.top - 1 && at.bottom <= box.bottom + 1; };
   // Ce qui défile (le tableau, la liste des tables) déborde de son cadre par nature : seul ce qui est hors de ces deux volets compte.
-  const overflowing = [...mod.querySelectorAll('*')].filter(node => !node.closest('.cs-scroll, .cs-tables, .cs-journal') && node.getClientRects().length).filter(node => {
+  const overflowing = [...mod.querySelectorAll('*')].filter(node => !node.closest('.cs-scroll, .cs-tables, .cs-journal, .cs-py-out') && node.getClientRects().length).filter(node => {
     const at = node.getBoundingClientRect();
     return at.width > 0 && (at.right > box.right + 1 || at.left < box.left - 1 || at.bottom > box.bottom + 1 || at.top < box.top - 1);
   }).map(node => node.getAttribute('class') || node.tagName).slice(0, 5);
@@ -53,15 +53,9 @@ export async function consoleProblems(page, language, tag, { base, width = 700, 
   if (s.overflowing.length) note('débordement', `ces éléments sortent de la fenêtre : ${s.overflowing.join(', ')}`);
   if (!s.scrollers.every(Boolean)) note('volets', 'un volet (la liste des tables ou le tableau) sort de la fenêtre');
   if (s.tables !== 3) note('tables', `trois tables devaient être listées (${s.tables})`);
-  if (s.pythonOff !== 'true') note('Python', 'l\'onglet Python devait être grisé');
+  if (s.pythonOff === 'true') note('Python', 'l\'onglet Python devait être libre');
   if (s.copyOff !== 'true') note('Copier', '« Copier » devait être grisé avant tout résultat');
   if (s.focus !== 'editor') note('focus', `le clavier devait être dans la requête (il est sur « ${s.focus} »)`);
-
-  // Python grisé : un clic à la vraie souris en dit la raison, sans rien ouvrir.
-  const python = await page.run(centerOf, '[data-act=python]');
-  if (python) { await page.click(...python); await delay(150); }
-  s = await page.run(state);
-  if (!/Python/.test(s.note)) note('Python', `un clic sur Python devait dire pourquoi (pied : « ${s.note} »)`);
 
   // Un clic sur une table écrit son nom dans la requête (vide au départ : le nom seul).
   const table = await page.run(centerOf, '.cs-tn[data-table=Personnes]');
@@ -146,6 +140,7 @@ export async function consoleProblems(page, language, tag, { base, width = 700, 
   await page.until(() => document.querySelector('.mod.cs .cs-editor'), [], 3000).catch(() => null);
   s = await page.run(state);
   if (!s || s.query !== 'drop table Personnes') note('requête gardée', `la requête tapée devait être là à la réouverture (« ${s && s.query} »)`);
+  await pythonProblems(page, note);
   await filesProblems(page, note, width);
   return found;
 }
@@ -414,4 +409,80 @@ async function dockProblems(page, note, width) {
   await delay(150);
   s = await page.run(dockState);
   if (s.docked || s.flagged || Math.abs(s.stageHeight - before.stageHeight) > 1) note('Fermer', `« Fermer » devait retirer le panneau et rendre la page d'avant (${JSON.stringify(s)})`);
+}
+
+
+// ---------- le volet « Python » (lot 2, contrats 6.4 point 52) ----------
+
+const pyState = () => {
+  const mod = document.querySelector('.mod.cs');
+  const shown = node => Boolean(node && node.getClientRects().length);
+  const editor = mod.querySelector('.cs-py-editor');
+  const err = mod.querySelector('.cs-py-err');
+  const log = mod.querySelector('.cs-py-log');
+  return { editor: shown(editor), sqlEditor: shown(mod.querySelector('.cs-main:not(.cs-py) .cs-editor')), side: shown(mod.querySelector('.cs-side')), value: editor.value,
+    focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk : null, log: log && !log.hidden ? log.textContent : '',
+    errColor: err ? getComputedStyle(err).color : '', logColor: log ? getComputedStyle(log).color : '', rows: mod.querySelectorAll('.cs-py-result .cs-grid tbody tr').length,
+    apply: shown(mod.querySelector('[data-act=apply]')), undo: shown(mod.querySelector('[data-act=undo]')), banner: (mod.querySelector('.cs-banner p') || {}).textContent || '',
+    primaries: [...mod.querySelectorAll('.btn.primary')].filter(shown).length, stopOff: mod.querySelector('[data-pyact=stop]').getAttribute('aria-disabled'),
+    runOff: mod.querySelector('[data-pyact=run]').getAttribute('aria-disabled'), followOff: mod.querySelector('[data-act=follow]').getAttribute('aria-disabled'),
+    pressed: mod.querySelector('[data-act=python]').getAttribute('aria-pressed'), actions: window.__actions.length, scripts: window.__scripts.length,
+    note: mod.querySelector('.cs-note').textContent, editorH: editor.getBoundingClientRect().height };
+};
+
+// Le volet Python à la vraie souris et au vrai clavier : il remplace la requête et garde la liste des tables ; Tab décale le début d'une ligne et laisse le clavier
+// passer ailleurs ; Ctrl+Entrée lance le script ; la sortie se lit, l'erreur en rouge de texte ; l'aperçu n'a qu'un bouton plein (« Appliquer ») et n'écrit rien ;
+// le clic écrit en UN envoi ; « Arrêter » est grisé quand rien ne tourne.
+async function pythonProblems(page, note) {
+  await page.click(...await page.run(centerOf, '[data-act=python]'));
+  await delay(200);
+  let s = await page.run(pyState);
+  if (s.pressed !== 'true' || !s.editor) note('Python', 'un clic sur Python devait montrer le script');
+  if (s.sqlEditor) note('Python', 'la requête SQL devait se cacher derrière le script');
+  if (!s.side) note('Python', 'la liste des tables devait rester à gauche du script');
+  if (s.followOff !== 'true') note('Python', 'les réglages de la console de fichiers devaient être grisés devant le script');
+  if (s.stopOff !== 'true' || s.runOff !== 'false') note('Python', `« Arrêter » devait être grisé et « Lancer » libre au départ (${s.stopOff}, ${s.runOff})`);
+  await page.click(...await page.run(centerOf, '.cs-py-editor'));
+  await page.press('Tab');
+  s = await page.run(pyState);
+  if (s.value !== '    ' || s.focus !== 'py-editor') note('Tab Python', `Tab en début de ligne devait décaler de quatre espaces (« ${s.value} », clavier sur ${s.focus})`);
+  await page.chord('Control', 'a');
+  await page.press('Delete');
+  await page.press(...'x = 1'.split(''), 'Tab');
+  s = await page.run(pyState);
+  if (s.value !== 'x = 1' || s.focus !== 'py-run') note('Tab Python', `Tab après du texte devait passer au bouton suivant sans rien écrire (« ${s.value} », clavier sur ${s.focus})`);
+  await page.click(...await page.run(centerOf, '.cs-py-editor'));
+  await page.chord('Control', 'a');
+  await page.press('Delete');
+  await page.press(...'if a:'.split(''), 'Enter', ...'y'.split(''));
+  s = await page.run(pyState);
+  if (s.value !== 'if a:\n    y') note('Entrée Python', `Entrée après « : » devait garder le retrait (« ${s.value} »)`);
+  await page.chord('Control', 'a');
+  await page.press('Delete');
+  await page.press(...'print(1)'.split(''));
+  const before = await page.run(pyState);
+  await page.chord('Control', 'Enter');
+  s = await page.until(() => { const st = document.querySelectorAll('.mod.cs .cs-py-result .cs-grid tbody tr').length; return st ? { rows: st } : null; }, [], 5000).catch(() => null);
+  if (!s) { note('Python', 'Ctrl+Entrée devait lancer le script et montrer l\'aperçu de ce qu\'il propose'); return; }
+  s = { ...await page.run(pyState), ...await page.run(state) };
+  if (s.scripts !== before.scripts + 1) note('Python', 'le script devait partir une fois dans le moteur');
+  if (!/bonjour/.test(s.log) || !/25 lignes lues/.test(s.log)) note('sortie', `la sortie du script devait se lire (« ${s.log.replace(/\n/g, ' | ')} »)`);
+  if (s.errColor === s.logColor) note('sortie', `la ligne d'erreur devait prendre une couleur à elle (${s.errColor})`);
+  if (s.rows !== 4 || !s.apply) note('aperçu', `l'aperçu devait montrer quatre lignes et « Appliquer » (${s.rows} lignes, bouton ${s.apply})`);
+  if (!/4/.test(s.banner)) note('aperçu', `la phrase de l'aperçu devait dire quatre lignes (« ${s.banner} »)`);
+  if (s.actions !== before.actions) note('aperçu', 'l\'aperçu ne devait rien écrire');
+  if (s.primaries !== 1) note('un seul bleu', `un seul bouton plein devait se voir devant l'aperçu (${s.primaries})`);
+  if (s.overflowing.length) note('débordement', `ces éléments sortent de la fenêtre avec l'aperçu du script : ${s.overflowing.join(', ')}`);
+  if (!(s.head < s.foot)) note('titre et pied', 'le titre et le pied devaient rester en place');
+  await page.click(...await page.run(centerOf, '[data-act=apply]'));
+  s = await page.until(() => (document.querySelector('.mod.cs [data-act=undo]') ? { ok: true } : null), [], 4000).catch(() => null);
+  if (!s) { note('Appliquer', 'le clic sur « Appliquer » devait montrer ce qui est écrit, avec « Annuler »'); return; }
+  s = await page.run(pyState);
+  if (s.actions !== before.actions + 1) note('Appliquer', `un seul envoi devait partir (${s.actions - before.actions})`);
+  if (s.primaries !== 1) note('un seul bleu', `un seul bouton plein devait se voir après l'écriture (${s.primaries})`);
+  // retour à la requête : le script reste là pour la suite
+  await page.click(...await page.run(centerOf, '[data-act=sql]'));
+  await delay(150);
+  s = await page.run(pyState);
+  if (s.editor || !s.sqlEditor) note('Python', 'un clic sur SQL devait rendre la requête et cacher le script');
 }

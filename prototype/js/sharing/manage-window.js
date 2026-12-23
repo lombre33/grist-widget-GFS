@@ -149,13 +149,13 @@ function groupForm(ctx, group, draft = null) {
     if (text !== null) void (draft ? ctx.saveSpaceGroup(draft, values) : ctx.saveGroup(group, values));
   });
   return h('div', { class: 'sg-new' }, h('div', { class: 'field' }, icon('users'), name), people.node,
-    h('p', { class: 'sg-actions mg-form' }, ...suggestButtons(ctx, people), no, yes));
+    h('p', { class: 'sg-actions mg-form' }, ...suggestButtons(ctx, people, postes), no, yes));
 }
 
 // Les adresses à proposer en tapant (choix du 13/11) : une liste des adresses connues, et le choix d'une colonne d'adresses d'une table (grisé sans table qui
 // en ait). Les deux boutons partagent la ligne de « Annuler » et « Créer le groupe » (le formulaire ne grandit pas à 700 × 400) ; la colonne choisie se dit
 // pied de la fenêtre, qui ne défile pas.
-function suggestButtons(ctx, people) {
+function suggestButtons(ctx, people, postes) {
   const { t, state } = ctx;
   const known = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'manage-group-suggest' } }, icon('plus'), t('manage.suggest.button'));
   known.addEventListener('click', async () => {
@@ -164,7 +164,8 @@ function suggestButtons(ctx, people) {
     people.focus();
   });
   const hasTable = Boolean(state.mail && state.mail.length);
-  const column = h('button', { type: 'button', class: 'btn sm mg-more', 'aria-disabled': hasTable ? null : 'true', dataset: { fk: 'manage-group-column' } },
+  const column = h('button', { type: 'button', class: `btn sm${postes ? '' : ' mg-more'}`, 'aria-disabled': hasTable ? null : 'true',
+    dataset: { fk: 'manage-group-column' } },
     icon('table'), t('manage.suggest.column'));
   column.addEventListener('click', async () => {
     if (!hasTable) return void ctx.say(t('manage.suggest.noTable'));
@@ -173,7 +174,12 @@ function suggestButtons(ctx, people) {
     if (answer.ok) ctx.loadAddresses(true);
     ctx.say(answer.ok ? answer.label : answer.message || '');
   });
-  return [known, column];
+  // Le troisième : choisir des postes et des personnes par l'organigramme (23/12) ; il n'y est que là où le champ « postes » est (jamais masqué : sans
+  // annuaire lisible, un clic dit pourquoi).
+  const org = postes ? h('button', { type: 'button', class: 'btn sm mg-more', title: t('orgpick.button.tip'), dataset: { fk: 'manage-group-org-pick' } },
+    icon('org'), t('orgpick.button')) : null;
+  if (org) org.addEventListener('click', () => void ctx.orgPick(people, postes));
+  return [known, column, org].filter(Boolean);
 }
 
 function groupsTab(ctx) {

@@ -11,6 +11,7 @@ import { planLock, lockResources } from './annuaire-lock.js';
 import { planOrgGroup } from './annuaire-group-plan.js';
 import { posteColumn, planPosteGroup } from './annuaire-group-poste-plan.js';
 import { posteChoices } from './annuaire-groups-poste-view.js';
+import { posteTree } from './annuaire-poste-tree.js';
 import { keyPath } from './annuaire-config.js';
 import { columnOf } from './annuaire-schema.js';
 import { codes } from './annuaire-lock-view.js';
@@ -109,8 +110,9 @@ export class GroupsControl {
 
   // Les postes que le formulaire d'un groupe de « Gérer les partages » propose (23/12) : l'annuaire qui a une colonne « Poste » utilisable (le premier, quand
   // plusieurs en ont une), la liste de ses postes avec leurs titulaires, et les adresses de ses personnes (pour l'autocomplétion des adresses). Rend { ok:
-  // true, annuaire, data, postes: [{ id, label, holders }], addresses } ou { ok: false, why (la phrase), fix?: { label, run } } : jamais une impasse, le bouton
-  // qui mène à « Créer un annuaire… » ou à « Choisir la colonne du poste… » ; `run` rend vrai quand le réglage est fait (le formulaire relit alors les postes).
+  // true, annuaire, data, postes: [{ id, label, holders }], addresses, org (les postes et les personnes rangés dans l'organigramme, ou null) } ou { ok: false,
+  // why (la phrase), fix?: { label, run } } : jamais une impasse, le bouton qui mène à « Créer un annuaire… » ou à « Choisir la colonne du poste… » ; `run`
+  // rend vrai quand le réglage est fait (le formulaire relit alors les postes).
   async posteSource() {
     const { t } = this.#o;
     const found = await this.#o.annuaires();
@@ -122,8 +124,11 @@ export class GroupsControl {
     const usable = await this.#usable(found, schema);
     if (usable.column) {
       const { annuaire, data, column } = usable;
-      const read = await this.#postes(annuaire, column, { config: data.config, schema });
-      return read ? { ok: true, annuaire, data, ...read } : { ok: false, why: t('an.pgrp.readFail') };
+      const read = await this.#postes(annuaire, column, { config: data.config, schema, data });
+      // sans niveaux, pas d'organigramme à montrer : « Régler l'organigramme… » (jamais une impasse), que le formulaire propose au clic de son bouton
+      const orgFix = read && !read.org && !data.config.levels.length && this.#o.levels ?
+        { label: t('imp.levels.set'), run: () => this.#o.levels(annuaire, t('an.grp.noLevels')) } : undefined;
+      return read ? { ok: true, annuaire, data, ...read, orgFix } : { ok: false, why: t('an.pgrp.readFail') };
     }
     const failed = usable.failed;
     const fix = failed && failed.annuaire && this.#o.poste ? { label: t('imp.poste.set'), run: () => this.#o.poste(failed.annuaire, failed.why) } : undefined;
@@ -177,17 +182,32 @@ export class GroupsControl {
 
   // Les postes avec leurs titulaires (voir `posteChoices`) et les adresses des personnes : la table des postes et celle des personnes se lisent en entier, par
   // un propriétaire prouvé ; null (dit) quand une lecture échoue.
-  async #postes(annuaire, found, { config, schema }) {
+  async #postes(annuaire, found, { config, schema, data }) {
     const { port, notice, t } = this.#o;
     try {
       const [posts, people] = await Promise.all([port.doc.fetchTable(found.table), port.doc.fetchTable(annuaire.table)]);
       const mail = keyPath(config.email).length === 1 ? columnOf(schema, annuaire.table, keyPath(config.email)[0]) : null;
       const rows = rowsOf(people);
       const addresses = mail ? [...new Set(rows.map(row => String(row[mail.id] || '').trim().toLowerCase()).filter(Boolean))].sort() : [];
-      return { postes: posteChoices({ postRows: rowsOf(posts), people: rows, column: found.column, label: found.label }), addresses };
+      const postes = posteChoices({ postRows: rowsOf(posts), people: rows, column: found.column, label: found.label });
+      return { postes, addresses, org: this.#orgOf({ annuaire, found, config, schema, data, tables: { [found.table]: posts, [annuaire.table]: people },
+        postes }) };
     } catch (error) {
       console.error('GFS : les postes ne se lisent pas', error);
       notice(t('an.pgrp.readFail'));
+      return null;
+    }
+  }
+
+  // Les postes et les personnes rangés dans l'organigramme de l'annuaire (« Choisir dans l'organigramme », js/annuaire/annuaire-poste-tree.js) ; null quand
+  // l'annuaire n'a aucun niveau ou que le rangement échoue : le bouton du formulaire reste là, grisé, avec sa raison.
+  #orgOf({ annuaire, found, config, schema, data, tables, postes }) {
+    if (!config.levels.length) return null;
+    try {
+      return posteTree({ people: data.people, config, schema, data: { ...data.data, ...tables }, table: annuaire.table, column: found.column,
+        posteTable: found.table, postes, rootName: annuaire.name });
+    } catch (error) {
+      console.error('GFS : l\'organigramme des postes ne se range pas', error);
       return null;
     }
   }

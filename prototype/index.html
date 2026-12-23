@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-RbAPDm24l27vcjmVUSSgyKFDvCwbfjefPbRI0t7U3/c='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-69Wvba3GXMl3SF8G4+oT6zK8LdjBHzFHJjrnMmpnWZE='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=d1cdc90879">
 <link rel="stylesheet" href="css/explorer.css?v=c645f589fc">
 <link rel="stylesheet" href="css/modules.css?v=4e4410d542">
@@ -749,11 +749,13 @@
     "./kit/js/correcteurs-message.js": "./kit/js/correcteurs-message.js?v=3a8146c622",
     "./kit/js/correcteurs-pose.js": "./kit/js/correcteurs-pose.js?v=1fe72ae9d1",
     "./kit/js/correcteurs.js": "./kit/js/correcteurs.js?v=4d2246e0c2",
+    "./kit/js/demande-link.js": "./kit/js/demande-link.js?v=49ba0e18dc",
+    "./kit/js/demande-message.js": "./kit/js/demande-message.js?v=1e2e8d68d3",
     "./kit/js/deposit-message.js": "./kit/js/deposit-message.js?v=bceed5bc88",
     "./kit/js/dialogs.js": "./kit/js/dialogs.js?v=d59493ce43",
     "./kit/js/dom.js": "./kit/js/dom.js?v=bb61d5ebe7",
     "./kit/js/fabrication-message.js": "./kit/js/fabrication-message.js?v=725b778f92",
-    "./kit/js/gfs-link.js": "./kit/js/gfs-link.js?v=0ef62ac1b1",
+    "./kit/js/gfs-link.js": "./kit/js/gfs-link.js?v=920f4418fb",
     "./kit/js/gfs-redirections.js": "./kit/js/gfs-redirections.js?v=ed3cf827db",
     "./kit/js/grey.js": "./kit/js/grey.js?v=27247ea81c",
     "./kit/js/host.js": "./kit/js/host.js?v=771e95a4f9",
@@ -845,7 +847,7 @@
     "./kit/js/synchro/textes.js": "./kit/js/synchro/textes.js?v=5417057647",
     "./kit/js/synchro/version.js": "./kit/js/synchro/version.js?v=404c42bdb9",
     "./kit/js/theme.js": "./kit/js/theme.js?v=55b9ccfb58",
-    "./kit/js/violations-message.js": "./kit/js/violations-message.js?v=0e55be1993",
+    "./kit/js/violations-message.js": "./kit/js/violations-message.js?v=7437a4033b",
     "./kit/js/violations-pose.js": "./kit/js/violations-pose.js?v=42826f2d54",
     "./kit/js/violations-start.js": "./kit/js/violations-start.js?v=ebb25b673e",
     "./kit/js/violations.js": "./kit/js/violations.js?v=5dca5d589e"

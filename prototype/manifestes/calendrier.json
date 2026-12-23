@@ -73,5 +73,6 @@
   "modeles": { "catalogue": "calendrier/modeles.json" },
   "ouverture": { "fichier": true, "nouveau": true, "modele": true, "reservation": true },
   "actions": { "ouvrir": ["agenda"], "choisir": [], "personnes": { "choisir": true, "reference": true }, "lieux": { "reference": true, "reserver": { "fr": "agenda de la salle", "en": "room calendar" } },
-    "fabriquer": [{ "app": "publipostage", "formats": ["png", "pdf"] }] }
+    "fabriquer": [{ "app": "publipostage", "formats": ["png", "pdf"] }],
+    "accepte": [{ "action": "evenement.creer" }] }
 }

@@ -15,7 +15,7 @@
 .sg-add { position: relative; }
 .sg-slot:empty { display: none; }
 .sh .drop { margin-top: 4px; padding: 4px; background: var(--surface); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-float); max-height: 170px; overflow-y: auto; }
-.sh .sec { margin: 8px 4px 2px; font-size: max(11.5px, var(--fs-min)); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+.sh .sec { margin: 8px 4px 2px; }
 .sh .drop .sec { margin: 4px 8px 2px; }
 .sh .opt { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 5px 8px; border: 0; border-radius: calc(var(--radius-xs) + 1px); background: transparent; text-align: left; font-size: max(12.5px, var(--fs-min)); color: var(--text); }
 .sh .opt:hover, .sh .opt:focus-visible { background: var(--surface-sunken); }
@@ -26,7 +26,7 @@
 .sh .rr .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .sh .rr .nm b { font-weight: 600; }
 .sh .tag { flex: none; padding: 0 7px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: max(11px, var(--fs-min)); font-weight: 600; line-height: 16px; color: var(--text-muted); white-space: nowrap; }
-.sh .lvl { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; font: inherit; font-size: max(12px, var(--fs-min)); font-weight: 600; color: var(--text); background: var(--surface); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-btn); }
+.sh .lvl { flex: none; display: inline-flex; align-items: center; gap: 4px; height: var(--h-line); padding: 0 8px; font: inherit; font-size: max(12px, var(--fs-min)); font-weight: 600; color: var(--text); background: var(--surface); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-btn); }
 .sh button.lvl:hover { background: var(--surface-sunken); }
 .sh .lvl .ic { width: 12px; height: 12px; color: var(--text-muted); }
 .sh .lvl.is-busy { color: var(--text); cursor: progress; }
@@ -40,18 +40,14 @@
 /* L'étape obligatoire avant de partager (activer, mettre à jour) : au milieu de la fenêtre, le bouton sous son explication. */
 .sh .sg-need { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px 12px 6px; }
 .sh .sg-need > .ic { width: 28px; height: 28px; color: var(--accent); }
-.sh .sg-need-title { margin: 8px 0 0; font-size: max(14px, var(--fs-min)); font-weight: 600; color: var(--text); }
+.sh .sg-need-title { margin: 8px 0 0; }
 .sh .sg-need .fine { max-width: 52ch; margin: 8px 0 0; }
 .sh .sg-need .sg-actions { justify-content: center; margin: 14px 0 6px; }
 .sh .rt-lead { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); }
 .sh .rt-lead .ic { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--text-muted); }
 
 /* « Gérer les partages » (js/sharing/manage-window.js) : trois onglets, un groupe tapé dans une zone, les boutons du pied ; mêmes jetons. */
-.mg-tabs { display: flex; gap: 4px; margin: 0 0 6px; border-bottom: 1px solid var(--border); }
-.mg-tab { padding: 6px 10px; font: inherit; font-size: max(13px, var(--fs-min)); font-weight: 600; color: var(--text-muted); background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
-.mg-tab:hover { color: var(--text); }
-.mg-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
-.mg-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mg-tabs { margin: 0 0 6px; }
 .mg .field.mg-area { height: auto; align-items: stretch; padding: 4px 6px; margin-top: 8px; }
 .mg .field textarea { flex: 1; min-width: 0; border: 0; background: transparent; outline: 0; resize: vertical; font: inherit; font-size: max(13px, var(--fs-min)); color: var(--text); }
 .mg .sg-new .field { margin-top: 8px; }
@@ -64,7 +60,6 @@
    est le bas de la zone (son remplissage) : collés au pied de la fenêtre, sans laisser voir ce qui défile dessous. */
 .mg .sg-actions.mg-form { position: sticky; bottom: -12px; z-index: 1; margin: 6px 0 -12px; padding: 4px 4px 12px; background: var(--surface); }
 .mg .mg-form .mg-more { margin-right: auto; }
-.mg .mg-form .btn .ic { width: 14px; height: 14px; margin-right: 4px; }
 .mg .rr .btn.sm { flex: none; }
 /* La saisie des personnes d'un groupe (js/sharing/address-field.js) : les pastilles et la ligne de saisie dans un même champ (il grandit, puis défile à 112 px), la case « plusieurs adresses à la
    fois » dessous, la phrase d'erreur en `--danger-ink`. Un champ ou une phrase `hidden` disparaît (la règle `display` des champs l'emporterait sans cela). */
@@ -78,7 +73,7 @@
 .mg .mg-chip { display: inline-flex; align-items: center; gap: 2px; min-height: 24px; max-width: 100%; padding: 0 2px 0 9px; border: 1px solid var(--accent-soft-border); border-radius: 999px;
   background: var(--accent-soft); color: var(--accent-ink); font-size: max(12.5px, var(--fs-min)); font-weight: 600; }
 .mg .mg-chip > span { min-width: 0; overflow-wrap: anywhere; }
-.mg .mg-chip-x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent;
+.mg .mg-chip-x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--h-line); height: var(--h-line); padding: 0; border: 0; border-radius: 50%; background: transparent;
   color: inherit; cursor: pointer; }
 .mg .mg-chip-x:hover { background: var(--accent-soft-border); }
 .mg .mg-chip-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
@@ -97,7 +92,6 @@
 .mg .mg-bulk { display: flex; align-items: center; gap: 8px; min-height: 24px; margin: 8px 4px 0; font-size: max(12.5px, var(--fs-min)); color: var(--text); cursor: pointer; }
 .mg .mg-bulk input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent-solid); }
 .sh .mod-foot .btn { flex: none; }
-.sh .mod-foot .btn .ic { width: 14px; height: 14px; margin-right: 4px; }
 
 /* « Envoyer à un autre document » (js/sharing/share-other-window.js) : mêmes jetons ; le code d'invitation et sa réponse en police fixe du système, le code de contrôle bien lisible. */
 .so-lead { display: flex; align-items: flex-start; gap: 8px; margin: 4px 4px 0; font-size: max(13px, var(--fs-min)); }
@@ -112,7 +106,6 @@
 .so-code { flex: 1; min-width: 0; resize: none; padding: 6px 8px; font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(12px, var(--fs-min)); color: var(--text); background: var(--surface); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-input); }
 .so-code:focus { border-color: var(--accent); outline: 0; }
 .so-box .btn { flex: none; }
-.so-box .btn .ic { width: 14px; height: 14px; margin-right: 4px; }
 .so .rt-content > .so-code { display: block; width: calc(100% - 8px); margin: 4px 4px 0; box-sizing: border-box; }
 .so-who small { display: inline; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
 .so-control { margin: 4px 4px 0; font: 600 20px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .08em; color: var(--text); }

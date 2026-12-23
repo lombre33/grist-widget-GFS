@@ -4,6 +4,8 @@
 // le 23/12). Cette passe mesure, dans un VRAI Grist 1.7.19, avec le vrai plan de partage de GFS (`planSharing`), les VRAIS manifestes (`manifestes/publipostage.json`,
 // `manifestes/board.json`) et la donnée brute par l'API REST (une session par personne, lab-multi.mjs), ce que chacun lit et écrit des versions.
 //   GRIST_MULTI=1 bash vrai-serveur.sh && node run-versions-partage.mjs
+// Une troisième passe (Publipostage+ « estampillée ») mesure l'auteur et l'heure écrits par Grist (contrats 11.19 point 10) : l'ajout d'une version dont l'auteur n'est pas
+// celui qui écrit est refusé, ni l'auteur ni l'heure ne se changent ; puis une quatrième, la mise à niveau d'une table posée avant (auteur ordinaire, puis formule).
 // Personnes : owner (propriétaire), ana (lecture sur A), bob (écriture sur A), cat (administration de A), dan (aucun partage), eve (écriture sur B), zoe (lectrice du document).
 import { readFileSync } from 'node:fs';
 import { say, check, constat } from './lab-common.mjs';
@@ -12,12 +14,19 @@ import { planSharing, targetsOf, SHARES_TABLE, shareRecord } from '../js/sharing
 import { filesColumns } from '../js/files/gfs-files.js';
 
 const text = id => ({ id, type: 'Text' });
+const stamped = (id, type, formula) => ({ id, type, isFormula: false, formula, recalcWhen: 0, recalcDeps: null });
 const APPS = [
   { id: 'publipostage', label: 'Publipostage+ (versions rangées par le jeton, clé de texte)', files: 'Publipostage_Modeles', name: 'Nom', versions: 'Publipostage_Versions',
     tables: [['Publipostage_Modeles', [text('Nom'), text('TypeModele'), text('Jeton'), text('ModifiePar')]],
       ['Publipostage_Versions', [text('Jeton'), { id: 'Date', type: 'Int' }, text('Author'), text('Name'), text('Kind'), text('Data')]]],
     file: (name, key) => ({ Nom: name, TypeModele: 'document', Jeton: key, ModifiePar: 'owner@example.com' }),
     version: (key, id, note) => ({ Jeton: key, Date: 1800000000, Author: 'owner@example.com', Name: '', Kind: '', Data: note }) },
+  { id: 'publipostage', stamp: true, label: 'Publipostage+ avec l\'auteur et l\'heure écrits par Grist (estampille, contrats 11.19 point 10)', files: 'Publipostage_Modeles', name: 'Nom',
+    versions: 'Publipostage_Versions',
+    tables: [['Publipostage_Modeles', [text('Nom'), text('TypeModele'), text('Jeton'), text('ModifiePar')]],
+      ['Publipostage_Versions', [text('Jeton'), text('Name'), text('Kind'), text('Data'), stamped('Author', 'Text', 'user.Email'), stamped('Date', 'DateTime:UTC', 'NOW()')]]],
+    file: (name, key) => ({ Nom: name, TypeModele: 'document', Jeton: key, ModifiePar: 'owner@example.com' }),
+    version: (key, id, note) => ({ Jeton: key, Name: '', Kind: '', Data: note }) },
   { id: 'board', label: 'Board+ (versions rangées par une Référence vers le tableau)', files: 'Board_Boards', name: 'Name', versions: 'Board_Versions',
     tables: [['Board_Boards', [text('Name'), text('Key'), text('BoardType'), text('Folder'), text('ModifiedBy')]],
       ['Board_Elements', [{ id: 'Board', type: 'Ref:Board_Boards' }, text('BoardKey'), text('Data')]],
@@ -41,6 +50,7 @@ for (const app of APPS) {
     const [resources, rules, tables, columns] = await Promise.all(['_grist_ACLResources', '_grist_ACLRules', '_grist_Tables', '_grist_Tables_column'].map(name => rowsOf(P.owner, docId, name)));
     return { resources, rules, tables, columns };
   };
+  if (app.stamp) manifest.fichiers[0].partage.liees[0].estampille = { auteur: 'Author', date: 'Date' };
   const target = targetsOf([manifest]).at(-1);
   const linkOf = target.linked.find(link => link.table === app.versions);
   check('le manifeste déclare les versions en « écriture seulement »', Boolean(linkOf) && linkOf.acces === 'ecriture', linkOf);
@@ -96,6 +106,19 @@ for (const app of APPS) {
   check('ana (lecture sur A) n\'ajoute PAS de version à A', !ok(await addTo('ana', 'KA', idA)));
   check('dan n\'ajoute rien nulle part', !ok(await addTo('dan', 'KA', idA)) && !ok(await addTo('dan', 'KB', idB)));
   check('zoe (lectrice du document) n\'ajoute rien', !ok(await addTo('zoe', 'KA', idA)));
+  if (app.stamp) {
+    const rowOf = async note => (await rowsOf(P.owner, docId, app.versions)).find(row => row.Data === note);
+    check('l\'auteur est écrit par Grist : bob n\'a rien donné, sa version porte son adresse et une heure', (await rowOf('ajoutée par bob')).Author === mail('bob') &&
+      Number((await rowOf('ajoutée par bob')).Date) > 1700000000, await rowOf('ajoutée par bob'));
+    check('bob ne peut PAS ajouter une version au nom de cat (auteur donné)', !ok(await into('bob', [['AddRecord', app.versions, null, { ...app.version('KA', idA, 'forgée'), Author: mail('cat') }]])));
+    check('bob donnant sa propre adresse : accepté', ok(await into('bob', [['AddRecord', app.versions, null, { ...app.version('KA', idA, 'son adresse'), Author: mail('bob') }]])));
+    const dated = await into('bob', [['AddRecord', app.versions, null, { ...app.version('KA', idA, 'heure donnée'), Date: 1 }]]);
+    constat('bob donne l\'heure de sa propre version (Grist garde la valeur qu\'on lui donne ; seule l\'adresse est gardée par une règle)', !ok(dated), `${dated.status}`);
+    const target_ = await rowOf('A v2');
+    check('bob ne change PAS l\'auteur d\'une version', !ok(await into('bob', [['UpdateRecord', app.versions, target_.id, { Author: mail('bob') }]])));
+    check('bob ne change PAS l\'heure d\'une version', !ok(await into('bob', [['UpdateRecord', app.versions, target_.id, { Date: 1 }]])));
+    check('le propriétaire peut corriger un auteur', ok(await into('owner', [['UpdateRecord', app.versions, target_.id, { Author: mail('cat') }]])));
+  }
   check('personne n\'ajoute une version sans clé ni fichier (bob)', !ok(await addTo('bob', '', 0)));
   const mine = (await rowsOf(P.owner, docId, app.versions)).find(row => row.Data === 'ajoutée par bob');
   const secret = (await rowsOf(P.owner, docId, app.versions)).find(row => row.Data === 'B v1 SECRET');
@@ -123,4 +146,51 @@ for (const app of APPS) {
   const bobOnA = (await rowsOf(P.owner, docId, SHARES_TABLE)).find(row => row.Target === `${app.id}:${idA}` && row.PersonL === mail('bob'));
   await into('owner', [['UpdateRecord', SHARES_TABLE, bobOnA.id, { Right: 'aucun' }]]);
   check('« aucun accès » donné à bob sur A : il ne lit plus les versions de A ni n\'en ajoute', (await seen('bob')).every(note => !note.startsWith('A ')) && !ok(await addTo('bob', 'KA', idA)), await seen('bob'));
+}
+
+// ---- Mise à niveau : la table des versions est posée avant l'estampille (l'app y écrit son auteur, « Nom <adresse> »), puis l'app rend l'auteur à Grist.
+{
+  say('\n===== Mise à niveau : une table des versions d\'avant, dont l\'auteur devient la formule de Grist =====');
+  const app = APPS[0];
+  const manifest = JSON.parse(readFileSync(new URL('../manifestes/publipostage.json', import.meta.url), 'utf8'));
+  manifest.fichiers[0].partage.liees[0].estampille = { auteur: 'Author', date: 'Date' };
+  const docId = await newDocument(P.owner, `Versions mise à niveau ${new Date().toISOString()}`);
+  const into = (who, actions) => applyAs(P[who], docId, actions);
+  await share(P.owner, docId, Object.fromEntries(people.slice(1).map(name => [mail(name), name === 'zoe' ? 'viewers' : 'editors'])));
+  const existing = async () => {
+    const [resources, rules, tables, columns] = await Promise.all(['_grist_ACLResources', '_grist_ACLRules', '_grist_Tables', '_grist_Tables_column'].map(name => rowsOf(P.owner, docId, name)));
+    return { resources, rules, tables, columns };
+  };
+  const target = targetsOf([manifest]).at(-1);
+  await into('owner', app.tables.map(([name, cols]) => ['AddTable', name, cols]));
+  const first = planSharing(await existing(), filesColumns(), [target]);
+  check('le plan active le partage avec la table des versions d\'avant', first.ok && ok(await into('owner', first.actions)), first.reason);
+  await into('owner', [['BulkAddRecord', app.files, [null], Object.fromEntries(Object.keys(app.file('x', 'y')).map(col => [col, [app.file('Fichier A', 'KA')[col]]]))]]);
+  const idA = (await rowsOf(P.owner, docId, app.files))[0].id;
+  await into('owner', [['AddRecord', SHARES_TABLE, null, shareRecord({ target: `publipostage:${idA}`, who: mail('bob'), right: 'ecriture' })]]);
+  const whole = async () => (await rowsOf(P.owner, docId, '_grist_ACLRules')).filter(row => String(row.memo || '').startsWith('GFS : Partages') &&
+    (row.resource === undefined || true));
+  const rulesOnVersions = async () => {
+    const state = await existing();
+    const ids = new Set(state.resources.filter(res => res.tableId === app.versions).map(res => res.id));
+    return state.rules.filter(rule => ids.has(rule.resource));
+  };
+  check('la table d\'avant n\'a pas de garde de l\'auteur : six règles', (await rulesOnVersions()).length === 6, (await rulesOnVersions()).length);
+  check('bob ajoute une version avec l\'auteur que l\'app écrit (« Nom <adresse> ») : accepté', ok(await into('bob', [['AddRecord', app.versions, null,
+    { ...app.version('KA', idA, 'avant'), Author: 'Bob <bob@example.com>' }]])));
+  check('l\'app rend la colonne d\'auteur à Grist (formule déclenchée `user.Email`)', ok(await into('owner', [['ModifyColumn', app.versions, 'Author',
+    { isFormula: false, formula: 'user.Email', recalcWhen: 0, recalcDeps: null }]])));
+  const second = planSharing(await existing(), filesColumns(), [target]);
+  check('le plan voit la colonne estampillée : la table n\'est plus à jour', second.ok && second.extends === true, second.reason);
+  check('« Compléter le partage… » repose les règles de la table en une liasse', ok(await into('owner', second.actions)));
+  const after = await rulesOnVersions();
+  check('un seul jeu de règles : sept sur la table, une sur l\'auteur et l\'heure', after.length === 8, after.length);
+  check('une fois posé, le plan n\'a plus rien à faire', planSharing(await existing(), filesColumns(), [target]).reason === 'already');
+  check('bob n\'écrit plus l\'auteur de sa main : « Nom <adresse> » est refusé', !ok(await into('bob', [['AddRecord', app.versions, null,
+    { ...app.version('KA', idA, 'après'), Author: 'Bob <bob@example.com>' }]])));
+  const bare = note => { const { Author, Date, ...rest } = app.version('KA', idA, note); return rest; };
+  check('bob n\'a rien à donner : Grist écrit son adresse', ok(await into('bob', [['AddRecord', app.versions, null, bare('sans auteur')]])) &&
+    (await rowsOf(P.owner, docId, app.versions)).find(row => row.Data === 'sans auteur').Author === mail('bob'));
+  const old = (await rowsOf(P.owner, docId, app.versions)).find(row => row.Data === 'avant');
+  check('la version d\'avant garde son auteur, et bob ne la change pas', old.Author === 'Bob <bob@example.com>' && !ok(await into('bob', [['UpdateRecord', app.versions, old.id, { Author: 'x' }]])), old.Author);
 }

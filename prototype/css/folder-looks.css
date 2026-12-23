@@ -25,7 +25,7 @@
 .inf .l1 > .fe { width: 15px; height: 15px; font-size: max(13.5px, var(--fs-min)); }
 
 /* La fenêtre « Apparence du dossier » (js/explorer/look-window.js). */
-.mod.lk-win { width: min(520px, 100%); }
+.mod.lk-win { width: min(var(--win-m), 100%); }
 .lk-body { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; padding-bottom: 8px; }
 .lk-top { display: flex; align-items: center; gap: 10px; }
 .lk-prev { flex: none; width: 52px; height: 36px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);

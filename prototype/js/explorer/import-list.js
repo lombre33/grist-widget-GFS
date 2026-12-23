@@ -125,7 +125,7 @@ export class ImportList {
   #help(item) {
     const { t, onHelp } = this.#opts;
     if (item.state !== 'failed' || !item.help || !onHelp) return null;
-    return h('button', { type: 'button', class: 'btn sm imp-help', dataset: { fk: 'import-help' }, on: { click: () => onHelp(item) } }, t(item.help.label));
+    return h('button', { type: 'button', class: 'btn xs imp-help', dataset: { fk: 'import-help' }, on: { click: () => onHelp(item) } }, t(item.help.label));
   }
 
   #head(items, busy) {
@@ -137,7 +137,7 @@ export class ImportList {
     return h('header', { class: 'imp-head' },
       h('h2', { class: 'imp-title', 'aria-live': 'polite' },
         busy ? t('ex.imp.running', { done: finished, n: items.length }) : t('ex.imp.finished', { n: items.length })),
-      waiting ? h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'import-cancel' }, on: { click: () => queue.cancelWaiting() } },
+      waiting ? h('button', { type: 'button', class: 'btn xs', dataset: { fk: 'import-cancel' }, on: { click: () => queue.cancelWaiting() } },
         t('ex.imp.cancel')) : null,
       button('import-fold', this.#collapsed ? 'chev-up' : 'chev-down', t(this.#collapsed ? 'ex.imp.expand' : 'ex.imp.collapse'), () => {
         this.#collapsed = !this.#collapsed;

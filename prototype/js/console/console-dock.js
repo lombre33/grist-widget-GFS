@@ -99,7 +99,7 @@ export class ConsoleDock {
   #build() {
     const o = this.#o;
     this.#switch = followSwitch({ t: o.t, win: o.stage.ownerDocument.defaultView, onPick: mode => o.onFollow(mode), onGated: () => {} });
-    const button = (act, glyph) => h('button', { type: 'button', class: 'btn cs-dock-btn', dataset: { act, fk: `dock-${act}` } }, icon(glyph),
+    const button = (act, glyph) => h('button', { type: 'button', class: 'btn sm cs-dock-btn', dataset: { act, fk: `dock-${act}` } }, icon(glyph),
       h('span', { class: 'cs-label' }));
     const refs = {
       grip: h('div', { class: 'cs-dock-grip', role: 'separator', 'aria-orientation': 'horizontal', tabindex: '0', dataset: { fk: 'dock-grip' } }),

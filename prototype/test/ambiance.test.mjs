@@ -11,7 +11,7 @@ import { TYPES, typeTokens } from '../js/theme/ambiance-types.js';
 import { oklchToHex, hexToOklch, parseHex, isHex, contrast } from '../js/theme/oklch.js';
 
 const read = name => readFileSync(new URL(`../css/${name}`, import.meta.url), 'utf8');
-const CSS = { gfs: read('gfs.css'), explorer: read('explorer.css'), modules: read('modules.css') };
+const CSS = { gfs: read('gfs.css'), explorer: read('explorer.css'), modules: read('modules.css'), controls: read('controls.css') };
 const MODES = ['clair', 'sombre'];
 // Les ambiances qui prennent une couleur libre : « Comme Grist » garde les couleurs de l'instance (test/ambiance-grist.test.mjs).
 const COLORED = AMBIANCES.filter(id => id !== GRIST);

@@ -326,8 +326,8 @@ const geometry = await frame.evaluate(() => {
   const second = bar.querySelector('.l2');
   return { bar: rect(bar), button: rect(button), second: rect(second), buttonSeen: document.elementFromPoint(rect(button).x + rect(button).w / 2, rect(button).y + rect(button).h / 2) === button || button.contains(document.elementFromPoint(rect(button).x + rect(button).w / 2, rect(button).y + rect(button).h / 2)) };
 });
-check('le bouton est dans la barre, à sa droite, sans la faire grandir, et le clic le touche', geometry.button.r <= geometry.bar.r + 0.5 && geometry.button.x > geometry.bar.x + geometry.bar.r / 3 && geometry.bar.h === 40
-  && geometry.button.w >= 24 && geometry.buttonSeen && geometry.button.b <= geometry.second.y + 1.5, geometry);
+check('le bouton est dans la ligne du pied, après le choix et avant le reste, sans la faire grandir, et le clic le touche', geometry.button.r <= geometry.bar.r + 0.5 && geometry.button.x > geometry.bar.x + geometry.bar.r / 3 && geometry.bar.h === 24
+  && geometry.button.w >= 24 && geometry.buttonSeen && geometry.button.r <= geometry.second.x, geometry);
 await shot('6-vider');
 await clearButton.click();
 await page.waitForTimeout(250);

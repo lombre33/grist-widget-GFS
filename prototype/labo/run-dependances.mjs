@@ -69,7 +69,9 @@ check('au départ : l\'aperçu, avec le clavier sur son onglet', await frame.eva
 check('700 × 400 : la fenêtre tient dans le panneau, sans ascenseur horizontal', await frame.evaluate(() => { const box = document.querySelector('.dp').getBoundingClientRect(); const body = document.querySelector('.dp-body'); return box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1 && body.scrollWidth <= body.clientWidth + 1; }));
 await shot('0-apercu');
 if (!readonly) {
-  check('Publipostage+ a son point « peut contacter n\'importe quel site »', /(peut contacter n.importe quel site|can contact any website)/.test(await text(frame.locator('.sc-hero'))), await text(frame.locator('.sc-hero')));
+  // Le point dit ce que le contrôle daté (bibliotheques/securite.json) a trouvé : « peut contacter n'importe quel site » ou le nombre de règles non tenues.
+  check('Publipostage+ a son point, d\'après le contrôle daté', /Publipostage\+/.test(await text(frame.locator('.sc-hero')))
+    && /(peut contacter n.importe quel site|can contact any website|règles? de sécurité non tenues?|failed security rules?)/.test(await text(frame.locator('.sc-hero'))), await text(frame.locator('.sc-hero')));
   check('l\'extension Graphiques et sa bibliothèque se montrent dans « Ce que vos réglages chargent »', /echarts 6\.1\.0/.test(await text(frame.locator('.sc-tiles'))), await text(frame.locator('.sc-overview')));
   check('un seul bouton bleu', (await frame.locator('.dp .btn.primary:visible').count()) === 1);
   await frame.locator('.sc-point .btn').first().click();
@@ -85,7 +87,7 @@ if (!readonly) {
   if (saved) {
     const body = await (await import('node:fs/promises')).readFile(await saved.path(), 'utf8');
     say('signalement :', body.split('\n').slice(0, 4));
-    check('le signalement est un texte : l\'app, le contrôle, les règles', /signalement-publipostage-\d{4}-\d\d-\d\d\.txt/.test(saved.suggestedFilename()) && /Publipostage\+/.test(body) && /S2 /.test(body));
+    check('le signalement est un texte : l\'app, le contrôle, les règles', /signalement-publipostage-\d{4}-\d\d-\d\d\.txt/.test(saved.suggestedFilename()) && /Publipostage\+/.test(body) && /\bS[1-9] /.test(body));
   } else say('CONSTAT : pas de téléchargement reçu depuis le cadre du widget');
   await page.keyboard.press('Escape');
   check('Échap revient à l\'aperçu (la fenêtre reste), le clavier sur « Voir »', (await frame.locator('.dp').count()) === 1 && (await frame.locator('.sc-overview').isVisible())

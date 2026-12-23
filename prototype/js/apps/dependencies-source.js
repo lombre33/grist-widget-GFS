@@ -65,15 +65,21 @@ export function planFor(units, mode) {
 
 export const planSize = plan => plan.reduce((total, entry) => total + entry.extensions.length + entry.natives.length, 0);
 
-// Ce que la ligne d'une bibliothèque propose : `mode` (la source de toutes ses fonctions, ou null quand elles diffèrent), `units`, `open` (celles qui se
+// Les fonctions qui disent la source d'une bibliothèque : celles qui la chargent (app installée, extension ajoutée) ; quand aucune ne charge, celles des apps
+// installées (leur choix gardé), sinon toutes. Une app que le document n'a pas ne compte pas : son défaut ferait dire « mélange » à une bibliothèque qu'une app
+// installée vient de figer.
+export const countedUnits = units => [units.filter(unit => unit.why === null), units.filter(unit => unit.why !== 'app'), units].find(list => list.length) || [];
+
+// Ce que la ligne d'une bibliothèque propose : `mode` (la source des fonctions qui comptent, ou null quand elles diffèrent), `units`, `open` (celles qui se
 // choisissent), `can` (ce qui est offert), `why` (les raisons de ce qui est grisé), `follow` (les autres bibliothèques d'une fonction : elles suivent).
 export function sourceOf(row) {
   const units = [...new Map(row.uses.filter(use => use.unit).map(use => [use.unit.key, use.unit])).values()];
   const open = units.filter(unit => unit.why === null);
-  const modes = new Set(units.map(unit => unit.mode));
+  const counted = countedUnits(units);
+  const modes = new Set(counted.map(unit => unit.mode));
   const files = new Set(row.files.map(file => file.id));
   return { units, open, mode: modes.size === 1 ? [...modes][0] : null,
     can: { cdn: open.some(unit => unit.canCdn), [COPY_MODE]: open.some(unit => unit.canCopy) },
-    why: [...new Set(units.map(unit => unit.why).filter(Boolean))], refused: units.some(unit => unit.refused && unit.mode === DEFAULT_MODE),
+    why: [...new Set(units.map(unit => unit.why).filter(Boolean))], refused: counted.some(unit => unit.refused && unit.mode === DEFAULT_MODE),
     follow: [...new Set(units.flatMap(unit => unit.libraries).filter(id => !files.has(id)))] };
 }

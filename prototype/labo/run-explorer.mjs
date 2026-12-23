@@ -21,12 +21,8 @@ await lab.gfsReady(frame);
 await page.waitForTimeout(800);
 const shot = name => lab.shotPanel(run, name, frame);
 const row = text => frame.locator('.ls-row', { hasText: text }).first();
-// Revenir à « Moi » : le fil d'Ariane (toujours là), sinon le volet des dossiers.
-const goMe = async () => {
-  const link = frame.locator('.crumbs [data-path=""]');
-  if (await link.count()) await link.click();
-  else if (await frame.locator('.tr-row', { hasText: /^\s*(Moi|Me)\s*$/ }).isVisible()) await frame.locator('.tr-row', { hasText: /^\s*(Moi|Me)\s*$/ }).click();
-};
+// Revenir à « Moi » : la ligne du volet des dossiers (une vue comme Favoris ne la montre plus dans le fil d'Ariane, contrats 6.4 point 54).
+const goMe = () => frame.locator('.tr-row[data-path=""]').first().click();
 const info = async () => (await frame.locator('.ex-info').innerText()).replace(/\s+/g, ' ');
 say('panneau :', await (await frame.frameElement()).boundingBox());
 say('apparence posée par Grist :', await frame.evaluate(() => document.documentElement.getAttribute('data-grist-appearance')));
@@ -83,7 +79,7 @@ say('flèches vers le haut jusqu\'au premier :', await info());
 await page.keyboard.press('Enter');
 await page.waitForTimeout(200);
 say('Entrée sur un dossier :', (await frame.locator('.crumbs').innerText()).replace(/\s+/g, ' '));
-await frame.locator('.crumbs [data-path=""]').click();
+await frame.locator('.tr-row[data-path=""]').first().click();
 // En vue étroite la colonne « Modifié » est repliée : pas de tri par date.
 if (await frame.locator('.hd[data-sort="mod"]').isVisible()) {
   await frame.locator('.hd[data-sort="mod"]').click();

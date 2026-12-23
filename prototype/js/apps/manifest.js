@@ -102,20 +102,28 @@ function checkFiles(m, errors) {
 
 // Le partage d'un fichier (2.4 ; contrats 11.19) : `liees` [{ table, colonne, fichier?, acces? }], les tables de l'app (du préfixe) dont chaque ligne renvoie à
 // la ligne du fichier par une Référence (`colonne`), ou par une clé de texte que la table du fichier porte aussi (`fichier`, sa colonne), et suit son partage ;
-// `acces: 'ecriture'` : une table qui ne se lit que de ceux qui écrivent le fichier (ses versions, 11.19 point 9). Facultatif ; une déclaration mal formée est
-// refusée avec son manifeste.
+// `acces: 'ecriture'` : une table qui ne se lit que de ceux qui écrivent le fichier (ses versions, 11.19 point 9) ; `estampille: { auteur, date? }` : les
+// colonnes que Grist écrit à la création (formules déclenchées `user.Email`, `NOW()`), que personne ne change (11.19 point 10). Facultatif ; une déclaration
+// mal formée est refusée avec son manifeste.
 function checkSharing(sharing, prefix, errors) {
   if (sharing === undefined) return;
   if (!isObject(sharing) || (sharing.liees !== undefined && !Array.isArray(sharing.liees))) {
     errors.push('fichiers[].partage : { liees: [{ table, colonne }] } attendu'); return; }
-  for (const link of sharing.liees || []) {
-    if (!isObject(link) || !isText(link.table) || !isText(link.colonne)) errors.push('fichiers[].partage.liees : { table, colonne } attendu');
-    else if (!link.table.toLowerCase().startsWith(prefix.toLowerCase())) errors.push('fichiers[].partage.liees[].table hors du préfixe');
-    else if (link.fichier !== undefined &&
-      !isText(link.fichier)) errors.push('fichiers[].partage.liees[].fichier : le nom d\u2019une colonne du fichier attendu');
-    else if (link.acces !== undefined && link.acces !== 'ecriture') errors.push('fichiers[].partage.liees[].acces : « ecriture » attendu');
-  }
+  for (const link of sharing.liees || []) checkSharedLink(link, prefix, errors);
 }
+
+// Une table liée d'un fichier (`partage.liees[]`) : la première déclaration fausse est dite, les suivantes attendent qu'on ait corrigé la première.
+function checkSharedLink(link, prefix, errors) {
+  if (!isObject(link) || !isText(link.table) || !isText(link.colonne)) errors.push('fichiers[].partage.liees : { table, colonne } attendu');
+  else if (!link.table.toLowerCase().startsWith(prefix.toLowerCase())) errors.push('fichiers[].partage.liees[].table hors du préfixe');
+  else if (link.fichier !== undefined &&
+    !isText(link.fichier)) errors.push('fichiers[].partage.liees[].fichier : le nom d\u2019une colonne du fichier attendu');
+  else if (link.acces !== undefined && link.acces !== 'ecriture') errors.push('fichiers[].partage.liees[].acces : « ecriture » attendu');
+  else if (!validStamp(link.estampille)) errors.push('fichiers[].partage.liees[].estampille : { auteur, date? } attendu');
+}
+
+// `estampille` est facultative ; quand elle est là : { auteur } en texte, `date` en texte si elle y est.
+const validStamp = stamp => stamp === undefined || (isObject(stamp) && isText(stamp.auteur) && (stamp.date === undefined || isText(stamp.date)));
 
 // Les commentaires d'un fichier (2.4 ; contrats 11.18, point 5) : la table de commentaires de l'app (du préfixe) et les quatre colonnes que GFS y lit
 // (`fichier` : l'`id` de la ligne du fichier ; `auteur`, `date`, `texte`), toutes en texte. Facultatifs ; une déclaration mal formée est refusée avec son

@@ -145,7 +145,7 @@ export class ListsWindow {
   #listHead(list) {
     const { t, can } = this.#o;
     const got = this.#got.get(list.id);
-    const tab = (mode, label) => h('button', { type: 'button', 'aria-pressed': String(this.#mode === mode),
+    const tab = (mode, label) => h('button', { type: 'button', class: 'an-ls-seg-b', 'aria-pressed': String(this.#mode === mode),
       dataset: { act: 'ls-mode', mode, fk: `ls-m:${mode}` } }, label);
     return h('div', { class: 'an-ls-head' }, h('b', { class: 'an-ls-hname' }, list.name), h('span', { class: 'an-grow' }),
       h('span', { class: 'an-ls-seg', role: 'group', 'aria-label': t('an.ls.view') }, tab('addr', t('an.ls.addresses')),

@@ -195,7 +195,7 @@ export class GuideSetup {
       h('input', { type: 'text', class: 'an-set-input', value: role.label, 'aria-label': t('gd.set.roleName'),
         dataset: { fk: `role-label:${at}`, at: String(at) } }),
       chooser(t, `role-col:${at}`, role.col, { act: 'role-col', at: String(at) }, { title: t('gd.set.roleColumn') }),
-      h('button', { type: 'button', class: 'btn sm gd-preset', dataset: { act: 'role-preset', at: String(at), fk: `role-preset:${at}` } },
+      h('button', { type: 'button', class: 'btn gd-preset', dataset: { act: 'role-preset', at: String(at), fk: `role-preset:${at}` } },
         t(`gd.preset.${role.preset}`)),
       iconButton(t, { glyph: 'x', label: t('gd.set.roleRemove'), fk: `role-del:${at}`, data: { act: 'role-del', at: String(at) } })));
     fill(body,

@@ -10,7 +10,7 @@ function linkRow(ctx, link) {
   const { t } = ctx;
   const name = link.doc.name || link.name;
   const pending = link.state === 'pending';
-  const stop = h('button', { type: 'button', class: 'btn sm', dataset: { fk: `manage-other-stop-${link.id}` } },
+  const stop = h('button', { type: 'button', class: 'btn xs', dataset: { fk: `manage-other-stop-${link.id}` } },
     t(pending ? 'manage.other.cancel' : 'manage.other.stop'));
   stop.addEventListener('click', () => void ctx.stopLink(link));
   return h('li', { class: 'rr', dataset: { link: link.id, state: link.state } }, mark(name),

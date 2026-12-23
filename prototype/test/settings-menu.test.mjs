@@ -16,7 +16,7 @@ function build(lang = 'fr', { choice = 'auto', grist = 'fr', shown = false, why 
   const { t } = createI18n(lang);
   const items = settingsItems({
     t, language: () => ({ choice, grist }), onLanguage: value => calls.push(['langue', value]), onTheme: () => calls.push(['theme']),
-    langtool: () => ({ shown, toggle: () => calls.push(['langtool']) }), reopen: () => ({ on: reopens, toggle: () => calls.push(['reouvrir']) }), place: () => PLACE, onAbout: () => calls.push(['apropos']), security: () => ({ count: securityCount, open: () => calls.push(['securite']) }),
+    langtool: () => ({ shown, toggle: () => calls.push(['langtool']) }), reopen: () => ({ on: reopens, toggle: () => calls.push(['reouvrir']) }), place: () => PLACE, onAbout: () => calls.push(['apropos']), onAddresses: () => calls.push(['adresses']), security: () => ({ count: securityCount, open: () => calls.push(['securite']) }),
     manage: () => ({ why, open: () => calls.push(['gerer']), notice: text => calls.push(['avis', text]) }),
     index: () => ({ why: indexWhy, open: () => calls.push(['index']), notice: text => calls.push(['avis-index', text]) }),
   });
@@ -24,12 +24,12 @@ function build(lang = 'fr', { choice = 'auto', grist = 'fr', shown = false, why 
 }
 const rows = items => items.filter(item => item !== '-');
 
-test('le menu a ses lignes dans l\'ordre : la langue, le thème, « Gérer les partages… », « Index des noms… », « Sécurité… », les réglages avancés, la position de la barre, un séparateur, « À propos »', () => {
+test('le menu a ses lignes dans l\'ordre : la langue, le thème, « Gérer les partages… », « Index des noms… », « Sécurité… », « Adresses à autoriser… », les réglages avancés, la position de la barre, un séparateur, « À propos »', () => {
   const fr = build('fr').items;
-  assert.deepEqual(fr.map(item => (item === '-' ? '-' : item.label)), ['Langue', 'Thème…', 'Gérer les partages…', 'Index des noms…', 'Sécurité…', 'Réglages avancés', 'Position de la barre', '-',
+  assert.deepEqual(fr.map(item => (item === '-' ? '-' : item.label)), ['Langue', 'Thème…', 'Gérer les partages…', 'Index des noms…', 'Sécurité…', 'Adresses à autoriser…', 'Réglages avancés', 'Position de la barre', '-',
     'À propos…']);
   const en = build('en').items;
-  assert.deepEqual(en.map(item => (item === '-' ? '-' : item.label)), ['Language', 'Theme…', 'Manage sharing…', 'Name index…', 'Security…', 'Advanced settings', PLACE.label, '-', 'About…']);
+  assert.deepEqual(en.map(item => (item === '-' ? '-' : item.label)), ['Language', 'Theme…', 'Manage sharing…', 'Name index…', 'Security…', 'Addresses to allow…', 'Advanced settings', PLACE.label, '-', 'About…']);
 });
 
 test('aucune ligne n\'est grisée ni sans icône : une fonction de GFS n\'est jamais cachée', () => {
@@ -60,7 +60,7 @@ test('« Bouton LanguageTool » n\'est pas au niveau des autres réglages (le po
     const { items } = build(lang);
     const names = rows(items).map(item => item.label);
     assert.ok(!names.some(name => /LanguageTool/.test(name)), `${lang} : une ligne du menu nomme LanguageTool`);
-    const advanced = items[5];
+    const advanced = items[6];
     assert.ok(Array.isArray(advanced.submenu), `${lang} : « Réglages avancés » n'ouvre pas de sous-menu`);
     assert.deepEqual(advanced.submenu.map(entry => (entry === '-' ? '-' : entry.label)), lang === 'fr' ? ['Bouton LanguageTool', 'Rouvrir au rechargement'] : ['LanguageTool button', 'Reopen after a reload']);
   }
@@ -68,49 +68,50 @@ test('« Bouton LanguageTool » n\'est pas au niveau des autres réglages (le po
 
 test('« Bouton LanguageTool » est un interrupteur à lui seul (case à cocher), non un choix parmi d\'autres comme les langues', () => {
   const { items } = build('fr');
-  assert.equal(items[5].submenu[0].toggle, true);
-  assert.equal(items[5].submenu[1].toggle, true, '« Rouvrir au rechargement » aussi');
-  assert.equal(items[5].toggle, undefined);
+  assert.equal(items[6].submenu[0].toggle, true);
+  assert.equal(items[6].submenu[1].toggle, true, '« Rouvrir au rechargement » aussi');
+  assert.equal(items[6].toggle, undefined);
   assert.equal(items[0].submenu.some(entry => entry !== '-' && entry.toggle), false);
 });
 
-test('chaque ligne fait ce qu\'elle dit : choisir une langue, ouvrir le thème, ouvrir « Sécurité… », mettre le bouton LanguageTool dans la barre, couper ou rallumer la reprise après un rechargement, ouvrir « À propos »', () => {
+test('chaque ligne fait ce qu\'elle dit : choisir une langue, ouvrir le thème, ouvrir « Sécurité… », ouvrir « Adresses à autoriser… », mettre le bouton LanguageTool dans la barre, couper ou rallumer la reprise après un rechargement, ouvrir « À propos »', () => {
   const { items, calls } = build('fr');
-  const [language, theme, , , dependencies, advanced, , , about] = items;
+  const [language, theme, , , dependencies, addresses, advanced, , , about] = items;
   const [auto, , fr, en] = language.submenu;
   auto.run();
   fr.run();
   en.run();
   theme.run();
   dependencies.run();
+  addresses.run();
   advanced.submenu[0].run();
   advanced.submenu[1].run();
   about.run();
-  assert.deepEqual(calls, [['langue', 'auto'], ['langue', 'fr'], ['langue', 'en'], ['theme'], ['securite'], ['langtool'], ['reouvrir'], ['apropos']]);
+  assert.deepEqual(calls, [['langue', 'auto'], ['langue', 'fr'], ['langue', 'en'], ['theme'], ['securite'], ['adresses'], ['langtool'], ['reouvrir'], ['apropos']]);
 });
 
 test('la ligne de la barre est celle que le contrôleur donne, sans changement : le menu ne connaît pas la barre', () => {
-  assert.equal(build('fr').items[6], PLACE);
+  assert.equal(build('fr').items[7], PLACE);
 });
 
 test('« Bouton LanguageTool » : cochée quand le bouton est dans la barre, décochée sinon, et l\'infobulle dit ce que la ligne fait (le bouton coupe ou rallume LanguageTool dans l\'app)', () => {
   for (const shown of [false, true]) {
-    const row = build('fr', { shown }).items[5].submenu[0];
+    const row = build('fr', { shown }).items[6].submenu[0];
     assert.equal(row.check, shown);
     assert.equal(row.icon, 'spell');
     assert.match(row.title, /bouton de la barre coupe ou rallume LanguageTool dans l’app ouverte/);
   }
-  assert.match(build('en').items[5].submenu[0].title, /button in the bar turns LanguageTool off or back on in the open app/);
+  assert.match(build('en').items[6].submenu[0].title, /button in the bar turns LanguageTool off or back on in the open app/);
 });
 
 test('« Rouvrir au rechargement » (demande du porteur, 26/11) : cochée quand la reprise est allumée, décochée sinon, et l\'infobulle dit ce que GFS rouvre, dans les deux langues', () => {
   for (const reopens of [true, false]) {
-    const row = build('fr', { reopens }).items[5].submenu[1];
+    const row = build('fr', { reopens }).items[6].submenu[1];
     assert.equal(row.check, reopens);
     assert.equal(row.icon, 'refresh');
     assert.match(row.title, /rouvre le fichier ou l’endroit de l’explorateur où vous étiez/);
   }
-  assert.match(build('en').items[5].submenu[1].title, /reopens the file or the explorer place where you were/);
+  assert.match(build('en').items[6].submenu[1].title, /reopens the file or the explorer place where you were/);
 });
 
 test('les lignes à fenêtre ou à sous-menu disent pourquoi à l\'infobulle : la langue et le thème valent pour la suite et ses apps', () => {

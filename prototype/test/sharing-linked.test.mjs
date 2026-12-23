@@ -174,3 +174,70 @@ test('sans la clé sur le fichier, ou sans la table des versions : le plan ne to
   const none = planSharing(docPP({ versions: false }), filesColumns());
   assert.equal(none.linkedTables, undefined);
 });
+
+// ---- L'auteur et l'heure d'une version, écrits par Grist (contrats 11.19 point 10, 23/12) : `estampille: { auteur, date? }`. Mesuré dans un vrai Grist :
+// labo/run-versions-partage.mjs (la passe « estampillées »), `historique-modifications/mesures/m8-estampille.mjs`, faits vérifiés 373.
+const PPS = { id: 'publipostage', fichiers: [{ ...PP.fichiers[0], partage: { liees: [{ ...PP.fichiers[0].partage.liees[0], estampille: { auteur: 'Author', date: 'Date' } }] } }] };
+const STAMPED = [{ parentId: 22, colId: 'Author', type: 'Text', isFormula: false, formula: 'user.Email' },
+  { parentId: 22, colId: 'Date', type: 'DateTime:UTC', isFormula: false, formula: 'NOW()' }];
+const PLAIN = [{ parentId: 22, colId: 'Author', type: 'Text', isFormula: false, formula: '' }, { parentId: 22, colId: 'Date', type: 'DateTime:UTC', isFormula: false, formula: '' }];
+const docStamp = (stamp, manifest = PPS) => { const state = docPP(); return { ...state, columns: [...state.columns, ...stamp], targets: targetsOf([manifest]) }; };
+const columnRules = (state, tableId, colIds) => rulesOf(state, tableId).filter(item => (state.resources.find(res => res.id === item.resource) || {}).colIds === colIds);
+
+test('une estampille déclarée : les cibles la gardent (auteur, date) ; le manifeste dit les colonnes, le plan vérifie qu\'elles sont bien écrites par Grist', () => {
+  const [, , models] = targetsOf([PPS]);
+  assert.deepEqual(models.linked[0].estampille, { auteur: 'Author', date: 'Date' });
+  assert.deepEqual(targetsOf([{ ...PPS, fichiers: [{ ...PPS.fichiers[0], partage: { liees: [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton',
+    estampille: { auteur: 'Author' } }] } }] }])[2].linked[0].estampille, { auteur: 'Author' });
+});
+
+test('la colonne d\'auteur est la formule déclenchée `user.Email` : le plan ajoute la garde de l\'auteur (refus à la création) et protège les deux colonnes en modification', () => {
+  const plan = planSharing(docStamp(STAMPED), filesColumns());
+  assert.equal(plan.ok, true);
+  const next = applied(docStamp(STAMPED), plan.actions);
+  const whole = wholeTable(next, 'Publipostage_Versions');
+  assert.deepEqual(whole.map(item => item.permissionsText), ['+CRUD', '-CRUD', '-C', '+RUD', '+RUD', '+C', '-CRUD']);
+  assert.equal(whole[2].aclFormula, 'newRec.Author != user.Email', 'un ajout dont l\'auteur n\'est pas celui qui écrit est refusé ; sans auteur donné, Grist l\'écrit');
+  const column = columnRules(next, 'Publipostage_Versions', 'Author,Date');
+  assert.deepEqual(column.map(item => [item.aclFormula, item.permissionsText]), [['user.Access not in [OWNER]', '-U']]);
+  assert.ok(column.every(item => isSharingNote(item.memo)));
+  assert.equal(planSharing(next, filesColumns(), docStamp(STAMPED).targets).reason, 'already');
+});
+
+test('la colonne d\'auteur n\'est pas écrite par Grist (une table d\'avant, l\'app écrit son auteur) : ni garde ni protection, l\'app n\'est pas refusée', () => {
+  const next = applied(docStamp(PLAIN), planSharing(docStamp(PLAIN), filesColumns()).actions);
+  assert.equal(wholeTable(next, 'Publipostage_Versions').length, 6);
+  assert.equal(columnRules(next, 'Publipostage_Versions', 'Author,Date').length, 0);
+  assert.ok(!rulesOf(next, 'Publipostage_Versions').some(item => /!= user\.Email/.test(item.aclFormula)));
+});
+
+test('sans la colonne d\'heure, seule l\'auteur est protégée', () => {
+  const state = { ...docStamp(STAMPED), columns: docStamp(STAMPED).columns.filter(col => col.colId !== 'Date') };
+  const next = applied(state, planSharing(state, filesColumns()).actions);
+  assert.equal(columnRules(next, 'Publipostage_Versions', 'Author').length, 1);
+  assert.equal(columnRules(next, 'Publipostage_Versions', 'Author,Date').length, 0);
+});
+
+test('la table devient estampillée après la pose (l\'app a rendu sa colonne d\'auteur à Grist) : le plan la complète, sans jeu de règles en double', () => {
+  const before = applied(docStamp(PLAIN), planSharing(docStamp(PLAIN), filesColumns()).actions);
+  assert.equal(wholeTable(before, 'Publipostage_Versions').length, 6);
+  const now = { ...before, columns: before.columns.map(col => (col.parentId === 22 && col.colId === 'Author' ? STAMPED[0] : col)) };
+  const plan = planSharing(now, filesColumns(), docStamp(STAMPED).targets);
+  assert.equal(plan.ok, true);
+  const next = applied(now, plan.actions);
+  assert.equal(wholeTable(next, 'Publipostage_Versions').length, 7, 'un seul jeu de règles : les anciennes sont retirées avant d\'être reposées');
+  assert.equal(columnRules(next, 'Publipostage_Versions', 'Author,Date').length, 1);
+});
+
+test('un changement de mode (lecteurs admis, puis écriture seulement) : la table liée est reposée, jamais en double', () => {
+  const reading = { ...PP, fichiers: [{ ...PP.fichiers[0], partage: { liees: [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton' }] } }] };
+  const first = { ...docPP(), targets: targetsOf([reading]) };
+  const before = applied(first, planSharing(first, filesColumns()).actions);
+  assert.equal(wholeTable(before, 'Publipostage_Versions').length, 7, 'avec les lecteurs');
+  const plan = planSharing(before, filesColumns(), targetsOf([PP]));
+  assert.equal(plan.ok, true, 'le manifeste dit désormais « ecriture » : la table n\'est plus à jour');
+  const next = applied(before, plan.actions);
+  assert.equal(wholeTable(next, 'Publipostage_Versions').length, 6);
+  assert.ok(!rulesOf(next, 'Publipostage_Versions').some(item => /ceux à qui le fichier est partagé le lisent/.test(item.memo)));
+  assert.equal(planSharing(next, filesColumns(), targetsOf([PP])).reason, 'already');
+});

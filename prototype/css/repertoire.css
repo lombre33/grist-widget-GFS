@@ -44,16 +44,12 @@
 .rp-shape[aria-pressed="true"] { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .rp-f-acts { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
 .rp-f-acts .btn { margin-left: auto; gap: 5px; }
-.rp-f-acts .btn .ic { width: 14px; height: 14px; }
 
 /* l'aperçu à droite : la vraie fenêtre, réduite */
 .rp-right { display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow-y: auto; }
 .rp-pv-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; font-size: max(12.5px, var(--fs-min)); }
 .rp-pv-head small { color: var(--text-muted); font-size: max(12px, var(--fs-min)); }
-.rp-views { display: inline-flex; margin-left: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-btn); background: var(--surface); overflow: hidden; }
-.rp-view { height: 24px; padding: 0 9px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: max(12px, var(--fs-min)); cursor: pointer; }
-.rp-view + .rp-view { border-left: 1px solid var(--border); }
-.rp-view[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.rp-views { margin-left: auto; }
 .rp-pv-host { min-width: 0; }
 .rp-frame { --k: 1; --w: 700px; --h: 380px; position: relative; width: var(--w); height: var(--h); overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
 .rp-screen { position: relative; display: flex; width: 700px; height: 380px; transform-origin: top left; transform: scale(var(--k)); background: var(--surface-sunken); pointer-events: none; }

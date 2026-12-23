@@ -461,7 +461,7 @@ test('Calendar+ (demande du 01/12, une app à part de Tuesday ; agendas du 03/12
   assert.deepEqual(m.modeles, { catalogue: 'calendrier/modeles.json' }, 'le catalogue de ses neuf modèles est copié dans `modeles/calendrier/` par `outils/modeles.mjs`');
   assert.deepEqual([m.fichiers[0].typeParDefaut, m.fichiers[0].types.map(item => item.valeur)], ['agenda', ['agenda']], 'une seule valeur de type : GFS la lit telle quelle');
   assert.ok(m.permissions.identite.pourquoi.fr && m.permissions.identite.pourquoi.en, '« Action » écrit l\'adresse de qui répond : l\'identité se déclare et dit pourquoi (0.23.0)');
-  assert.deepEqual(m.actions, { ouvrir: ['agenda'], choisir: [], personnes: { choisir: true, reference: true }, lieux: { reference: true, reserver: { fr: 'agenda de la salle', en: 'room calendar' } }, fabriquer: [{ app: 'publipostage', formats: ['png', 'pdf'] }] }, 'avenant « Personne » (réponse du porteur du 02/12) : `reference` vaut les annuaires, la ligne de la personne et la colonne d\'aide ; `ouvrir` dit que l\'app ouvre un agenda : c\'est ce qui met « Agenda » dans « Nouveau » (contrats 5.4, point 1) ; `fabriquer` : l\'image et le PDF de l\'agenda sont faits par Publipostage+ (décision du 04/12, point 20)');
+  assert.deepEqual(m.actions, { ouvrir: ['agenda'], choisir: [], personnes: { choisir: true, reference: true }, lieux: { reference: true, reserver: { fr: 'agenda de la salle', en: 'room calendar' } }, fabriquer: [{ app: 'publipostage', formats: ['png', 'pdf'] }], accepte: [{ action: 'evenement.creer' }] }, 'avenant « Personne » (réponse du porteur du 02/12) : `reference` vaut les annuaires, la ligne de la personne et la colonne d\'aide ; `ouvrir` dit que l\'app ouvre un agenda : c\'est ce qui met « Agenda » dans « Nouveau » (contrats 5.4, point 1) ; `fabriquer` : l\'image et le PDF de l\'agenda sont faits par Publipostage+ (décision du 04/12, point 20) ; `accepte` : elle sait recevoir `evenement.creer` d\'une autre app (0.92.0, consigne 028, contrats 5.4 point 30)');
   assert.equal(m.maturite, 'alpha', 'le niveau de la pastille est une décision du porteur : « Alpha » (carte du 01/12, réponse du 02/12)');
   assert.equal(m.permissions.formules, undefined, 'aucune formule libre : la colonne d\'aide d\'une Référence passe par `actions.personnes.reference`, pas par `formules`');
   assert.deepEqual(m.permissions.gristInterne.map(entry => [entry.tables, entry.lit, entry.ecrit]), [[['_grist_Tables', '_grist_Tables_column'], true, undefined]]);
@@ -902,4 +902,13 @@ test('Publipostage+ déclare actions.exporter pour ses quatre types, et pas pour
   for (const [type, format] of [['document', 'docx'], ['grille', 'xlsx'], ['presentation', 'pptx'], ['email', 'eml']]) assert.equal(exportFormat(manifest, type), format);
   assert.equal(exportFormat(manifest, 'macro'), null);
   assert.deepEqual(validateManifest(manifest), { ok: true, errors: [] });
+});
+
+test('`partage.liees[].estampille` : { auteur, date? } en texte (contrats 2.4, 11.19 point 10) ; une forme fausse est refusée avec le manifeste', () => {
+  const withLink = link => { const m = publipostage(); m.fichiers[0].partage = { liees: [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton', ...link }] }; return validateManifest(m, [automation()]); };
+  assert.ok(withLink({ estampille: { auteur: 'Author', date: 'Date' } }).ok);
+  assert.ok(withLink({ estampille: { auteur: 'Author' } }).ok);
+  assert.match(withLink({ estampille: { date: 'Date' } }).errors.join(' | '), /partage\.liees\[\]\.estampille/);
+  assert.match(withLink({ estampille: { auteur: 'Author', date: 3 } }).errors.join(' | '), /partage\.liees\[\]\.estampille/);
+  assert.match(withLink({ estampille: 'Author' }).errors.join(' | '), /partage\.liees\[\]\.estampille/);
 });

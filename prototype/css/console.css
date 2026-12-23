@@ -3,7 +3,6 @@
    ambiances), jamais une couleur en dur, aucun attribut `style`. Une seule base de fenêtre (modules.css) : le titre et le pied restent en place, seuls les
    volets défilent. Les classes de ce module portent toutes `cs-`. */
 
-.mod-scrim.cs-scrim { padding: 6px; }
 .mod.cs { width: min(var(--win-l), 100%); height: 100%; container: cs / inline-size; }
 
 /* L'en-tête : le logo, le titre, les deux onglets (SQL, Python grisé). */
@@ -12,14 +11,7 @@
 .cs-top h2 { margin-right: 2px; }
 .cs-logo { flex: none; width: 18px; height: 18px; color: var(--accent); }
 .cs-grow { flex: 1 1 0; min-width: 0; }
-.cs-seg { display: inline-flex; flex: none; border: 1px solid var(--border-strong); border-radius: var(--radius-btn); background: var(--surface); overflow: hidden; }
-.cs-seg-b { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: 0; background: transparent; color: var(--text); font: inherit;
-  font-size: max(12.5px, var(--fs-min)); font-weight: 600; white-space: nowrap; cursor: pointer; }
-.cs-seg-b + .cs-seg-b { border-left: 1px solid var(--border); }
-.cs-seg-b:hover { background: var(--surface-sunken); }
-.cs-seg-b .ic { width: 14px; height: 14px; }
-.cs-seg-b[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
-.cs-seg-b:focus-visible, .cs-tg:focus-visible, .cs-tn:focus-visible, .cs-col:focus-visible, .cs-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cs-tg:focus-visible, .cs-tn:focus-visible, .cs-col:focus-visible, .cs-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* Le corps : à gauche les tables, à droite la requête et son résultat. */
 .mod-body.cs-body { display: grid; grid-template-columns: minmax(130px, 190px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; padding: 10px; overflow: hidden;
@@ -30,7 +22,7 @@
 .cs-tables { flex: 1 1 auto; min-height: 0; margin: 0; padding: 2px 4px 6px; overflow: auto; list-style: none; }
 .cs-note-li { padding: 8px; font-size: max(12.5px, var(--fs-min)); color: var(--text-muted); }
 .cs-trow { display: flex; align-items: center; gap: 2px; }
-.cs-tg { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 26px; padding: 0; border: 0; border-radius: var(--radius-xs);
+.cs-tg { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--h-line); height: 26px; padding: 0; border: 0; border-radius: var(--radius-xs);
   background: transparent; color: var(--text-muted); cursor: pointer; }
 .cs-tg .ic { width: 13px; height: 13px; }
 .cs-tn, .cs-col { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; height: 26px; padding: 0 6px; border: 0; border-radius: var(--radius-xs);
@@ -39,7 +31,7 @@
 .cs-tg:hover, .cs-tn:hover, .cs-col:hover { background: var(--surface-sunken); }
 .cs-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-count, .cs-type { flex: none; font-size: max(11.5px, var(--fs-min)); font-weight: 500; color: var(--text-muted); }
-.cs-cols { margin: 0 0 4px 22px; padding: 0; list-style: none; }
+.cs-cols { margin: 0 0 4px 24px; padding: 0; list-style: none; }
 .cs-col { width: 100%; font-weight: 400; }
 
 /* La requête : un champ à chasse fixe (la police du système), puis les gestes, puis le résultat. */
@@ -71,14 +63,12 @@
 .cs-banner { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--surface-sunken); }
 .cs-banner > .ic { flex: none; width: 16px; height: 16px; color: var(--accent); }
 .cs-banner p { flex: 1 1 14em; min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: max(12.5px, var(--fs-min)); }
-.cs-banner .btn { height: 28px; }
 .cs-journal { flex: none; margin: 0; padding: 0; list-style: none; }
 .cs-j-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: max(12.5px, var(--fs-min)); }
 .cs-j-when { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .cs-j-what { flex: 1 1 0; min-width: 8em; font-weight: 600; }
 .cs-j-sql { flex: 1 1 100%; min-width: 0; overflow: hidden; color: var(--text-muted); font-size: max(12px, var(--fs-min)); text-overflow: ellipsis; white-space: nowrap; }
 .cs-j-state { flex: none; color: var(--text-muted); }
-.cs-j-row .btn { height: 26px; }
 
 /* Le volet « Fichiers » (lot 4) : à la place des tables et de la requête, un journal et, dessous, l'invite : le dossier où l'on est, le champ, « Exécuter ». Le texte est à
    chasse fixe (la police du système) et se replie ; une réponse d'erreur prend le rouge de texte, une phrase de l'explorateur le gris. */
@@ -99,18 +89,17 @@
 .cs-promptbar { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .cs-ps1 { flex: none; max-width: 40%; overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap;
   font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(13px, var(--fs-min)); }
-.cs-cmd { flex: 1 1 auto; box-sizing: border-box; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-input);
+.cs-cmd { flex: 1 1 auto; box-sizing: border-box; min-width: 0; height: var(--h-win); padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-input);
   background: var(--surface); color: var(--text); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(13px, var(--fs-min)); }
 .cs-cmd:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 
 /* Les deux réglages de la console de fichiers, dans le pied de la fenêtre et dans l'en-tête du panneau fixé : grisés devant la requête (jamais cachés). « Fixer en bas »
-   allumé se lit au trait de son contour et au gras, pas à la seule couleur (et `aria-pressed` le dit). Le commutateur du dossier (js/console/follow-switch.js) a
-   trois positions côte à côte (le segment de la console) : celle qui est choisie a le même trait et le même gras. */
-.cs-foot-btn[aria-pressed="true"], .cs-dock-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
+   allumé se lit au double trait de son contour, pas à la seule couleur (et `aria-pressed` le dit). Le commutateur du dossier (js/console/follow-switch.js) a trois
+   positions côte à côte (le segment de la console) : celle qui est choisie a le même double trait. */
+.cs-foot-btn[aria-pressed="true"], .cs-dock-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent); }
 .cs-follow { display: inline-flex; flex: none; align-items: center; gap: 6px; }
 .cs-follow-cap { display: none; font-size: max(12.5px, var(--fs-min)); font-weight: 600; color: var(--text-muted); white-space: nowrap; }
-.cs-follow-seg .cs-seg-b { height: 26px; padding: 0 8px; }
-.cs-follow-seg .cs-seg-b[aria-pressed="true"] { font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
+.cs-follow-seg .cs-seg-b[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--accent); }
 /* À 700 px il n'y a pas la place de trois mots : seule la position choisie garde son nom, les deux autres ne gardent que leur icône (leur nom est en info-bulle et
    lu par `aria-label`). Dès que la fenêtre ou le panneau est large, les trois mots et le mot « Dossier » reviennent. */
 .cs-follow-seg .cs-seg-b:not([aria-pressed="true"]) .cs-seg-t { display: none; }
@@ -128,7 +117,7 @@ body[data-cs-dock] .stage { flex: 1 1 0; height: auto; min-height: 0; }
 .cs-dock-grip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
 .cs-dock-head { container: csd / inline-size; flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 8px 0; }
 .cs-dock-title { overflow: hidden; font-weight: 600; font-size: max(13px, var(--fs-min)); text-overflow: ellipsis; white-space: nowrap; }
-.cs-dock-btn { flex: none; height: 26px; }
+.cs-dock-btn { flex: none; }
 .cs-dock .cs-shell { flex: 1 1 auto; border: 0; border-radius: 0; box-shadow: none; background: transparent; padding: 4px 8px 8px; }
 
 /* ---------- étroit (la même limite que l'explorateur) : « Copier » et « CSV » ne gardent que leur icône (leur titre les nomme), la liste des tables se resserre ---------- */

@@ -16,7 +16,7 @@ import { cyclonedx, hexOf, purlOf } from '../js/apps/dependencies-cyclonedx.js';
 import { withSources } from '../js/apps/settings.js';
 import { RELEVE_FILE } from '../outils/releve-dependances.mjs';
 import { ROOT } from '../outils/bibliotheques.mjs';
-import { publipostage } from './helpers.mjs';
+import { publipostage, readJson } from './helpers.mjs';
 
 const catalogue = readCatalogue(JSON.parse(readFileSync(join(ROOT, 'bibliotheques/catalogue.json'), 'utf8')));
 const releve = JSON.parse(readFileSync(join(ROOT, RELEVE_FILE), 'utf8'));
@@ -145,6 +145,22 @@ test('sourceOf : ce que la ligne d\'une bibliothèque propose, d\'après les fon
   assert.deepEqual([off.open.length, off.why], [0, ['off']], 'l\'extension n\'est pas ajoutée : le choix attend');
   await state.setSources('publipostage', { extensions: ['graphique'] }, 'vendorise');
   assert.equal(sourceOf(byName(rowsOf(state)).echarts).mode, 'vendorise', 'les lignes relues après un choix suivent');
+});
+
+test('sourceOf : une app que le document n\'a pas ne fait pas dire « mélange » (Board+ demande aussi ECharts)', async () => {
+  const store = fakeStore({ publipostage: { extensions: ['graphique'] } });
+  const state = new AppsState({ store, onChange: () => {} });
+  const board = { ...readJson('manifestes/board.json'), permanente: false };
+  state.setApps([...loaded, { app: { id: 'board' }, manifest: board, ok: true, errors: [] }]);
+  state.setCatalogue(catalogue);
+  await state.load();
+  await state.setSources('publipostage', { extensions: ['graphique'] }, 'vendorise');
+  const rows = rowsOf(state);
+  const echarts = sourceOf(byName(rows).echarts);
+  assert.deepEqual(echarts.units.map(unit => [unit.app, unit.mode, unit.why]), [['publipostage', 'vendorise', null], ['board', 'cdn', 'app']]);
+  assert.equal(echarts.mode, 'vendorise', 'Board+ n\'est pas installée : son défaut ne compte pas');
+  const bom = cyclonedx({ rows, surveyed: releve, generated: '2026-12-23T00:00:00.000Z', serial: '00000000-0000-4000-8000-000000000000' });
+  assert.equal(bom.components.find(component => component.name === 'echarts').properties.find(property => property.name === 'gfs:source').value, 'frozen-copy');
 });
 
 test('hexOf et purlOf : l\'empreinte du catalogue en hexadécimal (96 chiffres), l\'identifiant d\'un paquet, portée comprise', () => {

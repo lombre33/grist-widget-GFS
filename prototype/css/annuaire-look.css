@@ -100,7 +100,7 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 
 /* Le groupe « Organigramme » de l'onglet « Apparence » (js/annuaire/annuaire-setup-org.js) : un titre de groupe, des vignettes à quatre ou trois colonnes, des petits
    organigrammes en SVG (classes `om-*`, teintes en `data-tint`) et sept ronds de teinte. */
-.an-set-group { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; font-size: max(12px, var(--fs-min)); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
+.an-set-group { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; }
 .an-set-rule { flex: 1; height: 1px; background: var(--border); }
 .an-look-grid.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .an-look-grid.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -127,7 +127,7 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 .an-ot-row .an-ob-t { flex: 1 1 200px; }
 .an-ot-row.is-off .an-ob-t b { color: var(--text-muted); }
 .an-ot-dots { display: inline-flex; flex: none; gap: 8px; padding: 4px; }
-.an-ot { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--tc); cursor: pointer; }
+.an-ot { width: var(--h-line); height: var(--h-line); padding: 0; border: 0; border-radius: 50%; background: var(--tc); cursor: pointer; }
 .an-ot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
 .an-ot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
@@ -211,10 +211,7 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 .an-fdot[data-tint="green"] { background: var(--t-grid); }
 .an-fdot[data-tint="teal"] { background: var(--t-annuaire); }
 .an-fdot[data-tint="red"] { background: var(--t-pdf); }
-.an-fseg { display: inline-flex; align-items: center; flex: none; height: 26px; border: 1px solid var(--border-strong); border-radius: var(--radius-btn); background: var(--surface); overflow: hidden; }
+.an-fseg { align-items: center; }
 .an-fseg.is-on { border-color: var(--accent-soft-border); }
 .an-fseg .an-fdot { margin-left: 8px; }
 .an-fseg-l { padding: 0 8px; color: var(--text-muted); font-size: max(12px, var(--fs-min)); white-space: nowrap; }
-.an-fseg-b { align-self: stretch; padding: 0 10px; border: 0; border-left: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: max(12px, var(--fs-min)); cursor: pointer; }
-.an-fseg-b[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
-.an-fseg-b:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

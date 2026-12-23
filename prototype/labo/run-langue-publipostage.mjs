@@ -67,7 +67,7 @@ const waitStarted = async () => {
   await waitAppStarted(app, { timeout: 30000 });
   await page.waitForTimeout(600);
 };
-const goRoot = async () => { if (await frame.locator('.crumbs [data-path=""]').count()) await frame.locator('.crumbs [data-path=""]').click(); };
+const goRoot = async () => { if (await frame.locator('.tr-row[data-path=""]').first().count()) await frame.locator('.tr-row[data-path=""]').first().click(); };
 const showFiles = async () => {
   await frame.locator('#floater-files').click();
   await frame.locator('.ls-row').first().waitFor();

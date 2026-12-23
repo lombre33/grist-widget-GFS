@@ -16,8 +16,8 @@ import { LANGUAGE_NAMES } from './language.js';
 //   null), open(),
 //   notice(texte) }, index() → la même chose pour « Index des noms… » (js/rights/index-control.js), reopen() → { on, toggle() } la ligne « Rouvrir au
 //   rechargement »
-//   (js/broker/resume.js) }
-export function settingsItems({ t, language, onLanguage, onTheme, langtool, reopen, place, onAbout, security, manage, index }) {
+//   (js/broker/resume.js), onAddresses() la fenêtre « Adresses à autoriser » (js/apps/addresses-control.js, 23/12) }
+export function settingsItems({ t, language, onLanguage, onTheme, langtool, reopen, place, onAbout, onAddresses, security, manage, index }) {
   const { choice, grist } = language();
   const pick = (value, label) => ({ label, check: choice === value, run: () => onLanguage(value) });
   const sharing = manage();
@@ -39,6 +39,8 @@ export function settingsItems({ t, language, onLanguage, onTheme, langtool, reop
     { label: t('secw.menu'), icon: 'shield', title: t('secw.menu.tip'), badge: risk.count ? { count: risk.count, label: t('secw.badge', { n: risk.count }) } :
       null,
       run: () => risk.open() },
+    // La liste des adresses que le service informatique d'un client qui filtre les sorties doit laisser passer (23/12, choix du porteur : « liste + fenêtre »).
+    { label: t('addr.menu'), icon: 'link', title: t('addr.menu.tip'), run: () => onAddresses() },
     // Les réglages qu'on touche rarement vont ici, un par ligne : « more » (plus d'articles), l'icône des « Plus d'actions » de l'explorateur, dit la même
     // chose.
     { label: t('set.advanced'), icon: 'more', title: t('set.advanced.tip'), submenu: [

@@ -58,7 +58,21 @@ test('`partage.liees` : la table liée et sa colonne de Référence prennent les
   shared.fichiers[0].partage = { liees: [{ table: 'Publipostage_Versions', colonne: 'Jeton' }] };
   assert.deepEqual(adaptManifest(shared, schemaFrom(LEGACY), quiet().warn).fichiers[0].partage.liees, [{ table: 'Publipostage_Versions', colonne: 'Jeton' }]);
   assert.deepEqual(adaptManifest(shared, schemaFrom(ENGLISH), quiet().warn).fichiers[0].partage.liees, [{ table: 'Publipostage_Versions', colonne: 'Token' }]);
-  assert.equal(adaptManifest(manifest, schemaFrom(ENGLISH), quiet().warn).fichiers[0].partage, undefined, 'sans déclaration, rien n\'est ajouté');
+  const unshared = JSON.parse(JSON.stringify(manifest));
+  delete unshared.fichiers[0].partage;
+  assert.equal(adaptManifest(unshared, schemaFrom(ENGLISH), quiet().warn).fichiers[0].partage, undefined, 'sans déclaration, rien n\'est ajouté');
+});
+
+test('`partage.liees` et `suppression.liees` par une clé : la colonne du fichier qui porte la même clé prend, elle aussi, le nom du document', () => {
+  const keyed = JSON.parse(JSON.stringify(manifest));
+  keyed.fichiers[0].partage = { liees: [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton', acces: 'ecriture' }] };
+  keyed.fichiers[0].suppression = { ...keyed.fichiers[0].suppression, liees: [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton' }] };
+  const english = adaptManifest(keyed, schemaFrom(ENGLISH), quiet().warn).fichiers[0];
+  assert.deepEqual(english.partage.liees, [{ table: 'Publipostage_Versions', colonne: 'Token', fichier: 'Token', acces: 'ecriture' }]);
+  assert.deepEqual(english.suppression.liees, [{ table: 'Publipostage_Versions', colonne: 'Token', fichier: 'Token' }]);
+  const legacy = adaptManifest(keyed, schemaFrom(LEGACY), quiet().warn).fichiers[0];
+  assert.deepEqual(legacy.partage.liees, keyed.fichiers[0].partage.liees);
+  assert.deepEqual(legacy.suppression.liees, keyed.fichiers[0].suppression.liees);
 });
 
 test('un document aux noms anglais : la table, les colonnes, le rangement, les recettes et les tables liées prennent les noms du document', () => {

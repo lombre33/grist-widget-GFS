@@ -71,7 +71,7 @@ function appTarget(manifest, spec) {
   const excluded = Object.entries(spec.exclure || {}).filter(([, values]) => Array.isArray(values) && values.length);
   const open = excluded.map(([col, values]) => `rec.${col} in (${values.map(value => JSON.stringify(String(value))).join(', ')},)`).join(' or ');
   const linked = ((spec.partage && spec.partage.liees) || []).filter(link => link && link.table && link.colonne).map(link => Object.freeze({ table: link.table,
-    colonne: link.colonne }));
+    colonne: link.colonne, ...(link.fichier ? { fichier: link.fichier } : {}), ...(link.acces === 'ecriture' ? { acces: 'ecriture' } : {}) }));
   return Object.freeze({ table: spec.table, prefix: `${manifest.id}:`, id: !idColumn || idColumn === 'id' ? null : idColumn, author: STAMP, stamped: true,
     open, linked, exclude: excluded.map(([col, values]) => [col, values.map(String)]), filing: filingOfSpec(spec) });
 }
@@ -404,7 +404,7 @@ export function fileRules(target = filesTarget()) {
 }
 
 // Les règles d'une table liée à un fichier de cette cible (`fichiers[].partage.liees`) : celles du fichier, adaptées (js/sharing/sharing-linked.js).
-export const linkedTableRules = target => linkedRules(fileRuleParts(target), rule);
+export const linkedTableRules = (target, link) => linkedRules(fileRuleParts(target), rule, link);
 
 // Les règles de la table de partages (sur la table entière), et celles qui gardent l'auteur écrit par Grist (sur ses deux colonnes seules : passent avant).
 export function shareRules() {
@@ -619,7 +619,7 @@ function structureActions(existing, view, filesColumns, { shared, here, hadRules
   // Les tables liées : les listes du fichier recopiées (après les colonnes d'aide du fichier, que leurs formules lisent), sous les mêmes noms.
   for (const { target, link } of linked) {
     const have = view.columnsOf(link.table);
-    for (const column of linkedColumns(link, text => inSet(text, target.set)).filter(item => !have.has(item.id))) {
+    for (const column of linkedColumns(link, text => inSet(text, target.set), target.table).filter(item => !have.has(item.id))) {
       actions.push(['AddColumn', link.table, column.id, { type: column.type, isFormula: true, formula: column.formula }]);
       adds.push(`${link.table}.${column.id}`);
     }
@@ -677,7 +677,7 @@ function ruleGroups({ sharesRules, core, todo, linked, filing }) {
     ...todo.flatMap(target => [...(target.stamped ? [{ tableId: target.table, colIds: inSet(STAMP, target.set),
       rules: stampRules('l’auteur d’un fichier est écrit par Grist, personne ne le change') }] : []),
       { tableId: target.table, colIds: '*', rules: fileRules(target) }]),
-    ...linked.map(({ target, link }) => ({ tableId: link.table, colIds: '*', rules: linkedTableRules(target) })),
+    ...linked.map(({ target, link }) => ({ tableId: link.table, colIds: '*', rules: linkedTableRules(target, link) })),
     ...(filing.covered ? [] : [{ tableId: FILING_TABLE, colIds: '*', rules: sharedRules() }]),
   ];
 }

@@ -64,9 +64,10 @@
     ],
     "exclure": { "TypeModele": ["reglages"] },
     "rangement": { "table": "Publipostage_PreferencesModeles", "utilisateur": "Utilisateur", "fichier": "ModeleId", "dossier": "Dossier", "epingle": "Epingle", "ecriture": { "dossiers": 0 } },
-    "suppression": { "ligne": true, "uniques": ["Jeton"], "exclusives": ["EstParDefaut"] },
+    "suppression": { "ligne": true, "uniques": ["Jeton"], "exclusives": ["EstParDefaut"], "liees": [{ "table": "Publipostage_Versions", "colonne": "Jeton", "fichier": "Jeton" }] },
     "copie": { "ligne": true, "uniques": ["Jeton"], "exclusives": ["EstParDefaut"] },
-    "poids": { "liees": [{ "table": "Publipostage_Versions", "colonne": "Jeton", "fichier": "Jeton" }] }
+    "poids": { "liees": [{ "table": "Publipostage_Versions", "colonne": "Jeton", "fichier": "Jeton" }] },
+    "partage": { "liees": [{ "table": "Publipostage_Versions", "colonne": "Jeton", "fichier": "Jeton", "acces": "ecriture" }] }
   }],
   "reglages": ["modeleDeLaVue", "modeleSelonLigne", "droitsAcces", "dateDernierExport", "pp_attach_column", "pp_attach_mode", "pp_view_open_mode"],
   "reglagesArrivee": ["modeleDeLaVue", "modeleSelonLigne"],

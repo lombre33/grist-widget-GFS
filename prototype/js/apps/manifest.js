@@ -76,8 +76,10 @@ function checkFiles(m, errors) {
   }
 }
 
-// Le partage d'un fichier (2.4 ; contrats 11.19) : `liees` [{ table, colonne }], les tables de l'app (du préfixe) dont chaque ligne renvoie à la ligne du
-// fichier par une Référence (`colonne`) et suit son partage. Facultatif ; une déclaration mal formée est refusée avec son manifeste.
+// Le partage d'un fichier (2.4 ; contrats 11.19) : `liees` [{ table, colonne, fichier?, acces? }], les tables de l'app (du préfixe) dont chaque ligne renvoie à
+// la ligne du fichier par une Référence (`colonne`), ou par une clé de texte que la table du fichier porte aussi (`fichier`, sa colonne), et suit son partage ;
+// `acces: 'ecriture'` : une table qui ne se lit que de ceux qui écrivent le fichier (ses versions, 11.19 point 9). Facultatif ; une déclaration mal formée est
+// refusée avec son manifeste.
 function checkSharing(sharing, prefix, errors) {
   if (sharing === undefined) return;
   if (!isObject(sharing) || (sharing.liees !== undefined && !Array.isArray(sharing.liees))) {
@@ -85,6 +87,9 @@ function checkSharing(sharing, prefix, errors) {
   for (const link of sharing.liees || []) {
     if (!isObject(link) || !isText(link.table) || !isText(link.colonne)) errors.push('fichiers[].partage.liees : { table, colonne } attendu');
     else if (!link.table.toLowerCase().startsWith(prefix.toLowerCase())) errors.push('fichiers[].partage.liees[].table hors du préfixe');
+    else if (link.fichier !== undefined &&
+      !isText(link.fichier)) errors.push('fichiers[].partage.liees[].fichier : le nom d\u2019une colonne du fichier attendu');
+    else if (link.acces !== undefined && link.acces !== 'ecriture') errors.push('fichiers[].partage.liees[].acces : « ecriture » attendu');
   }
 }
 

@@ -5,7 +5,8 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { layoutOrg, defaultOpen, allOpen, step, fitZoom } from './annuaire-org.js';
+import { layoutOrg, defaultOpen, allOpen, step, fitZoom, ZOOMS } from './annuaire-org.js';
+import { wheelFactor } from './annuaire-plan-zoom.js';
 import { revealScroll, below, autoZoom } from './annuaire-org-reveal.js';
 import { structureCard, personCard, lineageOf } from './annuaire-org-card.js';
 import { ORG_DEFAULT, ORG_BOXES, ORG_SCALE, canvasClasses, orgGeometry, shown, tintOf } from './annuaire-org-look.js';
@@ -66,6 +67,7 @@ export class OrgView {
     this.#refs.canvas.style.setProperty('--oh', `${ORG_BOXES.classic.h}px`);
     this.element.addEventListener('click', event => this.#click(event));
     this.#refs.scroll.addEventListener('pointerdown', event => this.#pan(event));
+    this.#refs.scroll.addEventListener('wheel', event => this.#wheel(event), { passive: false });
   }
 
   relabel(t) {
@@ -327,6 +329,27 @@ export class OrgView {
     this.#paintZoom();
     scroll.scrollLeft = Math.max(0, centre.x * next - scroll.clientWidth / 2);
     scroll.scrollTop = Math.max(0, centre.y * next - scroll.clientHeight / 2);
+  }
+
+  // Ctrl + molette (Cmd sur Mac ; le pincement du pavé tactile arrive comme tel) : le zoom change autour de la souris, sans que la page zoome ; le point sous
+  // la souris reste où il est. La molette seule fait défiler, comme avant. Une fois réglé à la main, le zoom ne s'adapte plus tout seul (jusqu'à « Tout voir
+  // »).
+  #wheel(event) {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    const next = Math.min(ZOOMS.at(-1), Math.max(ZOOMS[0], this.#zoom * wheelFactor(event.deltaY, event.deltaMode)));
+    if (next === this.#zoom) return;
+    const { scroll } = this.#refs;
+    const zone = scroll.getBoundingClientRect();
+    const mouse = { x: event.clientX - zone.left - scroll.clientLeft, y: event.clientY - zone.top - scroll.clientTop };
+    const before = this.#origin();
+    const point = { x: (scroll.scrollLeft + mouse.x - before.x) / this.#zoom, y: (scroll.scrollTop + mouse.y - before.y) / this.#zoom };
+    this.#manual = true;
+    this.#zoom = next;
+    this.#paintZoom();
+    const after = this.#origin();
+    scroll.scrollLeft = after.x + point.x * next - mouse.x;
+    scroll.scrollTop = after.y + point.y * next - mouse.y;
   }
 
   #click(event) {

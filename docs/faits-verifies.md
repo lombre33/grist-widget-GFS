@@ -5205,3 +5205,9 @@ Choix du porteur : « Oui, le nom » (carte « Donner ton nom aux apps qui le de
 - **« Enregistrer »** écrit le champ avec `filter: true`. Une ligne ajoutée « Accueil CNRS » (sans prénom, cochée) : la barre des filtres a l'interrupteur « Adresse fonctionnelle » ; « Oui » garde 1 ligne sur 19, écrite « Accueil CNRS » (sans majuscules ni inversion), « Non » garde les 18 autres.
 - Aucune erreur ni avertissement de GFS dans la console. Essai Node `test/annuaire-functional.test.mjs` (la suggestion se propose, pas avec une colonne qui dit déjà « fonctionnel » quelle que soit l'écriture, pas pour un répertoire de fiches ni un annuaire des lieux).
 - **Pas mesuré** : Firefox ; un annuaire où le prénom est une colonne à part (le prénom vide rend le nom tel quel selon `nameOf`, vu au code, pas à l'écran) ; une liste de diffusion qui retire ces lignes (une ligne « tag » en exception, lue au code) ; le compte « n personnes ».
+
+## 358. Ctrl + molette règle le zoom de l'organigramme, sans que la page zoome (23/12, demande du porteur ; contrats 11.36)
+
+- La molette avec Ctrl (ou Cmd) change le zoom de 25 à 150 %, autour du point sous la souris ; la molette seule fait défiler le dessin, comme avant. Le facteur est celui de la carte des lieux (`wheelFactor`).
+- Mesuré dans un vrai Grist 1.7.19, Chromium, 700 × 400 : trois crans vers l'avant font 67 % puis 115 %, la page de Grist ne zoome pas, la console reste muette. Sous Firefox 162 sans écran, clair et sombre, français et anglais (`wheelProblems`, `test/annuaire-organigramme-firefox.mjs`).
+- Pas mesuré : le pincement d'un pavé tactile (le navigateur l'envoie comme Ctrl + molette, non essayé), l'écran tactile, macOS.

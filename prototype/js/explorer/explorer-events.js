@@ -28,6 +28,7 @@ export class Events {
     x.refs().annuaireBtn.addEventListener('click', () => x.opts().onAnnuaire());
     x.refs().guideBtn.addEventListener('click', () => x.opts().onGuide());
     x.refs().atelierBtn.addEventListener('click', () => x.opts().onAtelier(x.pick().atelierFiles(key => x.fileFor(key))));
+    x.refs().consoleBtn.addEventListener('click', () => x.opts().onConsole());
     settingsBtn.addEventListener('click', () => x.settingsMenu());
     x.refs().bellBtn.addEventListener('click', () => x.bellMenu());
     x.refs().total.addEventListener('click', () => x.openWeight());

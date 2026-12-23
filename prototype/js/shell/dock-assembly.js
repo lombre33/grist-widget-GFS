@@ -9,6 +9,7 @@ import { WorkControl } from '../apps/work-control.js';
 import { OpenedBar } from '../explorer/opened-bar.js';
 import { openAnnuaire } from './annuaire-entry.js';
 import { openGuide } from './guide-entry.js';
+import { openConsole } from './console-entry.js';
 import { bindSteps, followSteps, paintStep } from './place-steps.js';
 import { NewTab } from '../broker/new-tab.js';
 import { setInert } from '../ui/modal.js';
@@ -67,6 +68,7 @@ export function buildDock(c) {
   c.dock = new Dock({
     root: c.$('floaters'), stage: c.$('stage'), onFiles: () => c.showExplorer(), onOpened: () => c.openedBar.show(),
       onApps: () => void c.openModules(), onWork: () => void c.workControl.open(), onAnnuaire: () => void openAnnuaire(c), onGuide: () => void openGuide(c),
+        onConsole: () => void openConsole(c),
         onLt: () => c.langtool.toggle(),
     onNotKept: () => c.notice(c.t('lang.notKept')),
   });

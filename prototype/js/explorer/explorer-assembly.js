@@ -32,6 +32,7 @@ import { openAnnuaire } from '../shell/annuaire-entry.js';
 import { openAtelier } from '../shell/atelier-entry.js';
 import { openAsDocument } from '../shell/document-entry.js';
 import { openGuide } from '../shell/guide-entry.js';
+import { openConsole } from '../shell/console-entry.js';
 import { redirect } from '../ui/redirect.js';
 import { importWork } from './import-work.js';
 
@@ -165,6 +166,7 @@ export function buildExplorer(c) {
       onImport: entry => void c.openings.importFile(entry), onDrop: (planned, folder) => c.imports.add(planned, folder), imports: c.imports,
       onTemplates: () => void c.templates.open(),
       onClose: () => c.hideExplorer(), onApps: () => void c.openModules(), onAnnuaire: () => void openAnnuaire(c), onGuide: () => void openGuide(c),
+        onConsole: () => void openConsole(c),
       onAtelier: file => void openAtelier(c, file), onDocument: file => void openAsDocument(c, file),
     personal: () => Boolean(c.identity), filing, shortcuts: c.shortcuts, watching: c.watching, lookGestures: c.lookGestures, pending: c.pending, kept: c.kept,
       downloads: c.downloads.control, downloadJobs: c.downloads.jobs,

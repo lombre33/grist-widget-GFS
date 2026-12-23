@@ -67,7 +67,7 @@ test('ni console.log ni onmessage = dans le code publié', () => {
 });
 
 // Le rangement de js/ (11/11) : un dossier par sujet, sans sous-dossier, et seuls l'entrée et le contrôleur à la racine. Un module nouveau va dans le dossier de son sujet ; un dossier nouveau se décide (CLAUDE.md, « Architecture en une minute »).
-const JS_FOLDERS = ['annuaire', 'apps', 'atelier', 'broker', 'explorer', 'files', 'guide', 'i18n', 'rights', 'sharing', 'shell', 'theme', 'ui', 'weight'];
+const JS_FOLDERS = ['annuaire', 'apps', 'atelier', 'broker', 'console', 'explorer', 'files', 'guide', 'i18n', 'rights', 'sharing', 'shell', 'theme', 'ui', 'weight'];
 const JS_ROOT = ['controller.js', 'gfs.js'];
 
 test('js/ est rangé par sujet : quatorze dossiers sans sous-dossier, et à la racine seulement gfs.js et controller.js', () => {

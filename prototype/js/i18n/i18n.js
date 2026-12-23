@@ -25,6 +25,7 @@ import { DEPENDENCIES_STRINGS } from './i18n-dependencies.js';
 import { SECURITY_STRINGS } from './i18n-security.js';
 import { ANNUAIRE_STRINGS } from './i18n-annuaire.js';
 import { GUIDE_STRINGS } from './i18n-guide.js';
+import { CONSOLE_STRINGS } from './i18n-console.js';
 import { ATELIER_STRINGS } from './i18n-atelier.js';
 import { ATELIER_DECOR_STRINGS } from './i18n-atelier-decor.js';
 import { ATELIER_COMPRESS_STRINGS } from './i18n-atelier-compress.js';
@@ -60,6 +61,7 @@ const STRINGS = {
     ...SECURITY_STRINGS.fr,
     ...ANNUAIRE_STRINGS.fr,
     ...GUIDE_STRINGS.fr,
+    ...CONSOLE_STRINGS.fr,
     ...ATELIER_STRINGS.fr,
     ...ATELIER_DECOR_STRINGS.fr,
     ...ATELIER_COMPRESS_STRINGS.fr,
@@ -301,6 +303,7 @@ const STRINGS = {
     ...SECURITY_STRINGS.en,
     ...ANNUAIRE_STRINGS.en,
     ...GUIDE_STRINGS.en,
+    ...CONSOLE_STRINGS.en,
     ...ATELIER_STRINGS.en,
     ...ATELIER_DECOR_STRINGS.en,
     ...ATELIER_COMPRESS_STRINGS.en,

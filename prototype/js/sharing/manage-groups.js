@@ -1,9 +1,11 @@
 // Les gestes de groupes de « Gérer les partages » (js/sharing/manage-window.js) : créer un groupe tapé dans GFS, le modifier, créer un groupe depuis un espace
 // et l'y ranger. Le formulaire est celui de la fenêtre (`groupForm`) ; ces gestes l'ouvrent, l'écrivent et le referment. Chacun rend la main à la fenêtre
-// (`draw`, `write`) et dit dans le pied (`say`) ce qui s'est passé. `opts` : les `on…` de la fenêtre.
+// (`draw`, `write`) et dit dans le pied (`say`) ce qui s'est passé. `opts` : les `on…` de la fenêtre. Le formulaire propose aussi des postes (23/12) et
+// l'autocomplétion des adresses : ce que la fenêtre lit pour eux (les postes d'un annuaire, les adresses connues) se lit une fois, au premier formulaire.
 
 import { groupName } from './sharing-model.js';
 import { splitAddresses } from './group-suggest.js';
+import { posteField } from './poste-field.js';
 
 // La phrase du pied quand un groupe vient d'être créé depuis un espace : combien de personnes il a, ou où en ajouter quand il n'en a aucune.
 function createdNote(t, values) {
@@ -12,7 +14,7 @@ function createdNote(t, values) {
   return n ? t('manage.spaces.created.people', { name, n }) : t('manage.spaces.created', { name, tab: t('manage.tab.groups') });
 }
 
-export function groupGestures(ctx, opts, { body, draw, write }) {
+export function groupGestures(ctx, opts, { body, draw, write, reload }) {
   const { t } = ctx;
   const focusPeople = () => { const field = body.querySelector('[data-fk="manage-group-people"]'); if (field) field.focus({ preventScroll: true }); };
   // Un groupe de l'espace : celui qu'on choisit, ou celui qu'on crée là : le nom tapé dans la liste ouvre le formulaire à pastilles, la personne y saisit
@@ -34,5 +36,66 @@ export function groupGestures(ctx, opts, { body, draw, write }) {
   ctx.edit = group => {
     ctx.editing = group === null ? null : group; draw(); const field = body.querySelector('[data-fk="manage-group-name"]');
     if (field) (field.disabled ? body.querySelector('[data-fk="manage-group-people"]') : field).focus({ preventScroll: true }); };
-  ctx.saveGroup = (group, values) => write(() => (group ? opts.onUpdateGroup(group.id, values.people) : opts.onAddGroup(ctx.state, values)));
+  postesGestures(ctx, opts, { reload });
+  // Un groupe d'adresses seules s'écrit comme avant ; avec des postes, par l'annuaire (la protection de la colonne du poste, la première fois) ; sans poste
+  // qu'il suivait, il redevient un groupe d'adresses. Rend la réponse, ou null quand la personne renonce (le formulaire reste ouvert avec sa saisie).
+  ctx.saveGroup = async (group, values) => {
+    const ids = values.postes || [];
+    if (!ids.length) return write(() => (group && group.poste ? opts.onClearPostes(ctx.state, group, values.people) :
+      group ? opts.onUpdateGroup(group.id, values.people) : opts.onAddGroup(ctx.state, values)));
+    if (group && !values.postesChanged) return write(() => opts.onUpdateGroup(group.id, values.people));
+    const source = ctx.postes.source;
+    if (!source || !source.ok) { ctx.say(t('manage.groups.postes.notReady')); return null; }
+    const answer = await opts.onSavePoste({ source, group, name: values.name, people: values.people, ids });
+    if (!answer) return null;
+    ctx.say(answer.ok ? t('share.foot') : t('share.failed', { message: answer.message || '' }));
+    if (answer.ok) { ctx.editing = null; await reload(); }
+    return answer;
+  };
+}
+
+// Les postes et les adresses du formulaire : l'annuaire se lit une fois (au premier formulaire), il sert au champ « postes » et aux adresses de
+// l'autocomplétion ; `ctx.readPostes(true)` le relit après le réglage que le bouton du champ a mené (« Choisir la colonne du poste… », « Créer un annuaire… »).
+function postesGestures(ctx, opts) {
+  const { t } = ctx;
+  ctx.canPostes = Boolean(opts.onPosteSource);
+  ctx.postes = { source: null, promise: null, field: null };
+  ctx.addresses = { list: [], promise: null };
+  ctx.readPostes = (force = false) => {
+    if (ctx.postes.promise && !force) return ctx.postes.promise;
+    if (ctx.postes.field) ctx.postes.field.wait();
+    ctx.postes.promise = (async () => {
+      let source;
+      try { source = await opts.onPosteSource(); } catch (error) {
+        console.error('GFS : les postes ne se lisent pas', error); source = { ok: false, why: t('an.pgrp.readFail') }; }
+      ctx.postes.source = source;
+      if (ctx.postes.field) ctx.postes.field.setSource(source);
+      return source;
+    })();
+    return ctx.postes.promise;
+  };
+  // relu quoi qu'il arrive : le réglage a pu changer même si la fenêtre s'est fermée par Échap
+  ctx.fixPoste = async fix => { await fix.run(); await ctx.readPostes(true); };
+  // Le champ « postes » d'un formulaire (null : pas d'annuaire à lire dans ce contexte) ; les postes se lisent au premier formulaire.
+  ctx.newPosteField = group => {
+    if (!ctx.canPostes) return null;
+    const field = posteField({ t, host: ctx.container, ids: group && group.poste ? group.poste.ids : [], fix: ctx.fixPoste });
+    ctx.postes.field = field;
+    if (ctx.postes.source) field.setSource(ctx.postes.source); else void ctx.readPostes();
+    return field;
+  };
+  ctx.loadAddresses = (force = false) => {
+    if (ctx.addresses.promise && !force) return;
+    ctx.addresses.promise = Promise.resolve(opts.onSuggestions ? opts.onSuggestions(ctx.state) : []).then(list => { ctx.addresses.list = list || []; },
+      () => { ctx.addresses.list = []; });
+  };
+  // Ce que l'autocomplétion des adresses propose : les adresses connues, celles de la colonne choisie, celles des personnes de l'annuaire.
+  ctx.addressSuggest = () => {
+    ctx.loadAddresses();
+    const items = () => {
+      const fromDirectory = ctx.postes.source && ctx.postes.source.ok ? ctx.postes.source.addresses : [];
+      return [...new Set([...ctx.addresses.list, ...fromDirectory])].map(address => ({ value: address, label: address, glyph: 'mail' }));
+    };
+    return { host: ctx.container, items };
+  };
 }

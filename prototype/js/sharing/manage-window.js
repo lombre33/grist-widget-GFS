@@ -10,6 +10,8 @@ import { leaveGuard } from '../ui/leave-guard.js';
 import { openMenu } from '../ui/menu.js';
 import { CATEGORIES } from './sharing-model.js';
 import { addressField } from './address-field.js';
+import { posteField } from './poste-field.js';
+import { closeSuggest } from '../ui/suggest-list.js';
 import { otherManageTab } from './manage-other-tab.js';
 import { formerSection } from './manage-former.js';
 import { authorlessSection } from './manage-authorless.js';
@@ -98,11 +100,14 @@ function orgRow(ctx, group) {
     dataset: { fk: `manage-where-${group.name}` } },
     icon('annuaire'), t('manage.groups.org.open')) : null;
   if (where) where.addEventListener('click', () => ctx.openDirectory(group));
+  // Un groupe de postes se modifie dans le formulaire (ses adresses, ses postes) ; un groupe de l'organigramme, dans l'annuaire.
+  const edit = group.poste ? h('button', { type: 'button', class: 'btn sm', dataset: { fk: `manage-edit-${group.name}` } }, t('manage.groups.edit')) : null;
+  if (edit) edit.addEventListener('click', () => ctx.edit(group));
   const remove = h('button', { type: 'button', class: 'btn sm', dataset: { fk: `manage-remove-${group.name}` } }, t('manage.groups.remove'));
   remove.addEventListener('click', () => void ctx.removeGroup(group));
   return h('li', { class: 'rr', dataset: { group: group.name, origin: group.org ? 'org' : 'poste' } }, icon('users', 'big'),
     h('span', { class: 'nm' }, h('b', null, group.name), h('small', null, derivedNotes(t, group).join(' · ')), open ? memberChips(t, group) : null), show,
-      where, remove);
+      where, edit, remove);
 }
 
 function groupRow(ctx, group) {
@@ -125,18 +130,22 @@ function groupForm(ctx, group, draft = null) {
   const name = h('input', { type: 'text', autocomplete: 'off', 'aria-label': t('manage.groups.name'), placeholder: t('manage.groups.name'),
     disabled: group ? true : null, dataset: { fk: 'manage-group-name' } });
   name.value = group ? group.name : (draft ? draft.name : '');
-  const people = addressField({ t, value: group ? group.here : '' });
+  // Les postes se choisissent à côté des adresses (23/12) : le groupe prend les deux, deux champs l'un sous l'autre (le second se voit sans défiler à
+  // 700 × 400) ; le formulaire d'un groupe qu'on crée depuis un espace reste aux adresses.
+  const postes = draft ? null : ctx.newPosteField(group);
+  const people = addressField({ t, value: group ? group.here : '', below: postes && postes.node, suggest: ctx.addressSuggest() });
   name.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); people.focus(); } });
   const yes = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'manage-group-save' } },
     group ? t('manage.groups.save') : t('manage.groups.create'));
   const no = h('button', { type: 'button', class: 'btn', dataset: { fk: 'manage-group-cancel' } }, t('share.cancel'));
   // Ce qui est saisi dans le formulaire ne se perd pas sans le dire (js/ui/leave-guard.js) : un groupe qu'on crée a de la saisie dès qu'il a un nom ou une
   // adresse (le nom tiré de la liste d'un espace n'existe nulle part ailleurs), un groupe qu'on modifie quand ses personnes ont changé.
-  ctx.form = { dirty: () => (group ? people.changed() : Boolean(name.value.trim()) || people.changed()) };
+  const edited = () => people.changed() || Boolean(postes && postes.changed());
+  ctx.form = { dirty: () => (group ? edited() : Boolean(name.value.trim()) || edited()) };
   no.addEventListener('click', () => ctx.guard.request(() => (draft ? ctx.leaveDraft() : ctx.edit(null))));
   yes.addEventListener('click', () => {
     const text = people.take();
-    const values = { name: name.value, people: text };
+    const values = { name: name.value, people: text, postes: postes ? postes.ids() : [], postesChanged: Boolean(postes && postes.changed()) };
     if (text !== null) void (draft ? ctx.saveSpaceGroup(draft, values) : ctx.saveGroup(group, values));
   });
   return h('div', { class: 'sg-new' }, h('div', { class: 'field' }, icon('users'), name), people.node,
@@ -161,6 +170,7 @@ function suggestButtons(ctx, people) {
     if (!hasTable) return void ctx.say(t('manage.suggest.noTable'));
     const answer = await ctx.chooseColumn();
     if (!answer) return;
+    if (answer.ok) ctx.loadAddresses(true);
     ctx.say(answer.ok ? answer.label : answer.message || '');
   });
   return [known, column];
@@ -179,11 +189,7 @@ function groupsTab(ctx) {
   const fromOrg = h('button', { type: 'button', class: 'btn', title: t('manage.groups.fromOrg.tip'), dataset: { fk: 'manage-group-org' } }, icon('annuaire'),
     t('manage.groups.fromOrg'));
   fromOrg.addEventListener('click', () => void ctx.orgGroup());
-  const fromPoste = h('button', { type: 'button', class: 'btn', title: t('manage.groups.fromPoste.tip'), dataset: { fk: 'manage-group-poste' } },
-    icon('annuaire'),
-    t('manage.groups.fromPoste'));
-  fromPoste.addEventListener('click', () => void ctx.posteGroup());
-  return h('div', null, h('p', { class: 'fine' }, t('manage.groups.lead')), h('p', { class: 'sg-actions' }, create, fromOrg, fromPoste, read),
+  return h('div', null, h('p', { class: 'fine' }, t('manage.groups.lead')), h('p', { class: 'sg-actions' }, create, fromOrg, read),
     h('div', { class: 'sec' }, t('manage.groups.title')),
     state.groups.length ? h('ul', { class: 'rt-list sg-list' }, ...state.groups.map(group => groupRow(ctx, group))) :
       h('p', { class: 'rt-none' }, t('manage.groups.none')));
@@ -282,9 +288,11 @@ export function manageBody(ctx) {
 
 // opts : { container, t, inertTargets, startTab ('options' par défaut), onActivate(onglet) → la phrase de ce qui empêche d'activer le partage, ou null, load()
 //   → état, onAddGroup(state, { name, people }), onUpdateGroup(id, people), onRemoveGroup(id), onReadTable(state),
-//   onOrgGroup() → vrai quand un groupe de l'organigramme est écrit (l'annuaire, puis le niveau : js/annuaire/annuaire-groups-control.js), onPosteGroup() →
-//   vrai
-//   quand un groupe d'un poste est écrit (l'annuaire, puis les postes),
+//   onOrgGroup() → vrai quand un groupe de l'organigramme est écrit (l'annuaire, puis le niveau : js/annuaire/annuaire-groups-control.js), onPosteSource() →
+//   les postes
+//   du champ « postes » du formulaire (null : pas de champ), onSavePoste({ source, group, name, people, ids }) → { ok } ou null (renoncé : le formulaire
+//   reste), onClearPostes(state,
+//   group, people) (le groupe ne suit plus de poste), onSuggestions(state) → les adresses de l'autocomplétion,
 //   onOpenDirectory(groupe)
 //   (l'annuaire sur le niveau du groupe), onSuggest(state, typed) → l'adresse choisie (ou null), onColumn(state) → { ok, label?, message? } (la colonne
 //   d'adresses des suggestions), onRoot(state,
@@ -312,7 +320,7 @@ export function openManage(opts) {
   // onglet posent la question tant qu'il a de la saisie.
   const guard = leaveGuard({ container, inertTargets: opts.inertTargets, t, dirty: () => Boolean(ctx.form && ctx.form.dirty()) });
   const { done, result } = openModal({ container, section: dialog, inertTargets: opts.inertTargets, first: close, cancel: null,
-    keepOpen: () => guard.hold(() => done(null)) });
+    keepOpen: () => closeSuggest() || guard.hold(() => done(null)) });
   close.addEventListener('click', () => guard.request(() => done(null)));
   const ctx = { t, container, state: null, tab: TABS.includes(opts.startTab) ? opts.startTab : 'options', editing: null, space: null, draft: null, links: null,
     members: new Set(), form: null, guard, say: text => { status.textContent = text; },
@@ -352,7 +360,6 @@ export function openManage(opts) {
   ctx.toggleMembers = group => { if (!ctx.members.delete(group.name)) ctx.members.add(group.name); draw(); };
   ctx.openDirectory = group => { if (opts.onOpenDirectory) void opts.onOpenDirectory(group); };
   ctx.orgGroup = async () => { if (opts.onOrgGroup && await opts.onOrgGroup()) await reload(); };
-  ctx.posteGroup = async () => { if (opts.onPosteGroup && await opts.onPosteGroup()) await reload(); };
   ctx.removeGroup = async group => { if (await opts.onConfirmRemove(group.name)) await write(() => opts.onRemoveGroup(group.id)); };
   ctx.readTable = async () => { const answer = await opts.onReadTable(ctx.state); if (answer && report(answer)) await reload(); };
   ctx.suggest = typed => opts.onSuggest(ctx.state, typed);
@@ -361,7 +368,7 @@ export function openManage(opts) {
   ctx.activate = async () => { const why = await opts.onActivate(ctx.tab); if (why) ctx.say(why); };
   ctx.root = (who, right) => write(() => opts.onRoot(ctx.state, who, right));
   optionGestures(ctx, opts, { reload, report });
-  groupGestures(ctx, opts, { body, draw, write });
+  groupGestures(ctx, opts, { body, draw, write, reload });
   peopleGestures(ctx, opts, { draw, reload, report });
   void reload();
   return result;

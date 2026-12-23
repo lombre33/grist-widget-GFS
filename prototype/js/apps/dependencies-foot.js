@@ -39,6 +39,7 @@ function exportPanel(t, pick) {
 // La phrase du pied, d'après ce qu'on regarde : le relevé des bibliothèques sur leur liste, le contrôle de sécurité ailleurs.
 function noteFor(t, view, { surveyed, date, controle }) {
   if (view === 'access') return t('secw.acc.note');
+  if (view === 'audit') return t('secw.aud.foot');
   if (ON_LIBS.has(view)) return surveyed ? t('dep.foot', { date }) : t('dep.foot.none');
   return controle ? t('secw.foot.check', { date: controle }) : t('secw.foot.nocheck');
 }
@@ -146,10 +147,10 @@ export function buildFoot({ opts, state, date, refresh, close, onPerson }) {
   const setView = view => {
     const controle = state.security && state.security.controle;
     note.rest(noteFor(t, view, { surveyed: opts.surveyed, date, controle: controle ? formatDate(controle, opts.locale) : null }), view !== shown,
-      view !== 'access');
+      view !== 'access' && view !== 'audit');
     shown = view;
     all.hidden = view !== 'libs';
-    exporter.hidden = view === 'access';
+    exporter.hidden = view === 'access' || view === 'audit';
     if (person) person.hidden = view !== 'access';
   };
   return { node, update, setView, flash };

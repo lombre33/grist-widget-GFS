@@ -663,7 +663,11 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     peuvent sur les tables (toutes, certaines ou aucune, jamais plus que les droits de la personne), puis une carte par app, et une pour GFS dont la liste est écrite dans ce fichier, avec ce
     qu'elle peut faire en plus : formulaires, formules, adresse e-mail, pièces jointes, tables et pages, vidéos, hôtes hors de sa politique, règles d'accès, partages. Une carte s'ouvre à la
     fois. Le pied n'exporte rien et offre « Accès d'une personne… », qui ferme la fenêtre et ouvre l'onglet « Personnes » des partages (grisé, avec la raison de « Gérer les partages », sans
-    accès complet). L'onglet « Audit » suit. Mesuré dans un vrai Grist (`labo/run-dependances.mjs`, français et anglais, clair et sombre, lecture seule) et sous Firefox à 700 × 400 (`test/securite-fenetre-firefox.mjs`).
+    accès complet).
+    **« Audit »** (`js/apps/security-audit.js`) montre la note de GW Audit de GFS et de chaque app du catalogue (les installées d'abord) : la note sur 100, le verdict, la date de la
+    mesure, les six parties, puis les constats d'une partie (ceux que l'outil dit majeurs ou mineurs, pas ses « info »), chacun avec une phrase simple et, quand GFS a un avis vérifié,
+    « Voulu » ou « Fausse alerte » avec sa raison. Ces notes sont un instantané commité, `bibliotheques/notes-audit.json`, écrit par `outils/notes-audit.mjs` des rapports
+    `gwaudit --json` (avis à la main dans `bibliotheques/avis-audit.json`) : rien ne se mesure ni ne s'appelle depuis le navigateur. Une remesure se fait à la main. Mesuré dans un vrai Grist (`labo/run-dependances.mjs`, français et anglais, clair et sombre, lecture seule) et sous Firefox à 700 × 400 (`test/securite-fenetre-firefox.mjs`).
 17. [D] **« Portées par l'app » : ce que chaque app charge elle-même** (demande du porteur, 18/11 : « es-tu sûr que ta fenêtre est exhaustive ? », puis la carte « Afficher aussi ce que chaque app charge elle-même ? » : « Oui, déclaré par chaque app »).
     La fenêtre du point 16 ne listait que ce que GFS sert : elle ne disait rien de ce qu'une app charge de son côté (l'éditeur de Publipostage+ depuis esm.sh, ses bibliothèques d'export depuis cdnjs, l'API de Grist depuis
     docs.getgrist.com, Leaflet de Form+…). Le champ `portees` du manifeste (2.2) le dit, app par app : une liste de `{ id, nom, version?, adresse, quand, contient?, paquet?, note? }`. `id` : minuscules, chiffres et tirets,

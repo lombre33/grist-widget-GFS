@@ -1,0 +1,833 @@
+{
+ "contrat": 0,
+ "outil": "gwaudit 1.0.0-9840b88",
+ "apps": {
+  "gfs": {
+   "mesure": "2026-12-23",
+   "ref": "2721a73",
+   "note": 66,
+   "verdict": "reserve",
+   "parties": {
+    "A": 67,
+    "B": 78,
+    "C": 6,
+    "D": 100,
+    "E": 100,
+    "F": 85
+   },
+   "constats": [
+    {
+     "partie": "A",
+     "regle": "A-DUP-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "789 bloc(s) de code dupliqué(s), dont 558 entre fichiers différents"
+    },
+    {
+     "partie": "A",
+     "regle": "A-TAILLE-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "Fichier de 803 lignes de code : prototype/kit/js/synchro/target/loop.js"
+    },
+    {
+     "partie": "A",
+     "regle": "A-FONC-02",
+     "severite": "mineur",
+     "n": 9,
+     "titre": "Complexité cyclomatique de 16 : fabricationArgs"
+    },
+    {
+     "partie": "A",
+     "regle": "A-ERR-01",
+     "severite": "mineur",
+     "n": 14,
+     "titre": "Promesse dont l'erreur est avalée : `.catch()` sans instruction"
+    },
+    {
+     "partie": "A",
+     "regle": "A-LANG-02",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "41 déclarations `var`"
+    },
+    {
+     "partie": "B",
+     "regle": "B-VERB-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "72643 lignes de code exécuté : le widget dépasse ce qu'une revue bénévole absorbe"
+    },
+    {
+     "partie": "B",
+     "regle": "B-NOM-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "66 identifiants au nom non descriptif"
+    },
+    {
+     "partie": "B",
+     "regle": "B-COM-01",
+     "severite": "mineur",
+     "n": 9,
+     "titre": "Fichier de 246 lignes quasiment sans commentaire : prototype/js/i18n/i18n-annuaire-lists.js"
+    },
+    {
+     "partie": "C",
+     "regle": "C-GRIST-03",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Accès `full` demandé, avec écriture effective dans le document",
+     "avis": "voulu",
+     "motif": "relais"
+    },
+    {
+     "partie": "C",
+     "regle": "C-GRIST-04",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Le widget modifie la structure du document, pas seulement les données",
+     "avis": "voulu",
+     "motif": "tables"
+    },
+    {
+     "partie": "C",
+     "regle": "C-EXFIL-02",
+     "severite": "majeur",
+     "n": 19,
+     "titre": "Requête réseau sortante vers une destination calculée à l'exécution (fetch())",
+     "avis": "faux",
+     "motif": "lectures"
+    },
+    {
+     "partie": "C",
+     "regle": "C-CRYPTO-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Math.random() employé pour générer une valeur à usage de sécurité",
+     "avis": "faux",
+     "motif": "marque"
+    },
+    {
+     "partie": "C",
+     "regle": "C-PM-02",
+     "severite": "majeur",
+     "n": 3,
+     "titre": "Émission de postMessage avec targetOrigin '*'",
+     "avis": "voulu",
+     "motif": "cadres"
+    },
+    {
+     "partie": "C",
+     "regle": "C-EXFIL-05",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Élément <script> créé dynamiquement, avec un src calculé à l'exécution"
+    },
+    {
+     "partie": "C",
+     "regle": "C-STOCK-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "Données conservées hors de Grist (IndexedDB, localStorage)"
+    },
+    {
+     "partie": "F",
+     "regle": "F-ECO-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "6.4 Mo envoyés au navigateur à chaque ouverture du widget"
+    },
+    {
+     "partie": "F",
+     "regle": "F-RGAA-05",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "10 bouton(s) sans intitulé accessible"
+    }
+   ]
+  },
+  "publipostage": {
+   "mesure": "2026-12-23",
+   "ref": "3aff6586",
+   "note": 48,
+   "verdict": "reserve",
+   "parties": {
+    "A": 5,
+    "B": 68,
+    "C": 1,
+    "D": 100,
+    "E": 78,
+    "F": 76
+   },
+   "constats": [
+    {
+     "partie": "A",
+     "regle": "A-TAILLE-01",
+     "severite": "majeur",
+     "n": 30,
+     "titre": "Fichier de 1997 lignes de code : js/editor-nodes.js"
+    },
+    {
+     "partie": "A",
+     "regle": "A-DUP-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "1701 bloc(s) de code dupliqué(s), dont 1179 entre fichiers différents"
+    },
+    {
+     "partie": "A",
+     "regle": "A-FONC-01",
+     "severite": "mineur",
+     "n": 160,
+     "titre": "Fonction de 119 lignes : (fonction auto-appelée)"
+    },
+    {
+     "partie": "A",
+     "regle": "A-FONC-02",
+     "severite": "mineur",
+     "n": 211,
+     "titre": "Complexité cyclomatique de 17 : visit"
+    },
+    {
+     "partie": "A",
+     "regle": "A-ERR-01",
+     "severite": "mineur",
+     "n": 8,
+     "titre": "Promesse dont l'erreur est avalée : `.catch()` sans instruction"
+    },
+    {
+     "partie": "B",
+     "regle": "B-VERB-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "92419 lignes de code exécuté : le widget dépasse ce qu'une revue bénévole absorbe"
+    },
+    {
+     "partie": "B",
+     "regle": "B-MIN-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Code minifié sans origine identifiée dans 28 fichiers"
+    },
+    {
+     "partie": "B",
+     "regle": "B-NOM-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "80 identifiants au nom non descriptif"
+    },
+    {
+     "partie": "B",
+     "regle": "B-COM-01",
+     "severite": "mineur",
+     "n": 2,
+     "titre": "Fichier de 417 lignes quasiment sans commentaire : js/i18n-texts-lockbubble.js"
+    },
+    {
+     "partie": "C",
+     "regle": "C-GRIST-03",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Accès `full` demandé, avec écriture effective dans le document"
+    },
+    {
+     "partie": "C",
+     "regle": "C-GRIST-04",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Le widget modifie la structure du document, pas seulement les données"
+    },
+    {
+     "partie": "C",
+     "regle": "C-EXFIL-02",
+     "severite": "majeur",
+     "n": 12,
+     "titre": "Requête réseau sortante vers une destination calculée à l'exécution (XMLHttpRequest)"
+    },
+    {
+     "partie": "C",
+     "regle": "C-XSS-01",
+     "severite": "majeur",
+     "n": 3,
+     "titre": "Écriture de HTML dynamique dans le DOM (innerHTML)"
+    },
+    {
+     "partie": "C",
+     "regle": "C-CSP-03",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "La CSP déclarée ne limite pas les destinations des requêtes sortantes"
+    },
+    {
+     "partie": "C",
+     "regle": "C-SECRET-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Valeur en dur dans « modelToken » : un secret ou un exemple ? (à vérifier)",
+     "avis": "faux",
+     "motif": "essai"
+    },
+    {
+     "partie": "C",
+     "regle": "C-INVISIBLE-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Des caractères de sens d'écriture cachés dans le fichier",
+     "avis": "faux",
+     "motif": "caracteres"
+    },
+    {
+     "partie": "C",
+     "regle": "C-EXFIL-05",
+     "severite": "majeur",
+     "n": 3,
+     "titre": "Élément <script> créé dynamiquement, avec un src calculé à l'exécution"
+    },
+    {
+     "partie": "C",
+     "regle": "C-EXFIL-06",
+     "severite": "majeur",
+     "n": 2,
+     "titre": "import() dynamique dont la source est calculée à l'exécution"
+    },
+    {
+     "partie": "C",
+     "regle": "C-XSS-05",
+     "severite": "mineur",
+     "n": 2,
+     "titre": "Appel .html() avec une valeur dynamique (motif jQuery)"
+    },
+    {
+     "partie": "C",
+     "regle": "C-STOCK-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "Données conservées hors de Grist (localStorage)"
+    },
+    {
+     "partie": "E",
+     "regle": "E-DEP-04",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Dépendances déclarées sans fichier de verrouillage"
+    },
+    {
+     "partie": "E",
+     "regle": "E-DEP-02",
+     "severite": "mineur",
+     "n": 28,
+     "titre": "Bibliothèque tierce embarquée : dev-tests/run-headless.mjs (version non identifiée)"
+    },
+    {
+     "partie": "E",
+     "regle": "E-DEP-06",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "41 dépendances de production pour un widget"
+    },
+    {
+     "partie": "F",
+     "regle": "F-SOUV-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Appel à un service tiers non souverain : jsDelivr"
+    },
+    {
+     "partie": "F",
+     "regle": "F-ECO-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "10 Mo envoyés au navigateur à chaque ouverture du widget"
+    }
+   ]
+  },
+  "form": {
+   "mesure": "2026-12-23",
+   "ref": "2ce522e",
+   "note": 52,
+   "verdict": "reserve",
+   "parties": {
+    "A": 7,
+    "B": 94,
+    "C": 1,
+    "D": 88,
+    "E": 100,
+    "F": 88
+   },
+   "constats": [
+    {
+     "partie": "A",
+     "regle": "A-TAILLE-01",
+     "severite": "majeur",
+     "n": 4,
+     "titre": "Fichier de 4404 lignes de code : poc/js/tests.js"
+    },
+    {
+     "partie": "A",
+     "regle": "A-DUP-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "102 bloc(s) de code dupliqué(s), dont 50 entre fichiers différents"
+    },
+    {
+     "partie": "A",
+     "regle": "A-FONC-01",
+     "severite": "mineur",
+     "n": 16,
+     "titre": "Fonction de 117 lignes : prepareForm"
+    },
+    {
+     "partie": "A",
+     "regle": "A-FONC-02",
+     "severite": "mineur",
+     "n": 27,
+     "titre": "Complexité cyclomatique de 28 : prepareForm"
+    },
+    {
+     "partie": "A",
+     "regle": "A-ERR-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "Promesse dont l'erreur est avalée : `.catch()` sans instruction"
+    },
+    {
+     "partie": "A",
+     "regle": "A-LANG-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "46 comparaison(s) non strictes (== / !=)"
+    },
+    {
+     "partie": "A",
+     "regle": "A-LANG-02",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "187 déclarations `var`"
+    },
+    {
+     "partie": "B",
+     "regle": "B-NOM-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "70 identifiants au nom non descriptif"
+    },
+    {
+     "partie": "B",
+     "regle": "B-VERB-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "11429 lignes de code exécuté : le widget dépasse ce qu'une revue bénévole absorbe"
+    },
+    {
+     "partie": "C",
+     "regle": "C-GRIST-03",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Accès `full` demandé, avec écriture effective dans le document"
+    },
+    {
+     "partie": "C",
+     "regle": "C-GRIST-04",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Le widget modifie la structure du document, pas seulement les données"
+    },
+    {
+     "partie": "C",
+     "regle": "C-EXFIL-02",
+     "severite": "majeur",
+     "n": 8,
+     "titre": "Requête réseau sortante vers une destination calculée à l'exécution (fetch())"
+    },
+    {
+     "partie": "C",
+     "regle": "C-XSS-01",
+     "severite": "majeur",
+     "n": 121,
+     "titre": "Écriture de HTML dynamique dans le DOM (innerHTML)"
+    },
+    {
+     "partie": "C",
+     "regle": "C-CSP-03",
+     "severite": "majeur",
+     "n": 2,
+     "titre": "La CSP déclarée ne limite pas les destinations des requêtes sortantes"
+    },
+    {
+     "partie": "C",
+     "regle": "C-INVISIBLE-01",
+     "severite": "majeur",
+     "n": 6,
+     "titre": "Des caractères de sens d'écriture cachés dans le fichier",
+     "avis": "faux",
+     "motif": "caracteres"
+    },
+    {
+     "partie": "C",
+     "regle": "C-EXFIL-05",
+     "severite": "majeur",
+     "n": 3,
+     "titre": "Élément <script> créé dynamiquement, avec un src calculé à l'exécution"
+    },
+    {
+     "partie": "C",
+     "regle": "C-STOCK-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "Données conservées hors de Grist (localStorage)"
+    },
+    {
+     "partie": "C",
+     "regle": "C-CLIP-01",
+     "severite": "mineur",
+     "n": 3,
+     "titre": "Le widget lit le presse-papiers derrière un geste explicite de l'agent"
+    },
+    {
+     "partie": "D",
+     "regle": "D-GRIST-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Le widget n'a pas négocié son niveau d'accès pendant le scénario de test"
+    },
+    {
+     "partie": "F",
+     "regle": "F-SOUV-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Appel à un service tiers non souverain : jsDelivr"
+    }
+   ]
+  },
+  "automation": {
+   "mesure": "2026-12-23",
+   "ref": "ca0d4c3",
+   "note": 82,
+   "verdict": "conforme",
+   "parties": {
+    "A": 81,
+    "B": 97,
+    "C": 43,
+    "D": 100,
+    "E": 100,
+    "F": 100
+   },
+   "constats": [
+    {
+     "partie": "A",
+     "regle": "A-TAILLE-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "Fichier de 670 lignes de code : js/main.js"
+    },
+    {
+     "partie": "A",
+     "regle": "A-FONC-01",
+     "severite": "mineur",
+     "n": 2,
+     "titre": "Fonction de 84 lignes : (fonction auto-appelée)"
+    },
+    {
+     "partie": "A",
+     "regle": "A-FONC-02",
+     "severite": "mineur",
+     "n": 2,
+     "titre": "Complexité cyclomatique de 16 : mapField"
+    },
+    {
+     "partie": "A",
+     "regle": "A-ERR-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "Promesse dont l'erreur est avalée : `.catch()` sans instruction"
+    },
+    {
+     "partie": "A",
+     "regle": "A-DUP-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "22 bloc(s) de code dupliqué(s), dont 3 entre fichiers différents"
+    },
+    {
+     "partie": "B",
+     "regle": "B-VERB-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "4210 lignes de code exécuté : le widget dépasse ce qu'une revue bénévole absorbe"
+    },
+    {
+     "partie": "C",
+     "regle": "C-GRIST-03",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Accès `full` demandé, avec écriture effective dans le document"
+    },
+    {
+     "partie": "C",
+     "regle": "C-GRIST-04",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Le widget modifie la structure du document, pas seulement les données"
+    },
+    {
+     "partie": "C",
+     "regle": "C-INVISIBLE-01",
+     "severite": "majeur",
+     "n": 6,
+     "titre": "Des caractères de sens d'écriture cachés dans le fichier",
+     "avis": "faux",
+     "motif": "caracteres"
+    },
+    {
+     "partie": "C",
+     "regle": "C-STOCK-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "Données conservées hors de Grist (localStorage)"
+    }
+   ]
+  },
+  "bi": {
+   "mesure": "2026-12-23",
+   "ref": "e974774",
+   "note": 55,
+   "verdict": "reserve",
+   "parties": {
+    "A": 12,
+    "B": 85,
+    "C": 5,
+    "D": 100,
+    "E": 93,
+    "F": 85
+   },
+   "constats": [
+    {
+     "partie": "A",
+     "regle": "A-TAILLE-01",
+     "severite": "majeur",
+     "n": 5,
+     "titre": "Fichier de 1338 lignes de code : js/advice.js"
+    },
+    {
+     "partie": "A",
+     "regle": "A-DUP-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "111 bloc(s) de code dupliqué(s), dont 38 entre fichiers différents"
+    },
+    {
+     "partie": "A",
+     "regle": "A-FONC-02",
+     "severite": "mineur",
+     "n": 61,
+     "titre": "Complexité cyclomatique de 16 : roleOf"
+    },
+    {
+     "partie": "A",
+     "regle": "A-FONC-01",
+     "severite": "mineur",
+     "n": 66,
+     "titre": "Fonction de 99 lignes : (fonction anonyme)"
+    },
+    {
+     "partie": "B",
+     "regle": "B-VERB-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "21250 lignes de code exécuté : le widget dépasse ce qu'une revue bénévole absorbe"
+    },
+    {
+     "partie": "B",
+     "regle": "B-NOM-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "20 identifiants au nom non descriptif"
+    },
+    {
+     "partie": "C",
+     "regle": "C-GRIST-02",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Le niveau d'accès demandé ne se lit pas dans le code"
+    },
+    {
+     "partie": "C",
+     "regle": "C-GRIST-04",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Le widget modifie la structure du document, pas seulement les données"
+    },
+    {
+     "partie": "C",
+     "regle": "C-EXFIL-02",
+     "severite": "majeur",
+     "n": 3,
+     "titre": "Requête réseau sortante vers une destination calculée à l'exécution (fetch())"
+    },
+    {
+     "partie": "C",
+     "regle": "C-PM-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Écoute de messages inter-fenêtres sans vérification de l'origine"
+    },
+    {
+     "partie": "C",
+     "regle": "C-INVISIBLE-01",
+     "severite": "majeur",
+     "n": 6,
+     "titre": "Des caractères de sens d'écriture cachés dans le fichier",
+     "avis": "faux",
+     "motif": "caracteres"
+    },
+    {
+     "partie": "C",
+     "regle": "C-EXFIL-05",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Élément <script> créé dynamiquement, avec un src calculé à l'exécution"
+    },
+    {
+     "partie": "C",
+     "regle": "C-CSP-03",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "La CSP déclarée ne limite pas les destinations des requêtes sortantes"
+    },
+    {
+     "partie": "C",
+     "regle": "C-STOCK-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "Données conservées hors de Grist (localStorage)"
+    },
+    {
+     "partie": "E",
+     "regle": "E-DEP-02",
+     "severite": "mineur",
+     "n": 140,
+     "titre": "Bibliothèque tierce embarquée : dev-tests/lib/advice-corpus.js (version non identifiée)"
+    },
+    {
+     "partie": "F",
+     "regle": "F-SOUV-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Appel à un service tiers non souverain : jsDelivr"
+    },
+    {
+     "partie": "F",
+     "regle": "F-ECO-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "3.6 Mo envoyés au navigateur à chaque ouverture du widget"
+    }
+   ]
+  },
+  "calendrier": {
+   "mesure": "2026-12-23",
+   "ref": "90c3ab6",
+   "note": 75,
+   "verdict": "reserve",
+   "parties": {
+    "A": 66,
+    "B": 91,
+    "C": 31,
+    "D": 100,
+    "E": 100,
+    "F": 100
+   },
+   "constats": [
+    {
+     "partie": "A",
+     "regle": "A-DUP-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "51 bloc(s) de code dupliqué(s), dont 31 entre fichiers différents"
+    },
+    {
+     "partie": "A",
+     "regle": "A-FONC-01",
+     "severite": "mineur",
+     "n": 10,
+     "titre": "Fonction de 114 lignes : createAgendaWindow"
+    },
+    {
+     "partie": "A",
+     "regle": "A-FONC-02",
+     "severite": "mineur",
+     "n": 10,
+     "titre": "Complexité cyclomatique de 20 : shortcutOf"
+    },
+    {
+     "partie": "A",
+     "regle": "A-ERR-01",
+     "severite": "mineur",
+     "n": 5,
+     "titre": "Promesse dont l'erreur est avalée : `.catch()` sans instruction"
+    },
+    {
+     "partie": "B",
+     "regle": "B-NOM-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "9 identifiants au nom non descriptif"
+    },
+    {
+     "partie": "B",
+     "regle": "B-COM-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "Fichier de 419 lignes quasiment sans commentaire : app/texts.js"
+    },
+    {
+     "partie": "B",
+     "regle": "B-VERB-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "11456 lignes de code exécuté : le widget dépasse ce qu'une revue bénévole absorbe"
+    },
+    {
+     "partie": "C",
+     "regle": "C-GRIST-03",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Accès `full` demandé, avec écriture effective dans le document"
+    },
+    {
+     "partie": "C",
+     "regle": "C-GRIST-04",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Le widget modifie la structure du document, pas seulement les données"
+    },
+    {
+     "partie": "C",
+     "regle": "C-INVISIBLE-01",
+     "severite": "majeur",
+     "n": 6,
+     "titre": "Des caractères de sens d'écriture cachés dans le fichier",
+     "avis": "faux",
+     "motif": "caracteres"
+    },
+    {
+     "partie": "C",
+     "regle": "C-CRYPTO-01",
+     "severite": "majeur",
+     "n": 1,
+     "titre": "Math.random() employé pour générer une valeur à usage de sécurité",
+     "avis": "faux",
+     "motif": "marque"
+    },
+    {
+     "partie": "C",
+     "regle": "C-STOCK-01",
+     "severite": "mineur",
+     "n": 1,
+     "titre": "Données conservées hors de Grist (localStorage)"
+    }
+   ]
+  }
+ }
+}

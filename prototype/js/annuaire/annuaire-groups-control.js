@@ -5,10 +5,14 @@
 // seule fois ; GFS rouvre l'annuaire au retour (`annuaire:group`, le mot que js/controller.js reconnaît ; js/rights/rights-writer.js). Les plans sont à
 // js/annuaire/annuaire-group-plan.js.
 
-import { GROUPS_TABLE, GROUP_ORG_COLUMNS, orgGroupsOn, groupsOf } from '../sharing/sharing-model.js';
+import { GROUPS_TABLE, GROUP_ORG_COLUMNS, orgGroupsOn, posteColumnsOn, groupsOf } from '../sharing/sharing-model.js';
 import { rowsOf } from '../rights/rights.js';
 import { planLock, lockResources } from './annuaire-lock.js';
 import { planOrgGroup } from './annuaire-group-plan.js';
+import { posteColumn, planPosteGroup } from './annuaire-group-poste-plan.js';
+import { posteChoices } from './annuaire-groups-poste-view.js';
+import { keyPath } from './annuaire-config.js';
+import { columnOf } from './annuaire-schema.js';
 import { codes } from './annuaire-lock-view.js';
 import { takenNames, groupBlock } from './annuaire-groups-view.js';
 import { openGroupWindow, openPoseWindow } from './annuaire-groups-window.js';
@@ -26,7 +30,8 @@ export class GroupsControl {
   //   writer, manage }), schema() -> les tables du document, ou null, writeBlock() -> texte ou null, annuaires() -> Promise<les annuaires que la personne
   //   peut lire, sans les copies, ou null (la lecture a échoué : l'appelant l'a dit)>, createAnnuaire() -> Promise (la fenêtre « Nouvel annuaire »),
   //   levels(annuaire, phrase) -> Promise<vrai si le réglage est
-  //   enregistré> (« Régler l'organigramme… » : le réglage de l'annuaire sur « Hiérarchie »),
+  //   enregistré> (« Régler l'organigramme… » : le réglage de l'annuaire sur « Hiérarchie »), poste(annuaire, phrase) -> Promise<vrai si le réglage est
+  //   enregistré> (« Choisir la colonne du poste… » : le réglage sur « Hiérarchie »),
   //   read(annuaire) -> Promise<{ tree, config, admin, merged, sub } ou null>
   //   }
   constructor(opts) { this.#o = opts; }
@@ -38,6 +43,9 @@ export class GroupsControl {
 
   // Combien de groupes de l'organigramme lisent cette table (le verrou en tient compte : leur protection ne se retire pas avec lui).
   async onTable(table) { return orgGroupsOn(await this.rows(), table).length; }
+
+  // Les colonnes de poste que des groupes d'un poste lisent dans cette table (le verrou en tient compte : leur protection et la garde de création restent).
+  async postColumns(table) { return posteColumnsOn(await this.rows(), table); }
 
   // Les groupes de l'organigramme de cette table (« Les personnes d'un groupe », « qui modifie les fiches ») : [{ name, node, scope }] avec le nœud et la
   // portée à garder dans le réglage (voir `readEditGroup`, js/annuaire/annuaire-config.js), ou null quand le partage n'est pas activé. Seul un groupe de CET
@@ -87,29 +95,116 @@ export class GroupsControl {
     const blocked = this.block(data);
     if (blocked && blocked === t('an.grp.noLevels') && this.#o.levels) return this.#afterLevels({ annuaire, node, resume }, blocked);
     if (blocked) { this.#o.notice(blocked); return false; }
-    const rows = await this.rows();
-    if (rows === null) return this.#inactive();
-    const raw = await this.#o.rights.reader.raw(READING);
-    const schema = raw ? await this.#o.schema() : null;
-    if (!schema) { if (!raw) this.#o.notice(t('an.opt.lockWhy.unreadable')); return false; }
+    const base = await this.#prepare();
+    if (!base) return false;
+    const { rows, raw, schema, say, have } = base;
     const choice = await openGroupWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, tree: data.tree, levels: data.config.levels,
       annuaire: annuaire.name, node, taken: takenNames(rows) });
     if (!choice) return false;
-    const say = key => t(`an.lock.note.${key}`);
-    const have = new Set(((schema[GROUPS_TABLE] || {}).columns || []).map(column => column.id));
     const plan = planOrgGroup({ raw, groupRows: rows, groupColumns: have, table: annuaire.table, config: data.config, schema, ...choice, say });
     if (!plan.ok) return this.#refused(plan.reason);
-    if (plan.rules && !(await this.#first(plan, { annuaire, say, have }))) return false;
+    if (plan.rules && !(await this.#first(plan, { annuaire, say, groupAdds: GROUP_ORG_COLUMNS.filter(id => !have.has(id)) }))) return false;
     return this.#write(plan, { name: choice.name, say, resume });
+  }
+
+  // Les postes que le formulaire d'un groupe de « Gérer les partages » propose (23/12) : l'annuaire qui a une colonne « Poste » utilisable (le premier, quand
+  // plusieurs en ont une), la liste de ses postes avec leurs titulaires, et les adresses de ses personnes (pour l'autocomplétion des adresses). Rend { ok:
+  // true, annuaire, data, postes: [{ id, label, holders }], addresses } ou { ok: false, why (la phrase), fix?: { label, run } } : jamais une impasse, le bouton
+  // qui mène à « Créer un annuaire… » ou à « Choisir la colonne du poste… » ; `run` rend vrai quand le réglage est fait (le formulaire relit alors les postes).
+  async posteSource() {
+    const { t } = this.#o;
+    const found = await this.#o.annuaires();
+    if (found === null) return { ok: false, why: t('an.pgrp.readFail') };
+    if (!found.length) return { ok: false, why: t('an.grp.noAnnuaire'), fix: { label: t('imp.dir.create'),
+      run: async () => Boolean(await this.#o.createAnnuaire()) } };
+    const schema = await this.#o.schema();
+    if (!schema) return { ok: false, why: t('an.opt.lockWhy.unreadable') };
+    const usable = await this.#usable(found, schema);
+    if (usable.column) {
+      const { annuaire, data, column } = usable;
+      const read = await this.#postes(annuaire, column, { config: data.config, schema });
+      return read ? { ok: true, annuaire, data, ...read } : { ok: false, why: t('an.pgrp.readFail') };
+    }
+    const failed = usable.failed;
+    const fix = failed && failed.annuaire && this.#o.poste ? { label: t('imp.poste.set'), run: () => this.#o.poste(failed.annuaire, failed.why) } : undefined;
+    return { ok: false, why: failed ? failed.why : t('an.pgrp.readFail'), fix };
+  }
+
+  // Le premier annuaire dont la colonne « Poste » se lit : { annuaire, data, column } ; sinon { failed } : la première raison, et l'annuaire dont la colonne
+  // est à régler (null quand l'annuaire ne peut pas porter de groupe : fusionné, copie, lecture seule).
+  async #usable(found, schema) {
+    const { t } = this.#o;
+    let failed = null;
+    for (const annuaire of found) {
+      const data = await this.#o.read(annuaire);
+      if (!data) continue;
+      const blocked = groupBlock(data, this.#o.writeBlock(), t, { levels: false });
+      const column = blocked ? null : posteColumn({ config: data.config, table: annuaire.table, schema });
+      if (column && !column.why) return { annuaire, data, column };
+      failed ??= { why: blocked || t(`an.pgrp.fail.${column.why}`), annuaire: blocked ? null : annuaire };
+    }
+    return { failed };
+  }
+
+  // L'écriture d'un groupe qui suit des postes, depuis le formulaire : `source` (ce que `posteSource` a rendu), `group` (le groupe qu'on modifie, ou null), son
+  // nom, ses adresses (`people`) et les lignes des postes (`ids`). Même première pose que le groupe de l'organigramme (la protection de la colonne du poste et
+  // la garde de création : un seul rechargement, la première fois). Rend { ok: true }, ou null quand la personne renonce ou qu'une fenêtre a dit ce qui ne va
+  // pas (le formulaire reste ouvert avec sa saisie).
+  async savePoste({ source, group = null, name, people = '', ids }) {
+    const base = await this.#prepare();
+    if (!base) return null;
+    const { rows, raw, schema, say, have } = base;
+    const plan = planPosteGroup({ raw, groupRows: rows, groupColumns: have, table: source.annuaire.table, config: source.data.config, schema, name, ids, people,
+      id: group ? group.id : null, say });
+    if (!plan.ok) { await this.#refused(plan.reason); return null; }
+    const groupAdds = plan.group.filter(action => action[0] === 'AddColumn').map(action => action[2]);
+    if (plan.rules && !(await this.#first(plan, { annuaire: source.annuaire, say, groupAdds }))) return null;
+    return (await this.#write(plan, { name, say, resume: 'manage:groups' })) ? { ok: true } : null;
+  }
+
+  // Ce que les deux gestes lisent avant leur fenêtre : { rows (les groupes), raw (les règles), schema, say (la note de chaque règle), have (les colonnes de la
+  // table des groupes) }, ou null (la raison est dite à la personne).
+  async #prepare() {
+    const { t } = this.#o;
+    const rows = await this.rows();
+    if (rows === null) { await this.#inactive(); return null; }
+    const raw = await this.#o.rights.reader.raw(READING);
+    const schema = raw ? await this.#o.schema() : null;
+    if (!schema) { if (!raw) this.#o.notice(t('an.opt.lockWhy.unreadable')); return null; }
+    return { rows, raw, schema, say: key => t(`an.lock.note.${key}`),
+      have: new Set(((schema[GROUPS_TABLE] || {}).columns || []).map(column => column.id)) };
+  }
+
+  // Les postes avec leurs titulaires (voir `posteChoices`) et les adresses des personnes : la table des postes et celle des personnes se lisent en entier, par
+  // un propriétaire prouvé ; null (dit) quand une lecture échoue.
+  async #postes(annuaire, found, { config, schema }) {
+    const { port, notice, t } = this.#o;
+    try {
+      const [posts, people] = await Promise.all([port.doc.fetchTable(found.table), port.doc.fetchTable(annuaire.table)]);
+      const mail = keyPath(config.email).length === 1 ? columnOf(schema, annuaire.table, keyPath(config.email)[0]) : null;
+      const rows = rowsOf(people);
+      const addresses = mail ? [...new Set(rows.map(row => String(row[mail.id] || '').trim().toLowerCase()).filter(Boolean))].sort() : [];
+      return { postes: posteChoices({ postRows: rowsOf(posts), people: rows, column: found.column, label: found.label }), addresses };
+    } catch (error) {
+      console.error('GFS : les postes ne se lisent pas', error);
+      notice(t('an.pgrp.readFail'));
+      return null;
+    }
   }
 
   // Jamais une impasse : un annuaire sans niveau propose « Régler l'organigramme… » ; les niveaux posés, l'annuaire se relit et le groupe reprend là où il
   // était (sans niveau enregistré, la question se repose : la personne la ferme quand elle veut).
   async #afterLevels({ annuaire, node, resume }, message) {
     if (!(await this.#o.levels(annuaire, message))) return false;
+    const next = await this.#reread(annuaire);
+    return next ? this.create({ ...next, node, resume }) : false;
+  }
+
+  // L'annuaire relu après un réglage : { annuaire, data }, ou null.
+  async #reread(annuaire) {
     const fresh = ((await this.#o.annuaires()) || []).find(each => each.row === annuaire.row);
     const data = fresh ? await this.#o.read(fresh) : null;
-    return data ? this.create({ annuaire: fresh, data, node, resume }) : false;
+    return data ? { annuaire: fresh, data } : null;
   }
 
   // Depuis « Gérer les partages » : l'annuaire se choisit d'abord (une liste avec recherche ; un seul annuaire, aucun choix), puis la fenêtre du niveau, sans
@@ -125,7 +220,9 @@ export class GroupsControl {
     if (row === null) return false;
     const annuaire = found.find(each => String(each.row) === String(row));
     const data = annuaire ? await this.#o.read(annuaire) : null;
-    return data ? this.create({ annuaire, data, resume: 'manage:groups' }) : false; // la fenêtre se rouvre sur l'onglet « Groupes » après le rechargement
+    if (!data) return false;
+    // la fenêtre se rouvre sur l'onglet « Groupes » après le rechargement
+    return this.create({ annuaire, data, resume: 'manage:groups' });
   }
 
   // Jamais une impasse : un document sans annuaire propose « Créer un annuaire… » (la fenêtre « Nouvel annuaire »), puis la personne revient ici, au choix du
@@ -140,10 +237,10 @@ export class GroupsControl {
   }
 
   // La première pose : ce que GFS ajoute avant d'écrire quoi que ce soit. Rend vrai quand la personne accepte.
-  #first(plan, { annuaire, say, have }) {
+  #first(plan, { annuaire, say, groupAdds }) {
     const { t } = this.#o;
     return openPoseWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, plan, annuaire: annuaire.name,
-      codes: codes(plan.spec, lockResources(plan.spec, say), { t }), groupAdds: GROUP_ORG_COLUMNS.filter(id => !have.has(id)) });
+      codes: codes(plan.spec, lockResources(plan.spec, say), { t }), groupAdds });
   }
 
   // L'écriture : les colonnes d'aide et la ligne du groupe, puis les règles (relues au moment même : rien n'est envoyé d'un plan périmé).

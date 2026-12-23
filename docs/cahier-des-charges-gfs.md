@@ -749,7 +749,8 @@ enregistrée par l'autre app.
    un double-clic, raison `explorateur`, contrats 5.2, point 3) s'il existe encore dans la liste de la personne et si son app et son extension le
    permettent ; sinon l'explorateur s'ouvre avec une phrase qui dit pourquoi (jamais la page blanche que Publipostage+ montrerait d'un numéro
    absent) ; l'explorateur revient au même dossier (un dossier disparu ramène au dossier du dessus) ou à la même vue (Récents, Favoris, Partagés
-   avec moi, corbeille). Sans souvenir (onglet neuf), pour une autre personne, ou sans accès complet : l'arrivée est celle des points 1 à 5, le
+   avec moi, corbeille) ; une app ouverte sans fichier connu (la fenêtre des apps, « Nouveau » pas encore écrit) se rouvre elle aussi, la même, sans fichier (23/12 : avant, c'était l'app
+   des réglages de la vue qui s'ouvrait, Calendrier+ une fois réglée ; contrats 5.2, point 3). Sans souvenir (onglet neuf), pour une autre personne, ou sans accès complet : l'arrivée est celle des points 1 à 5, le
    réglage de la vue reste le départ d'un onglet neuf. La ligne « Rouvrir au rechargement » (Réglages ▸ Réglages avancés, allumée de départ) la
    coupe, et efface ce qu'elle retenait. **Limites dites** : GFS ne connaît que les fichiers qu'il a lui-même fait ouvrir (un modèle changé dans le
    sélecteur de l'app, ou un « Nouveau » pas encore enregistré, n'est pas retenu) ; la liste « Fichiers ouverts » repart vide ; un fichier rouvert

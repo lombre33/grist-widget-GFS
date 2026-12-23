@@ -55,7 +55,7 @@ async function playContent(run) {
   check('quatre choix : personnes, lieux, démarches, autre chose (celui-ci choisi)', (await win(frame).locator('.rp-tiles').first().locator('.rp-tile').count()) === 4
     && (await win(frame).locator('.rp-tiles').first().locator('.rp-tile[aria-pressed="true"]').innerText()).includes(t('rp.kind.other')));
   const input = win(frame).locator('input[data-act="title"]');
-  check('le nom proposé est celui du modèle « Fiches vides »', (await input.inputValue()) === (EN ? 'My directory' : 'Mon répertoire'), await input.inputValue());
+  check('le nom proposé est celui du modèle « Fiches vides »', (await input.inputValue()) === (EN ? 'My catalogue' : 'Mon répertoire'), await input.inputValue());
   await at(frame, 'rp-model:actions').click();
   check('« Actions » change le nom proposé tant qu\'on n\'a rien écrit', (await input.inputValue()) === 'Actions', await input.inputValue());
   await input.fill(NAME);

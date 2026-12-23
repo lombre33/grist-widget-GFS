@@ -8,6 +8,7 @@
 
 import { normalize } from '../ui/search.js';
 import { personItem, nodeIdOf } from './annuaire-items.js';
+import { realId } from './annuaire-group-layer.js';
 
 const text = value => (typeof value === 'string' ? value.trim() : '');
 
@@ -33,12 +34,13 @@ export function attachSides(roots, people, groups) {
   const wanted = groups.filter(group => group.kind === 'structure');
   if (!wanted.length) return roots;
   const byName = new Map();
-  const walk = item => { const key = normalize(item.card.title); if (!byName.has(key)) byName.set(key, item); item.ch.forEach(walk); };
+  // un nœud de groupe (le regroupement) n'est pas une structure : il ne reçoit pas de carte posée à côté
+  const walk = item => { const key = normalize(item.card.title); if (!item.group && !byName.has(key)) byName.set(key, item); item.ch.forEach(walk); };
   roots.forEach(walk);
   for (const group of wanted) {
     for (const person of people) {
       for (const target of new Set(valuesOf(person, group.col).map(value => byName.get(normalize(value))).filter(Boolean))) {
-        if ((target.id === 'root' ? '' : target.id) === nodeIdOf(person)) continue;
+        if (realId(target.id === 'root' ? '' : target.id) === nodeIdOf(person)) continue;
         target.sides = target.sides || [];
         target.sides.push({ item: personItem(person), group: group.id, line: group.line });
       }

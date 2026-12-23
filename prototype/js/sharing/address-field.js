@@ -5,6 +5,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { splitAddresses, withAddress } from './group-suggest.js';
+import { attachSuggest } from '../ui/suggest-list.js';
 
 // La pastille d'une personne : son adresse et le bouton qui la retire.
 function chipOf(t, address, remove) {
@@ -29,13 +30,17 @@ function partsOf(t) {
     toggle: h('input', { type: 'checkbox', dataset: { fk: 'manage-group-bulk-toggle' } }), hint: h('p', { class: 'fine' }, t('manage.groups.people.hint')) };
 }
 
-// opts : { t, value } (`value` : le texte déjà tapé du groupe). Rend { node, text(), take(), add(address), focus(), content(), changed() } :
+// opts : { t, value (le texte déjà tapé du groupe), below (facultatif : un nœud posé sous la ligne de saisie, avant la case « plusieurs adresses » : le champ
+//   « postes » d'un groupe, 23/12), suggest (facultatif : { host, items() → [{ value, label, hint? }] les adresses à proposer en tapant, none, loading() → la
+//   phrase
+//   d'une liste qu'on lit encore ou '' ; 23/12 : l'autocomplétion de la ligne de saisie, js/ui/suggest-list.js) }. Rend { node, text(), take(), add(address),
+//   focus(), content(), changed() } :
 //   `text()` les adresses de la liste (sans ce qui est en train d'être tapé), `take()` le texte à écrire, ce qui attendait dans la ligne de saisie ajouté, ou
 //   null
 //   quand ce qui attend n'est pas une adresse (le champ le dit et garde le clavier), `add(address)` une adresse de plus (celle d'une suggestion),
 //   `content()` tout ce que le champ garde, ce qui attend dans la ligne de saisie compris (une adresse par ligne ; vide quand il n'y a rien), `changed()` vrai
 //   quand `content()` n'est plus ce que le champ avait à son ouverture.
-export function addressField({ t, value = '' }) {
+export function addressField({ t, value = '', below = null, suggest = null }) {
   const { input, chips, area, box, areaBox, error, toggle, hint } = partsOf(t);
   let list = [];
   const draw = () => { chips.replaceChildren(...list.map(address => chipOf(t, address, drop))); box.scrollTop = box.scrollHeight; };
@@ -83,6 +88,12 @@ export function addressField({ t, value = '' }) {
     hint.textContent = t(bulk ? 'manage.groups.people.hint.bulk' : 'manage.groups.people.hint');
     (bulk ? area : input).focus({ preventScroll: true });
   });
+  if (suggest) {
+    const menu = attachSuggest({ input, host: suggest.host, minChars: 1, label: t('manage.groups.person'), none: suggest.none || '', loading: suggest.loading,
+      items: () => suggest.items().filter(item => !list.includes(item.value)),
+      pick: item => { complain([]); push([item.value]); input.focus({ preventScroll: true }); } });
+    toggle.addEventListener('change', () => menu.close());
+  }
   if (value) commit(value);
   draw();
   // Tout ce qui est saisi, adresse par adresse : la liste, la ligne en cours de frappe, ou la zone « plusieurs adresses » (qui les reprend toutes).
@@ -91,7 +102,8 @@ export function addressField({ t, value = '' }) {
   return {
     content,
     changed: () => content() !== start,
-    node: h('div', { class: 'mg-people' }, box, areaBox, error, h('label', { class: 'mg-bulk' }, toggle, h('span', null, t('manage.groups.bulk'))), hint),
+    node: h('div', { class: 'mg-people' }, box, areaBox, error, below, h('label', { class: 'mg-bulk' }, toggle, h('span', null, t('manage.groups.bulk'))),
+      hint),
     text: () => (toggle.checked ? area.value : list.join('\n')),
     take() {
       if (toggle.checked) return area.value;

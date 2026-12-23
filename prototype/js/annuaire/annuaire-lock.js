@@ -12,7 +12,12 @@
 //   - une fiche se modifie par ceux de `GFS_Editors` ; personne d'autre (`-U`) ; ajouter et supprimer une fiche reste à Grist ;
 //   - l'adresse, le rôle désigné et la colonne de chaque niveau ne se changent que par un propriétaire : sans cela, la personne qui modifie sa propre fiche se
 //     donnerait la structure ou le rôle d'une autre (les colonnes passent avant la table, 11.4 point 3) ;
-//   - « Ma présence » : chacun garde la main sur la case de sa propre fiche.
+//   - « Ma présence » : chacun garde la main sur la case de sa propre fiche ;
+//   - **la création** (22/12, « Poste et garde ») : Grist ne protège une colonne qu'en MODIFICATION ; un éditeur qui crée une fiche à son adresse, avec le
+//   poste
+//     ou le niveau qu'il veut, entrerait dans un groupe ou dans les personnes qui modifient les fiches (mesuré dans un vrai Grist, faits vérifiés 344). Une
+//     règle de
+//     table refuse donc aux non-propriétaires la création d'une fiche dont l'une de ces colonnes est remplie ; le propriétaire l'affecte ensuite.
 // Ne tient que si la structure est fermée (13/11 : un éditeur réécrit sinon la formule des colonnes d'aide) : le plan sait la fermer dans la même écriture.
 
 import { columnOf } from './annuaire-schema.js';
@@ -26,6 +31,7 @@ export const EDITORS_COLUMN = 'GFS_Editors';
 const HELPERS = Object.freeze([NODE_COLUMN, EDITORS_COLUMN]);
 const NOTE_ANY = /^\s*GFS\s*:\s*Annuaire\b/i;
 const OWNERS = 'user.Access in [OWNER]';
+const NOT_OWNER = 'user.Access not in [OWNER]';
 const SEP = '\\x1f'; // ce que la formule écrit : le caractère que `nodeId` met entre deux niveaux
 
 // La note de nos règles : « GFS : Annuaire · … » (js/rights/rights.js ne la prend pour aucun niveau : « Retirer les règles de GFS » ne les touche pas).
@@ -65,14 +71,18 @@ function pathExpr(schema, table, path, row) {
 //   `groups` (03/12, groupes de l'organigramme) : des groupes du partage lisent les niveaux de l'annuaire (`GFS_Node`) ; qui change sa place change de groupe,
 //     donc les colonnes de l'adresse et des niveaux ne se changent plus que par un propriétaire, quel que soit « qui modifie les fiches », et `GFS_Node` est
 //     posée ;
-//   `partial` (avec `groups`) : seule cette protection est voulue, sans « qui modifie les fiches » (la table ne se ferme pas aux autres champs : aucun verrou
-//     réel n'a été demandé).
-export function lockSpec({ table, config, schema, groups = false, partial = false }) {
+//   `partial` (avec `groups` ou `posts`) : seule cette protection est voulue, sans « qui modifie les fiches » (la table ne se ferme pas aux autres champs :
+//     aucun verrou réel n'a été demandé) ;
+//   `posts` (22/12, groupes d'un poste) : les colonnes de cette table qui portent le poste (une référence) et que des groupes lisent : mêmes protections que
+//     les niveaux (modification aux propriétaires, création refusée aux autres quand la colonne est remplie), aucune colonne d'aide.
+export function lockSpec({ table, config, schema, groups = false, partial = false, posts = [] }) {
   if (!table || !schema || !schema[table]) return { ok: false, reason: 'no-table' };
   const named = namedColumns({ table, config, schema });
   if (named.reason) return { ok: false, reason: named.reason };
   const levels = effectiveConfig(config).levels;
-  const { edit, role, presence } = editPart(named, config, partial && groups);
+  const postCols = [...new Set((posts || []).filter(id => id && columnOf(schema, table, id)))];
+  const only = partial && (groups || postCols.length > 0);
+  const { edit, role, presence } = editPart(named, config, only);
   const read = nodePart({ schema, table, levels, edit, groups });
   if (!read) return { ok: false, reason: 'level' };
   const { level, nodes, exprs } = read;
@@ -80,9 +90,20 @@ export function lockSpec({ table, config, schema, groups = false, partial = fals
   const group = editGroup({ edit });
   const editors = self || Boolean(level) || Boolean(role) || Boolean(group);
   const email = named.emailCol.id;
-  const protect = editors || (groups && nodes) ? protectedColumns([email, role, ...(nodes ? levels.map(each => each.path[0]) : [])]) : [];
-  const spec = { ok: true, table, self, level, role, group, email, presence, levels: exprs, editors, nodes, groups, partial: partial && groups, protect };
+  const { protect, guard } = protection({ schema, table, email, role, levels, nodes, postCols, sensitive: editors || (groups && nodes) ||
+    postCols.length > 0 });
+  const spec = { ok: true, table, self, level, role, group, email, presence, levels: exprs, editors, nodes, groups, partial: only, protect, guard,
+    posts: postCols };
   return { ...spec, helpers: helperColumns(spec) };
+}
+
+// Les colonnes que seul un propriétaire change (`protect`) et celles qu'un autre ne remplit pas en créant une fiche (`guard`) : l'adresse, le rôle, la première
+// colonne de chaque niveau et les colonnes d'un poste. Une colonne calculée ne se remplit pas à la création : seules celles qu'on saisit se gardent.
+function protection({ schema, table, email, role, levels, nodes, postCols, sensitive }) {
+  if (!sensitive) return { protect: [], guard: [] };
+  const bearing = protectedColumns([role, ...(nodes ? levels.map(each => each.path[0]) : []), ...postCols]);
+  const typed = id => { const col = columnOf(schema, table, id); return Boolean(col) && !col.formula; };
+  return { protect: protectedColumns([email, ...bearing]), guard: bearing.filter(typed) };
 }
 
 // Les niveaux que le verrou lit : { level, nodes, exprs } (l'expression de chaque niveau), ou null quand l'un d'eux n'en a pas.
@@ -154,6 +175,7 @@ function helperColumns(spec) {
 // de chaque règle (la langue de la personne qui pose ; elle sert au refus que Grist montre).
 export function lockResources(spec, say) {
   const rule = (key, formula, rights) => ({ key, formula, rights, memo: `GFS : Annuaire · ${say(key)}` });
+  const guard = spec.guard.length ? [rule('create.guard', `${NOT_OWNER} and (${spec.guard.map(id => `newRec.${id}`).join(' or ')})`, '-C')] : [];
   const resources = [];
   if (spec.protect.length) resources.push({ colIds: spec.protect.join(','), rules: [rule('cols.owners', OWNERS, '+U'), rule('cols.others', '', '-U')] });
   if (spec.presence) {
@@ -162,9 +184,9 @@ export function lockResources(spec, say) {
       rule('presence.others', '', '-U')] });
   }
   if (!spec.partial) {
-    resources.push({ colIds: '*', rules: [rule('owners', OWNERS, '+CRUD'),
+    resources.push({ colIds: '*', rules: [rule('owners', OWNERS, '+CRUD'), ...guard,
       ...(spec.editors ? [rule('editors', `user.Email and user.Email.lower() in rec.${EDITORS_COLUMN}`, '+U')] : []), rule('others', '', '-U')] });
-  }
+  } else if (guard.length) resources.push({ colIds: '*', rules: guard });
   return resources;
 }
 
@@ -188,7 +210,7 @@ function sameRules(mine, wanted) {
 }
 
 // Les colonnes d'aide à poser ou à corriger : AddColumn pour celle qui manque, ModifyColumn pour celle dont la formule n'est plus la bonne.
-function helperActions(existing, spec) {
+export function helperActions(existing, spec) {
   const table = existing.tables.find(row => row.tableId === spec.table);
   const here = table ? existing.columns.filter(column => column.parentId === table.id) : [];
   return spec.helpers.flatMap(wanted => {
@@ -223,7 +245,10 @@ function removeActions(existing, mine) {
 
 // Le verrou réel est-il posé sur cette table (une règle de GFS sur la table entière) ? Sans lui, des groupes de l'organigramme ne demandent que la protection
 // des colonnes de niveau (`lockSpec` avec `partial`).
-export const fullLockPosed = (existing, tableId) => onTable(existing, tableId).some(({ rule, colIds }) => isLockNote(rule.memo) && colIds === '*');
+// La règle de création (« -C ») n'est pas le verrou : seule, sur la table entière, elle ne le pose pas.
+const isGuardRule = rule => String(rule.permissionsText || '').trim() === '-C';
+export const fullLockPosed = (existing, tableId) => onTable(existing, tableId).some(({ rule, colIds }) => isLockNote(rule.memo) && colIds === '*' &&
+  !isGuardRule(rule));
 
 // La règle par défaut que Grist crée avec tout document (« tout le monde peut tout », sans condition) : ce n'est pas une règle de la personne.
 const isDefault = (rule, byId) => {

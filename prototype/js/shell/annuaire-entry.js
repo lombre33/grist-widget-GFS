@@ -133,6 +133,31 @@ export async function createOrgGroup(c) {
   }
 }
 
+// Le champ « postes » du formulaire d'un groupe de « Gérer les partages » (23/12) : les postes à proposer (js/annuaire/annuaire-groups-control.js) ; le module
+// de l'annuaire se charge à ce moment-là. Un module qui ne se charge pas se dit à la personne, et le champ dit qu'il ne lit pas.
+export async function posteSource(c) {
+  try {
+    await control(c);
+    return await c.annuaire.posteSource();
+  } catch (error) {
+    console.error('GFS : les postes ne se lisent pas', error);
+    await reportLoadFailure(c, error, 'an.loadFailed');
+    return { ok: false, why: c.t('an.pgrp.readFail') };
+  }
+}
+
+// L'écriture d'un groupe qui suit des postes, depuis ce formulaire. Rend { ok: true }, ou null (renoncé, ou dit dans une fenêtre).
+export async function savePosteGroup(c, payload) {
+  try {
+    await control(c);
+    return await c.annuaire.savePoste(payload);
+  } catch (error) {
+    console.error('GFS : le groupe de postes ne s\'écrit pas', error);
+    await reportLoadFailure(c, error, 'an.loadFailed');
+    return null;
+  }
+}
+
 // « Annuaire » d'un groupe de l'organigramme (« Gérer les partages ») : l'annuaire s'ouvre sur le niveau du groupe.
 export async function openGroupLevel(c, group) {
   try {

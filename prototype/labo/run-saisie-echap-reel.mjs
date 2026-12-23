@@ -60,7 +60,7 @@ async function playModifier(context) {
     const store = new AnnuaireStore({ port: { doc: grist.docApi }, consent: async () => true });
     await store.create({ name: 'Annuaire de l’établissement', table: 'Personnes', config });
   }, CONFIG);
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
   await frame.locator('.mod.an').waitFor({ state: 'visible' });
   await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
   await page.waitForTimeout(500);

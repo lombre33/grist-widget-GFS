@@ -86,7 +86,7 @@ const written = await into(owner, plan.actions);
 check('Grist accepte la liasse des règles (une seule écriture)', ok(written), written.text);
 state = await existing();
 check('GFS relit l\'état : « posé, à jour »', lockState(state, spec, say_) === 'current', lockState(state, spec, say_));
-check('toutes les règles portent la note « GFS : Annuaire · … »', state.rules.filter(rule => isLockNote(rule.memo)).length === 8 && state.rules.every(rule => rule.memo === '' || isLockNote(rule.memo) || rule.memo === undefined),
+check('toutes les règles portent la note « GFS : Annuaire · … »', state.rules.filter(rule => isLockNote(rule.memo)).length === 9 && state.rules.every(rule => rule.memo === '' || isLockNote(rule.memo) || rule.memo === undefined),
   state.rules.map(rule => rule.memo));
 
 say('--- ce que les formules calculent dans Grist, comparé à la règle de GFS ---');
@@ -177,7 +177,7 @@ state = await existing();
 check('GFS relit : « posé, à jour »', lockState(state, spec, say_) === 'current', lockState(state, spec, say_));
 const mine = state.rules.filter(rule => isLockNote(rule.memo));
 const resources = new Set(state.resources.filter(resource => resource.tableId === 'People').map(resource => resource.id));
-check('aucune règle d\'avant ne reste (colonnes protégées : Email, Structure, Service ; présence ; table : huit règles)', mine.length === 8 && [...resources].every(id => state.rules.some(rule => rule.resource === id)),
+check('aucune règle d\'avant ne reste (colonnes protégées : Email, Structure, Service ; présence ; table : neuf règles : la garde de création en plus)', mine.length === 9 && [...resources].every(id => state.rules.some(rule => rule.resource === id)),
   mine.map(rule => rule.permissionsText));
 const rows2 = await tableRows();
 const want2 = expected(own, rows2, state.schema);

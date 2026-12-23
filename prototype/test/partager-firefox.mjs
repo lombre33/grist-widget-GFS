@@ -133,7 +133,7 @@ async function manageInactiveFlow(page, run, t) {
     return clicked;
   };
   try {
-    await seen('« Gérer les partages » devait s\'ouvrir', s => s.modal && s.modal.tabs.length === 5);
+    await seen('« Gérer les partages » devait s\'ouvrir', s => s.modal && s.modal.tabs.length === 6);
     for (const tab of ['groups', 'spaces', 'cats']) {
       if (!(await reach(`[data-fk="manage-tab-${tab}"]`))) return;
       const now = await seen(`l'onglet ${tab} devait dire que le partage n'est pas activé et proposer « ${t('share.inactive.activate')} » sans défiler`, s => s.modal && s.modal.body.includes(t('manage.inactive')) && s.modal.activateShown === true);
@@ -172,10 +172,10 @@ async function manageFlow(page, run, t) {
     return clicked;
   };
   if (!(await run.clickSelector('[data-fk="share-manage"]'))) return;
-  const open = await seen('« Gérer les partages… » devait ouvrir la fenêtre sur « Options », le clavier dedans', s => s.modal && s.modal.body.includes(t('manage.options.structure')) && s.modal.tabs.length === 5);
+  const open = await seen('« Gérer les partages… » devait ouvrir la fenêtre sur « Options », le clavier dedans', s => s.modal && s.modal.body.includes(t('manage.options.structure')) && s.modal.tabs.length === 6);
   if (!open.modal) return;
   if (open.under !== 'hidden') run.note(kind, `la fenêtre « Partager » devait être cachée sous « Gérer les partages » (visibilité : ${open.under})`);
-  // Les cinq onglets gardent la même hauteur et la même place (le titre ne saute plus), et un clic sur un onglet lui laisse le clavier.
+  // Les six onglets gardent la même hauteur et la même place (le titre ne saute plus), et un clic sur un onglet lui laisse le clavier.
   const frame = { height: open.modal.height, top: open.modal.top };
   const steady = (what, now) => {
     if (!now.modal) return;

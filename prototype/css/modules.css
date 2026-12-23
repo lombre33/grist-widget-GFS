@@ -12,7 +12,7 @@
   border: var(--bw) solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-float); font-family: var(--font-ui); font-size: max(13px, var(--fs-min)); line-height: 1.35; }
 
 .mod-head { flex: none; padding: 12px 16px 8px; border-bottom: 1px solid var(--border); }
-.mod-head h2 { margin: 0; font-family: var(--font-head); font-size: var(--fs-head); font-weight: var(--fw-head); text-transform: var(--tt-head); letter-spacing: var(--ls-head); }
+.mod-head h2 { margin: 0; overflow-wrap: anywhere; font-family: var(--font-head); font-size: var(--fs-head); font-weight: var(--fw-head); text-transform: var(--tt-head); letter-spacing: var(--ls-head); }
 .mod-count { margin: 2px 0 0; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
 .mod-count strong { color: var(--text); font-weight: 700; }
 

@@ -29,6 +29,7 @@ import { fieldGenres } from './annuaire-model.js';
 import { SubControl } from './annuaire-sub-control.js';
 import { LockControl } from './annuaire-lock-control.js';
 import { GroupsControl } from './annuaire-groups-control.js';
+import { GroupByControl, othersOf } from './annuaire-groupby-control.js';
 import { ListsControl } from './annuaire-lists-control.js';
 import { redirect } from '../ui/redirect.js';
 import { isSub, parentOf, orderAnnuaires } from './annuaire-sub.js';
@@ -58,6 +59,7 @@ export class AnnuaireControl {
   #sub; // les gestes d'un sous-annuaire (js/annuaire/annuaire-sub-control.js)
   #lock; // le verrou réel dans Grist, sur demande (js/annuaire/annuaire-lock-control.js)
   #groups; // les groupes de l'organigramme (js/annuaire/annuaire-groups-control.js)
+  #regroup; // le regroupement par des groupes de GFS (js/annuaire/annuaire-groupby-control.js)
   #lists; // les listes de diffusion (js/annuaire/annuaire-lists-control.js)
   #merge = new MergedView(); // la vue « Tous mes annuaires » (js/annuaire/annuaire-merge-view.js)
   #picking = new Picking({ o: () => this.#o, store: () => this.#store, proof: () => this.#proof(), createFirst: () => this.createFirst(),
@@ -85,12 +87,15 @@ export class AnnuaireControl {
       notice: text => opts.notice(text),
       port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(), annuaires: () => this.#plainList(),
       read: annuaire => this.#readFor(annuaire), createAnnuaire: () => this.#createFromGroups(),
-      levels: (annuaire, message) => this.#offerLevels(message, annuaire) });
+      levels: (annuaire, message) => this.#offerLevels(message, annuaire), poste: (annuaire, message) => this.#offerPoste(message, annuaire) });
+    this.#regroup = new GroupByControl({ t: opts.t, ask: o => opts.ask(o), notice: text => opts.notice(text), port: opts.port, rights: opts.rights,
+      schema: () => this.#schema(),
+      writeBlock: () => opts.writeBlock(), groups: this.#groups, others: async annuaire => othersOf(await this.#plainList(), annuaire) });
     this.#lists = new ListsControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
       writeBlock: () => opts.writeBlock(), store: this.#store });
     this.#lock = new LockControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
       notice: text => opts.notice(text), port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(),
-      orgGroups: table => this.#groups.onTable(table) });
+      orgGroups: table => this.#groups.onTable(table), postColumns: table => this.#groups.postColumns(table) });
     this.#window = new AnnuaireWindow({ container: opts.container, t: opts.t, locale: opts.locale, inertTargets: opts.inertTargets, writeBlock: opts.writeBlock,
       onSwitch: () => void this.#switch(), onConfigure: () => void this.#configure(), onNew: () => void this.#create(), onEdit: row => this.#edit(row),
         onAdd: () => this.#addPeople(), onGroup: node => void this.#group(node), onLevels: message => void this.#levelsFromOrg(message),
@@ -131,6 +136,11 @@ export class AnnuaireControl {
 
   // « Depuis l'organigramme… » de « Gérer les partages » : l'annuaire se choisit, puis le niveau (la fenêtre de l'annuaire n'a pas besoin d'être ouverte).
   createGroup() { return this.#groups.fromManage(); }
+
+  // Le champ « postes » du formulaire d'un groupe de « Gérer les partages » (23/12) : les postes à proposer, puis l'écriture du groupe qui les suit
+  // (js/annuaire/annuaire-groups-control.js).
+  posteSource() { return this.#groups.posteSource(); }
+  savePoste(payload) { return this.#groups.savePoste(payload); }
 
   // « Annuaire » d'un groupe de l'organigramme (« Gérer les partages ») : la fenêtre s'ouvre sur l'annuaire de la table du groupe, au niveau du groupe.
   async openAt({ table, node }) {
@@ -594,10 +604,10 @@ export class AnnuaireControl {
     const schema = await this.#schema();
     if (!schema) return false;
     const admin = (await this.#proof()) === true;
+    const regroup = this.#regroup.forSetup(current, admin);
     const setup = new AnnuaireSetup({ ...this.#setupTools(schema), annuaire: current, taken: [], lock: this.#lock.forSetup(current, admin), tab,
-      groups: this.#groups.forSetup(current, admin),
-      read: (draft, cache) => this.#store.read({ ...current, ...draft },
-      schema, cache) });
+      groups: this.#groups.forSetup(current, admin), regroup,
+      read: async (draft, cache) => regroup.preview(await this.#store.read({ ...current, ...draft }, schema, cache)) });
     const done = await setup.run();
     if (!done) {
       // une colonne créée ou modifiée pendant le réglage : l'annuaire se relit avec ce que Grist a maintenant
@@ -619,10 +629,20 @@ export class AnnuaireControl {
   // Jamais une impasse : « réglez d'abord son organigramme » (un annuaire sans niveau) porte « Régler l'organigramme… », qui ouvre le réglage de l'annuaire sur
   // « Hiérarchie » (js/ui/redirect.js). Rend vrai quand le réglage est enregistré.
   async #offerLevels(message, annuaire) {
+    return this.#offerSetup({ message, annuaire, title: 'imp.levels.title', label: 'imp.levels.set', tab: 'hier' });
+  }
+
+  // Le même retour pour « pas de colonne de poste utilisable » : « Choisir la colonne du poste… » ouvre le réglage de l'annuaire sur « Personnes » (le poste
+  // s'y choisit). Rend vrai quand le réglage est enregistré.
+  async #offerPoste(message, annuaire) {
+    return this.#offerSetup({ message, annuaire, title: 'imp.poste.title', label: 'imp.poste.set', tab: 'hier' });
+  }
+
+  async #offerSetup({ message, annuaire, title, label, tab }) {
     const { t } = this.#o;
     let saved = false;
-    await redirect({ ask: o => this.#o.ask(o), t, title: t('imp.levels.title'), message, label: t('imp.levels.set'), blocked: this.#o.writeBlock() || '',
-      go: async () => { saved = await this.#setupOf(annuaire, 'hier'); } });
+    await redirect({ ask: o => this.#o.ask(o), t, title: t(title), message, label: t(label), blocked: this.#o.writeBlock() || '',
+      go: async () => { saved = await this.#setupOf(annuaire, tab); } });
     return saved;
   }
 

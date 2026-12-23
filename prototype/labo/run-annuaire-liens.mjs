@@ -75,7 +75,7 @@ async function seed(run) {
 
 async function openAnnuaire(run) {
   const { frame } = run;
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
   await frame.locator('.mod.an').waitFor({ state: 'visible' });
   await frame.locator('.an-person').first().waitFor({ timeout: 20000 });
   await run.page.waitForTimeout(300);

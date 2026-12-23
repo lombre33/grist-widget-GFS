@@ -44,7 +44,7 @@ async function prepare(run) {
 async function openBi(run) {
   const { page, frame } = run;
   if (await frame.locator('#floater-apps').isVisible()) await frame.locator('#floater-apps').click();
-  else await frame.locator('.ex-title-row .tb', { hasText: /Apps/ }).click();
+  else await frame.locator('.ex-rail .tb', { hasText: /Apps/ }).click();
   await frame.locator('.mod').waitFor();
   await installApp(frame, 'bi');
   await settle(page, frame);

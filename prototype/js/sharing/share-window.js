@@ -37,7 +37,8 @@ export function suggestions(t, state, text) {
     ({ who: cat.who, label: t(`share.cat.${cat.key}`), hint: t(`share.cat.${cat.key}.hint`), glyph: cat.glyph }));
   const groups = (state.groups || []).filter(group => !have.has(`${GROUP_PREFIX}${group.name}`.toLowerCase()) &&
     matchesWords(needles, normalize(group.name))).map(group => ({ who: `${GROUP_PREFIX}${group.name}`, label: group.name,
-    hint: t(group.org ? 'share.group.hint.org' : 'share.group.hint', { n: group.count }), glyph: group.org ? 'org' : 'users' }));
+    hint: t(group.org ? 'share.group.hint.org' : (group.poste ? 'share.group.hint.poste' : 'share.group.hint'), { n: group.count }),
+    glyph: group.org ? 'org' : 'users' }));
   const typed = String(text || '').trim().toLowerCase();
   const invite = EMAIL.test(typed) && !skip.has(typed) && !state.people.includes(typed) ?
     { who: typed, label: t('share.suggest.invite', { email: typed }), hint: t('share.suggest.inviteHint'), glyph: 'mail' } : null;
@@ -56,11 +57,12 @@ export function levelItems(t, { current, category, onPick, onRemove, onWhy }) {
   return onRemove ? [...items, '-', { label: t('share.remove'), icon: 'x', run: onRemove }] : items;
 }
 
-const initials = text => String(text).replace(/@.*/, '').split(/[._\s-]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || '?';
+export const initials = text => String(text).replace(/@.*/, '').split(/[._\s-]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') ||
+  '?';
 const avatar = who => (isCategory(who) ? icon(CATS.find(cat => cat.who === who)?.glyph || 'user', 'big') :
   (isGroup(who) ? icon('users', 'big') : h('span', { class: 'who' }, initials(who))));
 
-function dateText(seconds, locale) {
+export function dateText(seconds, locale) {
   try { return new Date(seconds * 1000).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }); }
     catch (error) { return ''; }
 }

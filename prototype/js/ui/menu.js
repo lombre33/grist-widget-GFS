@@ -6,6 +6,7 @@
 //   liste d'articles, et `'-'` pour un séparateur) ouvre un sous-menu à côté de lui : par un clic, Entrée ou la flèche droite ; Échap ou la flèche gauche le
 //   referme. Un article qui porte `fold` (une liste d'articles) se déplie sur place, en dessous de lui et en retrait, sans fermer le menu : un clic ou Entrée
 //   le déplie et le replie, → le déplie, ← le replie (la cloche range ainsi les nouveautés d'un même fichier sous une ligne mère, js/sharing/notifications.js).
+//   Un article qui porte `badge : { count, label }` montre ce nombre au bout de la ligne (dit en entier à un lecteur d'écran et au survol).
 //   Un article qui porte `newTab` (une fonction) s'ouvre aussi dans un nouvel onglet du navigateur par un clic molette ou un Ctrl+clic, sans fermer le menu.
 
 import { h } from './dom.js';
@@ -43,6 +44,10 @@ function foldNode(item, close) {
   return h('div', { class: 'menu-group' }, node, children);
 }
 
+// Le nombre au bout d'une ligne (`badge`), dit en entier à un lecteur d'écran et au survol.
+const badgeNode = badge => (badge ? h('span', { class: 'menu-badge', title: badge.label }, h('span', { 'aria-hidden': 'true' }, badge.count),
+  h('span', { class: 'sr-only' }, `, ${badge.label}`)) : null);
+
 // `open(node, articles)` : ce que fait le clic d'un article à sous-menu.
 function itemNode(item, close, open) {
   if (Array.isArray(item.fold)) return foldNode(item, close);
@@ -56,6 +61,7 @@ function itemNode(item, close, open) {
   item.icon ? icon(item.icon) : h('span', { class: 'ic-sp' }),
   h('span', { class: 'menu-label' }, item.label),
   item.hint ? h('span', { class: 'menu-hint' }, item.hint) : null,
+  badgeNode(item.badge),
   item.check ? icon('check', 'ck') : null,
   sub ? icon('chev-right', 'sub-chev') : null);
   node.addEventListener('click', event => {

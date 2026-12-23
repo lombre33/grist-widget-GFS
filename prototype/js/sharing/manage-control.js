@@ -8,13 +8,18 @@ import { runAction, writeActions } from '../rights/rights-actions.js';
 import { ask } from '../ui/ask-window.js';
 import { openManage } from './manage-window.js';
 import { pickFrom } from '../ui/pick-window.js';
-import { CATEGORIES, GROUPS_TABLE, PLACE_TABLE, ROOT, SHARES_TABLE, SPACES_TABLE, groupName, groupRecord, groupsOf, isIdent, planGroupAdd, planGroupsRead,
+import { CATEGORIES, GROUPS_TABLE, PLACE_TABLE, ROOT, SHARES_TABLE, SPACES_TABLE, groupName, groupRecord, groupsOf, isIdent, planGroupAdd, planGroupPosteUpdate,
+  planGroupsRead,
   planSpaceAdd,
   planSpaceGroup, planSpaceRemove, shareRecord, spacesOf } from './sharing-model.js';
 import { askName } from '../explorer/filing-window.js';
 import { TABLE as FILING_TABLE } from '../files/rangement.js';
 import { addressesOfColumn, knownAddresses, suggestionsFor } from './group-suggest.js';
 import { ownerAuthors, planFormerOwner } from './former-owner.js';
+import { adminScope } from './people-model.js';
+import { PeopleControl } from './people-control.js';
+import { PeopleActions } from './people-actions.js';
+import { TransferControl } from './transfer-control.js';
 
 const GROUP_TYPES = ['Text', 'Choice'];
 const EMAIL_TYPES = ['Text', 'Choice', 'Any'];
@@ -38,12 +43,25 @@ export class ManageControl {
   //   (js/sharing/share-other.js),
   //   otherStop(lien) → { ok, message? }, otherNew() (relier un document sans fichier), ask?(options) (la question ; par défaut la fenêtre du widget,
   //   js/ui/ask-window.js), askName?(options) (la saisie du nom d'un espace ; par défaut la fenêtre du widget), pick?(options) (la liste avec recherche des
-  //   adresses proposées ; par défaut js/ui/pick-window.js), orgGroup?() → vrai quand un groupe de l'organigramme s'est écrit, openDirectory?(groupe)
+  //   adresses proposées ; par défaut js/ui/pick-window.js), orgGroup?() → vrai quand un groupe de l'organigramme s'est écrit, posteSource?() → les postes du
+  //   champ « postes »
+  //   du formulaire d'un groupe, savePoste?(charge) → l'écriture d'un groupe qui suit des postes (js/annuaire/annuaire-groups-control.js),
+  //   openDirectory?(groupe)
   //   (l'annuaire sur
   //   son niveau : js/annuaire/annuaire-groups-control.js), identity?() (l'adresse de la personne : elle
   //   entre dans l'espace qu'elle crée), refresh?() (relire les fichiers de l'explorateur), openWindow?(options) (la fenêtre ; par défaut
   //   js/sharing/manage-window.js) }
-  constructor(opts) { this.#o = opts; }
+  constructor(opts) {
+    this.#o = opts;
+    // L'onglet « Personnes » (js/sharing/people-control.js) : il lit et écrit par les mêmes gestes que cette fenêtre.
+    this.people = new PeopleControl({ ...opts, rows: table => this.#rows(table) });
+    this.peopleActions = new PeopleActions({ ...opts, rows: table => this.#rows(table), write: actions => this.#write(actions),
+      choose: (state, options) => this.people.choose(state, options) });
+    // Lot 3 : « Tout transférer à… », « Retirer tous ses accès… » et les dernières reprises (js/sharing/transfer-control.js), écrits par le même geste que le
+    // reste.
+    this.transfer = new TransferControl({ ...opts, write: actions => this.#write(actions), people: this.people,
+      choose: (state, options) => this.people.choose(state, options) });
+  }
 
   // Pourquoi « Gérer les partages » est grisé (une phrase), ou null.
   whyNot() { return this.#o.fullAccess() ? null : this.#o.t('share.noAccess'); }
@@ -70,9 +88,9 @@ export class ManageControl {
   // chacune.
   async load() {
     const owner = await this.#o.reader.owner();
-    if (owner !== true) return { owner, active: false, groups: [], spaces: [], root: {}, structure: null, harden: null, tables: [], mail: [] };
+    if (owner !== true) return this.#loadGuest(owner);
     const fixed = this.#fixed || (this.#fixed = this.#readFixed().catch(error => { this.#fixed = null; throw error; }));
-    const [shares, groupRows, spaceRows, placeRows, { tables, mail, structure, harden }] = await Promise.all(
+    const [shares, groupRows, spaceRows, placeRows, { tables, mail, structure, harden, rules }] = await Promise.all(
       [this.#rows(SHARES_TABLE), this.#rows(GROUPS_TABLE), this.#rows(SPACES_TABLE), this.#rows(PLACE_TABLE), fixed]);
     const rootRows = (shares || []).filter(row => row.Target === ROOT);
     const root = Object.fromEntries(Object.values(CATEGORIES).map(who => {
@@ -80,8 +98,23 @@ export class ManageControl {
     return {
       owner, active: shares !== null && groupRows !== null && spaceRows !== null, groups: groupsOf(groupRows || []), rows: groupRows || [], root, tables, mail,
       spaces: spacesOf(spaceRows || [], shares || []), spaceRows: spaceRows || [], shareRows: shares || [], placeRows: placeRows || [],
-      structure, harden, blocked: this.#o.writeBlock(),
+      structure, harden, rules, blocked: this.#o.writeBlock(),
     };
+  }
+
+  // Ce que lit quelqu'un qui n'est pas propriétaire : seulement à qui s'adresser, sauf s'il administre le document ou un espace (une ligne de partage en
+  // administration à son adresse) : l'onglet « Personnes » est alors pour lui, avec ce que Grist lui laisse lire (mesuré, labo/run-acces-personne-lecture.mjs).
+  async #loadGuest(owner) {
+    const base = { owner, active: false, admin: null, groups: [], rows: [], spaces: [], spaceRows: [], shareRows: [], placeRows: [], root: {}, structure: null,
+      harden: null, tables: [], mail: [], rules: null };
+    if (owner !== false) return base;
+    const [shares, groupRows, spaceRows, placeRows] = await Promise.all([SHARES_TABLE, GROUPS_TABLE, SPACES_TABLE,
+      PLACE_TABLE].map(table => this.#rows(table)));
+    const me = (this.#o.identity ? this.#o.identity() : '') || (this.#o.rangement ? await this.#o.rangement.identify() : '');
+    const admin = adminScope(shares || [], me);
+    if (!admin) return base;
+    return { ...base, active: true, admin, groups: groupsOf(groupRows || []), rows: groupRows || [], spaceRows: spaceRows || [], shareRows: shares || [],
+      placeRows: placeRows || [], spaces: spacesOf(spaceRows || [], shares || []), blocked: this.#o.writeBlock() };
   }
 
   // Les règles d'accès lues une fois (sans les tables de fichiers : « Gérer les partages » n'en a pas besoin) : les tables lisibles pour un groupe, et le geste
@@ -89,7 +122,8 @@ export class ManageControl {
   async #readFixed() {
     const raw = await this.#o.reader.raw({ files: false });
     const plans = raw ? this.#o.writer.plansFrom(raw) : null;
-    return { ...(raw ? this.#readable(raw) : { tables: [], mail: [] }), structure: plans ? actionsOf(plans)[1] : null, harden: hardenOf(plans) };
+    return { ...(raw ? this.#readable(raw) : { tables: [], mail: [] }), structure: plans ? actionsOf(plans)[1] : null, harden: hardenOf(plans),
+      rules: raw ? { resources: raw.resources, rules: raw.rules } : null };
   }
 
   async #write(actions) {
@@ -104,6 +138,15 @@ export class ManageControl {
   }
 
   updateGroup(id, people) { return this.#write([['UpdateRecord', GROUPS_TABLE, id, { People: String(people || '').trim() }]]); }
+
+  // Un groupe qui ne suit plus aucun poste : il redevient un groupe d'adresses (js/sharing/sharing-model.js, `planGroupPosteUpdate`).
+  clearPostes(state, group, people) {
+    const plan = planGroupPosteUpdate(state.rows, group.id, { people, poste: null }, this.#haveColumns(state));
+    return plan.ok ? this.#write(plan.actions) : Promise.resolve({ ok: false, message: this.#o.t(`manage.groups.${plan.reason}`) });
+  }
+
+  // Les colonnes que porte la table des groupes d'après les lignes lues (une colonne absente ne s'écrit jamais).
+  #haveColumns(state) { return new Set(Object.keys((state.rows || [])[0] || {})); }
   removeGroup(id) { return this.#write([['RemoveRecord', GROUPS_TABLE, id]]); }
 
   // Un droit sur tous les fichiers pour une catégorie (la racine `*`) ; `right` null : le retirer.
@@ -262,12 +305,22 @@ export class ManageControl {
   // seul un propriétaire lit en entier, se lit à la demande) et celles de la colonne choisie. Rend l'adresse choisie, ou null.
   async suggest(state, typed) {
     const { t, container, inertTargets } = this.#o;
-    const filing = (await this.#rows(FILING_TABLE)) || [];
-    const known = knownAddresses({ me: this.#o.identity ? this.#o.identity() : '', shares: state.shareRows, groups: state.rows, filing });
+    const known = await this.#known(state);
     const column = this.#column;
     return (this.#o.pick || pickFrom)({ container, inertTargets, t, title: t('manage.suggest.title'),
       text: column ? t('manage.suggest.from', column) : t('manage.suggest.known'),
       items: suggestionsFor({ known, column: column ? column.addresses : [], typed }), none: t('manage.suggest.none') });
+  }
+
+  // Les adresses que GFS connaît déjà dans ce document (voir `knownAddresses`).
+  async #known(state) {
+    const filing = (await this.#rows(FILING_TABLE)) || [];
+    return knownAddresses({ me: this.#o.identity ? this.#o.identity() : '', shares: state.shareRows, groups: state.rows, filing });
+  }
+
+  // Les adresses de l'autocomplétion du champ des personnes d'un groupe (23/12) : celles que GFS connaît et celles de la colonne choisie.
+  async suggestions(state) {
+    return [...new Set([...(await this.#known(state)), ...(this.#column ? this.#column.addresses : [])])];
   }
 
   // La colonne d'adresses des suggestions : la table, puis la colonne (deux listes avec recherche). Rien n'est écrit : le choix vaut le temps de la fenêtre.
@@ -318,9 +371,16 @@ export class ManageControl {
         onSpaceGroup: (state, space, group, right) => this.setSpaceGroup(state, space, group, right),
         onPickGroup: (state, space) => this.pickGroup(state, space), onNewSpaceGroup: (state, space, name) => this.addSpaceGroup(state, space, name),
           onRoot: (state, who, right) => this.setRoot(state, who, right),
+        onChoosePerson: state => this.people.choose(state), onReadPerson: (state, person) => this.people.read(state, person),
+        onPeopleAct: (state, view, act) => this.peopleActions.run(state, view, act),
+        onTransfer: (state, view, mode) => this.transfer.run(state, view, mode), onReprises: () => this.transfer.list(),
+        locale: () => (this.#o.locale ? this.#o.locale() : 'fr'),
         onStructure: () => this.structure(), onHarden: () => this.harden(), onFormerOwner: state => this.formerOwner(state),
           onAuthorless: () => (this.#o.authorless ? this.#o.authorless.run() : null),
           onOrgGroup: () => this.#o.orgGroup ? this.#o.orgGroup() : false,
+          onPosteSource: this.#o.posteSource ? () => this.#o.posteSource() : null,
+            onSavePoste: payload => (this.#o.savePoste ? this.#o.savePoste(payload) : null),
+          onClearPostes: (state, group, people) => this.clearPostes(state, group, people), onSuggestions: state => this.suggestions(state),
         onOpenDirectory: group => (this.#o.openDirectory ? this.#o.openDirectory(group) : undefined),
       onConfirmRemove: name => ask({ container, inertTargets, title: t('manage.groups.remove.title', { name }), message: t('manage.groups.remove.message'),
         confirmLabel: t('manage.groups.remove.confirm'), cancelLabel: t('rights.ask.cancel'), safeFirst: true }),

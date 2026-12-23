@@ -4,6 +4,12 @@
 
 export const ANNUAIRE_SET_STRINGS = Object.freeze({
   fr: {
+    'an.hier.gap.head': 'Sur {total} {total|personne|personnes}, {n} {n|n’est rangée|ne sont rangées} sous aucun niveau.',
+    'an.hier.gap.link': 'Le lien « {path} » est vide pour {n} {n|personne|personnes}.',
+    'an.hier.gap.end': '« {path} » ne donne aucune valeur pour {n} {n|personne|personnes}.',
+    'an.hier.gap.follow': '« {path} » n’est pas une référence à une seule ligne : le chemin s’arrête là pour {n} {n|personne|personnes}.',
+    'an.hier.gap.gone': 'La ligne que « {path} » désigne est introuvable dans « {table} » (supprimée, ou masquée par une règle d’accès) pour {n} {n|personne|personnes}.',
+    'an.hier.gap.nobody': 'Aucune personne à ranger : la table est vide, ou la colonne du nom ne donne rien.',
     'an.set.annuaire': 'L’annuaire',
     'an.set.persons': 'Colonnes lues dans la table',
     'an.set.nameLabel': 'Nom de l’annuaire',
@@ -67,6 +73,12 @@ export const ANNUAIRE_SET_STRINGS = Object.freeze({
     'an.set.inTable': 'dans « {table} »',
   },
   en: {
+    'an.hier.gap.head': 'Of {total} {total|person|people}, {n} {n|is|are} not placed under any level.',
+    'an.hier.gap.link': 'The link “{path}” is empty for {n} {n|person|people}.',
+    'an.hier.gap.end': '“{path}” gives no value for {n} {n|person|people}.',
+    'an.hier.gap.follow': '“{path}” is not a reference to a single row: the path stops there for {n} {n|person|people}.',
+    'an.hier.gap.gone': 'The row that “{path}” points to is not in “{table}” (deleted, or hidden by an access rule) for {n} {n|person|people}.',
+    'an.hier.gap.nobody': 'Nobody to place: the table is empty, or the name column gives nothing.',
     'an.set.annuaire': 'The directory',
     'an.set.persons': 'Columns read from the table',
     'an.set.nameLabel': 'Directory name',

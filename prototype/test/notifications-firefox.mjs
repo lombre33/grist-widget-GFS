@@ -33,8 +33,9 @@ function state() {
     bell: bell ? {
       label: bell.getAttribute('aria-label'), badge: badge && !badge.hidden ? text(badge) : null, box: box(bell),
       badgeBox: badge && !badge.hidden ? box(badge) : null, badgeContrast: badge && !badge.hidden ? ratio(getComputedStyle(badge).color, getComputedStyle(badge).backgroundColor) : null,
-      others: ['.tb-group', '[aria-label][aria-haspopup="menu"]:not(.tb-bell)'].map(selector => document.querySelector(`.ex-title-row ${selector}`)).filter(Boolean).map(box),
-      grow: box(document.querySelector('.ex-title-row .grow')),
+      // Depuis le 23/12 la cloche est dans la rangée du haut, entre le filtre de type et « Nouveau » (la barre des modules a quitté l'en-tête).
+      others: ['.inp-search', '.btn[aria-haspopup="menu"]:not(.primary)', '.btn.primary'].map(selector => document.querySelector(`.ex-nav-row ${selector}`)).filter(Boolean).map(box),
+      grow: box(document.querySelector('.ex-nav-row .crumbs')),
     } : null,
     menuBox: menuBox ? box(menuBox) : null,
     menu: [...document.querySelectorAll('.menu .menu-item')].map(item => ({ label: text(item.querySelector('.menu-label')), grey: item.getAttribute('aria-disabled') === 'true' })),
@@ -94,7 +95,7 @@ export async function notificationsProblems(page, language, tag) {
     const bell = first.bell;
     if (bell) {
       if (bell.label !== t('nt.tipCount', { n: 3 })) run.note('la cloche', `le nom de la cloche devait être « ${t('nt.tipCount', { n: 3 })} » (il est « ${bell.label} »)`);
-      if (bell.box.l < bell.grow.r - 1) run.note('la cloche', 'la cloche devait rester à droite du titre, avec les autres boutons');
+      if (bell.box.l < bell.grow.r - 1) run.note('la cloche', 'la cloche devait rester à droite du fil d\'Ariane, dans la rangée du haut');
       if (bell.others.some(other => overlap(bell.box, other) || (bell.badgeBox && overlap(bell.badgeBox, other)))) run.note('la cloche', 'la cloche et sa pastille ne devaient couvrir aucun autre bouton');
       if (bell.badgeBox && (bell.badgeBox.r > first.page.w || bell.badgeBox.t < 0)) run.note('la cloche', 'la pastille devait tenir dans la page');
       if (bell.badgeContrast !== null && bell.badgeContrast < 4.5) run.note('la cloche', `le nombre de la pastille devait avoir un contraste de 4,5:1 au moins (il est de ${bell.badgeContrast.toFixed(2)})`);

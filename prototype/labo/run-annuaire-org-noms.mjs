@@ -53,7 +53,7 @@ async function setNames(run, on) {
 
 async function openOrg(run) {
   const { frame, page } = run;
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
   await frame.locator('.mod.an').waitFor({ state: 'visible' });
   await frame.locator('.an-person, .an-vcard, .an-ch, .an-org-canvas .an-oc').first().waitFor({ timeout: 25000 });
   if ((await frame.locator('.an-org-canvas .an-oc').count()) === 0) await frame.locator('[data-fk="v:org"]').click();
@@ -78,7 +78,7 @@ const measure = frame => frame.evaluate(() => {
   boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) overlap += 1; }));
   const card = document.querySelector('.an-org-canvas .an-ocw:not(.is-person)');
   return { structCut: struct.filter(cut).length, crewCut: crew.filter(cut).length, structs: struct.length, crew: crew.length, cardH: card ? card.getBoundingClientRect().height : 0, overlap,
-    tl: getComputedStyle(document.querySelector('.an-org-canvas')).getPropertyValue('--tl'), pl: getComputedStyle(document.querySelector('.an-org-canvas')).getPropertyValue('--pl') };
+    full: document.querySelector('.an-org-canvas').classList.contains('is-names') };
 });
 
 async function showPeople(frame, page) {
@@ -92,7 +92,7 @@ async function playNames(run) {
   await showPeople(frame, page);
   const before = await measure(frame);
   say(before);
-  check('sans le réglage : les noms longs sont coupés (structures à deux lignes, fiches à une)', before.structCut > 0 && before.crewCut > 0 && before.tl.trim() === '2' && before.pl.trim() === '1', before);
+  check('sans le réglage : les noms longs sont coupés (structures à deux lignes, fiches à une)', before.structCut > 0 && before.crewCut > 0 && !before.full, before);
   await shot(frame, '1-coupes');
   await closeAnnuaire(run);
   say('--- 2. avec « Noms entiers » ---');

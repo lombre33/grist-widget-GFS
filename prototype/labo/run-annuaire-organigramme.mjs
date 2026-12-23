@@ -1,10 +1,10 @@
-// L'apparence de l'organigramme de l'annuaire (module Annuaire ; demande du porteur du 08/12, lot « Style, couleurs et traits » et son exemple DIESE : style « Bandeau »,
-// « Une seule teinte », épaisseur du trait), DEPUIS L'ÉCRAN, dans un VRAI serveur Grist (l'image officielle, `bash vrai-serveur.sh`), à 700 × 400, à la vraie souris, en clair
+// L'apparence de l'organigramme de l'annuaire (module Annuaire ; demande du porteur du 08/12, lot « Style, couleurs et traits » et son exemple DIESE, puis du 22/12 : cinq cartes harmonisées,
+// Vitrine à bandeau plein, « Une seule teinte », épaisseur du trait), DEPUIS L'ÉCRAN, dans un VRAI serveur Grist (l'image officielle, `bash vrai-serveur.sh`), à 700 × 400, à la vraie souris, en clair
 // et en sombre, en français et en anglais. Le dessin lui-même (cartes, cadre, traits, contraste dans chaque style) se mesure sous Firefox (`test/annuaire-organigramme-firefox.mjs`) :
 // ici ce qui dépend de Grist et de ce que la personne fait de bout en bout. On mesure :
 // 1. sans rien choisir, l'organigramme est celui d'aujourd'hui (style Classique, aucune teinte, trait normal) ;
 // 2. l'onglet « Apparence » : le groupe « Organigramme » (vignettes, teintes, cases), les cases grisées avec leur raison, tout tient dans la page de 700 × 400 ;
-// 3. un clic choisit (Bandeau, une seule teinte, vert, trait épais) : les cases se dégrisent, le focus reste sur la commande choisie ;
+// 3. un clic choisit (Vitrine à bandeau plein, personnes dans la carte, une seule teinte, vert, trait épais) : les cases se dégrisent, le focus reste sur la commande choisie ;
 // 4. « Enregistrer » ne réécrit que la ligne de l'annuaire (`GFS_Directories`) : `look.org` y est, l'apparence des cartes et le reste de la définition ne bougent pas ;
 // 5. l'organigramme se redessine au style choisi (classe, teinte, épaisseur du trait) ; rechargé dans un cadre neuf, il revient tel quel, lu dans le document ;
 // 6. la lisibilité (4,5:1) du dessin et des deux onglets ; la console de GFS reste muette.
@@ -15,6 +15,8 @@ import { serve } from './lab-server.mjs';
 import { chromium, say, check, contrastAudit, SHOTS } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
+import { ORG_STYLES, ORG_FLOWS, ORG_COLORS, ORG_LINES, ORG_WEIGHTS, ORG_SIZES, ORG_CORNERS, ORG_RELIEFS, ORG_VISUALS, ORG_NUMBERS, ORG_FLAGS, ORG_AUTO } from '../js/annuaire/annuaire-org-look.js';
+import { TINTS } from '../js/annuaire/annuaire-look.js';
 import { PAGE_PORT, openGfs } from './lab-pdf.mjs';
 import { seedAnnuaire } from './jeu-annuaire.mjs';
 import { gfsFrame } from './lab-droits.mjs';
@@ -62,7 +64,7 @@ async function seed(run) {
 
 async function openAnnuaire(run) {
   const { frame } = run;
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
   await frame.locator('.mod.an').waitFor({ state: 'visible' });
   await frame.locator('.an-person').first().waitFor({ timeout: 20000 });
   await run.page.waitForTimeout(300);
@@ -97,16 +99,17 @@ async function playLook(run) {
   await page.waitForTimeout(300);
   check('l’onglet « Apparence » tient dans la page de 700 × 400', await inside(frame, setup), await setup.boundingBox());
   check('le groupe « Organigramme » a son titre', (await setup.locator('.an-set-group').allInnerTexts()).some(text => text.toLowerCase().includes(t('an.org.set.group').toLowerCase())), await setup.locator('.an-set-group').allInnerTexts());
-  const commands = await setup.locator('[data-fk^="ox:"]').count();
-  check('le groupe « Organigramme » : quatre styles, deux sens, quatre couleurs, trois traits, trois épaisseurs, sept teintes, huit cases (31 commandes ; « Noms entiers » ajoutée le 15/12)', commands === 31, commands);
+  const commands = await setup.locator('[data-fk^="ox:"]:not([data-fk="ox:field:need"])').count();
+  const choices = [ORG_STYLES, ORG_FLOWS, ORG_COLORS, ORG_LINES, ORG_WEIGHTS, TINTS, ORG_SIZES, ORG_CORNERS, ORG_RELIEFS, ORG_VISUALS, ORG_NUMBERS].reduce((sum, list) => sum + list.length, 0);
+  check('le groupe « Organigramme » a toutes ses commandes : cinq cartes, forme, contenu, sens, couleurs, traits, teintes, cases et « Champ au choix »', commands === choices + ORG_FLAGS.length + ORG_AUTO.length + 1, commands);
   check('le sens de lecture est « De haut en bas » au départ, « De gauche à droite » est proposé', (await setup.locator('[data-fk="ox:flow:down"]').getAttribute('aria-pressed')) === 'true'
     && (await setup.locator('[data-fk="ox:flow:right"]').getAttribute('aria-pressed')) === 'false', await setup.locator('[data-fk^="ox:flow:"]').count());
   check('« Classique », « Aucune » couleur, « Équerre » et « Normal » sont choisis au départ', (await setup.locator('[data-fk="ox:style:classic"]').getAttribute('aria-pressed')) === 'true'
     && (await setup.locator('[data-fk="ox:color:none"]').getAttribute('aria-pressed')) === 'true' && (await setup.locator('[data-fk="ox:lines:elbow"]').getAttribute('aria-pressed')) === 'true'
     && (await setup.locator('[data-fk="ox:weight:mid"]').getAttribute('aria-pressed')) === 'true');
   const grey = async key => ({ off: (await setup.locator(`[data-fk="ox:flag:${key}"]`).getAttribute('aria-disabled')) === 'true', title: await setup.locator(`[data-fk="ox:flag:${key}"]`).getAttribute('title') });
-  const greyed = await Promise.all(['lineColor', 'nameInk', 'center'].map(grey));
-  check('sans couleur ni Bandeau, trois cases sont grisées (jamais masquées) et chacune dit pourquoi', greyed.every(each => each.off && each.title), greyed);
+  const greyed = await Promise.all(['lineColor', 'nameInk', 'banner', 'inside', 'center'].map(grey));
+  check('sans couleur ni Vitrine, cinq cases sont grisées (jamais masquées) et chacune dit pourquoi', greyed.every(each => each.off && each.title), greyed);
   check('les sept teintes sont grisées tant que « Une seule teinte » n’est pas choisi', (await setup.locator('[data-fk^="ox:tint:"][aria-disabled="true"]').count()) === 7);
   await shot(frame, '2-apparence');
   const centered = () => setup.locator('[data-fk="ox:flag:center"]').getAttribute('aria-checked');
@@ -121,20 +124,32 @@ async function playChoose(run) {
   const { page, frame } = run;
   say('--- 3. un clic choisit ---');
   const setup = frame.locator('.mod.an-set');
-  for (const key of ['style:band', 'flow:right', 'color:single', 'tint:green', 'weight:thick']) {
+  const stays = async key => (await frame.evaluate(() => document.activeElement && document.activeElement.dataset.fk)) === key;
+  await setup.locator('[data-fk="ox:style:profile"]').click();
+  await page.waitForTimeout(250);
+  check('« Profil » grise le visuel carré avec sa raison (rond seulement)', (await setup.locator('[data-fk="ox:visual:square"]').getAttribute('aria-disabled')) === 'true'
+    && Boolean(await setup.locator('[data-fk="ox:visual:square"]').getAttribute('title')));
+  for (const key of ['style:vitrine']) {
+    await setup.locator(`[data-fk="ox:${key}"]`).click();
+    await page.waitForTimeout(250);
+  }
+  for (const key of ['banner', 'inside']) {
+    await setup.locator(`[data-fk="ox:flag:${key}"]`).click();
+    await page.waitForTimeout(250);
+    check(`« ${key} » allumée : l’interrupteur le dit et garde le focus`, (await setup.locator(`[data-fk="ox:flag:${key}"]`).getAttribute('aria-checked')) === 'true' && await stays(`ox:flag:${key}`));
+  }
+  for (const key of ['flow:right', 'color:single', 'tint:green', 'weight:thick']) {
     await setup.locator(`[data-fk="ox:${key}"]`).click();
     await page.waitForTimeout(250);
     check(`« ${key} » choisi : la commande est enfoncée et garde le focus`, (await setup.locator(`[data-fk="ox:${key}"]`).getAttribute('aria-pressed')) === 'true'
       && (await frame.evaluate(() => document.activeElement && document.activeElement.dataset.fk)) === `ox:${key}`, await frame.evaluate(() => document.activeElement && document.activeElement.dataset.fk));
   }
   const free = await Promise.all(['lineColor', 'nameInk', 'center'].map(key => setup.locator(`[data-fk="ox:flag:${key}"]`).getAttribute('aria-disabled')));
-  check('le Bandeau et une teinte dégrisent « traits de la couleur », « nom dans la teinte » et « texte centré »', free.every(value => value === null), free);
-  check('la photo se grise avec le Bandeau (sa raison est écrite)', (await setup.locator('[data-fk="ox:flag:avatar"]').getAttribute('aria-disabled')) === 'true'
-    && Boolean(await setup.locator('[data-fk="ox:flag:avatar"]').getAttribute('title')));
+  check('la Vitrine à bandeau et une teinte dégrisent « traits de la couleur », « nom dans la teinte » et « texte centré »', free.every(value => value === null), free);
   check('« Une seule teinte » dégrise les sept teintes, le vert est choisi', (await setup.locator('[data-fk^="ox:tint:"][aria-disabled="true"]').count()) === 0
     && (await setup.locator('[data-fk="ox:tint:green"]').getAttribute('aria-pressed')) === 'true');
   check('le réglage ne déborde pas de la page de 700 × 400', await inside(frame, setup), await setup.boundingBox());
-  await shot(frame, '3-bandeau');
+  await shot(frame, '3-vitrine');
 }
 
 // 4. « Enregistrer ».
@@ -151,8 +166,8 @@ async function playSave(run) {
     && JSON.stringify(before.annuaires) !== JSON.stringify(after.annuaires), others(before, after));
   const config = JSON.parse(after.annuaires[0].Config);
   const org = (config.look || {}).org || {};
-  check('la définition dit l’apparence de l’organigramme : Bandeau, de gauche à droite, une seule teinte, vert, trait épais', org.style === 'band' && org.flow === 'right' && org.color === 'single'
-    && org.tint === 'green' && org.weight === 'thick' && org.lines === 'elbow', org);
+  check('la définition dit l’apparence de l’organigramme : Vitrine à bandeau, personnes dans la carte, de gauche à droite, une seule teinte, vert, trait épais', org.style === 'vitrine' && org.banner === true
+    && org.inside === true && org.flow === 'right' && org.color === 'single' && org.tint === 'green' && org.weight === 'thick' && org.lines === 'elbow', org);
   check('l’apparence des cartes (Classique) et le reste de la définition sont gardés', config.look.style === 'classic' && config.levels.length === 3 && config.fields.length === 4, config);
 }
 
@@ -162,7 +177,7 @@ async function playRedraw(run) {
   say('--- 5. le dessin suit ---');
   await openOrg(run);
   const now = await drawing(frame);
-  check('l’organigramme est redessiné au style Bandeau, de gauche à droite, en vert, trait épais (2,5 px), sans carte posée sur une autre', now.classes.includes('is-band')
+  check('l’organigramme est redessiné en Vitrine à bandeau, de gauche à droite, en vert, trait épais (2,5 px), sans carte posée sur une autre', ['is-vitrine', 'has-banner', 'has-inside'].every(name => now.classes.includes(name))
     && now.classes.includes('is-tinted') && now.classes.includes('flow-right') && now.tint === 'green' && now.widths.length === 1 && now.widths[0] === '2.5px' && now.overlaps === 0, now);
   check('de gauche à droite, les cartes de niveaux différents sont dans des colonnes différentes (la deuxième est à droite de la première)', now.columns >= 2, now.columns);
   await shot(frame, '4-redessine');
@@ -171,7 +186,7 @@ async function playRedraw(run) {
   await openAnnuaire(run);
   await openOrg(run);
   const again = await drawing(run.frame);
-  check('après un rechargement (cadre neuf), l’apparence et le sens de lecture reviennent, lus dans le document', again.classes.includes('is-band') && again.classes.includes('flow-right')
+  check('après un rechargement (cadre neuf), l’apparence et le sens de lecture reviennent, lus dans le document', again.classes.includes('is-vitrine') && again.classes.includes('has-banner') && again.classes.includes('flow-right')
     && again.tint === 'green' && again.widths[0] === '2.5px', again);
   await shot(run.frame, '5-recharge');
 }
@@ -181,7 +196,7 @@ async function playContrast(run) {
   const { page, frame } = run;
   say('--- 6. la lisibilité ---');
   const drawn = await contrastAudit(frame, '.an-org-canvas');
-  check('les textes de l’organigramme (Bandeau, vert) se lisent (4,5:1), pastilles comprises', drawn.failures.length === 0, drawn.failures.slice(0, 4));
+  check('les textes de l’organigramme (Vitrine à bandeau, vert) se lisent (4,5:1), pastilles comprises', drawn.failures.length === 0, drawn.failures.slice(0, 4));
   await frame.locator('[data-fk="configure"]').click();
   const setup = frame.locator('.mod.an-set');
   await setup.waitFor({ state: 'visible' });

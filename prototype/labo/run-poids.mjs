@@ -209,11 +209,21 @@ async function exactOthers(run) {
 const listBytes = async run => total(await expectedFiles(run));
 const footNumber = frame => frame.locator('.ex-total .tot-n').textContent().then(text => text.trim());
 const footTip = frame => frame.locator('.ex-total').getAttribute('title');
-// La case « + pièces jointes » est cochée de départ (25/11) : les passes qui mesurent la liste seule la décochent d'abord, puis attendent que le total ait fini de changer.
+// La case qui compte les pièces jointes est dans la fenêtre « Poids du document » depuis le 23/12 (elle était dans le pied, « + pièces jointes ») : un clic sur le total ouvre la fenêtre. Ces gestes
+// l'ouvrent s'il le faut, cochent ou lisent la case à la vraie souris, puis la referment par « Fermer » ; `open` et `close` servent aux passes qui restent dans la fenêtre.
+const PJ = '.wd-pj input';
+function pjBox(frame) {
+  const input = frame.locator(PJ);
+  const open = async () => { if (!(await frame.locator('.wd').count())) await frame.locator('.ex-total').click(); await input.waitFor(); };
+  const close = async () => { await frame.locator('[data-fk="weight-close"]').click(); await frame.locator('.wd').waitFor({ state: 'detached' }); };
+  const inside = async act => { await open(); const result = await act(); await close(); return result; };
+  return { input, open, close, click: () => inside(() => input.click()), isChecked: () => inside(() => input.isChecked()), count: () => inside(() => input.count()) };
+}
+// La case est cochée de départ (25/11) : les passes qui mesurent la liste seule la décochent d'abord, puis attendent que le total ait fini de changer.
 async function listOnly(frame) {
-  const box = frame.locator('.ex-pj input');
+  const box = pjBox(frame);
   if (await box.isChecked()) await box.click();
-  await frame.waitForFunction(() => !document.querySelector('.ex-pj input').checked && document.querySelector('.ex-total').getAttribute('aria-busy') !== 'true');
+  await frame.waitForFunction(() => document.querySelector('.ex-total').getAttribute('aria-busy') !== 'true');
 }
 
 // Attend que le total du pied dise `text`, puis rend les millisecondes que cela a pris depuis `started`.
@@ -250,7 +260,7 @@ async function attachmentsStart(run) {
   const { frame } = run;
   await goHome(frame);
   await waitForWeights(frame, 8);
-  const box = frame.locator('.ex-pj input');
+  const box = pjBox(frame);
   const base = await listBytes(run);
   const { pieces, draft } = await addPhotos(run);
   const ids = await sql(run, 'SELECT id, fileIdent, fileSize, timeDeleted FROM _grist_Attachments');
@@ -271,7 +281,8 @@ async function attachmentsStart(run) {
   const opened = Date.now();
   const lasted = await waitForTotal(frame, show(base + wanted.bytes), opened);
   say(`  ouverture : la case cochée de départ a lu la table et le total est passé à ${await footNumber(frame)} en ${lasted} ms, sans un clic`);
-  check('la case « + pièces jointes » est cochée de départ : à l\'ouverture, sans un clic, le total est la liste plus les pièces jointes que SQL compte', await box.count() === 1 && await box.isChecked() && (await footNumber(frame)) === show(base + wanted.bytes) && wanted.bytes > 0, { vu: await footNumber(frame), attendu: show(base + wanted.bytes) });
+  check('la case des pièces jointes est cochée de départ : à l\'ouverture, sans un clic, le total est la liste plus les pièces jointes que SQL compte', (await footNumber(frame)) === show(base + wanted.bytes) && wanted.bytes > 0 && await box.count() === 1 && await box.isChecked(), { vu: await footNumber(frame), attendu: show(base + wanted.bytes) });
+  check('le pied n\'a plus de case : il tient sur une ligne (36 px), la case est dans la fenêtre « Poids du document »', await frame.locator('.ex-foot input').count() === 0 && (await frame.locator('.ex-foot').boundingBox()).height <= 37, await frame.locator('.ex-foot').boundingBox());
   check('la lecture de départ n\'a rien écrit dans le document (aucune table de plus)', (await run.rest.tables()).join() === tablesBefore);
   // La personne la décoche : le total est celui de la liste, comme avant ; la suite des passes part de là.
   await box.click();
@@ -297,7 +308,7 @@ async function attachmentsMouse(run, { box, base, footBefore }) {
   const split = t('weight.totalSplit', { list: show(base), pj: show(first.bytes), n: first.count });
   check('l\'infobulle du total dit d\'où il vient : la liste, les pièces jointes et leur nombre', tip.includes(split), { infobulle: tip, attendu: split });
   const footAfter = await frame.locator('.ex-foot').boundingBox();
-  check('le pied de fenêtre garde sa hauteur et le total, la case et les boutons ne se recouvrent pas ni ne se coupent (700 × 400)', Math.abs(footAfter.height - footBefore.height) <= 1 && await frame.evaluate(() => {
+  check('le pied de fenêtre garde sa hauteur et le total, l\'affichage et les boutons ne se recouvrent pas ni ne se coupent (700 × 400)', Math.abs(footAfter.height - footBefore.height) <= 1 && await frame.evaluate(() => {
     const foot = document.querySelector('.ex-foot').getBoundingClientRect();
     const parts = [...document.querySelectorAll('.ex-foot > *')].filter(node => node.getBoundingClientRect().width > 0);
     const boxes = parts.map(node => node.getBoundingClientRect());
@@ -305,43 +316,55 @@ async function attachmentsMouse(run, { box, base, footBefore }) {
     const cut = parts.some(node => node.scrollWidth > node.clientWidth + 1);
     return !crossing && !cut && boxes.every(rect => rect.left >= foot.left - 0.5 && rect.right <= foot.right + 0.5);
   }), { avant: footBefore.height, apres: footAfter.height });
-  check('le texte du total et de la case atteint 4,5:1 contre son fond, case cochée', (await contrastProblems(frame, '.ex-total, .ex-pj')).length === 0, await contrastProblems(frame, '.ex-total, .ex-pj'));
+  check('le texte du total atteint 4,5:1 contre son fond, case cochée', (await contrastProblems(frame, '.ex-total')).length === 0, await contrastProblems(frame, '.ex-total'));
+  await box.open();
+  const said = await frame.locator('.wd-pj-state').textContent();
+  check('dans la fenêtre, la case dit ce qu\'elle fait au total (« Avec les pièces jointes du document : … »), et son texte atteint 4,5:1', said === t('wd.estimatePj', { total: show(base + first.bytes) }) && (await contrastProblems(frame, '.wd-pj, .wd-pj-state')).length === 0, { said, contraste: await contrastProblems(frame, '.wd-pj, .wd-pj-state') });
+  await shot(frame, `${TAG}-5-pieces-jointes-fenetre`);
+  await box.close();
   check('le total se lit en entier pour un lecteur d\'écran : « Total : », la somme, puis la part de la liste et des pièces jointes (aucun « null » ni texte perdu)', (await frame.locator('.ex-total').textContent()).trim() === `${t('weight.total')} : ${show(base + first.bytes)}, ${split}`, await frame.locator('.ex-total').textContent());
   await shot(frame, `${TAG}-5-pieces-jointes`);
 
   // 2. La souris encore : le texte de la case décoche, rien ne reste ajouté ; la case n'écrit rien dans le document.
   const tablesBefore = (await run.rest.tables()).join();
-  await frame.locator('.ex-pj span').click();
+  await box.open();
+  await frame.locator('.wd-pj span').click();
+  const off = [await box.input.isChecked(), await frame.locator('.wd-pj-state').textContent()];
+  await box.close();
   await waitForTotal(frame, show(base));
-  check('un clic sur le texte de la case la décoche et le total revient à celui de la liste', !(await box.isChecked()) && (await footNumber(frame)) === show(base), { vu: await footNumber(frame) });
+  check('un clic sur le texte de la case la décoche, la fenêtre le dit, et le total revient à celui de la liste', off[0] === false && off[1] === t('wd.pjOff') && (await footNumber(frame)) === show(base), { vu: await footNumber(frame), off });
   check('la case n\'a rien écrit dans le document (aucune table de plus, la table des pièces jointes inchangée)', (await run.rest.tables()).join() === tablesBefore && (await sql(run, 'SELECT COUNT(*) AS n FROM _grist_Attachments'))[0].n === 9);
   return first;
 }
 
-// Au clavier : la case est un arrêt de Tab avant « Ouvrir », son anneau de focus se voit, Espace la coche et elle garde le focus.
+// Au clavier : dans la fenêtre « Poids du document », la case est le seul arrêt de Tab avec « Fermer » ; son anneau de focus se voit, Espace la coche et elle garde le focus.
 async function attachmentsKeyboard(run, { box, base, first }) {
   const { page, frame } = run;
-  // 3. Le clavier : de la case, Maj+Tab vient de la liste et Tab va à « Ouvrir », puis à « Fermer » quand une app est ouverte (sans app, « Fermer » est caché : décidé le 12/11) ; Espace coche sans que
-  // la case perde le focus ; l'anneau de focus se voit.
-  await frame.locator('.ex-foot button', { hasText: t('ex.open') }).first().focus();
+  // 3. Le clavier : Entrée sur le total ouvre la fenêtre, « Fermer » a le clavier ; Maj+Tab va à la case, Tab revient à « Fermer » (le clavier ne sort pas de la fenêtre) ; Espace coche sans que la
+  // case perde le focus ; Échap ferme et rend le clavier au total.
+  await frame.locator('.ex-total').focus();
+  await page.keyboard.press('Enter');
+  await box.input.waitFor();
+  const onClose = await frame.evaluate(() => document.activeElement && document.activeElement.dataset.fk === 'weight-close');
   await page.keyboard.press('Shift+Tab');
-  const onBox = await frame.evaluate(() => document.activeElement && document.activeElement.matches('.ex-pj input'));
-  const wanted = await frame.evaluate(() => [...document.querySelectorAll('.ex-foot > .btn')].filter(button => !button.hidden).map(button => button.textContent.trim()));
-  const stops = [];
-  for (let i = 0; i < wanted.length; i++) {
-    await page.keyboard.press('Tab');
-    stops.push(await frame.evaluate(() => document.activeElement.textContent.trim()));
-  }
-  check('au clavier, la case est juste avant « Ouvrir » puis « Fermer » (s\'il est là) : Tab les prend dans l\'ordre', onBox && wanted[0] === t('ex.open') && stops.join('|') === wanted.join('|'), { onBox, stops, wanted });
-  for (let i = 0; i < wanted.length; i++) await page.keyboard.press('Shift+Tab');
-  const ring = await box.evaluate(input => { const style = getComputedStyle(input); return { focused: document.activeElement === input, visible: input.matches(':focus-visible'), style: style.outlineStyle, width: style.outlineWidth }; });
+  const onBox = await frame.evaluate(selector => document.activeElement && document.activeElement.matches(selector), PJ);
+  await page.keyboard.press('Tab');
+  const back = await frame.evaluate(() => document.activeElement && document.activeElement.dataset.fk === 'weight-close');
+  await page.keyboard.press('Shift+Tab');
+  check('au clavier, la fenêtre s\'ouvre sur « Fermer » ; Maj+Tab va à la case, Tab revient à « Fermer »', onClose && onBox && back, { onClose, onBox, back });
+  const ring = await box.input.evaluate(input => { const style = getComputedStyle(input); return { focused: document.activeElement === input, visible: input.matches(':focus-visible'), style: style.outlineStyle, width: style.outlineWidth }; });
   check('la case prise au clavier montre son anneau de focus (2 px)', ring.focused && ring.visible && ring.style === 'solid' && parseFloat(ring.width) >= 2, ring);
   const keyStart = Date.now();
   await page.keyboard.press('Space');
-  await waitForTotal(frame, show(base + first.bytes), keyStart);
-  const kept = await box.evaluate(input => document.activeElement === input);
-  check('Espace coche la case, le total dit la même somme, et la case garde le focus (rien ne reconstruit le pied)', await box.isChecked() && (await footNumber(frame)) === show(base + first.bytes) && kept, { vu: await footNumber(frame), focus: kept });
+  await frame.waitForFunction(wanted => document.querySelector('.wd-pj-state').textContent === wanted, t('wd.estimatePj', { total: show(base + first.bytes) }), { timeout: 30000 }).catch(() => {});
+  const kept = await box.input.evaluate(input => document.activeElement === input);
+  const checked = await box.input.isChecked();
   await shot(frame, `${TAG}-5-pieces-jointes-clavier`);
+  await page.keyboard.press('Escape');
+  await frame.locator('.wd').waitFor({ state: 'detached' });
+  await waitForTotal(frame, show(base + first.bytes), keyStart);
+  check('Espace coche la case, qui garde le focus (rien ne reconstruit la fenêtre) ; Échap ferme, et le total du pied dit la même somme', checked && kept && (await footNumber(frame)) === show(base + first.bytes), { vu: await footNumber(frame), focus: kept, checked });
+  check('la fenêtre fermée, le clavier revient au total', await frame.evaluate(() => document.activeElement && document.activeElement.id === 'ex-total'));
 }
 
 // Un PDF à la corbeille, la case cochée : sa pièce reste la sienne.
@@ -388,7 +411,7 @@ async function attachmentsRemoval(run, { box, base, draft, first }) {
 }
 
 async function playAttachments(run) {
-  say('--- 6. la case « + pièces jointes » ---');
+  say('--- 6. la case des pièces jointes (fenêtre « Poids du document ») ---');
   const state = await attachmentsStart(run);
   const first = await attachmentsMouse(run, state);
   await attachmentsKeyboard(run, { ...state, first });
@@ -400,7 +423,7 @@ async function playAttachments(run) {
 // 6. Une table de pièces jointes de 3 000 lignes de plus : la case rend toujours le total de SQL, la lecture se compte en millisecondes.
 async function scaleAttachments(run, base) {
   const { frame } = run;
-  const box = frame.locator('.ex-pj input');
+  const box = pjBox(frame);
   for (let batch = 0; batch < 6; batch++) await upload(run, Array.from({ length: 500 }, (_, i) => ({ name: `mille-${batch * 500 + i}.bin`, type: 'application/octet-stream', buffer: noise(64, 1000 + batch * 500 + i) })));
   const rows = (await sql(run, 'SELECT COUNT(*) AS n FROM _grist_Attachments'))[0].n;
   const expected = await exactOthers(run);

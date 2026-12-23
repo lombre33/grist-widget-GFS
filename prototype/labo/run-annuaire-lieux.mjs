@@ -86,7 +86,7 @@ const pick = async text => {
   await page.waitForTimeout(250);
 };
 
-await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
 await win.waitFor({ state: 'visible' });
 await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
 await settle();
@@ -353,7 +353,7 @@ const menuItems = frame.locator('.menu-item');
 const showRoom = async name => { await frame.locator('.an-person', { hasText: name }).click(); await settle(); };
 const reopenLieux = async () => { // l'annuaire des lieux, rouvert par le bouton de l'explorateur
   if (!(await win.count())) {
-    await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+    await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
     await win.waitFor({ state: 'visible' });
     await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
     await settle();

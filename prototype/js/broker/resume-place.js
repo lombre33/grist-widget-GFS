@@ -5,9 +5,13 @@
 // Le souvenir (une ligne de JSON, aucun contenu de fichier) :
 //   { v: 1, who, lieu: 'fichier', key, name } l'app montre un fichier que GFS lui a fait ouvrir (`key` : « app:identifiant », comme la liste « Ouverts ») ;
 //   { v: 1, who, lieu: 'explorateur', view, path }   l'explorateur est devant : la vue et, dans un dossier, son chemin ;
-//   { v: 1, who, lieu: 'app' }                       une app est ouverte sans fichier que GFS connaisse (« Nouveau », la fenêtre des apps, l'arrivée par la
-//                                                    vue :
-//                                                    une page que l'app a choisie elle-même) : rien à rouvrir, l'arrivée est celle d'avant.
+//   { v: 1, who, lieu: 'app', app }                  une app est ouverte sans fichier que GFS connaisse (« Nouveau », la fenêtre des apps, l'arrivée par la
+//                                                    vue : une page que l'app a choisie elle-même) : c'est la même app qui se rouvre, sans fichier (23/12,
+//                                                    « Calendrier+
+//                                                    monopolise le retour » : sans son nom, c'était l'app que les réglages de la vue désignent qui s'ouvrait,
+//                                                    toujours
+//                                                    Calendrier+ une fois réglée). Un souvenir d'avant le 23/12 n'a pas `app` : rien à rouvrir, l'arrivée est
+//                                                    celle d'avant.
 // `who` : l'adresse de la personne, '' quand GFS ne la connaît pas : un autre compte, dans le même onglet, ne reçoit pas le souvenir de l'autre.
 
 import { folderPaths, pathParts } from '../explorer/explorer-model.js';
@@ -27,15 +31,21 @@ export function slotKey(doc, table, prefix = MEMORY_PREFIX) {
   return typeof doc === 'string' && PIECE.test(doc) && typeof table === 'string' && PIECE.test(table) ? `${prefix}${doc}.${table}` : null;
 }
 
+// Ce que chaque forme de souvenir doit porter pour valoir : un fichier a sa clé et son nom, un endroit de l'explorateur sa vue et son chemin, une app son nom
+// quand elle en a un (un souvenir d'avant le 23/12 n'en a pas).
+const VALID = {
+  fichier: found => text(found.key) && found.key && text(found.name),
+  explorateur: found => PLACE_VIEWS.includes(found.view) && text(found.path),
+  app: found => found.app === undefined || (typeof found.app === 'string' && PIECE.test(found.app)),
+};
+
 // Le souvenir lu sur l'onglet, ou `null` : un texte que GFS n'a pas écrit (une main, une version à venir) est tenu pour absent.
 export function parseMemory(raw) {
   if (typeof raw !== 'string') return null;
   let found;
   try { found = JSON.parse(raw); } catch (error) { return null; }
   if (!found || typeof found !== 'object' || found.v !== 1 || !PLACES.has(found.lieu) || !text(found.who)) return null;
-  if (found.lieu === 'fichier') return text(found.key) && found.key && text(found.name) ? found : null;
-  if (found.lieu === 'explorateur') return PLACE_VIEWS.includes(found.view) && text(found.path) ? found : null;
-  return found;
+  return VALID[found.lieu](found) ? found : null;
 }
 
 export const serializeMemory = record => JSON.stringify(record);
@@ -56,25 +66,32 @@ function nearestFolder(path, existing) {
 // Ce que la reprise fait, d'après le souvenir et la liste des fichiers que la page vient de lire :
 //   { kind: 'file', file }                    rouvrir ce fichier ;
 //   { kind: 'place', place }                  montrer l'explorateur à cet endroit ;
+//   { kind: 'app', app }                      rouvrir cette app, sans fichier (elle applique son propre ordre d'arrivée) ;
 //   { kind: 'missing', why, name }            le fichier ne s'ouvre plus : `gone` (il n'existe plus, la corbeille l'a pris, le partage est retiré : la liste de
 //                                             la
 //                                             personne ne le montre plus) ou `locked` (son app n'est plus installée, son extension est éteinte, l'accès ne
 //                                             suffit
 //                                             plus) ; l'arrivée est celle d'avant, avec une phrase ;
 //   { kind: 'none' }                          rien à reprendre : l'arrivée est celle d'avant, sans phrase.
-// ctx : { who (l'adresse de la personne), files, folders (les fichiers vivants et les dossiers gardés sans fichier), locale, lockOf(file) }.
-export function decide(memory, { who, files, folders, locale, lockOf }) {
-  if (!memory || memory.lieu === 'app') return { kind: 'none' };
-  if (memory.lieu === 'explorateur') {
-    // Les pièces jointes de Grist : le dossier « Table/Colonne » se garde tel quel (la vue le relit et remonte d'un étage s'il n'existe plus).
-    if (memory.view === 'pj') return { kind: 'place', place: { view: 'pj', path: memory.who === who ? memory.path : '' } };
-    const sure = memory.view === 'folder' && memory.path !== '' && memory.who === who && files.length > 0;
-    return { kind: 'place', place: { view: memory.view, path: sure ? nearestFolder(memory.path, folderPaths(files, locale, folders)) : '' } };
-  }
+// ctx : { who (l'adresse de la personne), files, folders (les fichiers vivants et les dossiers gardés sans fichier), locale, lockOf(file), openable(id) (l'app
+//   est installée et on peut l'ouvrir ici) }.
+export function decide(memory, ctx) {
+  if (!memory) return { kind: 'none' };
+  if (memory.lieu === 'app') return memory.app && (ctx.openable || (() => false))(memory.app) ? { kind: 'app', app: memory.app } : { kind: 'none' };
+  if (memory.lieu === 'explorateur') return decidePlace(memory, ctx);
+  const { who, files, lockOf } = ctx;
   // Une liste vide ne dit pas que le fichier n'existe plus (une lecture qui a échoué la rend vide aussi) ; une autre personne n'a pas ce souvenir.
   if (memory.who !== who || files.length === 0) return { kind: 'none' };
   const file = files.find(item => item.key === memory.key);
   if (!file) return { kind: 'missing', why: 'gone', name: memory.name };
   if (lockOf(file)) return { kind: 'missing', why: 'locked', name: file.name || memory.name };
   return { kind: 'file', file };
+}
+
+// L'endroit de l'explorateur : la vue et, dans un dossier, le plus profond qui existe encore.
+function decidePlace(memory, { who, files, folders, locale }) {
+  // Les pièces jointes de Grist : le dossier « Table/Colonne » se garde tel quel (la vue le relit et remonte d'un étage s'il n'existe plus).
+  if (memory.view === 'pj') return { kind: 'place', place: { view: 'pj', path: memory.who === who ? memory.path : '' } };
+  const sure = memory.view === 'folder' && memory.path !== '' && memory.who === who && files.length > 0;
+  return { kind: 'place', place: { view: memory.view, path: sure ? nearestFolder(memory.path, folderPaths(files, locale, folders)) : '' } };
 }

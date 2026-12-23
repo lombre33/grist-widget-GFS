@@ -89,6 +89,17 @@
 .mg .mg-chip-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 .mg .mg-chip-x .ic { width: 12px; height: 12px; }
 .mg .mg-err { margin: 4px 4px 0; color: var(--danger-ink); }
+/* Le champ « postes » (js/sharing/poste-field.js) : le même champ à pastilles, avec sa phrase dessous (la lecture, la raison d'une source qui ne se lit pas et son bouton, ce que les postes
+   choisis donnent). Sans poste lisible le champ reste là, grisé. */
+.mg .mg-poste-note { margin: 4px 4px 0; }
+.mg .mg-poste-note[hidden] { display: none; }
+.mg .mg-poste-note .btn { margin-right: 8px; vertical-align: middle; }
+.mg .field.mg-postebox[aria-disabled="true"] { opacity: .75; }
+/* L'autocomplétion des adresses et des postes (js/ui/suggest-list.js) : une liste au style des menus sous le champ ; l'article choisi aux flèches prend le fond du survol. */
+.menu.sug { max-height: 190px; padding: 3px; }
+.menu.sug .sug-item { height: 26px; cursor: pointer; }
+.menu.sug .sug-item.is-active { background: var(--surface-sunken); }
+.menu.sug .sug-note { margin: 0; padding: 6px 8px; color: var(--text-muted); }
 .mg .mg-bulk { display: flex; align-items: center; gap: 8px; min-height: 24px; margin: 8px 4px 0; font-size: max(12.5px, var(--fs-min)); color: var(--text); cursor: pointer; }
 .mg .mg-bulk input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent-solid); }
 .sh .mod-foot .btn { flex: none; }
@@ -116,3 +127,31 @@
 .so .btn[aria-disabled="true"] { opacity: 1; background: var(--surface); border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
 .so .btn.primary[aria-disabled="true"]:hover { background: var(--surface); }
 .sh .drop.so-solo { box-shadow: none; max-height: none; margin-top: 4px; }
+/* L'onglet « Personnes » de « Gérer les partages » (js/sharing/people-window.js) : la personne en tête, et ce que GFS ne voit pas dans un cadre (jetons seuls). */
+.mg .rr.pp-head { margin-top: 8px; border-bottom: 0; }
+.mg .rr.pp-head .nm b { font-size: max(14px, var(--fs-min)); }
+.mg .pp-limits { margin: 4px 0 0; padding: 2px 10px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); }
+.mg .pp-limits .fine { margin: 6px 0 0; }
+.mg .pp .rt-none { margin: 8px 4px 0; }
+.mg .pp .rr { flex-wrap: wrap; }
+.mg .pp .rr .nm { flex: 1 1 200px; min-width: 0; }
+.mg .pp-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+.mg .pp .rr.pp-sub { margin-left: 22px; }
+/* Un geste grisé reste lisible (charte : 4,5:1) et dit pourquoi au clic. */
+.mg .pp .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
+/* « Comment retirer ? » : les trois façons, sous la ligne de l'espace. */
+.mg .pp-how { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 2px 0 6px 22px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); }
+.mg .pp-how .fine { margin: 0; }
+.mg .pp-way { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; }
+.mg .pp-way .btn { flex: none; }
+.mg .pp-way > span { flex: 1 1 240px; min-width: 0; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
+.mg .rt-lead + .fine, .mg .rt-lead + .rr { margin-top: 8px; }
+/* « Tout transférer à… », « Retirer tous ses accès… » et « Dernières reprises » (lot 3 ; js/sharing/transfer-window.js, js/sharing/transfer-report.js) : mêmes jetons que les fenêtres à étapes ;
+   une adresse très longue passe à la ligne, jamais de couleur en dur. */
+.tr-line { margin: 8px 4px 0; font-size: max(12.5px, var(--fs-min)); overflow-wrap: anywhere; }
+.tr-note { margin: 2px 4px 0 34px; }
+.tr-list { overflow-wrap: anywhere; }
+.tr-files { border-bottom: 0; padding-bottom: 2px; }
+.tr-ceasing { margin: 6px 4px 0; }
+.mg .pp-transfer { justify-content: flex-start; }
+

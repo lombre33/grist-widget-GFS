@@ -174,7 +174,7 @@ check('et il lui est rendu', await picked('sonde-q', '1', 'Projet Q', 'projet'))
 // ---------------------------------------------------------------------------------------------------------------------------------
 say('=== 4. choisir : l\'app qui demande est retirée pendant le choix ===');
 await choose({ types: ['document'] });
-await frame.locator('.ex-title-row .tb', { hasText: /Apps/ }).click();
+await frame.locator('.ex-rail .tb', { hasText: /Apps/ }).click();
 await frame.locator('.mod').waitFor();
 await removeApp(frame, 'sonde-q');
 await lab.settle(frame);

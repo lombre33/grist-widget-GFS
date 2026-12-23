@@ -1,5 +1,6 @@
-// La case « + pièces jointes » de l'explorateur (js/explorer/explorer.js) : son état et ses lectures. Le dessin reste à js/explorer/explorer-view.js (`pjBox`,
-// `totalBar`). Sorti de l'explorateur pour qu'il reste sous les 600 lignes de code de l'outil d'audit, et pour que la course des lectures (une réponse plus
+// La case « pièces jointes » du total de l'explorateur (js/explorer/explorer.js) : son état et ses lectures. Le total se dessine dans
+// js/explorer/explorer-view.js (`totalBar`) ; la case elle-même est dans la fenêtre « Poids du document » depuis le 23/12 (js/weight/weight-pj.js, qui écoute
+// par `watch`). Sorti de l'explorateur pour qu'il reste sous les 600 lignes de code de l'outil d'audit, et pour que la course des lectures (une réponse plus
 // ancienne est ignorée) ait son essai.
 //
 // deps : { t, hasSource() (GFS sait-il lire la table des pièces jointes), load() (la lit : { data } ou { error }), restricted() (pas d'accès complet), files(),
@@ -16,6 +17,7 @@ export class PiecesBox {
   #state = { on: true, table: null, other: NO_OTHER, busy: false, failed: false, reason: '' };
   #run = 0; // le numéro de la dernière lecture : une réponse plus ancienne est ignorée
   #deps;
+  #watchers = new Set(); // la fenêtre « Poids du document », tant qu'elle est ouverte
 
   constructor(deps) { this.#deps = deps; }
 
@@ -28,6 +30,17 @@ export class PiecesBox {
     else if (this.#deps.restricted()) grey = t('gfs.needsFullAccess');
     else if (failed) grey = t('weight.pjFailed', { reason });
     return { on: on && !grey, ready: table !== null, busy, bytes: other.bytes, count: other.count, grey };
+  }
+
+  // Écoute ce qui change (cochée, lue, en échec) : la case de la fenêtre « Poids du document » se redessine. Rend de quoi ne plus écouter.
+  watch(listener) {
+    this.#watchers.add(listener);
+    return () => { this.#watchers.delete(listener); };
+  }
+
+  #changed() {
+    this.#deps.changed();
+    for (const listener of this.#watchers) listener();
   }
 
   // Toutes les pièces jointes du document, comptées comme Grist les compte (une par empreinte, sans les supprimées) : { bytes, count }, ou null quand GFS ne
@@ -63,7 +76,7 @@ export class PiecesBox {
     if (checked) { void this.#read(); return null; }
     this.#run += 1;
     Object.assign(this.#state, { table: null, other: NO_OTHER, busy: false });
-    this.#deps.changed();
+    this.#changed();
     return null;
   }
 
@@ -71,7 +84,7 @@ export class PiecesBox {
   async #read() {
     const run = ++this.#run;
     this.#state.busy = true;
-    this.#deps.changed();
+    this.#changed();
     let result;
     try { result = await this.#deps.load(); } catch (error) { result = { error }; }
     if (run !== this.#run) return;
@@ -79,7 +92,7 @@ export class PiecesBox {
     if (result.error) Object.assign(this.#state, { on: false, failed: true, table: null, reason: String(result.error.message || result.error) });
     else this.#state.table = result.data;
     this.#count();
-    this.#deps.changed();
+    this.#changed();
   }
 
   // Ce que la case ajoute : les pièces jointes de la table qu'aucun fichier de l'explorateur, vivant ou à la corbeille, ne cite (js/weight/weight.js).

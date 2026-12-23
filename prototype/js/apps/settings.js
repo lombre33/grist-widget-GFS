@@ -72,12 +72,14 @@ export function withApp(apps, manifest, on) {
   return next;
 }
 
-export function withExtension(apps, manifest, extensionId, on) {
+// Retirer une extension retire aussi son mode ; `mode` (facultatif) le remet quand on l'ajoute : « Annuler » rend le document tel qu'il était.
+export function withExtension(apps, manifest, extensionId, on, mode) {
   const current = apps[manifest.id];
   if (!current) return apps;
   const wanted = new Set(current.extensions);
   if (on) wanted.add(extensionId); else wanted.delete(extensionId);
-  return { ...apps, [manifest.id]: cleanApp(manifest, { extensions: [...wanted], modes: current.modes }) };
+  const modes = on && MODES.includes(mode) ? { ...current.modes, [extensionId]: mode } : current.modes;
+  return { ...apps, [manifest.id]: cleanApp(manifest, { extensions: [...wanted], modes }) };
 }
 
 export function withMode(apps, manifest, extensionId, mode) {

@@ -177,7 +177,7 @@ async function mouse(run) {
 // Les vignettes : des rangées entières construites, Fin et ↑ y mènent, la même rangée garde la même hauteur.
 async function tiles(run) {
   await fresh(run);
-  await run.clickSelector('.tb-group .tb:nth-child(2)');
+  await run.clickSelector('.ex-foot .tb-group .tb:nth-child(2)');
   await delay(250);
   let state = await run.page.run(look, ROW_HEIGHT);
   if (!state.windowed || state.tiles < state.perRow * 2 || state.tiles > state.perRow * 40) note(run, 'vignettes construites', `la grille devait ne construire que les rangées qu'on voit (${state.tiles} vignettes, ${state.perRow} par rangée)`, state);

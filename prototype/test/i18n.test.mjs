@@ -59,8 +59,7 @@ const TROISIEME_PERSONNE = new Set([
   'theme.acces.tip', 'gfs.needsFullAccessHint', 'mod.needsApp', 'ex.lockedApp', 'ex.lockedExtension',
   'copy.done', 'copy.doneIn', 'so.level.live', 'so.level.stop.hint', 'mod.mode.cdnRefused',
   'mod.native.copy', 'mod.native.missing', 'so.tab.none.folder', // le nom « copie » (« Copie figée », « Copie indisponible : … », le niveau « Copie à jour »), pas l'impératif de « copier »
-  'dep.tag.copy', 'dep.d.ok', 'dep.src.noCopy', // idem : « copie figée », « Copie intacte », « Copie indisponible »
-  'dep.state.active', // l'adjectif « Active » (l'état d'une bibliothèque), pas l'impératif d'« activer »
+  'dep.d.ok', 'dep.src.noCopy', // idem : « Copie intacte », « Copie indisponible »
   'gd.type.request', // le nom du type « Demande » (une démarche qu'on demande), pas l'impératif de « demander »
   'an.sub.refreshHint', 'an.sub.refreshNoDate', 'an.sub.stamp', 'an.sub.stampNoDate', // le nom « copie » (« copie du 20/11 »), pas l'impératif de « copier »
   'at.decor.wm.p3', // le mot du filigrane « COPIE » (un texte tout fait à poser sur la page), pas l'impératif de « copier »
@@ -147,4 +146,22 @@ test('la liste étroite de l\'annuaire écrit « libellé : valeur » en frança
   const css = readFileSync(new URL('../css/annuaire.css', import.meta.url), 'utf8');
   assert.match(css, /\.an-pe-col::before \{ content: attr\(data-label\) "\\00a0: "/);
   assert.match(css, /:lang\(en\) \.an-pe-col::before \{ content: attr\(data-label\) ": "/);
+});
+
+// Audit du 15/12 (défaut 7), choix d'Antoine le 23/12 (« Directory et Catalogue ») : en anglais l'annuaire et le répertoire s'appelaient tous deux « Directory » (le menu
+// « New » avait deux lignes « Directory », la fenêtre de création et l'annuaire disaient « New directory »). Le répertoire (fiches libres) dit « catalogue » partout où le français
+// dit « répertoire » ; l'annuaire (les personnes, les lieux) reste « Directory ». Les identifiants (`GFS_Directories`) ne sont pas des mots.
+test('chaque texte qui dit « répertoire » en français dit « catalogue » en anglais, jamais « directory »', () => {
+  const words = text => text.replace(/GFS_\w+/g, '');
+  const keys = Object.keys(STRING_TABLES.fr).filter(key => /r[ée]pertoire/i.test(STRING_TABLES.fr[key]));
+  assert.ok(keys.length >= 20, `les textes du répertoire ne se retrouvent plus (${keys.length})`);
+  const wrong = keys.filter(key => /director/i.test(words(STRING_TABLES.en[key])) || !/catalogue/i.test(STRING_TABLES.en[key]));
+  assert.deepEqual(wrong, [], 'un texte du répertoire doit dire « catalogue » en anglais');
+});
+
+test('le menu « New » a deux lignes qui se distinguent d\'un coup d\'œil : « Directory » (l\'annuaire) et « Catalogue… » (le répertoire)', () => {
+  assert.equal(STRING_TABLES.en['rp.menu'], 'Catalogue…');
+  assert.equal(STRING_TABLES.en['rp.title'], 'New catalogue');
+  assert.match(STRING_TABLES.en['an.it.title'], /^Catalogue$/);
+  assert.match(STRING_TABLES.en['rp.kind.peopleSub'], /directory/i, 'les personnes restent dans un « Directory »');
 });

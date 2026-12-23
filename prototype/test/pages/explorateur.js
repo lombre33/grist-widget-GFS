@@ -59,12 +59,19 @@ import { Trash } from '/js/files/trash.js';
 import { openShare } from '/js/sharing/share-window.js';
 import { openManage } from '/js/sharing/manage-window.js';
 import { ManageControl } from '/js/sharing/manage-control.js';
+import { accessOf, adminScope } from '/js/sharing/people-model.js';
+import { groupsOf, GROUPS_TABLE, SHARES_TABLE } from '/js/sharing/sharing-model.js';
+import { PeopleActions } from '/js/sharing/people-actions.js';
+import { PeopleControl } from '/js/sharing/people-control.js';
+import { TransferControl } from '/js/sharing/transfer-control.js';
+import { columnsOf, fakeDoc } from '/test/fake-doc.mjs';
 import { limitOf, whyNot } from '/js/sharing/share-other.js';
 import { openShareOther } from '/js/sharing/share-other-window.js';
 import { openShareReceive } from '/js/sharing/share-receive-window.js';
 import { openWeight } from '/js/weight/weight-window.js';
 import { alertBar } from '/js/weight/weight-alert.js';
 import { openDependencies } from '/js/apps/dependencies-window.js';
+import { appsAccessOf } from '/js/apps/security-access.js';
 import { dependencyRows } from '/js/apps/dependencies-model.js';
 import { carriedOf } from '/js/apps/dependencies-carried.js';
 import { securityOf, carriedCheck } from '/js/apps/dependencies-security.js';
@@ -514,7 +521,7 @@ async function mount() {
     lockOf: file => (file.shortcut ? shortcuts.lockOf(file) : file.received ? received.lockOf(file) : (file.name === 'Autre format' ? { text: i18n.t('ex.lockedExtension', { name: 'Macro-modèles' }) } : null)), newTypes: () => [], importTypes: () => window.__importTypes || [], canClose: () => window.__canClose !== false,
     notice: text => window.__notices.push(text), settings: () => settingsItems({ t: i18n.t, language: () => ({ choice: window.__language, grist: language }), onLanguage: value => { window.__language = value; }, onTheme: () => theme.open(),
       langtool: () => ({ shown: window.__langtool, toggle: () => { window.__langtool = !window.__langtool; } }),
-      reopen: () => ({ on: window.__reopen, toggle: () => { window.__reopen = !window.__reopen; } }), place, onAbout: () => window.__about(), onDependencies: () => { window.__dependenciesAsked = (window.__dependenciesAsked || 0) + 1; void window.__dependencies(); },
+      reopen: () => ({ on: window.__reopen, toggle: () => { window.__reopen = !window.__reopen; } }), place, onAbout: () => window.__about(), security: () => ({ count: 0, open: () => { window.__dependenciesAsked = (window.__dependenciesAsked || 0) + 1; void window.__dependencies(); } }),
       manage: () => ({ why: null, open: () => { window.__manageFromSettings = (window.__manageFromSettings || 0) + 1; }, notice: text => window.__notices.push(text) }),
       index: () => ({ why: null, open: () => { window.__indexFromSettings = (window.__indexFromSettings || 0) + 1; window.__indexAsk(); }, notice: text => window.__notices.push(text) }) }),
     onOpen: file => { window.__opened = file.name; }, onNew: () => {}, get links() { return window.__linkProxy; }, get shortcuts() { return window.__shortcutsOn ? shortcuts : null; }, get watching() { return window.__watchingOn ? watching : null; }, get lookGestures() { return window.__looksOn ? lookGestures : null; }, get notices() { return window.__noticeStore; },
@@ -690,6 +697,65 @@ async function mount() {
       onNewLink: async () => { window.__manageActs.push(['newLink']); await window.__sendOther('lien'); },
       onStopLink: async link => { window.__manageActs.push([link.state === 'pending' ? 'cancelLink' : 'stopLink', link.id]); window.__removed.push(link.id); return { ok: true }; } });
   };
+  // L'onglet « Personnes » (js/sharing/people-window.js, test/personnes-firefox.mjs) : la vraie fenêtre sur des lignes comme Grist les rend, lues par le vrai modèle (js/sharing/people-model.js) ; `role` : 'owner' (tout se lit,
+  // un nom d'espace et une adresse très longs) ou 'space' (un administrateur d'espace : ses lignes seulement). `window.__peopleActs` note ce que la fenêtre demande.
+  const CAMILLE = 'camille.laurent.de.la.direction.generale@exemple.fr';
+  const line = (id, target, who, right, extra = {}) => ({ id, Target: target, Person: who, PersonL: who.toLowerCase(), Right: right, Valid: true, Active: true, Author: 'chef@exemple.fr', AuthorOwner: true, ...extra });
+  const peopleShares = [line(1, 'espace:direction', '#Direction', 'ecriture'), line(2, 'espace:achats', CAMILLE, 'lecture'), line(3, 'dossier:direction/Budget', CAMILLE, 'lecture'), line(4, 'gfs-fichiers:2', CAMILLE, 'lecture', { Author: 'alex.martin@exemple.fr', AuthorOwner: false, End: 1893456000 }),
+    line(5, 'espace:direction', 'admin.direction@exemple.fr', 'admin'), line(6, 'espace:direction', CAMILLE, 'aucun'), line(7, 'espace:achats', 'sam@exemple.fr', 'lecture', { Author: CAMILLE, AuthorOwner: true }),
+    line(8, 'espace:la-comptabilite-fournisseurs-de-la-region-nord-est', CAMILLE, 'ecriture')];
+  const peopleSpaces = [{ id: 1, Key: 'direction', Name: 'Direction', Sees: ['L', CAMILLE] }, { id: 2, Key: 'achats', Name: 'Achats', Sees: ['L', CAMILLE] },
+    { id: 3, Key: 'la-comptabilite-fournisseurs-de-la-region-nord-est', Name: 'Comptabilité fournisseurs de la région Nord-Est', Sees: ['L', CAMILLE] }];
+  const peopleGroups = groupsOf([{ id: 1, Name: 'Direction', People: CAMILLE, Count: 5, Source: '', Members: ['L', CAMILLE] }, { id: 2, Name: 'Référents RH', Source: 'Equipes', Count: 2, Members: ['L', CAMILLE] },
+    { id: 3, Name: 'PUI Bordeaux, direction et dessous', Source: 'org:Personnes', Node: '0:PUI', Count: 41, Members: ['L', CAMILLE] }]);
+  // Les gestes (js/sharing/people-actions.js) : le vrai code et la vraie fenêtre de question ; les lignes lues, le choix de l'autre personne et l'écriture sont des doublures (ce que Grist en fait se mesure
+  // dans un vrai Grist : labo/run-acces-personne-ecriture.mjs) ; `window.__peopleActs` note les écritures (`['write', [action, table]…]`).
+  const peopleActions = new PeopleActions({ t: i18n.t, container: stage, inertTargets: () => [explorer.root], identity: () => 'chef@exemple.fr',
+    rows: async table => JSON.parse(JSON.stringify(table === SHARES_TABLE ? peopleShares : table === GROUPS_TABLE ? [{ id: 1, Name: 'Direction', People: `${CAMILLE}\nsam@exemple.fr` }] : [])),
+    choose: async () => { window.__peopleActs.push(['pick']); return 'lea.moreau@exemple.fr'; },
+    write: async actions => { window.__peopleActs.push(['write', actions.map(action => [action[0], action[1]])]); return { ok: true }; } });
+  window.__people = role => {
+    window.__peopleActs = [];
+    const guest = role === 'space';
+    const base = { ...manageState, spaces: [], spaceRows: peopleSpaces, shareRows: peopleShares, groups: guest ? [] : peopleGroups, rows: [], admin: guest ? adminScope(peopleShares, 'admin.direction@exemple.fr') : null };
+    const state = guest ? { ...base, owner: false } : { ...base, rules: { resources: [{ id: 1, tableId: 'Salaires' }, { id: 2, tableId: 'Contrats' }], rules: [{ resource: 1, aclFormula: `user.Email == "${CAMILLE}"`, memo: '' }, { resource: 2, aclFormula: `user.Email == "${CAMILLE}"`, memo: '' }] } };
+    return openManage({ container: stage, t: i18n.t, inertTargets: () => [explorer.root], startTab: 'people', locale: () => language, load: async () => JSON.parse(JSON.stringify(state)),
+      onChoosePerson: async () => { window.__peopleActs.push(['choose']); return CAMILLE; },
+      onReadPerson: async (st, person) => accessOf({ person, shares: st.shareRows, groups: st.owner ? st.groups : [],
+        membersKnown: st.owner === true, spaces: st.spaceRows, scope: st.owner ? null : st.admin, created: [{ key: 'gfs-fichiers:9', space: '', folder: 'Perso' }, { key: 'gfs-fichiers:10', space: 'direction', folder: '' }], names: { file: () => 'Contrat de maintenance du site, version signée.pdf', folder: () => '' }, raw: st.rules }),
+      onOpenDirectory: async group => { window.__peopleActs.push(['directory', group.org.table]); },
+      onPeopleAct: (st, view, act) => peopleActions.run(st, view, act) });
+  };
+  // « Tout transférer à… », « Retirer tous ses accès… » et « Dernières reprises » (lot 3 ; js/sharing/transfer-control.js, test/personnes-reprise-firefox.mjs) : le vrai contrôleur, les vraies fenêtres, sur un petit
+  // moteur de tables (test/fake-doc.mjs) : l'aperçu, l'écriture en une fois, le compte rendu relu, le retour en arrière et la liste se jouent pour de bon, sans Grist (les numéros de ligne, l'auteur et les dossiers
+  // de « Moi » partagés se mesurent dans un vrai Grist : labo/run-acces-personne-reprise.mjs). `window.__repriseDoc` : le « document » ; `window.__repriseActs` : ce que la fenêtre a demandé.
+  window.__reprise = (role = 'owner', { many = 0 } = {}) => {
+    window.__repriseActs = [];
+    const owner = role === 'owner';
+    const rowsOfShares = peopleShares.map(row => ({ ...row, Download: false, End: row.End || null, AuthorAccess: row.AuthorOwner ? 'owners' : 'editors' }))
+      .concat([line(9, `dossier:moi:${CAMILLE}/Budget du trimestre`, 'zoe@exemple.fr', 'lecture', { Author: CAMILLE, AuthorOwner: false, AuthorAccess: 'editors', Download: false, End: null })]);
+    const filing = [{ id: 1, User: CAMILLE, App: '', File: '', Favorite: false, Folder: 'Budget du trimestre', Collapsed: false, Value: '' },
+      { id: 2, User: CAMILLE, App: 'gfs-fichiers', File: '9', Favorite: false, Folder: 'Budget du trimestre', Collapsed: false, Value: '' },
+      { id: 3, User: CAMILLE, App: 'gfs', File: 'espace:achats', Favorite: true, Folder: '', Collapsed: false, Value: '' }];
+    const files = Array.from({ length: 2 + many }, (_, i) => ({ id: 10 + i, FileId: String(9 + i), GFS_Author: CAMILLE, Author: CAMILLE }));
+    const doc = window.__repriseDoc = fakeDoc({ GFS_Shares: columnsOf(rowsOfShares), GFS_Filing: columnsOf(filing), GFS_Files: columnsOf(files),
+      GFS_Groups: columnsOf([{ id: 1, Name: 'Direction', People: `${CAMILLE}\nsam@exemple.fr`, Source: '', Members: ['L', CAMILLE, 'sam@exemple.fr'], Count: 2 },
+        { id: 2, Name: 'Référents RH', People: '', Source: 'Equipes', Members: ['L', CAMILLE], Count: 2 }, { id: 3, Name: 'PUI Bordeaux, direction et dessous', People: '', Source: 'org:Personnes', Node: '0:PUI', Members: ['L', CAMILLE], Count: 41 }]) });
+    const rowsIn = async name => { const data = JSON.parse(JSON.stringify(doc.tables[name])); return data.id.map((id, i) => Object.fromEntries([['id', id], ...Object.keys(data).filter(key => key !== 'id').map(key => [key, data[key][i]])])); };
+    const targets = [{ table: 'GFS_Files', prefix: 'gfs-fichiers:', id: 'FileId', author: 'GFS_Author', stamped: true, open: '' }];
+    const common = { t: i18n.t, container: stage, inertTargets: () => [explorer.root], port: doc.port, targets: () => targets, identity: () => 'chef@exemple.fr', rows: name => rowsIn(name),
+      files: () => [{ key: 'gfs-fichiers:9', name: 'Contrat de maintenance du site, version signée.pdf' }], locale: () => language };
+    const people = new PeopleControl(common);
+    const write = async actions => { try { await doc.port.doc.applyUserActions(actions); window.__repriseActs.push(['write', actions.length]); return { ok: true }; } catch (error) { return { ok: false, message: String(error.message) }; } };
+    const transfer = new TransferControl({ ...common, people, write, choose: async () => { window.__repriseActs.push(['pick']); return 'lea.moreau@exemple.fr'; },
+      rangement: { writeChoices: async () => {} } });
+    const state = async () => ({ ...manageState, spaces: [], spaceRows: peopleSpaces, shareRows: await rowsIn('GFS_Shares'), rows: await rowsIn('GFS_Groups'), owner,
+      groups: owner ? groupsOf(await rowsIn('GFS_Groups')) : [], admin: owner ? null : adminScope(peopleShares, 'admin.direction@exemple.fr'),
+      rules: { resources: [{ id: 1, tableId: 'Salaires' }], rules: [{ resource: 1, aclFormula: `user.Email == "${CAMILLE}"`, memo: '' }] } });
+    return openManage({ container: stage, t: i18n.t, inertTargets: () => [explorer.root], startTab: 'people', locale: () => language, load: async () => state(),
+      onChoosePerson: async () => { window.__repriseActs.push(['choose']); return CAMILLE; }, onReadPerson: (st, person) => people.read(st, person),
+      onTransfer: (st, view, mode) => transfer.run(st, view, mode), onReprises: () => transfer.list() });
+  };
   // La fenêtre « Envoyer à un autre document » (js/sharing/share-other-window.js, test/partager-autre-firefox.mjs) : la vraie fenêtre, sur un parcours dont les réponses sont des doublures (le moteur de partage et Grist se
   // mesurent dans un vrai Grist : labo/run-partager-autre.mjs ; ici, la mise en page et les gestes). `kind` : 'ok' (le document qui répond est dans un dossier, son nom très long), 'perso' (dans l'espace personnel), 'lien' (relier deux documents sans fichier : « Gérer les partages > Autres documents > Relier un document… »), 'lien-neuf' (idem dans un document sans aucun PDF : la table des fichiers naît au « Continuer »),
   // 'refus' (préparer échoue), 'bloque' (l'envoi ne peut pas finir). `window.__sendActs` note ce que le parcours a reçu ; `window.__sendGo()` laisse l'envoi finir.
@@ -810,7 +876,7 @@ async function mount() {
     window.__weightEstimate = estimate;
     return openWeight({ container: stage, t: i18n.t, locale, inertTargets: () => [explorer.root], estimate, load: (update, cancelled) => readWeight(fakeSql(window.__weightKind), update, cancelled) });
   };
-  // La fenêtre « Dépendances » (js/apps/dependencies-window.js, test/dependances-firefox.mjs) : la vraie fenêtre, le vrai catalogue et le vrai relevé de GFS (servis par la page d'essai), le vrai audit des copies
+  // La fenêtre « Sécurité » (js/apps/dependencies-window.js, test/securite-fenetre-firefox.mjs) : la vraie fenêtre, le vrai catalogue et le vrai relevé de GFS (servis par la page d'essai), le vrai audit des copies
   // (les fichiers de vendor/, relus par la page) et les vraies apps : le vrai manifeste de Publipostage+ et le vrai `AppsState`, dont la table du document est une mémoire (`window.__dependencyMemory`). Publipostage+ est
   // installé, ses extensions « Graphique » et « Lecture de PDF » cochées : les lignes d'Écriture en direct, d'ExcelJS… restent « au catalogue ». `window.__tamper` (un bout de chemin) change les octets que la page lit
   // pour ce fichier : l'audit doit alors dire que la copie ne correspond pas. `window.__dependencyBlocked` (un texte) rend les choix impossibles ; `window.__saved` garde les rapports que la page aurait offerts.
@@ -830,7 +896,7 @@ async function mount() {
       return { catalogue, releve, securite };
     });
   window.__dependencyModules = () => dependencyData.then(() => appsState.model());
-  // Ce que les apps déclarent charger elles-mêmes (« Portées par l'app », js/apps/dependencies-carried.js, test/dependances-carried-firefox.mjs) : sans `window.__carried`, aucune app ne déclare rien
+  // Ce que les apps déclarent charger elles-mêmes (« Portées par l'app », js/apps/dependencies-carried.js, test/securite-fenetre-firefox.mjs) : sans `window.__carried`, aucune app ne déclare rien
   // (les mesures de la fenêtre sans cette partie) ; avec, le vrai manifeste de Publipostage+ déclare les siennes, Automation+ (installée) déclare n'en charger aucune, Form+ (pas installée) déclare Leaflet.
   const carriedModel = () => {
     const model = appsState.model();
@@ -849,6 +915,8 @@ async function mount() {
       carried: rows => carriedOf({ modules: carriedModel(), lang: language, rows }),
       security: report ? () => securityOf({ report, modules: carriedModel(), lang: language, relay: window.__relay || null }) : undefined, checkCarried: report ? entry => carriedCheck(report, entry) : undefined,
       verify: row => Promise.all(row.files.map(file => verifyCopy(file, { readBytes, base: location.href }))), blocked: () => window.__dependencyBlocked,
+      toggle: (app, id, on, mode) => appsState.setExtension(app, id, on, mode), access: () => appsAccessOf({ modules: appsState.model(), lang: language }),
+      person: () => ({ why: window.__dependencyBlocked, open: () => { window.__personAsked = (window.__personAsked || 0) + 1; } }),
       apply: (plan, mode) => Promise.all(plan.map(({ app, extensions, natives }) => appsState.setSources(app, { extensions, natives }, mode))),
       ask: opts => ask({ ...opts, container: stage, inertTargets: () => [explorer.root] }), now: () => new Date('2026-11-18T10:30:00Z'), uuid: () => newSerial(),
       save: (name, text) => { window.__saved.push({ name, text }); } });

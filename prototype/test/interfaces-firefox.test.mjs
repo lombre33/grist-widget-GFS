@@ -31,6 +31,8 @@ import { nomsGfsProblems } from './noms-gfs-firefox.mjs';
 import { ouvertsProblems } from './ouverts-firefox.mjs';
 import { barrePages, barreProblems } from './barre-ouverts-firefox.mjs';
 import { partagerProblems } from './partager-firefox.mjs';
+import { personnesProblems } from './personnes-firefox.mjs';
+import { repriseProblems } from './personnes-reprise-firefox.mjs';
 import { partagerAutreProblems } from './partager-autre-firefox.mjs';
 import { partagerRecevoirProblems } from './partager-recevoir-firefox.mjs';
 import { partagesRecusProblems } from './partages-recus-firefox.mjs';
@@ -40,9 +42,7 @@ import { liensEspacesProblems } from './liens-espaces-firefox.mjs';
 import { poidsFenetreProblems } from './poids-fenetre-firefox.mjs';
 import { poidsAlerteProblems } from './poids-alerte-firefox.mjs';
 import { lectureRetenueProblems } from './lecture-retenue-firefox.mjs';
-import { dependancesProblems } from './dependances-firefox.mjs';
-import { carriedProblems } from './dependances-carried-firefox.mjs';
-import { securiteProblems } from './dependances-securite-firefox.mjs';
+import { securiteFenetreProblems } from './securite-fenetre-firefox.mjs';
 import { importerProblems } from './importer-firefox.mjs';
 import { iconProblems } from './icones-firefox.mjs';
 import { dossiersProblems } from './dossiers-firefox.mjs';
@@ -50,7 +50,7 @@ import { favorisDossiersProblems } from './favoris-dossiers-firefox.mjs';
 import { compositeProblems } from './composite-firefox.mjs';
 import { glisserProblems } from './glisser-firefox.mjs';
 import { fenetrageProblems } from './fenetrage-firefox.mjs';
-import { piecesJointesProblems } from './pieces-jointes-firefox.mjs';
+import { piecesJointesProblems, uncheckPieces } from './pieces-jointes-firefox.mjs';
 import { annulerProblems } from './annuler-firefox.mjs';
 import { voileProblems } from './voile-firefox.mjs';
 import { nativesProblems } from './natives-firefox.mjs';
@@ -63,11 +63,11 @@ import { fenetresProblems } from './fenetres-firefox.mjs';
 import { bulleProblems } from './bulle-firefox.mjs';
 import { lecteurPages, lecteurProblems, stubProviders } from './lecteur-firefox.mjs';
 import { accesProblems, contrasteForceProblems } from './acces-firefox.mjs';
-import { ROW_BUTTON, ROW_BUTTON_ACCESS, ROW_HEIGHT, ROW_HEIGHT_ACCESS, TILE_MIN, columnFaults, expectedTileColumns, measureColumns, measureRows, measureTiles } from '../labo/mesures-liste.mjs';
+import { ROW_BUTTON, ROW_BUTTON_ACCESS, ROW_HEIGHT, ROW_HEIGHT_ACCESS, TILE_MIN, columnFaults, columnsAt, expectedTileColumns, measureColumns, measureRows, measureTiles } from '../labo/mesures-liste.mjs';
 import { calendarLogs, calendarProblems } from './mesures-calendrier.mjs';
 import { namesLogs, namesWindowProblems } from './mesures-noms-kit.mjs';
 
-const WIDTHS = [700, 640, 600, 520, 500, 400]; // 700 : le panneau de référence ; 640 : le portable du porteur ; 600 : la plus étroite où la liste a toutes ses colonnes ; 520 : la dernière où le volet reste (liste sans « Modifié » ni « Par ») ; 500 et 400 : la vue étroite
+const WIDTHS = [700, 640, 600, 520, 500, 400]; // 700 : le panneau de référence ; 640 : le portable du porteur (la liste sans « Par » de 600 à 699 px, 23/12) ; 600 : la plus étroite où la liste garde « Modifié » ; 520 : la dernière où le volet reste (liste sans « Modifié » ni « Par ») ; 500 et 400 : la vue étroite
 const SCALES = [1, 1.5];
 const MODES = ['light', 'dark'];
 const LANGUAGES = ['fr', 'en'];
@@ -289,14 +289,14 @@ const TOTAL = { fr: '18,1 Mo', en: '18.1 MB' };
 // Les colonnes de la liste (le poids, demande du porteur du 04/11) et le total du pied : en-têtes qui ne se recouvrent pas, aucune cellule coupée, le poids collé à droite, le total entier et juste ;
 // mesurés avec le tri de chaque colonne (sa flèche élargit l'en-tête), un clic puis deux ; la colonne « Poids » trie le plus lourd d'abord, puis le plus léger ; le tri par nom est rétabli à la fin.
 async function columnProblems(page, width, language, tag) {
-  const narrow = width < 600; // la liste perd « Modifié » et « Par » sous 600 px
   const found = [];
-  // Ici le total est celui de la liste seule : la case « + pièces jointes », cochée de départ depuis le 25/11, ajouterait les pièces (elle se mesure dans test/pieces-jointes-firefox.mjs).
-  await page.run(() => { const box = document.querySelector('.ex-pj input'); if (box && box.checked) box.click(); });
-  const measure = async what => found.push(...columnFaults(await page.run(measureColumns), narrow, `${tag}, ${what}`, TOTAL[language]));
+  // Ici le total est celui de la liste seule : la case des pièces jointes, cochée de départ depuis le 25/11, ajouterait les pièces (elle se mesure dans test/pieces-jointes-firefox.mjs ; depuis le 23/12 elle
+  // est dans la fenêtre « Poids du document »).
+  await uncheckPieces(page);
+  const measure = async what => found.push(...columnFaults(await page.run(measureColumns), width, `${tag}, ${what}`, TOTAL[language]));
   const header = key => page.run(centerOfSelector, `.ls-head .hd[data-sort="${key}"]`);
   await measure('tri par nom');
-  for (const key of narrow ? ['type', 'poids'] : ['type', 'poids', 'mod', 'by']) {
+  for (const key of columnsAt(width).slice(1)) { // « Par » se cache de 600 à 699 px, « Modifié » aussi sous 600 px (labo/mesures-liste.mjs)
     await page.click(...await header(key));
     await measure(`tri par « ${key} », un clic`);
     if (key === 'poids') {
@@ -314,7 +314,7 @@ async function columnProblems(page, width, language, tag) {
   return found;
 }
 
-// Le bouton « Réglages » à la vraie souris, puis la ligne `row` du menu (0 : Langue, 1 : Thème, 2 : Gérer les partages, 3 : Index des noms, 4 : Dépendances, 5 : Réglages avancés, 6 : Position de la barre, 7 : À propos) ; rend ce que le menu montrait avant ce clic.
+// Le bouton « Réglages » à la vraie souris, puis la ligne `row` du menu (0 : Langue, 1 : Thème, 2 : Gérer les partages, 3 : Index des noms, 4 : Sécurité, 5 : Réglages avancés, 6 : Position de la barre, 7 : À propos) ; rend ce que le menu montrait avant ce clic.
 async function openSettings(page, row) {
   await page.click(...await page.run(centerOfGlyph, 'sliders'));
   const shown = await page.until(measureSettingsMenu, [], 1500);
@@ -322,8 +322,8 @@ async function openSettings(page, row) {
   return shown;
 }
 
-const SETTINGS_ROWS = { fr: ['Langue', 'Thème…', 'Gérer les partages…', 'Index des noms…', 'Dépendances…', 'Réglages avancés', 'Position de la barre', 'À propos…'],
-  en: ['Language', 'Theme…', 'Manage sharing…', 'Name index…', 'Dependencies…', 'Advanced settings', 'Bar position', 'About…'] };
+const SETTINGS_ROWS = { fr: ['Langue', 'Thème…', 'Gérer les partages…', 'Index des noms…', 'Sécurité…', 'Réglages avancés', 'Position de la barre', 'À propos…'],
+  en: ['Language', 'Theme…', 'Manage sharing…', 'Name index…', 'Security…', 'Advanced settings', 'Bar position', 'About…'] };
 const ADVANCED_ROWS = { fr: ['Bouton LanguageTool', 'Rouvrir au rechargement'], en: ['LanguageTool button', 'Reopen after a reload'] };
 const LANGUAGE_ROWS = { fr: ['Comme Grist (Français)', 'Français', 'English'], en: ['Same as Grist (English)', 'Français', 'English'] };
 const EDGE_ROWS = { fr: ['À gauche', 'En haut', 'À droite', 'En bas'], en: ['Left', 'Top', 'Right', 'Bottom'] };
@@ -678,6 +678,8 @@ describe('l\'interface sous Firefox', () => {
         problems.push(...await nomsGfsProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await ouvertsProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await partagerProblems(page, language, caption(language, 700, 1, mode)));
+        problems.push(...await personnesProblems(page, language, caption(language, 700, 1, mode)));
+        problems.push(...await repriseProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await partagerAutreProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await partagerRecevoirProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await partagesRecusProblems(page, language, caption(language, 700, 1, mode)));
@@ -687,9 +689,7 @@ describe('l\'interface sous Firefox', () => {
         problems.push(...await poidsFenetreProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await poidsAlerteProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await lectureRetenueProblems(page, language, caption(language, 700, 1, mode)));
-        problems.push(...await dependancesProblems(page, language, caption(language, 700, 1, mode)));
-        problems.push(...await carriedProblems(page, language, caption(language, 700, 1, mode)));
-        problems.push(...await securiteProblems(page, language, caption(language, 700, 1, mode)));
+        problems.push(...await securiteFenetreProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await importerProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await dossiersProblems(page, language, caption(language, 700, 1, mode)));
         problems.push(...await favorisDossiersProblems(page, language, caption(language, 700, 1, mode)));

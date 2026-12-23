@@ -131,7 +131,7 @@ async function playOwner(run) {
   await frame.locator('[data-fk="ask-yes"]').click();
   await frame.locator('.rr[data-group="Lecteurs"]').waitFor({ timeout: 15000 });
   const groups = await rows(run, 'GFS_Groups');
-  const lecteurs = groups.find(row => row.Nom === 'Lecteurs');
+  const lecteurs = groups.find(row => (row.Name || row.Nom) === 'Lecteurs');
   check('le groupe Lecteurs est lu de la table : une personne, l\'adresse nettoyée (espaces, majuscules)', lecteurs && lecteurs.Count === 1 && JSON.stringify(lecteurs.Members).includes(VIEWER), lecteurs);
   await shot(frame, '3-groupes');
   await closeManage(frame);

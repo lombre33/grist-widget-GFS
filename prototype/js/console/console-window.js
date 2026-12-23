@@ -192,6 +192,8 @@ export class ConsoleWindow {
     const running = this.#result.state === 'running';
     const has = Boolean(this.#result.ok && this.#result.columns.length);
     this.#refs.run.setAttribute('aria-disabled', String(running));
+    // devant un aperçu, le bouton plein est « Appliquer » : un seul bleu par écran
+    this.#refs.run.classList.toggle('primary', this.#result.state !== 'preview');
     for (const button of [this.#refs.copy, this.#refs.csv]) button.setAttribute('aria-disabled', String(!has));
   }
 

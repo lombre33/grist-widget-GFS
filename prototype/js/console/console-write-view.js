@@ -15,9 +15,12 @@ function headName(cell, t) {
   return cell.column;
 }
 
+// Un geste du bandeau. Un seul est plein (le bleu va à l'action, contrats 6.4 point 46 du 23/12 : « Appliquer ») et, comme tout bouton qui valide, il n'a pas
+// de coche
+// (`glyph` : null) ; « Ne pas appliquer » et « Annuler » sont neutres.
 function action(act, glyph, label, { primary = false, off = '', extra = {} } = {}) {
   return h('button', { type: 'button', class: primary ? 'btn primary' : 'btn', dataset: { act, fk: act, ...extra }, 'aria-disabled': off ? 'true' : null,
-    title: off || null }, icon(glyph), h('span', { class: 'cs-label' }, label));
+    title: off || null }, glyph ? icon(glyph) : null, h('span', { class: 'cs-label' }, label));
 }
 
 // `result` : { state: 'preview', plan } (js/console/console-write-plan.js). Les lignes que la requête atteindrait, sans qu'une seule soit écrite.
@@ -26,7 +29,7 @@ export function previewView(result, t) {
   const sentences = [plan.count ? t(`cs.w.${plan.kind}`, { n: plan.count, table: plan.table }) : t('cs.w.zero', { table: plan.table })];
   if (plan.kind === 'update' && plan.count && plan.matched > plan.count) sentences.push(t('cs.w.same', { same: plan.matched - plan.count }));
   const banner = h('div', { class: 'cs-banner', role: 'status' }, icon('info'), h('p', null, sentences.join(' ')),
-    action('apply', 'check', t('cs.w.apply'), { primary: true, off: plan.count ? '' : t('cs.w.nothing') }),
+    action('apply', null, t('cs.w.apply'), { primary: true, off: plan.count ? '' : t('cs.w.nothing') }),
     action('discard', 'x', t('cs.w.discard')));
   const table = plan.count ? grid({ columns: plan.head.map(cell => headName(cell, t)), rows: plan.rows }, t) : null;
   return { node: h('div', { class: 'cs-write' }, banner, table), note: t('cs.w.safe') };

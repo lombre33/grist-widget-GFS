@@ -114,6 +114,7 @@ export function buildPlan(parsed, found, records) {
   if (parsed.kind === 'update') plan = updatePlan(parsed, found, records);
   else if (parsed.kind === 'delete') plan = deletePlan(found, records);
   else plan = insertPlan(parsed, found, records);
-  // L'empreinte : ce qui s'écrirait ET ce que les lignes valaient (l'aperçu montre l'avant) ; `applyWrite` la compare à celle d'une relecture juste avant d'écrire.
+  // L'empreinte : ce qui s'écrirait ET ce que les lignes valaient (l'aperçu montre l'avant) ; `applyWrite` la compare à celle d'une relecture juste avant
+  //   d'écrire.
   return plan.problem ? plan : { ...plan, fingerprint: JSON.stringify([plan.actions, plan.undo]) };
 }

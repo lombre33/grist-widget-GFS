@@ -388,7 +388,7 @@ export class GfsController {
     if (this.modulesWindow) this.modulesWindow.relocalize(live);
     if (this.themeWindow) this.themeWindow.relocalize(live);
     this.templates.relocalize(live);
-    for (const module of [this.annuaire, this.atelier, this.guide]) if (module) module.relocalize(); // les modules chargés au premier clic
+    for (const module of [this.annuaire, this.atelier, this.guide, this.consoleTool]) if (module) module.relocalize(); // les modules chargés au premier clic
     this.dock.relabel(this.t);
     this.workControl.relabel();
     this.#reading.show();

@@ -1,0 +1,261 @@
+// La fenêtre de la console (demande du porteur du 23/12 : « une console Python et pareil en SQL »), lot 1 : la console SQL en lecture. Une fenêtre sur la base
+// commune (js/ui/modal.js, charte) : le titre et le pied restent en place, seuls les volets défilent ; Échap la ferme, un clic à côté ne ferme rien. À gauche,
+// les tables et colonnes du document (une recherche, un clic écrit le nom dans la requête) ; à droite, la requête, « Exécuter » (Ctrl+Entrée), « Copier » et
+// « CSV », et le résultat. L'onglet Python est là, grisé, avec sa raison (jamais masqué). Elle ne lit ni n'écrit rien : la lecture et l'exécution sont à
+// js/console/console-control.js, qui lui donne ce qu'elle montre et reçoit ce que la personne demande. La requête tapée n'est jamais perdue : chaque caractère
+// part au contrôleur (`onDraft`), qui la garde même quand la fenêtre se ferme.
+
+import { h } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
+import { mountWindow, giveBackFocus, trapTab, listKeys, isCovered } from '../ui/modal.js';
+import { filterSchema } from './console-schema.js';
+import { resultView } from './console-result.js';
+
+// Les mots que SQL réserve et qu'un nom de colonne peut porter (« Order », « Group », « Index ») : écrits entre guillemets dans la requête.
+const RESERVED = new Set(['abort', 'action', 'add', 'all', 'alter', 'and', 'as', 'asc', 'between', 'by', 'case', 'check', 'collate', 'column', 'commit',
+  'constraint',
+  'create', 'cross', 'current', 'default', 'delete', 'desc', 'distinct', 'drop', 'else', 'end', 'escape', 'except', 'exists', 'filter', 'following', 'for',
+    'foreign',
+  'from', 'full', 'glob', 'group', 'having', 'if', 'in', 'index', 'inner', 'insert', 'intersect', 'into', 'is', 'join', 'key', 'left', 'like', 'limit', 'match',
+    'natural',
+  'no', 'not', 'null', 'of', 'offset', 'on', 'or', 'order', 'outer', 'over', 'partition', 'primary', 'range', 'references', 'right', 'row', 'rows', 'select',
+    'set', 'table',
+  'then', 'to', 'union', 'unique', 'update', 'using', 'values', 'view', 'when', 'where', 'window', 'with']);
+
+// Un nom prêt à être écrit dans une requête : nu quand SQL le lit sans guillemets, sinon entre guillemets doubles.
+export function sqlName(name) {
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !RESERVED.has(name.toLowerCase()) ? name : `"${name.replace(/"/g, '""')}"`;
+}
+
+const stateKey = state => (state === 'ready' ? '' : `cs.schema.${state}`);
+
+export class ConsoleWindow {
+  #o;
+  #root = null;
+  #refs = null;
+  #mounted = null;
+  #schema = { state: 'loading', tables: [] };
+  #query = '';
+  #open = new Set(); // les tables dont la liste montre les colonnes
+  #result = { state: 'idle' };
+  #note = '';
+
+  // opts : { container, t, inertTargets(), draft() -> le texte gardé, onDraft(texte), onRun(texte), onCopy(), onCsv(), onClose() }
+  constructor(opts) { this.#o = opts; }
+
+  get isOpen() { return this.#root !== null; }
+
+  open() {
+    if (this.#root) return;
+    this.#build();
+    this.#mounted = mountWindow({ container: this.#o.container, root: this.#root, inertTargets: () => this.#o.inertTargets(),
+      onKey: event => this.#keydown(event) });
+    this.#refs.editor.value = this.#o.draft();
+    this.#paint();
+    this.#refs.editor.focus({ preventScroll: true });
+  }
+
+  close() {
+    if (!this.#root) return;
+    const { opener, unmount } = this.#mounted;
+    unmount();
+    this.#root = null;
+    this.#refs = null;
+    this.#mounted = null;
+    giveBackFocus(opener);
+    this.#o.onClose();
+  }
+
+  // La langue de GFS a changé : une fenêtre ouverte réécrit ses textes.
+  relocalize({ t }) {
+    this.#o = { ...this.#o, t };
+    this.#paint();
+  }
+
+  // { state: 'loading' | 'ready' | 'failed' | 'none', tables } : les tables du document.
+  showSchema(next) {
+    this.#schema = next;
+    this.#paintSchema();
+  }
+
+  // Le résultat de la dernière exécution (js/console/console-result.js), ou `{ state: 'running' }`.
+  showResult(next) {
+    this.#result = next;
+    this.#note = '';
+    this.#paintResult();
+  }
+
+  get query() { return this.#refs ? this.#refs.editor.value : this.#o.draft(); }
+
+  // ---------- ce qui se bâtit ----------
+
+  #button(act, glyph, extra = {}) {
+    return h('button', { type: 'button', class: 'btn', dataset: { act, fk: act }, ...extra }, icon(glyph), h('span', { class: 'cs-label' }));
+  }
+
+  #build() {
+    const refs = {
+      title: h('h2', { id: 'cs-title' }),
+      sql: h('button', { type: 'button', class: 'cs-seg-b', 'aria-pressed': 'true', dataset: { act: 'sql', fk: 'tab-sql' } }, icon('table'),
+        h('span', { class: 'cs-seg-t' })),
+      python: h('button', { type: 'button', class: 'cs-seg-b', 'aria-disabled': 'true', dataset: { act: 'python', fk: 'tab-python' } }, icon('terminal'),
+        h('span', { class: 'cs-seg-t' })),
+      search: h('input', { type: 'search', autocomplete: 'off', dataset: { fk: 'search' } }),
+      tables: h('ul', { class: 'cs-tables' }),
+      editor: h('textarea', { class: 'cs-editor', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', rows: '3', dataset: { fk: 'editor' } }),
+      out: h('div', { class: 'cs-out', 'aria-live': 'polite' }),
+      note: h('p', { class: 'mod-note cs-note', 'aria-live': 'polite' }),
+      close: h('button', { type: 'button', class: 'btn', dataset: { act: 'close', fk: 'close' } }),
+    };
+    refs.run = this.#button('run', 'play', { class: 'btn primary' });
+    refs.copy = this.#button('copy', 'copy');
+    refs.csv = this.#button('csv', 'download');
+    this.#refs = refs;
+    const side = h('aside', { class: 'cs-side' }, h('label', { class: 'inp-search cs-search' }, icon('search'), refs.search), refs.tables);
+    const main = h('div', { class: 'cs-main' }, refs.editor, h('div', { class: 'cs-bar' }, refs.run, h('span', { class: 'cs-grow' }), refs.copy, refs.csv),
+      refs.out);
+    const section = h('section', { class: 'mod cs', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cs-title' },
+      h('header', { class: 'mod-head cs-head' }, h('div', { class: 'cs-top' }, icon('terminal', 'cs-logo'), refs.title,
+        h('span', { class: 'cs-seg', role: 'group' }, refs.sql, refs.python))),
+      h('div', { class: 'mod-body cs-body' }, side, main), h('footer', { class: 'mod-foot' }, refs.note, refs.close));
+    this.#root = h('div', { class: 'mod-scrim cs-scrim' }, section);
+    refs.search.addEventListener('input', () => { this.#query = refs.search.value; this.#paintSchema(); });
+    refs.editor.addEventListener('input', () => this.#o.onDraft(refs.editor.value));
+    this.#root.addEventListener('click', event => this.#click(event));
+  }
+
+  // ---------- ce qui se voit ----------
+
+  #paint() {
+    if (!this.#root) return;
+    const { t } = this.#o;
+    const r = this.#refs;
+    r.title.textContent = t('cs.title');
+    r.sql.querySelector('.cs-seg-t').textContent = t('cs.tab.sql');
+    r.python.querySelector('.cs-seg-t').textContent = t('cs.tab.python');
+    r.python.title = t('cs.python.soon');
+    r.search.placeholder = t('cs.schema.search');
+    r.search.setAttribute('aria-label', t('cs.schema.search'));
+    r.editor.placeholder = t('cs.editor.placeholder');
+    r.editor.setAttribute('aria-label', t('cs.editor.label'));
+    for (const [button, label, tip] of [[r.run, 'cs.run', 'cs.run.tip'], [r.copy, 'cs.copy', 'cs.copy.tip'], [r.csv, 'cs.csv', 'cs.csv.tip']]) {
+      button.querySelector('.cs-label').textContent = t(label);
+      button.title = t(tip);
+    }
+    r.close.textContent = t('cs.close');
+    this.#paintSchema();
+    this.#paintResult();
+  }
+
+  #paintSchema() {
+    if (!this.#root) return;
+    const { t } = this.#o;
+    const { state, tables } = this.#schema;
+    const list = this.#refs.tables;
+    list.replaceChildren();
+    if (state !== 'ready') { list.append(h('li', { class: 'cs-note-li' }, t(stateKey(state)))); return; }
+    const shown = filterSchema(tables, this.#query);
+    if (!shown.length) { list.append(h('li', { class: 'cs-note-li' }, t(this.#query.trim() ? 'cs.schema.empty' : 'cs.schema.none'))); return; }
+    for (const found of shown) list.append(this.#tableRow(found));
+  }
+
+  #tableRow({ table, shown, open }) {
+    const { t } = this.#o;
+    const opened = open || this.#open.has(table.name);
+    const row = h('li', { class: 'cs-table' }, h('div', { class: 'cs-trow' },
+      h('button', { type: 'button', class: 'cs-tg', 'aria-expanded': String(opened), title: t('cs.schema.toggle', { name: table.name }),
+        'aria-label': t('cs.schema.toggle', { name: table.name }), dataset: { act: 'toggle', table: table.name, fk: `tg-${table.name}` } },
+          icon(opened ? 'chev-down' : 'chev-right')),
+      h('button', { type: 'button', class: 'cs-tn', title: t('cs.schema.table', { name: table.name }),
+        dataset: { act: 'table', table: table.name, fk: `tn-${table.name}` } },
+        h('span', { class: 'cs-name' }, table.name), h('span', { class: 'cs-count' }, String(table.columns.length)))));
+    if (opened) {
+      row.append(h('ul', { class: 'cs-cols' }, shown.map(column => h('li', null,
+        h('button', { type: 'button', class: 'cs-col', title: t('cs.schema.column', { name: column.name }),
+        dataset: { act: 'column', column: column.name, fk: `tc-${table.name}-${column.name}` } }, h('span', { class: 'cs-name' }, column.name),
+        h('span', { class: 'cs-type', title: column.formula ? t('cs.schema.formula') : null }, column.formula ? `${column.type} ƒ` : column.type))))));
+    }
+    return row;
+  }
+
+  #paintResult() {
+    if (!this.#root) return;
+    const { t } = this.#o;
+    const view = resultView(this.#result, t);
+    this.#refs.out.replaceChildren(view.node);
+    this.#note = view.note;
+    this.#refs.note.textContent = this.#note;
+    const running = this.#result.state === 'running';
+    const has = Boolean(this.#result.ok && this.#result.columns.length);
+    this.#refs.run.setAttribute('aria-disabled', String(running));
+    for (const button of [this.#refs.copy, this.#refs.csv]) button.setAttribute('aria-disabled', String(!has));
+  }
+
+  // ---------- ce que la personne fait ----------
+
+  // Écrit `text` dans la requête, là où est le curseur (ou à la place de ce qui est choisi), avec une espace avant et après quand le mot voisin en a besoin.
+  #insert(text) {
+    const editor = this.#refs.editor;
+    const { selectionStart: from, selectionEnd: to, value } = editor;
+    const before = from > 0 && !/(?:\s|[(,.])$/.test(value.slice(0, from)) ? ' ' : '';
+    const after = to < value.length && !/^[\s),.;]/.test(value.slice(to)) ? ' ' : '';
+    editor.setRangeText(`${before}${text}${after}`, from, to, 'end');
+    editor.focus({ preventScroll: true });
+    this.#o.onDraft(editor.value);
+  }
+
+  // Ouvre ou ferme les colonnes d'une table ; le clavier revient sur le bouton d'où il est parti (`from` : `tg` la flèche, `tn` le nom).
+  #toggle(name, from = 'tg') {
+    if (this.#open.has(name)) this.#open.delete(name); else this.#open.add(name);
+    this.#paintSchema();
+    const back = [...this.#refs.tables.querySelectorAll('[data-fk]')].find(node => node.dataset.fk === `${from}-${name}`);
+    if (back) back.focus({ preventScroll: true });
+  }
+
+  #click(event) {
+    const button = event.target.closest('[data-act]');
+    if (!button || !this.#root.contains(button)) return;
+    const { act, table, column } = button.dataset;
+    const off = button.getAttribute('aria-disabled') === 'true';
+    if (act === 'close') this.close();
+    else if (act === 'python') this.#say(this.#o.t('cs.python.soon'));
+    else if (act === 'toggle') this.#toggle(table);
+    else if (act === 'table') this.#insert(sqlName(table));
+    else if (act === 'column') this.#insert(sqlName(column));
+    else if (act === 'run' && !off) this.#o.onRun(this.#refs.editor.value);
+    else if (act === 'copy' && !off) this.#o.onCopy();
+    else if (act === 'csv' && !off) this.#o.onCsv();
+  }
+
+  // Une phrase au pied de la fenêtre (la raison d'un geste grisé, le retour d'une copie) ; le prochain résultat la remplace.
+  say(text) { this.#say(text); }
+
+  #say(text) {
+    if (this.#refs) this.#refs.note.textContent = text;
+  }
+
+  #keydown(event) {
+    if (isCovered(this.#root)) return;
+    const doc = this.#root.ownerDocument;
+    const active = doc.activeElement;
+    if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); this.close(); return; }
+    if (event.key === 'Tab') { trapTab(event, this.#root, this.#refs.editor); return; }
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && active === this.#refs.editor) {
+      event.preventDefault();
+      if (this.#result.state !== 'running') this.#o.onRun(this.#refs.editor.value);
+      return;
+    }
+    if (active && active.closest && active.closest('.cs-side')) this.#sideKeys(event, active);
+  }
+
+  // Le clavier de la liste des tables : les flèches vont de la recherche aux noms et aux colonnes, → ouvre les colonnes d'une table et ← les referme.
+  #sideKeys(event, active) {
+    const items = [...this.#refs.tables.querySelectorAll('.cs-tn, .cs-col')];
+    if (active.classList.contains('cs-tn') && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+      const name = active.dataset.table;
+      if (this.#open.has(name) !== (event.key === 'ArrowRight')) { event.preventDefault(); this.#toggle(name, 'tn'); }
+      return;
+    }
+    if (active === this.#refs.search || items.includes(active)) listKeys(event, { search: this.#refs.search, items });
+  }
+}

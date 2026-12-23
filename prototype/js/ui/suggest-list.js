@@ -19,8 +19,15 @@ export function closeSuggest() {
 }
 export const suggestIsOpen = () => current !== null;
 
+// Une liste de plus (js/ui/suggest-multi.js) prend la place de celle qui est ouverte, et la rend en se fermant : une seule liste à la fois.
+export function claimSuggest(api) {
+  if (current && current !== api) current.close();
+  current = api;
+}
+export function releaseSuggest(api) { if (current === api) current = null; }
+
 // La liste se pose sous le champ (au-dessus quand le bas du cadre manque de place), à sa largeur au moins.
-function place(list, input, host) {
+export function place(list, input, host) {
   const anchor = (input.closest('.field') || input).getBoundingClientRect();
   const box = host.getBoundingClientRect();
   list.style.minWidth = `${Math.round(anchor.width)}px`;
@@ -39,7 +46,7 @@ function place(list, input, host) {
 }
 
 // L'article choisi (flèches) : sa classe, `aria-selected`, et `aria-activedescendant` de la ligne de saisie ; il reste dans la vue de la liste.
-function markActive(list, input, active) {
+export function markActive(list, input, active) {
   [...list.querySelectorAll('[role="option"]')].forEach((node, at) => {
     node.classList.toggle('is-active', at === active);
     node.setAttribute('aria-selected', String(at === active));

@@ -14,6 +14,7 @@ import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, contrastProblems } from './lab-pdf.mjs';
 import { seedAnnuaire } from './jeu-annuaire.mjs';
 import { gfsFrame, fits } from './lab-droits.mjs';
+import { openAnnuaire, reloaded, bottomIn, popupFits, mineOf, norm } from './lab-groupes.mjs';
 import { rowsOf } from './lab-rest.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
@@ -30,34 +31,11 @@ const ARCHIVISTE = 'Archiviste';
 const shot = async (frame, name) => (await frame.frameElement()).screenshot({ path: join(SHOTS, `${TAG}-${name}.png`) });
 const LIGHT_READER_OFF = /la lecture légère des fichiers est éteinte pour cette session/;
 const unexpected = run => run.problems.filter(problem => !run.allow.some(known => known.test(problem)) && !LIGHT_READER_OFF.test(problem));
-const mineOf = async run => ((await rowsOf(run, '_grist_ACLRules')) || []).filter(rule => String(rule.memo || '').startsWith('GFS : Annuaire'));
 const toastOf = async frame => (await frame.locator('#toast').innerText().catch(() => '')).trim();
-const norm = text => text.replace(/\s+/g, ' ');
 
-// Ouvre la fenêtre de l'annuaire (le bouton du titre de l'explorateur).
-async function openAnnuaire(frame, page) {
-  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
-  await frame.locator('.mod.an').waitFor({ state: 'visible' });
-  await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
-  await page.waitForTimeout(400);
-}
-
-// Un geste qui fait recharger la page à Grist : le cadre de GFS se détache, un autre se rouvre.
-async function reloaded(run, frame, selector) {
-  for (let i = 0; i < 240 && !frame.isDetached(); i++) await run.page.waitForTimeout(250);
-  const next = await gfsFrame(run.page, { keep: true });
-  await next.locator(selector).waitFor({ state: 'visible', timeout: 40000 });
-  return next;
-}
-
-// Le bas d'un élément dans le cadre de GFS (700 × 400) : `boundingBox` de Playwright compte depuis la page de Grist, pas depuis le cadre.
-const bottomIn = (frame, selector) => frame.locator(selector).evaluate(node => ({ bottom: Math.round(node.getBoundingClientRect().bottom), height: window.innerHeight }));
-// Une liste flottante tient dans le cadre (rien ne sort de côté ni par le bas).
-const popupFits = (frame, selector) => frame.locator(selector).evaluate(node => {
-  const box = node.getBoundingClientRect();
-  return box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight;
-});
 const options = frame => frame.locator('.menu.sug [role="option"]');
+// La liste des postes reste ouverte tant qu'on coche (23/12, « plusieurs postes à la fois ») : « Fermer » la referme, et rend le bouton qu'elle couvrait.
+const closeList = async frame => { await frame.locator('[data-fk="manage-poste-done"]').click(); await frame.locator('.menu.sug').waitFor({ state: 'detached' }); };
 const texts = async locator => (await locator.allInnerTexts()).map(norm);
 
 async function play(run) {
@@ -232,6 +210,10 @@ async function play(run) {
   const postes2 = frame.locator('[data-fk="manage-group-postes"]');
   await postes2.fill('directrice generale');
   await postes2.press('Enter');
+  check('la liste reste ouverte après Entrée (on en coche d\'autres), le poste est coché et sa pastille est là', (await frame.locator('.menu.sug-multi').count()) === 1
+    && (await frame.locator('.mg-postebox .mg-chip').count()) === 2 && (await frame.locator('.sug-multi-item .sug-cb.is-on').count()) === 1);
+  await closeList(frame);
+  check('« Fermer » referme la liste : le poste reste, le formulaire aussi', (await frame.locator('.mg-postebox .mg-chip').count()) === 2 && (await frame.locator('.mod.mg').count()) === 1);
   await frame.locator('[data-fk="manage-group-save"]').click();
   await frame.locator('.mod.mg [data-fk="manage-group-new"]').waitFor({ timeout: 40000 });
   await page.waitForTimeout(500);
@@ -245,6 +227,7 @@ async function play(run) {
   await frame.locator('[data-fk="manage-group-name"]').fill('Finances seules');
   await frame.locator('[data-fk="manage-group-postes"]').fill('directeur des finances');
   await frame.locator('[data-fk="manage-group-postes"]').press('Enter');
+  await closeList(frame);
   await frame.locator('[data-fk="manage-group-save"]').click();
   await frame.locator('.mod.mg .rr[data-group="Finances seules"]').waitFor({ timeout: 40000 });
   await page.waitForTimeout(500);

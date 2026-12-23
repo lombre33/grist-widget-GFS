@@ -1,0 +1,64 @@
+/* « Choisir dans l'organigramme » (js/sharing/org-pick-window.js ; 23/12) : l'arbre de l'annuaire à gauche (une case par niveau), les postes ou les personnes du niveau
+   vu à droite (une case par ligne). Mêmes jetons que le reste ; mesuré à 700 × 400 : l'en-tête, deux colonnes qui défilent chacune, un pied d'une ligne. */
+.mod.op { width: min(var(--win-xl), 100%); height: 100%; }
+.mod.op .mod-head { padding: 9px 14px 8px; }
+.mod-body.op-body { display: flex; padding: 0; overflow: hidden; }
+.op-treecol { flex: none; width: min(250px, 38%); display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); background: var(--bg); }
+.op-tree { flex: 1; min-height: 0; overflow: auto; padding: 4px 4px 8px; }
+.op-tn { display: flex; align-items: center; gap: 4px; height: 28px; padding-left: calc(4px + var(--d, 0) * 12px); padding-right: 6px; border-radius: var(--radius-sm); }
+.op-tn:hover { background: var(--surface-sunken); }
+.op-tn.is-viewed { background: var(--accent-soft); }
+.op-chev { flex: none; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; color: var(--text-muted); cursor: pointer; }
+.op-chev.is-none { cursor: default; }
+.op-chev .ic { width: 12px; height: 12px; transition: transform .12s; }
+.op-chev.is-open .ic { transform: rotate(90deg); }
+.op-cbtn, .op-all, .op-row { font: inherit; color: inherit; cursor: pointer; }
+.op-cbtn { flex: none; display: inline-flex; padding: 0; border: 0; background: none; border-radius: var(--radius-xs); }
+.op-nm { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 6px; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; font-size: max(12.5px, var(--fs-min)); text-align: left; cursor: pointer; }
+.op-nm span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-nm small { flex: none; font-size: max(11px, var(--fs-min)); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.op-cb { width: 16px; height: 16px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--text-muted); border-radius: var(--radius-xs); background: var(--surface); color: var(--on-accent); }
+.op-cb .ic { width: 12px; height: 12px; display: none; }
+.op-cb.is-on, .op-cb.is-mixed { background: var(--accent-solid); border-color: var(--accent-solid); }
+.op-cb.is-on .ic:first-child, .op-cb.is-mixed .ic:last-child { display: block; }
+.op-list { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.op-tb { display: flex; align-items: center; gap: 8px; padding: 8px 12px 4px; }
+.op-search { flex: 1 1 auto; min-width: 0; }
+.op-seg { flex: none; display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.op-mode { height: 28px; padding: 0 10px; border: 0; background: var(--surface); color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; }
+.op-mode.is-on { background: var(--accent-solid); color: var(--on-accent); }
+.op-crumb { padding: 0 14px 4px; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.op-rowh, .op-row { display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 28px; width: 100%; box-sizing: border-box; user-select: none; }
+.op-rowh { flex: none; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface-sunken); font-size: max(11px, var(--fs-min)); font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
+.op-all { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font-size: max(12px, var(--fs-min)); color: var(--text); text-transform: none; letter-spacing: 0; text-align: left; font-weight: 700; }
+.op-all[aria-disabled="true"] { color: var(--text-muted); cursor: not-allowed; }
+.op-c2, .op-who { flex: none; width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-c3, .op-where { flex: none; width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-rows { flex: 1; min-height: 0; overflow: auto; }
+.op-row { border: 0; border-bottom: 1px solid var(--border); background: none; text-align: left; font-size: max(12.5px, var(--fs-min)); }
+.op-row:hover { background: var(--surface-sunken); }
+.op-row.is-on { background: var(--accent-soft); }
+.op-row.is-locked { cursor: not-allowed; color: var(--text-muted); }
+.op-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-who, .op-where { color: var(--text-muted); }
+.op-who.is-vacant { font-style: italic; }
+.op-empty { margin: 14px; color: var(--text-muted); }
+.op-empty .btn { margin-top: 8px; }
+.op-foot { gap: 8px; }
+.op-sum { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: max(12.5px, var(--fs-min)); }
+.op-sum small { font-size: max(11px, var(--fs-min)); color: var(--text-muted); }
+.op-foot .mod-note { flex: none; }
+.op-foot .mod-note:empty { display: none; }
+.op-tn button:focus-visible, .op-row:focus-visible, .op-all:focus-visible, .op-mode:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width: 520px) { .op-treecol { width: 38%; } .op-c3, .op-where { display: none; } }
+
+/* La liste à cocher du champ « postes » (js/ui/suggest-multi.js) : comme l'autocomplétion, avec une case par article, une phrase et « Terminé » en haut, « Cocher les n postes » dessous. */
+.menu.sug.sug-multi { max-height: 220px; padding: 0 3px 3px; }
+.sug-multi-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -3px 2px; padding: 4px 10px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: max(11px, var(--fs-min)); color: var(--text-muted); }
+.sug-multi-done { flex: none; padding: 2px 4px; border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: max(12px, var(--fs-min)); font-weight: 700; cursor: pointer; }
+.sug-multi-all { display: block; width: calc(100% + 6px); height: 28px; margin: 0 -3px 2px; padding: 0 10px; border: 0; border-bottom: 1px solid var(--border); background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.sug-cb { flex: none; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--text-muted); border-radius: var(--radius-xs); background: var(--surface); color: var(--on-accent); }
+.sug-cb .ic { width: 12px; height: 12px; display: none; }
+.sug-cb.is-on { background: var(--accent-solid); border-color: var(--accent-solid); }
+.sug-cb.is-on .ic { display: block; }
+.sug-multi-head button:focus-visible, .sug-multi-all:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

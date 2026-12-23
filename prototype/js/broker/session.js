@@ -248,6 +248,11 @@ export class AppSession {
   // cadre est détruit avant sa réponse.
   fabricate(args) { return this.#envelope.call('fabriquer', args); }
 
+  // L'app reçoit une action qu'une autre lui demande d'écrire chez elle (`demande`, contrats 5.4, point 30) : la réponse `{ crees, refuses }` vient quand elle
+  // a fini, sans délai ici (js/broker/fabrication.js pose les siens). Rejetée avec le code de l'app, `GFS_INCONNU` si elle ne connaît pas l'appel,
+  // `GFS_INACTIF` si son cadre est détruit avant sa réponse.
+  demand(args) { return this.#envelope.call('demande', args); }
+
   // L'app est-elle sous les yeux de la personne ? Faux tant que l'explorateur la cache (un appel du lecteur de vidéos qui arrive alors est ignoré).
   get shown() { return this.#shown; }
 

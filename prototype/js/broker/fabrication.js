@@ -10,12 +10,18 @@
 // (`actions.exporter`, contrats 5.4, point 29), ou dans l'un des formats qu'elle déclare quand elle en a plusieurs (`format`, 23/12). Même cadre caché, même
 // file d'attente, mêmes limites de temps ; mais aucune app active n'est requise, aucune ligne d'état n'est posée (le panneau du ZIP dit où il en est) et aucune
 // fenêtre ne s'ouvre pour allumer une app : une app éteinte est un refus en clair.
+//
+// Le même cadre caché sert à demander à une autre app d'écrire chez elle (`demander { app, action, valeurs }`, décision du porteur du 23/12, « Calendar+ crée
+// l'événement » ; contrats 5.4, point 30) : au lieu d'un fichier, l'app visée rend `{ crees, refuses }` pour une action de la liste fermée de GFS. Mêmes file,
+// délais, fenêtre des tables et app active obligatoire ; une app n'écrit jamais dans les tables d'une autre, c'est celle qui reçoit qui écrit, avec son
+// manifeste.
 
 import { ERR, Refus, readRefusal } from './filter.js';
 import { within } from './within.js';
 import { tablesQuestion } from './quiet-tables-window.js';
-import { exportFormats, fabricationAsked, fabricationMade } from '../apps/manifest-fabrication.js';
+import { demandAccepted, demandAsked, exportFormats, fabricationAsked, fabricationMade } from '../apps/manifest-fabrication.js';
 import { checkFile, fileName, mimeOf, readExport, readRequest } from './fabrication-file.js';
+import { demandCount, readAnswer, readDemand } from './demande-file.js';
 
 const TIMING = Object.freeze({ poll: 150, start: 90000, make: 120000, idle: 30000 });
 const MESSAGE_MAX = 300;
@@ -37,7 +43,7 @@ export class Fabrication {
   #timing;
   #queue = Promise.resolve();
   #service = null; // l'app qui fabrique, en place : { id, app, session, served (une promesse), ready(), fail(erreur), idle (le minuteur) }
-  #job = null; // la fabrication en cours : { caller, name, app, declined, verdict }
+  #job = null; // la fabrication (ou la demande d'action) en cours : { caller, name, app, kind ('fab' ou 'dem'), declined, verdict }
   #asking = 0; // fenêtres ouvertes : le délai de l'app ne court pas pendant ce temps
 
   // host : { session() (l'app active), appById(id) -> { manifest } | null, appName(id), t(clé, vars), say(texte) (la ligne d'état), ask(réglages) ->
@@ -52,7 +58,7 @@ export class Fabrication {
 
   // Les appels que reçoit l'app active (contrats 5.1) ; jamais ceux du second cadre, qui n'a que `contexte` et `stockage`.
   handlers(session) {
-    return { fabriquer: args => this.#request(session, args) };
+    return { fabriquer: args => this.#request(session, args), demander: args => this.#demand(session, args) };
   }
 
   // L'app active se ferme ou est remplacée : ce qu'elle attendait est abandonné, l'app qui fabriquait est détruite aussitôt.
@@ -93,11 +99,29 @@ export class Fabrication {
     return this.#enqueue(() => this.#run(caller, want, target));
   }
 
+  // Une action demandée à une autre app, dans l'ordre d'arrivée. Les refus de forme et de droit partent tout de suite, avant que rien ne démarre : la liste
+  // des actions est fermée, les deux apps doivent l'avoir déclarée (`actions.demander` chez l'une, `actions.accepte` chez l'autre).
+  async #demand(caller, args) {
+    const want = readDemand(args);
+    const host = this.#host;
+    this.#stillActive(caller);
+    if (want.app === caller.id) throw refuse('demander : une app ne se demande pas une action à elle-même.');
+    const target = host.appById(want.app);
+    if (!target) throw new Refus(ERR.INTROUVABLE, `GFS ne connaît pas l'app « ${want.app} ».`);
+    if (!demandAsked(caller.manifest, want.app).includes(want.action)) throw refuse(
+      `demander : ${want.action} ne figure pas dans actions.demander de l'app « ${caller.id} » pour l'app « ${want.app} ».`);
+    if (!demandAccepted(target.manifest).includes(want.action)) throw refuse(
+      `demander : l'app « ${want.app} » ne déclare pas l'action ${want.action} dans actions.accepte.`);
+    return this.#enqueue(() => this.#run(caller, want, target));
+  }
+
   #enqueue(work) {
     const turn = this.#queue.then(work);
     this.#queue = turn.catch(() => {});
     return turn;
   }
+
+  get #kind() { return this.#job ? this.#job.kind : 'fab'; }
 
   #stillActive(caller) {
     if (caller !== this.#host.session()) throw new Refus(ERR.INACTIF, `L'app n'est plus active.`);
@@ -110,16 +134,17 @@ export class Fabrication {
     await this.#unlocked(want.app, quiet);
     if (!quiet) this.#stillActive(caller);
     const app = host.appName(want.app);
-    const name = want.nom || (want.periode && want.periode.libelle) || want.modele;
-    const job = { caller, name, app, declined: false, verdict: null };
+    const kind = want.action ? 'dem' : 'fab'; // une action demandée (`demander`) ou un fichier fabriqué (`fabriquer`, `exporter`)
+    const name = want.action ? host.t(`dem.what.${want.action}`, { n: demandCount(want) }) : want.nom || (want.periode && want.periode.libelle) || want.modele;
+    const job = { caller, name, app, kind, declined: false, verdict: null };
     this.#job = job;
-    if (!quiet) host.say(host.t('fab.status', { name, app }));
+    if (!quiet) host.say(host.t(`${kind}.status`, { name, app }));
     try {
       const service = await this.#started(target);
       const answer = await this.#made(service, caller, want);
-      return await this.#reply(want, answer, app, name);
+      return await (want.action ? this.#answer(want, answer, app) : this.#reply(want, answer, app, name));
     } catch (error) {
-      throw job.declined ? new Refus(ERR.ANNULE, host.t('fab.err.declined')) : error;
+      throw job.declined ? new Refus(ERR.ANNULE, host.t(`${kind}.err.declined`)) : error;
     } finally {
       if (!quiet) host.say('');
       this.#job = null;
@@ -155,7 +180,7 @@ export class Fabrication {
       await within(entry.served, this.#timing.start, { poll: this.#timing.poll, paused: () => this.#asking > 0 });
     } catch (error) {
       this.#destroy();
-      throw error && error.late ? new Refus(ERR.ECHEC, this.#host.t('fab.err.noStart', { app: entry.app })) : error;
+      throw error && error.late ? new Refus(ERR.ECHEC, this.#host.t(`${this.#kind}.err.noStart`, { app: entry.app })) : error;
     }
     return entry;
   }
@@ -173,7 +198,7 @@ export class Fabrication {
     };
     entry.session = host.openService(target, {
       router,
-      onStatus: kind => { if (kind === 'timeout') entry.fail(new Refus(ERR.ECHEC, host.t('fab.err.noStart', { app: entry.app }))); },
+      onStatus: status => { if (status === 'timeout') entry.fail(new Refus(ERR.ECHEC, host.t(`${this.#kind}.err.noStart`, { app: entry.app }))); },
       envelopeHandlers: session => ({
         contexte: async () => { const context = await host.contextFor(session); entry.ready(); return context; },
         ...host.storage(session),
@@ -213,7 +238,7 @@ export class Fabrication {
       this.#asking += 1;
       job.verdict = Promise.resolve(host.ask(tablesQuestion({ t: host.t, app: job.app, name: job.name,
         caller: job.caller.explorer ? host.t('fab.explorer') : host.appName(job.caller.id), tables: names,
-        kind: 'fab' })))
+        kind: job.kind })))
         .catch(() => false)
         .then(agreed => { this.#asking -= 1; job.declined = !agreed; return Boolean(agreed); });
     }
@@ -224,19 +249,27 @@ export class Fabrication {
 
   // L'appel `fabriquer` à l'app qui fabrique : au plus 120 s d'attente. Son erreur repart à l'app qui demande, avec son code.
   async #made(service, caller, want) {
-    const { periode, nom, valeurs } = want;
-    const args = { de: { app: caller.id }, modele: want.modele, format: want.format, ...(want.table ? { table: want.table, lignes: want.lignes } : {}),
-      ...(periode ? { periode } : {}), ...(nom ? { nom } : {}), ...(valeurs ? { valeurs } : {}) };
+    const args = callArgs(caller, want);
     try {
-      return await within(service.session.fabricate(args), this.#timing.make, { poll: this.#timing.poll, paused: () => this.#asking > 0 });
+      const call = want.action ? service.session.demand(args) : service.session.fabricate(args);
+      return await within(call, this.#timing.make, { poll: this.#timing.poll, paused: () => this.#asking > 0 });
     } catch (error) {
       if (error && error.late) {
         this.#destroy(); // une app qui ne répond pas n'est pas gardée
-        throw new Refus(ERR.ECHEC, this.#host.t('fab.err.silent', { app: service.app }));
+        throw new Refus(ERR.ECHEC, this.#host.t('fab.err.silent', { app: service.app })); // le même texte pour les deux : « n'a pas répondu à temps »
       }
       const code = error && typeof error.code === 'string' && CODE.test(error.code) ? error.code : ERR.ECHEC;
       throw new Refus(code, String((error && error.message) || 'Erreur').slice(0, MESSAGE_MAX));
     }
+  }
+
+  // Ce que GFS rend à l'app qui a demandé une action : la réponse de l'app visée, lue (`{ crees, refuses }`, un élément par chose demandée), ou `GFS_ECHEC`.
+  async #answer(want, answer, app) {
+    const host = this.#host;
+    if (this.#job && this.#job.declined) throw new Refus(ERR.ANNULE, host.t('dem.err.declined')); // la personne a refusé les tables : l'app n'a rien pu écrire
+    const read = readAnswer(answer, demandCount(want), host.t('dem.err.unanswered', { app }));
+    if (!read) throw new Refus(ERR.ECHEC, host.t('dem.err.badAnswer', { app }));
+    return read;
   }
 
   // Ce que GFS rend à l'app qui demande : le fichier vérifié, nommé et typé par GFS (jamais par l'app qui fabrique), et le fichier qu'a servi le modèle.
@@ -249,6 +282,15 @@ export class Fabrication {
     if (made) reply.modele = made;
     return reply;
   }
+}
+
+// Les arguments de l'appel que reçoit l'app visée : `demande { de, action, valeurs }` pour une action demandée, `fabriquer { de, modele, format, … }` sinon.
+function callArgs(caller, want) {
+  const de = { app: caller.id };
+  if (want.action) return { de, action: want.action, valeurs: want.valeurs };
+  const { periode, nom, valeurs } = want;
+  return { de, modele: want.modele, format: want.format, ...(want.table ? { table: want.table, lignes: want.lignes } : {}),
+    ...(periode ? { periode } : {}), ...(nom ? { nom } : {}), ...(valeurs ? { valeurs } : {}) };
 }
 
 // `modele` de la réponse : `{ app, id, type }`, le fichier de l'app qui fabrique que le modèle a servi. Un autre `app` que celle qui répond, ou une forme hors

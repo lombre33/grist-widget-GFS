@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-DvorqR5m7/gRgIijzDO19Vova69MuvBGv0GmuFORnOI='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-2Lxm8Y561ad965UpHg7PDiZSa8sBDF0nf+TMgJPgxog='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="kit/css/composants.css?v=d32c647740">
 <link rel="stylesheet" href="css/gfs.css?v=561fcd76f5">
 <link rel="stylesheet" href="css/controls.css?v=7e103e4042">
@@ -239,7 +239,7 @@
     "./js/apps/manifest-names.js": "./js/apps/manifest-names.js?v=c4e17ea272",
     "./js/apps/manifest-places.js": "./js/apps/manifest-places.js?v=fb114b8177",
     "./js/apps/manifest-security.js": "./js/apps/manifest-security.js?v=26e9b6523e",
-    "./js/apps/manifest.js": "./js/apps/manifest.js?v=4a20cb2dd9",
+    "./js/apps/manifest.js": "./js/apps/manifest.js?v=ddbce68b36",
     "./js/apps/modules-model.js": "./js/apps/modules-model.js?v=c3fd60515a",
     "./js/apps/modules-window.js": "./js/apps/modules-window.js?v=599c9a2e27",
     "./js/apps/natives.js": "./js/apps/natives.js?v=1595303d5d",
@@ -929,7 +929,7 @@
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
 <link rel="modulepreload" href="./js/atelier/atelier-draft-sweep.js?v=e70e222d9f">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=abd93ccd80">
-<link rel="modulepreload" href="./js/apps/manifest.js?v=4a20cb2dd9">
+<link rel="modulepreload" href="./js/apps/manifest.js?v=ddbce68b36">
 <link rel="modulepreload" href="./js/broker/state.js?v=69aa288268">
 <link rel="modulepreload" href="./js/broker/broker.js?v=8e232a224b">
 <link rel="modulepreload" href="./js/shell/controller-assembly.js?v=b5e4a92c9c">

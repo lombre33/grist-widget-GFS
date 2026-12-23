@@ -17,8 +17,8 @@ const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
 const run = `calendrier-${lang}-${scheme}`;
 const WORDS = lang === 'fr'
-  ? { choose: 'Choisir', cancelPick: 'Annuler', pickTitle: 'Choisir une personne dans l’annuaire', titlePlaceholder: 'Ajouter un titre', untitled: 'Sans titre', create: 'Créer la table Événements', undo: 'Annuler la création', save: 'Enregistrer', table: 'Evenements', person: 'Personne', person_add: /Ajouter une personne de l.annuaire/, title: 'Titre', start: 'Début' }
-  : { choose: 'Choose', cancelPick: 'Cancel', pickTitle: 'Choose a person from the directory', titlePlaceholder: 'Add a title', untitled: 'Untitled', create: 'Create the Events table', undo: 'Undo the creation', save: 'Save', table: 'Events', person: 'Person', person_add: /Add a person from the directory/, title: 'Title', start: 'Start' };
+  ? { choose: 'Choisir', cancelPick: 'Annuler', pickTitle: 'Choisir une personne dans l’annuaire', titlePlaceholder: 'Ajouter un titre', untitled: 'Sans titre', create: 'Créer la table Événements', undo: 'Annuler la création', save: 'Enregistrer', showCalendar: 'Afficher le calendrier', table: 'Evenements', person: 'Personne', person_add: /Ajouter une personne de l.annuaire/, title: 'Titre', start: 'Début' }
+  : { choose: 'Choose', cancelPick: 'Cancel', pickTitle: 'Choose a person from the directory', titlePlaceholder: 'Add a title', untitled: 'Untitled', create: 'Create the Events table', undo: 'Undo the creation', save: 'Save', showCalendar: 'Show the calendar', table: 'Events', person: 'Person', person_add: /Add a person from the directory/, title: 'Title', start: 'Start' };
 // Depuis 0.15.0 l'app crée une septième colonne, `Description` (`Description` aussi en anglais) : les six premières sont celles de la consigne 003.
 const COLUMNS = lang === 'fr' ? ['Titre', 'Debut', 'Fin', 'Categorie', 'Lieu', 'Personne', 'Description'] : ['Title', 'Start', 'End', 'Category', 'Place', 'Person', 'Description'];
 const APP_URL = /(apps\/calendrier|grist-widget-calendar-plus)\//;
@@ -107,8 +107,8 @@ await page.waitForTimeout(3000);
 check('le clic recrée la table', (await listTables()).includes(WORDS.table), await listTables());
 
 // ----- 3. « Choisir dans l'annuaire ».
-// « Enregistrer » : le calendrier lit la table neuve (une seule écriture de réglages, au geste).
-await app.getByRole('button', { name: WORDS.save, exact: true }).click();
+// « Afficher le calendrier » (0.87.0, démarrage en deux étapes) : le calendrier lit la table neuve (une seule écriture de réglages, au geste).
+await app.getByRole('button', { name: WORDS.showCalendar, exact: true }).click();
 await page.waitForTimeout(2500);
 await page.waitForTimeout(1500);
 // Le document d'un établissement : l'annuaire de 18 personnes du labo (jeu-annuaire.mjs), posé par GFS comme avec l'accord de la personne.
@@ -201,9 +201,13 @@ check('GFS ne refuse rien du reste', refusals.length === 0, refusals);
 // La roue, « Ajouter un attribut », la carte « Personne » (dégrisée seulement quand GFS a dit au moins un annuaire), un nom, « Créer la colonne ».
 await page.keyboard.press('Escape');
 await page.waitForTimeout(600);
-await app.locator('#app-settings').click();
-await app.locator('#app-settings-menu [data-id="attribute"]').click();
-const attrWindow = app.locator('#app-attribute-window');
+// Depuis la 0.89.0, l'attribut se règle par agenda : le volet, le « … » de l'agenda, « Colonnes et attributs… », « Nouvel attribut ».
+await app.locator('#app-side-toggle').click();
+await page.waitForTimeout(600);
+await app.locator('.side-more').first().click();
+await app.locator('#side-agenda-menu [data-id="columns"]').click();
+await app.getByRole('button', { name: lang === 'fr' ? 'Nouvel attribut' : 'New attribute' }).click();
+const attrWindow = app.locator('#app-setup-window'); // depuis la 0.90.0, la création se fait dans la fenêtre « Colonnes et attributs »
 await attrWindow.locator('.pp-modal-box').waitFor({ state: 'visible' });
 await page.waitForTimeout(800);
 const personCard = attrWindow.locator('.attr-card[data-kind="person"]');
@@ -213,11 +217,11 @@ await lab.shotPanel(run, '5-attribut', lab.frame);
 const attrName = lang === 'fr' ? 'Participants' : 'Attendees';
 const attrId = attrName;
 await personCard.click();
-await app.locator('#attr-name').fill(attrName);
+await app.locator('#setup-name').fill(attrName);
 const directoryRow = await attrWindow.locator('.attr-directory, #attr-directory').first().innerText().catch(() => '');
 say('annuaire proposé :', directoryRow.replace(/\s+/g, ' '));
 check('la fenêtre propose l\'annuaire de GFS (« Annuaire de l’établissement »)', /Annuaire de l.établissement/.test(directoryRow), directoryRow);
-const summary = (await attrWindow.locator('.attr-summary').innerText().catch(() => '')).replace(/\s+/g, ' ');
+const summary = (await attrWindow.locator('.attr-note:not(.setup-list-hint)').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
 say('résumé :', summary);
 const columnsBeforeAttr = await columnsOf(WORDS.table);
 check('rien n\'est écrit avant « Créer la colonne »', columnsBeforeAttr.length === COLUMNS.length, columnsBeforeAttr);

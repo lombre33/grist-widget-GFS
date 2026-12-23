@@ -59,6 +59,11 @@ function setup({ answer = async args => created(args), served = true, lock = nul
 
 // ---------- la forme de la demande ----------
 
+test('contrats 5.4 point 30 : le manifeste de Calendar+ déclare ce qu\'elle sait recevoir (0.92.0, consigne 028), sans qu\'un essai le lui ajoute', () => {
+  assert.deepEqual(demandAccepted(calendrier()), ['evenement.creer']);
+  assert.deepEqual(validateManifest(calendrier()), { ok: true, errors: [] });
+});
+
 test('contrats 5.4 point 30 : une demande lue telle que l\'app l\'a écrite, dans des objets neufs', () => {
   const raw = demand({ valeurs: { evenements: [event({ agenda: 'Équipe', lieu: 'Salle 12', note: 'Apporter le plan.' })] } });
   const read = readDemand(raw);
@@ -140,7 +145,8 @@ test('contrats 2.7 point 9 : `actions.demander` et `actions.accepte` sont valid�
   assert.deepEqual(demandAsked(asker(), 'publipostage'), [], 'une app qu\'elle ne nomme pas : rien');
   assert.deepEqual(demandAsked(board(), 'calendrier'), [], 'GFS ne déclare rien pour Board+ avant qu\'elle dise qu\'elle sait');
   assert.deepEqual(demandAccepted(receiver()), ['evenement.creer']);
-  assert.deepEqual(demandAccepted(calendrier()), [], 'ni pour Calendar+');
+  assert.deepEqual(demandAccepted(calendrier()), ['evenement.creer'], 'Calendar+ le déclare elle-même depuis la 0.92.0 (consigne 028)');
+  assert.deepEqual(demandAccepted({ ...calendrier(), actions: { ...calendrier().actions, accepte: undefined } }), [], 'sans la ligne, rien');
   assert.equal(asks('calendrier').errors.join(), 'actions.demander : liste attendue');
   assert.match(asks([{ actions: ['evenement.creer'] }]).errors.join(), /actions\.demander\[\] : \{ app, actions \} attendu/);
   assert.match(asks([{ app: 'board', actions: ['evenement.creer'] }]).errors.join(), /à elle-même/);
@@ -192,7 +198,7 @@ test('contrats 5.4 point 30 : qui peut demander — la forme, soi-même, une app
   const wrongTarget = setup({ caller: { id: 'board', manifest: other, policy: policyOf(other) } });
   await assert.rejects(wrongTarget.call(demand()), refused(/actions\.demander/));
   // l'app visée ne dit pas qu'elle sait
-  const dumb = setup({ target: calendrier() });
+  const dumb = setup({ target: { ...calendrier(), actions: { ...calendrier().actions, accepte: undefined } } });
   await assert.rejects(dumb.call(demand()), refused(/ne déclare pas l'action evenement\.creer dans actions\.accepte/));
   assert.equal(dumb.log.opened.length, 0, 'et rien ne démarre : un bouton sans réponse serait pire qu\'un bouton grisé');
   // un `fabriquer` d'une app n'ouvre pas la porte de `demander`

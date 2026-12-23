@@ -8,7 +8,10 @@ import { readConfig } from '../js/annuaire/annuaire-config.js';
 import { buildPeople } from '../js/annuaire/annuaire-model.js';
 import { posteChoices } from '../js/annuaire/annuaire-groups-poste-view.js';
 import { posteTree } from '../js/annuaire/annuaire-poste-tree.js';
-import { openFor, pathOf, rangeOf, rowsFor, stateOf, summaryOf, toggled, underOf, visibleNodes } from '../js/sharing/org-pick-model.js';
+import { coveredBy, followToggled, followerOf, nodeStateOf, openFor, pathOf, rangeOf, resultOf, rowsFor, stateOf, summaryOf, toggled, underOf,
+  visibleNodes } from '../js/sharing/org-pick-model.js';
+import { holdersTip } from '../js/sharing/holders-tip.js';
+import { peopleOfGroup, viewOf, countsOf } from '../js/sharing/group-people-model.js';
 
 const { t } = createI18n('fr');
 const col = (id, type, extra = {}) => ({ id, type, genre: type.startsWith('Ref:') ? 'ref' : 'text', ref: type.startsWith('Ref:') ? type.slice(4) : '', visible: '', formula: false, ...extra });
@@ -126,4 +129,110 @@ test('la phrase du pied : le nombre de postes et de personnes, ou « Rien de coc
   assert.equal(summaryOf({ postes: new Set(), people: new Set() }, t), 'Rien de coché');
   assert.equal(summaryOf({ postes: new Set([1]), people: new Set() }, t), '1 poste');
   assert.equal(summaryOf({ postes: new Set([1, 2, 3]), people: new Set([4, 5]) }, t), '3 postes · 2 personnes');
+});
+
+// « Service entier » (23/12) : le groupe suit un nœud et tout ce qui est dessous.
+test('suivre un service : il couvre ses nœuds et ses lignes ; la racine ne se suit pas ; un nœud sous un service suivi ne se suit pas deux fois', () => {
+  const none = new Set();
+  const finances = new Set([node('Finances').id]);
+  assert.equal(followerOf(tree, node('Budget').id, finances).name, 'Finances', 'un service couvre ce qui est dessous');
+  assert.equal(followerOf(tree, node('Finances').id, finances).name, 'Finances', 'et lui-même');
+  assert.equal(followerOf(tree, node('Recrutement').id, finances), null, 'pas un autre service');
+  assert.equal(followerOf(tree, node('Ressources').id, finances), null, 'pas ce qui est au-dessus');
+  assert.equal(followToggled(tree, none, ''), none, 'la racine ne se suit pas');
+  assert.equal(followToggled(tree, finances, node('Budget').id), finances, 'sous un service suivi : rien de plus');
+  assert.deepEqual([...followToggled(tree, none, node('Budget').id)], [node('Budget').id]);
+  assert.deepEqual([...followToggled(tree, finances, node('Finances').id)], [], 'un second clic ne le suit plus');
+  const both = followToggled(tree, new Set([node('Budget').id, node('Achats').id]), node('Finances').id);
+  assert.deepEqual([...both], [node('Finances').id], 'suivre le service entier remplace ce que ses services suivaient déjà');
+  assert.deepEqual([...coveredBy(tree, finances, 'postes')].sort(), [1, 2, 3, 5]);
+  assert.deepEqual([...coveredBy(tree, finances, 'people')].sort(), [1, 2, 3]);
+});
+
+test('les lignes d\'un service suivi se voient cochées et grisées, avec « Suivi par « … » » ; la case de ses nœuds est pleine', () => {
+  const follow = new Set([node('Finances').id]);
+  const rows = rowsFor(tree, { mode: 'postes', node: node('Ressources').id, query: '', follow }, { t });
+  const row = id => rows.find(each => each.id === id);
+  assert.equal(row(1).followed, true);
+  assert.equal(row(1).locked, 'Suivi par « Finances »');
+  assert.equal(row(4).followed, false, 'le poste de l\'autre direction se coche seul');
+  assert.equal(row(4).locked, '');
+  const picked = { postes: new Set(), people: new Set(), follow };
+  const covered = coveredBy(tree, follow, 'postes');
+  const state = id => nodeStateOf(tree, id, { mode: 'postes', picked, follow, covered });
+  assert.equal(state(node('Finances').id), 'on');
+  assert.equal(state(node('Budget').id), 'on', 'sous un service suivi : pleine');
+  assert.equal(state(node('Ressources').id), 'mixed', 'au-dessus : une partie');
+  assert.equal(state(node('RH').id), 'off');
+});
+
+test('la phrase du pied compte les services, puis ce que les services ne couvrent pas déjà ; le résultat laisse les postes couverts et garde les adresses', () => {
+  const follow = new Set([node('Finances').id]);
+  const picked = { postes: new Set([1, 2, 4]), people: new Set([1, 3]), follow };
+  assert.equal(summaryOf(picked, t, tree), '1 service suivi · 1 poste · 0 personne'.replace(' · 0 personne', ''), 'le poste 4 seul est hors du service ; les deux personnes y sont déjà');
+  assert.equal(summaryOf({ postes: new Set(), people: new Set(), follow: new Set() }, t, tree), 'Rien de coché');
+  assert.equal(summaryOf({ postes: new Set([1]), people: new Set(), follow: new Set([node('Finances').id, node('RH').id]) }, t, tree), '2 services suivis');
+  const out = resultOf(tree, picked);
+  assert.deepEqual(out.postes, [4], 'les postes déjà suivis par le service ne se répètent pas dans le champ');
+  assert.deepEqual(out.people.sort(), [1, 3], 'une adresse choisie reste choisie');
+  assert.deepEqual(out.follow, [node('Finances').id]);
+  assert.deepEqual([...openFor(tree, { postes: new Set(), people: new Set(), follow: new Set([node('Budget').id]) })].sort(), ['', node('Ressources').id, node('Finances').id].sort(),
+    'l\'arbre s\'ouvre jusqu\'au service suivi');
+});
+
+test('les titulaires au survol (« 3 titulaires » : je veux les voir) : un nom par ligne, quinze au plus puis « … et n autres », rien pour un poste vacant', () => {
+  assert.equal(holdersTip(['Ana', 'Bob'], t), 'Ana\nBob');
+  assert.equal(holdersTip([], t), '', 'un poste vacant : le mot « vacant » se lit déjà à côté');
+  assert.equal(holdersTip(['', '  ', null], t), '');
+  const many = Array.from({ length: 18 }, (_, i) => `P${i}`);
+  const lines = holdersTip(many, t).split('\n');
+  assert.equal(lines.length, 16);
+  assert.equal(lines.at(-1), '… et 3 autres');
+  assert.equal(holdersTip(many.slice(0, 16), t).split('\n').at(-1), '… et 1 autre');
+  assert.equal(holdersTip(many.slice(0, 16), createI18n('en').t).split('\n').at(-1), '… and 1 more');
+  const row = rowsFor(tree, { mode: 'postes', node: '', query: '' }, { t }).find(each => each.label === 'Directeur des finances');
+  assert.equal(row.tip, 'Nathan Roussel', 'la ligne d\'un poste porte les noms de ses titulaires');
+  assert.equal(rowsFor(tree, { mode: 'postes', node: '', query: '' }, { t }).find(each => each.label === 'Poste libre').tip, '');
+});
+
+test('« Cochés » : la liste ne garde que ce que le groupe prend déjà (lignes cochées, ou couvertes par un service suivi) ; les personnes sont rangées par nom', () => {
+  const all = rowsFor(tree, { mode: 'postes', node: '', query: '' }, { t });
+  const ticked = new Set([all[0].id, all[2].id]);
+  const only = rowsFor(tree, { mode: 'postes', node: '', query: '', only: true, ticked }, { t });
+  assert.deepEqual(only.map(row => row.id), [all[0].id, all[2].id]);
+  assert.deepEqual(rowsFor(tree, { mode: 'postes', node: '', query: '', only: true, ticked: new Set() }, { t }), [], 'rien de coché : une liste vide (la fenêtre propose « Tout afficher »)');
+  const finances = node('Finances');
+  const covered = rowsFor(tree, { mode: 'postes', node: finances.id, query: '', only: true, ticked: new Set(), follow: new Set([finances.id]) }, { t });
+  assert.equal(covered.length, finances.postes.length, 'un service suivi couvre ses postes : ils comptent comme cochés');
+  const names = rowsFor(tree, { mode: 'people', node: '', query: '' }, { t }).map(row => row.label);
+  assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })));
+});
+
+test('qui est dans le groupe : une personne par ligne avec ce qui l\'y met (poste, service suivi, adresse tapée) ; une fiche sans adresse est dite, jamais masquée', () => {
+  const finances = node('Finances');
+  const posteId = tree.postes.find(poste => poste.label === 'Chef des achats').id;
+  const rows = peopleOfGroup({ tree, ids: [posteId], follow: [finances.id], addresses: ['dehors@x.fr', 'paul@x.fr'] });
+  const byName = Object.fromEntries(rows.map(row => [row.name || row.email, row]));
+  assert.deepEqual(byName['Paul Girard'].via, ['poste', 'service', 'address'], 'Paul : son poste, le service suivi et son adresse tapée, une seule ligne');
+  assert.deepEqual(byName['Nathan Roussel'].via, ['service']);
+  assert.deepEqual(byName['dehors@x.fr'].via, ['address'], 'une adresse tapée qui n\'est celle de personne : une ligne avec l\'adresse');
+  assert.equal(byName['Nathan Roussel'].poste, 'Directeur des finances');
+  assert.equal(new Set(rows.map(row => row.key)).size, rows.length, 'chaque personne une fois');
+  const nomail = peopleOfGroup({ tree, ids: [tree.postes.find(poste => poste.label === 'Cheffe de recrutement').id] });
+  assert.equal(nomail.length, 1);
+  assert.equal(nomail[0].mail, false, 'Anna Perrin n\'a pas d\'adresse : la ligne est grisée, le groupe ne peut pas la prendre');
+  assert.deepEqual(peopleOfGroup({ tree }), [], 'rien de choisi : personne');
+});
+
+test('le listing : la recherche (mots dans n\'importe quel ordre, accents ignorés), le filtre par origine, le tri par colonne dans les deux sens', () => {
+  const rows = peopleOfGroup({ tree, ids: tree.postes.map(poste => poste.id), follow: [], addresses: ['dehors@x.fr'] });
+  assert.deepEqual(countsOf(rows), { all: rows.length, poste: rows.length - 1, service: 0, address: 1 });
+  assert.deepEqual(viewOf(rows, { query: 'girard paul' }).map(row => row.name), ['Paul Girard'], 'les mots dans n\'importe quel ordre');
+  assert.deepEqual(viewOf(rows, { query: 'inès' }).map(row => row.name), ['Inès Moreau']);
+  assert.deepEqual(viewOf(rows, { via: 'address' }).map(row => row.email), ['dehors@x.fr']);
+  const asc = viewOf(rows, { sort: 'name', dir: 1 }).map(row => row.name || row.email);
+  assert.deepEqual(viewOf(rows, { sort: 'name', dir: -1 }).map(row => row.name || row.email), [...asc].reverse());
+  const byPoste = viewOf(rows, { sort: 'poste' }).map(row => row.poste);
+  assert.deepEqual(byPoste, [...byPoste].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })));
+  assert.equal(viewOf(rows, { query: 'zzzz' }).length, 0);
 });

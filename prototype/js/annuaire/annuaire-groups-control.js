@@ -17,6 +17,8 @@ import { columnOf } from './annuaire-schema.js';
 import { codes } from './annuaire-lock-view.js';
 import { takenNames, groupBlock } from './annuaire-groups-view.js';
 import { openGroupWindow, openPoseWindow } from './annuaire-groups-window.js';
+import { multiChoice } from './annuaire-groups-multi.js';
+import { openOrgPick } from '../sharing/org-pick-window.js';
 import { pickFrom } from '../ui/pick-window.js';
 import { redirect } from '../ui/redirect.js';
 
@@ -99,13 +101,50 @@ export class GroupsControl {
     const base = await this.#prepare();
     if (!base) return false;
     const { rows, raw, schema, say, have } = base;
+    const here = { source: null };
     const choice = await openGroupWindow({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, tree: data.tree, levels: data.config.levels,
-      annuaire: annuaire.name, node, taken: takenNames(rows) });
+      annuaire: annuaire.name, node, taken: takenNames(rows), pick: current => this.#pickMany({ annuaire, data }, here, current) });
     if (!choice) return false;
+    if (choice.multi) return this.#saveMany({ source: here.source, choice, resume });
     const plan = planOrgGroup({ raw, groupRows: rows, groupColumns: have, table: annuaire.table, config: data.config, schema, ...choice, say });
     if (!plan.ok) return this.#refused(plan.reason);
     if (plan.rules && !(await this.#first(plan, { annuaire, say, groupAdds: GROUP_ORG_COLUMNS.filter(id => !have.has(id)) }))) return false;
     return this.#write(plan, { name: choice.name, say, resume });
+  }
+
+  // « Cocher plusieurs… » de la fenêtre du niveau (23/12) : le choix à cases de « Gérer les partages » (js/sharing/org-pick-window.js), sur l'organigramme de
+  // CET annuaire. `here.source` garde ce que `#sourceFor` a lu (une seule lecture par fenêtre) ; `current` : { postes, people, follow } à rouvrir. Rend le
+  // choix à garder (voir `multiChoice`), ou null quand la personne renonce ou que l'organigramme ne se lit pas (dit : jamais une impasse, le bouton qui règle
+  // ce qui manque).
+  async #pickMany({ annuaire, data }, here, current) {
+    const { t } = this.#o;
+    here.source ??= await this.#sourceFor(annuaire);
+    const source = here.source;
+    if (!source.ok || !source.org) {
+      here.source = null;
+      const fix = source.ok ? source.orgFix : source.fix;
+      const why = source.ok ? t('orgpick.noLevels') : source.why;
+      if (fix && (await this.#o.ask({ title: t('an.grp.multi.title'), message: why, confirmLabel: fix.label,
+        cancelLabel: t('rights.ask.cancel') }))) await fix.run();
+      else if (!fix) this.#o.notice(why);
+      return null;
+    }
+    const org = source.org;
+    const [postes, nodes] = [new Set(org.postes.map(poste => poste.id)), new Set(org.nodes.map(node => node.id))];
+    const rows = new Set(org.people.map(person => person.row));
+    const answer = await openOrgPick({ container: this.#o.container, inertTargets: this.#o.inertTargets, t, tree: org, okKey: 'orgpick.use',
+      picked: { postes: current.postes.filter(id => postes.has(id)), follow: current.follow.filter(id => nodes.has(id)),
+        people: current.people.filter(row => rows.has(row)) } });
+    return answer ? multiChoice({ answer, orgTree: org, tree: data.tree, t }) : null;
+  }
+
+  // L'écriture d'un groupe d'après un choix à cases : un groupe de postes (les postes cochés, les services suivis, les adresses des personnes cochées).
+  async #saveMany({ source, choice, resume }) {
+    const { multi } = choice;
+    const wanted = new Set(multi.people);
+    const people = [...new Set(source.org.people.filter(person => wanted.has(person.row) && person.email).map(person => person.email))].join('\n');
+    const done = await this.savePoste({ source, name: choice.name, people, ids: multi.postes, follow: multi.follow, resume });
+    return Boolean(done);
   }
 
   // Les postes que le formulaire d'un groupe de « Gérer les partages » propose (23/12) : l'annuaire qui a une colonne « Poste » utilisable (le premier, quand
@@ -120,7 +159,17 @@ export class GroupsControl {
     if (!found.length) return { ok: false, why: t('an.grp.noAnnuaire'), fix: { label: t('imp.dir.create'),
       run: async () => Boolean(await this.#o.createAnnuaire()) } };
     const schema = await this.#o.schema();
-    if (!schema) return { ok: false, why: t('an.opt.lockWhy.unreadable') };
+    return schema ? this.#sourceFrom(found, schema) : { ok: false, why: t('an.opt.lockWhy.unreadable') };
+  }
+
+  // La même lecture, pour un seul annuaire (celui de la fenêtre du niveau) : voir `posteSource`.
+  async #sourceFor(annuaire) {
+    const schema = await this.#o.schema();
+    return schema ? this.#sourceFrom([annuaire], schema) : { ok: false, why: this.#o.t('an.opt.lockWhy.unreadable') };
+  }
+
+  async #sourceFrom(found, schema) {
+    const { t } = this.#o;
     const usable = await this.#usable(found, schema);
     if (usable.column) {
       const { annuaire, data, column } = usable;
@@ -155,16 +204,17 @@ export class GroupsControl {
   // nom, ses adresses (`people`) et les lignes des postes (`ids`). Même première pose que le groupe de l'organigramme (la protection de la colonne du poste et
   // la garde de création : un seul rechargement, la première fois). Rend { ok: true }, ou null quand la personne renonce ou qu'une fenêtre a dit ce qui ne va
   // pas (le formulaire reste ouvert avec sa saisie).
-  async savePoste({ source, group = null, name, people = '', ids }) {
+  async savePoste({ source, group = null, name, people = '', ids, follow = [], resume = 'manage:groups' }) {
     const base = await this.#prepare();
     if (!base) return null;
     const { rows, raw, schema, say, have } = base;
-    const plan = planPosteGroup({ raw, groupRows: rows, groupColumns: have, table: source.annuaire.table, config: source.data.config, schema, name, ids, people,
+    const plan = planPosteGroup({ raw, groupRows: rows, groupColumns: have, table: source.annuaire.table, config: source.data.config, schema, name, ids, follow,
+      people,
       id: group ? group.id : null, say });
     if (!plan.ok) { await this.#refused(plan.reason); return null; }
     const groupAdds = plan.group.filter(action => action[0] === 'AddColumn').map(action => action[2]);
     if (plan.rules && !(await this.#first(plan, { annuaire: source.annuaire, say, groupAdds }))) return null;
-    return (await this.#write(plan, { name, say, resume: 'manage:groups' })) ? { ok: true } : null;
+    return (await this.#write(plan, { name, say, resume })) ? { ok: true } : null;
   }
 
   // Ce que les deux gestes lisent avant leur fenêtre : { rows (les groupes), raw (les règles), schema, say (la note de chaque règle), have (les colonnes de la
@@ -189,7 +239,9 @@ export class GroupsControl {
       const mail = keyPath(config.email).length === 1 ? columnOf(schema, annuaire.table, keyPath(config.email)[0]) : null;
       const rows = rowsOf(people);
       const addresses = mail ? [...new Set(rows.map(row => String(row[mail.id] || '').trim().toLowerCase()).filter(Boolean))].sort() : [];
-      const postes = posteChoices({ postRows: rowsOf(posts), people: rows, column: found.column, label: found.label });
+      const name = keyPath(config.name).length === 1 ? columnOf(schema, annuaire.table, keyPath(config.name)[0]) : null;
+      const postes = posteChoices({ postRows: rowsOf(posts), people: rows, column: found.column, label: found.label, who: name ? name.id : '',
+        mail: mail ? mail.id : '' });
       return { postes, addresses, org: this.#orgOf({ annuaire, found, config, schema, data, tables: { [found.table]: posts, [annuaire.table]: people },
         postes }) };
     } catch (error) {

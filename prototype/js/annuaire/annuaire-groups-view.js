@@ -40,16 +40,24 @@ export function openAt(tree, id) {
 // Le nom que le groupe propose : le chemin entier (« Ressources › Finances » n'est pas la « Finances » d'un autre pôle), et ce qui dit « sans le dessous ».
 export const defaultName = (path, only, t) => `${path.join(SEP)}${only ? ` ${t('an.grp.onlyTag')}` : ''}`;
 
-// Les autres nœuds de même nom (leur chemin) : ils ne sont pas dans le groupe, et la fenêtre le dit.
-function twinsOf(tree, node) {
+// Les autres nœuds de même nom (leur chemin) : ils ne sont pas dans le groupe, et la fenêtre le dit. Avec « et dessous », ce qui est sous le niveau choisi EST
+// dans le groupe : un service de même nom que son pôle n'est pas un jumeau (23/12, « ADERA › ADERA »).
+function twinsOf(tree, node, only) {
   const found = [];
   const walk = (each, trail) => each.ch.forEach(child => {
     const here = [...trail, child.name];
-    if (child.name === node.name && child.id !== node.id) found.push(here.join(SEP));
+    if (child.name === node.name && child.id !== node.id && (only || !inside(child.id, node.id))) found.push(here.join(SEP));
     walk(child, here);
   });
   walk(tree, []);
   return found;
+}
+
+// Le nom écrit d'un groupe : { clean (le nom que le groupe portera, ou null), problem ('' | 'empty' | 'invalid' | 'taken') } ; `taken` : les noms déjà pris, en
+// minuscules.
+export function nameProblem(written, taken = new Set()) {
+  const clean = groupName(written);
+  return { clean, problem: !String(written).trim() ? 'empty' : (!clean ? 'invalid' : (taken.has(clean.toLowerCase()) ? 'taken' : '')) };
 }
 
 // Le brouillon d'un groupe : { node, path, scope ('below' | 'only'), people (combien y entrent), direct (rangées à ce niveau), kids ([{ name, n }] : ce qui est
@@ -62,10 +70,9 @@ export function groupDraft({ tree, id, scope = 'below', name = '', edited = fals
   if (!node || !path) return null;
   const only = scope === 'only';
   const written = edited ? name : defaultName(path, only, t);
-  const clean = groupName(written);
-  const problem = !String(written).trim() ? 'empty' : (!clean ? 'invalid' : (taken.has(clean.toLowerCase()) ? 'taken' : ''));
+  const { clean, problem } = nameProblem(written, taken);
   return { node, path, scope: only ? 'only' : 'below', people: only ? node.own.length : node.count, direct: node.own.length,
-    kids: only ? [] : node.ch.map(child => ({ name: child.name, n: child.count })), twins: twinsOf(tree, node), name: written, clean, problem };
+    kids: only ? [] : node.ch.map(child => ({ name: child.name, n: child.count })), twins: twinsOf(tree, node, only), name: written, clean, problem };
 }
 
 // La hiérarchie que la recherche garde : { root, open } ; `open` : les nœuds à déplier pour qu'on voie ce qui correspond (null sans recherche : la fenêtre

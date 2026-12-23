@@ -82,8 +82,11 @@ function memberChips(t, group) {
 // Ce que dit la ligne d'un groupe que l'annuaire détermine : le nombre de personnes, son origine (le niveau de l'organigramme, ou le poste), et ce qui manque.
 function derivedNotes(t, group) {
   const count = t('manage.groups.count', { n: group.count });
-  if (group.poste) return [count, t('manage.groups.poste', { table: group.poste.table }),
-    group.count === 0 ? t('manage.groups.poste.empty') : null].filter(Boolean);
+  if (group.poste) {
+    const follow = (group.poste.follow || []).length > 0;
+    const key = !follow ? 'manage.groups.poste' : group.poste.ids.length ? 'manage.groups.poste.follow' : 'manage.groups.follow';
+    return [count, t(key, { table: group.poste.table }), group.count === 0 && !follow ? t('manage.groups.poste.empty') : null].filter(Boolean);
+  }
   return [count, t('manage.groups.org', { table: group.org.table }), group.org.scope === 'only' ? t('manage.groups.org.only') : null,
     group.count === 0 ? t('manage.groups.org.empty') : null].filter(Boolean);
 }
@@ -145,7 +148,8 @@ function groupForm(ctx, group, draft = null) {
   no.addEventListener('click', () => ctx.guard.request(() => (draft ? ctx.leaveDraft() : ctx.edit(null))));
   yes.addEventListener('click', () => {
     const text = people.take();
-    const values = { name: name.value, people: text, postes: postes ? postes.ids() : [], postesChanged: Boolean(postes && postes.changed()) };
+    const values = { name: name.value, people: text, postes: postes ? postes.ids() : [], follow: postes ? postes.follow() : [],
+      postesChanged: Boolean(postes && postes.changed()) };
     if (text !== null) void (draft ? ctx.saveSpaceGroup(draft, values) : ctx.saveGroup(group, values));
   });
   return h('div', { class: 'sg-new' }, h('div', { class: 'field' }, icon('users'), name), people.node,
@@ -179,6 +183,8 @@ function suggestButtons(ctx, people, postes) {
   const org = postes ? h('button', { type: 'button', class: 'btn sm mg-more', title: t('orgpick.button.tip'), dataset: { fk: 'manage-group-org-pick' } },
     icon('org'), t('orgpick.button')) : null;
   if (org) org.addEventListener('click', () => void ctx.orgPick(people, postes));
+  // la liste propre des personnes du groupe, et les postes qui ne tiennent pas dans le champ (le choix à cases ouvert sur « Cochés »)
+  if (postes) postes.on({ people: () => void ctx.listPeople(people, postes), more: () => void ctx.orgPick(people, postes, { only: true }) });
   return [known, column, org].filter(Boolean);
 }
 
@@ -296,7 +302,8 @@ export function manageBody(ctx) {
 //   → état, onAddGroup(state, { name, people }), onUpdateGroup(id, people), onRemoveGroup(id), onReadTable(state),
 //   onOrgGroup() → vrai quand un groupe de l'organigramme est écrit (l'annuaire, puis le niveau : js/annuaire/annuaire-groups-control.js), onPosteSource() →
 //   les postes
-//   du champ « postes » du formulaire (null : pas de champ), onSavePoste({ source, group, name, people, ids }) → { ok } ou null (renoncé : le formulaire
+//   du champ « postes » du formulaire (null : pas de champ), onSavePoste({ source, group, name, people, ids, follow }) → { ok } ou null (renoncé : le
+//   formulaire
 //   reste), onClearPostes(state,
 //   group, people) (le groupe ne suit plus de poste), onSuggestions(state) → les adresses de l'autocomplétion,
 //   onOpenDirectory(groupe)

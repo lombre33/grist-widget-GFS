@@ -8,7 +8,8 @@ import { readConfig } from '../js/annuaire/annuaire-config.js';
 import { buildTree } from '../js/annuaire/annuaire-model.js';
 import { lockSpec, lockResources, lockKey, NODE_COLUMN, EDITORS_COLUMN } from '../js/annuaire/annuaire-lock.js';
 import { lockModel } from '../js/annuaire/annuaire-lock-view.js';
-import { SEP, pathOf, openAt, defaultName, groupDraft, filterTree, takenNames, groupBlock } from '../js/annuaire/annuaire-groups-view.js';
+import { SEP, pathOf, openAt, defaultName, groupDraft, filterTree, takenNames, groupBlock, nameProblem } from '../js/annuaire/annuaire-groups-view.js';
+import { multiChoice, startOf } from '../js/annuaire/annuaire-groups-multi.js';
 import * as sharing from '../js/sharing/sharing-model.js';
 
 const { t } = createI18n('fr');
@@ -214,4 +215,36 @@ test('la fenêtre du verrou dit le groupe, ce qu\'il coûte, et le verrou posé 
   assert.ok(!modelOf(raw0(), true, { self: true }).costs.some(line => line.includes('relu')), 'sans groupe, pas cette phrase');
   const withoutGroup = modelOf(posedWithGroup, true, { self: true });
   assert.equal(withoutGroup.state, 'stale', 'le groupe retiré du réglage : la colonne d\'aide n\'est plus la bonne, la fenêtre propose la mise à jour');
+});
+
+// 23/12 (« ADERA › ADERA ») : un service qui porte le nom de son pôle est DANS le groupe « et dessous » ; il n'est hors du groupe que pour « ce niveau seulement ».
+const SAME = buildTree([person('Ana', 'ADERA', 'ADERA'), person('Bob', 'ADERA', 'Achats'), person('Cléo', 'CNRS', 'ADERA')], [{ label: 'Pôle' }, { label: 'Service' }], 'Annuaire');
+
+test('un niveau de même nom sous le niveau choisi n\'est pas un homonyme « et dessous » (il est dans le groupe), il l\'est « seulement »', () => {
+  const id = '\u001f0:ADERA';
+  assert.deepEqual(groupDraft({ tree: SAME, id, t }).twins, [`CNRS${SEP}ADERA`], 'seul le service d\'un autre pôle est hors du groupe');
+  assert.deepEqual(groupDraft({ tree: SAME, id, scope: 'only', t }).twins, [`ADERA${SEP}ADERA`, `CNRS${SEP}ADERA`], 'sans ses services, son propre service est dehors');
+});
+
+test('le nom d\'un groupe : ce que le groupe portera, et ce qui l\'empêche (vide, douteux, déjà pris)', () => {
+  assert.deepEqual(nameProblem(' Soins ', new Set()), { clean: 'Soins', problem: '' });
+  assert.equal(nameProblem('   ').problem, 'empty');
+  assert.equal(nameProblem('@x').problem, 'invalid');
+  assert.equal(nameProblem('Soins', new Set(['soins'])).problem, 'taken');
+});
+
+test('« Cocher plusieurs… » : le choix part du niveau choisi (suivi tout entier), le nom propose le chemin d\'un service suivi seul, rien de coché ne change rien', () => {
+  assert.deepEqual(startOf({ multi: null, node: ID.aFin, scope: 'below' }), { postes: [], people: [], follow: [ID.aFin] });
+  assert.deepEqual(startOf({ multi: null, node: ID.aFin, scope: 'only' }), { postes: [], people: [], follow: [] }, '« ce niveau seulement » ne se suit pas');
+  assert.deepEqual(startOf({ multi: null, node: '', scope: 'below' }).follow, []);
+  const kept = { postes: [3], people: [], follow: [] };
+  assert.equal(startOf({ multi: kept, node: ID.aFin, scope: 'below' }), kept, 'le choix déjà fait se rouvre tel quel');
+  const org = null;
+  const one = multiChoice({ answer: { postes: [], people: [], follow: [ID.aFin] }, orgTree: org, tree: TREE, t });
+  assert.equal(one.suggest, `Pôle A${SEP}Finances`);
+  assert.equal(one.summary, '1 service suivi');
+  const many = multiChoice({ answer: { postes: [4], people: [7, 8], follow: [ID.aFin] }, orgTree: org, tree: TREE, t });
+  assert.equal(many.suggest, '', 'plusieurs choses : la personne donne le nom');
+  assert.equal(many.summary, '1 service suivi · 1 poste · 2 personnes');
+  assert.equal(multiChoice({ answer: { postes: [], people: [], follow: [] }, orgTree: org, tree: TREE, t }), null);
 });

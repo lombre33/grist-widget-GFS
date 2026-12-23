@@ -11,6 +11,7 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.check.admin': 'Réservé aux administrateurs du document.',
     'an.check.off': 'Aucun contrôle n’est allumé : allumez-les dans les réglages, onglet « Options ».',
     'an.check.all': 'Tout',
+    // Les cinq sortes de contrôle : leurs noms, ce que dit chaque constat et pourquoi.
     'an.check.kinds': 'Les contrôles',
     'an.check.kind.dup': 'Doublons',
     'an.check.kind.mail': 'E-mail manquant',
@@ -47,6 +48,7 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.check.needs.dep': 'Choisissez d’abord la colonne de la date de départ.',
     // les options du réglage
     'an.opt.help': 'Six options de l’annuaire : la présence de chacun, qui modifie les fiches, le verrou qui fait tenir cette règle dans Grist, les contrôles de « À vérifier », l’affichage des filtres et l’envoi d’un message au groupe.',
+    // Les options de « Ma présence » : activer, colonne à lire, mode (cacher ou montrer).
     'an.opt.presence': 'Ma présence',
     'an.opt.presenceSub': 'Chacun choisit d’apparaître ou non',
     'an.opt.presenceOn': 'Chacun peut se masquer',
@@ -71,6 +73,7 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.opt.leave': 'Date de départ',
     'an.opt.leavePick': 'Colonne de la date de départ',
     'an.opt.leavePickText': 'Une colonne de date de la table des personnes : une personne dont la date est passée, et dont la fiche est encore là, est signalée.',
+    // Les options d’écriture au groupe : nombre d’adresses par envoi, destinataire et copie cachée.
     'an.opt.mail': 'Écrire au groupe',
     'an.opt.mailSub': 'Un lien de messagerie tient environ 2 000 caractères',
     'an.opt.per': 'Par message',
@@ -121,12 +124,14 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
   },
   en: {
     'an.tab.options': 'Options',
+    // The checks
     'an.check.title': 'To check',
     'an.check.tip': 'To check: {n} {n|point|points}',
     'an.check.tipNone': 'To check: nothing to report',
     'an.check.admin': 'Reserved for the document’s administrators.',
     'an.check.off': 'No check is on: turn them on in the settings, “Options” tab.',
     'an.check.all': 'All',
+    // The five kinds of check: their names, what each finding says and why.
     'an.check.kinds': 'The checks',
     'an.check.kind.dup': 'Duplicates',
     'an.check.kind.mail': 'Missing email',
@@ -161,7 +166,9 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.check.needs.att': 'First add a level (“Hierarchy” tab).',
     'an.check.needs.resp': 'First choose the direct manager (“Relations” tab).',
     'an.check.needs.dep': 'First choose the departure date column.',
+    // The settings options
     'an.opt.help': 'Six options of the directory: everyone’s presence, who edits the cards, the lock that makes this rule hold in Grist, the “To check” controls, how filters are shown and writing to the group.',
+    // The « My presence » options: turn on, column to read, mode (hide or show).
     'an.opt.presence': 'My presence',
     'an.opt.presenceSub': 'Everyone chooses whether to appear',
     'an.opt.presenceOn': 'Everyone can hide',
@@ -186,6 +193,7 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.opt.leave': 'Departure date',
     'an.opt.leavePick': 'Departure date column',
     'an.opt.leavePickText': 'A date column of the people table: a person whose date has passed, and whose card is still there, is flagged.',
+    // The write-to-the-group options: number of addresses per mail, recipient and blind copy.
     'an.opt.mail': 'Write to the group',
     'an.opt.mailSub': 'An email link holds about 2,000 characters',
     'an.opt.per': 'Per message',
@@ -195,6 +203,7 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.opt.bcc': 'Bcc',
     'an.opt.toPlain': 'To',
     'an.opt.toNote': 'In Bcc, people cannot see each other’s addresses.',
+    // Write to the group
     'an.mail.tip': 'Mailing lists and addresses of the {n} {n|person shown|people shown}',
     'an.mail.noAddress': 'None of the people shown has an email address.',
     'an.mail.title': 'Write to the {n} {n|person shown|people shown}',
@@ -222,6 +231,7 @@ export const ANNUAIRE_TOOLS_STRINGS = Object.freeze({
     'an.mail.exportButton': 'Export',
     'an.mail.exported': 'The file “{name}” is ready: {n} {n|person|people}.',
     'an.mail.foot': 'The addresses never leave your browser.',
+    // My presence
     'an.pres.label': 'Appear in the directory',
     'an.pres.on': 'This card is visible in the directory.',
     'an.pres.off': 'Hidden card: only administrators and the person see it, greyed out.',

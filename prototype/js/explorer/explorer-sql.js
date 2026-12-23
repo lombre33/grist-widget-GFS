@@ -6,7 +6,9 @@
 // Trois règles font la forme de ce module :
 //   - elle sert d'abord (25/11, choix du porteur : « la liste légère dès la première visite ») : tant que GFS ne sait rien du poids du document, puis tant
 //     qu'il le sait lourd (`learn`, plus de 4 Mo de fichiers, à cette visite ou à une précédente : le souvenir de js/explorer/heavy-hint.js). Un document
-//     connu léger garde la lecture complète, sans cadre d'envoi ni jeton de plus. Avant, la première lecture d'un document était toujours complète : 23 s
+//     connu léger garde la lecture complète, sans aucune lecture SQL (le démarrage prépare quand même le cadre d'envoi et un jeton, `Transfer.warm` : un
+//     aller-retour
+//     que la liste n'attend pas). Avant, la première lecture d'un document était toujours complète : 23 s
 //     pour 118 Mo sur un serveur lent, et au-delà de 500 Mo Grist coupait la connexion et GFS redémarrait sans fin (faits vérifiés 161) ;
 //   - elle part avec le jeton en lecture seule, et passe au jeton qui peut écrire après le refus de Grist (js/broker/sql-gate.js ; choix du porteur du 25/11) :
 //   Grist ne
@@ -24,8 +26,8 @@
 import { TABLE_ID } from '../weight/weight-reader.js';
 import { cellBytes } from '../weight/weight.js';
 
-// Un document est lourd quand la dernière lecture a compté au moins ces octets pour ses fichiers : plus bas, le gain d'une lecture SQL ne paie pas le cadre
-// d'envoi et le jeton qu'elle demande.
+// Un document est lourd quand la dernière lecture a compté au moins ces octets pour ses fichiers : plus bas, le gain d'une lecture SQL ne paie pas ses lectures
+// de plus (le cadre d'envoi et le jeton se préparent pendant le démarrage, `Transfer.warm`, mais la structure et les lignes sont demandées une fois chacune).
 export const HEAVY_BYTES = 4 * 1024 * 1024;
 
 const TEXT_TYPES = new Set(['Text', 'Choice', 'ChoiceList', 'Attachments']);
@@ -116,9 +118,10 @@ export function readRows(records, keep, wanted) {
 // colonnes voulues ; `read` rend la lecture déjà partie.
 const planKey = (table, wanted) => `${table}\u0000${[...new Set(wanted)].sort().join('\u0001')}`;
 
-// `sql(statement)` rend les lignes (`Transfer.sql`, jeton en lecture seule) ; `threshold` : le poids sous lequel celle-ci fait place à la lecture
-// complète ; `warn` : dit pourquoi elle s'éteint.
-export function createLightReader({ sql, threshold = HEAVY_BYTES, warn = () => {} }) {
+// `sql(statement)` rend les lignes (`Transfer.sql`, jeton en lecture seule) ; `threshold` : le poids sous lequel celle-ci fait place à la lecture complète ;
+// `warn` : dit pourquoi elle s'éteint ; `refusal()` : vrai quand c'est le serveur qui a refusé (js/broker/sql-gate.js `refused`), pas un délai dépassé ni un
+// cadre d'envoi qui ne se charge pas : `refused()` ne le dit que pour cette raison-là.
+export function createLightReader({ sql, threshold = HEAVY_BYTES, warn = () => {}, refusal = () => false }) {
   let heavy = null; // ce que GFS sait du document : rien encore (null : la lecture légère d'abord), lourd (true) ou léger (false : la lecture complète)
   let broken = false;
   let schema = null;
@@ -155,8 +158,8 @@ export function createLightReader({ sql, threshold = HEAVY_BYTES, warn = () => {
     // Prête à servir : le document n'est pas connu léger, et rien n'a échoué depuis.
     isActive: () => heavy !== false && !broken,
     // Grist, ou le pare-feu devant lui, a refusé la lecture légère : elle est éteinte pour cette page (js/broker/sql-gate.js) et les tables se lisent en
-    // entier.
-    refused: () => broken,
+    // entier. Un simple raté (délai dépassé, jeton absent, cadre d'envoi non chargé) éteint la lecture aussi, mais n'est pas un refus : rien n'est à proposer.
+    refused: () => broken && Boolean(refusal()),
     // `bytes` : ce que la dernière lecture (l'une ou l'autre : elles comptent le même poids) a compté pour les fichiers du document. `partial` : une app n'a
     //   pas pu être lue, son poids manque ; « lourd » reste sûr, « léger » ne le serait pas.
     learn(bytes, partial = false) {

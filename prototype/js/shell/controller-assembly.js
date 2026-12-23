@@ -55,7 +55,7 @@ export function buildLightReads(c, docId) {
   // Les noms que le document donne aux tables et aux colonnes des apps (js/apps/doc-names.js) : lus avant chaque lecture des fichiers ; le nombre de lignes
   // d'une table n'est lu que si le document la porte sous deux noms.
   c.names = new DocNames({ doc: c.port.doc, count: table => countRows(table, { sql: statement => c.sqlGate.read(statement), doc: c.port.doc }) });
-  c.fileReader = createLightReader({ sql: statement => c.sqlGate.read(statement),
+  c.fileReader = createLightReader({ sql: statement => c.sqlGate.read(statement), refusal: () => c.sqlGate.refused(),
     warn: error => console.warn('GFS : la lecture légère des fichiers est éteinte pour cette session, l\'explorateur relit les tables en entier', error) });
 }
 

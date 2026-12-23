@@ -11,6 +11,8 @@ const { createIndexOffer, OFFER_BYTES, OFFER_PREFIX } = await import('../js/expl
 const { createI18n } = await import('../js/i18n/i18n.js');
 const { loadFiles } = await import('../js/explorer/explorer-data.js');
 const { createLightReader } = await import('../js/explorer/explorer-sql.js');
+const { createSqlGate } = await import('../js/broker/sql-gate.js');
+const { TransferError } = await import('../js/broker/transfer.js');
 const { filesEntry } = await import('../js/files/gfs-files.js');
 
 const MIB = 1024 * 1024;
@@ -115,11 +117,24 @@ test('sans stockage (ou sans identifiant de document), « Plus tard » ne vaut q
   }
 });
 
-test('loadFiles dit `stats.refused` : vrai quand le serveur a refusé la lecture légère (la table se lit alors en entier), faux sinon', async () => {
+test('loadFiles dit `stats.refused` : vrai seulement quand le serveur a refusé la lecture légère (Grist : denied, pare-feu : network), un essai par raison', async () => {
   const doc = { listTables: async () => ['GFS_Files'], fetchTable: async name => (name === 'GFS_Files' ? { id: [], FileId: [] } : {}) };
   const port = { doc };
-  const refused = createLightReader({ sql: async () => { throw Object.assign(new Error('403'), { kind: 'http', status: 403 }); }, threshold: 0, warn: () => {} });
-  assert.equal((await loadFiles(port, [filesEntry()], '', refused)).stats.refused, true);
+  const reasons = [
+    { name: 'Grist refuse (403)', error: new TransferError('http', 'refusé', 403), refused: true },
+    { name: 'pare-feu sans en-tête CORS (erreur de réseau)', error: new TransferError('network', 'NetworkError'), refused: true },
+    { name: 'délai dépassé', error: new TransferError('timeout', 'trop long'), refused: false },
+    { name: 'jeton absent', error: new TransferError('token', 'pas de jeton'), refused: false },
+    { name: 'cadre d\'envoi non chargé', error: new TransferError('frame', 'le cadre ne répond pas'), refused: false },
+    { name: 'réponse sans lignes', error: new TransferError('answer', 'pas de lignes'), refused: false },
+    { name: 'lecture coupée par Grist (400)', error: new TransferError('http', 'trop longue', 400), refused: false },
+  ];
+  for (const { name, error, refused } of reasons) {
+    // le refus du jeton prudent (403) fait repartir la lecture avec celui qui peut écrire : le serveur qui refuse les deux ferme la lecture
+    const gate = createSqlGate({ sql: async () => { throw error; }, docId: async () => 'doc1' });
+    const reader = createLightReader({ sql: statement => gate.read(statement), refusal: () => gate.refused(), threshold: 0, warn: () => {} });
+    assert.equal((await loadFiles(port, [filesEntry()], '', reader)).stats.refused, refused, name);
+  }
   const open = createLightReader({ sql: async () => [], threshold: 0 });
   assert.equal((await loadFiles(port, [filesEntry()], '', open)).stats.refused, false);
   assert.equal((await loadFiles(port, [filesEntry()], '')).stats.refused, false, 'sans lecture légère : rien n\'a été refusé');

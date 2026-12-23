@@ -124,7 +124,8 @@ async function readEverything(real, apps, reader, guard) {
   // et les commentaires que les apps déclarent (js/sharing/comments-reader.js : au plus toutes les 15 secondes)
   const own = Promise.all([readTable(port, tables, TABLE), loadSpaces(real.doc, tables), loadReceived(real, tables), loadNoticeSources(real.doc, tables),
     commentsFor(real).read(real, tables, apps)]);
-  // seulement les tables que le document a : un document sans aucune table de fichiers ne demande ni cadre d'envoi ni jeton
+  // seulement les tables que le document a : un document sans aucune table de fichiers ne lance aucune lecture SQL (le jeton que `Transfer.warm` prépare au
+  // démarrage est demandé quand même)
   const plan = tables ? lightPlan(tables, apps).filter(item => tables.includes(item.table)) : [];
   // les colonnes des tables se tirent de la structure que le démarrage a déjà lue (js/broker/startup-reads.js), au premier passage : ni jeton ni lecture de
   // plus

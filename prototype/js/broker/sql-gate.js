@@ -28,8 +28,9 @@ import { docKey } from '../explorer/doc-key.js';
 export const GATE_PREFIX = 'gfs.sql.';
 // Combien de temps un refus se retient sur l'onglet : un refus de Grist change rarement (les règles du document, le rôle de la personne) ; une erreur de
 // réseau peut n'être qu'un serveur éteint un instant. Les autres échecs (délai dépassé, pas de jeton, réponse sans lignes) ne ferment que la page.
-export const HOLD_MS = { writable: 30 * 60 * 1000, denied: 30 * 60 * 1000, network: 10 * 60 * 1000 };
-const NOTE = /^(writable|denied|network):(\d{1,15})$/;
+// `ok` : une lecture a abouti sur l'onglet, `/sql` passe : les lectures d'une page de l'onglet partent ensemble, sans attendre la première.
+export const HOLD_MS = { writable: 30 * 60 * 1000, denied: 30 * 60 * 1000, network: 10 * 60 * 1000, ok: 30 * 60 * 1000 };
+const NOTE = /^(writable|denied|network|ok):(\d{1,15})$/;
 
 // Pourquoi une lecture est refusée : 'denied' (401, 403 de Grist), 'network' (aucune réponse lisible : serveur éteint, ou pare-feu sans en-tête CORS),
 // 'slow' (400 : Grist a coupé cette lecture, elle seule) ou 'failed' (le reste : jeton, délai dépassé, réponse sans lignes).
@@ -62,9 +63,14 @@ export function createSqlGate({ sql, docId, store = null, now = () => Date.now()
   let writable = false; // Grist a refusé le jeton en lecture seule : les lectures partent avec celui qui peut écrire
   let slot = null;
   let loaded = null;
+  // Une page qui n'a encore rien vu passer ne lance qu'UNE lecture, les autres attendent son sort : un serveur qui refuse (Grist, ou un pare-feu) ne reçoit
+  // qu'un refus, comme à l'époque où la structure partait seule, et la console de la personne ne reçoit pas une ligne rouge par table (relecture du 23/12). Une
+  // lecture qui a abouti (cette page), ou une note `ok` ou `writable` encore fraîche (une page de l'onglet), les laisse partir ensemble.
+  let settled = false;
+  let probe = null;
 
   // Ce qu'une page d'avant a laissé, lu une seule fois : un refus encore frais ferme la page (ou, pour `writable`, la fait passer au jeton qui peut écrire) ;
-  // un refus périmé s'efface. Une date à venir (horloge changée) vaut maintenant.
+  // un refus périmé s'efface ; `ok` dit que `/sql` passe. Une date à venir (horloge changée) vaut maintenant.
   const find = async () => {
     const id = store ? await key() : null;
     slot = id ? store(`${GATE_PREFIX}${id}`) : null;
@@ -72,7 +78,8 @@ export function createSqlGate({ sql, docId, store = null, now = () => Date.now()
     const [, reason, at] = (typeof text === 'string' && NOTE.exec(text)) || [];
     if (!reason) return;
     if (now() - Math.min(Number(at), now()) >= hold[reason]) slot.write(null);
-    else if (reason === 'writable') writable = true;
+    else if (reason === 'ok') settled = true;
+    else if (reason === 'writable') { writable = true; settled = true; }
     else closed = closed || reason;
   };
   const remember = reason => { if (slot && hold[reason]) slot.write(`${reason}:${now()}`); };
@@ -81,6 +88,23 @@ export function createSqlGate({ sql, docId, store = null, now = () => Date.now()
     closed = reason;
     remember(reason);
   };
+
+  // Une lecture : avec le jeton prudent, ou avec celui qui peut écrire une fois que Grist a refusé le premier (une seule fois).
+  async function send(statement) {
+    if (closed) throw new SqlClosedError(closed); // une lecture qui repart après qu'une autre a fermé la page ne part pas
+    const used = writable; // le jeton de CETTE requête : une autre, partie en même temps, a pu faire passer la page au jeton qui peut écrire entre-temps
+    try {
+      return await sql(statement, used);
+    } catch (error) {
+      const reason = reasonOf(error);
+      if (reason === 'denied' && !used) {
+        if (!writable) { writable = true; remember('writable'); }
+        return send(statement); // une seule fois : le jeton qui peut écrire refusé à son tour ferme la lecture
+      }
+      if (reason !== 'slow') close(reason);
+      throw error;
+    }
+  }
 
   return {
     isClosed: () => closed !== null,
@@ -92,22 +116,21 @@ export function createSqlGate({ sql, docId, store = null, now = () => Date.now()
       await loaded;
       return writable || closed === 'denied';
     },
+    // Vrai quand c'est le serveur qui a refusé (Grist, ou un pare-feu devant lui) : la lecture est fermée pour cela et non pour un délai dépassé, un jeton qui
+    // ne vient pas ou un cadre d'envoi qui ne se charge pas (js/explorer/index-offer.js ne propose l'index que dans le premier cas).
+    refused: () => closed === 'denied' || closed === 'network',
     async read(statement) {
       loaded = loaded || find();
       await loaded;
+      if (!settled && probe) await probe.then(() => {}, () => {});
       if (closed) throw new SqlClosedError(closed);
-      const used = writable; // le jeton de CETTE requête : une autre, partie en même temps, a pu faire passer la page au jeton qui peut écrire entre-temps
+      if (settled) return send(statement);
+      probe = send(statement); // la première lecture d'une page qui n'a rien vu passer : seule, jusqu'à ce qu'on sache
       try {
-        return await sql(statement, used);
-      } catch (error) {
-        const reason = reasonOf(error);
-        if (reason === 'denied' && !used) {
-          if (!writable) { writable = true; remember('writable'); }
-          return this.read(statement); // une seule fois : le jeton qui peut écrire refusé à son tour ferme la lecture
-        }
-        if (reason !== 'slow') close(reason);
-        throw error;
-      }
+        const rows = await probe;
+        if (!writable) remember('ok');
+        return rows;
+      } finally { settled = true; }
     },
   };
 }

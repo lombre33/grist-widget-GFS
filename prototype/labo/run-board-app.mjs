@@ -13,8 +13,11 @@
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark.
 import { startLab } from './lab-setup.mjs';
 import { say, check, constat, fileChooser, importMenu } from './lab-common.mjs';
+import { createI18n } from '../js/i18n/i18n.js';
+import { downloaded, listOf } from './lab-zip.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
+const { t } = createI18n(lang);
 const scheme = process.env.LAB_SCHEME || 'light';
 const run = `board-${lang}-${scheme}`;
 const WORDS = lang === 'fr'
@@ -200,6 +203,26 @@ const imported = await rowsOf('Board_Boards');
 const mind = imported.find(item => item.Name === IMPORTED);
 check('« ' + WORDS.pose + ' » écrit le tableau, au nom du fichier importé, avec ses éléments', Boolean(mind) && (await rowsOf('Board_Elements')).filter(item => item.Board === mind.id).length >= 6, imported.map(item => item.Name));
 await lab.shotPanel(run, '8-importe', frame);
+
+// ----- 5 bis. « Télécharger » (consigne 001, faite par l'app en 0.15.0 : `actions.exporter` { tableau: [json, pdf] }) : le tableau sort en deux fichiers côte à côte, le `.json` que
+// « Importer » relit et un PDF, fabriqués par l'app dans le cadre caché de GFS (`onFabriquer`, en lecture seule) ; rien n'est écrit dans le document.
+await showFiles();
+const exportRow = row(IMPORTED);
+const exportBefore = await Promise.all(TABLES.map(async name => (await rowsOf(name)).length));
+await exportRow.click({ button: 'right' });
+await frame.locator('.menu').waitFor();
+const downloadItem = frame.getByRole('menuitem', { name: new RegExp('^' + t('files.download').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
+check('le menu d\'un tableau a un article « Télécharger » actif (dégrisé depuis que Board+ déclare `exporter`)', await downloadItem.count() === 1 && await downloadItem.getAttribute('aria-disabled') !== 'true', await downloadItem.count());
+const got = await downloaded(page, () => downloadItem.click());
+say('téléchargé :', got.name, got.zip.entries.map(entry => [entry.name, entry.size]));
+check('le tableau part en un petit ZIP du nom du tableau, avec un fichier par format', got.name === IMPORTED + '.zip' && JSON.stringify(listOf(got.zip)) === JSON.stringify([IMPORTED + '.json', IMPORTED + '.pdf']), [got.name, listOf(got.zip)]);
+const head = name => got.zip.entries.find(entry => entry.name === name)?.head ?? '';
+check('le `.json` commence par une accolade (que « Importer » relira)', head(IMPORTED + '.json').startsWith('7b'), head(IMPORTED + '.json'));
+check('le PDF commence par « %PDF- » et a un vrai poids', head(IMPORTED + '.pdf').startsWith('255044462d') && (got.zip.entries.find(entry => entry.name === IMPORTED + '.pdf')?.size ?? 0) > 1000, head(IMPORTED + '.pdf'));
+check('l\'archive est saine', got.zip.bad === null, got.zip.bad);
+const exportAfter = await Promise.all(TABLES.map(async name => (await rowsOf(name)).length));
+check('rien n\'est écrit dans le document pendant la fabrication (mêmes lignes dans les huit tables)', JSON.stringify(exportAfter) === JSON.stringify(exportBefore), [exportBefore, exportAfter]);
+await page.keyboard.press('Escape').catch(() => {});
 
 // ----- 6. La corbeille : « Mettre à la corbeille », « Restaurer », « Supprimer définitivement » (`suppression.ligne`).
 const TRASH = { move: lang === 'fr' ? 'Mettre à la corbeille' : 'Move to trash', purgeNote: 'trash.purged' };

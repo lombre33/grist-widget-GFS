@@ -81,7 +81,7 @@ await frame.locator('.mod').waitFor();
 check('le bouton Apps ouvre la fenêtre', (await state()).windows === 1);
 await shot('2-fenetre');
 if (readonly) {
-  check('lecture seule : tous les boutons « Installer » sont grisés', (await frame.locator('.mod .ap-act .btn.primary:not([aria-disabled="true"])').count()) === 0);
+  check('lecture seule : tous les boutons « Installer » sont grisés', (await frame.locator('.mod .ap-act [data-act="install"]:not([aria-disabled="true"])').count()) === 0);
   await showFiche(frame, 'publipostage');
   check('lecture seule : les « Ajouter » et les choix de la fiche sont grisés', (await frame.locator('.mod .fp-page input:not(:disabled)').count()) === 0
     && (await frame.locator('.mod .fp-ext .btn:not([aria-disabled="true"])').count()) === 0);

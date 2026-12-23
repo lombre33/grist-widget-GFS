@@ -78,7 +78,7 @@ class RetextWindow {
       undo: this.#button('undo', 'undo', 'at.ed.undo', () => this.#undo(false)), redo: this.#button('redo', 'redo', 'at.ed.redo', () => this.#undo(true)),
       warn: h('p', { class: 'mod-note at-dc-warn', 'aria-live': 'polite' }),
       info: h('p', { class: 'mod-note at-rt-info', 'aria-live': 'polite', dataset: { fk: 'at-rt-note' } }),
-      done: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-rt-done' } }, icon('check'), t('at.ed.done')),
+      done: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-rt-done' } }, t('at.ed.done')),
       count: h('span', { class: 'at-ed-label at-rt-count', 'aria-live': 'polite', dataset: { fk: 'at-rt-count' } }),
       modes: MODES.map(value => h('button', { type: 'button', class: 'btn sm at-ed-seg at-rt-mode', dataset: { fk: `at-rt-mode-${value}`, mode: value },
         'aria-pressed': 'false', on: { click: () => this.#mode(value) } }, t(`at.rt.mode.${value}`))),

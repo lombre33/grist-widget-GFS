@@ -5295,3 +5295,29 @@ Choix du porteur : « Oui, le nom » (carte « Donner ton nom aux apps qui le de
 - **Défaut trouvé par cette mesure** : un résultat réussi n'avait pas de champ `state` et la fenêtre le prenait pour l'invitation du départ : la requête partait (200) et rien ne se montrait. Corrigé, avec `test/console-result.test.mjs` (échoue sur l'ancien code).
 - **Pas mesuré** : le pare-feu de la DINUM lui-même (simulé : la page ne reçoit qu'une erreur de réseau quand « case when » est coupé) ; un document de plus de 20 000 lignes de résultat (GFS n'en garde que 20 000) ; un compte éditeur ou lecteur (Grist ne donne `/sql` qu'à qui peut tout copier : la phrase de refus est mesurée en essai, pas avec ces comptes) ; Safari.
 
+
+## 366. Le bleu va à l'action : un seul bouton bleu plein par écran, « Fermer » et « Annuler » neutres, les boutons d'une fenêtre à droite (23/12, audit de l'interface du 22/12, changement 4 ; contrats 6.4 point 46)
+
+**Ce qui était vrai avant** (relevé de l'audit du 22/12, 115 écrans) : « Fermer » était le bouton bleu de cinq fenêtres (« Thème », « À propos », « Poids du document », « Partager », « Gérer les partages ») et un bouton blanc dans six autres ; la mosaïque des apps montrait jusqu'à quatre « Installer » bleus ; « Gérer les partages » avait « Fermer » en bleu et son vrai geste, « Nouveau groupe », en blanc ; l'Atelier PDF avait deux boutons bleus (« Ajouter un PDF » et « Enregistrer… ») ; « Nouveau répertoire » et « Compresser le PDF » avaient leurs boutons à gauche du pied.
+
+**Mesuré** (vrai Grist 1.7.19, 700 × 400, vraie souris et vrai clavier, `labo/run-un-seul-bleu.mjs` : 23 contrôles, 0 échec, en français clair et en anglais sombre ; le bleu se lit à la couleur peinte, pas à la classe) :
+
+- L'explorateur : un seul bouton bleu, « Nouveau ».
+- « Thème », « À propos », « Poids du document » : aucun bouton bleu ; « Fermer » au trait, à 16 px du bord droit du pied.
+- « Gérer les partages », partage pas encore activé : aucun bleu sur « Options », « Activer le partage… » seul sur « Groupes ». Partage activé : « Nouveau groupe » seul sur « Groupes », puis « Créer le groupe » seul dans son formulaire (« Annuler » et « Fermer » au trait) ; « Nouvel espace » sur « Espaces » ; « Choisir une personne… » sur « Personnes » ; un bleu au plus sur « Options », « Catégories » et « Autres documents ».
+- « Sécurité » : un bouton bleu (« Voir »), « Fermer » au trait.
+- « Apps » : quatre « Installer » dans la mosaïque, aucun bleu ; un seul sur la fiche d'une app.
+- L'Atelier PDF vide : « Un PDF de ce document… » seul en bleu ; « Enregistrer… », grisé, ne l'est pas ; « Ajouter un PDF » garde son nom écrit dans la barre, au trait ; plus de coche devant « Enregistrer… ».
+- « Nouveau répertoire » : boutons contre le bord droit du pied. « Compresser le PDF » (`labo/run-atelier-compress.mjs`) : boutons à 16 px du bord droit (299 px du bord gauche), « Appliquer » sans coche.
+- « Partager… » un fichier, partage pas encore activé : « Activer le partage… » seul en bleu.
+
+**Sous Node** : `test/un-seul-bleu.test.mjs` lit chaque `h('button', …)` de `js/` (plus de cinquante boutons bleus) : aucun ne porte un repère ou un mot qui ferme, ni une coche. Ses sept essais échouent sur le code d'avant.
+
+**Essais voisins rejoués** (vrai Grist) : `run-atelier` 83, `run-atelier-decor` 42, `run-repertoire-creer` 40, `run-explorateur-une-rangee` 69 ; (grist-static) `run-acces` 26, `run-modules` 47, `run-structure` 26 : 0 échec. Trois scénarios et un essai Firefox cherchaient un bouton par sa couleur (`.btn.primary`) : ils le cherchent par son rôle (`[data-act="install"]`, `[data-fk="close"]`).
+
+**Vu en route, pas de ce lot**
+
+- `run-partager-fenetre` : 19 OK, 2 échecs sur le même défaut connu depuis le 17/12, « Prévenir par e-mail » grisé à 3,64:1 (changement 5, le rendu du grisé).
+- `run-atelier-compress` : 32 OK, 1 échec, un avertissement « la lecture légère des fichiers est éteinte pour cette session… Le transfert est trop long » (le cadre de transfert n'a pas répondu à temps pendant la compression, machine chargée) ; pas rejoué.
+
+**Pas mesuré** : Firefox (l'essai `test/vitrine-firefox.mjs` est adapté, pas rejoué) ; les fenêtres de l'annuaire et du guide une à une (l'essai sous Node les lit, le relevé de l'audit n'y comptait qu'un bleu par fenêtre) ; un bouton plein grisé, qui garde son rendu d'aujourd'hui jusqu'au changement 5.

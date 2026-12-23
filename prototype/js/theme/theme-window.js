@@ -76,7 +76,7 @@ function buildWindow() {
     check: line('th-check', 'check', h('span')), adjusted: line('th-adj', 'info', h('span')), later: line('th-adj', 'info', h('span')),
     docOpen: h('button', { type: 'button', class: 'btn sm th-doc-open', 'aria-haspopup': 'dialog', dataset: { fk: 'doc:open' } }),
     reset: h('button', { type: 'button', class: 'btn', dataset: { fk: 'reset' } }),
-      close: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'close' } }),
+      close: h('button', { type: 'button', class: 'btn', dataset: { fk: 'close' } }),
   };
   refs.section = h('section', { class: 'mod th-win', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'th-title' },
     h('header', { class: 'mod-head' }, refs.title, refs.text),

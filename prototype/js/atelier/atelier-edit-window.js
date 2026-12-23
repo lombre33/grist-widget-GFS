@@ -92,7 +92,7 @@ class EditWindow {
       zoomIn: button('zoom-in', 'plus', 'at.ed.zoomIn', () => this.#zoom(1)),
       undo: button('undo', 'undo', 'at.ed.undo', () => this.#undo(false)), redo: button('redo', 'redo', 'at.ed.redo', () => this.#undo(true)),
       warn: h('p', { class: 'mod-note at-dc-warn', 'aria-live': 'polite' }), info: h('p', { class: 'mod-note', 'aria-live': 'polite' }),
-      done: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-ed-done' } }, icon('check'), t('at.ed.done')),
+      done: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-ed-done' } }, t('at.ed.done')),
     };
     refs.tools = TOOLS.map(tool => h('button', { type: 'button', class: 'btn sm at-ed-tool', dataset: { fk: `at-ed-tool-${tool}`, tool },
       'aria-pressed': 'false',

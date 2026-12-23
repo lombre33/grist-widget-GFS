@@ -63,7 +63,7 @@ class FormWindow {
       zoomIn: button('zoom-in', 'plus', 'at.ed.zoomIn', () => this.#stage.zoomBy(1)),
       warn: h('p', { class: 'mod-note at-dc-warn', 'aria-live': 'polite', dataset: { fk: 'at-fm-warn' } }),
       info: h('p', { class: 'mod-note', 'aria-live': 'polite', dataset: { fk: 'at-fm-note' } }),
-      done: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-fm-done' } }, icon('check'), t('at.ed.done')),
+      done: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'at-fm-done' } }, t('at.ed.done')),
     };
     refs.section = h('section', { class: 'mod at-fm', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'at-fm-title' },
       h('header', { class: 'mod-head at-ed-head' }, h('div', { class: 'at-ed-top' }, refs.title, refs.for, h('span', { class: 'at-grow' }), refs.prev,

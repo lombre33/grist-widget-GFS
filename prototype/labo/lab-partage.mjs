@@ -4,7 +4,9 @@ import { execFileSync } from 'node:child_process';
 
 // Le port de GFS, le vrai : le cadre d'envoi, l'API des widgets, le moteur du kit. `window.__p` : le port ; `window.__s` : les fonctions du moteur que le parcours appelle ; `window.__try` : un essai qui rend
 // l'erreur au lieu de la lever.
-export const startEngine = frame => frame.evaluate(async () => {
+// `service` : le moteur démarre par le service de GFS (js/sharing/sync-service.js), comme sur la page de la personne, avec sa boucle de rattrapage et son gestionnaire des tables gelées (moteur 5.11.0) ;
+// sans lui, le moteur est branché à la main, sans boucle.
+export const startEngine = (frame, { service = false } = {}) => frame.evaluate(async useService => {
   const { Transfer, buildTransferFrame } = await import('./js/broker/transfer.js');
   const { startSyncEngine } = await import('./js/sharing/sync-port.js');
   const [exportMod, inviteMod, receiveMod, loopMod, receivedMod, resendMod, actionsMod, filesMod, errorsMod] = await Promise.all([
@@ -12,11 +14,14 @@ export const startEngine = frame => frame.evaluate(async () => {
     import('./kit/js/synchro/target/loop.js'), import('./kit/js/synchro/logic/received.js'), import('./kit/js/synchro/source/resend.js'), import('./kit/js/synchro/source/actions.js'),
     import('./kit/js/synchro/source/files.js'), import('./kit/js/synchro/errors.js')]);
   const transfer = new Transfer({ doc: grist.docApi, base: document.baseURI, createFrame: url => buildTransferFrame(document, url) });
-  window.__p = startSyncEngine({ docApi: grist.docApi, transfer, language: () => 'fr' });
+  if (useService) {
+    await (await import('./js/sharing/sync-service.js')).loadSharingEngine({ docApi: grist.docApi, transfer, language: () => 'fr', busy: () => false });
+    window.__p = (await import('./kit/js/synchro/port.js')).portNow();
+  } else window.__p = startSyncEngine({ docApi: grist.docApi, transfer, language: () => 'fr' });
   window.__s = { ...exportMod, ...inviteMod, ...receiveMod, ...loopMod, ...receivedMod, catchUp: resendMod.catchUp, catchState: resendMod.catchState, endExport: actionsMod.endExport, filesPending: filesMod.filesPending, errorText: errorsMod.errorText };
   window.__try = async job => { try { return { ok: true, value: await job() }; } catch (error) { return { ok: false, message: String(error.message).slice(0, 300) }; } };
   return true;
-});
+}, service);
 
 // Le lien « Copier le lien » du dernier formulaire publié du document de `run` ({ frame, page }) : `…/forms/<clé>/1`.
 export async function formLink(run) {
@@ -32,9 +37,9 @@ export async function formLink(run) {
 // Le parcours entier d'un premier partage entre deux documents (`source`, `target` : ce que rend `openGfs`, le moteur démarré dans chacun par `startEngine`), tel que les essais le rejouent : l'export
 // des fichiers `ids` (une condition sur leur identifiant), l'invitation, la réception à part (`GFS_Received`), le lien du formulaire collé, la réponse contrôlée, le webhook et l'existant envoyé. Rend ce
 // que les passages suivants gardent : l'export (`exp`), l'invitation (`entry`), le journal de la cible.
-export async function handshake(source, target, { name, ids, columns, options = {} }) {
+export async function handshake(source, target, { name, ids, columns, options = {}, picked = null }) {
   const selection = ids => [{ table: 'GFS_Files', columns, filter: { mode: 'all', conds: [{ id: 'FileId', op: 'in', values: ids }] } }];
-  const saved = await source.frame.evaluate(args => window.__s.saveChosenExport({ name: args.name, selection: args.selection }).then(done => ({ id: done.id, created: done.created })), { name, selection: selection(ids) });
+  const saved = await source.frame.evaluate(args => window.__s.saveChosenExport({ name: args.name, selection: args.selection }).then(done => ({ id: done.id, created: done.created })), { name, selection: picked || selection(ids) });
   const invited = await source.frame.evaluate(exp => window.__s.startInvitation(exp).then(async ({ entry, secret }) => ({ entry, code: (await window.__s.invitationCode(exp, entry, secret)).code })), saved.created);
   const invitation = await target.frame.evaluate(code => window.__s.readInvitation(code), invited.code);
   const made = await target.frame.evaluate(args => {

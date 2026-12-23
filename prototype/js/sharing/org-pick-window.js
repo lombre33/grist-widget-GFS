@@ -49,8 +49,8 @@ function emptyNote(t, view, root) {
     dataset: { act: 'widen', fk: 'orgpick-widen' } }, t('orgpick.widen'))));
 }
 
-// La fenêtre vide : ses morceaux à remplir (`refs`) et ses deux boutons.
-function shellOf(t) {
+// La fenêtre vide : ses morceaux à remplir (`refs`) et ses deux boutons (`finish(vrai)` : « Ajouter au groupe », `finish(faux)` : « Annuler »).
+function shellOf(t, finish) {
   const refs = {
     tree: h('nav', { class: 'op-tree', role: 'tree', 'aria-label': t('orgpick.tree') }), rows: h('div', { class: 'op-rows', role: 'group' }),
     search: h('input', { type: 'search', autocomplete: 'off', placeholder: t('orgpick.search'), 'aria-label': t('orgpick.search'),
@@ -59,8 +59,8 @@ function shellOf(t) {
     modes: MODES.map(each => h('button', { type: 'button', class: 'op-mode', dataset: { act: 'mode', mode: each, fk: `orgpick-mode-${each}` } },
       t(`orgpick.mode.${each}`))),
   };
-  const cancel = h('button', { type: 'button', class: 'btn', dataset: { fk: 'orgpick-cancel' } }, t('table.cancel'));
-  const ok = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'orgpick-ok' } }, t('orgpick.ok'));
+  const cancel = h('button', { type: 'button', class: 'btn', dataset: { fk: 'orgpick-cancel' }, on: { click: () => finish(false) } }, t('table.cancel'));
+  const ok = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'orgpick-ok' }, on: { click: () => finish(true) } }, t('orgpick.ok'));
   const section = h('section', { class: 'mod op', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'op-title' },
     h('header', { class: 'mod-head' }, h('h2', { id: 'op-title' }, t('orgpick.title')), h('p', { class: 'mod-count' }, t('orgpick.lead'))),
     h('div', { class: 'mod-body op-body' }, h('div', { class: 'op-treecol' }, refs.tree),
@@ -68,7 +68,7 @@ function shellOf(t) {
         h('div', { class: 'op-tb' }, h('div', { class: 'op-seg', role: 'group', 'aria-label': t('orgpick.mode') }, ...refs.modes),
           h('label', { class: 'inp-search op-search' }, icon('search'), refs.search)), refs.crumb, refs.head, refs.rows)),
     h('footer', { class: 'mod-foot op-foot' }, h('div', { class: 'op-sum' }, refs.sum, h('small', null, t('orgpick.hint'))), refs.note, cancel, ok));
-  return { section, refs, cancel, ok };
+  return { section, refs };
 }
 
 // L'en-tête de la liste : « Tout cocher (n) » (la case de ce que la liste montre) et les titres des colonnes.
@@ -143,7 +143,8 @@ function treeKeys(event, env, gestures) {
 //   qui est déjà coché), mode ('postes' ou 'people' : ce que la liste montre d'abord) }.
 // Rend { postes: [numéros], people: [numéros de ligne] } quand la personne valide, null quand elle renonce.
 export function openOrgPick({ container, inertTargets, t, tree, picked: from, mode = 'postes' }) {
-  const { section, refs, cancel, ok } = shellOf(t);
+  const finish = yes => done(yes ? { postes: [...picked.postes], people: [...picked.people] } : null);
+  const { section, refs } = shellOf(t, finish);
   const picked = { postes: new Set(from.postes), people: new Set(from.people) };
   const env = { t, tree, section, refs, picked, view: { mode, node: tree.nodes[0].id, query: '', anchor: null }, open: openFor(tree, picked) };
   const { done, result } = openModal({ container, section, inertTargets, first: refs.search, cancel: null });
@@ -159,8 +160,6 @@ export function openOrgPick({ container, inertTargets, t, tree, picked: from, mo
   // Espace fait son geste à l'appui (voir `treeKeys`) : le clic que le navigateur lui ajoute au relâchement ne doit pas le refaire.
   section.addEventListener('keyup', event => {
     if (event.key === ' ' && event.target.classList && event.target.classList.contains('op-nm')) event.preventDefault(); });
-  cancel.addEventListener('click', () => done(null));
-  ok.addEventListener('click', () => done({ postes: [...picked.postes], people: [...picked.people] }));
   paint(env);
   return result;
 }

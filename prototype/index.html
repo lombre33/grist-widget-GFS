@@ -11,11 +11,11 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-2Lxm8Y561ad965UpHg7PDiZSa8sBDF0nf+TMgJPgxog='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-suJOqbzQzppDG6SfIYTXxFmChWtF1LQ1iTmRtsuRyBM='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="kit/css/composants.css?v=d32c647740">
 <link rel="stylesheet" href="css/gfs.css?v=561fcd76f5">
 <link rel="stylesheet" href="css/controls.css?v=7e103e4042">
-<link rel="stylesheet" href="css/explorer.css?v=66b85a4534">
+<link rel="stylesheet" href="css/explorer.css?v=80add792c0">
 <link rel="stylesheet" href="css/modules.css?v=bb6aadd654">
 <link rel="stylesheet" href="css/templates.css?v=3911355e81">
 <link rel="stylesheet" href="css/rights.css?v=bece849c11">
@@ -375,7 +375,7 @@
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=330bcc9af7",
     "./js/broker/within.js": "./js/broker/within.js?v=6952b7dd8d",
     "./js/console/console-control.js": "./js/console/console-control.js?v=4fc97f9ea5",
-    "./js/console/console-dock.js": "./js/console/console-dock.js?v=2504f99e9f",
+    "./js/console/console-dock.js": "./js/console/console-dock.js?v=e5bb98fa18",
     "./js/console/console-export.js": "./js/console/console-export.js?v=c48904d7fb",
     "./js/console/console-grid.js": "./js/console/console-grid.js?v=dc0c519feb",
     "./js/console/console-guard.js": "./js/console/console-guard.js?v=2bb20ba994",

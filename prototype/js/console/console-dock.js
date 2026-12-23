@@ -15,6 +15,7 @@ export const DOCK_HEIGHT_KEY = 'gfs.console.dock.height';
 const MIN = 120; // la hauteur la plus petite du panneau
 const SPARE = 160; // ce que la scène garde au moins au-dessus de lui
 const STEP = 16; // un appui sur ↑ ou ↓
+const SHORT = 320; // sous cette hauteur la scène ne tient plus la barre de l'explorateur debout : elle se couche (css/explorer.css, `data-cs-short`)
 
 const clamp = (value, max) => Math.max(MIN, Math.min(value, max));
 
@@ -23,6 +24,7 @@ export class ConsoleDock {
   #refs = null;
   #pane = null;
   #switch = null; // le commutateur du dossier (js/console/follow-switch.js)
+  #watch = null; // l'observateur de la hauteur de la scène
   #height;
   #store;
 
@@ -50,6 +52,8 @@ export class ConsoleDock {
     stage.ownerDocument.body.dataset.csDock = '';
     this.#size(this.#height || this.#fallback());
     this.#paint();
+    const { ResizeObserver: Observer } = stage.ownerDocument.defaultView;
+    if (Observer) { this.#watch = new Observer(() => this.#short()); this.#watch.observe(stage); }
   }
 
   close() {
@@ -57,6 +61,9 @@ export class ConsoleDock {
     const { stage } = this.#o;
     this.#refs.root.remove();
     delete stage.ownerDocument.body.dataset.csDock;
+    delete stage.ownerDocument.body.dataset.csShort;
+    if (this.#watch) this.#watch.disconnect();
+    this.#watch = null;
     this.#refs = null;
     this.#pane = null;
     this.#o.onClose();
@@ -93,7 +100,18 @@ export class ConsoleDock {
     this.#refs.grip.setAttribute('aria-valuemin', String(MIN));
     this.#refs.grip.setAttribute('aria-valuemax', String(this.#max()));
     if (keep) { this.#height = height; this.#store.write(String(height)); }
+    this.#short();
     return height;
+  }
+
+  // La scène a perdu de la hauteur : sous 320 px la barre de l'explorateur se couche en haut, comme dans un panneau bas (la règle de hauteur de
+  // css/explorer.css lit la fenêtre, non la scène).
+  #short() {
+    if (!this.#refs) return;
+    const { stage } = this.#o;
+    const body = stage.ownerDocument.body;
+    if (stage.getBoundingClientRect().height < SHORT) body.dataset.csShort = '';
+    else delete body.dataset.csShort;
   }
 
   #build() {

@@ -20,7 +20,7 @@ import { schemaOf } from '../js/annuaire/annuaire-schema.js';
 import { readConfig } from '../js/annuaire/annuaire-config.js';
 import { lockSpec, planLock, planUnlock, lockState, EDITORS_COLUMN } from '../js/annuaire/annuaire-lock.js';
 import { planPosteGroup } from '../js/annuaire/annuaire-group-poste-plan.js';
-import { posteChoices, posteDraft } from '../js/annuaire/annuaire-groups-poste-view.js';
+import { posteChoices } from '../js/annuaire/annuaire-groups-poste-view.js';
 
 const { t } = createI18n('fr');
 const sayKey = key => t(`an.lock.note.${key}`);
@@ -90,15 +90,15 @@ const event = async (label, run) => {
 const anyReload = seen => Object.values(seen).some(one => one.reload);
 const allReload = seen => Object.values(seen).every(one => one.reload);
 
-// Ce que GFS écrit pour un groupe de postes : le brouillon de la fenêtre (les postes lus comme le contrôle les lit), puis le plan.
+// Ce que GFS écrit pour un groupe de postes : les postes lus comme le contrôle les lit, leurs titulaires comptés, puis le plan.
 async function create(name, postNames, edit = {}) {
   const cfg = config(edit);
   const state = await existing();
   const groups = await groupState();
   const postes = posteChoices({ postRows: await rowsOf(owner, docId, 'Postes'), people: await rowsOf(owner, docId, 'People'), column: 'Poste', label: 'Intitule' });
   const picked = postes.filter(poste => postNames.includes(poste.label));
-  const draft = posteDraft({ postes, ids: new Set(picked.map(poste => poste.id)), name, edited: true });
-  const plan = planPosteGroup({ raw: state, groupRows: groups.rows, groupColumns: groups.columns, table: 'People', config: cfg, schema: state.schema, name: draft.clean || name,
+  const draft = { problem: '', people: picked.reduce((sum, poste) => sum + poste.holders, 0), vacant: picked.filter(poste => !poste.holders).map(poste => poste.label) };
+  const plan = planPosteGroup({ raw: state, groupRows: groups.rows, groupColumns: groups.columns, table: 'People', config: cfg, schema: state.schema, name,
     ids: picked.map(poste => poste.id), say: sayKey });
   return { plan, draft, picked, cfg };
 }

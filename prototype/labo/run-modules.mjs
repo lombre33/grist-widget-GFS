@@ -42,7 +42,7 @@ await frame.waitForFunction(() => document.body.dataset.gfsFirstRun === 'done', 
 await page.waitForTimeout(500);
 if (readonly) {
   check('lecture seule : la fenêtre ne s\'ouvre pas toute seule', (await state()).windows === 0);
-  await frame.locator('.ex-title-row .tb', { hasText: /Apps/ }).click();
+  await frame.locator('.ex-rail .tb', { hasText: /Apps/ }).click();
 } else {
   check('première ouverture : la fenêtre est là', (await state()).windows === 1);
 }
@@ -76,7 +76,7 @@ check('Échap ferme la fenêtre et rend le fond', now.windows === 0 && now.explo
 check('l\'explorateur est toujours ouvert', !now.explorerHidden);
 
 // ----- Porte « bouton Apps » de l'explorateur.
-await frame.locator('.ex-title-row .tb', { hasText: /Apps/ }).click();
+await frame.locator('.ex-rail .tb', { hasText: /Apps/ }).click();
 await frame.locator('.mod').waitFor();
 check('le bouton Apps ouvre la fenêtre', (await state()).windows === 1);
 await shot('2-fenetre');
@@ -163,7 +163,7 @@ await frame.evaluate(() => location.reload());
 await frame.waitForFunction(() => document.body?.dataset.gfs === 'ready' && document.body.dataset.gfsFirstRun === 'done', null, { timeout: 60000 });
 await page.waitForTimeout(500);
 check('rechargé : la fenêtre des apps ne s\'ouvre pas toute seule', (await state()).windows === 0);
-await frame.locator('.ex-title-row .tb', { hasText: /Apps/ }).click();
+await frame.locator('.ex-rail .tb', { hasText: /Apps/ }).click();
 await frame.locator('.mod').waitFor();
 check('rechargé : 3 actifs sur 5, comme avant', /^3 /.test(await count()), await count());
 check('rechargé : Automation+ est installée (« Ouvrir ») et Graphique est cochée', (await frame.locator('[data-fk="open:automation"]').count()) === 1 && (await extensionOn(frame, 'ext:publipostage/graphique')));
@@ -196,7 +196,7 @@ const publipostage = await lab.appFrame(/\/apps\/publipostage\//);
 await publipostage.getByRole('button', { name: /Ne pas créer|Don.t create/ }).click({ timeout: 30000 });
 await frame.locator('#floater-files').click();
 await page.waitForTimeout(300);
-await frame.locator('.ex-title-row .tb', { hasText: /Apps/ }).click();
+await frame.locator('.ex-rail .tb', { hasText: /Apps/ }).click();
 await frame.locator('[data-open="automation"]').click();
 await page.waitForTimeout(800);
 check('Automation+ est l\'app active', await frame.evaluate(() => document.querySelector('.app-frame').title.startsWith('Automation')));

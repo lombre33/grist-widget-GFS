@@ -129,7 +129,7 @@ export async function startLab(options = {}) {
   const openModules = async (target = frame) => {
     if (await target.locator('.mod').count()) return;
     if (await target.locator('#floater-apps').isVisible()) await target.locator('#floater-apps').click();
-    else await target.locator('.ex-title-row .tb', { hasText: /Apps/ }).click();
+    else await target.locator('.ex-rail .tb', { hasText: /Apps/ }).click();
     await target.locator('.mod').waitFor();
   };
   // L'enregistrement d'un choix de la fenêtre « Apps » : tant qu'il dure (`data-registry="busy"`), et si GFS demande de créer la table du document (contrats 7.4,

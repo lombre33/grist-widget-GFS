@@ -33,7 +33,7 @@ const { ask, settle, gone, leaveWithText } = saisieHelpers(page, frame, t);
 
 // 1. « Nouvel annuaire ».
 const openSetup = async () => {
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
   await frame.locator('.mod.an').waitFor({ state: 'visible' });
   await settle();
   await frame.locator('.an-state .btn.primary').click();

@@ -457,6 +457,8 @@ export class GfsController {
       base: this.doc.baseURI, model: () => this.registry.model(), catalogue: () => this.registry.catalogue, readJson, relay: () => this.relay.snapshot(),
       readBytes: async address => (await readFile(address)).arrayBuffer(), blocked: () => this.writeBlock(), ask: opts => this.ask(opts), doc: this.doc,
       openSheet: app => void this.openModules({ focus: rowKey(app) }),
+      person: () => ({ why: this.rights.manage.whyNot(), open: () => void this.rights.manage.open('people') }),
+      toggle: (app, id, on, mode) => this.#saved(this.registry.setExtension(app, id, on, mode)),
       apply: (plan, mode) => Promise.all(plan.map(({ app, extensions, natives }) =>
         this.#saved(this.registry.setSources(app, { extensions, natives }, mode)))) });
     return this.#security;

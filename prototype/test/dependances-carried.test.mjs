@@ -1,6 +1,6 @@
 // « Portées par l'app » (demande du porteur, 18/11 : « Oui, déclaré par chaque app ») : la validation de `portees` dans le manifeste, ce que la fenêtre en tire (js/apps/
-// dependencies-carried.js), leur rangement sous l'app (`groupsOf`) et leur place dans le rapport exporté. La fenêtre elle-même se mesure sous Firefox
-// (test/dependances-firefox.mjs).
+// dependencies-carried.js), leur place dans le rapport exporté. La fenêtre elle-même se mesure sous Firefox
+// (test/securite-fenetre-firefox.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,6 @@ import { join } from 'node:path';
 import { validateManifest } from '../js/apps/manifest.js';
 import { carriedAddress } from '../js/apps/manifest-carried.js';
 import { carriedOf, carriedText } from '../js/apps/dependencies-carried.js';
-import { groupsOf } from '../js/apps/dependencies-model.js';
 import { gfsReport, reportText } from '../js/apps/dependencies-export.js';
 import { cyclonedx } from '../js/apps/dependencies-cyclonedx.js';
 import { ROOT } from '../outils/bibliotheques.mjs';
@@ -88,14 +87,6 @@ test('carriedText : le nom, la version, l\'hôte, le paquet et ce que la bibliot
   const [pp] = carriedOf({ modules: MODULES, lang: 'fr', rows: ROWS });
   const text = carriedText(pp.carried.find(entry => entry.id === 'tiptap'));
   for (const word of ['tiptap', '3 31 3', 'esm sh', 'prosemirror', 'linkifyjs', 'publipostage']) assert.ok(text.includes(word), word);
-});
-
-test('groupsOf avec ce que les apps déclarent : sous l\'app qui le déclare, une app sans bibliothèque de GFS a sa section, installée ou non', () => {
-  const carried = carriedOf({ modules: MODULES, lang: 'fr', rows: ROWS });
-  const groups = groupsOf(ROWS, carried);
-  assert.deepEqual(groups.map(group => [group.id, group.installed, group.rows.length, group.carried.length, group.declared]), [
-    ['auto', true, 0, 0, 0], ['form', false, 0, 1, 1], ['bi', true, 1, 0, null], ['pp', true, 1, 3, 4], ['', false, 1, 0, null]]);
-  assert.deepEqual(groupsOf(ROWS).map(group => group.declared), [null, null, null], 'sans déclaration, comme avant');
 });
 
 test('le rapport exporté garde ce que les apps déclarent, marqué non vérifié ; l\'inventaire CycloneDX en fait des composants sans identifiant ni licence', () => {

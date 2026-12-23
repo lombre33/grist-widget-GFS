@@ -163,7 +163,7 @@ await page.mouse.click(margin, rows[3].y + 8);
 await scroll.evaluate(node => { node.scrollTop = 0; });
 
 say('=== 5. en vignettes ===');
-await frame.locator('.tb-group button').nth(1).click();
+await frame.locator('.ex-foot .tb-group button').nth(1).click();
 await frame.locator('.th').first().waitFor({ timeout: 8000 });
 await page.waitForTimeout(300);
 const tiles = await boxes();

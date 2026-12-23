@@ -43,7 +43,7 @@ async function checkPanel(label, levelPattern) {
   check(`${label} : un clic sur le grisé dit la raison`, wording.access.test(toast), toast);
   await lab.shotPanel(run, `2-${label.replace(/\W+/g, '-')}-menu`, frame);
   // La fenêtre « Apps » : « Ouvrir » ne démarre pas une app qui demande plus que le niveau accordé.
-  await frame.locator('.ex-title-row .tb', { hasText: wording.appsButton }).click();
+  await frame.locator('.ex-rail .tb', { hasText: wording.appsButton }).click();
   await frame.locator('.mod').waitFor();
   await frame.locator('[data-open="publipostage"]').click();
   await page.waitForTimeout(500);

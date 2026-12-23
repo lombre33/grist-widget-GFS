@@ -166,3 +166,18 @@ test('totals : sans lecture possible (ni source, ni accès complet), ou en éche
   await withDeleted.answer(0, { data: { ...table, timeDeleted: [null, 1700000000, null] } });
   assert.deepEqual(await pending, { bytes: 500, count: 2 });
 });
+
+test('`watch` : la fenêtre « Poids du document » est prévenue de chaque changement de la case, jusqu\'à ce qu\'elle cesse d\'écouter (la case y est depuis le 23/12)', async () => {
+  const b = bench();
+  let seen = 0;
+  const stop = b.box.watch(() => { seen += 1; });
+  assert.equal(b.box.toggle(false), null);
+  assert.deepEqual([seen, b.state.changes], [1, 1], 'décochée : l\'explorateur et la fenêtre sont prévenus ensemble');
+  b.box.toggle(true);
+  await b.answer(0, { data: table });
+  assert.deepEqual([seen, b.state.changes], [3, 3], 'cochée : la lecture qui part, puis sa réponse');
+  assert.deepEqual([b.box.facts().on, b.box.facts().ready, b.box.facts().bytes], [true, true, 700]);
+  stop();
+  b.box.toggle(false);
+  assert.deepEqual([seen, b.state.changes], [3, 4], 'la fenêtre fermée n\'est plus prévenue ; l\'explorateur, si');
+});

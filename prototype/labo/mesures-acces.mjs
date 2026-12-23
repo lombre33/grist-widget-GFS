@@ -132,8 +132,8 @@ export function forcedLook() {
   const plain = rows.find(row => row !== chosen);
   const tile = document.querySelector('.th[aria-selected="true"]');
   const tilePlain = [...document.querySelectorAll('.th')].find(other => other !== tile);
-  const on = document.querySelector('.tb-group .tb.on');
-  const off = document.querySelector('.tb-group .tb:not(.on)');
+  const on = document.querySelector('.ex-foot .tb-group .tb.on');
+  const off = document.querySelector('.ex-foot .tb-group .tb:not(.on)');
   return {
     forced: matchMedia('(forced-colors: active)').matches, row: chosen ? { width: width(chosen), color: color(chosen), plainWidth: width(plain), plainColor: color(plain), shadow: getComputedStyle(chosen).boxShadow } : null,
     tile: tile ? { width: width(tile), plainWidth: width(tilePlain) } : null,

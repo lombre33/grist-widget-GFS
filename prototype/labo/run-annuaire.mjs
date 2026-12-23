@@ -46,7 +46,7 @@ const inside = async locator => { const box = await locator.boundingBox(); const
 // 1. L'ouverture sans annuaire.
 const tables = () => frame.evaluate(() => grist.docApi.listTables());
 check('le document n’a pas encore la table GFS_Directories', !(await tables()).includes('GFS_Directories'));
-await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
 await win.waitFor({ state: 'visible' });
 await settleUi();
 check('la fenêtre s’ouvre dans la page de 700 × 400', await inside(win), await win.boundingBox());

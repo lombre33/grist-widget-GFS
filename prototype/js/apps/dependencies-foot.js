@@ -11,6 +11,8 @@ import { formatDate } from './dependencies-model.js';
 import { FORMATS, reportName, reportText } from './dependencies-export.js';
 
 const FLASH_MS = 2600;
+const UNDO_MS = 6000;
+const ON_LIBS = new Set(['libs', 'lib', 'own']);
 
 // Le choix du bouton « Tout… » : la copie figée, sauf quand chaque fonction qui peut l'avoir l'a déjà (le bouton propose alors le retour au CDN).
 export function allTarget(units) {
@@ -36,30 +38,60 @@ function exportPanel(t, pick) {
 
 // La phrase du pied, d'après ce qu'on regarde : le relevé des bibliothèques sur leur liste, le contrôle de sécurité ailleurs.
 function noteFor(t, view, { surveyed, date, controle }) {
-  if (view === 'libs') return surveyed ? t('dep.foot', { date }) : t('dep.foot.none');
+  if (view === 'access') return t('secw.acc.note');
+  if (ON_LIBS.has(view)) return surveyed ? t('dep.foot', { date }) : t('dep.foot.none');
   return controle ? t('secw.foot.check', { date: controle }) : t('secw.foot.nocheck');
 }
 
-// opts : ceux de `openDependencies` ; `state.rows` : les lignes en cours ; `date` : la date du relevé, lisible ; `refresh()` : relit les lignes ; `close()`.
-// Rend { node, update(), setView(vue), flash(texte) } : `update` remet le bouton « Tout… » d'après les apps, `setView` la phrase et les boutons de la vue.
-export function buildFoot({ opts, state, date, refresh, close }) {
-  const { t } = opts;
+// La phrase du pied : la date du relevé ou du contrôle, avec une horloge ; un mot passager (un geste fait, une raison) la remplace un instant, sans horloge,
+// avec au besoin un bouton (`extra` : { label, run }, « Annuler »). Rend { node, rest(phrase de la vue, nouvelle vue ?), flash(texte, extra) }.
+function footNote() {
   let base = '';
-  // La date du relevé ou du contrôle, avec une horloge ; un mot passager (un geste fait, une raison) la remplace un instant, sans horloge.
+  let dated = true; // l'horloge ne va qu'avec une date
+  let timer = null;
+  let action = null; // « Annuler », tant que le mot passager est là
   const clock = icon('clock');
   const noteText = h('span');
-  const note = h('p', { class: 'mod-note', role: 'status' }, clock, noteText);
-  const say = (text, dated) => { noteText.textContent = text; clock.classList.toggle('is-off', !dated); };
+  const undo = h('button', { type: 'button', class: 'sc-undo', hidden: true, dataset: { fk: 'sc-undo' } });
+  const node = h('p', { class: 'mod-note', role: 'status' }, clock, noteText, undo);
+  const say = (text, clocked) => { noteText.textContent = text; clock.classList.toggle('is-off', !clocked); };
+  const quiet = () => { clearTimeout(timer); timer = null; action = null; undo.hidden = true; say(base, dated); };
+  const flash = (text, extra = null) => {
+    say(text, false);
+    clearTimeout(timer);
+    action = extra;
+    undo.hidden = !extra;
+    if (extra) undo.textContent = extra.label;
+    timer = setTimeout(quiet, extra ? UNDO_MS : FLASH_MS);
+  };
+  undo.addEventListener('click', () => { const next = action; quiet(); if (next) next.run(); });
+  // Une autre vue efface le mot passager ; la même le garde (un choix redessine la fenêtre sans changer de vue).
+  const rest = (text, moved, clocked = true) => { base = text; dated = clocked; if (moved) quiet(); else if (!timer) say(base, dated); };
+  return { node, rest, flash };
+}
+
+// « Accès d'une personne » : l'écran des partages qui dit ce qu'une personne peut ouvrir. Grisé, avec sa raison, quand il ne peut pas s'ouvrir. Null sans lui.
+function personButton(opts, flash, onPerson) {
+  if (!opts.person) return null;
+  const why = opts.person().why;
+  return h('button', { type: 'button', class: 'btn sm', hidden: true, dataset: { fk: 'sc-person' }, 'aria-disabled': why === null ? null : 'true',
+    title: why === null ? opts.t('secw.acc.person.tip') : why, on: { click: () => (why === null ? onPerson() : flash(why)) } },
+  icon('users'), opts.t('secw.acc.person'));
+}
+
+// opts : ceux de `openDependencies` ; `state.rows` : les lignes en cours ; `date` : la date du relevé, lisible ; `refresh()` : relit les lignes ; `close()`.
+// Rend { node, update(), setView(vue), flash(texte, action) } : `update` remet le bouton « Tout… » d'après les apps, `setView` la phrase et les boutons de la
+// vue.
+export function buildFoot({ opts, state, date, refresh, close, onPerson }) {
+  const { t } = opts;
+  const note = footNote();
+  const { flash } = note;
   const all = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'dep-all' } });
   const exporter = h('button', { type: 'button', class: 'btn sm', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: t('dep.export.tip'),
     dataset: { fk: 'dep-export' } }, icon('download'), t('dep.export'));
-  let timer = null;
+  const person = personButton(opts, flash, onPerson);
   let panel = null;
-  const flash = text => {
-    say(text, false);
-    clearTimeout(timer);
-    timer = setTimeout(() => say(base, true), FLASH_MS);
-  };
+  let shown = null; // la vue dont la phrase est à l'écran
 
   // « Tout en copie figée » : ce qui change est dit dans la question (les apps et leurs fonctions), puis une écriture par app.
   all.addEventListener('click', async () => {
@@ -107,16 +139,18 @@ export function buildFoot({ opts, state, date, refresh, close }) {
     all.title = t(`dep.all.tip.${key}`);
     if (opts.blocked() !== null) all.setAttribute('aria-disabled', 'true'); else all.removeAttribute('aria-disabled');
   };
-  const node = h('footer', { class: 'mod-foot' }, note, all, exporter, h('button',
+  const node = h('footer', { class: 'mod-foot' }, note.node, all, person, exporter, h('button',
     { type: 'button', class: 'btn', dataset: { fk: 'dep-close' }, on: { click: close } },
     t('dep.close')));
-  // « Tout en copie figée » n'a de sens que sur la liste des bibliothèques.
+  // « Tout en copie figée » n'a de sens que sur la liste des bibliothèques ; « Accès d'une personne » que sur « Accès », où rien ne s'exporte.
   const setView = view => {
     const controle = state.security && state.security.controle;
-    base = noteFor(t, view, { surveyed: opts.surveyed, date, controle: controle ? formatDate(controle, opts.locale) : null });
-    clearTimeout(timer);
-    say(base, true);
+    note.rest(noteFor(t, view, { surveyed: opts.surveyed, date, controle: controle ? formatDate(controle, opts.locale) : null }), view !== shown,
+      view !== 'access');
+    shown = view;
     all.hidden = view !== 'libs';
+    exporter.hidden = view === 'access';
+    if (person) person.hidden = view !== 'access';
   };
   return { node, update, setView, flash };
 }

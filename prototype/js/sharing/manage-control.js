@@ -8,7 +8,8 @@ import { runAction, writeActions } from '../rights/rights-actions.js';
 import { ask } from '../ui/ask-window.js';
 import { openManage } from './manage-window.js';
 import { pickFrom } from '../ui/pick-window.js';
-import { CATEGORIES, GROUPS_TABLE, PLACE_TABLE, ROOT, SHARES_TABLE, SPACES_TABLE, groupName, groupRecord, groupsOf, isIdent, planGroupAdd, planGroupsRead,
+import { CATEGORIES, GROUPS_TABLE, PLACE_TABLE, ROOT, SHARES_TABLE, SPACES_TABLE, groupName, groupRecord, groupsOf, isIdent, planGroupAdd, planGroupPosteUpdate,
+  planGroupsRead,
   planSpaceAdd,
   planSpaceGroup, planSpaceRemove, shareRecord, spacesOf } from './sharing-model.js';
 import { askName } from '../explorer/filing-window.js';
@@ -42,8 +43,10 @@ export class ManageControl {
   //   (js/sharing/share-other.js),
   //   otherStop(lien) → { ok, message? }, otherNew() (relier un document sans fichier), ask?(options) (la question ; par défaut la fenêtre du widget,
   //   js/ui/ask-window.js), askName?(options) (la saisie du nom d'un espace ; par défaut la fenêtre du widget), pick?(options) (la liste avec recherche des
-  //   adresses proposées ; par défaut js/ui/pick-window.js), orgGroup?() → vrai quand un groupe de l'organigramme s'est écrit, posteGroup?() → vrai quand un
-  //   groupe d'un poste s'est écrit, openDirectory?(groupe)
+  //   adresses proposées ; par défaut js/ui/pick-window.js), orgGroup?() → vrai quand un groupe de l'organigramme s'est écrit, posteSource?() → les postes du
+  //   champ « postes »
+  //   du formulaire d'un groupe, savePoste?(charge) → l'écriture d'un groupe qui suit des postes (js/annuaire/annuaire-groups-control.js),
+  //   openDirectory?(groupe)
   //   (l'annuaire sur
   //   son niveau : js/annuaire/annuaire-groups-control.js), identity?() (l'adresse de la personne : elle
   //   entre dans l'espace qu'elle crée), refresh?() (relire les fichiers de l'explorateur), openWindow?(options) (la fenêtre ; par défaut
@@ -135,6 +138,15 @@ export class ManageControl {
   }
 
   updateGroup(id, people) { return this.#write([['UpdateRecord', GROUPS_TABLE, id, { People: String(people || '').trim() }]]); }
+
+  // Un groupe qui ne suit plus aucun poste : il redevient un groupe d'adresses (js/sharing/sharing-model.js, `planGroupPosteUpdate`).
+  clearPostes(state, group, people) {
+    const plan = planGroupPosteUpdate(state.rows, group.id, { people, poste: null }, this.#haveColumns(state));
+    return plan.ok ? this.#write(plan.actions) : Promise.resolve({ ok: false, message: this.#o.t(`manage.groups.${plan.reason}`) });
+  }
+
+  // Les colonnes que porte la table des groupes d'après les lignes lues (une colonne absente ne s'écrit jamais).
+  #haveColumns(state) { return new Set(Object.keys((state.rows || [])[0] || {})); }
   removeGroup(id) { return this.#write([['RemoveRecord', GROUPS_TABLE, id]]); }
 
   // Un droit sur tous les fichiers pour une catégorie (la racine `*`) ; `right` null : le retirer.
@@ -293,12 +305,22 @@ export class ManageControl {
   // seul un propriétaire lit en entier, se lit à la demande) et celles de la colonne choisie. Rend l'adresse choisie, ou null.
   async suggest(state, typed) {
     const { t, container, inertTargets } = this.#o;
-    const filing = (await this.#rows(FILING_TABLE)) || [];
-    const known = knownAddresses({ me: this.#o.identity ? this.#o.identity() : '', shares: state.shareRows, groups: state.rows, filing });
+    const known = await this.#known(state);
     const column = this.#column;
     return (this.#o.pick || pickFrom)({ container, inertTargets, t, title: t('manage.suggest.title'),
       text: column ? t('manage.suggest.from', column) : t('manage.suggest.known'),
       items: suggestionsFor({ known, column: column ? column.addresses : [], typed }), none: t('manage.suggest.none') });
+  }
+
+  // Les adresses que GFS connaît déjà dans ce document (voir `knownAddresses`).
+  async #known(state) {
+    const filing = (await this.#rows(FILING_TABLE)) || [];
+    return knownAddresses({ me: this.#o.identity ? this.#o.identity() : '', shares: state.shareRows, groups: state.rows, filing });
+  }
+
+  // Les adresses de l'autocomplétion du champ des personnes d'un groupe (23/12) : celles que GFS connaît et celles de la colonne choisie.
+  async suggestions(state) {
+    return [...new Set([...(await this.#known(state)), ...(this.#column ? this.#column.addresses : [])])];
   }
 
   // La colonne d'adresses des suggestions : la table, puis la colonne (deux listes avec recherche). Rien n'est écrit : le choix vaut le temps de la fenêtre.
@@ -355,7 +377,10 @@ export class ManageControl {
         locale: () => (this.#o.locale ? this.#o.locale() : 'fr'),
         onStructure: () => this.structure(), onHarden: () => this.harden(), onFormerOwner: state => this.formerOwner(state),
           onAuthorless: () => (this.#o.authorless ? this.#o.authorless.run() : null),
-          onOrgGroup: () => this.#o.orgGroup ? this.#o.orgGroup() : false, onPosteGroup: () => this.#o.posteGroup ? this.#o.posteGroup() : false,
+          onOrgGroup: () => this.#o.orgGroup ? this.#o.orgGroup() : false,
+          onPosteSource: this.#o.posteSource ? () => this.#o.posteSource() : null,
+            onSavePoste: payload => (this.#o.savePoste ? this.#o.savePoste(payload) : null),
+          onClearPostes: (state, group, people) => this.clearPostes(state, group, people), onSuggestions: state => this.suggestions(state),
         onOpenDirectory: group => (this.#o.openDirectory ? this.#o.openDirectory(group) : undefined),
       onConfirmRemove: name => ask({ container, inertTargets, title: t('manage.groups.remove.title', { name }), message: t('manage.groups.remove.message'),
         confirmLabel: t('manage.groups.remove.confirm'), cancelLabel: t('rights.ask.cancel'), safeFirst: true }),

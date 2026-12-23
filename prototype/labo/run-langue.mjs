@@ -49,10 +49,10 @@ const screen = () => frame.evaluate(() => {
   const rowText = re => { const row = [...document.querySelectorAll('.ls-row')].find(item => re.test(item.textContent)); return row ? row.textContent.replace(/\s+/g, ' ').trim() : null; };
   const foot = [...document.querySelectorAll('.ex-foot .btn')].map(node => node.textContent.trim());
   return {
-    html: document.documentElement.lang, title: text('.ex-title'), settingsLabel: attr('.ex-title-row .tb[aria-haspopup="menu"]:not(.tb-bell)', 'aria-label'), settingsTip: attr('.ex-title-row .tb[aria-haspopup="menu"]:not(.tb-bell)', 'title'),
-    add: text('.btn.primary'), open: foot[0], close: foot[1], search: attr('.inp-search input', 'placeholder'), allTypes: text('.ex-nav-row .btn[aria-haspopup="menu"]'),
+    html: document.documentElement.lang, title: text('.ex-title'), settingsLabel: attr('.ex-rail .tb[aria-haspopup="menu"]:not(.tb-bell)', 'aria-label'), settingsTip: attr('.ex-rail .tb[aria-haspopup="menu"]:not(.tb-bell)', 'title'),
+    add: text('.btn.primary'), open: foot[0], close: foot[1], search: attr('.inp-search input', 'placeholder'), allTypes: text('.ex-nav-row .btn[aria-haspopup="menu"] .ty-all'), // le nom entier du filtre ; sous 820 px le bouton écrit « Type » (23/12)
     recent: text('.tr-row[data-view="recent"]'), head: text('.ls-head'), contract: rowText(/Contrat de prestation/), slides: rowText(/Support de session/),
-    onSettings: document.activeElement === document.querySelector('.ex-title-row .tb[aria-haspopup="menu"]:not(.tb-bell)'),
+    onSettings: document.activeElement === document.querySelector('.ex-rail .tb[aria-haspopup="menu"]:not(.tb-bell)'),
   };
 });
 const stored = () => frame.evaluate(() => { try { return localStorage.getItem('gfs.langue'); } catch (error) { return 'REFUSÉ'; } });
@@ -69,21 +69,22 @@ say('panneau :', await (await frame.frameElement()).boundingBox());
 let now = await screen();
 say('écran au départ :', now);
 check('GFS parle la langue de Grist', now.html === lang && now.title === words.title && now.add === words.add && now.search === words.search, now);
-check('le bouton « Réglages » porte son nom accessible et son info-bulle (il n\'a pas d\'autre texte : l\'icône seule)', now.settingsLabel === words.settingsTip && now.settingsTip === words.settingsTip, { label: now.settingsLabel, tip: now.settingsTip });
+check('le bouton « Réglages » porte son nom accessible entier et son info-bulle (son mot visible, « Réglages », en est le début)', now.settingsLabel === words.settingsTip && now.settingsTip === words.settingsTip, { label: now.settingsLabel, tip: now.settingsTip });
 check('rien n\'est retenu tant que la personne n\'a rien choisi', (await stored()) === null, await stored());
 const layout = await frame.evaluate(() => {
   const rect = selector => { const node = document.querySelector(selector); const r = node.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), width: Math.round(r.width) }; };
-  const settings = '.ex-title-row .tb[aria-haspopup="menu"]:not(.tb-bell)';
-  return { apps: rect('.ex-title-row .tb[aria-haspopup="dialog"]:not([hidden])'), group: rect('.tb-group'), settings: rect(settings), view: window.innerWidth, scroll: document.documentElement.scrollWidth, text: document.querySelector(settings).textContent.trim() };
+  const settings = '.ex-rail .tb[aria-haspopup="menu"]:not(.tb-bell)';
+  return { apps: rect('.ex-rail .tb[aria-haspopup="dialog"]:not([hidden])'), files: rect('.ex-rail .tb[aria-current="page"]'), settings: rect(settings), view: window.innerWidth, scroll: document.documentElement.scrollWidth, text: document.querySelector(settings).textContent.trim() };
 });
-say('mise en page de la ligne du titre :', layout);
-check('la ligne du titre tient dans le panneau sans défilement horizontal, les boutons ne se chevauchent pas, « Réglages » est le dernier à droite', layout.scroll <= layout.view && layout.apps.right <= layout.group.left && layout.group.right <= layout.settings.left && layout.settings.right <= layout.view, layout);
-check('« Réglages » n\'a que son icône, à toute largeur', layout.text === '', layout);
+say('mise en page de la barre des modules :', layout);
+check('la barre des modules (23/12) tient dans le panneau sans défilement horizontal, ses boutons ne se chevauchent pas, « Fichiers » est le premier en haut et « Réglages » le dernier en bas', layout.scroll <= layout.view && layout.files.bottom <= layout.apps.top && layout.apps.bottom <= layout.settings.top && layout.settings.right <= layout.view, layout);
+check('« Réglages » dit son nom sous son icône', layout.text === words.settingsMenu, layout);
 await shot('1-depart');
 
 await openSettings(frame);
 const main = await frame.evaluate(() => [...document.querySelectorAll('.menu:not(.menu-sub) .menu-item')].map(node => ({ text: node.querySelector('.menu-label').textContent.trim(), popup: node.getAttribute('aria-haspopup') })));
-check('le menu « Réglages » a ses cinq lignes : Langue (sous-menu), Thème, Réglages avancés (sous-menu), Position de la barre (sous-menu), À propos', main.length === 5 && main[0].text === words.menu && main[0].popup === 'menu' && main[1].popup === null && main[2].popup === 'menu' && main[3].popup === 'menu' && main[4].popup === null, main);
+// Le menu a grandi depuis (« Gérer les partages… », « Index des noms… », « Dépendances… ») : on garde ce qui compte ici, « Langue » en tête et en sous-menu, « Thème… » juste après, trois sous-menus en tout, « À propos… » à la fin.
+check('le menu « Réglages » : Langue (sous-menu) d\'abord, Thème ensuite, puis des fenêtres, Réglages avancés (sous-menu), Position de la barre (sous-menu), À propos à la fin', main.length >= 5 && main[0].text === words.menu && main[0].popup === 'menu' && main[1].popup === null && main.filter(item => item.popup === 'menu').length === 3 && main.at(-2).popup === 'menu' && main.at(-3).popup === 'menu' && main.at(-1).popup === null, main);
 await page.keyboard.press('Escape');
 await openMenu();
 let items = await menuItems();
@@ -160,7 +161,7 @@ say('ce que la sonde a reçu :', seen);
 check('le changement de langue arrive à l\'app ouverte par l\'événement `langue` ({ langue }), une seule fois', seen.evenements.length === 1 && JSON.stringify(seen.evenements[0]) === JSON.stringify({ langue: other }), seen.evenements);
 check('une app qui redemande son contexte (un rechargement de sa part) reçoit la nouvelle langue', seen.contextes[1].langue === other, seen.contextes);
 check('GFS n\'a pas touché au cadre de l\'app : le même cadre, la même adresse (qui garde la langue de départ), un seul cadre', !app.isDetached() && seen.adresse === lang && page.frames().filter(f => /l-langue\//.test(f.url())).length === 1, { detached: app.isDetached(), adresse: seen.adresse });
-await frame.locator('.ex-foot .btn', { hasText: new RegExp(`^${wordsOther.close}$`) }).click();
+await frame.locator('.ex-foot > .btn').last().click(); // le dernier bouton du pied : « Fermer », ou « Retour à l'app » depuis qu'il dit où il ramène
 await frame.locator('#floaters').waitFor({ state: 'visible' });
 const floaters = await frame.evaluate(() => { const b = document.querySelector('#floater-files'); return { text: b.textContent.trim(), filesTip: b.title, label: b.getAttribute('aria-label') }; });
 check('les repères au-dessus de l\'app suivent la langue (le nom du bouton « Fichiers » est son info-bulle et son nom accessible : il n\'a pas d\'autre texte)', floaters.text === '' && floaters.filesTip === wordsOther.filesTip && floaters.label === wordsOther.filesTip, floaters);
@@ -224,7 +225,7 @@ now = await screen();
 check('une autre section change le choix : GFS suit sans rechargement (événement `storage` du navigateur)', followed && now.title === wordsOther.title && now.settingsLabel === wordsOther.settingsTip, { html: now.html, title: now.title });
 check('l\'autre section est passée dans la langue choisie elle aussi', (await sibling.evaluate(() => document.documentElement.lang)) === other);
 await shot('6-section-suivie');
-await frame.locator('.ex-title-row .tb[aria-haspopup="dialog"]:not([hidden])').click();
+await frame.locator('.ex-rail .tb[aria-haspopup="dialog"]:not([hidden])').first().click(); // « Apps », le premier des modules qui ouvrent une fenêtre
 await frame.locator('.mod').waitFor();
 check('la fenêtre « Apps et extensions » s\'ouvre dans la langue qui vaut', (await frame.locator('#mod-title').textContent()) === wordsOther.appsTitle);
 await shot('7-fenetre-apps');

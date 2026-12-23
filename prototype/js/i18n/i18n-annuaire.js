@@ -61,6 +61,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     ...ANNUAIRE_ORG_LOOK_STRINGS.fr,
     ...ANNUAIRE_ORG_LINKS_STRINGS.fr,
     ...ANNUAIRE_LISTS_STRINGS.fr,
+    // Le bouton, le titre et les gestes de la fenêtre : changer d’annuaire, nouveau, recherche, vues, résultats et pied.
     'an.tip': 'Annuaire',
     'an.tipLong': 'Annuaire des personnes du document',
     'an.title': 'Annuaire',
@@ -82,6 +83,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.foot.some': '{n} sur {total} {total|personne|personnes}',
     'an.yes': 'Oui',
     'an.no': 'Non',
+    // La liste et l’arbre : états vides, plier et déplier, puis e-mail, téléphone et copie.
     'an.list.none': 'Personne ne correspond à cette recherche.',
     'an.list.empty': 'La table ne contient encore personne.',
     'an.list.nobody': 'Personne n’est rangé dans cette structure.',
@@ -93,6 +95,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.copy': 'Copier : {what}',
     'an.copied': '« {what} » est copié.',
     'an.copyFailed': 'Le navigateur refuse de copier : sélectionnez le texte et copiez-le à la main.',
+    // La fiche d’une personne : contact, pièces, champs, poste et guide des démarches, écrire.
     'an.fiche.close': 'Fermer la fiche',
     'an.fiche.contact': 'Coordonnées',
     'an.fiche.attach': 'Rattachement',
@@ -107,6 +110,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.write': 'Écrire',
     'an.writeTo': 'Écrire à {name}',
     'an.fiche.bare': 'Rien d’autre à dire de cette personne : ajoutez des champs dans les réglages de l’annuaire.',
+    // Les en-têtes, les filtres et le tri.
     'an.heads': '{n|Responsable|Responsables}',
     'an.filters': 'Filtres',
     'an.filter.more': 'Voir les {n} autres…',
@@ -222,6 +226,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.rel.more': '+{n}',
     'an.set.errLevel': 'Un niveau n’a pas de colonne : choisissez-la, ou retirez-le.',
     'an.set.errRelation': 'Une relation n’a pas de colonne : choisissez-la, ou retirez-la.',
+    // La hiérarchie du réglage : l’activer, les niveaux et ce qui se dit des niveaux vides.
     'an.hier.title': 'Postes et hiérarchie',
     'an.hier.off': 'Éteinte : une simple liste de personnes. Allumez-la pour montrer le poste, ranger par pôle, direction ou service, et dessiner l’organigramme.',
     'an.hier.on': 'Chaque personne se rattache à la hiérarchie par une colonne de votre table (au moins un niveau).',
@@ -232,6 +237,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.hier.emptiesNo.person': 'Les niveaux sont des colonnes de la personne : il n’y a pas d’autre table à lire. Choisissez des colonnes d’une table de structures (par exemple « Poste › Structure › Pôle »).',
     'an.hier.emptiesNo.mixed': 'Les niveaux ne lisent pas tous une colonne de la même table : les références suivies doivent être les mêmes (par exemple « Poste › Structure › … »).',
     'an.hier.emptiesNo.broken': 'Un des liens que suivent les niveaux n’est pas une référence simple, ou sa table n’existe plus : choisissez de nouveau la colonne du niveau.',
+    // Les niveaux de la hiérarchie : choisir la colonne, l’aperçu, le nom et la place d’un niveau.
     'an.lv.todo': 'Choisir la colonne',
     'an.lv.change': 'Changer la colonne de ce niveau',
     'an.lv.new': 'nouveau',
@@ -254,6 +260,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.lv.top': 'Tout en haut',
     'an.lv.under': 'Sous « {name} »',
     'an.lv.add': 'Ajouter',
+    // L’onglet « Champs » : les colonnes à montrer et leur type.
     'an.fld.col.field': 'Champ',
     'an.fld.col.type': 'Type',
     'an.fld.col.column': 'Colonne',
@@ -265,6 +272,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.fld.suggestions': 'Suggestions',
     'an.fld.count': '{n} {n|champ|champs} · {c} {c|colonne|colonnes} · {f} {f|filtre|filtres}',
     'an.fld.absent': 'Cette colonne n’existe plus dans la table.',
+    // Les types de colonne que l’annuaire reconnaît.
     'an.type.choice': 'Choix',
     'an.type.choicelist': 'Choix multiple',
     'an.type.bool': 'Oui / non',
@@ -309,6 +317,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     ...ANNUAIRE_ORG_LOOK_STRINGS.en,
     ...ANNUAIRE_ORG_LINKS_STRINGS.en,
     ...ANNUAIRE_LISTS_STRINGS.en,
+    // The button, the title and the gestures of the window: switch directory, new, search, views, results and footer.
     'an.tip': 'Directory',
     'an.tipLong': 'Directory of the people in the document',
     'an.title': 'Directory',
@@ -330,6 +339,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.foot.some': '{n} of {total} {total|person|people}',
     'an.yes': 'Yes',
     'an.no': 'No',
+    // The list and the tree: empty states, fold and unfold, then e-mail, phone and copy.
     'an.list.none': 'Nobody matches this search.',
     'an.list.empty': 'The table does not hold anyone yet.',
     'an.list.nobody': 'Nobody is placed in this structure.',
@@ -341,6 +351,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.copy': 'Copy: {what}',
     'an.copied': '“{what}” is copied.',
     'an.copyFailed': 'The browser refuses to copy: select the text and copy it by hand.',
+    // A person’s card: contact, attachments, fields, post and procedures guide, write.
     'an.fiche.close': 'Close the card',
     'an.fiche.contact': 'Contact',
     'an.fiche.attach': 'Placement',
@@ -355,6 +366,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.write': 'Write',
     'an.writeTo': 'Write to {name}',
     'an.fiche.bare': 'Nothing else to show for this person: add fields in the directory settings.',
+    // The headers, the filters and the sort.
     'an.heads': '{n|Head|Heads}',
     'an.filters': 'Filters',
     'an.filter.more': 'Show {n} more…',
@@ -371,6 +383,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.sort.none': 'Directory order (by name)',
     'an.sort.descFor': '{col}, descending',
     'an.sort.descShort': 'Descending',
+    // The state with no directory, or one that could not be read.
     'an.none.name': 'No directory',
     'an.none.title': 'No directory in this document',
     'an.none.text': 'A directory shows the people of a table in your document: their place in the hierarchy, their card and their org chart. Your table only changes when you act: editing a card, adding people, setting your presence.',
@@ -383,6 +396,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.declined': 'Nothing was created: the GFS_Directories table was not created.',
     'an.table.title': 'Create the GFS_Directories table?',
     'an.table.text': '{nom.gfs} keeps the definition of your directories there (their table, levels and fields): one row per directory. The people stay in their own table, which {nom.gfs} only changes when you act (editing a card, adding people). The table is added to the document.',
+    // The org chart.
     'an.org.label': 'Org chart',
     'an.org.modes': 'Org chart to show',
     'an.org.structures': 'Structures',
@@ -402,6 +416,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.org.fullExit': 'Exit full screen',
     'an.org.fold': 'Collapse ({n})',
     'an.org.unfold': 'Expand {n} {n|item|items}',
+    // The settings.
     'an.set.titleNew': 'New directory',
     'an.set.titleEdit': 'Directory settings',
     'an.set.cancel': 'Cancel',
@@ -467,6 +482,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.rel.more': '+{n}',
     'an.set.errLevel': 'A level has no column: choose it, or remove it.',
     'an.set.errRelation': 'A relation has no column: choose it, or remove it.',
+    // The hierarchy of the settings: turn it on, the levels and what is said about empty levels.
     'an.hier.title': 'Job titles and hierarchy',
     'an.hier.off': 'Off: a plain list of people. Turn it on to show the job title, group by division, department or team, and draw the org chart.',
     'an.hier.on': 'Each person is attached to the hierarchy by a column of your table (at least one level).',
@@ -477,6 +493,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.hier.emptiesNo.person': 'The levels are columns of the person: there is no other table to read. Pick columns of a table of structures (for example “Position › Structure › Division”).',
     'an.hier.emptiesNo.mixed': 'The levels do not all read a column of the same table: make them go through the same references (for example “Position › Structure › …”).',
     'an.hier.emptiesNo.broken': 'One of the links the levels follow is not a single reference, or its table no longer exists: pick the level’s column again.',
+    // The levels of the hierarchy: pick the column, the preview, the name and the place of a level.
     'an.lv.todo': 'Choose the column',
     'an.lv.change': 'Change this level’s column',
     'an.lv.new': 'new',
@@ -499,6 +516,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.lv.top': 'At the very top',
     'an.lv.under': 'Under “{name}”',
     'an.lv.add': 'Add',
+    // The « Fields » tab: the columns to show and their type.
     'an.fld.col.field': 'Field',
     'an.fld.col.type': 'Type',
     'an.fld.col.column': 'Column',
@@ -510,6 +528,7 @@ export const ANNUAIRE_STRINGS = Object.freeze({
     'an.fld.suggestions': 'Suggestions',
     'an.fld.count': '{n} {n|field|fields} · {c} {c|column|columns} · {f} {f|filter|filters}',
     'an.fld.absent': 'This column no longer exists in the table.',
+    // The column types that the directory recognizes.
     'an.type.choice': 'Choice',
     'an.type.choicelist': 'Multiple choice',
     'an.type.bool': 'Yes / no',

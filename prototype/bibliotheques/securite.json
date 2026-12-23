@@ -1919,7 +1919,7 @@
     },
     "board": {
       "depot": "lombre33/grist-widget-boardPlus",
-      "reference": "a7d01b4d9a15049951d8b517578afdb011973f37",
+      "reference": "352c4a443baf050903f23f6b86c91a1317525812",
       "entree": "index.html",
       "lecture": {
         "page": true,
@@ -1961,6 +1961,15 @@
                 "https:"
               ],
               "gravite": "non-tenue"
+            },
+            {
+              "code": "adresses-non-dites",
+              "hotes": [
+                "cdn.jsdelivr.net",
+                "docs.getgrist.com",
+                "grist.numerique.gouv.fr"
+              ],
+              "gravite": "a-noter"
             }
           ]
         },
@@ -2004,7 +2013,26 @@
       },
       "permis": {
         "ouvert": [],
-        "adresses": []
+        "adresses": [
+          {
+            "hote": "cdn.jsdelivr.net",
+            "directives": [
+              "connect-src"
+            ]
+          },
+          {
+            "hote": "docs.getgrist.com",
+            "directives": [
+              "connect-src"
+            ]
+          },
+          {
+            "hote": "grist.numerique.gouv.fr",
+            "directives": [
+              "connect-src"
+            ]
+          }
+        ]
       },
       "declaration": {
         "S1": {
@@ -2016,8 +2044,8 @@
           "texte": "tenue · `default-src 'none'` ; `frame-src https:` (voir S3)"
         },
         "S3": {
-          "etat": "tenue",
-          "texte": "tenue · **exception du porteur** · `connect-src 'self'` ; `frame-src https:` pour l'aperçu d'un lien. Une image par son lien reste une carte de lien : l'afficher demanderait `img-src https:`"
+          "etat": "non-tenue",
+          "texte": "non tenue · `frame-src https:` pour l'aperçu d'un lien (le site dans un cadre `sandbox` vide, au clic seulement), que le porteur a voulu ; il a choisi de laisser la règle en rouge (23/12). `img-src bl"
         },
         "S4": {
           "etat": "tenue",
@@ -2044,10 +2072,59 @@
           "texte": "tenue · `SECURITY.md`"
         }
       },
-      "adressesTrouvees": [],
+      "adressesTrouvees": [
+        "cdn.jsdelivr.net"
+      ],
       "enLigne": {
         "lue": true,
-        "identique": true
+        "identique": false,
+        "regles": {
+          "S1": {
+            "etat": "tenue",
+            "motifs": []
+          },
+          "S2": {
+            "etat": "tenue",
+            "motifs": []
+          },
+          "S3": {
+            "etat": "non-tenue",
+            "motifs": [
+              {
+                "code": "source-large",
+                "directive": "img-src",
+                "sources": [
+                  "blob:"
+                ],
+                "gravite": "non-tenue"
+              },
+              {
+                "code": "source-large",
+                "directive": "frame-src",
+                "sources": [
+                  "https:"
+                ],
+                "gravite": "non-tenue"
+              },
+              {
+                "code": "section-absente",
+                "hotes": [
+                  "cdn.jsdelivr.net",
+                  "docs.getgrist.com",
+                  "grist.numerique.gouv.fr"
+                ],
+                "gravite": "a-noter"
+              }
+            ]
+          },
+          "S4": {
+            "etat": "tenue",
+            "motifs": [],
+            "notes": [
+              "'unsafe-eval'"
+            ]
+          }
+        }
       },
       "bibliotheques": [],
       "empreintes": [],

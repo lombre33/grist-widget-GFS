@@ -185,7 +185,7 @@ try {
     const opened = await frame.evaluate(() => ({ title: document.title, frames: [...document.querySelectorAll('iframe')].map(f => f.src.slice(0, 80)) }));
     const apps = frame.locator('.mod');
     check('« Ouvrir le fichier » ouvre la fenêtre des apps sur Form+ (pas encore installée) : la personne l\'installe, le geste continue', (await apps.count()) === 1
-      && (await apps.innerText()).includes('Form+') && (await frame.locator('[data-install="form"], .mod .btn.primary').count()) > 0, (await apps.innerText()).slice(0, 200));
+      && (await apps.innerText()).includes('Form+') && (await frame.locator('.mod [data-act="install"][data-id="form"]').count()) > 0, (await apps.innerText()).slice(0, 200));
     await shot(frame, '2-fichier-ouvert');
     await page.keyboard.press('Escape');
     await frame.locator('.mod').waitFor({ state: 'detached' });

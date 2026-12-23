@@ -71,7 +71,7 @@ async function play(run) {
   await openAnnuaire(frame, page);
   const before = await names(run);
   check('18 personnes avant le geste', before.length === 18, before.length);
-  const button = frame.locator('.an-crumb [data-fk="add"]');
+  const button = frame.locator('.an-top [data-fk="add"]');
   check('le bouton « Ajouter » est ouvert (propriétaire prouvé)', (await button.getAttribute('aria-disabled')) !== 'true', await button.getAttribute('title'));
   await shot(frame, '0-liste');
 
@@ -147,7 +147,7 @@ async function play(run) {
   await page.reload();
   frame = await gfsFrame(page);
   await openAnnuaire(frame, page);
-  await frame.locator('.an-crumb [data-fk="add"]').click();
+  await frame.locator('.an-top [data-fk="add"]').click();
   await frame.locator('.mod.an-edit').waitFor({ state: 'visible' });
   await typeInto(frame, 'ef:name', 'Rejetée Par Grist');
   await frame.locator('[data-fk="ed-next"]').click();

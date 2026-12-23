@@ -40,12 +40,13 @@ export function mineButton(state, t) {
     dataset: { act: 'mine', fk: 'mine' } }, icon('user'), h('span', { class: 'an-tb-t' }, t('an.mine')));
 }
 
-// Le bouton « Ajouter » de la barre de la liste et de l'organigramme : ajouter des personnes à cet annuaire (la fenêtre « Modifier », à vide). Grisé, avec sa
-// raison au survol, quand la personne qui lit ne peut pas ajouter (administrateurs seuls, copie, liste fusionnée, document en lecture) : un clic la redit dans
-// le pied.
+// « Ajouter », au bout de la rangée du haut (le bouton bleu de l'annuaire, le même dans les quatre vues) : ajouter des personnes à cet annuaire (la fenêtre
+// « Modifier », à vide). Grisé, avec sa raison au survol, quand la personne qui lit ne peut pas ajouter (administrateurs seuls, copie, liste fusionnée,
+// document en lecture) : un clic la redit dans la ligne du bas.
 export function addButton(blocked, t) {
   const label = blocked || t('an.add.tip');
-  return h('button', { type: 'button', class: 'btn sm an-tbtn an-addbtn', title: label, 'aria-label': label, 'aria-disabled': blocked ? 'true' : null,
+  return h('button', { type: 'button', class: `btn${blocked ? '' : ' primary'} an-addbtn`, title: label, 'aria-label': label,
+    'aria-disabled': blocked ? 'true' : null,
     dataset: { act: 'add', fk: 'add' } }, icon('user-plus'), h('span', { class: 'an-tb-t' }, t('an.add')));
 }
 

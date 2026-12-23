@@ -41,12 +41,12 @@ export function listedTexts(config, genres, ctx, columns) {
   return person => listed.flatMap(field => (person.fields[field.col] || []).map(value => shown(value, genres[field.col], ctx)));
 }
 
-// Les textes des colonnes de la liste (« Colonne » de la fenêtre « Champs de la fiche »), de la personne à [libellé, texte] par colonne : l'adresse, le numéro,
-// puis les champs ; les valeurs d'un champ à plusieurs s'écrivent à la suite, séparées par une virgule.
+// Les textes des colonnes de la liste (« Colonne » de la fenêtre « Champs de la fiche »), de la personne à [libellé, texte, la valeur se dit d'elle-même] par
+// colonne : l'adresse, le numéro, puis les champs ; les valeurs d'un champ à plusieurs s'écrivent à la suite, séparées par une virgule.
 export function columnTexts(columns, genres, ctx) {
   const text = (person, col) => (col.fixed ? person[col.key] || '' : (person.fields[col.key] ||
     []).map(value => shown(value, genres[col.key], ctx)).join(', '));
-  return person => columns.map(col => [col.label, text(person, col)]);
+  return person => columns.map(col => [col.label, text(person, col), Boolean(col.fixed)]);
 }
 
 // L'info-bulle d'un nœud du volet : son nom et son niveau (« Groupe » pour un nœud du regroupement, js/annuaire/annuaire-group-layer.js).
@@ -90,9 +90,12 @@ export function personRow(person, { selected, tabStop, extra = [], cells = null,
   avatarNode({ id: person.avatar, text: who(person) }),
   h('span', { class: 'an-pe-text' }, h('span', { class: 'an-pe-name' }, person.name), person.title ? h('span', { class: 'an-pe-sub' }, person.title) : null),
   masked && t ? maskedPill(t) : null,
-  ...(cells || []).map(([label, text]) => h('span', { class: 'an-pe-col', title: text, dataset: { label } }, text)),
+  // les colonnes et la pastille : dans la grille de la liste à large ; étroit, elles se rangent à droite du nom (css/annuaire.css), et seule une valeur qui ne
+  // se dit pas d'elle-même (tout sauf l'adresse et le numéro) y garde son libellé
+  h('span', { class: 'an-pe-more' }, ...(cells || []).map(([label, text, plain]) =>
+    h('span', { class: `an-pe-col${plain ? ' is-plain' : ''}`, title: text, dataset: { label } }, text)),
   h('span', { class: 'an-pe-pills', title: [...pathOf(person), ...extra].join(' › ') },
-    ...[...pathOf(person).slice(-1), ...extra].slice(0, 3).map(value => h('span', { class: 'an-pill' }, value))));
+    ...[...pathOf(person).slice(-1), ...extra].slice(0, 3).map(value => h('span', { class: 'an-pill' }, value)))));
 }
 
 // La ligne de titres au-dessus des lignes d'une liste à colonnes : le nom, puis le libellé de chaque colonne (même grille que les lignes).

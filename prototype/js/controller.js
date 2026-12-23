@@ -91,6 +91,7 @@ export class GfsController {
   legacyTables = []; // les tables de GFS qui portent encore leurs noms d'avant, faute de mise à jour des noms (js/files/names-update.js)
   themeWindow = null;
   #noticeTimer = null;
+  #noticeTaps = new Set(); // ceux qui écoutent les phrases dites (la console de fichiers les garde dans son journal)
   #told = new AppContext(this); // ce que GFS a dit à l'app active (js/broker/app-context.js)
   #modulesWaiters = [];
   #idleWaiters = []; // ceux qui attendent la fin des écritures des apps installées (`unlock`)
@@ -191,7 +192,7 @@ export class GfsController {
   $ = id => this.doc.getElementById(id);
   t = (key, vars) => this.i18n.t(key, vars);
   // Ce que chaque fenêtre du widget rend inerte tant qu'elle est ouverte : l'explorateur, les cadres des apps, la barre.
-  inertTargets = () => [this.explorer.root, this.$('frames'), this.$('floaters')];
+  inertTargets = () => [this.explorer.root, this.$('frames'), this.$('floaters'), ...this.$('stage').ownerDocument.querySelectorAll('.cs-dock')];
   // Les manifestes des apps valides (ce que les fenêtres et les liens lisent à chaque appel).
   manifests = () => this.validApps().map(item => item.manifest);
 
@@ -303,7 +304,7 @@ export class GfsController {
       if (table) id = await arrivalTableApp(this.port.doc, probes, table.tableId);
     }
     if (id) await identified; // l'app reçoit l'adresse de la personne dans son contexte (contrats 5.2, point 9)
-    if (id && this.activate(id, null)) {
+    if (id && !this.explorer.moduleId && this.activate(id, null)) { // un module déjà ouvert : la personne a choisi où aller, elle y reste
       this.hideExplorer();
       return true;
     }
@@ -714,11 +715,18 @@ export class GfsController {
 
   // Une phrase qui disparaît seule : ce que GFS ne sait pas encore faire, dit une fois.
   notice(text) {
+    for (const tap of this.#noticeTaps) tap(text);
     const el = this.$('toast');
     el.textContent = text;
     el.hidden = false;
     clearTimeout(this.#noticeTimer);
     this.#noticeTimer = setTimeout(() => { el.hidden = true; }, NOTICE_MS);
+  }
+
+  // Écoute les phrases dites ; rend de quoi arrêter d'écouter. La phrase s'affiche quand même.
+  tapNotices(listener) {
+    this.#noticeTaps.add(listener);
+    return () => this.#noticeTaps.delete(listener);
   }
 
   // La phrase s'efface quand ce qu'elle annonçait est fini.

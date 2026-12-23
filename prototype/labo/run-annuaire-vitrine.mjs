@@ -295,7 +295,7 @@ async function playWide(run) {
   const body = frame.locator('.an-body');
   check('la fenêtre est en « Cartes larges » : la hiérarchie n’est plus là, le volet du milieu a toute la largeur', (await body.getAttribute('data-layout')) === 'wide'
     && (await frame.locator('.an-tree').evaluate(node => getComputedStyle(node).display)) === 'none'
-    && Math.abs((await frame.locator('.an-main').boundingBox()).width - ((await body.boundingBox()).width - 20)) <= 2, await body.getAttribute('data-layout'));
+    && Math.abs((await frame.locator('.an-main').boundingBox()).width - (await body.boundingBox()).width) <= 2, await body.getAttribute('data-layout'));
   const head = frame.locator('.an-vh');
   check('l’en-tête : le titre, le sous-titre, le slogan et le nombre de personnes en pastille', (await head.count()) === 1 && (await head.locator('.an-vh-title').innerText()) === HEAD.title
     && (await head.locator('.an-vh-sub').innerText()) === HEAD.subtitle && (await head.locator('.an-vh-slogan').innerText()) === HEAD.slogan

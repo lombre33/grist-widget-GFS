@@ -29,12 +29,14 @@ export function buildShell(i18n) {
     keep('rail', h('nav', { class: 'ex-rail' },
       railButton('filesBtn', { 'aria-current': 'page' }),
       railButton('appsBtn', { 'aria-haspopup': 'dialog' }),
-      railButton('annuaireBtn', { 'aria-haspopup': 'dialog' }),
+      railButton('annuaireBtn', {}), // un module à part entière : il prend la place de la liste (`module`, ci-dessous), ce n'est pas une fenêtre
       railButton('guideBtn', { 'aria-haspopup': 'dialog' }),
       railButton('atelierBtn', { 'aria-haspopup': 'dialog', dataset: { fk: 'atelier' } }),
       railButton('consoleBtn', { 'aria-haspopup': 'dialog', dataset: { fk: 'console' } }),
       h('span', { class: 'grow' }),
       railButton('settingsBtn', { 'aria-haspopup': 'menu', 'aria-expanded': 'false' }))),
+    // La place d'un module (l'annuaire) : à côté de la barre, à la place de l'en-tête, de la liste et du pied (js/explorer/explorer-module.js).
+    keep('module', h('div', { class: 'ex-module', hidden: true })),
     h('header', { class: 'ex-head' },
       // Le titre ne se montre que pendant le choix d'un fichier, où il dit l'app qui demande (css/explorer.css, `.ex--choose`) ; le reste du temps « Fichiers
       // », enfoncé dans la barre des modules, dit où l'on est, et le titre reste le nom de la région pour un lecteur d'écran.

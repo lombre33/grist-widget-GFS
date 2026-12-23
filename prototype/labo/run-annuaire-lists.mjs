@@ -72,7 +72,8 @@ async function closeLists(run, win) {
 }
 
 async function closeAnnuaire(run) {
-  await run.frame.locator('.mod.an [data-fk="close"]').click();
+  // On sort de l'annuaire par « Fichiers », dans la barre des modules (contrats 6.4 point 49).
+  await run.frame.locator('.ex-rail .tb').first().click();
   await run.frame.locator('.mod.an').waitFor({ state: 'detached' });
 }
 

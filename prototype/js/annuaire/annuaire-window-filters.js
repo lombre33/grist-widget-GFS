@@ -4,8 +4,7 @@
 // et redessine. `data-act` y arrive par `annuaire-actions.js` (`window_.filterGestures`).
 //
 // x : { menu() (le bouton « Filtres » et son panneau), filters() (les filtres choisis, lus), refilter(filtres) (les nouveaux : la fenêtre se redessine),
-//   clearNote(), focus(clé, repli),
-//   show(), scope(), o() (les options de la fenêtre) }
+//   focus(clé, repli), show(), scope(), o() (les options de la fenêtre) }
 
 import { toggledMany } from './annuaire-value-groups.js';
 import { optionsOf } from './annuaire-model.js';
@@ -29,7 +28,6 @@ export class FilterGestures {
   resetFilters() {
     const x = this.#x;
     const open = x.menu().isOpen; // un panneau ouvert garde le clavier
-    x.clearNote();
     x.refilter({});
     if (!open) x.focus('filters', 'search');
   }

@@ -93,12 +93,17 @@ const mapKeys = (object, change) => (object && typeof object === 'object' ? Obje
   Object.entries(object).map(([key, value]) => [change(key), value])) :
   object);
 
-// Une recette (`suppression`, `copie`) : ses colonnes (`uniques`, `exclusives`) et celles de ses valeurs imposées (`remettre`, `valeurs`).
-function adaptRecipe(recipe, own) {
+// Une recette (`suppression`, `copie`) : ses colonnes (`uniques`, `exclusives`), celles de ses valeurs imposées (`remettre`, `valeurs`) et ses tables liées
+// (`liees` : leur table, leur colonne, et la colonne du fichier qui porte la même clé).
+function adaptRecipe(recipe, own, at) {
   if (!recipe || typeof recipe !== 'object') return recipe;
   const out = { ...recipe };
   for (const key of ['uniques', 'exclusives']) if (Array.isArray(recipe[key])) out[key] = recipe[key].map(own);
   for (const key of ['remettre', 'valeurs']) if (recipe[key] !== undefined) out[key] = mapKeys(recipe[key], own);
+  if (Array.isArray(recipe.liees)) {
+    out.liees = recipe.liees.map(link => ({ ...link, table: at.table(link.table), colonne: at.column(link.table, link.colonne),
+      ...(typeof link.fichier === 'string' ? { fichier: own(link.fichier) } : {}) }));
+  }
   return out;
 }
 
@@ -121,10 +126,12 @@ function adaptWeight(weight, own, at) {
   return out;
 }
 
-// Les tables liées au partage du fichier (contrats 11.19) : leur table et leur colonne de Référence, sous les noms du document.
-function adaptSharing(sharing, at) {
+// Les tables liées au partage du fichier (contrats 11.19) : leur table et leur colonne de Référence (ou de clé, avec `fichier`, la colonne du fichier qui porte
+// la même clé), sous les noms du document.
+function adaptSharing(sharing, own, at) {
   if (!sharing || typeof sharing !== 'object' || !Array.isArray(sharing.liees)) return sharing;
-  return { ...sharing, liees: sharing.liees.map(link => ({ ...link, table: at.table(link.table), colonne: at.column(link.table, link.colonne) })) };
+  return { ...sharing, liees: sharing.liees.map(link => ({ ...link, table: at.table(link.table), colonne: at.column(link.table, link.colonne),
+    ...(typeof link.fichier === 'string' ? { fichier: own(link.fichier) } : {}) })) };
 }
 
 // Les commentaires du fichier (contrats 11.18, point 5) : leur table et les quatre colonnes que GFS y lit, sous les noms du document.
@@ -154,11 +161,11 @@ function adaptSpec(spec, at, noms) {
   if (spec.colonnes) out.colonnes = Object.fromEntries(Object.entries(spec.colonnes).map(([key, name]) => [key, own(name)]));
   if (spec.exclure) out.exclure = mapKeys(spec.exclure, own);
   if (spec.rangement) out.rangement = adaptFiling(spec.rangement, at);
-  if (spec.suppression) out.suppression = adaptRecipe(spec.suppression, own);
-  if (spec.copie) out.copie = adaptRecipe(spec.copie, own);
+  if (spec.suppression) out.suppression = adaptRecipe(spec.suppression, own, at);
+  if (spec.copie) out.copie = adaptRecipe(spec.copie, own, at);
   if (spec.poids) out.poids = adaptWeight(spec.poids, own, at);
   if (spec.commentaires) out.commentaires = adaptComments(spec.commentaires, at);
-  if (spec.partage) out.partage = adaptSharing(spec.partage, at);
+  if (spec.partage) out.partage = adaptSharing(spec.partage, own, at);
   return out;
 }
 

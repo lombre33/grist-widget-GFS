@@ -121,3 +121,56 @@ test('retirer le partage retire aussi les règles de la table liée (leur note) 
   assert.equal(rulesOf(gone, 'Calendrier_Agendas').length, 0);
   assert.ok(gone.columns.some(col => col.parentId === 8 && col.colId === 'GFS_Readers'), 'rien d\'une donnée ne s\'efface');
 });
+
+// ---- Les versions d'un fichier (contrats 11.19 point 9, 23/12) : liées par une CLÉ de texte (Publipostage+ les range par son jeton) et lues et écrites de ceux qui
+// écrivent le fichier seulement (`acces: 'ecriture'`). Mesuré dans un vrai Grist : labo/run-versions-partage.mjs, faits vérifiés 373.
+const PP = { id: 'publipostage', fichiers: [{ table: 'Publipostage_Modeles', colonnes: { id: 'id', nom: 'Nom' },
+  partage: { liees: [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton', acces: 'ecriture' }] } }] };
+const MO = { id: 21, tableId: 'Publipostage_Modeles' };
+const VE = { id: 22, tableId: 'Publipostage_Versions' };
+const docPP = ({ versions = true, fileKey = true } = {}) => ({ ...base(), tables: [MO, ...(versions ? [VE] : [])],
+  columns: [{ parentId: 21, colId: 'Nom', type: 'Text' }, ...(fileKey ? [{ parentId: 21, colId: 'Jeton', type: 'Text' }] : []),
+    ...(versions ? [{ parentId: 22, colId: 'Jeton', type: 'Text' }, { parentId: 22, colId: 'Data', type: 'Text' }] : [])],
+  targets: targetsOf([PP]), files: { Publipostage_Modeles: [1, 2] } });
+
+test('une table liée par une CLÉ : les cibles gardent `fichier` et `acces`, les colonnes d\'aide cherchent la ligne du fichier par la clé (une clé vide ne rattache rien)', () => {
+  const [, , models] = targetsOf([PP]);
+  assert.deepEqual(models.linked, [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton', acces: 'ecriture' }]);
+  const columns = linkedColumns(models.linked[0], text => text, 'Publipostage_Modeles');
+  assert.deepEqual(columns.map(column => column.id), LINKED_LISTS);
+  assert.equal(columns[0].formula, 'return tuple(($Jeton and Publipostage_Modeles.lookupOne(Jeton=$Jeton).GFS_Readers) or ())');
+  assert.equal(columns[2].formula, 'return tuple(($Jeton and Publipostage_Modeles.lookupOne(Jeton=$Jeton).GFS_Admins) or ())');
+  const [, , plain] = targetsOf([CAL]);
+  assert.deepEqual(plain.linked, [{ table: 'Calendrier_Events', colonne: 'Agenda' }], 'une table liée par Référence ne gagne ni `fichier` ni `acces`');
+});
+
+test('`acces: ecriture` : la règle de ceux qui ne font que lire disparaît ; seuls ceux qui écrivent ou administrent le fichier lisent et écrivent ses versions', () => {
+  const [, , models] = targetsOf([PP]);
+  const rules = linkedTableRules(models, models.linked[0]);
+  assert.deepEqual(rules.map(rule => rule.rights), ['+CRUD', '-CRUD', '+RUD', '+RUD', '+C', '-CRUD']);
+  assert.ok(!rules.some(rule => /GFS_Readers|GFS_Cats\b/.test(rule.formula)), 'aucune règle ne lit la liste des lecteurs ni les catégories de lecture');
+  assert.ok(rules.every(rule => isSharingNote(rule.memo)));
+  const reading = linkedTableRules(models, { table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton' });
+  assert.equal(reading.length, 7, 'sans `acces`, la table liée garde la règle des lecteurs');
+});
+
+test('les versions liées par la clé du jeton : le plan pose leurs colonnes d\'aide (formules par la clé) et leurs règles dans la même liasse que celles du fichier', () => {
+  const plan = planSharing(docPP(), filesColumns());
+  assert.equal(plan.ok, true);
+  assert.deepEqual(plan.linkedTables, ['Publipostage_Versions']);
+  const copies = plan.actions.filter(([kind, table]) => kind === 'AddColumn' && table === 'Publipostage_Versions');
+  assert.deepEqual(copies.map(action => action[2]), LINKED_LISTS);
+  assert.match(copies[0][3].formula, /Publipostage_Modeles\.lookupOne\(Jeton=\$Jeton\)\.GFS_Readers/);
+  const next = applied(docPP(), plan.actions);
+  assert.equal(rulesOf(next, 'Publipostage_Versions').length, 6);
+  assert.equal(planSharing(next, filesColumns()).reason, 'already');
+});
+
+test('sans la clé sur le fichier, ou sans la table des versions : le plan ne touche pas aux versions', () => {
+  const noKey = planSharing(docPP({ fileKey: false }), filesColumns());
+  assert.equal(noKey.ok, true);
+  assert.equal(noKey.linkedTables, undefined, 'un fichier qui ne porte pas la clé ne se relie pas');
+  assert.ok(!noKey.actions.some(([, table]) => table === 'Publipostage_Versions'));
+  const none = planSharing(docPP({ versions: false }), filesColumns());
+  assert.equal(none.linkedTables, undefined);
+});

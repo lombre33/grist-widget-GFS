@@ -267,7 +267,7 @@ export const windowFits = frame => frame.evaluate(() => {
   if (!mod) return { shown: false };
   const box = mod.getBoundingClientRect();
   // Ce qu'on ne voit pas (le contenu d'un « details » fermé) ne déborde de rien.
-  const overflowing = [...mod.querySelectorAll('*')].filter(node => (node.checkVisibility ? node.checkVisibility() : true)).filter(node => {
+  const overflowing = [...mod.querySelectorAll('*')].filter(node => (node.checkVisibility ? node.checkVisibility() : true) && !node.closest('[data-quiet="true"]')).filter(node => {
     const at = node.getBoundingClientRect();
     return at.width > 0 && (at.right > box.right + 1 || at.left < box.left - 1 || at.bottom > box.bottom + 1 || at.top < box.top - 1);
   }).map(node => node.className || node.tagName).slice(0, 5);

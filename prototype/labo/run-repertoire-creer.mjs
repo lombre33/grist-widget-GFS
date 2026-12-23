@@ -175,7 +175,7 @@ async function playCreate(run) {
 async function playOthers(run) {
   const { page, frame } = run;
   say('--- 4. des lieux, des démarches : leur fenêtre habituelle ---');
-  await frame.locator('.mod.an [data-fk="close"], .mod.an .mod-foot .btn').last().click();
+  await frame.locator('.ex-rail .tb').first().click(); // « Fichiers » (contrats 6.4 point 49)
   await frame.locator('.mod.an').waitFor({ state: 'detached' });
   await openWindow(run);
   await at(frame, 'rp-kind:places').click();
@@ -188,7 +188,7 @@ async function playOthers(run) {
   await table.locator('[data-fk="nt-cancel"]').click();
   await table.waitFor({ state: 'detached' });
   check('« Annuler » n\'écrit aucune table des lieux', !(await run.rest.tables()).some(name => /Places|Lieux/.test(name)), await run.rest.tables());
-  await frame.locator('.mod.an [data-fk="close"], .mod.an .mod-foot .btn').last().click().catch(() => {});
+  await frame.locator('.ex-rail .tb').first().click(); // « Fichiers », si l'annuaire est là
   await openWindow(run);
   await at(frame, 'rp-kind:guide').click();
   await at(frame, 'rp-next').click();

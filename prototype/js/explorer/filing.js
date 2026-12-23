@@ -188,6 +188,23 @@ export class Filing {
     });
   }
 
+  // Le même geste sans fenêtre (la console, `mv ancien nouveau`) : le dossier `path` prend le nom `name`. Rend 'renamed', 'same', 'taken' (un voisin porte ce
+  // nom), 'empty' (nom vide), 'gone' (plus rien ne le nomme) ou rien quand rien ne s'écrit (la phrase est dite).
+  renameFolderTo(path, name) {
+    return this.#gesture(async () => {
+      const clean = folderName(name);
+      if (!clean) return 'empty';
+      if (clean === lastPart(path)) return 'same';
+      if (this.#folders().some(other => other !== path && parentOf(other) === parentOf(path) &&
+        normalize(lastPart(other)) === normalize(clean))) return 'taken';
+      const target = normalizePath(`${parentOf(path)}/${clean}`);
+      if (this.#fixed(path, target)) return undefined;
+      const done = await this.#relocate(path, target);
+      if (done === 'gone') { this.#opts.notice(this.#opts.t('ex.folderGone')); return 'gone'; }
+      return done === true ? 'renamed' : undefined;
+    });
+  }
+
   // Un dossier neuf, même vide (« Nouveau dossier ») : dans le dossier ouvert, ou dans `parent`. Il tient à une ligne d'état de `GFS_Filing` (6.4, point
   // 11). Deux dossiers voisins ne portent pas le même nom (comme pour renommer). Rend son chemin, ou rien quand la personne renonce ou que rien ne s'écrit.
   newFolder(parent = this.#opts.here()) {
@@ -199,10 +216,29 @@ export class Filing {
       const name = await windows.name({ title: t('ex.newFolderTitle', { folder: parent ? parent.split('/').join(' / ') : t('ex.me') }),
         label: t('ex.folderNameLabel'), value: '', confirmLabel: t('ex.newFolderConfirm'), clean: folderName, refuse });
       if (name === null) return undefined;
-      const path = normalizePath(`${parent}/${name}`);
-      if (parent === '' && normalize(name) === normalize(SPACES_ROOT)) { this.#opts.notice(t('ex.spaceRootTaken')); return undefined; }
-      return (await this.#write([], { add: [path] }, said('undo.folderCreated', 'redo.folderCreated', { name: lastPart(path) }))) ? path : undefined;
+      return this.#makeFolder(parent, name);
     });
+  }
+
+  // Le même dossier sans fenêtre : la console (js/console/shell-commands.js, `mkdir`) donne le nom. Rend son chemin, ou rien quand le nom est pris, vide ou que
+  // rien ne s'écrit (la phrase est dite).
+  makeFolder(parent, name) {
+    return this.#gesture(async () => {
+      const { t, notice } = this.#opts;
+      const clean = folderName(name);
+      if (!clean) { notice(t('ex.nameEmpty')); return undefined; }
+      if (parent === SPACES_ROOT) { notice(t('ex.spaceCreateElsewhere')); return undefined; }
+      if (this.#folders().some(other => parentOf(other) === parent && normalize(lastPart(other)) === normalize(clean))) {
+        notice(t('ex.folderTaken')); return undefined; }
+      return this.#makeFolder(parent, clean);
+    });
+  }
+
+  async #makeFolder(parent, name) {
+    const { t } = this.#opts;
+    const path = normalizePath(`${parent}/${name}`);
+    if (parent === '' && normalize(name) === normalize(SPACES_ROOT)) { this.#opts.notice(t('ex.spaceRootTaken')); return undefined; }
+    return (await this.#write([], { add: [path] }, said('undo.folderCreated', 'redo.folderCreated', { name: lastPart(path) }))) ? path : undefined;
   }
 
   // Supprime un dossier qui n'a plus aucun fichier, ni dans ses sous-dossiers : il ne reste que des lignes d'état, celles du dossier et de ses sous-dossiers
@@ -305,6 +341,21 @@ export class Filing {
         confirmLabel: t('ex.rename'), clean, refuse });
       if (name === null || name === now.name) return;
       await this.#setName(now, name, this.#nameEntry(now, now.name, name, 'undo'));
+    });
+  }
+
+  // Le même geste sans fenêtre (la console, `mv ancien nouveau`) : le fichier prend le nom `name`. Rend 'renamed', 'same', 'taken' (un autre fichier de l'app
+  // le porte), 'empty' ou rien quand rien ne s'écrit (la phrase est dite).
+  renameFileTo(file, name) {
+    return this.#gesture(async () => {
+      const now = this.#now(file);
+      const cleaner = this.#opts.cleanName ? this.#opts.cleanName(now) : undefined;
+      const clean = cleaner ? cleaner(name) : String(name).trim();
+      if (!clean) return 'empty';
+      if (clean === now.name) return 'same';
+      if (this.#opts.files().some(other => other.key !== now.key && other.app === now.app && other.table === now.table &&
+        sameName(other.name, clean))) return 'taken';
+      return (await this.#setName(now, clean, this.#nameEntry(now, now.name, clean, 'undo'))) ? 'renamed' : undefined;
     });
   }
 

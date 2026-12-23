@@ -103,6 +103,7 @@ const ICONS = {
   package: '<path d="M12 3l8.5 4.5v9L12 21l-8.5-4.5v-9z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>',
   shield: '<path d="M12 3l7.5 3v5.6c0 4.3-3 8-7.5 9.4-4.5-1.4-7.5-5.1-7.5-9.4V6z"/>',
   'chev-left': '<path d="M15 6l-6 6 6 6"/>',
+  back: '<path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/>', // sortir d'un module (« Retour à l'app ») ; « précédent » garde `chev-left`
   'chev-up': '<path d="M6 15l6-6 6 6"/>',
   // Le module Annuaire (la barre de GFS et l'en-tête de l'explorateur) : un carnet d'adresses, sa silhouette et ses onglets ; le moins du zoom, « Tout voir »
   // (quatre coins), l'organigramme (une carte, deux cartes dessous) et le téléphone d'une fiche.

@@ -63,7 +63,8 @@ async function openOrg(run) {
 
 async function closeAnnuaire(run) {
   const { frame } = run;
-  await frame.locator('.mod.an .mod-foot .btn, .mod.an [data-fk="close"]').last().click();
+  // On sort de l'annuaire par « Fichiers », dans la barre des modules (contrats 6.4 point 49).
+  await frame.locator('.ex-rail .tb').first().click();
   await frame.locator('.mod.an').waitFor({ state: 'detached' });
 }
 

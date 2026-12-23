@@ -10,6 +10,7 @@
 //   6. « Partager… » un fichier, partage pas encore activé : un seul bouton bleu (« Activer le partage… »), « Fermer » neutre.
 //   7. Le partage activé, « Gérer les partages » : sur « Groupes » le seul bouton bleu est « Nouveau groupe », puis « Créer le groupe » dans son formulaire (« Annuler » et « Fermer » neutres) ;
 //      sur « Espaces », « Nouvel espace » ; sur « Personnes », « Choisir une personne… ».
+//   8. L'annuaire, à la place de la liste (contrats 6.4 point 49) : dans chaque vue, le seul bouton bleu est « Ajouter », tout à droite de la rangée du haut.
 import { createServer } from 'node:http';
 import { serve } from './lab-server.mjs';
 import { chromium, say, check } from './lab-common.mjs';
@@ -20,6 +21,7 @@ import { showFiche } from './lab-gestes.mjs';
 import { seedFiles } from './seed.mjs';
 import { ROW, openSettings, clickSettingsRow } from './reglages-gestes.mjs';
 import { activateSharing } from './lab-dossier-moi.mjs';
+import { seedAnnuaire } from './jeu-annuaire.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -180,6 +182,26 @@ try {
     check(`« ${t(key)} » : un bouton bleu au plus, « Fermer » neutre à droite`, faults(seen).length === 0, [faults(seen), seen]);
   }
   await frame.locator('[data-fk="manage-close"]').click();
+  await frame.locator('.mod').first().waitFor({ state: 'detached' });
+
+  say('--- 8. l\'annuaire, à la place de la liste ---');
+  await seedAnnuaire(frame);
+  await frame.evaluate(async config => {
+    const { AnnuaireStore } = await import(new URL('js/annuaire/annuaire-store.js', location.href).href);
+    await new AnnuaireStore({ port: { doc: grist.docApi }, consent: async () => true }).create({ name: 'Essai', table: 'Personnes', config });
+  }, { v: 1, name: 'Nom', title: 'Poste', email: 'Email', levels: [{ label: 'Pôle', path: ['Structure', 'Pole'] }], fields: [], columns: ['email'], relations: [] });
+  await frame.locator('.ex-rail .tb').nth(2).click();
+  await frame.locator('.an-list .an-person').first().waitFor({ timeout: 30000 });
+  await page.waitForTimeout(500);
+  for (const view of ['list', 'cards', 'org']) {
+    await frame.locator(`[data-fk="v:${view}"]`).click();
+    await page.waitForTimeout(350);
+    seen = await layer(frame);
+    check(`l'annuaire, vue « ${t(`an.view.${view}`)} » : le seul bouton bleu est « Ajouter »`, seen.blue.length === 1 && seen.blue[0] === t('an.add'), seen);
+  }
+  const place = await frame.evaluate(() => { const add = document.querySelector('.an-addbtn').getBoundingClientRect(); const all = document.querySelector('.mod.an').getBoundingClientRect(); return [all.right - add.right, add.top - all.top]; });
+  check('il est tout à droite de la rangée du haut', place[0] <= 14 && place[1] < 46, place);
+  await frame.locator('.ex-rail .tb').first().click();
   await frame.locator('.mod').first().waitFor({ state: 'detached' });
 
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)));

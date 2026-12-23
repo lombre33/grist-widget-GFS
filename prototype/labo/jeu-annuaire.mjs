@@ -80,4 +80,7 @@ export async function seedAnnuaire(frame) {
     await api.applyUserActions(seed.shownLibelle.map(([table, col, target]) => ['UpdateRecord', '_grist_Tables_column', colRow(table, col), { visibleCol: colRow(target, 'Libelle') }]));
     await api.applyUserActions(seed.rows);
   }, SEED);
+  // Les premières secondes de la page partagent une seule lecture de la structure (js/broker/startup-reads.js, WINDOW_MS) et ce jeu d'essai écrit à côté du port de GFS :
+  // un annuaire ouvert aussitôt dirait « la table n'existe plus ». On attend que ce partage soit fini.
+  await frame.waitForFunction(() => performance.now() > 5500, null, { timeout: 15000 });
 }

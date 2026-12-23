@@ -24,8 +24,9 @@ export class Events {
       scroll, notices } = x.refs();
     search.addEventListener('input', () => x.scope().typed(search.value));
     x.refs().scope.addEventListener('click', () => x.scope().toggle());
-    // « Fichiers » : on y est ; le clic rend le clavier à la liste.
-    x.refs().filesBtn.addEventListener('click', () => list.focus());
+    // « Fichiers » : on y est, ou on y revient depuis un module posé à la place de la liste (js/explorer/explorer-module.js) ; le clic rend le clavier à la
+    // liste.
+    x.refs().filesBtn.addEventListener('click', () => { x.module().leave(); list.focus(); });
     appsBtn.addEventListener('click', () => x.opts().onApps());
     x.refs().annuaireBtn.addEventListener('click', () => x.opts().onAnnuaire());
     x.refs().guideBtn.addEventListener('click', () => x.opts().onGuide());
@@ -61,7 +62,8 @@ export class Events {
       else if (event.target.closest('[data-answer-folder]')) void x.askFolder(x.state().group); });
     // Échap sur le document : il ferme aussi quand le focus est tombé sur le fond (clic dans une zone vide, liste redessinée). Un menu ou une
     // fenêtre qui l'a pris pour lui (preventDefault, stopPropagation) passe avant.
-    x.root().ownerDocument.addEventListener('keydown', event => { if (x.isOpen()) x.keyboard().onDocument(event); });
+    // Un module posé à la place de la liste a ses propres touches : celles des fichiers (« / », Ctrl+V, Suppr, Échap) ne valent pas tant qu'il est là.
+    x.root().ownerDocument.addEventListener('keydown', event => { if (x.isOpen() && !x.module().id) x.keyboard().onDocument(event); });
   }
 
   onTree(event) {

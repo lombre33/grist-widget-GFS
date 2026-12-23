@@ -1,7 +1,8 @@
-// La fenêtre de l'annuaire (module Annuaire, demande du porteur du 25/11) : à gauche la hiérarchie, au milieu les personnes (liste, cartes de contact ou
-// organigramme), à droite la fiche. Une fenêtre sur la base commune (js/ui/modal.js, charte) : le titre, la recherche et le pied restent en place, seuls les
-// volets défilent ; Échap la ferme, un clic à côté ne ferme rien. Elle ne lit ni n'écrit rien : la lecture et la création sont à
-// js/annuaire/annuaire-control.js, qui lui donne ce qu'elle montre (`show`) et reçoit ce que la personne demande (changer d'annuaire, en créer un, le régler).
+// L'annuaire à l'écran (module Annuaire, demande du porteur du 25/11) : à gauche la hiérarchie, au milieu les personnes (liste, cartes de contact ou
+// organigramme), à droite la fiche. Il se pose à la place de la liste des fichiers, dans le cadre de l'explorateur (23/12, js/shell/annuaire-place.js), ou en
+// fenêtre par-dessus une autre : la rangée du haut reste en place, seuls les volets défilent ; Échap en sort, un clic à côté ne ferme rien. Il ne lit ni
+// n'écrit rien : la lecture et la création sont à js/annuaire/annuaire-control.js, qui lui donne ce qu'il montre (`show`) et reçoit ce que la personne demande
+// (changer d'annuaire, en créer un, le régler).
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -34,7 +35,7 @@ import { presenceState, mineState } from './annuaire-presence.js';
 import { editBlock } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
 import { ACTIONS } from './annuaire-actions.js';
-import { windowRefs } from './annuaire-window-refs.js';
+import { windowRefs, windowFrame, paintPlace } from './annuaire-window-refs.js';
 import { AVAILABLE_KEY, slotsIn } from './annuaire-occupation.js';
 import { stampAvailability, placesExtra } from './annuaire-places.js';
 import { wording, mailBlock } from './annuaire-kind.js';
@@ -74,14 +75,14 @@ export class AnnuaireWindow {
   #store;
   // Les gestes des filtres (js/annuaire/annuaire-window-filters.js) : la fenêtre garde les filtres choisis, ils lui donnent les nouveaux.
   #filterGestures = new FilterGestures({ menu: () => this.#menu, filters: () => this.#filters, refilter: filters => this.#refilter(filters),
-    clearNote: () => { this.#note = ''; }, focus: (key, fallback) => this.#focus(key, fallback), show: () => this.#show, scope: () => this.#scope(),
+    focus: (key, fallback) => this.#focus(key, fallback), show: () => this.#show, scope: () => this.#scope(),
       o: () => this.#o });
   get filterGestures() { return this.#filterGestures; }
 
   #orgPeople = false; // l'organigramme des structures dessine aussi les personnes (le bouton « Personnes »)
 
-  // opts : { container, mount (facultatif : la pose de la fenêtre, `mountWindow` au départ ; l'aperçu d'un nouveau répertoire la pose sans rien retenir :
-  //   js/annuaire/repertoire-preview.js),
+  // opts : { container, mount (facultatif : où l'annuaire se pose, js/shell/annuaire-place.js ; `mountWindow` sans lui ; l'aperçu d'un nouveau répertoire le
+  //   pose sans rien retenir : js/annuaire/repertoire-preview.js),
   //   t, locale() (la langue des dates), inertTargets(), writeBlock() (ce qui empêche d'écrire : le texte, ou rien), onSwitch(),
   //   onGroup(niveau) (« Groupe » : un groupe du partage depuis ce niveau), onLevels(phrase) (la vue Organigramme sans niveau : « Régler l'organigramme… »),
   //   onConfigure(), onMergePick(ligne) -> Promise<faux si c'était le dernier annuaire
@@ -111,9 +112,15 @@ export class AnnuaireWindow {
     if (this.#root) return;
     this.#build();
     this.#mounted = (this.#o.mount || mountWindow)({ container: this.#o.container, root: this.#root, inertTargets: () => this.#o.inertTargets(),
-      onKey: event => this.#keydown(event) });
+      onKey: event => this.#keydown(event), onLeave: () => this.close() });
     this.#paint();
     this.#refs.search.focus({ preventScroll: true });
+  }
+
+  // Le bouton de sortie : « Retour à l'app » quand il y en a une derrière, sinon ce qui était dessous.
+  back() {
+    const exit = this.#mounted.back ? this.#mounted.back() : null;
+    if (exit && exit.run) exit.run(); else this.close();
   }
 
   close() {
@@ -188,11 +195,7 @@ export class AnnuaireWindow {
     refs.main.append(refs.head, refs.list, this.#org.element, this.#plan.element);
     refs.body.append(refs.state, refs.tree, refs.main, refs.side);
     this.#refs = refs;
-    const section = h('section', { class: 'mod an', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'an-title' },
-      h('header', { class: 'mod-head an-head' }, h('div', { class: 'an-top' }, refs.title, refs.name, refs.tag, h('span', { class: 'an-grow' }),
-        h('label', { class: 'inp-search an-search' }, icon('search'), refs.search), refs.tools, refs.views, refs.config)),
-      refs.body, h('footer', { class: 'mod-foot' }, refs.note, refs.close));
-    this.#root = h('div', { class: 'mod-scrim an-scrim' }, section);
+    this.#root = h('div', { class: 'mod-scrim an-scrim' }, windowFrame(refs));
     refs.search.addEventListener('input', () => { this.#query = refs.search.value; this.#paintBody(); this.#paintFoot(); });
     this.#root.addEventListener('click', event => this.#click(event));
   }
@@ -216,7 +219,7 @@ export class AnnuaireWindow {
 
   #paintHead() {
     const t = this.#o.t;
-    const { title, name, tag, search, views, config, close, tools } = this.#refs;
+    const { title, name, tag, search, views, config, tools, add } = this.#refs;
     const { current, data } = this.#show;
     const sub = this.#show.state === 'ready' && data && data.sub ? data.sub : null; // la copie verrouillée d'un sous-annuaire (js/annuaire/annuaire-sub.js)
     paintTag(tag, sub, t);
@@ -233,7 +236,8 @@ export class AnnuaireWindow {
     const merged = this.#merged();
     paintConfig(config, merged, t);
     name.setAttribute('aria-haspopup', merged ? 'true' : 'dialog');
-    close.textContent = t('an.close');
+    add.replaceChildren(...(this.#show.state === 'ready' && data ? [addButton(this.#addBlock(), t)] : []));
+    paintPlace(this.#root, this.#refs, this.#mounted, t);
   }
 
   // Les personnes que le volet du milieu montre : toute la liste quand on cherche, sinon le nœud choisi et ce qui est dessous ; puis la recherche et les
@@ -299,13 +303,13 @@ export class AnnuaireWindow {
   }
 
   // La vue « Plan » : les personnes que l'annuaire montre (la recherche et les filtres les ont réduites) et les mêmes outils que l'organigramme (« Filtres »,
-  // « Ajouter », « Écrire »).
+  // « Écrire »).
   #paintPlan() {
     const t = this.#o.t;
     const { data } = this.#show;
     const people = this.#matching();
     const model = this.#filterModel(data.people);
-    this.#plan.tools.replaceChildren(this.#menu.button(model, this.#filters), addButton(this.#addBlock(), t), mailButton(this.#mailState(people), t));
+    this.#plan.tools.replaceChildren(this.#menu.button(model, this.#filters), mailButton(this.#mailState(people), t));
     place(this.#plan.filters, this.#menu.bar(model, this.#filters));
     this.#plan.paint({ t, data, people, selected: this.#person, send: { ...this.#o.onPlan, go: id => this.goPlace(id) } });
   }
@@ -329,7 +333,7 @@ export class AnnuaireWindow {
     const model = this.#filterModel(base);
     this.#refs.crumb.replaceChildren(...[h('h3', null, searching ? t('an.results') : nodeName(node, t)), level ? h('span', { class: 'an-pill' }, level) : null,
       h('span', { class: 'an-count' }, t('an.count', { n: found.length })), sortButton(this.#sort, sortKeys(data.config, t), t),
-      this.#menu.button(model, this.#filters), addButton(this.#addBlock(), t), mailButton(this.#mailState(found), t),
+      this.#menu.button(model, this.#filters), mailButton(this.#mailState(found), t),
       groupButton(this.#show.data, this.#o.writeBlock ? this.#o.writeBlock() : null, t)].filter(Boolean));
     place(this.#refs.fbar, this.#menu.bar(model, this.#filters));
     const ctx = { t, locale: this.#o.locale() };
@@ -358,7 +362,7 @@ export class AnnuaireWindow {
   #paintOrgTools(model, mode, found) {
     const t = this.#o.t;
     const people = peopleToggle({ t, mode, found, max: PEOPLE_MAX, drawn: this.#orgPeople });
-    this.#org.tools.replaceChildren(...[this.#menu.button(model, this.#filters), people, addButton(this.#addBlock(), t),
+    this.#org.tools.replaceChildren(...[this.#menu.button(model, this.#filters), people,
       mailButton(this.#mailState(this.#matching()), t)].filter(Boolean));
     place(this.#org.filters, this.#menu.bar(model, this.#filters));
   }
@@ -404,17 +408,23 @@ export class AnnuaireWindow {
     if (subject !== this.#sideFor) { this.#sideFor = subject; this.#refs.side.scrollTop = 0; }
   }
 
-  // Le pied : combien de personnes passent la recherche et les filtres et, quand des valeurs sont choisies, lesquelles, avec le moyen de les retirer d'un clic
-  // (« 10 sur 16 personnes · Titulaire, Siège · Réinitialiser » : la maquette du porteur).
+  // La ligne du bas : une phrase (la fiche enregistrée, pourquoi un bouton est grisé), ou combien de personnes passent la recherche et les filtres et, quand
+  // des valeurs sont choisies, lesquelles, avec le moyen de les retirer d'un clic (« 10 sur 16 personnes · Titulaire, Siège · Réinitialiser » : la maquette du
+  // porteur). Elle ne se voit que si elle ajoute quelque chose au nombre déjà écrit au-dessus de la liste (`data-quiet` ; un lecteur d'écran la lit toujours).
   #paintFoot() {
     const t = this.#o.t;
     const { state, data } = this.#show;
     const note = this.#refs.note;
-    if (this.#note) { note.textContent = this.#note; return; }
-    if (state !== 'ready' || !data) { note.textContent = ''; return; }
-    const found = this.#wide() ? this.#matching().length : this.#scope().found.length;
-    note.replaceChildren(...footNodes({ t, locale: this.#o.locale(), total: data.people.length, found, sub: data.sub, merged: this.#merged(),
-      chosen: this.#menu.summary(this.#filterModel(data.people), this.#filters) }));
+    const ready = state === 'ready' && data;
+    note.dataset.quiet = String(!this.#note);
+    if (this.#note || !ready) { note.textContent = this.#note; return; }
+    const wide = this.#wide();
+    const total = data.people.length;
+    const found = wide ? this.#matching().length : this.#scope().found.length;
+    const chosen = this.#menu.summary(this.#filterModel(data.people), this.#filters);
+    const merged = this.#merged();
+    note.dataset.quiet = String(!chosen && !data.sub && !merged && (!wide || found === total));
+    note.replaceChildren(...footNodes({ t, locale: this.#o.locale(), total, found, sub: data.sub, merged, chosen }));
   }
 
   // ---------- les gestes ----------
@@ -676,9 +686,10 @@ export class AnnuaireWindow {
     this.#focus('org-people');
   }
 
-  // De nouveaux filtres : la liste et le pied se redessinent.
+  // De nouveaux filtres : la liste et la ligne du bas se redessinent ; le dernier message laisse la place aux valeurs choisies et à « Réinitialiser ».
   #refilter(filters) {
     this.#filters = filters;
+    this.#note = '';
     this.#paintBody();
     this.#paintFoot();
   }
@@ -711,7 +722,7 @@ export class AnnuaireWindow {
   // ---------- le clavier ----------
 
   #keydown(event) {
-    if (isCovered(this.#root)) return;
+    if (isCovered(this.#root) || this.#root.closest('[inert]')) return; // une fenêtre est ouverte au-dessus : le clavier est à elle
     const doc = this.#root.ownerDocument;
     if (doc.activeElement && doc.activeElement.closest('[data-popover], .menu')) return; // un panneau (filtres) ou un menu garde Échap et Tab
     if (event.key === 'Escape') { this.#escape(event); return; }
@@ -741,5 +752,6 @@ export class AnnuaireWindow {
     this.#focus('filters', 'search');
   }
 
-  #tab(event) { trapTab(event, this.#root, this.#refs.search); }
+  // Dans le cadre de l'explorateur, Tab passe aussi par la barre des modules ; en fenêtre, il y tourne.
+  #tab(event) { if (!this.#mounted.framed) trapTab(event, this.#root, this.#refs.search); }
 }

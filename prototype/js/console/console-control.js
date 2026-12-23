@@ -6,17 +6,29 @@
 // même quand la fenêtre se ferme ou que la page se recharge.
 
 import { ConsoleWindow } from './console-window.js';
+import { ConsoleDock } from './console-dock.js';
+import { followDoor, setFollow } from './shell-follow.js';
 import { readSchema } from './console-schema.js';
 import { runStatement } from './console-sql.js';
 import { isWrite } from './console-guard.js';
 import { previewWrite, applyWrite, undoWrite } from './console-write.js';
 import { Journal } from './console-journal.js';
+import { runLine } from './shell-commands.js';
+import { showPath, makeTree } from './shell-paths.js';
+import { complete } from './shell-complete.js';
 import { tsvOf, csvOfResult } from './console-export.js';
 import { copyText } from '../annuaire/annuaire-copy.js';
 import { saveText } from '../apps/dependencies-export.js';
 import { keyStore } from '../shell/stored-choice.js';
+import { buildDoor } from '../explorer/explorer-door.js';
 
 export const DRAFT_KEY = 'gfs.console.sql';
+export const TAB_KEY = 'gfs.console.tab';
+export const SHELL_KEY = 'gfs.console.files'; // la ligne de commande tapée et pas encore partie
+export const FOLLOW_KEY = 'gfs.console.follow'; // « Suivre l'explorateur » : '0' quand la personne l'a éteint
+export const HISTORY_KEY = 'gfs.console.history'; // les lignes de commande d'avant (une ligne chacune)
+const HISTORY_MAX = 100;
+const LOG_MAX = 400;
 
 export class ConsoleControl {
   #o;
@@ -28,14 +40,36 @@ export class ConsoleControl {
   #reads = 0;
   #pending = null; // l'aperçu que la personne regarde : { text, plan }, avant qu'elle clique « Appliquer »
   #journal;
+  #shell = { log: [], previous: '', busy: false }; // les commandes de fichiers : le journal (en mémoire), le dossier d'avant (`cd -`), une commande en cours
+  #stores;
+  #tab = 'sql'; // le volet où la personne était : gardé en mémoire d'abord (le navigateur peut refuser le stockage), sur l'onglet ensuite
+  #typed = ''; // la ligne de commande tapée
+  #history = [];
+  #place = { follow: true, own: '' }; // le dossier de la console : celui de l'explorateur, ou le sien (js/console/shell-follow.js)
+  #door; // la porte de l'explorateur vue par les commandes (`cwd` et `goTo` suivent le réglage)
+  #dock = null; // la console fixée en bas de GFS (js/console/console-dock.js), ou rien
+  #seen = null; // le dossier que l'invite montre devant le champ
+  #unwatch = null;
 
-  // opts : { port ({ doc }), container, t, inertTargets(), sql(statement, writable), denied(), apply(actions), notice(texte), win?, now? }
+  // opts : { port ({ doc }), container, t, inertTargets(), sql(statement, writable), denied(), apply(actions), notice(texte), door
+  //   (js/explorer/explorer-door.js),
+  //   win?, now? }
   constructor(opts) {
     this.#o = opts;
     this.#store = keyStore(opts.win || window, DRAFT_KEY, 'sessionStorage');
     this.#draft = this.#store.read() || '';
     this.#journal = new Journal(opts.win || window);
-    this.#window = new ConsoleWindow({ container: opts.container, t: opts.t, inertTargets: opts.inertTargets, draft: () => this.#draft,
+    this.#stores = { tab: keyStore(opts.win || window, TAB_KEY, 'sessionStorage'), shell: keyStore(opts.win || window, SHELL_KEY, 'sessionStorage'),
+      history: keyStore(opts.win || window, HISTORY_KEY, 'sessionStorage') };
+    this.#typed = this.#stores.shell.read() || '';
+    this.#tab = this.#stores.tab.read() === 'files' ? 'files' : 'sql';
+    this.#stores.follow = keyStore(opts.win || window, FOLLOW_KEY, 'sessionStorage');
+    this.#place.follow = this.#stores.follow.read() !== '0';
+    this.#door = followDoor(opts.door, this.#place);
+    this.#history = String(this.#stores.history.read() || '').split('\n').filter(Boolean).slice(-HISTORY_MAX);
+    this.#window = new ConsoleWindow({ tab: () => this.#tab, onTab: tab => this.#chooseTab(tab), shell: this.#shellOpts(),
+      follow: () => this.#place.follow, onFollow: on => this.#setFollow(on), onDock: () => this.#dockNow(),
+        container: opts.container, t: opts.t, inertTargets: opts.inertTargets, draft: () => this.#draft,
       onDraft: text => this.#keep(text),
       onRun: text => void this.#run(text), onApply: () => void this.#apply(), onDiscard: () => this.#discard(), onUndo: id => void this.#undo(id),
       onJournal: () => this.#showJournal(), onCopy: () => void this.#copy(), onCsv: () => this.#save(), onClose: () => {} });
@@ -43,12 +77,144 @@ export class ConsoleControl {
 
   get window() { return this.#window; }
 
-  relocalize() { this.#window.relocalize({ t: this.#o.t }); }
+  get dock() { return this.#dock; }
 
-  // Ouvre la console ; les tables se relisent à chaque ouverture (elles ont pu changer depuis).
+  relocalize() {
+    this.#window.relocalize({ t: this.#o.t });
+    if (this.#dock) this.#dock.relocalize({ t: this.#o.t });
+  }
+
+  // Ouvre la console ; les tables se relisent à chaque ouverture (elles ont pu changer depuis). Fixée en bas, elle y reste : le bouton lui rend le clavier.
   async open() {
+    if (this.#dock && this.#dock.isOpen) { this.#dock.pane.focus(); return; }
     if (!this.#window.isOpen) this.#window.open();
+    if (this.#window.tab === 'files') this.#showShell();
     await this.#readSchema();
+  }
+
+  // Le volet « Fichiers » : la fenêtre et le panneau fixé le tiennent de la même façon.
+  #shellOpts() {
+    return { draft: () => this.#typed, onDraft: text => this.#keepTyped(text), onRun: text => void this.#runShell(text), history: () => this.#history,
+      onComplete: (line, caret) => this.#complete(line, caret) };
+  }
+
+  // Le volet qui se voit : celui du panneau fixé, sinon celui de la fenêtre.
+  get #pane() { return this.#dock && this.#dock.isOpen ? this.#dock.pane : this.#window.shell; }
+
+  // ---------- fixée en bas, et le dossier de la console (retours du porteur du 23/12) ----------
+
+  // « Fixer en bas » : la fenêtre se ferme, le panneau prend la suite (même journal, même ligne tapée, même dossier).
+  #dockNow() {
+    this.#window.close();
+    this.#dock ??= new ConsoleDock({ stage: this.#o.container, t: this.#o.t, shell: this.#shellOpts(), follow: this.#place.follow,
+      onFollow: on => this.#setFollow(on),
+      onWindow: () => void this.#undock(), onClose: () => this.#unwatchPlace(), win: this.#o.win });
+    this.#dock.open();
+    this.#dock.setFollow(this.#place.follow);
+    this.#seen = null;
+    this.#unwatchPlace();
+    this.#unwatch = this.#o.door.watch(() => this.#placeMoved());
+    this.#showShell();
+    this.#dock.pane.focus();
+  }
+
+  // « Dans une fenêtre » : le panneau se retire, la fenêtre s'ouvre sur « Fichiers ».
+  async #undock() {
+    this.#dock.close();
+    this.#tab = 'files';
+    this.#stores.tab.write('files');
+    await this.open();
+  }
+
+  #unwatchPlace() {
+    if (this.#unwatch) this.#unwatch();
+    this.#unwatch = null;
+  }
+
+  // L'explorateur a dessiné : quand son dossier a changé et que la console le suit, l'invite le dit (sans toucher à ce qui est tapé).
+  #placeMoved() {
+    if (!this.#place.follow || !this.#pane) return;
+    const now = this.#o.door.cwd();
+    if (now === this.#seen) return;
+    this.#seen = now;
+    this.#pane.setPrompt(showPath(now));
+  }
+
+  // « Suivre l'explorateur » s'allume ou s'éteint ; éteindre garde le dossier où l'on est, allumer reprend celui de l'explorateur.
+  #setFollow(on) {
+    setFollow(this.#place, this.#o.door, on);
+    this.#stores.follow.write(on ? null : '0');
+    this.#window.setFollow();
+    if (this.#dock) this.#dock.setFollow(on);
+    this.#showShell();
+  }
+
+  // ---------- les commandes de fichiers (lot 4) ----------
+
+  // Chaque caractère de la ligne de commande est gardé, comme la requête : en mémoire d'abord, sur l'onglet si le navigateur le veut bien.
+  #keepTyped(text) {
+    this.#typed = text;
+    this.#stores.shell.write(text === '' ? null : text);
+  }
+
+  #chooseTab(tab) {
+    this.#tab = tab;
+    this.#stores.tab.write(tab);
+    if (tab === 'files') this.#showShell();
+  }
+
+  // Le volet « Fichiers » se montre : le dossier de l'explorateur devant le champ, le journal de la session. La liste des fichiers se relit d'abord si elle est
+  // vieille.
+  #showShell() {
+    const pane = this.#pane;
+    if (!pane) return;
+    this.#seen = this.#door.cwd();
+    pane.setPrompt(showPath(this.#seen));
+    pane.paint(this.#shell.log);
+    pane.setBusy(this.#shell.busy);
+  }
+
+  // Tab dans la ligne de commande : le nom commencé se complète d'après la liste que l'explorateur tient. Quand plusieurs noms restent et que rien de plus ne
+  // s'écrit, ils se listent dans le journal, sous la ligne telle qu'elle est (comme un terminal).
+  #complete(line, caret) {
+    const door = this.#door;
+    const result = complete(line, caret, { tree: makeTree(door.files(), door.folders(), door.locale()), cwd: door.cwd() });
+    if (result.options.length) {
+      this.#shell.log.push({ kind: 'in', text: `${showPath(door.cwd())} $ ${line}` }, { kind: 'note', text: result.options.join('  ') });
+      this.#showShell();
+    }
+    return result;
+  }
+
+  #remember(line) {
+    if (this.#history[this.#history.length - 1] !== line) this.#history = [...this.#history, line].slice(-HISTORY_MAX);
+    this.#stores.history.write(this.#history.join('\n'));
+  }
+
+  // Une ligne part : elle est gardée dans l'historique avant tout (rien de tapé ne se perd), puis exécutée ; le journal se redessine à chaque étape.
+  async #runShell(text) {
+    const line = text.trim();
+    const shell = this.#shell;
+    if (!line || shell.busy) return;
+    const { t } = this.#o;
+    const door = this.#door;
+    this.#remember(line);
+    shell.log.push({ kind: 'in', text: `${showPath(door.cwd())} $ ${line}` });
+    shell.busy = true;
+    if (this.#pane) this.#pane.clearInput();
+    this.#showShell();
+    try {
+      const result = await runLine(line, { door, t, cwd: door.cwd(), previous: shell.previous });
+      if (result.clear) shell.log.length = 0; else shell.log.push(...result.out);
+      shell.previous = result.previous;
+    } catch (error) {
+      console.warn('GFS : la commande de la console a échoué', error);
+      shell.log.push({ kind: 'err', text: t('cs.sh.failed', { reason: String((error && error.message) || error).slice(0, 200) }) });
+    }
+    shell.busy = false;
+    if (shell.log.length > LOG_MAX) shell.log.splice(0, shell.log.length - LOG_MAX);
+    this.#showShell();
+    if (this.#pane) this.#pane.focus();
   }
 
   // Chaque caractère est gardé : en mémoire d'abord, sur l'onglet si le navigateur le veut bien.
@@ -149,5 +315,5 @@ export class ConsoleControl {
 export function createConsole(c) {
   return new ConsoleControl({ port: c.port, container: c.$('stage'), t: c.t, inertTargets: c.inertTargets, notice: text => c.notice(text),
     sql: (statement, writable) => c.transfer.sql(statement, { writable }), denied: () => c.sqlGate.denied(),
-      apply: actions => c.port.doc.applyUserActions(actions) });
+      apply: actions => c.port.doc.applyUserActions(actions), door: buildDoor(c) });
 }

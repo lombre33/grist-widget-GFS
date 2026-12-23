@@ -146,5 +146,272 @@ export async function consoleProblems(page, language, tag, { base, width = 700, 
   await page.until(() => document.querySelector('.mod.cs .cs-editor'), [], 3000).catch(() => null);
   s = await page.run(state);
   if (!s || s.query !== 'drop table Personnes') note('requête gardée', `la requête tapée devait être là à la réouverture (« ${s && s.query} »)`);
+  await filesProblems(page, note, width);
   return found;
+}
+
+// ---------- le volet « Fichiers » (lot 4) ----------
+
+const shellState = () => {
+  const mod = document.querySelector('.mod.cs');
+  if (!mod) return null;
+  const box = mod.getBoundingClientRect();
+  const shell = mod.querySelector('.cs-shell');
+  const visible = node => Boolean(node && node.getClientRects().length);
+  // ce qui défile (le journal, le résultat d'une requête : un refus long y défile à 360 px) déborde de son cadre par nature
+  const overflowing = [...mod.querySelectorAll('*')].filter(node => !node.closest('.cs-log, .cs-out') && node.getClientRects().length).filter(node => {
+    const at = node.getBoundingClientRect();
+    return at.width > 0 && (at.right > box.right + 1 || at.left < box.left - 1 || at.bottom > box.bottom + 1 || at.top < box.top - 1);
+  }).map(node => node.getAttribute('class') || node.tagName).slice(0, 5);
+  const input = mod.querySelector('.cs-cmd');
+  const run = mod.querySelector('.cs-promptbar .btn');
+  const log = mod.querySelector('.cs-log');
+  return { shown: visible(shell), editorShown: visible(mod.querySelector('.cs-editor')), filesPressed: mod.querySelector('[data-act=files]').getAttribute('aria-pressed'),
+    sqlPressed: mod.querySelector('[data-act=sql]').getAttribute('aria-pressed'), prompt: mod.querySelector('.cs-ps1').textContent, input: input ? input.value : null,
+    inputWidth: input ? Math.round(input.getBoundingClientRect().width) : 0, runShown: visible(run), runInside: run ? run.getBoundingClientRect().right <= box.right + 1 : false,
+    focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk || document.activeElement.className : null, overflowing,
+    lines: [...mod.querySelectorAll('.cs-log .cs-line')].map(node => node.textContent), logScrolls: log ? log.scrollHeight > log.clientHeight : false,
+    logAtBottom: log ? log.scrollHeight - log.scrollTop - log.clientHeight < 3 : false, head: mod.querySelector('.mod-head').getBoundingClientRect().bottom,
+    foot: mod.querySelector('.mod-foot').getBoundingClientRect().top, calls: window.__door.state.calls.length, busyOff: run ? run.getAttribute('aria-disabled') : null };
+};
+
+// L'onglet « Fichiers » à la vraie souris et au vrai clavier : il remplace la requête, l'invite et le champ tiennent dans la fenêtre à toute largeur, une commande tapée part à Entrée comme à
+// « Exécuter », le journal défile en restant au bas, la ligne tapée n'est jamais perdue, l'onglet se retrouve à la réouverture.
+async function filesProblems(page, note, width) {
+  await page.click(...await page.run(centerOf, '[data-act=files]'));
+  let s = await page.until(() => (document.querySelector('.mod.cs .cs-cmd') && document.querySelector('.mod.cs .cs-cmd').getClientRects().length ? true : null), [], 3000).catch(() => null);
+  if (!s) { note('Fichiers', 'un clic sur « Fichiers » devait montrer le volet des commandes'); return; }
+  s = await page.run(shellState);
+  if (!s.shown || s.editorShown) note('Fichiers', 'le volet « Fichiers » devait remplacer la requête SQL');
+  if (s.filesPressed !== 'true' || s.sqlPressed !== 'false') note('Fichiers', 'l\'onglet « Fichiers » devait être celui qui est enfoncé');
+  if (s.prompt.trim() !== '/ $') note('Fichiers', `l'invite devait dire la racine (« ${s.prompt} »)`);
+  if (s.focus !== 'shell-cmd') note('Fichiers', `le clavier devait être dans la ligne de commande (il est sur « ${s.focus} »)`);
+  if (!s.runShown || !s.runInside) note('Fichiers', '« Exécuter » devait se voir dans la fenêtre');
+  if (s.inputWidth < 90) note('Fichiers', `le champ de la commande devait rester assez large (${s.inputWidth} px)`);
+  if (s.overflowing.length) note('débordement', `ces éléments sortent de la fenêtre avec le volet « Fichiers » : ${s.overflowing.join(', ')}`);
+  if (!(s.head < s.foot)) note('titre et pied', 'le titre et le pied devaient rester en place dans le volet « Fichiers »');
+
+  // une commande tapée, lancée à Entrée
+  await page.click(...await page.run(centerOf, '.cs-cmd'));
+  await page.press(...'ls -l'.split(''));
+  await page.press('Enter');
+  s = await page.until(() => { const lines = document.querySelectorAll('.mod.cs .cs-log .cs-line').length; return lines > 1 ? { lines } : null; }, [], 4000).catch(() => null);
+  if (!s) { note('Fichiers', 'Entrée devait lancer « ls -l » et en montrer la réponse'); return; }
+  s = await page.run(shellState);
+  if (s.input !== '') note('Fichiers', `le champ devait se vider une fois la ligne partie (« ${s.input} »)`);
+  if (!s.lines.some(line => /Facturess?\//.test(line) || /Factures/.test(line))) note('Fichiers', `« ls -l » devait lister le dossier Factures (${s.lines.join(' | ')})`);
+
+  // « Exécuter » à la souris, jusqu'à ce que le journal défile : il reste au bas
+  for (const line of ['mkdir Neuf', 'mkdir -p A/B/C', 'cd Factures', 'ls -l', 'cd /', 'help']) {
+    await page.click(...await page.run(centerOf, '.cs-cmd'));
+    await page.press(...line.split(''));
+    await page.click(...await page.run(centerOf, '.cs-promptbar .btn'));
+    await page.until(() => (document.querySelector('.mod.cs .cs-promptbar .btn').getAttribute('aria-disabled') !== 'true' ? true : null), [], 3000).catch(() => null);
+    await delay(120);
+  }
+  s = await page.run(shellState);
+  if (!s.lines.some(line => /\/Neuf/.test(line))) note('Fichiers', `« mkdir Neuf » devait dire le dossier créé (${s.lines.slice(-6).join(' | ')})`);
+  if (!s.logScrolls) note('Fichiers', 'le journal devait défiler après plusieurs commandes à 400 px de haut');
+  if (!s.logAtBottom) note('Fichiers', 'le journal devait rester au bas, là où la dernière réponse s\'écrit');
+  if (s.overflowing.length) note('débordement', `ces éléments sortent de la fenêtre avec un journal plein : ${s.overflowing.join(', ')}`);
+  if (s.calls < 4) note('Fichiers', `les commandes devaient arriver à l'explorateur (${s.calls} gestes)`);
+
+  // la ligne tapée et pas lancée se garde quand la fenêtre se ferme
+  await page.click(...await page.run(centerOf, '.cs-cmd'));
+  await page.press(...'mv Contrat Vi'.split(''));
+  await page.press('Escape');
+  const closed = await page.until(() => !document.querySelector('.mod.cs'), [], 2000).catch(() => false);
+  if (!closed) note('Échap', 'Échap devait fermer la fenêtre, dans le volet « Fichiers » aussi');
+  await page.run(() => { window.__open(); return true; });
+  await page.until(() => document.querySelector('.mod.cs .cs-cmd'), [], 3000).catch(() => null);
+  s = await page.run(shellState);
+  if (!s || s.filesPressed !== 'true') note('onglet gardé', 'la console devait se rouvrir sur l\'onglet « Fichiers »');
+  else if (s.input !== 'mv Contrat Vi') note('ligne gardée', `la ligne tapée devait être là à la réouverture (« ${s.input} »)`);
+  else if (s.lines.length < 5) note('journal gardé', 'le journal devait être là à la réouverture');
+  // ↑ rappelle la dernière ligne lancée, ↓ revient à ce qu'on tapait
+  await page.press('ArrowUp');
+  s = await page.run(shellState);
+  if (s.input !== 'help') note('historique', `↑ devait rappeler la dernière commande (« ${s.input} »)`);
+  await page.press('ArrowDown');
+  s = await page.run(shellState);
+  if (s.input !== 'mv Contrat Vi') note('historique', `↓ devait rendre la ligne tapée (« ${s.input} »)`);
+  await completionProblems(page, note);
+  // l'onglet SQL redonne la requête tapée
+  await page.click(...await page.run(centerOf, '[data-act=sql]'));
+  await delay(150);
+  s = await page.run(shellState);
+  if (!s.editorShown || s.shown) note('Fichiers', 'un clic sur « SQL » devait rendre la requête et cacher le volet des commandes');
+  if (width < 400 && s.overflowing.length) note('débordement', `ces éléments sortent de la fenêtre dans l'onglet SQL : ${s.overflowing.join(', ')}`);
+  await sqlCompletionProblems(page, note);
+  await dockProblems(page, note, width);
+}
+
+// ---------- Tab et la couleur (retours du 23/12) ----------
+
+const colorState = () => {
+  const log = document.querySelector('.cs-log');
+  const span = log && log.querySelector('[data-fam]');
+  if (!span) return null;
+  const rgb = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
+  const lum = ([r, g, b]) => { const f = v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const [hi, lo] = [lum(rgb(getComputedStyle(span).color)), lum(rgb(getComputedStyle(log).backgroundColor))].sort((a, b) => b - a);
+  const plain = [...log.querySelectorAll('.cs-line-out')].find(line => !line.querySelector('[data-fam]') && line.textContent.trim());
+  return { fam: span.dataset.fam, color: getComputedStyle(span).color, line: getComputedStyle(span.closest('.cs-line')).color, ratio: (hi + 0.05) / (lo + 0.05), plain: Boolean(plain) };
+};
+
+// Tab à la vraie touche dans la ligne de commande : complète le nom commencé (un dossier prend sa barre oblique), liste ce qui reste, ne retient pas le clavier sur une ligne
+// vide ; `ls` colore le nom d'un fichier de sa famille, à 4,5:1 au moins sur le fond du journal.
+async function completionProblems(page, note) {
+  const erase = async () => { await page.click(...await page.run(centerOf, '.cs-cmd')); await page.chord('Control', 'a'); await page.press('Backspace'); };
+  await erase();
+  await page.press(...'ls Fac'.split(''), 'Tab');
+  let s = await page.run(shellState);
+  if (s.input !== 'ls Factures/') note('Tab', `Tab devait compléter « ls Fac » en « ls Factures/ » (« ${s.input} »)`);
+  if (s.focus !== 'shell-cmd') note('Tab', `le clavier devait rester dans la ligne de commande (« ${s.focus} »)`);
+  await erase();
+  await page.press(...'ls Factures/Fa'.split(''), 'Tab', 'Tab');
+  s = await page.run(shellState);
+  if (!s.lines.some(line => /Facture avril\.pdf/.test(line) && /Facture mars\.pdf/.test(line))) note('Tab', `deux Tab devaient lister les deux factures (${s.lines.slice(-3).join(' | ')})`);
+  if (s.focus !== 'shell-cmd') note('Tab', 'le clavier devait rester dans la ligne après la liste');
+  await erase();
+  await page.press('Tab');
+  s = await page.run(shellState);
+  if (s.focus !== 'shell-run') note('Tab', `Tab sur une ligne vide devait passer au bouton suivant, non rester enfermé (« ${s.focus} »)`);
+  await erase();
+  await page.press(...'ls'.split(''), 'Enter');
+  await page.until(() => [...document.querySelectorAll('.cs-log .cs-line-out')].some(line => /Contrat/.test(line.textContent)) || null, [], 3000).catch(() => null);
+  const colors = await page.run(colorState);
+  if (!colors) note('couleur', '« ls » devait colorer le nom d\'un fichier (data-fam)');
+  else {
+    if (colors.color === colors.line) note('couleur', `le nom d'un fichier devait avoir sa teinte (${colors.color} comme le texte)`);
+    if (colors.ratio < 4.5) note('contraste', `la teinte d'un nom devait tenir 4,5:1 sur le fond du journal (${colors.ratio.toFixed(2)})`);
+  }
+}
+
+// Tab dans la requête : le mot commencé se complète d'après les tables et colonnes du document ; plusieurs noms se lisent sous la requête ; Tab sans mot passe au bouton suivant.
+async function sqlCompletionProblems(page, note) {
+  const value = () => page.run(() => ({ text: document.querySelector('.mod.cs .cs-editor').value, hint: document.querySelector('.mod.cs .cs-hint').textContent, hintShown: document.querySelector('.mod.cs .cs-hint').getClientRects().length > 0,
+    focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk : null }));
+  const erase = async () => { await page.click(...await page.run(centerOf, '.cs-editor')); await page.chord('Control', 'a'); await page.press('Backspace'); };
+  await erase();
+  await page.press(...'select * from Pers'.split(''), 'Tab');
+  let s = await value();
+  if (s.text !== 'select * from Personnes') note('Tab SQL', `Tab devait compléter la table (« ${s.text} »)`);
+  if (s.focus !== 'editor') note('Tab SQL', 'le clavier devait rester dans la requête');
+  await page.press(...' where Ag'.split(''), 'Tab');
+  s = await value();
+  if (s.text !== 'select * from Personnes where Age') note('Tab SQL', `Tab devait compléter la colonne (« ${s.text} »)`);
+  await erase();
+  await page.press(...'select Se'.split(''), 'Tab');
+  s = await value();
+  if (!s.hintShown || !/Service/.test(s.hint)) note('Tab SQL', `plusieurs noms devaient se lire sous la requête (« ${s.hint} »)`);
+  await page.press('x');
+  s = await value();
+  if (s.hintShown) note('Tab SQL', 'la liste sous la requête devait disparaître à la frappe suivante');
+  await erase();
+  await page.press('Tab');
+  s = await value();
+  if (s.focus === 'editor') note('Tab SQL', 'Tab sans mot commencé devait passer au bouton suivant, non rester dans la requête');
+}
+
+// La console fixée en bas, à la vraie souris et au vrai clavier : la scène perd la hauteur du panneau et rien d'autre, le journal et la ligne tapée passent d'un coup, la poignée tire la
+// hauteur (souris et flèches), « Suivre l'explorateur » lie ou délie le dossier, « Dans une fenêtre » rend la fenêtre, la page redevient celle d'avant.
+const dockState = () => {
+  const dock = document.querySelector('.cs-dock');
+  const stage = document.getElementById('stage').getBoundingClientRect();
+  const page = document.body.getBoundingClientRect();
+  const box = dock ? dock.getBoundingClientRect() : null;
+  const input = dock ? dock.querySelector('.cs-cmd') : null;
+  const overflowing = dock ? [...dock.querySelectorAll('*')].filter(node => !node.closest('.cs-log') && node.getClientRects().length).filter(node => {
+    const at = node.getBoundingClientRect();
+    return at.width > 0 && (at.right > box.right + 1 || at.left < box.left - 1 || at.bottom > box.bottom + 1 || at.top < box.top - 1);
+  }).map(node => node.getAttribute('class') || node.tagName).slice(0, 5) : [];
+  const follow = dock ? dock.querySelector('[data-act=follow]') : null;
+  return { docked: Boolean(dock), flagged: 'csDock' in document.body.dataset, windowOpen: Boolean(document.querySelector('.mod.cs')), height: box ? Math.round(box.height) : 0, stageHeight: Math.round(stage.height),
+    stageTop: Math.round(stage.top), bottom: box ? Math.round(box.bottom) : 0, page: Math.round(page.height), overflowing, input: input ? input.value : null,
+    prompt: dock ? dock.querySelector('.cs-ps1').textContent : '', lines: dock ? dock.querySelectorAll('.cs-log .cs-line').length : 0, filled: dock ? dock.querySelectorAll('.cs-promptbar .btn.primary').length : 0,
+    follow: follow ? follow.getAttribute('aria-pressed') : null, grip: dock ? Number(dock.querySelector('.cs-dock-grip').getAttribute('aria-valuenow')) : 0,
+    focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk : null, explorer: window.__door.state.cwd, windowBtn: window.__door ? null : null };
+};
+const centerAny = selector => { const node = document.querySelector(selector); if (!node || !node.getClientRects().length) return null; const box = node.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; };
+
+async function dockProblems(page, note, width) {
+  // « Fixer en bas » est grisé devant la requête et dit pourquoi, au clic
+  await page.click(...await page.run(centerOf, '[data-act=dock]'));
+  const grey = await page.run(() => ({ off: document.querySelector('.mod.cs [data-act=dock]').getAttribute('aria-disabled'), note: document.querySelector('.mod.cs .cs-note').textContent, still: Boolean(document.querySelector('.mod.cs')) }));
+  if (grey.off !== 'true' || !grey.note || !grey.still) note('Fixer en bas', `devant la requête « Fixer en bas » devait être grisé et dire pourquoi (${JSON.stringify(grey)})`);
+  await page.click(...await page.run(centerOf, '[data-act=files]'));
+  await delay(150);
+  const before = await page.run(dockState);
+  await page.run(() => { window.__explorerGoes(''); return true; });
+  await page.click(...await page.run(centerOf, '.cs-cmd'));
+  await page.press(...'ls Fa'.split(''));
+  await page.click(...await page.run(centerOf, '[data-act=dock]'));
+  let s = await page.until(() => (document.querySelector('.cs-dock') ? true : null), [], 3000).catch(() => null);
+  if (!s) { note('Fixer en bas', 'un clic sur « Fixer en bas » devait poser le panneau'); return; }
+  s = await page.run(dockState);
+  if (s.windowOpen) note('Fixer en bas', 'la fenêtre devait se fermer quand le panneau se pose');
+  if (!s.flagged) note('Fixer en bas', 'la page devait porter la marque du panneau (data-cs-dock)');
+  if (Math.abs(s.stageHeight + s.height - s.page) > 2 || s.stageTop !== 0 || Math.abs(s.bottom - s.page) > 2) note('Fixer en bas', `la scène devait perdre la hauteur du panneau et lui laisser le bas (scène ${s.stageHeight}, panneau ${s.height}, page ${s.page})`);
+  if (s.stageHeight < 150) note('Fixer en bas', `la scène devait garder de la place au-dessus du panneau à 400 px de haut (${s.stageHeight} px)`);
+  if (s.input !== 'ls Fa') note('Fixer en bas', `la ligne tapée devait passer au panneau (« ${s.input} »)`);
+  if (s.lines < 5) note('Fixer en bas', 'le journal devait passer au panneau');
+  if (s.focus !== 'shell-cmd') note('Fixer en bas', `le clavier devait être dans la ligne du panneau (« ${s.focus} »)`);
+  if (s.filled) note('un seul bleu', '« Exécuter » du panneau fixé ne devait pas être un bouton plein (celui de l\'explorateur l\'est déjà)');
+  if (s.overflowing.length) note('débordement', `ces éléments sortent du panneau fixé à ${width} px : ${s.overflowing.join(', ')}`);
+  if (s.follow !== 'true') note('Suivre l\'explorateur', 'il devait être allumé au départ');
+  // une commande tapée dans le panneau part et se lit
+  const lines = s.lines;
+  await page.press('Tab', 'Enter');
+  await page.until(() => document.querySelectorAll('.cs-dock .cs-log .cs-line').length > 0 || null, [], 3000);
+  await delay(250);
+  s = await page.run(dockState);
+  if (s.lines <= lines) note('panneau', 'une commande tapée dans le panneau devait écrire dans son journal');
+  // la poignée tire la hauteur, à la souris ; les flèches l'ajustent
+  const start = s.height;
+  const [gx, gy] = await page.run(centerAny, '.cs-dock-grip');
+  await page.drag([gx, gy], [gx, gy - 40]);
+  await delay(200);
+  s = await page.run(dockState);
+  if (s.height < start + 25 || s.height > start + 55) note('poignée', `tirer la poignée de 40 px vers le haut devait grandir le panneau de ~40 px (${start} → ${s.height})`);
+  if (s.height > 400 - 160 + 1) note('poignée', 'le panneau devait laisser 160 px à la scène');
+  const tall = s.height;
+  await page.press('ArrowDown');
+  s = await page.run(dockState);
+  if (s.height !== tall - 16) note('poignée', `la flèche ↓ devait réduire de 16 px (${tall} → ${s.height})`);
+  // « Suivre l'explorateur » : allumé, l'invite suit l'explorateur ; éteint, la console garde son dossier et l'explorateur le sien
+  await page.run(() => { window.__explorerGoes('Notes'); return true; });
+  s = await page.run(dockState);
+  if (!/Notes/.test(s.prompt)) note('Suivre l\'explorateur', `allumé, l'invite devait suivre l'explorateur (« ${s.prompt} »)`);
+  await page.click(...await page.run(centerAny, '.cs-dock [data-act=follow]'));
+  s = await page.run(dockState);
+  if (s.follow !== 'false') note('Suivre l\'explorateur', 'le bouton devait dire qu\'il est éteint (aria-pressed)');
+  await page.run(() => { window.__explorerGoes(''); return true; });
+  s = await page.run(dockState);
+  if (!/Notes/.test(s.prompt)) note('Suivre l\'explorateur', `éteint, la console devait garder son dossier quand l'explorateur change (« ${s.prompt} »)`);
+  await page.click(...await page.run(centerAny, '.cs-dock .cs-cmd'));
+  await page.press(...'cd /Factures'.split(''), 'Enter');
+  await delay(400);
+  s = await page.run(dockState);
+  if (!/Factures/.test(s.prompt) || s.explorer !== '') note('Suivre l\'explorateur', `éteint, \`cd\` devait changer le dossier de la console sans bouger l'explorateur (« ${s.prompt} », explorateur « ${s.explorer} »)`);
+  await page.click(...await page.run(centerAny, '.cs-dock [data-act=follow]'));
+  s = await page.run(dockState);
+  if (s.follow !== 'true' || /Factures/.test(s.prompt)) note('Suivre l\'explorateur', `rallumé, la console devait reprendre le dossier de l'explorateur (« ${s.prompt} »)`);
+  // Échap dans le panneau ne ferme rien : il rend le clavier à la page ; « Dans une fenêtre » rend la fenêtre et la page d'avant
+  await page.click(...await page.run(centerAny, '.cs-dock .cs-cmd'));
+  await page.press('Escape');
+  s = await page.run(dockState);
+  if (!s.docked) note('panneau', 'Échap ne devait pas fermer le panneau fixé');
+  await page.click(...await page.run(centerAny, '.cs-dock [data-act=window]'));
+  s = await page.until(() => (document.querySelector('.mod.cs') ? true : null), [], 3000).catch(() => null);
+  s = await page.run(dockState);
+  if (s.docked || s.flagged || !s.windowOpen) note('Dans une fenêtre', 'le panneau devait se retirer et la fenêtre revenir');
+  if (Math.abs(s.stageHeight - before.stageHeight) > 1) note('page d\'avant', `fermé, la scène devait retrouver sa hauteur (${before.stageHeight} → ${s.stageHeight})`);
+  // fixée de nouveau, « Fermer » du panneau la retire
+  await page.click(...await page.run(centerOf, '[data-act=dock]'));
+  await page.until(() => (document.querySelector('.cs-dock') ? true : null), [], 3000).catch(() => null);
+  await page.click(...await page.run(centerAny, '.cs-dock [data-act=close]'));
+  await delay(150);
+  s = await page.run(dockState);
+  if (s.docked || s.flagged || Math.abs(s.stageHeight - before.stageHeight) > 1) note('Fermer', `« Fermer » devait retirer le panneau et rendre la page d'avant (${JSON.stringify(s)})`);
 }

@@ -115,6 +115,8 @@ export class Resume {
 
   async #carryOut(outcome, identified) {
     const { c } = this;
+    // La personne n'a pas attendu la fin de l'arrivée : elle a déjà ouvert un module (l'annuaire). On ne l'emmène pas ailleurs.
+    if (c.explorer.moduleId) { c.showExplorer(); return 'explorer'; }
     if (outcome.kind === 'file') return (await c.openings.openFile(outcome.file)) ? 'file' : null;
     if (outcome.kind === 'app') {
       await identified; // l'app reçoit l'adresse de la personne dans son contexte (contrats 5.2, point 9), comme à l'arrivée par la vue

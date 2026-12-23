@@ -15,7 +15,7 @@ import { directFiles } from '../sharing/direct-shares.js';
 import { NO_OPENED } from './opened-files.js';
 import { words } from '../ui/search.js';
 import { buildShell, relabel, paintBell, crumbs, tree, listHead, fileRow, folderRow, tile, emptyMessage, infoBar, trashBar, groupBar, totalBar,
-  pjBox, emptyNewButton } from './explorer-view.js';
+  totalState, emptyNewButton, railMenuPlace } from './explorer-view.js';
 import { sumWeights } from '../weight/weight.js';
 import { PiecesBox } from './explorer-pj.js';
 import { NO_PJ } from './pj-folder.js';
@@ -40,7 +40,7 @@ import { mountImports } from './explorer-drop.js';
 import { RowWindow, WINDOW_FROM } from './explorer-window.js';
 import { rowItems, newItems } from './explorer-menus.js';
 import { openBellMenu } from './explorer-bell.js';
-import { openTypeMenu } from './explorer-type-menu.js';
+import { openTypeMenu, paintTypeButton } from './explorer-type-menu.js';
 import { shortcutTarget, showOrigin } from './explorer-origin.js';
 import { openMenu, closeMenu } from '../ui/menu.js';
 
@@ -131,7 +131,7 @@ export class Explorer {
   // montre.
   #events = new Events({
     root: () => this.root, state: () => this.state, isOpen: () => this.isOpen, refs: () => this.#refs, opts: () => this.#opts, scope: () => this.#scope,
-    pick: () => this.#pick, pieces: () => this.#pieces, pjf: () => this.#pjf, removal: () => this.#removal, keyboard: () => this.#keyboard,
+    pick: () => this.#pick, pjf: () => this.#pjf, removal: () => this.#removal, keyboard: () => this.#keyboard,
     newTab: () => this.#newTab, win: () => this.#win,
     settingsMenu: () => this.#settingsMenu(), bellMenu: () => this.#bellMenu(), openWeight: () => this.#openWeight(),
       setDisplay: mode => this.#setDisplay(mode),
@@ -430,8 +430,7 @@ export class Explorer {
       button.setAttribute('aria-pressed', String(on));
     }
     const choice = state.type === 'all' ? null : this.#types().find(item => item.value === state.type);
-    typeBtn.replaceChildren(...(choice ? [h('span', { class: 'tyi', 'data-fam': choice.known ? choice.family : null }, icon(choice.icon))] : []),
-      choice ? choice.label : t('ex.allTypes'), icon('chev-down'));
+    paintTypeButton(typeBtn, choice, t);
     // « Fermer » ramène à l'app ouverte, « Annuler » (un choix de fichier) à celle qui l'attendait ; sans l'une ni l'autre il ne ferait rien : il se cache
     // (décidé le 12/11). Échap garde son explication.
     closeBtn.hidden = !this.#choice && !this.#opts.canClose();
@@ -534,20 +533,18 @@ export class Explorer {
 
   #types() { return typeChoices(this.#shown.filter(file => !file.shortcut), this.#opts.typeLabel); }
 
-  // ---------- la case « + pièces jointes » ----------
+  // ---------- le total et ses pièces jointes ----------
 
-  // Un clic sur le total : la fenêtre « Poids du document » (js/weight/weight-window.js), avec ce que le total montre à cet instant, et de quoi lire le poids
-  // de toutes les pièces jointes (`attachments`, pour sa ligne « Pièces jointes »).
+  // Un clic sur le total : la fenêtre « Poids du document » (js/weight/weight-window.js), avec ce que le total montre à cet instant, de quoi lire le poids de
+  // toutes les pièces jointes (`attachments`, pour sa ligne « Pièces jointes ») et la case qui les compte dans le total (`box`, js/weight/weight-pj.js).
   #openWeight() {
-    const pj = this.#pieces.facts();
-    const estimate = { list: this.#total, pj: pj.on && pj.ready ? { bytes: pj.bytes, count: pj.count } : null, attachments: () => this.#pieces.totals() };
-    if (this.#opts.onWeight) this.#opts.onWeight(estimate);
+    if (this.#opts.onWeight) this.#opts.onWeight({ list: this.#total, attachments: () => this.#pieces.totals(), box: this.#pieces });
   }
 
   #renderTotal() {
     const ctx = this.#ctx();
     this.#refs.total.replaceChildren(...totalBar(ctx));
-    pjBox(this.#refs, ctx);
+    totalState(this.#refs, ctx);
   }
 
   // ---------- gestes ----------
@@ -681,7 +678,7 @@ export class Explorer {
   // choix d'une langue est rendu au contrôleur, qui le retient et le fait suivre aux apps.
   #settingsMenu() {
     const { t } = this.#opts.i18n;
-    openMenu(this.#refs.settingsBtn, this.#opts.settings(), { host: this.root, align: 'right', label: t('set.menu') });
+    openMenu(this.#refs.settingsBtn, this.#opts.settings(), { host: this.root, ...railMenuPlace(this.#refs.rail), label: t('set.menu') });
   }
 
   // Le menu « Nouveau » (ses articles : js/explorer/explorer-menus.js), sous le bouton ; au clic droit dans le vide de la liste (`point`), sous le pointeur,

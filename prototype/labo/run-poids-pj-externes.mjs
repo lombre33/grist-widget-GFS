@@ -123,8 +123,10 @@ try {
   await shot(again, `poids-pj-externes-${lang}-${scheme}`);
   await closeWindow(page, again);
 
-  say('--- 3. la case « + pièces jointes » décochée : la fenêtre lit la table à part ---');
-  await again.locator('.ex-pj input').uncheck();
+  say('--- 3. la case des pièces jointes décochée (dans la fenêtre, depuis le 23/12) : la fenêtre lit la table à part ---');
+  await openWindow(again);
+  await again.locator('.wd-pj input').uncheck();
+  await closeWindow(page, again);
   await openWindow(again);
   const three = await attachmentsLine(again);
   check(`la ligne dit toujours « ${total} · ${inFile} »`, three.value === `${total} · ${inFile}`, three);

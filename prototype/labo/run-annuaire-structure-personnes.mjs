@@ -37,7 +37,7 @@ await frame.evaluate(async config => {
 const win = frame.locator('.mod.an');
 const side = win.locator('.an-side');
 const openAnnuaire = async () => {
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
   await win.waitFor({ state: 'visible' });
   await page.waitForTimeout(1800);
 };

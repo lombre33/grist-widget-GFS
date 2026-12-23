@@ -220,8 +220,8 @@ await page.keyboard.press('Escape');
 await frame.locator('.menu').waitFor({ state: 'detached' });
 check('un second Échap referme le menu, l\'explorateur reste ouvert, le focus revient sur « Nouveau »', !(await explorerHidden()) && (await frame.evaluate(() => document.activeElement.classList.contains('primary'))));
 await openImport();
-const title = await frame.locator('.ex-title-row').boundingBox();
-await page.mouse.click(title.x + 6, title.y + title.height / 2);
+const title = await frame.locator('.ex-rail .grow').boundingBox(); // le vide de la barre des modules, entre l'Atelier PDF et « Réglages »
+await page.mouse.click(title.x + title.width / 2, title.y + title.height / 2);
 await frame.locator('.menu').waitFor({ state: 'detached' });
 check('un clic à côté ferme le menu et son sous-menu', (await frame.locator('.menu-sub').count()) === 0 && (await frame.locator('.menu').count()) === 0);
 

@@ -65,7 +65,7 @@ async function pass(white) {
     await frame.locator('.menu').first().waitFor({ state: 'detached' }).catch(() => {});
     // 1d. le menu « Réglages » : le nom du bouton et les lignes.
     await openSettings(frame);
-    const settingsButton = await frame.locator('.ex-title-row .tb:not(.tb-bell)[aria-haspopup="menu"]').getAttribute('aria-label');
+    const settingsButton = await frame.locator('.ex-rail .tb:not(.tb-bell)[aria-haspopup="menu"]').getAttribute('aria-label');
     check(white ? `le bouton des réglages s'appelle « ${settingsButton} »` : `témoin : le bouton des réglages s'appelle « ${settingsButton} »`, white ? settingsButton === WORDS.settings : BRAND.test(settingsButton), settingsButton);
     check(white ? 'le menu « Réglages » : aucune marque' : 'témoin : le menu « Réglages » nomme la marque', white ? (await brands(frame)) === 0 : (await brands(frame)) >= 1);
     await lab.page.keyboard.press('Escape');

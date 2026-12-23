@@ -6,6 +6,7 @@
     "en": "Board+"
   },
   "version": "0.16.0",
+  "maturite": "alpha",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -389,8 +390,8 @@
     }
   },
   "texte": {
-    "fr": "Un tableau blanc à plusieurs : notes, schémas, votes, et les tâches, événements et personnes du document en cartes (preuve de concept).",
-    "en": "A shared whiteboard: notes, diagrams, votes, and the document's tasks, events and people as cards (proof of concept)."
+    "fr": "Un tableau blanc à plusieurs : notes, schémas, votes, et les tâches, événements et personnes du document en cartes.",
+    "en": "A shared whiteboard: notes, diagrams, votes, and the document's tasks, events and people as cards."
   },
   "icone": "shape-poly",
   "modeles": {

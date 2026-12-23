@@ -55,7 +55,7 @@ export function snapshot() {
     trashGrey: trashRow ? trashRow.getAttribute('aria-disabled') : null,
     bar: text(document.querySelector('.trash-bar .tb-text')),
     barButton: text(document.querySelector('.trash-bar .btn')),
-    empty: (() => { const node = document.querySelector('.ex-scroll .empty'); return node && !node.hidden ? text(node) : null; })(),
+    empty: (() => { const node = document.querySelector('.ex-scroll .empty:not([hidden]) .gf-empty-title'); return node ? text(node) : null; })(),
     openLabel: text(open),
     openDisabled: open ? open.getAttribute('aria-disabled') : null,
     info: text(info),

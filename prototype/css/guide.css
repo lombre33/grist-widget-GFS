@@ -40,12 +40,8 @@
 .gd-body[data-mode="fiche"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
 .gd-body[data-mode="edit"] { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 .gd-card { min-width: 0; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: calc(var(--radius-lg) * 1.5); background: var(--surface); box-shadow: var(--shadow-card); }
-.gd-state { grid-column: 1 / -1; grid-row: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; }
-.gd-state-ic { width: 28px; height: 28px; color: var(--text-muted); }
-.gd-state-title { margin: 0; font-weight: 700; }
-.gd-state .gd-note { max-width: 46ch; }
+.gd-state { grid-column: 1 / -1; grid-row: 1 / -1; display: flex; align-items: center; justify-content: center; }
 .gd-note { margin: 0; padding: 10px 14px; font-size: max(12.5px, var(--fs-min)); color: var(--text-muted); }
-.gd-state .gd-note { padding: 0; }
 .gd-hint { margin: 0; padding: 10px 14px 4px; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
 .gd-foot { min-height: 1.4em; }
 .gd-pill { display: inline-block; flex: 0 1 auto; min-width: 0; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--surface-sunken); color: var(--text-muted);
@@ -179,7 +175,7 @@
 .gd-area { min-height: 72px; resize: vertical; font: inherit; line-height: 1.4; }
 .gd-remove { color: var(--danger-ink); border-color: var(--danger-ink); }
 .gd-fiche-bar { display: flex; align-items: center; gap: 6px; justify-content: space-between; margin: 10px 14px 0; }
-.gd-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 18px; }
+.gd-empty { display: flex; align-items: center; justify-content: center; }
 
 /* Les types de démarche (27/11) : la pastille du type (même magenta que le fichier), la réponse en grand, le numéro à appeler, le lieu, le bouton d'action, l'ordre d'un parcours. */
 .gd-chip.is-type { background: var(--t-guide-soft); color: var(--t-guide-ink); border-color: var(--t-guide-line); }

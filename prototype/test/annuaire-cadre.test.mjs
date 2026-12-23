@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ModuleSlot } from '../js/explorer/explorer-module.js';
 import { annuairePlace } from '../js/shell/annuaire-place.js';
-import { stateNodes } from '../js/annuaire/annuaire-window-state.js';
+import { stateNode } from '../js/annuaire/annuaire-window-state.js';
 import { installFakeDocument } from './fake-dom.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -126,11 +126,12 @@ test('les vues sont des icônes seules, la liste cachée ne prend ni clic ni cla
   assert.match(read('js/explorer/explorer-events.js'), /!x\.module\(\)\.id\) x\.keyboard\(\)\.onDocument/);
 });
 
-test('chaque état de l\'annuaire (en lecture, aucun, erreur) ne donne que des nœuds : sans phrase ni bouton, rien, jamais un `null` que le navigateur écrirait', () => {
+test('les états de l\'annuaire (en lecture, aucun, erreur) ont la forme commune des écrans vides : sans phrase ni bouton, rien, jamais un `null` que le navigateur écrirait', () => {
   installFakeDocument();
   for (const [state, error, count] of [['loading', '', 2], ['none', '', 4], ['error', 'La table a disparu.', 4]]) {
-    const nodes = stateNodes({ state, error }, key => key);
-    assert.equal(nodes.length, count, state);
-    assert.ok(nodes.every(Boolean), `${state} : ${nodes.map(each => (each ? 'nœud' : String(each))).join(', ')}`);
+    const node = stateNode({ state, error }, key => key);
+    assert.equal(node.className, 'gf-empty');
+    assert.equal(node.children.length, count, state);
+    assert.ok(!/null/.test(node.textContent), node.textContent);
   }
 });

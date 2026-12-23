@@ -68,7 +68,7 @@ async function playTree(run) {
   await entry.click();
   await waitFor(page, 'les tables', async () => (await rowsOf(frame)).length === 2);
   check('la racine montre les deux tables à colonnes « Pièces jointes », ni Notes, ni les tables de GFS ni celles de Grist', (await rowsOf(frame)).join() === 'Dossiers,Factures', await rowsOf(frame));
-  check('le fil d\'Ariane dit « Moi › Pièces jointes de Grist »', /^(Moi|Me) (Pièces jointes de Grist|Grist attachments)$/.test(await crumbsOf(frame)), await crumbsOf(frame));
+  check('le fil d\'Ariane dit « Pièces jointes de Grist », sans « Moi »', /^(Pièces jointes de Grist|Grist attachments)$/.test(await crumbsOf(frame)), await crumbsOf(frame));
   check('une table pas lue ne dit pas « 0 fichier » : un tiret', await captionOf(frame, 'Dossiers') === '—' && await captionOf(frame, 'Factures') === '—');
   check('pas d\'étoile sur une table, et la liste ne se glisse pas', await frame.locator('.ex-list .ls-row .rb.pin').count() === 0 && await frame.locator('.ex-list .ls-row[draggable="true"]').count() === 0);
   const info = await frame.locator('.ex-info').innerText();
@@ -79,7 +79,7 @@ async function playTree(run) {
   await row(frame, 'Dossiers').dblclick();
   await waitFor(page, 'les colonnes', async () => (await rowsOf(frame)).join() === 'Photo,Piece,Vide');
   check('le dossier d\'une table liste ses colonnes « Pièces jointes » (Photo, Piece, Vide)', (await rowsOf(frame)).join() === 'Photo,Piece,Vide', await rowsOf(frame));
-  check('le fil d\'Ariane suit : Moi › Pièces jointes de Grist › Dossiers', /Dossiers$/.test(await crumbsOf(frame)), await crumbsOf(frame));
+  check('le fil d\'Ariane suit : Pièces jointes de Grist › Dossiers', /Dossiers$/.test(await crumbsOf(frame)), await crumbsOf(frame));
   await waitFor(page, 'les comptes', async () => await captionOf(frame, 'Piece') !== '—');
   check('la table lue donne ses comptes : Piece 3, Photo 1, Vide 0', [await captionOf(frame, 'Piece'), await captionOf(frame, 'Photo'), await captionOf(frame, 'Vide')].join() ===
     (fr ? '3 fichiers,1 fichier,0 fichier' : '3 files,1 file,0 files'), [await captionOf(frame, 'Piece'), await captionOf(frame, 'Photo'), await captionOf(frame, 'Vide')]);
@@ -137,7 +137,7 @@ async function playFiles(run) {
   check('Retour arrière monte d\'un dossier : la table, puis la racine', /Dossiers$/.test(await crumbsOf(frame)), await crumbsOf(frame));
   await row(frame, 'Vide').dblclick();
   await waitFor(page, 'la colonne vide', async () => /Vide$/.test(await crumbsOf(frame)));
-  check('une colonne sans fichier le dit, avec une phrase (jamais une page blanche)', (await frame.locator('.ex-list ~ .empty, .empty').first().textContent()).trim() === (fr ? 'Aucun fichier dans cette colonne.' : 'No file in this column.'));
+  check('une colonne sans fichier le dit, avec une phrase (jamais une page blanche)', (await frame.locator('.empty .gf-empty-title').first().textContent()).trim() === (fr ? 'Aucun fichier dans cette colonne' : 'No file in this column'));
 }
 
 // ----- 3. Rien ne touche aux cellules

@@ -45,7 +45,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.moveHint': 'Déplacer {n} {n|page|pages}',
     // Le plan vide et l’ajout d’un PDF : du document, de l’ordinateur ou des pièces jointes.
     'at.empty.title': 'Aucun PDF dans l’atelier',
-    'at.empty.text': 'Ajoutez un PDF de ce document ou de votre ordinateur, ou des images, pour en réorganiser, tourner, supprimer ou copier les pages.',
+    'at.empty.text': 'Ajoutez un PDF ou des images pour en réorganiser, tourner, supprimer ou copier les pages.',
     'at.empty.fromDoc': 'Un PDF de ce document…',
     'at.empty.fromComputer': 'Un PDF de mon ordinateur…',
     'at.add.fromDoc': 'Un PDF de ce document…',
@@ -227,7 +227,7 @@ export const ATELIER_STRINGS = Object.freeze({
     'at.moveHint': 'Move {n} {n|page|pages}',
     // The empty plan and adding a PDF: from the document, from the computer or from attachments.
     'at.empty.title': 'No PDF in the workshop',
-    'at.empty.text': 'Add a PDF from this document or from your computer, or some images, to reorder, rotate, delete or copy its pages.',
+    'at.empty.text': 'Add a PDF or some images to reorder, rotate, delete or copy their pages.',
     'at.empty.fromDoc': 'A PDF from this document…',
     'at.empty.fromComputer': 'A PDF from my computer…',
     'at.add.fromDoc': 'A PDF from this document…',

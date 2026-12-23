@@ -6,14 +6,14 @@
      qu'une fenêtre ait à les recopier. */
 
 /* 1. Ce qui a sa forme à soi : boutons, champs, puces, cartes. */
-[aria-disabled="true"]:not(#_, .an-ot, .menu-item, .tr-row, .wk-item, .op-row, .opt, .an-ib, .gd-ibtn, .tb-group .tb, .an-seg-b, .an-ob-seg-b, .cs-seg-b, .gd-seg-b, .op-mode, .rp-view),
+[aria-disabled="true"]:not(#_, .an-ot, .menu-item, .tr-row, .wk-item, .op-row, .opt, .an-ib, .gd-ibtn, .tb-group .tb, .an-seg-b, .an-ob-seg-b, .cs-seg-b, .gd-seg-b, .op-mode, .rp-view, .at-tool, .at-ib2),
 :is(button, select, textarea, input:not([type="radio"], [type="checkbox"], [type="color"])):disabled:not(#_),
 .fp-choice.is-off:not(#_), .fp-choices:disabled .fp-choice:not(#_) {
   color: var(--text-muted); background: transparent; border-style: dashed; border-color: var(--text-muted); opacity: 1; cursor: help; box-shadow: none;
 }
 
 /* 2. Ce qui est un morceau d'un ensemble : une ligne d'une liste ou d'un menu, un segment, une icône seule, le nom d'une case. Son bord, s'il en a un, sépare : il ne change pas. */
-[aria-disabled="true"]:not(#_):is(.menu-item, .tr-row, .wk-item, .op-row, .opt, .an-ib, .gd-ibtn, .tb-group .tb, .an-seg-b, .an-ob-seg-b, .cs-seg-b, .gd-seg-b, .op-mode, .rp-view),
+[aria-disabled="true"]:not(#_):is(.menu-item, .tr-row, .wk-item, .op-row, .opt, .an-ib, .gd-ibtn, .tb-group .tb, .an-seg-b, .an-ob-seg-b, .cs-seg-b, .gd-seg-b, .op-mode, .rp-view, .at-tool, .at-ib2),
 .fp-segs label.is-off:not(#_), .fp-seg:disabled label:not(#_), .wd-pj.is-grey:not(#_), .rd:has(input:disabled):not(#_) {
   color: var(--text-muted); background: transparent; opacity: 1; cursor: help;
 }

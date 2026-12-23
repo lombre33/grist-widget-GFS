@@ -5441,3 +5441,12 @@ Choix du porteur : « Oui, le nom » (carte « Donner ton nom aux apps qui le de
 - **Défaut trouvé en chemin** : `replaceChildren(null)` écrit le texte « null » ; l'annuaire affichait « nullnull » sous « Lecture de l'annuaire… » le temps de la première lecture (`annuaire-window-state.js`). `h` du kit écarte `null`, `replaceChildren` et `append` du navigateur non.
 - **Piège de mesure** : le `click()` de Playwright attend qu'`aria-disabled` disparaisse ; un contrôle grisé se clique par `page.mouse.click`.
 - **Pas mesuré** : Firefox ; l'anglais hors des écrans du scénario.
+
+
+## 379. Un seul écran vide : ce qu'il mesure et où il est (23/12 ; vrai Grist, 700 × 400, vraie souris)
+
+- **Ce qui est fait** : `js/ui/empty.js`, `js/explorer/explorer-empty.js`, la feuille `kit/css/composants.css` chargée par `index.html`, contrats 6.4 point 54.
+- **Avant** (audit du 22/12) : cinq formes dans le seul explorateur (phrase seule, phrase et bouton collés, chemin de menus écrit), l'icône à 28 px et le titre en gras 700 dans l'annuaire et le guide, un titre de 15 px sans icône dans l'Atelier PDF.
+- **Mesuré** (`labo/run-ecran-vide.mjs`) : onze écrans ont l'icône de 32 px, le titre 14/600 et la phrase 13, au milieu de la place, sans rien à défiler ; l'écran d'une liste laisse 74 px au moins sous le bouton.
+- **« Moi › » devant une vue avait une raison** : sous 520 px de large, le volet replié ne montre plus la ligne « Moi » (`.tr-folder` y est caché). Le chemin du retour y reste donc, et seulement là (`.cr-narrow`).
+- **Pas mesuré** : Firefox (les essais `*-firefox` lisent maintenant le titre de l'écran vide, pas rejoués) ; l'écran vide pendant un choix de fichier et celui de l'accès refusé ne sont lus qu'en Node.

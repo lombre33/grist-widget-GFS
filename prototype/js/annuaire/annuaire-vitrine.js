@@ -8,6 +8,7 @@
 import { h } from '../ui/dom.js';
 import { LIST_SHOWN } from '../ui/modal.js';
 import { icon } from '../ui/icons.js';
+import { emptyState } from '../ui/empty.js';
 import { fieldLabel } from './annuaire-config.js';
 import { telHref } from './annuaire-items.js';
 import { mailHref } from './annuaire-mail.js';
@@ -134,5 +135,6 @@ export function frameList(list, { cards, config, columns, places }) {
 // personne) ou « l'annuaire est vide » quand elle n'a personne.
 export function listNotes({ shown, found, people, nobody = false, t }) {
   if (found > shown) return [h('p', { class: 'an-note' }, t('work.more', { n: LIST_SHOWN, total: found }))];
-  return found ? [] : [h('p', { class: 'an-note' }, t(nobody ? 'an.list.nobody' : (people ? 'an.list.none' : 'an.list.empty')))];
+  return found ? [] : [emptyState({ glyph: nobody || !people ? 'users' : 'search',
+    title: t(nobody ? 'an.list.nobody' : (people ? 'an.list.none' : 'an.list.empty')) })];
 }

@@ -13,7 +13,7 @@ installFakeDocument();
 const { GuideControl } = await import('../js/guide/guide-control.js');
 const { GroupsControl } = await import('../js/annuaire/annuaire-groups-control.js');
 const { chooseGroup } = await import('../js/annuaire/annuaire-setup-group.js');
-const { emptyNewButton } = await import('../js/explorer/explorer-view.js');
+const { emptyAction } = await import('../js/explorer/explorer-empty.js');
 const { optionsTab } = await import('../js/annuaire/annuaire-setup-options.js');
 const { readConfig } = await import('../js/annuaire/annuaire-config.js');
 
@@ -169,7 +169,7 @@ test('« Lier dans un espace… » : pas propriétaire, « Fermer » avec la rai
 // ---- « Aucun fichier » : le bouton « Nouveau » ----
 test('« Aucun fichier » : le bouton « Nouveau » ouvre le menu de la barre', () => {
   let opened = 0;
-  const button = emptyNewButton(t, () => { opened += 1; });
+  const button = emptyAction(t, 'new', { new: () => { opened += 1; } });
   assert.equal(button.tag, 'button');
   assert.equal(button.dataset.fk, 'empty-new');
   assert.equal(button.textContent, t('ex.new'));

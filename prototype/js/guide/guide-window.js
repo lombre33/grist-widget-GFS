@@ -6,6 +6,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { emptyState } from '../ui/empty.js';
 import { mountWindow, giveBackFocus, trapTab, listKeys, LIST_SHOWN } from '../ui/modal.js';
 import { ancestors, below, searchProcedures } from './guide-model.js';
 import { themeTiles, treeNav, procedureRow, infoPane, contactsPane, visibleAnswer, quickRow } from './guide-panes.js';
@@ -203,8 +204,7 @@ export class GuideWindow {
       error: ['warning', t('gd.error.title'), error, h('button', { type: 'button', class: 'btn', dataset: { act: 'configure', fk: 'fix' } }, icon('sliders'),
         t('gd.configure'))],
     }[state] || ['clock', '', '', null];
-    return h('div', { class: 'gd-state' }, icon(glyph, 'gd-state-ic'), h('p', { class: 'gd-state-title' }, head),
-      text ? h('p', { class: 'gd-note' }, text) : null, action);
+    return h('div', { class: 'gd-state' }, emptyState({ glyph, title: head, text, actions: action }));
   }
 
   #themesNodes(data) {
@@ -228,9 +228,7 @@ export class GuideWindow {
   // Un guide sans démarche : il le dit et propose d'écrire la première.
   #emptyCard() {
     const t = this.#o.t;
-    return h('div', { class: 'gd-card gd-empty' }, icon('guide', 'gd-state-ic'), h('p', { class: 'gd-state-title' }, t('gd.empty.title')),
-      h('p', { class: 'gd-note' }, t('gd.empty')),
-      this.#addButton());
+    return h('div', { class: 'gd-card gd-empty' }, emptyState({ glyph: 'guide', title: t('gd.empty.title'), text: t('gd.empty'), actions: this.#addButton() }));
   }
 
   // Ce que montre la vue choisie (hors fiche et recherche).

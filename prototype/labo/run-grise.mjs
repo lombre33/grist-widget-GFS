@@ -136,7 +136,7 @@ try {
     await new AnnuaireStore({ port: { doc: grist.docApi }, consent: async () => true }).create({ name: 'Essai', table: 'Personnes', config });
     // ce que dit la fenêtre pendant qu'elle lit : relevé à chaque changement
     window.saidWhileReading = [];
-    new MutationObserver(() => { const state = document.querySelector('.an-state-title'); if (state) window.saidWhileReading.push(state.parentElement.textContent); }).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(() => { const state = document.querySelector('.an-state .gf-empty-title'); if (state) window.saidWhileReading.push(state.parentElement.textContent); }).observe(document.body, { childList: true, subtree: true });
   }, { v: 1, name: 'Nom', title: 'Poste', email: 'Email', levels: [{ label: 'Pôle', path: ['Structure', 'Pole'] }], fields: [{ col: 'Contrat', filter: true, list: false }], columns: ['email'], relations: [] });
   await frame.locator('.ex-rail .tb').nth(2).click();
   await frame.locator('.an-list .an-person').first().waitFor({ timeout: 30000 });

@@ -25,7 +25,7 @@ function read() {
   const label = tree && tree.querySelector('.lbl');
   return {
     tree: tree ? { label: text(label), count: text(tree.querySelector('.cnt')), current: tree.getAttribute('aria-current'), cut: label.scrollWidth > label.clientWidth + 1 } : null,
-    rows, empty: text(document.querySelector('.ex .empty:not([hidden])')), crumbs: text(document.querySelector('.crumbs')), opened: window.__opened,
+    rows, empty: text(document.querySelector('.ex .empty:not([hidden]) .gf-empty-title')), crumbs: text(document.querySelector('.crumbs')), opened: window.__opened,
     selected: text(document.querySelector('.ls-row[aria-selected="true"] .t')),
     focus: document.activeElement && document.activeElement.closest('.ls-row') ? text(document.activeElement.closest('.ls-row').querySelector('.t')) : null,
     menu: [...document.querySelectorAll('.menu .menu-item .menu-label')].map(text),

@@ -41,7 +41,7 @@ import { stampAvailability, placesExtra } from './annuaire-places.js';
 import { wording, mailBlock } from './annuaire-kind.js';
 import { ficheCtx } from './annuaire-fiche-ctx.js';
 import { cardOffset, keepCardAt } from './annuaire-side-scroll.js';
-import { stateNodes, paintTag, paintConfig } from './annuaire-window-state.js';
+import { stateNode, paintTag, paintConfig } from './annuaire-window-state.js';
 import { FilterGestures } from './annuaire-window-filters.js';
 
 const PEOPLE_KEY = 'gfs.annuaire.orgPeople'; // le choix « Personnes » de l'organigramme, retenu sur le navigateur (js/shell/stored-choice.js)
@@ -276,7 +276,7 @@ export class AnnuaireWindow {
 
   // Ce que la fenêtre dit quand elle n'a rien à montrer (js/annuaire/annuaire-window-state.js).
   #paintState() {
-    this.#refs.state.replaceChildren(...stateNodes(this.#show, this.#o.t));
+    this.#refs.state.replaceChildren(stateNode(this.#show, this.#o.t));
   }
 
   #paintTree() {

@@ -286,7 +286,7 @@ test('la vue : le fil d\'Ariane, les occupants d\'un local, ceux qui n\'ont pas 
   assert.match(text(byClass(view.element, 'an-pl-unplaced')[0]), /1 personne n’a pas de bureau indiqué/);
   const empty = new PlanView();
   empty.show({ t, plan: planOf(planConfig(), 'Personnes', { Personnes: people(), Directory_Places: { id: [] } }), people: shown, current: 0, here: 0, selected: null, masked: new Set() });
-  assert.match(text(empty.element), /« Directory_Places » ne contient encore aucun lieu/);
+  assert.match(text(empty.element), /Aucun lieu dans « Directory_Places »/);
 });
 
 test('les lieux de même rang : les autres étages, bâtiments ou sites, jamais un lieu seul', () => {

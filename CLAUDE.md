@@ -126,6 +126,9 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
 - Un seul grisé (23/12, changement 5 du même audit) : il s'écrit dans `css/greyed.css`, nulle part ailleurs (valeurs de `.gf-greyed` du kit) ; un contrôle nouveau pose `aria-disabled="true"` et un `title` qui dit
   pourquoi, sans classe ni règle à lui ; un morceau d'un ensemble (ligne de menu, segment, icône seule) s'ajoute aux deux listes de la feuille ; le pointillé veut dire « indisponible » et rien d'autre ; jamais d'opacité sur
   un texte. Contrats 6.4 point 53, fait 378 ; essais `test/greyed.test.mjs`, `labo/run-grise.mjs`.
+- Un seul écran vide (23/12, changement 6 du même audit) : une place qui n'a rien à montrer passe par `emptyState` (`ui/empty.js`) : icône, titre sans point, une phrase, un bouton **quand un geste sort de là** ; jamais
+  un chemin de menus écrit. Les mesures sont celles du kit (`.gf-empty`), aucune feuille de GFS n'en refait. Une section vide dans une fenêtre pleine reste une ligne de texte. Une vue (Récents, Favoris…) n'est pas sous
+  « Moi » dans le fil d'Ariane. Contrats 6.4 point 54, fait 379 ; essais `test/empty.test.mjs`, `labo/run-ecran-vide.mjs`.
 - Marque blanche (décidée le 04/12) : `?marque=0` dans l'adresse du widget retire le logo et « Grist Factory », sauf la licence, sans rien mettre à la place ; c'est la seule
   exception à « le logo reste » de la charte. GFS le lit (`controller.whiteLabel`), le donne aux sous-cadres (`frameUrl`) et chaque app l'applique elle-même (kit 0.43.0,
   `Marque`), par une consigne (`docs/etude-marque-blanche.md`). **Le nom de la suite est à un seul endroit, `kit/js/noms.js`** (décidé le 04/12 : GFS sera peut-être renommé) : un texte n'écrit jamais

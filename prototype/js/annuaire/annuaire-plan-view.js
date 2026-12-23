@@ -10,6 +10,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { emptyState } from '../ui/empty.js';
 import { childrenOf, pathOf, kindAt, occupancy, mapOf, NO_SEATS, seatsText } from './annuaire-plan.js';
 import { personRow } from './annuaire-panes.js';
 import { PlanMap } from './annuaire-plan-map.js';
@@ -209,12 +210,11 @@ function occupants(state, people, below) {
 function empty(state, shown) {
   const { t, plan } = state;
   if (shown) return null;
-  const note = h('p', { class: 'an-note' }, t(plan.places.length ? 'an.plan.emptyPlace' : 'an.plan.noPlaces', { table: plan.table }));
+  if (plan.places.length) return h('p', { class: 'an-note' }, t('an.plan.emptyPlace', { table: plan.table }));
   // Aucun lieu : jamais une impasse, le bouton « Ajouter un lieu… » ouvre l'annuaire des lieux sur « Ajouter des lieux » (js/annuaire/annuaire-control.js,
   // `#planPlaces`).
-  return plan.places.length ? note : h('div', { class: 'an-pl-none' }, note, h('button',
-    { type: 'button', class: 'btn sm', dataset: { pl: 'places-add', fk: 'plan-places-add' } },
-    icon('plus'), t('imp.place.add')));
+  return h('div', { class: 'an-pl-none' }, emptyState({ glyph: 'plan', title: t('an.plan.noPlaces', { table: plan.table }), text: t('an.plan.noPlaces.text'),
+    actions: [h('button', { type: 'button', class: 'btn', dataset: { pl: 'places-add', fk: 'plan-places-add' } }, icon('plus'), t('imp.place.add'))] }));
 }
 
 // Les personnes montrées qui n'ont pas de bureau (ou dont le bureau n'existe plus) : une ligne en bas du premier cran, pas une carte.

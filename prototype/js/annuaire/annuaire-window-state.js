@@ -3,9 +3,10 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { emptyState } from '../ui/empty.js';
 
 // Les nœuds de l'état `show` ({ state, error }) ; `t` : le traducteur.
-export function stateNodes({ state, error }, t) {
+export function stateNode({ state, error }, t) {
   const create = () => h('button', { type: 'button', class: 'btn primary', dataset: { act: 'new', fk: 'new' } }, icon('plus'), t('an.new'));
   const fix = () => h('button', { type: 'button', class: 'btn', dataset: { act: 'configure', fk: 'fix' } }, icon('sliders'), t('an.configure'));
   const [glyph, head, text, action] = {
@@ -13,8 +14,7 @@ export function stateNodes({ state, error }, t) {
     none: ['annuaire', t('an.none.title'), t('an.none.text'), create()],
     error: ['warning', t('an.error.title'), error, state === 'error' ? fix() : null],
   }[state] || ['clock', '', '', null];
-  // sans phrase ni bouton (la lecture en cours), rien : un `null` donné au navigateur s'écrirait « null »
-  return [icon(glyph, 'an-state-ic'), h('p', { class: 'an-state-title' }, head), text ? h('p', { class: 'an-note' }, text) : null, action].filter(Boolean);
+  return emptyState({ glyph, title: head, text, actions: action });
 }
 
 // La pastille « copie verrouillée » d'un sous-annuaire (js/annuaire/annuaire-sub.js) : cachée sans `sub`.

@@ -6,6 +6,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { emptyState } from '../ui/empty.js';
 import { mountWindow, giveBackFocus, trapTab, isCovered } from '../ui/modal.js';
 
 // Les outils sur les pages choisies : [identifiant, icône, texte du nom, geste]. Le nom est aussi le titre du bouton (l'étroit cache le mot, jamais le titre).
@@ -72,7 +73,7 @@ export class AtelierWindow {
         icon('plus'), h('span', { class: 'at-tool-t' }, t('at.addPdf'))),
       addBlank: button('addBlank', 'line-plus', 'at.addBlankLine'), count: h('span', { class: 'at-count', 'aria-live': 'polite' }),
       note: h('p', { class: 'mod-note at-foot-note', 'aria-live': 'polite' }), empty: h('div', { class: 'at-empty', hidden: true }),
-      waiting: h('div', { class: 'at-waiting', role: 'status', hidden: true }, icon('refresh', 'at-spin'), h('h3')),
+      waiting: h('div', { class: 'at-waiting', role: 'status', hidden: true }, icon('refresh', 'at-spin'), h('p', { class: 'gf-empty-title' })),
       body: h('div', { class: 'mod-body at-body' }),
       discard: button('discard', 'trash', 'at.discard'),
       close: h('button', { type: 'button', class: 'btn', dataset: { fk: 'at-close' } }, t('at.close')),
@@ -146,7 +147,7 @@ export class AtelierWindow {
     // Un PDF se lit (`reading`, la phrase) : c'est elle qui se voit à la place de l'accueil (qui dirait « aucun PDF » et proposerait d'en ajouter un).
     refs.empty.hidden = s.hasLines || Boolean(s.reading);
     refs.waiting.hidden = s.hasLines || !s.reading;
-    refs.waiting.querySelector('h3').textContent = s.reading || '';
+    refs.waiting.querySelector('.gf-empty-title').textContent = s.reading || '';
     refs.body.classList.toggle('is-empty', !s.hasLines);
   }
 
@@ -161,8 +162,7 @@ export class AtelierWindow {
     fromDoc.addEventListener('click', onDocument);
     fromComputer.addEventListener('click', onComputer);
     fromImages.addEventListener('click', onImages);
-    refs.empty.append(h('h3', null, t('at.empty.title')), h('p', null, t('at.empty.text')),
-      h('div', { class: 'at-empty-btns' }, fromDoc, fromComputer, fromImages));
+    refs.empty.append(emptyState({ glyph: 'pdf', title: t('at.empty.title'), text: t('at.empty.text'), actions: [fromDoc, fromComputer, fromImages] }));
   }
 
   // La phrase du pied (ce qui vient de se passer, le poids).

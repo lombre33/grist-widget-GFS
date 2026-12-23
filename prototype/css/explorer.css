@@ -84,6 +84,7 @@ button { cursor: pointer; }
 .crumbs .here { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 3px 6px; font-size: max(12.5px, var(--fs-min)); font-weight: 700; color: var(--text); }
 .crumbs .sp { flex: none; display: inline-flex; color: var(--text-muted); }
 .crumbs .ic { width: 12px; height: 12px; }
+.cr-narrow { display: none; } /* « Moi › » devant une vue : seulement quand le volet n'a plus la ligne « Moi » (sous 520 px) */
 .crumbs .here .ic { width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; }
 .inp-search { position: relative; flex: 0 1000000 150px; min-width: 118px; }
 .inp-search input { width: 100%; height: 30px; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-input); padding: 0 8px 0 28px; font-size: max(12.5px, var(--fs-min)); background: var(--surface); color: var(--text); }
@@ -187,7 +188,14 @@ button { cursor: pointer; }
 .rb.pin.on { opacity: 1; color: var(--accent); }
 .ls-row:hover .rb, .ls-row:focus-within .rb, .ls-row[aria-selected="true"] .rb, .th:hover .rb, .th:focus-within .rb { opacity: 1; }
 @media (hover: none) { .rb.pin, .rb.mn, .rb.rs { opacity: 1; } }
-.empty { padding: 22px 16px; text-align: center; font-size: max(12.5px, var(--fs-min)); color: var(--text-muted); }
+/* L'écran vide (js/ui/empty.js, contrats 6.4 point 54) : ses mesures sont celles du kit (kit/css/composants.css) ; ici, seulement ce qui est propre à GFS : le plancher de taille
+   d'« Accessibilité renforcée », la rangée de plusieurs boutons, et la place de la liste, sous son en-tête. */
+.gf-empty-text { font-size: max(13px, var(--fs-min)); max-width: 420px; }
+.gf-empty .btn { margin-top: 4px; }
+.empty-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.empty-btns .btn { margin-top: 0; }
+.empty { display: flex; align-items: center; min-height: calc(100% - 27px); }
+.empty[hidden] { display: none; }
 
 /* Un fichier grisé (type inconnu, extension absente) : cadenas, texte atténué (jeton à 4,5:1), jamais retiré. */
 .ls-row.lk .t, .ls-row.lk .nm .ic, .ls-row.lk .ty, .th.lk .tn { color: var(--text-muted); }
@@ -400,6 +408,7 @@ button { cursor: pointer; }
   /* Les vues du haut du volet tiennent sur une rangée qui défile de côté quand elles sont plus larges que le panneau (six vues : 660 px à 400 px de large, les trois dernières ne s'atteignaient plus). */
   .ex-tree { width: auto; flex: none; padding: 4px 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; border-right: 0; border-bottom: 1px solid var(--border-strong); }
   .ex-tree .tr-folder, .tr-sep { display: none; }
+  .cr-narrow { display: contents; }
   .tr-pin { position: static; display: flex; gap: 6px; padding: 0; background: transparent; }
   .tr-pin .tr-row { flex: none; width: auto; padding-left: 6px; }
   .ex-foot { flex-wrap: wrap; row-gap: 0; padding: 3px 10px 4px; }

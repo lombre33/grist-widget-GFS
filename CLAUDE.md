@@ -28,6 +28,8 @@ Dans ces documents, `contexte/`, `maquettes/` et `outils/` désignent des dossie
   liste : celle de l'app pour ses bibliothèques natives, celle de GFS pour les non natives (celles des extensions, que GFS
   porte : le dépôt d'une app n'en garde ni liste ni import map, et sa CSP ne garde que l'adresse du CDN que donne GFS, car
   GFS ne peut imposer aucune politique à un sous-cadre : mesuré à l'étape 2). Pas « tout vendoriser ».
+- Choix d'une dépendance (décidé le 23/12) : **le moins possible** ; **reprendre celles déjà utilisées dans GFS et ses apps** (même bibliothèque, même version) ; sinon **la plus à jour et maintenue**
+  (guide des apps, règle 19). Si la bibliothèque de la suite n'est plus maintenue : pas une deuxième à côté, une carte au porteur.
 - Isolement : une app par sous-cadre, sans `allow-same-origin` ; GFS est le seul à parler à Grist.
 - Interopérabilité par la donnée et par des contrats écrits, jamais par l'import du code d'une app dans une autre.
 - Fonctions sans leur extension : grisées, jamais cachées ; un clic explique comment passer à GFS (changer l'adresse dans le

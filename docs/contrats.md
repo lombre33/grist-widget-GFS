@@ -3532,6 +3532,28 @@ rangée d'un fichier, selon ce qui vient d'abord.
       n'est pas traité : pas de go). Une page ouverte sur un Grist qui répond à 14 s relit toutes les 70 s, au lieu de toutes les 5 s sans jamais rien poser.
     - [T] essais : `test/live-list.test.mjs` (sept de plus, trois échouent sur l'ancien code : une lecture de 7 s sous un pas de 5 s, la durée d'une lecture dépassée par un geste, la relance d'une réponse perdue),
       `test/file-refresh.test.mjs` (la promesse finit avec la lecture). [M] vrai Grist 1.7.19 (Docker, relais qui retarde chaque sens), 232 fichiers : faits vérifiés 337.
+42. [T] **L'explorateur sur une rangée en haut et une ligne en bas, les modules dans une barre à gauche (23/12, audit de l'interface du 22/12, changement 1 ; go du porteur du 23/12 : « avance en autonomie sur les 11 changements »)**.
+    - **Le cadre** (`js/explorer/explorer-view.js` `buildShell`, `css/explorer.css`) : `section.ex` est une grille. La barre des modules `nav.ex-rail` tient la gauche sur toute la hauteur : « Fichiers » (enfoncé, `aria-current="page"` :
+      c'est là qu'on est ; son clic donne le clavier à la liste), « Apps », « Annuaire », « Guide », « Atelier PDF », un vide, puis « Réglages » en bas. Chaque bouton a son icône et son nom dessous ; la barre fait 52 px et
+      s'élargit d'elle-même si un nom ne tient pas (56 px en anglais) : un nom n'est jamais coupé. L'en-tête n'a qu'une rangée : flèches, fil d'Ariane, « Partout », recherche, type, cloche, « Nouveau ». Le titre
+      (`h2#ex-title`) reste le nom de la région pour un lecteur d'écran, hors de la vue ; il ne se montre que pendant le choix d'un fichier (`.ex--choose`), où il dit l'app qui demande. Le pied n'a qu'une ligne :
+      l'information (le nom, puis les faits tant qu'il leur reste 140 px ; le tout au survol), le total, l'affichage (liste ou vignettes), « Ouvrir », « Fermer ».
+    - **Ce qui cède quand la place manque** : dans la rangée du haut, la recherche se serre (de 150 à 118 px ; 104 de 640 à 699 px) avant le fil d'Ariane ; dans le fil d'Ariane, les dossiers du milieu se coupent avant
+      « Moi » et avant le dossier où l'on est, et chacun dit son nom au survol ; le bouton du type écrit « Type » sous 820 px au lieu de « Tous les types ».
+    - **Les largeurs** : dès 700 px, tout (volet des dossiers 156 px, cinq colonnes) ; de 600 à 699 px (640 : le portable du porteur) le volet fait 132 px et la liste n'a plus « Par » ; sous 640 px l'en-tête prend deux
+      rangées ; sous 600 px la barre ne garde que ses icônes (36 px, le titre de chaque bouton dit son nom) et la liste perd « Modifié » ; sous 520 px la barre passe en haut sur une rangée, le pied prend deux lignes et les
+      vues épinglées du volet défilent de côté. **En hauteur** : sous 320 px la barre debout ne tient plus (six boutons : 288 px, 315 en accessibilité renforcée) ; elle se couche en haut à toute largeur, le nom de
+      chaque bouton à côté de son icône.
+    - **La case « + pièces jointes » a quitté le pied** : elle est dans la fenêtre « Poids du document » (`js/weight/weight-pj.js`), qu'un clic sur le total ouvre, sous la phrase de ce que la liste montre : « Compter les
+      pièces jointes du document dans le total de la liste », cochée de départ (25/11), avec dessous ce que le total compte, la lecture en cours ou la raison du grisé. Grisée, jamais masquée (`aria-disabled`, la raison
+      écrite sans attendre un clic) ; elle suit la case de l'explorateur (`PiecesBox.watch`) : le total du pied change derrière la fenêtre.
+    - **Le menu « Réglages »** s'ouvre à côté de la barre quand elle est debout, sous elle quand elle est couchée (`railMenuPlace`).
+    - **Ce que cela ne change pas** : aucun geste, aucun texte de bouton, l'ordre des modules, le choix d'un fichier par une app ; l'accessibilité renforcée garde ses cibles de 36 px (barre de 68 px, en-tête sur deux
+      rangées sous 900 px) ; l'ambiance « Pop », qui sépare ses panneaux, a un volet de 132 px de 700 à 899 px.
+    - **Ce que cela coûte** : à 700 px le nom d'un fichier passe de 138 à 120 px (117 en anglais) et le volet de 172 à 156 px ; de 600 à 699 px la colonne « Par » ne se voit plus (l'auteur reste dans la ligne du bas
+      quand on choisit le fichier, au survol s'il est coupé) : les deux autres partages possibles (la barre en icônes et toutes les colonnes ; tout garder et 84 px pour le nom) sont sur une carte de décision (23/12).
+    - [T] essais : `test/explorer-shell.test.mjs` (7), `test/weight-pj.test.mjs` (6), `test/explorer-pj.test.mjs` (`watch`), `test/boot-skeleton.test.mjs`. [M] vrai Grist 1.7.19, de 400 à 700 px, vraie souris, clair et
+      sombre, français et anglais : `labo/run-explorateur-une-rangee.mjs` (69 contrôles), `labo/run-poids.mjs` (52) ; faits vérifiés, 359.
 
 ### 6.5 Préserver l'inconnu
 

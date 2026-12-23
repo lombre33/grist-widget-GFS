@@ -46,7 +46,7 @@ const subOf = list => list.find(row => row.Name === SUB);
 
 // Ouvre la fenêtre de l'annuaire depuis l'explorateur (le bouton du titre) ; `row` : un annuaire précis n'est pas demandé, la fenêtre prend ce que GFS choisit.
 async function openAnnuaire(frame, page) {
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
   await frame.locator('.mod.an').waitFor({ state: 'visible' });
   await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
   await page.waitForTimeout(400);
@@ -128,7 +128,7 @@ async function playOwner(run) {
   await seed(run);
   await page.reload();
   let frame = await gfsFrame(page);
-  await frame.locator('.ls-row, .ex-title-row').first().waitFor();
+  await frame.locator('.ls-row, .ex-rail').first().waitFor();
   frame = await createSub(run, frame);
   say('--- 2. « Partager » : l\'éditeur reçoit la lecture ---');
   await frame.locator('[data-fk="share-add"]').click();

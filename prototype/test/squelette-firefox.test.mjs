@@ -27,7 +27,7 @@ function measure() {
   const ratio = (a, b) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
   const backgroundOf = node => { for (let at = node; at; at = at.parentElement) { const color = getComputedStyle(at).backgroundColor; if (color && color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent') return color; } return 'rgb(255, 255, 255)'; };
   const bars = [...boot.querySelectorAll('.boot-bar')];
-  const contrast = [['.ex-head', '.boot-title'], ['.ex-tree', '.boot-leaf'], ['.ex-main', '.boot-name']].map(([where, what]) => {
+  const contrast = [['.ex-head', '.boot-crumbs'], ['.ex-tree', '.boot-leaf'], ['.ex-main', '.boot-name']].map(([where, what]) => {
     const bar = boot.querySelector(`${where} ${what}`);
     return { where, shown: !!bar && bar.getBoundingClientRect().width > 0, ratio: bar ? Math.round(ratio(channels(getComputedStyle(bar).backgroundColor), channels(backgroundOf(bar.parentElement))) * 100) / 100 : 0 };
   });

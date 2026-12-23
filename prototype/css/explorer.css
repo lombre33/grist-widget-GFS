@@ -18,7 +18,7 @@ button { cursor: pointer; }
 .tb:hover { background: var(--surface-sunken); }
 .tb.on { background: var(--accent-soft); border-color: var(--accent-soft-border); color: var(--accent-ink); }
 /* La cloche Notifications : la pastille du nombre à accepter pose son coin sur celui du bouton. */
-.tb-bell { position: relative; }
+.tb-bell { position: relative; width: 30px; height: 30px; border: var(--bw) solid var(--border-strong); background: var(--surface); box-shadow: var(--shadow-ctl); }
 .tb-bell[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .tb-badge { position: absolute; top: -5px; right: -5px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: var(--fill); color: var(--on-accent);
   font-size: max(10.5px, var(--fs-min)); font-weight: 700; line-height: 15px; text-align: center; pointer-events: none; }
@@ -26,18 +26,6 @@ button { cursor: pointer; }
 .tb-group { display: inline-flex; flex: none; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-btn); box-shadow: var(--shadow-ctl); overflow: hidden; }
 .tb-group .tb { border: 0; border-radius: 0; }
 .tb-group .tb + .tb { border-left: 1px solid var(--border); }
-/* La barre d'outils de l'en-tête : un seul bloc, des segments de même hauteur séparés par un filet (les apps et l'annuaire, l'affichage, les notifications et les réglages). Les deux
-   boutons à mot ont l'icône et le mot ; l'étroit garde l'icône (le titre dit le nom). La pastille de la cloche déborde : la barre ne coupe rien. */
-.tb-bar { display: inline-flex; flex: none; align-items: stretch; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-btn); background: var(--surface); box-shadow: var(--shadow-ctl); }
-.tb-bar .tb { border: 0; border-radius: 0; }
-.tb-bar .tb:focus-visible { outline-offset: -2px; }
-.tb-bar .tb-group { border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
-.tb-bar > .tb + .tb, .tb-bar > .tb + .tb-group, .tb-bar > .tb-group + .tb, .tb-bar .tb-group .tb + .tb { border-left: 1px solid var(--border); }
-.tb-bar > .tb:first-child { border-radius: max(0px, calc(var(--radius-btn) - var(--bw))) 0 0 max(0px, calc(var(--radius-btn) - var(--bw))); }
-.tb-bar > .tb:last-child { border-radius: 0 max(0px, calc(var(--radius-btn) - var(--bw))) max(0px, calc(var(--radius-btn) - var(--bw))) 0; }
-.tb-lbl { gap: 6px; padding: 0 10px; }
-.tb-bar .tb-badge { position: static; } /* le nombre se pose à côté de la cloche, dans sa case, qui s'élargit : sorti de la case, il couvrirait la voisine */
-
 .btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; font-size: max(12.5px, var(--fs-min)); font-weight: 600; white-space: nowrap; border-radius: var(--radius-btn); box-shadow: var(--shadow-ctl); }
 .btn .ic { width: 14px; height: 14px; }
 .btn[aria-expanded="true"] { background: var(--surface-sunken); }
@@ -49,28 +37,58 @@ button { cursor: pointer; }
 .btn.scope[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
 
 /* ---------- le cadre ---------- */
-.ex { position: absolute; inset: 0; z-index: var(--z-window); display: flex; flex-direction: column; background-color: var(--ex-bg); background-image: var(--wash); background-size: var(--wash-size); color: var(--text);
+/* Depuis le 23/12 (« la place au contenu ») : la barre des modules à gauche sur toute la hauteur, puis une seule rangée en haut et une seule ligne en bas. À 700 × 400 l'en-tête et le pied prennent
+   82 px au lieu de 141, et la liste montre dix lignes au lieu de huit (mesuré : docs/faits-verifies.md). Un menu ou un message posé dans `.ex` n'a pas de place dans la grille : il reste en absolu. */
+.ex { position: absolute; inset: 0; z-index: var(--z-window); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; background-color: var(--ex-bg); background-image: var(--wash); background-size: var(--wash-size); color: var(--text);
   font-family: var(--font-ui); font-size: max(13px, var(--fs-min)); line-height: 1.35; }
-.ex-head { flex: none; display: flex; flex-direction: column; gap: 6px; margin: var(--gap) var(--gap) 0; padding: 10px 16px 8px; background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
+.ex-rail { grid-column: 1; grid-row: 1 / 5; }
+.ex-head { grid-column: 2; grid-row: 1; }
+.ex-notices { grid-column: 2; grid-row: 2; }
+.ex-body { grid-column: 2; grid-row: 3; }
+.ex-foot { grid-column: 2; grid-row: 4; }
+.ex-head, .ex-notices, .ex-body, .ex-foot { min-width: 0; }
+/* La barre des modules : « Fichiers » (où l'on est), « Apps », l'annuaire, le guide, l'Atelier PDF, puis « Réglages » en bas. Chaque bouton a son icône et son nom dessous : un nom de deux mots passe sur
+   deux lignes. La barre fait 52 px, et s'élargit d'elle-même si le mot le plus long ne tient pas (une autre police, le texte de 14 px de l'accessibilité renforcée) : un nom n'est jamais coupé.
+   Le texte est en `--text` (4,5:1 au moins sur le fond du volet) ; « Fichiers » prend le bleu de la ligne choisie. */
+.ex-rail { display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; width: min-content; min-width: 52px; margin: var(--gap) 0 var(--gap) var(--gap); padding: 8px 2px 6px; background: var(--surface-sunken);
+  border-right: var(--divider-w) solid var(--divider); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
+.ex-rail .tb { flex-direction: column; gap: 3px; width: 100%; height: auto; min-height: 40px; padding: 5px 0 4px; border: 0; font-size: max(10.5px, var(--fs-min)); line-height: 1.15; text-align: center; white-space: normal; }
+.ex-rail .tb .ic { width: 18px; height: 18px; }
+.ex-rail .tb:hover { background: var(--surface); }
+.ex-rail .tb:focus-visible { outline-offset: -2px; }
+.ex-rail .tb[aria-current="page"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-soft-border); color: var(--accent-ink); }
+.ex-rail .tb[aria-expanded="true"] { background: var(--surface); }
+.ex-head { display: flex; flex-direction: column; gap: 6px; margin: var(--gap) var(--gap) 0; padding: 8px 12px; background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
 .ex-title-row, .ex-nav-row { display: flex; align-items: center; gap: 8px; }
+/* Le titre ne se montre que pendant le choix d'un fichier (il dit l'app qui demande) : le reste du temps la barre des modules dit où l'on est, et le titre reste le nom de la région. */
+.ex:not(.ex--choose) .ex-title-row { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ex-title { margin: 0; font-family: var(--font-head); font-size: var(--fs-head); font-weight: var(--fw-head); text-transform: var(--tt-head); letter-spacing: var(--ls-head); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Le mode choix (contrats 5.4, point 2) : le titre de l'app qui demande, avec l'icône du lien. */
 .ex-title .ic { width: 15px; height: 15px; margin-right: 6px; vertical-align: -2px; color: var(--text-muted); }
 /* Les flèches « précédent / suivant » (js/shell/place-steps.js) : un groupe de deux segments, à gauche du fil d'Ariane ; grisées (jamais masquées) quand il n'y a rien avant ou après. */
 .ex-steps { flex: none; }
 .ex-steps .tb[data-empty="true"] { color: var(--text-muted); }
-.crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1px; overflow: hidden; white-space: nowrap; }
-.crumbs button { border: 0; background: transparent; padding: 3px 6px; border-radius: var(--radius-sm); font-size: max(12.5px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
+.crumbs { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 1px; overflow: hidden; white-space: nowrap; }
+/* Sur une seule rangée le fil d'Ariane a moins de place : la recherche lui rend d'abord 40 px, puis ses étages du milieu se serrent (« … ») ; la racine et le dossier où l'on est se lisent en entier
+   tant qu'ils tiennent, et le dossier où l'on est se coupe en dernier (les facteurs de 1 000 000 : la part de celui qui doit tenir reste sous le soixantième de pixel, donc nulle). */
+.crumbs > button:first-child { flex-shrink: 0; }
+.crumbs button { flex: 0 1000000 auto; min-width: 26px; overflow: hidden; text-overflow: ellipsis; border: 0; background: transparent; padding: 3px 6px; border-radius: var(--radius-sm); font-size: max(12.5px, var(--fs-min)); font-weight: 600; color: var(--text-muted); }
 .crumbs button:hover { background: var(--surface-sunken); color: var(--text); }
-.crumbs .here { display: inline-flex; align-items: center; gap: 5px; padding: 3px 6px; font-size: max(12.5px, var(--fs-min)); font-weight: 700; color: var(--text); }
-.crumbs .sp { display: inline-flex; color: var(--text-muted); }
+.crumbs .here { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 3px 6px; font-size: max(12.5px, var(--fs-min)); font-weight: 700; color: var(--text); }
+.crumbs .sp { flex: none; display: inline-flex; color: var(--text-muted); }
 .crumbs .ic { width: 12px; height: 12px; }
-.crumbs .here .ic { width: 14px; height: 14px; }
-.inp-search { position: relative; flex: none; width: 176px; }
+.crumbs .here .ic { width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; }
+.inp-search { position: relative; flex: 0 1000000 150px; min-width: 118px; }
 .inp-search input { width: 100%; height: 30px; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-input); padding: 0 8px 0 28px; font-size: max(12.5px, var(--fs-min)); background: var(--surface); color: var(--text); }
 .inp-search input::placeholder { color: var(--text-muted); opacity: 1; }
 .inp-search .ic { position: absolute; left: 8px; top: 8px; width: 14px; height: 14px; color: var(--text-muted); pointer-events: none; }
 .tyi { display: inline-flex; }
+/* Le filtre de type sans filtre : « Tous les types » quand la rangée a la place (820 px et plus), « Type » sinon : sur une seule rangée, le mot entier ne laissait que 120 px au fil d'Ariane à 700 px. */
+.ty-short { display: none; }
+@media (max-width: 819px) {
+  .ty-all { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ty-short { display: inline; }
+}
 
 .ex-notices:empty { display: none; }
 .banner { display: flex; align-items: center; gap: 8px; padding: 6px 16px; border-top: 1px solid var(--border-strong); background: var(--warn-soft); color: var(--warn-ink); font-size: max(12.5px, var(--fs-min)); }
@@ -86,11 +104,11 @@ button { cursor: pointer; }
 .trash-bar .btn { flex: none; height: 26px; }
 
 /* ---------- volet des dossiers ---------- */
-.ex-body { flex: 1 1 auto; min-height: 0; display: flex; gap: var(--gap); padding: var(--gap); border-top: var(--divider-w) solid var(--divider); }
-.ex-tree { flex: none; width: 172px; overflow-y: auto; padding: 0 6px 6px; background: var(--surface-sunken); border-right: var(--divider-w) solid var(--divider); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
+.ex-body { min-height: 0; display: flex; gap: var(--gap); padding: var(--gap); border-top: var(--divider-w) solid var(--divider); }
+.ex-tree { flex: none; width: 156px; overflow-y: auto; padding: 0 4px 6px; background: var(--surface-sunken); border-right: var(--divider-w) solid var(--divider); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
 .tr-pin { position: sticky; top: 0; z-index: 2; padding-top: 6px; background: var(--surface-sunken); }
 .tr-sep { border: 0; border-top: 1px solid var(--border-strong); margin: 5px 4px; }
-.tr-row { display: flex; align-items: center; gap: 5px; width: 100%; height: 26px; padding: 0 6px 0 calc(2px + var(--d, 0) * 13px); border: 0; border-radius: var(--radius-sm);
+.tr-row { display: flex; align-items: center; gap: 4px; width: 100%; height: 26px; padding: 0 6px 0 calc(2px + var(--d, 0) * 12px); border: 0; border-radius: var(--radius-sm);
   background: transparent; font-size: max(12.5px, var(--fs-min)); font-weight: 500; text-align: left; color: var(--text); }
 .tr-row:hover { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
 .tr-row[aria-current="true"] { background: var(--accent-soft); box-shadow: inset var(--bar-w) 0 0 var(--accent), inset 0 0 0 1px var(--accent-soft-border); color: var(--accent-ink); font-weight: 700; }
@@ -99,6 +117,9 @@ button { cursor: pointer; }
 .ic.fld { fill: var(--accent-soft-border); color: var(--accent-ink); }
 .tr-row .car-slot { flex: none; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; }
 .tr-row .car-slot .ic { width: 11px; height: 11px; transition: transform .12s; }
+/* Les vues du haut du volet (Ouverts, Récents, Favoris…) ne se déplient jamais : la place de la flèche revient à leur nom (le volet a rendu 16 px à la barre des modules). */
+.tr-pin .car-slot { display: none; }
+.tr-pin .tr-row { padding-left: 8px; }
 .tr-row .car-slot .ic.open { transform: rotate(90deg); }
 .tr-row .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tr-row .cnt { font-size: max(11px, var(--fs-min)); color: var(--text-muted); }
@@ -113,14 +134,16 @@ button { cursor: pointer; }
 /* La marge de 18 px à droite des lignes est le vide d'où part le rectangle de choix (js/explorer/explorer-lasso.js, cartes du 09/12) ; le rectangle se pose dans le conteneur qui défile. */
 .ex-list { padding-right: 18px; }
 .ex-lasso { position: absolute; z-index: 3; pointer-events: none; box-sizing: border-box; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 2px; }
-/* Nom, type, poids, modifié, par, gestes. Largeurs mesurées sur le texte le plus large de chaque colonne, en français et en anglais (type : « Presentation », 101 px ; poids : l'en-tête et sa flèche ;
-   modifié : « Today 07:59 »). Le poids est aligné à droite (chiffres de même largeur : les unités s'alignent en colonne). */
-.ls-head, .ls-row { display: grid; grid-template-columns: minmax(0, 1fr) 102px 56px 74px 32px 52px; align-items: center; column-gap: 8px; padding: 0 8px; }
+/* Nom, type, poids, modifié, par, gestes. Largeurs mesurées sur le texte le plus large de chaque colonne, en français et en anglais (type : « Presentation », 97 px ; poids : l'en-tête et sa flèche ;
+   modifié : « Today 07:59 »). Le poids est aligné à droite (chiffres de même largeur : les unités s'alignent en colonne). Le 23/12 la barre des modules a pris 52 px à gauche : l'écart entre les colonnes
+   (8 → 6 px), le bord des lignes (8 → 6 px) et celui des pastilles de type (8 → 6 px) les rendent en partie à « Nom », qui garde 120 px à 700 px de large. */
+.ls-head, .ls-row { display: grid; grid-template-columns: minmax(0, 1fr) 98px 56px 74px 32px 52px; align-items: center; column-gap: 6px; padding: 0 6px; }
 .ls-head { position: sticky; top: 0; z-index: 2; height: 26px; background: var(--surface-sunken); border-bottom: 1px solid var(--border-strong); }
-.ls-head .hd { white-space: nowrap; justify-self: start; border: 0; background: transparent; padding: 2px 4px; margin-left: -4px; border-radius: var(--radius-xs); font-family: var(--font-label); font-size: max(11px, var(--fs-min)); font-weight: 700;
+/* Le fond d'un en-tête survolé déborde de 3 px de chaque côté : deux en-têtes voisins se touchent sans se recouvrir (6 px entre deux colonnes). */
+.ls-head .hd { white-space: nowrap; justify-self: start; border: 0; background: transparent; padding: 2px 3px; margin-left: -3px; border-radius: var(--radius-xs); font-family: var(--font-label); font-size: max(11px, var(--fs-min)); font-weight: 700;
   letter-spacing: var(--ls-label); text-transform: var(--tt-label); color: var(--text-muted); }
 .ls-head .hd:hover { color: var(--text); background: var(--surface); }
-.ls-head .hd[data-sort="poids"] { justify-self: end; margin-left: 0; margin-right: -4px; }
+.ls-head .hd[data-sort="poids"] { justify-self: end; margin-left: 0; margin-right: -3px; }
 .ls-head .hd[aria-sort] { color: var(--text); }
 .ls-head .hd[aria-sort="ascending"]::after { content: " ↑"; }
 .ls-head .hd[aria-sort="descending"]::after { content: " ↓"; }
@@ -141,7 +164,7 @@ button { cursor: pointer; }
 .ls-row .ty { overflow: visible; }
 .ls-row .wt { text-align: right; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ls-row.folder .wt { font-weight: 700; }
-.pill { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; padding: 0 8px; border: 1px solid var(--border-strong);
+.pill { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; padding: 0 6px; border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill); background: var(--surface); font-size: max(11px, var(--fs-min)); font-weight: 600; line-height: 17px; color: var(--text-muted); }
 .ls-row.folder .pill { border-style: dashed; }
 .ls-row[aria-selected="true"] .pill { border-color: var(--accent-soft-border); background: var(--surface); }
@@ -240,29 +263,33 @@ button { cursor: pointer; }
 [data-ambiance="brut"] { --ic-k: 1.18; --ic-join: miter; --ic-cap: square; }
 
 /* ---------- barre d'information et pied ---------- */
-.ex-foot { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 var(--gap) var(--gap); padding: 7px 16px 9px; border-top: var(--divider-w) solid var(--divider); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); background: var(--surface-sunken); }
-.ex-info { flex: 1; min-width: 0; display: flex; align-items: center; height: 40px; font-size: max(12px, var(--fs-min)); }
+/* Une seule ligne (23/12) : l'information, le total, liste / vignettes, puis « Ouvrir ». */
+.ex-foot { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 36px; margin: 0 var(--gap) var(--gap); padding: 4px 12px; border-top: var(--divider-w) solid var(--divider); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); background: var(--surface-sunken); }
+.ex-foot > .btn { flex: none; height: 26px; padding: 0 9px; }
+.ex-foot > .tb-group { background: var(--surface); }
+.ex-foot > .tb-group .tb { height: 24px; }
+.ex-info { flex: 1; min-width: 0; display: flex; align-items: center; height: 24px; font-size: max(12px, var(--fs-min)); }
 /* Le total de ce que la liste montre (js/weight/weight.js) : à droite de la barre d'information, avant les boutons. */
-/* Le total est un bouton (lot 4 du poids) : un clic ouvre la fenêtre « Poids du document » (css/weight.css). */
+/* Le total est un bouton (lot 4 du poids) : un clic ouvre la fenêtre « Poids du document » (css/weight.css), où se trouve aussi la case qui y compte les pièces jointes. */
 .ex-total { flex: none; display: flex; align-items: center; gap: 10px; margin: 0 -6px; padding: 3px 6px; font: inherit; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; background: none; border: 0; border-radius: var(--radius-sm); cursor: pointer; }
-.ex-total:hover { background: var(--surface-sunken); }
+.ex-total:hover { background: var(--surface); }
 .ex-total:empty { display: none; }
 .ex-total .tot-n { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
-/* La lecture des pièces jointes en cours (case « + pièces jointes » cochée) : le total garde ce qu'il disait, un peu pâli. */
+/* La lecture des pièces jointes en cours (case de la fenêtre « Poids du document » cochée) : le total garde ce qu'il disait, un peu pâli. */
 .ex-total[aria-busy="true"] { opacity: .6; }
-/* La case « + pièces jointes » (js/explorer/explorer-view.js, `pjBox`), entre le total et les boutons. Grisée, jamais masquée, quand GFS ne peut pas lire les pièces jointes : son clic dit pourquoi. */
-.ex-pj { flex: none; display: flex; align-items: center; gap: 6px; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; cursor: pointer; }
-.ex-pj input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent-solid); cursor: inherit; }
-.ex-pj.is-grey { opacity: .55; cursor: not-allowed; }
-.inf { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
-.inf .l1 { display: flex; align-items: center; gap: 6px; min-width: 0; height: 19px; }
+/* L'information tient sur une ligne : d'abord ce qui est choisi (nom, type, poids), puis ses faits, qui prennent la place qui reste ; s'il ne reste pas 140 px (un navigateur sans `:has`, un pied très
+   court), ils passent à la ligne, que la hauteur fixe ne montre pas. Le texte entier reste au survol et pour un lecteur d'écran. */
+.inf { flex: 1; min-width: 0; height: 22px; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 12px; row-gap: 8px; overflow: hidden; }
+.inf .l1 { flex: 0 1 auto; max-width: 100%; display: flex; align-items: center; gap: 6px; min-width: 0; height: 22px; }
+/* Quand il y a des faits à dire, le nom de ce qui est choisi se serre pour leur laisser 140 px (il est déjà dans la ligne choisie, juste au-dessus). */
+.inf:has(.l2) .l1 { max-width: calc(100% - 152px); }
 .inf .l1 b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inf .l1 .mu { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inf .l1 .ic { width: 14px; height: 14px; color: var(--text-muted); }
-.inf .l1 .ex-clear { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -2.5px 0 -2.5px auto; padding: 0; border: 0; border-radius: calc(var(--radius-xs) + 1px); background: transparent; color: var(--text-muted); }
+.inf .l1 .ex-clear { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -1px 0; padding: 0; border: 0; border-radius: calc(var(--radius-xs) + 1px); background: transparent; color: var(--text-muted); }
 .inf .l1 .ex-clear:hover { background: var(--surface); color: var(--text); }
 .inf .l1 .ex-clear:hover .ic { color: var(--text); }
-.inf .l2 { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; height: 19px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--text-muted); }
+.inf .l2 { flex: 1 1 140px; display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; height: 22px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--text-muted); }
 .inf .l2 .ic { display: inline-block; flex: none; width: 13px; height: 13px; color: var(--accent); }
 .inf .l2 .lt { overflow: hidden; text-overflow: ellipsis; }
 
@@ -304,39 +331,71 @@ button { cursor: pointer; }
 .menu-item.is-current { font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .menu-item.is-current .ic { color: var(--accent-ink); }
 
-/* ---------- liste réduite sous 600 px : la colonne du poids prend 66 px à la liste, et avec elle le nom d'un fichier n'a plus la place de son propre en-tête sous 565 px environ (mesuré). La liste perd alors
-   « Modifié » et « Par » (l'auteur et la date restent dans la barre du bas quand on choisit un fichier), comme elle le faisait déjà sous 520 px ; le volet des dossiers reste jusqu'à 520 px (cahier 4.4). ---------- */
-@media (max-width: 599px) {
-  .ls-head, .ls-row { grid-template-columns: minmax(0, 1fr) 102px 56px 52px; }
-  .ls-head .hd[data-sort="mod"], .ls-head .hd[data-sort="by"], .ls-row .md, .ls-row .by { display: none; }
+/* ---------- de 640 à 699 px (640 px : le portable du porteur) : la rangée du haut tient encore sur une ligne (la recherche se serre jusqu'à 104 px avant le fil d'Ariane, qui garde 180 px). ---------- */
+@media (min-width: 640px) and (max-width: 699px) {
+  .ex-head { padding: 8px; }
+  .ex-nav-row { gap: 6px; }
+  .inp-search { min-width: 104px; }
+}
+/* ---------- de 600 à 699 px : le volet des dossiers rend 24 px à la liste, et la colonne « Par » laisse sa place à la barre des modules (l'auteur reste dans la ligne du bas quand on choisit un
+   fichier, en entier à son survol) : le nom d'un fichier garde 122 px à 640 px, contre 118 avant la barre. Les deux autres partages possibles sont sur une carte de décision posée au porteur
+   le 23/12 (la barre en icônes et toutes les colonnes ; ou tout garder, et 84 px pour le nom). ---------- */
+@media (min-width: 600px) and (max-width: 699px) {
+  .ex-tree { width: 132px; }
+  .ls-head, .ls-row { grid-template-columns: minmax(0, 1fr) 98px 56px 74px 52px; }
+  .ls-head .hd[data-sort="by"], .ls-row .by { display: none; }
 }
 
-/* ---------- entre le panneau étroit et le panneau de référence (700 px) : le volet des dossiers rend à la liste les 66 px que prend la colonne du poids, pour que le nom d'un fichier garde au moins la largeur
-   qu'il avait avant (à 640 px : 136 px au lieu de 128). ---------- */
-@media (min-width: 520px) and (max-width: 699px) {
+/* L'ambiance « Pop » sépare ses panneaux de 8 px : avec la barre des modules il ne restait que 88 px au nom d'un fichier à 700 px (115 avant la barre). Son volet des dossiers y prend la largeur
+   qu'il a sur un portable : 112 px pour le nom. */
+@media (min-width: 700px) and (max-width: 899px) {
+  :root[data-ambiance="pop"] .ex-tree { width: 132px; }
+}
+
+/* ---------- sous 640 px : la rangée du haut ne tient plus sur une ligne (mesuré à 600 px dans un sous-dossier : 53 px pour le nom du dossier où l'on est) : le fil d'Ariane garde la première, la
+   recherche, le filtre, la cloche et « Nouveau » passent sur la seconde. ---------- */
+@media (max-width: 639px) {
+  .ex-nav-row { flex-wrap: wrap; }
+  .crumbs { flex: 1 1 calc(100% - 90px); } /* les flèches restent sur la ligne du fil d'Ariane */
+  .inp-search { flex: 1; min-width: 96px; }
+}
+/* ---------- sous 600 px : la barre des modules garde ses icônes (le titre de chaque bouton dit son nom), et la liste perd aussi « Modifié » (la date reste dans la ligne du bas quand on choisit un
+   fichier) : le nom d'un fichier garde 98 px à 520 px. Le volet des dossiers reste jusqu'à 520 px (cahier 4.4). ---------- */
+@media (max-width: 599px) {
+  .tb-lbl-t { display: none; }
+  .ex-rail { min-width: 0; width: 36px; }
+  .ex-rail .tb { min-height: 32px; padding: 0; }
+  .ls-head, .ls-row { grid-template-columns: minmax(0, 1fr) 98px 56px 52px; }
+  .ls-head .hd[data-sort="mod"], .ls-head .hd[data-sort="by"], .ls-row .md, .ls-row .by { display: none; }
+}
+@media (min-width: 520px) and (max-width: 599px) {
   .ex-tree { width: 132px; }
 }
 
-/* ---------- étroit : le volet se replie, il reste le fil d'Ariane, Récents et Favoris (cahier 4.4) ---------- */
+/* ---------- la barre des modules couchée, en haut : quand le panneau est étroit (sous 520 px), ou trop bas pour la barre debout (sous 320 px : ses six boutons demandent 288 px, 315 avec
+   l'accessibilité renforcée ; plus bas, « Réglages » sortait du panneau). Chaque bouton met son nom à côté de son icône ; sous 600 px de large il ne garde que l'icône (son titre dit le nom). ---------- */
+@media (max-width: 519px), (max-height: 319px) {
+  .ex { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+  .ex-rail { grid-column: 1; grid-row: 1; flex-direction: row; align-items: center; width: auto; min-width: 0; margin: var(--gap) var(--gap) 0; padding: 4px 10px; border-right: 0; border-bottom: var(--divider-w) solid var(--divider); }
+  .ex-rail .tb { flex: none; flex-direction: row; gap: 5px; width: auto; min-width: 28px; min-height: 28px; padding: 0 6px; font-size: max(12px, var(--fs-min)); white-space: nowrap; }
+  .ex-rail .tb .ic { width: 16px; height: 16px; }
+  .ex-head { grid-column: 1; grid-row: 2; }
+  .ex-notices { grid-column: 1; grid-row: 3; }
+  .ex-body { grid-column: 1; grid-row: 4; }
+  .ex-foot { grid-column: 1; grid-row: 5; }
+}
+/* ---------- étroit : le volet se replie, il reste le fil d'Ariane, Récents et Favoris (cahier 4.4) ; le pied prend deux lignes : l'information, puis le total, l'affichage et les boutons. ---------- */
 @media (max-width: 519px) {
   .ex-head { padding: 8px 10px 6px; }
-  .tb-lbl-t { display: none; }
-  .tb-lbl { padding: 0 5px; }
-  .ex-nav-row { flex-wrap: wrap; }
-  .crumbs { flex: 1 1 calc(100% - 90px); } /* les flèches restent sur la ligne du fil d'Ariane */
-  .inp-search { flex: 1; width: auto; min-width: 120px; }
   .ex-body { flex-direction: column; }
-  .ex-tree { width: auto; flex: none; padding: 4px 8px; overflow: visible; border-right: 0; border-bottom: 1px solid var(--border-strong); }
+  /* Les vues du haut du volet tiennent sur une rangée qui défile de côté quand elles sont plus larges que le panneau (six vues : 660 px à 400 px de large, les trois dernières ne s'atteignaient plus). */
+  .ex-tree { width: auto; flex: none; padding: 4px 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; border-right: 0; border-bottom: 1px solid var(--border-strong); }
   .ex-tree .tr-folder, .tr-sep { display: none; }
   .tr-pin { position: static; display: flex; gap: 6px; padding: 0; background: transparent; }
-  .tr-pin .tr-row { width: auto; }
-  .ex-foot { padding: 6px 10px 8px; }
-  /* Le total et la case « + pièces jointes » s'empilent (la case sous le total, au bord droit) : côte à côte, ils laissaient 64 px à la barre d'information à 400 px de large. */
-  .ex-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: 8px; row-gap: 0; }
-  .ex-info { grid-row: 1 / 3; }
-  .ex-total { grid-column: 2; grid-row: 1; justify-self: end; }
-  .ex-pj { grid-column: 2; grid-row: 2; }
-  .ex-foot > .btn { grid-row: 1 / 3; }
+  .tr-pin .tr-row { flex: none; width: auto; padding-left: 6px; }
+  .ex-foot { flex-wrap: wrap; row-gap: 0; padding: 3px 10px 4px; }
+  .ex-info { flex: 1 1 100%; height: 22px; }
+  .ex-total { margin-right: auto; }
 }
 /* Glisser-déposer (js/explorer/explorer-drag.js) : la ligne tenue s'efface un peu ; le dossier qui l'accueillerait prend le bleu de la sélection, cerné d'un trait plein. */
 .is-dragging { opacity: .5; }

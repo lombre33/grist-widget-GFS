@@ -60,7 +60,7 @@ const appFrame = page => page.frames().find(each => each.url().startsWith(APP_UR
 async function installCalendar(run) {
   const { frame, page } = run;
   if (await frame.locator('#floater-apps').isVisible()) await frame.locator('#floater-apps').click();
-  else await frame.locator('.ex-title-row .tb', { hasText: /Apps/ }).click();
+  else await frame.locator('.ex-rail .tb', { hasText: /Apps/ }).click();
   await frame.locator('.mod').waitFor();
   const button = frame.locator('[data-fk="app:calendrier"]');
   if (await button.count()) await button.click();

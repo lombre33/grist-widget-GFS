@@ -28,8 +28,9 @@ test('le squelette ne dit rien : aucun texte, aucun style en ligne, rien à cliq
   assert.equal(/\stabindex=/.test(block), false);
 });
 
-test('le squelette reprend la grille de l\'explorateur : en-tête, volet, liste, pied', () => {
-  for (const name of ['ex-head', 'ex-title-row', 'ex-nav-row', 'ex-body', 'ex-tree', 'ex-main', 'ex-scroll', 'ex-foot', 'ex-info']) assert.ok(skeleton.includes(`class="${name}"`) || skeleton.includes(`"${name} `), name);
+test('le squelette reprend la grille de l\'explorateur : barre des modules, en-tête d\'une rangée, volet, liste, pied', () => {
+  assert.equal(skeleton.includes('ex-title-row'), false, 'plus de rangée de titre : l\'en-tête de l\'explorateur tient sur une rangée (23/12)');
+  for (const name of ['ex-rail', 'ex-head', 'ex-nav-row', 'ex-body', 'ex-tree', 'ex-main', 'ex-scroll', 'ex-foot', 'ex-info']) assert.ok(skeleton.includes(`class="${name}"`) || skeleton.includes(`"${name} `), name);
   assert.ok((skeleton.match(/class="boot-row"/g) || []).length >= 8, 'de quoi remplir 400 px de haut');
   assert.ok(skeleton.includes('class="boot-row boot-th"'), 'la ligne d\'en-tête de la liste : les lignes tombent à la hauteur des vraies');
 });

@@ -35,7 +35,7 @@ await frame.evaluate(async config => {
 await page.waitForTimeout(500);
 await lab.forgetActions();
 const tables = () => frame.evaluate(() => grist.docApi.listTables());
-const button = frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-guide"]') });
+const button = frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-guide"]') });
 check('le bouton du guide est dans l’explorateur', (await button.count()) === 1);
 check('le bouton du guide est dans la barre', (await frame.locator('#floater-guide').count()) === 1);
 await button.click();
@@ -253,7 +253,7 @@ await frame.evaluate(async ({ person, row }) => {
   config.roles.push({ col: 'Owner', label: 'Responsable', preset: 'ask' });
   await grist.docApi.applyUserActions([['UpdateRecord', 'GFS_Guides', guides.id[0], { Config: JSON.stringify(config) }]]);
 }, { person: sarah, row: procsNow.id[procsNow.Title.indexOf('Arriver au travail')] });
-await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
 await frame.locator('.mod.an').waitFor({ state: 'visible' });
 await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
 await frame.locator('.an-person', { hasText: 'Sarah Benoit' }).click();

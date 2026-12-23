@@ -113,7 +113,7 @@ async function addLevel(frame, page, setup, label) {
 
 // L'annuaire de la page, ouvert par le bouton de l'explorateur.
 async function openDirectory(frame, page) {
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
   await frame.locator('.mod.an').waitFor({ state: 'visible' });
   await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
   await page.waitForTimeout(500);
@@ -252,7 +252,7 @@ try {
     // ----- 4. « Depuis l'organigramme… » sans annuaire : « Créer un annuaire… ».
     say('--- 4. les groupes depuis l\'organigramme, sans annuaire ---');
     await apply(run, [['AddColumn', 'Clients', 'Email', { type: 'Text' }], ['UpdateRecord', 'Clients', 1, { Email: 'dupont@exemple.fr' }]]);
-    await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-share"], use[href="#i-user"]') }).first().waitFor({ timeout: 5000 }).catch(() => {});
+    await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-share"], use[href="#i-user"]') }).first().waitFor({ timeout: 5000 }).catch(() => {});
     await openRowMenu(frame, 'Contrat de prestation');
     await menuItem(frame, t('share.menu')).click();
     await frame.locator('.mod.sh .rt-content').waitFor();
@@ -316,7 +316,7 @@ try {
     await page.reload();
     frame = await gfsFrame(page);
     const openAnnuaire = async () => {
-      await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+      await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
       await frame.locator('.mod.an').waitFor({ state: 'visible' });
       await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
       await page.waitForTimeout(500);
@@ -473,7 +473,7 @@ try {
     await page.reload();
     frame = await gfsFrame(page);
     const openAnnuaire = async () => {
-      await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+      await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
       await frame.locator('.mod.an').waitFor({ state: 'visible' });
       await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
       await page.waitForTimeout(500);

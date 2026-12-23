@@ -4,6 +4,7 @@ export const ROW_HEIGHT = 28; // la hauteur d'une ligne de la liste (css/explore
 export const ROW_BUTTON = 24; // « Épingler » et « Plus d'actions » : 24 × 24
 export const ROW_HEIGHT_ACCESS = 37; // avec l'accessibilité renforcée, second temps (css/acces.css) : un bouton de ligne fait 36 px, et la ligne 37 (le filet de 1 px du bas en plus)
 export const ROW_BUTTON_ACCESS = 36;
+export const FOOT_LINE = 37; // le pied de l'explorateur sur une ligne (23/12) : 36 px et son filet du haut
 export const TILE_MIN = 112; // la plus petite vignette de la vue en vignettes
 export const TILE_GAP = 8;
 export const TILE_PAD = 8;
@@ -61,10 +62,8 @@ export function measureColumns() {
   const info = foot && foot.querySelector('.ex-info');
   const open = foot && foot.querySelector('.ex-foot > .btn');
   const close = foot && foot.querySelector('.ex-foot > .btn:last-child');
-  const pj = foot && foot.querySelector('.ex-pj');
-  const pjInput = pj && pj.querySelector('input');
   const number = total && total.querySelector('.tot-n');
-  // Les éléments du pied qui se recouvrent (deux rectangles qui se croisent : le total et la case s'empilent sous 520 px sans se recouvrir).
+  // Les éléments du pied qui se recouvrent (deux rectangles qui se croisent). Depuis le 23/12 le pied n'a plus de case « + pièces jointes » (elle est dans la fenêtre « Poids du document ») et tient sur une ligne.
   const crossings = named => {
     const found = [];
     const items = Object.entries(named).filter(([, element]) => element);
@@ -77,19 +76,22 @@ export function measureColumns() {
   return {
     headers, cut, gaps: { max: gaps.length ? Math.max(...gaps) : null, min: gaps.length ? Math.min(...gaps) : null },
     foot: total ? {
-      text: total.textContent, number: number ? number.textContent : '', shown: shown(total), cut: tenth(total.scrollWidth - total.clientWidth), crossings: crossings({ info, total, pj, open, close }),
+      text: total.textContent, number: number ? number.textContent : '', shown: shown(total), cut: tenth(total.scrollWidth - total.clientWidth), crossings: crossings({ info, total, open, close }), height: tenth(box(foot).height), boxes: foot.querySelectorAll('input[type="checkbox"]').length,
       inside: box(total).left >= box(foot).left - 0.5 && box(total).right <= box(foot).right + 0.5, info: tenth(box(info).width), title: total.title,
-      pj: pj ? {
-        shown: shown(pj), text: pj.textContent.trim(), cut: tenth(pj.scrollWidth - pj.clientWidth),
-        inside: box(pj).left >= box(foot).left - 0.5 && box(pj).right <= box(foot).right + 0.5, input: [Math.round(box(pjInput).width), Math.round(box(pjInput).height)], title: pj.title,
-      } : null,
     } : null,
   };
 }
 
-// Les en-têtes et les cellules de `measureColumns` : les en-têtes de la vue (la liste sous 600 px perd « Modifié » et « Par »), qui ne se recouvrent pas ; aucune cellule coupée ; le poids collé au bord droit de sa colonne.
-function bodyFaults(columns, narrow, note) {
-  const expected = narrow ? ['name', 'type', 'poids'] : ['name', 'type', 'poids', 'mod', 'by'];
+// Les colonnes que la liste montre à cette largeur de panneau (23/12, la barre des modules à gauche) : toutes dès 700 px ; sans « Par » de 600 à 699 px (le portable du porteur, 640 px : le nom du fichier garde
+// 120 px) ; sans « Modifié » non plus sous 600 px.
+export function columnsAt(width) {
+  if (width < 600) return ['name', 'type', 'poids'];
+  return width < 700 ? ['name', 'type', 'poids', 'mod'] : ['name', 'type', 'poids', 'mod', 'by'];
+}
+
+// Les en-têtes et les cellules de `measureColumns` : les en-têtes de la vue à cette largeur (`columnsAt`), qui ne se recouvrent pas ; aucune cellule coupée ; le poids collé au bord droit de sa colonne.
+function bodyFaults(columns, width, note) {
+  const expected = columnsAt(width);
   const keys = columns.headers.map(header => header.key);
   if (keys.join() !== expected.join()) note('en-têtes de colonne', `les en-têtes sont ${keys.join(', ')} au lieu de ${expected.join(', ')}`);
   columns.headers.slice(1).forEach((header, i) => {
@@ -100,29 +102,25 @@ function bodyFaults(columns, narrow, note) {
   if (columns.gaps.max !== null && columns.gaps.max > 1) note('poids décollé du bord', `un poids est à ${columns.gaps.max} px du bord droit de sa colonne`);
 }
 
-// Le total du pied de fenêtre : affiché, égal à `total` (le texte attendu, quand l'essai le connaît), entier, dans le pied, entre la barre d'information et les boutons, avec son infobulle ; et la case
-// « + pièces jointes » : là, entière (« + pièces jointes » se lit en entier), dans le pied, entre le total et les boutons, avec une case d'au moins 13 px et une infobulle.
-function footFaults(foot, total, note) {
+// Le total du pied de fenêtre : affiché, égal à `total` (le texte attendu, quand l'essai le connaît), entier, dans le pied, entre la barre d'information et les boutons, avec son infobulle ; et le pied
+// lui-même : sans case à cocher (23/12 : « + pièces jointes » est dans la fenêtre « Poids du document »), sur une ligne dès 520 px de large (deux en dessous, où l'information passe au-dessus).
+function footFaults(foot, total, width, note) {
   if (!foot || !foot.shown || !foot.text.trim()) { note('total du pied', 'le total n\'est pas affiché'); return; }
   if (total !== null && foot.number !== total) note('total du pied', `le total est « ${foot.number} » au lieu de « ${total} »`);
   if (foot.cut > 1) note('total du pied', `le total « ${foot.text} » est coupé de ${foot.cut} px`);
   if (!foot.inside) note('total du pied', `le total « ${foot.text} » sort du pied de fenêtre`);
   if (foot.crossings.length) note('pied de fenêtre', `ces éléments du pied se recouvrent : ${foot.crossings.join(', ')}`);
   if (!foot.title) note('total du pied', 'le total n\'a pas d\'infobulle');
-  const { pj } = foot;
-  if (!pj || !pj.shown || !pj.text) { note('case « + pièces jointes »', 'la case n\'est pas affichée'); return; }
-  if (pj.cut > 1) note('case « + pièces jointes »', `« ${pj.text} » est coupé de ${pj.cut} px`);
-  if (!pj.inside) note('case « + pièces jointes »', `« ${pj.text} » sort du pied de fenêtre`);
-  if (pj.input[0] < 13 || pj.input[1] < 13) note('case « + pièces jointes »', `la case à cocher mesure ${pj.input.join(' × ')} px (au moins 13 × 13)`);
-  if (!pj.title) note('case « + pièces jointes »', 'la case n\'a pas d\'infobulle');
+  if (foot.boxes) note('pied de fenêtre', 'le pied ne devait plus porter de case à cocher (elle est dans la fenêtre « Poids du document »)');
+  if (width >= 520 && foot.height > FOOT_LINE + 0.5) note('pied de fenêtre', `le pied mesure ${foot.height} px de haut : il devait tenir sur une ligne (${FOOT_LINE} px au plus)`);
 }
 
-// Ce que `measureColumns` dit d'anormal (côté Node : un écart est { kind, text }), colonnes et pied de fenêtre. `tag` : où l'on mesure (largeur, langue, mode).
-export function columnFaults(columns, narrow, tag, total = null) {
+// Ce que `measureColumns` dit d'anormal (côté Node : un écart est { kind, text }), colonnes et pied de fenêtre. `width` : la largeur du panneau ; `tag` : où l'on mesure (largeur, langue, mode).
+export function columnFaults(columns, width, tag, total = null) {
   if (!columns) return [{ kind: 'la liste', text: `${tag} : la liste n'a pas d'en-tête` }];
   const faults = [];
   const note = (kind, text) => faults.push({ kind, text: `${tag} : ${text}` });
-  bodyFaults(columns, narrow, note);
-  footFaults(columns.foot, total, note);
+  bodyFaults(columns, width, note);
+  footFaults(columns.foot, total, width, note);
   return faults;
 }

@@ -2731,6 +2731,32 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
       que lorsque l'app répond à `onFabriquer` (consigne 001 de Board+) : un « Télécharger » qui ne répondrait pas serait pire qu'un article grisé. [T] `test/fabrication.test.mjs`, `test/download-assembly.test.mjs`.
     - [M] **Mesuré** (10/12, vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris, `labo/run-zip-app.mjs`, la sonde E par le vrai client du kit 0.48.0 ; faits vérifiés 300) ; puis, le 11/12, avec la vraie Publipostage+ (`labo/run-zip-pp.mjs`, faits vérifiés 302) : voir les faits.
 
+30. [D] **PROPOSÉ, pas encore codé : demander à une autre app d'écrire chez elle, `demander`** (décision du porteur du 23/12, carte « Laisser Board+ créer des événements dans Calendar+ depuis ses notes ? », réponse
+    « Oui, Calendar+ crée l'événement » ; demande de Board+ 0.9.0, `GFS-ETAT.md`). **Le principe ne bouge pas : une app n'écrit que dans ses propres tables** (3.2 et 3.3). Board+ ne peut pas écrire
+    `Calendrier_Events` (« La table Calendrier_Events appartient à une autre app ») ; elle **demande**, et Calendar+ écrit dans son agenda, avec son manifeste. C'est le pendant de `fabriquer` (point 20) pour une
+    action au lieu d'un fichier, et il en reprend la mécanique :
+    - **Le second sous-cadre caché, les délais, la file et les refus** sont ceux du point 20 : l'app qui reçoit tourne cachée, ne peut demander à GFS que `contexte` et `stockage`, démarre en 90 s au plus et répond
+      en 120 s au plus, une demande à la fois ; app non installée ou extension éteinte : la fenêtre des apps s'ouvre sur sa ligne ; l'app qui demande doit être l'app active (`GFS_INACTIF` sinon) ; **une app cachée ne crée
+      pas de table à l'insu de la personne** (la fenêtre « Créer des tables… » du point 20, `GFS_ANNULE` si refusée).
+    - **Une liste fermée d'actions** (comme la liste fermée des formats du point 20) : chaque action a un identifiant et une forme de valeurs que ce contrat fixe ; une de plus s'ajoute par un avenant. La première :
+      **`evenement.creer`**.
+    - **Appel** (app → GFS) : `demander { app, action, valeurs }`. `app` : l'app qui reçoit (`calendrier`) ; `action` : un identifiant de la liste ; `valeurs` : pour `evenement.creer`, `{ evenements: [ { titre, debut, fin?,
+      agenda?, lieu?, note? } ] }`, de 1 à 200 événements. `titre` : 1 à 200 signes ; `debut` et `fin` : un jour `AAAA-MM-JJ` (journée entière) ou un jour et une heure `AAAA-MM-JJTHH:MM`, **heure de la personne, sans
+      fuseau** (Calendar+ l'entend comme elle entend ses propres saisies) ; `fin` absente : la durée par défaut de l'app qui reçoit ; `agenda` : le nom d'un agenda (1 à 120 signes), absent : l'agenda par défaut de la personne
+      chez Calendar+ ; `lieu` (1 à 200 signes) et `note` (jusqu'à 2 000 signes) : des textes. Une forme hors de celles-ci : `GFS_REFUSE`, avec la raison en mots, avant que rien ne démarre. **Aucune donnée de Grist ne passe
+      par le message** que la personne n'ait elle-même choisie dans l'app qui demande.
+    - **Qui peut demander** : une app dont `actions.demander` nomme l'app visée **et** l'action, et dont l'app visée déclare l'action dans `actions.accepte` ; sinon `GFS_REFUSE`. Une app ne se demande pas à elle-même.
+      Board+ n'a besoin d'aucun droit sur `Calendrier_Events` pour demander.
+    - **L'appel que reçoit l'app visée** (GFS → app, comme `fabriquer`) : `demande { de, action, valeurs }`, `de` valant `{ app }`. Elle écrit **avec son propre manifeste** ; elle refuse ce qu'elle ne peut pas écrire (un agenda
+      que la personne ne peut pas modifier : `GFS_ACCES`, un agenda inconnu : `GFS_INTROUVABLE`). **GFS ne repose pas la question à la personne** : le geste est celui qu'elle vient de faire dans l'app qui demande
+      (« Mettre en événements »), et cette app dit ce qui va partir avant de le faire.
+    - **Réponse** : `{ crees: [ { index, id, agenda } ], refuses: [ { index, code, raison } ] }`, un élément par événement demandé ; un événement refusé n'empêche pas les autres. GFS vérifie la forme (les index sont ceux de la
+      demande, au plus 200 éléments, des textes courts) ; une réponse mal formée : `GFS_ECHEC`. L'app qui demande peut garder `id` et `agenda` pour retrouver l'événement.
+    - **Déclaration** (2.7, point 9) : `actions.demander: [ { "app": "calendrier", "actions": [ "evenement.creer" ] } ]` pour l'app qui demande, `actions.accepte: [ { "action": "evenement.creer" } ]` pour celle qui reçoit.
+      **GFS ne les déclare pour une app que quand elle dit qu'elle sait** (comme `exporter`) : un bouton qui ne recevrait pas de réponse serait pire qu'un bouton grisé.
+    - [T] À écrire : validation des deux déclarations (`js/apps/manifest-fabrication.js`), le routage de l'appel dans le courtier à côté de `fabrication.js` (même sous-cadre), `GfsLink.demander` et `GfsLink.onDemande` dans le kit
+      (le kit ne se pousse qu'après le « oui » du porteur), puis un essai dans un vrai Grist avec les deux vraies apps.
+
 ### 5.5 La table d'un direct : être prévenu quand une autre table change
 
 Une app qui fait passer un travail à plusieurs par une table du document (l'écriture en direct de Publipostage+ : une ligne par

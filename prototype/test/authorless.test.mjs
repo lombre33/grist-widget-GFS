@@ -27,7 +27,7 @@ test('les lignes sans auteur : vide, blanc ou absent ; jamais une ligne que l\'a
 
 test('l\'annuaire n\'est jamais attribué : un annuaire principal reste ouvert à tous', () => {
   assert.ok(!authorTargets(targets).some(target => target.prefix.startsWith('annuaire')));
-  assert.equal(authorTargets(targets).length, 2);
+  assert.deepEqual(authorTargets(targets).map(target => target.prefix), ['gfs-fichiers:', 'publipostage:', 'gfs-scripts:'], 'les PDF, les apps, puis les scripts (auteur écrit par Grist)');
 });
 
 test('attribuer : l\'auteur écrit par Grist, et l\'auteur affiché des PDF quand il est vide ; une écriture par table, les lignes des réglages exclues', () => {

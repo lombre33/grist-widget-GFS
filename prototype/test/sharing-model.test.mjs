@@ -551,3 +551,51 @@ test('un document partagé avant les notifications : seule leur table naît, ave
   const off = applied(after, planUnsharing(after).actions);
   assert.equal(off.rules.some(rule => String(rule.memo).includes('notification')), false, 'le retrait enlève les règles des notifications avec les autres');
 });
+
+// ---------- les scripts Python enregistrés (console, lot 3b du 23/12) ----------
+import { SCRIPTS_TARGET } from '../js/sharing/sharing-model.js';
+
+const withScripts = (columns = ['Name', 'Code', 'Date', 'GFS_Author'], rows = [1, 2]) => ({ ...base(), tables: [{ id: 8, tableId: 'GFS_Scripts' }],
+  columns: columns.map(colId => ({ parentId: 8, colId })), targets: targetsOf([]), files: { GFS_Scripts: rows } });
+
+test('les scripts : une cible de GFS comme une table d\'app (auteur écrit par Grist, aucune ligne de réglages ouverte), dernière de la liste', () => {
+  assert.deepEqual([SCRIPTS_TARGET.table, SCRIPTS_TARGET.prefix, SCRIPTS_TARGET.id, SCRIPTS_TARGET.author, SCRIPTS_TARGET.stamped, SCRIPTS_TARGET.open],
+    ['GFS_Scripts', 'gfs-scripts:', null, 'GFS_Author', true, '']);
+  assert.equal(targetsOf([]).at(-1), SCRIPTS_TARGET);
+  assert.deepEqual(fileRules(SCRIPTS_TARGET).map(rule => rule.rights), ['+CRUD', '-CRUD', '+CRUD', '+RU', '+R', '+C', '-CRUD'],
+    'propriétaires, refus, administrateurs, écriture, lecture, création à son nom, reste refusé : ni ligne de réglages ouverte, ni doublon');
+});
+
+test('activer le partage : sans GFS_Scripts dans le document rien n\'est posé pour les scripts ; avec elle, ses colonnes d\'aide, ses règles, ses scripts d\'avant lisibles de tous', () => {
+  const none = planSharing({ ...base(), targets: targetsOf([]) }, filesColumns());
+  assert.equal(none.ok, true);
+  assert.deepEqual(none.appTables, []);
+  assert.ok(!JSON.stringify(none.actions).includes('GFS_Scripts'));
+  const born = planSharing(withScripts(), filesColumns());
+  assert.deepEqual([born.ok, born.appTables, born.legacy], [true, ['GFS_Scripts'], 2]);
+  assert.deepEqual(born.adds, HELPERS.map(id => `GFS_Scripts.${id}`), 'née avec son auteur (GFS_Author) : seules les colonnes d\'aide s\'ajoutent');
+  assert.deepEqual(born.actions.find(action => action[0] === 'BulkAddRecord')[3].Target, ['gfs-scripts:1', 'gfs-scripts:2']);
+  assert.ok(born.actions.some(action => action[1] === '_grist_ACLResources' && action[3].tableId === 'GFS_Scripts' && action[3].colIds === '*'));
+  assert.ok(born.actions.some(action => action[1] === '_grist_ACLResources' && action[3].tableId === 'GFS_Scripts' && action[3].colIds === 'GFS_Author'),
+    'l\'auteur d\'un script est écrit par Grist, personne ne le change');
+});
+
+test('une table de scripts d\'avant le partage (créée le 23/12 sans l\'auteur) reçoit `GFS_Author` avec le partage', () => {
+  const old = planSharing(withScripts(['Name', 'Code', 'Date']), filesColumns());
+  assert.deepEqual(old.adds, ['GFS_Scripts.GFS_Author', ...HELPERS.map(id => `GFS_Scripts.${id}`)]);
+  const author = old.actions.find(action => action[0] === 'AddColumn' && action[1] === 'GFS_Scripts' && action[2] === 'GFS_Author');
+  assert.deepEqual([author[3].isFormula, author[3].formula, author[3].recalcWhen], [false, 'user.Email', 0]);
+});
+
+test('GFS_Scripts créée après l\'activation : le partage s\'étend à elle sans refaire le reste, puis plus rien à faire', () => {
+  const done = applied(base(), planSharing({ ...base(), targets: targetsOf([]) }, filesColumns()).actions);
+  const later = { ...done, tables: [...done.tables, { id: 8, tableId: 'GFS_Scripts' }], columns: [...done.columns, ...['Name', 'Code', 'Date', 'GFS_Author'].map(colId => ({ parentId: 8, colId }))],
+    targets: targetsOf([]), files: { GFS_Scripts: [1] } };
+  const extension = planSharing(later, filesColumns());
+  assert.equal(extension.ok, true);
+  assert.equal(extension.extends, true);
+  assert.deepEqual(extension.appTables, ['GFS_Scripts']);
+  assert.ok(extension.actions.some(action => action[0] === 'ModifyColumn' && action[2] === 'AdminsBase' && /gfs-scripts:/.test(action[3].formula)), 'la formule des administrateurs apprend la table');
+  assert.ok(!extension.actions.some(action => action[0] === 'AddTable'));
+  assert.equal(planSharing(applied(later, extension.actions), filesColumns()).reason, 'already');
+});

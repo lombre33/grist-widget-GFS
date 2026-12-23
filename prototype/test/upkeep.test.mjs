@@ -70,7 +70,11 @@ function make({ owner = true, existing = sharedDoc({ arrived: true }), counts = 
   const light = sql || (async statement => { reads.push(statement); return [{ n: counts[/FROM "(\w+)"/.exec(statement)[1]] }]; });
   const authorless = new AuthorlessControl({ t, container: null, inertTargets: () => [], targets: () => targets, files: () => [], identity: () => address,
     reader: { owner: async () => owner }, writeBlock: () => null, refresh: () => { written.push(['refresh']); }, notice: text => notices.push(text),
-    port: { doc: { fetchTable: async name => (name === 'GFS_Files' ? { id: [1, 2], GFS_Author: ['', ''] } : { id: [10], TypeModele: ['document'], GFS_Author: [''] }),
+    port: { doc: { fetchTable: async name => {
+      if (name === 'GFS_Files') return { id: [1, 2], GFS_Author: ['', ''] };
+      if (name === 'Publipostage_Modeles') return { id: [10], TypeModele: ['document'], GFS_Author: [''] };
+      throw new Error(`table absente : ${name}`); // GFS_Scripts, GFS_Directories… : pas dans ce document
+    },
       applyUserActions: async actions => { written.push(['authorless', actions]); } } },
     ask: async options => { asked.push(options); return true; } });
   const control = new UpkeepControl({ targets: () => targets, authorless, sql: light, writeBlock: () => blocked, reader: { owner: async () => owner, raw: async () => existing },

@@ -17,6 +17,19 @@ export class ScriptTooLong extends Error {
   }
 }
 
+// Grist refuse d'écrire ce script : il est partagé à la personne en lecture seule (ou son accès a été retiré), le partage de GFS ferme la ligne
+// (js/sharing/sharing-model.js, `fileRules`). Rien n'a été écrit : le texte reste à la personne, qui l'enregistre comme un script à son nom.
+export class ScriptReadOnly extends Error {
+  code = 'GFS_SCRIPT_LECTURE_SEULE';
+  constructor(row) {
+    super(`Le script ${row} est en lecture seule pour cette personne.`);
+    this.row = row;
+  }
+}
+
+// Une écriture que les règles d'accès de Grist ont refusée (le texte de la réponse de Grist, mesuré : labo/run-partager-scripts.mjs).
+const refusedByRules = error => /access rules|blocked by|not (authorized|allowed)|denied|forbidden|permission/i.test(String((error && error.message) || error));
+
 const sameName = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
 
 export class ScriptStore {
@@ -77,7 +90,11 @@ export class ScriptStore {
       if (code.length > SCRIPT_MAX) throw new ScriptTooLong(code.length);
       const state = await this.#own.existing(['Name', 'Code', 'Date']);
       if (!state || !scriptsOf(state.data).some(each => String(each.row) === String(row))) return false;
-      await this.#port.doc.applyUserActions([['UpdateRecord', this.#own.id, Number(row), { Code: code, Date: Math.floor(this.#now() / 1000) }]]);
+      try {
+        await this.#port.doc.applyUserActions([['UpdateRecord', this.#own.id, Number(row), { Code: code, Date: Math.floor(this.#now() / 1000) }]]);
+      } catch (error) {
+        throw refusedByRules(error) ? new ScriptReadOnly(row) : error;
+      }
       return true;
     });
   }

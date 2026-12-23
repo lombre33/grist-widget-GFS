@@ -8,10 +8,14 @@ export const SCRIPTS_APP = 'gfs-scripts';
 export const SCRIPTS_TABLE = 'GFS_Scripts';
 export const SCRIPT_TYPE = 'script';
 export const SCRIPT_EXTENSION = '.py';
-// Les colonnes de la table à sa création ; `GFS_Author` (l'auteur, écrit par Grist) y vient avec le partage (js/sharing/sharing-model.js), comme pour les
-// guides.
+// Les colonnes de la table à sa création : le nom, le texte, la date, et l'auteur que Grist écrit lui-même à la création de la ligne (`GFS_Author`, une formule
+// déclenchée sur `user.Email`, comme pour les PDF de GFS : js/files/gfs-files.js, `stampColumn`). Un script a donc son auteur dès le premier enregistrement,
+// avant même que le partage existe ; le partage (js/sharing/sharing-model.js, `SCRIPTS_TARGET`) pose ensuite ses colonnes d'aide sans la changer. Une table
+// d'avant (créée le 23/12 sans cette colonne) la reçoit avec le partage.
+export const SCRIPT_AUTHOR = 'GFS_Author';
 export const SCRIPT_COLUMNS = Object.freeze([Object.freeze({ id: 'Name', type: 'Text' }), Object.freeze({ id: 'Code', type: 'Text' }),
-  Object.freeze({ id: 'Date', type: 'DateTime:UTC' })]);
+  Object.freeze({ id: 'Date', type: 'DateTime:UTC' }),
+  Object.freeze({ id: SCRIPT_AUTHOR, type: 'Text', isFormula: false, formula: 'user.Email', recalcWhen: 0, recalcDeps: null })]);
 // Le plus long script qu'on garde : au-delà, la ligne du document devient lourde à chaque lecture de la table.
 export const SCRIPT_MAX = 200000;
 
@@ -28,7 +32,7 @@ export const SCRIPTS_MANIFEST = Object.freeze({
   integre: true,
   fichiers: Object.freeze([Object.freeze({
     table: SCRIPTS_TABLE,
-    colonnes: Object.freeze({ id: 'id', nom: 'Name', date: 'Date', par: 'GFS_Author' }),
+    colonnes: Object.freeze({ id: 'id', nom: 'Name', date: 'Date', par: SCRIPT_AUTHOR }),
     typeParDefaut: SCRIPT_TYPE,
     types: Object.freeze([Object.freeze({ valeur: SCRIPT_TYPE, nom: bilingual('Script Python', 'Python script'), icone: 'terminal' })]),
     // un script est une ligne : la corbeille la garde et la remet, la copie en ajoute une (js/files/app-files.js ; contrats 2.4, 6.7)

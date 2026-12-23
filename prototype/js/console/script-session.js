@@ -4,7 +4,7 @@
 // en ouvre un autre. Une règle le tient : AUCUN texte tapé ne se perd. Ouvrir un autre script, ou en créer un, alors que le texte de l'éditeur n'est pas
 // gardé dans un fichier, demande d'abord de l'enregistrer ; refuser laisse tout comme avant. Enregistrer ne se fait jamais tout seul.
 
-import { TableDeclined, ScriptTooLong } from './script-store.js';
+import { TableDeclined, ScriptTooLong, ScriptReadOnly } from './script-store.js';
 import { cleanScriptName, scriptKey } from '../files/script-files.js';
 
 const sameName = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
@@ -104,7 +104,13 @@ export class ScriptSession {
     this.paint();
     try {
       if (this.#file) {
-        const kept = await this.#o.store.save(this.#file.row, code);
+        let kept;
+        try {
+          kept = await this.#o.store.save(this.#file.row, code);
+        } catch (error) {
+          if (error instanceof ScriptReadOnly) return await this.#copyOfReadOnly(code);
+          throw error;
+        }
         if (kept) { this.#saved = code; this.#o.notice(t('cs.script.saved', { name: this.#file.name })); void this.#o.refresh(); return true; }
         const was = this.#file.name;
         this.#o.notice(t('cs.script.gone', { name: was }));
@@ -119,6 +125,16 @@ export class ScriptSession {
       this.#busy = false;
       this.paint();
     }
+  }
+
+  // Le script est partagé à la personne en lecture seule : elle ne peut pas le changer, mais son texte ne se perd pas. Elle le garde comme un script à son nom
+  // (une copie, que le nom libre suivant propose) ; refuser laisse tout comme avant, le texte dans l'éditeur.
+  async #copyOfReadOnly(code) {
+    const { t } = this.#o;
+    const was = this.#file.name;
+    const yes = await this.#o.ask({ title: t('cs.script.readonly.title'), message: t('cs.script.readonly.message', { name: was }),
+      confirmLabel: t('cs.script.readonly.copy'), cancelLabel: t('table.cancel') });
+    return yes ? this.#createFrom(code, was) : false;
   }
 
   #reason(error) {

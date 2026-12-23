@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ScriptSession } from '../js/console/script-session.js';
-import { TableDeclined, ScriptTooLong } from '../js/console/script-store.js';
+import { TableDeclined, ScriptTooLong, ScriptReadOnly } from '../js/console/script-store.js';
 
 // Une table de scripts en mémoire, avec la forme de ScriptStore.
 function memoryStore() {
@@ -22,6 +22,7 @@ function memoryStore() {
       return row;
     },
     save: async (row, code) => {
+      if (store.readOnly && store.readOnly.has(row)) throw new ScriptReadOnly(row);
       const found = rows.find(each => each.row === row);
       calls.saved.push([row, code]);
       if (!found) return false;
@@ -215,4 +216,44 @@ test('après un rechargement : le fichier dont l\'onglet se souvient est relu po
 test('un souvenir illisible laisse un brouillon sans nom', () => {
   const s = setup({ kept: '{pas du json' });
   assert.equal(s.session.file, null);
+});
+
+test('un script partagé en lecture seule : « Enregistrer » propose une copie à son nom, le texte tapé n\'est jamais perdu', async () => {
+  const s = setup({ names: ['Reçu (2)'], answers: [true] });
+  s.store.rows.push({ row: 7, name: 'Reçu', code: 'print(0)' });
+  store.readOnly = new Set([7]);
+  await s.session.open(7);
+  s.type('print(0)\nprint("à moi")');
+  assert.equal(s.session.dirty(), true);
+  assert.equal(await s.session.save(), true, 'la copie garde le texte');
+  const question = s.log.asked.at(-1);
+  assert.deepEqual([question.title, question.message, question.confirmLabel], ['cs.script.readonly.title', 'cs.script.readonly.message', 'cs.script.readonly.copy']);
+  assert.deepEqual(s.store.calls.created.at(-1), ['Reçu (2)', 'print(0)\nprint("à moi")'], 'le nom libre suivant est proposé : un nom pris n\'est pas écrasé');
+  assert.equal(s.log.named.at(-1).value, 'Reçu (2)');
+  assert.equal(s.store.rows.find(each => each.row === 7).code, 'print(0)', 'le script reçu n\'a pas changé');
+  assert.equal(s.session.file.name, 'Reçu (2)');
+  assert.equal(s.session.dirty(), false);
+  assert.equal(s.text, 'print(0)\nprint("à moi")');
+});
+
+test('lecture seule : refuser la copie laisse tout comme avant, texte compris', async () => {
+  const s = setup({ names: ['X'], answers: [false] });
+  s.store.rows.push({ row: 7, name: 'Reçu', code: 'a' });
+  store.readOnly = new Set([7]);
+  await s.session.open(7);
+  s.type('a\nb');
+  assert.equal(await s.session.save(), false);
+  assert.deepEqual([s.store.calls.created.length, s.session.file.row, s.session.dirty(), s.text], [0, 7, true, 'a\nb']);
+  assert.equal(s.log.named.length, 0, 'aucun nom n\'est demandé');
+});
+
+test('lecture seule : ouvrir un autre script demande d\'abord de garder le texte, et la copie le garde', async () => {
+  const s = setup({ names: ['Copie'], answers: [true, true] });
+  s.store.rows.push({ row: 7, name: 'Reçu', code: 'a' }, { row: 8, name: 'Autre', code: 'b' });
+  store.readOnly = new Set([7]);
+  await s.session.open(7);
+  s.type('a\nmodifié');
+  assert.equal(await s.session.open(8), true);
+  assert.equal(s.store.calls.created.at(-1)[1], 'a\nmodifié', 'le texte est gardé dans une copie avant de passer à l\'autre');
+  assert.equal(s.session.file.row, 8);
 });

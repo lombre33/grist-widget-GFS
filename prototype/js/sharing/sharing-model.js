@@ -9,6 +9,7 @@
 
 import { FILES_APP, filesNames } from '../files/gfs-files.js';
 import { ANNUAIRES_APP, ANNUAIRES_TABLE } from '../files/annuaire-files.js';
+import { SCRIPTS_MANIFEST } from '../files/script-files.js';
 import { helperSetOf, inSet } from './helper-names.js';
 import { linkedColumns, linkedRules, linkedOf, linkedCovered, stampOf } from './sharing-linked.js';
 import { TABLE as FILING_TABLE, COLUMNS as FILING_COLUMNS } from '../files/rangement.js';
@@ -77,7 +78,11 @@ function appTarget(manifest, spec) {
   return Object.freeze({ table: spec.table, prefix: `${manifest.id}:`, id: !idColumn || idColumn === 'id' ? null : idColumn, author: STAMP, stamped: true,
     open, linked, exclude: excluded.map(([col, values]) => [col, values.map(String)]), filing: filingOfSpec(spec) });
 }
-export const targetsOf = manifests => [filesTarget(), ANNUAIRES_TARGET, ...appTargets(manifests)];
+// Les scripts Python enregistrés (js/files/script-files.js, console lot 3b du 23/12 : « un fichier = un fichier », un script se partage comme un PDF) : une
+// table de GFS que décrit un manifeste intégré, donc une cible d'app comme une autre (auteur écrit par Grist, aucune ligne de réglages) ; elle compte seulement
+// quand la table est dans le document (`pickTargets`). Dernière de la liste : celle des apps passe avant, comme avant.
+export const SCRIPTS_TARGET = appTarget(SCRIPTS_MANIFEST, SCRIPTS_MANIFEST.fichiers[0]);
+export const targetsOf = manifests => [filesTarget(), ANNUAIRES_TARGET, ...appTargets(manifests), SCRIPTS_TARGET];
 const idOf = target => (target.id ? `$${target.id}` : '$id');
 // La ligne d'un fichier d'après sa clé, dans une formule de la table de partages (le numéro de ligne se lit par `id`).
 const findFile = target => (target.id

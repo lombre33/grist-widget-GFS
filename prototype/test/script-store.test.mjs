@@ -2,7 +2,7 @@
 // enregistrer, un script qui n'est plus là, un texte trop long, et le script comme fichier à télécharger (« .py »).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ScriptStore, TableDeclined, ScriptTooLong } from '../js/console/script-store.js';
+import { ScriptStore, TableDeclined, ScriptTooLong, ScriptReadOnly } from '../js/console/script-store.js';
 import { scriptFile, scriptTable, scriptsOf } from '../js/files/script-table.js';
 import { SCRIPTS_MANIFEST, SCRIPT_MAX, freeScriptName, cleanScriptName, scriptKey, SCRIPTS_APP } from '../js/files/script-files.js';
 import { recipeOf } from '../js/files/gfs-trash.js';
@@ -10,7 +10,7 @@ import { copyRecipeOf } from '../js/files/gfs-copy.js';
 
 // Un petit Grist : des tables en colonnes, `AddTable`, `AddRecord`, `UpdateRecord`, et ses tables internes (comme les lit `OwnTable`).
 function grist() {
-  const state = { tables: {}, writes: [], next: {} };
+  const state = { tables: {}, writes: [], next: {}, refuse: null };
   const internals = () => {
     const names = Object.keys(state.tables);
     return {
@@ -47,6 +47,7 @@ function grist() {
           for (const column of Object.keys(rest[1])) if (!(column in data)) throw new Error(`colonne absente : ${column}`);
           retValues.push(id);
         } else if (verb === 'UpdateRecord') {
+          if (state.refuse) throw new Error(state.refuse);
           const data = state.tables[table];
           const at = data.id.indexOf(rest[0]);
           if (at < 0) throw new Error('ligne absente');
@@ -155,4 +156,30 @@ test('le manifeste : un fichier de l\'explorateur que la corbeille et la copie s
   assert.equal(scriptKey(7), 'gfs-scripts:7');
   assert.deepEqual(scriptsOf({ id: [1], Name: ['a'], Code: ['b'], Date: [5] }), [{ row: 1, name: 'a', code: 'b', date: 5 }]);
   assert.deepEqual(scriptsOf(null), []);
+});
+
+test('la table naît avec l\'auteur que Grist écrit lui-même (`GFS_Author`, user.Email) : un script a son auteur dès le premier enregistrement', async () => {
+  const fake = grist();
+  await store(fake).create('A', 'x');
+  const added = fake.state.writes[0].find(action => action[0] === 'AddTable');
+  const stamp = added[2].find(column => column.id === 'GFS_Author');
+  assert.deepEqual([stamp.type, stamp.isFormula, stamp.formula, stamp.recalcWhen], ['Text', false, 'user.Email', 0]);
+  assert.deepEqual(added[2].map(column => column.id), ['Name', 'Code', 'Date', 'GFS_Author']);
+  // une table d'avant (sans la colonne) se lit et s'écrit sans que GFS y ajoute rien : l'auteur vient avec le partage
+  const old = grist();
+  old.state.tables.GFS_Scripts = { id: [1], manualSort: [1], Name: ['Avant'], Code: ['x'], Date: [1] };
+  const scripts = store(old);
+  assert.equal(await scripts.save(1, 'y'), true);
+  assert.deepEqual(Object.keys(old.state.tables.GFS_Scripts), ['id', 'manualSort', 'Name', 'Code', 'Date']);
+});
+
+test('un script partagé en lecture seule : la règle d\'accès de Grist refuse l\'écriture, le store le dit (ScriptReadOnly) et rien ne change', async () => {
+  const fake = grist();
+  const scripts = store(fake);
+  const row = await scripts.create('A', 'avant');
+  fake.state.refuse = 'Blocked by table update access rules';
+  await assert.rejects(scripts.save(row, 'après'), error => error instanceof ScriptReadOnly && error.row === row);
+  assert.equal(fake.state.tables.GFS_Scripts.Code[0], 'avant');
+  fake.state.refuse = 'le réseau est tombé';
+  await assert.rejects(scripts.save(row, 'après'), error => !(error instanceof ScriptReadOnly) && /réseau/.test(error.message), 'une autre erreur reste une autre erreur');
 });

@@ -105,8 +105,10 @@ try {
   check('« Enregistrer » est grisé : le fichier a le texte', (await saveButton().getAttribute('aria-disabled')) === 'true');
   let rows = await scripts();
   const types = await columnsOf(page, docId, 'GFS_Scripts');
-  check('GFS_Scripts est née avec ses trois colonnes et une ligne : le nom et le texte', rows && rows.length === 1 && rows[0].Name === 'Bonjour' && rows[0].Code === 'print("bonjour")'
-    && JSON.stringify(types) === JSON.stringify({ Name: 'Text', Code: 'Text', Date: 'DateTime:UTC' }), JSON.stringify([rows, types]));
+  check('GFS_Scripts est née avec ses colonnes (dont l\'auteur que Grist écrit) et une ligne : le nom et le texte', rows && rows.length === 1 && rows[0].Name === 'Bonjour'
+    && rows[0].Code === 'print("bonjour")' && JSON.stringify(types) === JSON.stringify({ Name: 'Text', Code: 'Text', Date: 'DateTime:UTC', GFS_Author: 'Text' }), JSON.stringify([rows, types]));
+  check('l\'auteur du script est écrit par Grist à la création, dès le premier enregistrement (de quoi partager sans « fichier sans auteur »)',
+    rows && typeof rows[0].GFS_Author === 'string' && /@/.test(rows[0].GFS_Author), rows && rows[0].GFS_Author);
   check('la date est celle d’aujourd’hui (en secondes)', rows && Math.abs(rows[0].Date - Date.now() / 1000) < 600, rows && rows[0].Date);
   check('la phrase dit que le script est créé', (await toastNow()) === t('cs.script.created', { name: 'Bonjour' }), await toastNow());
   await shot(frame, '3-enregistre');

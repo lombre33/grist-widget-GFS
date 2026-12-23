@@ -180,7 +180,10 @@ export class ShareControl {
     // les colonnes d'avant d'une table que Sync+ tient se lisent aussi
     const table = aliased(await this.#try(() => this.#o.port.doc.fetchTable(target.table), null));
     const has = name => Boolean(table) && Object.prototype.hasOwnProperty.call(table, name);
-    if (target.stamped && !has('GFS_Readers')) return { extend: true };
+    // Un éditeur ne lit pas `GFS_Readers`, `GFS_Folder` ni `GFS_Ids` (les adresses des lecteurs ne se lisent que des propriétaires : js/sharing/hardening.js,
+    // `HIDDEN_LISTS`) : une table prête se reconnaît aussi à `GFS_Writers`, que tout le monde lit. Sans cela, l'auteur d'un fichier, éditeur, voyait « pas
+    //   prêts à être partagés » sur son propre fichier et ne pouvait l'ouvrir à personne (mesuré le 23/12 dans un vrai Grist : PDF et scripts).
+    if (target.stamped && !has('GFS_Readers') && !has('GFS_Writers')) return { extend: true };
     if (has('GFS_Readers') && !(has('GFS_Direct') && has('GFS_Folder') && has('GFS_Seen') && has('GFS_Ids'))) return { extend: 'upgrade' };
     // un partage d'avant l'auteur protégé des PDF : « compléter » reprend l'auteur de la colonne « Auteur »
     if (target.stamped && has('GFS_Readers') && !has(STAMP)) return { extend: 'upgrade' };

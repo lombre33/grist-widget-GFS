@@ -9,8 +9,8 @@ import { createI18n } from '../js/i18n/i18n.js';
 const { t } = createI18n('fr');
 const PP = { id: 'publipostage', fichiers: [{ table: 'Publipostage_Modeles', colonnes: { id: 'id' } }] };
 const table = columns => ({ id: [1, 2, 3], ...columns });
-const control = ({ fetch, full = true, me = 'moi@x.fr' } = {}) => new ShareControl({
-  t, targets: () => targetsOf([PP]), fullAccess: () => full, identity: () => me, writeBlock: () => null, reader: { owner: async () => true },
+const control = ({ fetch, full = true, me = 'moi@x.fr', owner = true } = {}) => new ShareControl({
+  t, targets: () => targetsOf([PP]), fullAccess: () => full, identity: () => me, writeBlock: () => null, reader: { owner: async () => owner },
   port: { doc: { fetchTable: fetch || (async () => { throw new Error('absente'); }) } },
 });
 const model = { app: 'publipostage', table: 'Publipostage_Modeles', row: 2, by: 'dernier@x.fr', key: 'publipostage:2' };
@@ -48,6 +48,19 @@ test('un PDF de GFS : l\'auteur est celui que Grist a écrit (GFS_Author de la l
   const state = await control({ fetch }).load({ ...pdf, row: 2 });
   assert.equal(state.author, 'createur@x.fr', `pas « ${pdf.by.toLowerCase()} », le dernier qui a modifié`);
   assert.equal((await control({ fetch, me: 'moi@x.fr' }).load(pdf)).canManage, true, 'le propriétaire gère');
+});
+
+test('un éditeur ne lit pas GFS_Readers, GFS_Folder ni GFS_Ids : la table prête se reconnaît à GFS_Writers, l\'auteur éditeur ouvre la fenêtre de son fichier (mesuré dans un vrai Grist, 23/12)', async () => {
+  const asEditor = async name => (name === 'GFS_Shares' ? table({ Target: [], Person: [] }) : table({ GFS_Direct: [], GFS_Seen: [], GFS_Writers: [[], [], []],
+    GFS_Admins: [[], [], []], GFS_Author: ['a@x.fr', 'Editeur@x.fr', ''] }));
+  for (const file of [model, pdf]) {
+    const state = await control({ fetch: asEditor, me: 'editeur@x.fr', owner: false }).load({ ...file, row: 2 });
+    assert.equal(state.active, true, `${file.app} : pas « pas prêts à être partagés »`);
+    assert.equal(state.author, 'editeur@x.fr');
+    assert.equal(state.canManage, true, 'l\'auteur gère son fichier');
+  }
+  const bare = async name => (name === 'GFS_Shares' ? table({ Target: [], Person: [] }) : table({ Name: ['a', 'b', 'c'] }));
+  assert.equal((await control({ fetch: bare, owner: false }).load(model)).extend, true, 'une table sans aucune colonne d\'aide reste à étendre');
 });
 
 test('un partage de PDF d\'avant l\'auteur protégé (colonnes d\'aide sans GFS_Author) : « compléter », rien n\'est lu de la colonne « Auteur »', async () => {

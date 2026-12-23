@@ -91,7 +91,7 @@
 .mg .mg-err { margin: 4px 4px 0; color: var(--danger-ink); }
 /* Le champ « postes » (js/sharing/poste-field.js) : le même champ à pastilles, avec sa phrase dessous (la lecture, la raison d'une source qui ne se lit pas et son bouton, ce que les postes
    choisis donnent). Sans poste lisible le champ reste là, grisé. */
-.mg .mg-poste-note { margin: 4px 4px 0; }
+.mg .mg-poste-note { margin: 4px 4px 10px; }
 .mg .mg-poste-note[hidden] { display: none; }
 .mg .mg-poste-note .btn { margin-right: 8px; vertical-align: middle; }
 .mg .field.mg-postebox[aria-disabled="true"] { opacity: .75; }

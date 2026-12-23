@@ -561,6 +561,12 @@ test('Publipostage+ déclare `ouverture.rechargement` (sa consigne 128) : rouver
   assert.deepEqual(validateManifest(manifest, [automation()]).errors, []);
 });
 
+test('Grist-BI déclare `ouverture.rechargement` (sa consigne 042, faite le 22/12) : « Recharger » la rouvre sans fichier, elle rouvre elle-même son dernier tableau de bord', () => {
+  const manifest = bi();
+  assert.equal(manifest.ouverture.rechargement, true);
+  assert.deepEqual(validateManifest(manifest, [automation()]).errors, []);
+});
+
 // « Nouveau > Importer » (contrats 2.7, point 4) : les formats qu'une app reçoit d'un autre logiciel, chacun avec le type qu'il crée.
 test('contrats 2.7, point 4 : `enCoulisse` est facultatif, et doit être un booléen (« Importer » en coulisse, décision du 01/12)', () => {
   const base = publipostage();

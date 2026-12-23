@@ -33,6 +33,7 @@ import { openAtelier } from '../shell/atelier-entry.js';
 import { openAsDocument } from '../shell/document-entry.js';
 import { openGuide } from '../shell/guide-entry.js';
 import { openConsole } from '../shell/console-entry.js';
+import { openAddressesFor } from '../apps/addresses-control.js';
 import { redirect } from '../ui/redirect.js';
 import { importWork } from './import-work.js';
 
@@ -121,6 +122,7 @@ const settingsOf = c => () => settingsItems({
   reopen: () => ({ on: c.resume.enabled, toggle: () => c.resume.toggle() }),
   place: () => c.dock.placeRow(), onAbout: () => openAbout({ t: c.t, ask: opts => c.ask(opts), whiteLabel: c.whiteLabel }),
   security: () => ({ count: c.securityCount, open: () => c.openSecurity() }),
+  onAddresses: () => void openAddressesFor(c),
   manage: () => ({ why: c.rights.manage.whyNot(), open: () => void c.rights.manage.open(), notice: text => c.notice(text) }),
   index: () => ({ why: c.rights.index.why(), open: () => void c.rights.index.open(), notice: text => c.notice(text) }),
 });

@@ -10,7 +10,8 @@
 // fichier » ouvre ce document dans son app, où la personne l'exporte elle-même (`offerOpen`) ; une app éteinte dit sa raison, avec le même bouton.
 //
 // x : { jobs (js/files/downloads.js), files() (les fichiers vivants de la liste), folders() (les dossiers gardés sans fichier), can(file) (vrai pour un fichier
-//   que GFS télécharge), view() (la vue de l'explorateur), pj (js/explorer/pj-folder.js : `files()`, `folders()`, `statusOf(chemin)`, `visit(chemin)`),
+//   que GFS télécharge), formatsOf(file) (facultative : les formats dans lesquels l'app d'un document le rend ; plusieurs : un fichier par format, 23/12),
+//   view() (la vue de l'explorateur), pj (js/explorer/pj-folder.js : `files()`, `folders()`, `statusOf(chemin)`, `visit(chemin)`),
 //   t(clé, variables), notice(texte), now(), locale, appName(id) (facultative), lockOf(fichier) (facultative : la raison d'une app éteinte),
 //   offerOpen(fichier, texte) (facultative : la phrase avec son bouton « Ouvrir le fichier » ; sans elle, un avis) }
 
@@ -37,16 +38,24 @@ export class DownloadControl {
   }
 
   plan(roots) {
-    const { files, folders, can, pj } = this.#x;
+    const { files, folders, can, pj, formatsOf } = this.#x;
     return this.#inPj ? planDownload({ roots, files: pj.files(), spare: pj.folders(), can: file => Boolean(file.pj),
       topFallback: this.#x.t('zip.folderName') }) :
-      planDownload({ roots, files: files(), spare: folders(), can, topFallback: this.#x.t('zip.folderName') });
+      planDownload({ roots, files: files(), spare: folders(), can, formatsOf, topFallback: this.#x.t('zip.folderName') });
   }
 
-  // Le nom du ZIP, sans « .zip » : celui du dossier quand c'est lui seul qui est désigné, sinon « Fichiers choisis 2026-12-10 ».
+  // Les formats dans lesquels l'app du document le rend : plus d'un, et « Télécharger » en fait un petit ZIP (un fichier par format) au lieu d'un seul fichier.
+  #several(file) {
+    const { formatsOf } = this.#x;
+    return typeof formatsOf === 'function' && formatsOf(file).length > 1;
+  }
+
+  // Le nom du ZIP, sans « .zip » : celui du dossier quand c'est lui seul qui est désigné, celui du document qui sort en plusieurs formats, sinon « Fichiers
+  // choisis 2026-12-10 ».
   name(roots) {
     const { t, now } = this.#x;
     if (roots.length === 1 && roots[0].folder !== undefined) return safePart(roots[0].folder.split('/').filter(Boolean).pop(), t('zip.folderName'));
+    if (roots.length === 1 && roots[0].file && this.#several(roots[0].file)) return safePart(roots[0].file.name, t('zip.folderName'));
     const date = now();
     return t('zip.chosenName', { date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` });
   }
@@ -111,8 +120,9 @@ export class DownloadControl {
   folderItem(path, choice) { return this.item({ roots: [{ folder: path }], label: this.#x.t('zip.menu.folder'), choice }); }
 
   // L'article « Télécharger » du menu d'un document d'app (décidé le 11/12 : un fichier = un fichier) : le document sort seul, dans le format que son app
-  // fabrique, sans ZIP ; grisé avec sa raison (et le bouton « Ouvrir le fichier ») quand son app ne sait pas l'exporter.
-  fileItem(file, choice) { return this.item({ roots: [{ file }], label: this.#x.t('files.download'), choice, single: true }); }
+  // fabrique, sans ZIP ; grisé avec sa raison (et le bouton « Ouvrir le fichier ») quand son app ne sait pas l'exporter. Une app qui le rend en plusieurs
+  // formats (23/12, Board+ : « les deux », le `.json` et le PDF) : un petit ZIP, du nom du document, avec un fichier par format.
+  fileItem(file, choice) { return this.item({ roots: [{ file }], label: this.#x.t('files.download'), choice, single: !this.#several(file) }); }
 
   // Lit les tables qui ne l'étaient pas (une à la fois, comme la liste) ; rend faux quand l'une ne se lit pas : la phrase le dit, rien ne part.
   async #read(roots) {

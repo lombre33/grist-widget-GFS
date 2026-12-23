@@ -9,7 +9,7 @@ import { BYTES_MAX, EXPORT_FORMATS, checkFile, fileName, mimeOf, readExport, rea
 import { tablesQuestion } from '../js/broker/quiet-tables-window.js';
 import { ERR, readRefusal, writeRefusal } from '../js/broker/filter.js';
 import { validateManifest } from '../js/apps/manifest.js';
-import { EXPORT_FORMAT_LIST, exportFormat, fabricationAsked, fabricationMade } from '../js/apps/manifest-fabrication.js';
+import { EXPORT_FORMAT_LIST, exportFormat, exportFormats, fabricationAsked, fabricationMade } from '../js/apps/manifest-fabrication.js';
 import { createI18n } from '../js/i18n/i18n.js';
 import { calendrier, policyOf, publipostage } from './helpers.mjs';
 
@@ -430,9 +430,9 @@ test('contrats 2.7 point 9 : `actions.exporter` relie un type de fichier de l\'a
   assert.equal(check({ document: 'docx', grille: 'xlsx', presentation: 'pptx', email: 'eml' }).ok, true);
   assert.equal(check({}).ok, true, 'rien à rendre : permis');
   assert.match(check({ dessin: 'docx' }).errors.join(), /actions\.exporter dessin : type absent de fichiers\[\]\.types/);
-  assert.match(check({ document: 'rtf' }).errors.join(), /format « rtf » inconnu \(docx, xlsx, pptx, eml\)/);
-  assert.match(check({ document: 'pdf' }).errors.join(), /format « pdf » inconnu/, 'le PDF n\'est pas de ce lot');
-  assert.equal(check(['docx']).errors.join(), 'actions.exporter : objet { type: format } attendu');
+  assert.match(check({ document: 'rtf' }).errors.join(), /format « rtf » inconnu \(docx, xlsx, pptx, eml, json, pdf\)/);
+  assert.equal(check({ document: 'pdf' }).ok, true, 'le PDF et le JSON sont des formats de l\'explorateur depuis le 23/12 (Board+)');
+  assert.equal(check(['docx']).errors.join(), 'actions.exporter : objet { type: format ou [formats] } attendu');
   assert.equal(exportFormat(exporting(), 'document'), 'docx');
   assert.equal(exportFormat(exporting(), 'email'), 'eml');
   assert.equal(exportFormat(exporting(), 'macro'), null, 'un type que l\'app ne déclare pas');
@@ -440,6 +440,55 @@ test('contrats 2.7 point 9 : `actions.exporter` relie un type de fichier de l\'a
   assert.equal(exportFormat(withoutExport(), 'document'), null, 'sans `exporter` : rien');
   assert.equal(exportFormat(exporting({ document: 'docx' }), '__proto__'), null);
   assert.equal(exportFormat(null, 'document'), null);
+});
+
+test('contrats 5.4 point 29 (23/12, Board+) : un type peut déclarer une LISTE de formats, un fichier par format ; sans doublon, trois au plus, rien hors liste', () => {
+  const check = exporter => validateManifest(exporting(exporter));
+  assert.equal(check({ document: ['json', 'pdf'] }).ok, true);
+  assert.equal(check({ document: ['docx'] }).ok, true, 'une liste d\'un format vaut ce format');
+  assert.match(check({ document: [] }).errors.join(), /actions\.exporter document : un format, ou une liste de formats, attendu/);
+  assert.match(check({ document: 7 }).errors.join(), /un format, ou une liste de formats, attendu/);
+  assert.match(check({ document: ['json', 'json'] }).errors.join(), /format json déjà déclaré/);
+  assert.match(check({ document: ['json', 'rtf'] }).errors.join(), /format « rtf » inconnu/);
+  assert.match(check({ document: ['docx', 'json', 'pdf', 'eml'] }).errors.join(), /3 formats au plus/);
+  assert.deepEqual(exportFormats(exporting({ document: ['json', 'pdf'] }), 'document'), ['json', 'pdf']);
+  assert.deepEqual(exportFormats(exporting({ document: 'docx' }), 'document'), ['docx']);
+  assert.deepEqual(exportFormats(exporting({ document: ['json', 'json', 'rtf', 'pdf'] }), 'document'), ['json', 'pdf'], 'lu sans validation : doublons et formats hors liste écartés');
+  assert.deepEqual(exportFormats(exporting({ document: 'docx' }), '__proto__'), []);
+  assert.deepEqual(exportFormats(null, 'document'), []);
+  assert.equal(exportFormat(exporting({ document: ['json', 'pdf'] }), 'document'), 'json', 'celui d\'un « Télécharger » qui n\'en demande pas un : le premier');
+});
+
+test('contrats 5.4 point 29 (23/12) : un JSON commence par { ou [ ; un PDF par %PDF- ; ni l\'un ni l\'autre ne passe pour un Office', async () => {
+  const JSON_DOC = new TextEncoder().encode('{"format":"board"}');
+  assert.equal(await checkFile(new Blob([JSON_DOC]), 'json'), true);
+  assert.equal(await checkFile(new Blob([new TextEncoder().encode('\uFEFF \n[1,2]')]), 'json'), true, 'marque d\'ordre des octets et blancs permis');
+  for (const bad of [PDF, DOCX, EML, new TextEncoder().encode('Bonjour'), new Uint8Array([0xff, 0xfe, 0, 1])]) assert.equal(await checkFile(new Blob([bad]), 'json'), false);
+  assert.equal(await checkFile(new Blob([]), 'json'), false);
+  assert.equal(await checkFile(new Blob([PDF]), 'pdf'), true);
+  assert.equal(await checkFile(new Blob([JSON_DOC]), 'pdf'), false);
+  assert.equal(await checkFile(new Blob([JSON_DOC]), 'docx'), false);
+  assert.equal(mimeOf('json'), 'application/json');
+  assert.equal(mimeOf('pdf'), 'application/pdf');
+  assert.equal(fileName('Rétro.JSON', 'json', 'x'), 'Rétro.json');
+});
+
+test('contrats 5.4 point 29 (23/12) : `exporter` demande UN des formats que l\'app déclare (le premier sans `format`) ; un autre format est refusé avant que rien ne démarre', async () => {
+  const both = () => exporting({ document: ['json', 'pdf'] });
+  const make = () => exportSetup({ target: both(), answer: async args => ({ fichier: args.format === 'json' ? new File(['{"a":1}'], 'x.json') : new File([PDF], 'x.pdf') }) });
+  const { fabrication, log } = make();
+  const first = await fabrication.exportFile(wish());
+  assert.deepEqual([first.type, first.nom, first.fichier.type], ['json', 'Courrier.json', 'application/json']);
+  const second = await fabrication.exportFile(wish({ format: 'pdf' }));
+  assert.deepEqual([second.type, second.nom, second.fichier.type, second.fichier.size], ['pdf', 'Courrier.pdf', 'application/pdf', PDF.length]);
+  assert.deepEqual(log.calls.map(call => call.format), ['json', 'pdf']);
+  assert.equal(log.opened.length, 1, 'le même cadre pour les deux formats');
+  await assert.rejects(() => fabrication.exportFile(wish({ format: 'docx' })), error => error.code === ERR.REFUSE && /ne figure pas dans actions\.exporter/.test(error.message));
+  await assert.rejects(() => fabrication.exportFile(wish({ format: '' })), code(ERR.REFUSE));
+  assert.equal(log.calls.length, 2, 'ces refus n\'ont rien démarré');
+  const wrong = exportSetup({ target: both(), answer: async () => ({ fichier: new File([PDF], 'faux.json') }) });
+  await assert.rejects(() => wrong.fabrication.exportFile(wish()), error => error.code === ERR.ECHEC && /n’a pas fabriqué un fichier json/.test(error.message));
+  fabrication.callerGone();
 });
 
 test('contrats 5.4 point 29 : l\'explorateur demande un fichier SANS app active, sans table ni ligne, et GFS rend le fichier vérifié, nommé et typé par GFS', async () => {

@@ -23,6 +23,7 @@ import { SHARING_STRINGS } from './i18n-sharing.js';
 import { TEMPLATE_STRINGS } from './i18n-templates.js';
 import { DEPENDENCIES_STRINGS } from './i18n-dependencies.js';
 import { SECURITY_STRINGS } from './i18n-security.js';
+import { AUDIT_STRINGS } from './i18n-audit.js';
 import { ANNUAIRE_STRINGS } from './i18n-annuaire.js';
 import { GUIDE_STRINGS } from './i18n-guide.js';
 import { ATELIER_STRINGS } from './i18n-atelier.js';
@@ -58,6 +59,7 @@ const STRINGS = {
     ...TEMPLATE_STRINGS.fr,
     ...DEPENDENCIES_STRINGS.fr,
     ...SECURITY_STRINGS.fr,
+    ...AUDIT_STRINGS.fr,
     ...ANNUAIRE_STRINGS.fr,
     ...GUIDE_STRINGS.fr,
     ...ATELIER_STRINGS.fr,
@@ -164,6 +166,7 @@ const STRINGS = {
 
     // Le menu « Réglages ».
     'set.tip': 'Réglages de {nom.suite}',
+    'set.tipRisk': 'Réglages de {nom.suite} (sécurité : {n} {n|point à régler|points à régler})',
     'set.menu': 'Réglages',
     'set.theme': 'Thème…',
     'set.advanced': 'Réglages avancés',
@@ -299,6 +302,7 @@ const STRINGS = {
     ...TEMPLATE_STRINGS.en,
     ...DEPENDENCIES_STRINGS.en,
     ...SECURITY_STRINGS.en,
+    ...AUDIT_STRINGS.en,
     ...ANNUAIRE_STRINGS.en,
     ...GUIDE_STRINGS.en,
     ...ATELIER_STRINGS.en,
@@ -405,6 +409,7 @@ const STRINGS = {
 
     // Le menu « Réglages ».
     'set.tip': '{nom.suite} settings',
+    'set.tipRisk': '{nom.suite} settings (security: {n} {n|item to deal with|items to deal with})',
     'set.menu': 'Settings',
     'set.theme': 'Theme…',
     'set.advanced': 'Advanced settings',

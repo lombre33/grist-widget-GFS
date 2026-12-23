@@ -111,7 +111,7 @@ test('la barre de GFS : le cadre ET la barre sont observés, pour que la zone di
   globalThis.document = { createElementNS: node, createElement: node };
   class FakeObserver { constructor(callback) { this.callback = callback; } observe(target) { observed.push(target); } }
   const button = () => ({ addEventListener() {}, setAttribute() {}, replaceChildren() {}, dataset: {} });
-  const root = { querySelector: () => button(), dataset: {}, setAttribute() {}, hidden: false, getBoundingClientRect: () => ({ left: 0, top: 0, width: 36, height: 150 }) };
+  const root = { querySelector: () => button(), children: [], dataset: {}, setAttribute() {}, hidden: false, getBoundingClientRect: () => ({ left: 0, top: 0, width: 36, height: 150 }) };
   const stage = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 700, height: 400 }) };
   const win = { ResizeObserver: FakeObserver, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, addEventListener() {}, removeEventListener() {} };
   new Dock({ root, stage, onFiles() {}, onApps() {}, onWork() {}, onNotKept() {}, win });

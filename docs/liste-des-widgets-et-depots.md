@@ -25,6 +25,7 @@ de `docs/apps.md` et du README de chaque dépôt.
 | **Kit Grist Factory** | [lombre33/grist-factory-kit](https://github.com/lombre33/grist-factory-kit) | le kit commun (jetons, thème, fenêtres, calendrier, moteur de partage), sans bibliothèque | sous-module | 01/12/2026 |
 | **Tuesday** (nom de travail) | [lombre33/grist-wisget-tuesday](https://github.com/lombre33/grist-wisget-tuesday) | gestion de projets : Kanban, Gantt (écrit « Thusday » dans les anciens documents) | pas encore au catalogue | 25/11/2026 |
 | **Calendar+** | [lombre33/grist-widget-calendar-plus](https://github.com/lombre33/grist-widget-calendar-plus) | un calendrier complet ; son module passe dans le kit (id GFS `calendrier`) | pas encore au catalogue | 25/11/2026 |
+| **Board+** | [lombre33/grist-widget-boardPlus](https://github.com/lombre33/grist-widget-boardPlus) | tableau blanc collaboratif : notes, cartes mentales, maquettes (id GFS `board`) | sous-module | 23/12/2026 |
 | **Sync+** (« Synchro Grist ») | [lombre33/grist-widget-one-way-sync](https://github.com/lombre33/grist-widget-one-way-sync) | synchronise des documents Grist entre eux ; son moteur va dans le kit | non (le moteur seulement) | 26/11/2026 |
 | Sync+ (copie publique) | [grist-factory/grist-widget-syncPlus](https://github.com/grist-factory/grist-widget-syncPlus) | le dépôt public de l'organisation | non | — |
 | **Slides+** | [lombre33/SlidesPlus](https://github.com/lombre33/SlidesPlus) | éditeur de diapositives ; référence des diapositives de Publipostage+ | non (référence) | 19/09/2026 |

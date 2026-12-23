@@ -133,6 +133,32 @@ cahier des charges (`cahier-des-charges-gfs.md`) ; ses numéros de section sont 
     pose aucun appel du kit pour elles). **Fait quand** : chaque état vide, grisé ou en refus de l'app a son bouton ou sa raison, listés dans « Impasses » de son `GFS-ETAT.md` (état, bouton, appel du kit) ; mesuré dans un vrai Grist, à la
     vraie souris, en français et en anglais. GFS tient le relevé de ses propres impasses dans `docs/impasses.md`.
 
+18. **Les composants communs : un seul jeu de boutons, de grisés, d'écrans vides, d'onglets et de titres** (décision du porteur du 23/12, après l'audit de Grist-BI : 26 sortes de boutons, 134 écrans sur 159 avec
+    au moins deux bleus pleins, cinq rendus du grisé dont un à 1,5:1 ; « le kit, pour toutes les apps, pour qu'elles prennent les bonnes pratiques dès le départ et se mettent ensuite à jour » ; kit 0.52.0,
+    `css/composants.css` et `js/composants.js`). Tu **prends** ces composants au lieu d'écrire les tiens, et tu retires les tiens : (a) **le bouton**, trois tailles (24 px dans une ligne ou une tuile, 26 px dans une
+    barre, 30 px dans une fenêtre), une graisse, un rayon ; **un seul bleu plein par écran, à l'action** ; « Annuler » et « Fermer » neutres, à droite ; une action qui détruit n'est jamais en bleu plein ;
+    (b) **le grisé**, un seul rendu : bord en pointillé, texte discret, aucune transparence (au moins 4,5:1, 5,4:1 en clair et 6,3:1 en sombre sur le fond d'une fenêtre), jamais caché (règle 17), `aria-disabled` et
+    jamais `disabled`, la raison en infobulle et au clic (`Components.grey`) ; une fenêtre du kit grise un de ses boutons avec `reason` (`Dialogs.choose`) ou `confirmReason` (`prompt`, `confirm`) ; (c) **l'écran
+    vide** : une icône au trait, un titre, une phrase, un bouton (règle 17) ; (d) **l'onglet**, une seule forme (le soulignement d'accent) ; (e) **le titre de section**, 13 px, demi-gras, casse normale.
+    Les couleurs viennent des jetons, comme partout. Une app qui monte sa référence du kit reçoit les évolutions ; un rendu qui reste à toi doit être dit dans ton `GFS-ETAT.md`, avec la raison, et attend l'accord du
+    porteur. **Fait quand** : dans ton app, mesurée à 700 × 400, en clair et en sombre, en français et en anglais, il n'y a qu'un bleu plein par écran, qu'un rendu du grisé (4,5:1 au moins) et plus de style de
+    bouton, d'écran vide, d'onglet ou de titre à toi ; ce que tu gardes est listé dans ton `GFS-ETAT.md`.
+
+19. **Choisir une dépendance : le moins possible, une qui est déjà dans la suite, sinon la plus à jour et maintenue** (décision du porteur du 23/12 : « le moins possible ; reprendre celles déjà utilisées dans GFS et ses apps ;
+    toujours en prendre une la plus à jour et maintenue »). Une bibliothèque est du code qu'un autre a écrit, qu'un avis de sécurité peut atteindre demain (S5, S7) et qui pèse sur l'ouverture : elle se choisit dans cet ordre.
+    (a) **Le moins possible.** D'abord sans : le navigateur, Grist, le kit (qui n'importe rien) et quelques dizaines de lignes à toi. Une bibliothèque se prend quand elle fait ce que ces lignes ne feront pas bien (lire un PDF,
+    écrire un `.docx`, dessiner un graphique), pas pour un geste de dix lignes ; retirer une dépendance qui ne sert plus vaut autant que d'en ajouter une (Grist-BI a retiré pdfmake le 18/11 pour un `pdf-writer.js` sans
+    bibliothèque). Une bibliothèque lourde ne se charge qu'au premier usage (règle 9). (b) **Reprendre celle que la suite a déjà.** Avant d'en choisir une, regarde ce que GFS sert (sa fenêtre « Dépendances » ; `GfsLink.library(id)` et
+    `GfsLink.native(id)` du kit) et ce que les autres apps déclarent (« Bibliothèques que l'app charge elle-même », point 24 de la section 1.2) : si l'une fait le travail, prends-la, **à la même version** (une seule version dans la suite,
+    un seul avis de sécurité à suivre : ExcelJS 4.4.0 est déjà la même chez GFS, Publipostage+ et Grist-BI, docx 9.15.1 chez GFS et Publipostage+, ECharts 6.1.0 chez GFS et Grist-BI). Ton app tourne seule et garde sa copie ou son CDN : ce que demande (b), c'est le même
+    choix, pas l'import du code d'une autre app. Tu ne sais pas si la suite en a une : demande-le à GFS dans « Demandes à GFS » de ton `GFS-ETAT.md`. (c) **Sinon, la plus à jour et maintenue.** La dernière version stable publiée (jamais
+    une ancienne gardée par habitude, ni une version `beta` ou `rc`), d'un projet vivant : une publication récente, un dépôt non archivé, ses avis de sécurité traités (à vérifier le jour du choix, dans le registre npm et sur le
+    dépôt), une licence compatible avec la GPL 3.0 (section 1.3). Entre deux bibliothèques qui font le travail, la maintenue passe avant la plus légère. À la montée de version, S7 s'applique. (d) **Quand (b) et (c) se contredisent**
+    (la bibliothèque de la suite n'est plus maintenue, ou une version plus récente casse une autre app) : n'en ajoute pas une deuxième à côté ; dis-le dans « Demandes à GFS » : GFS pose la question au porteur sur une carte, et la
+    suite change d'un seul coup. **Fait quand** : chaque bibliothèque que ton app charge, ou famille (un éditeur et ses dépendances : une ligne), a sa ligne « pourquoi celle-là » dans une section « Dépendances : pourquoi celle-là »
+    de ton `GFS-ETAT.md` (ce qu'elle fait, ce que tu as essayé sans, sa version, la date de sa dernière publication) ; aucune n'est plus ancienne que celle qu'une autre app de la suite utilise pour la même fonction sans que la raison
+    soit dite ; aucune n'est abandonnée. Pour une app qui existe déjà, la règle vaut à son prochain ajout ou changement de bibliothèque, pas d'un seul coup.
+
 ### 1.2 Quand GFS arrive (étapes 3 à 5 du plan, cahier 10)
 
 1. Référencer le kit en sous-module (`kit/`) et remplacer ses propres copies par celles du kit, une à une, sans changer

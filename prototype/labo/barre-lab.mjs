@@ -1,14 +1,14 @@
 // La barre de GFS devant une app (contrats 5.2, point 7), dans un vrai Grist : ce qu'elle recouvre de l'app à chaque bord. Repris par run-barre-publipostage.mjs et
 // run-barre-apps.mjs. Le cadre de l'app remplit la scène de GFS : la barre et les contrôles de l'app se mesurent dans le même repère.
 import { say, check } from './lab-common.mjs';
+import { chooseBarEdge } from './reglages-gestes.mjs';
 
 export const EDGES = ['gauche', 'haut', 'droite', 'bas'];
-const EDGE_NAMES = { fr: { gauche: 'À gauche', haut: 'En haut', droite: 'À droite', bas: 'En bas' }, en: { gauche: 'Left', haut: 'Top', droite: 'Right', bas: 'Bottom' } };
 
-// La place de la barre d'après le contrat (5.2, point 7) : 34 × 274 px au bord gauche ou droit, 274 × 34 en haut ou en bas (les neuf boutons du labo depuis le 04/12, avec les deux flèches « Précédent » et « Suivant » ;
-// 154 avec cinq boutons, avant), à 4 px du bord et centrée sur lui. Une app que GFS
+// La place de la barre d'après le contrat (5.2, point 7) : 34 × 304 px au bord gauche ou droit, 304 × 34 en haut ou en bas (dix boutons depuis le 23/12 : l'Atelier PDF et « Réglages » y sont entrés, le bouton de position
+// en est sorti ; 274 avec neuf boutons, du 04/12 au 23/12), à 4 px du bord et centrée sur lui. Une app que GFS
 // ne référence pas encore se mesure seule dans la section, la barre posée là par le calcul ; dans GFS, chaque mesure vérifie que la vraie barre est à cette place.
-const BAR = { long: 274, court: 34, marge: 4 };
+const BAR = { long: 304, court: 34, marge: 4 };
 export function barRect(edge, { largeur, hauteur }) {
   const { long, court, marge } = BAR;
   if (edge === 'gauche' || edge === 'droite') return { x: edge === 'gauche' ? marge : largeur - marge - court, y: Math.round((hauteur - long) / 2), largeur: court, hauteur: long };
@@ -59,11 +59,10 @@ const overlap = (a, b) => {
 };
 const centerIn = (a, b) => a.x + a.largeur / 2 >= b.x && a.x + a.largeur / 2 <= b.x + b.largeur && a.y + a.hauteur / 2 >= b.y && a.y + a.hauteur / 2 <= b.y + b.hauteur;
 
-// Place la barre au bord `edge` par son menu « Position de la barre », à la vraie souris.
-export async function placeBar(lab, frame, edge, lang) {
+// Place la barre au bord `edge` par « Réglages », « Position de la barre », à la vraie souris (labo/reglages-gestes.mjs).
+export async function placeBar(lab, frame, edge) {
   if ((await dockEdge(frame)).edge === edge) return;
-  await frame.locator('#floater-place').click();
-  await frame.locator('.menu .menu-item', { hasText: new RegExp(`^${EDGE_NAMES[lang][edge]}$`) }).click();
+  await chooseBarEdge(frame, edge);
   await lab.page.waitForTimeout(500);
 }
 

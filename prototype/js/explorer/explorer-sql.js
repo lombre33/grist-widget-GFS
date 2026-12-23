@@ -132,11 +132,12 @@ export function createLightReader({ sql, threshold = HEAVY_BYTES, warn = () => {
       }
       return schema;
     },
-    // Les lignes de `table` pour les colonnes `wanted` : { data, weights }, ou null.
-    async read(table, wanted) {
+    // Les lignes de `table` pour les colonnes `wanted` : { data, weights }, ou null. `fresh` : lues à l'instant, jamais celles du dernier passage (un geste qui
+    //   écrit d'après ce qu'il lit : « Supprimer définitivement », js/files/gfs-purge.js).
+    async read(table, wanted, { fresh = false } = {}) {
       if (!this.isActive()) return null;
       const key = planKey(table, wanted);
-      return prepared.has(key) ? prepared.get(key) : fetchRows(table, wanted);
+      return prepared.has(key) && !fresh ? prepared.get(key) : fetchRows(table, wanted);
     },
   };
 }

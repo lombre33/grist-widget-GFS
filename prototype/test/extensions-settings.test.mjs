@@ -108,6 +108,10 @@ test('withApp, withExtension, withMode : chacun rend un nouvel objet et borne ce
   assert.deepEqual(withMode(local, pub, 'graphique', 'cdn').publipostage.modes, {}, 'le défaut ne s\'écrit pas');
   assert.deepEqual(withMode(on, pub, 'graphique', 'bizarre'), on);
   assert.deepEqual(withExtension(local, pub, 'graphique', false).publipostage.modes, {}, 'décocher une extension retire son mode');
+  const removed = withExtension(local, pub, 'graphique', false);
+  assert.deepEqual(withExtension(removed, pub, 'graphique', true, 'vendorise').publipostage.modes, { graphique: 'vendorise' }, '« Annuler » remet le choix');
+  assert.deepEqual(withExtension(removed, pub, 'graphique', true, 'cdn').publipostage.modes, {}, 'le défaut ne s\'écrit pas');
+  assert.deepEqual(withExtension(removed, pub, 'graphique', true, 'bizarre').publipostage.modes, {});
 });
 
 test('libraryModes : la copie de GFS dès qu\'une extension active la demande', () => {

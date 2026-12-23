@@ -111,7 +111,8 @@ function buildLooks(c, filing) {
   });
 }
 
-// Les articles du menu « Réglages » de l'explorateur (js/shell/settings-menu.js) : la langue, le thème, LanguageTool, la barre, les droits et « À propos ».
+// Les articles du menu « Réglages » (js/shell/settings-menu.js) : la langue, le thème, LanguageTool, la barre, les droits et « À propos ». Le même menu
+// s'ouvre du bouton « Réglages » de l'explorateur et de celui de la barre posée sur une app (`c.settingsMenu`, js/shell/dock-assembly.js).
 const settingsOf = c => () => settingsItems({
   t: c.t, language: () => ({ choice: c.language.choice, grist: c.language.grist }), onLanguage: choice => c.chooseLanguage(choice),
     onTheme: () => c.openTheme(),
@@ -125,6 +126,7 @@ const settingsOf = c => () => settingsItems({
 
 export function buildExplorer(c) {
   const askFor = opts => c.ask(opts);
+  c.settingsMenu = settingsOf(c);
   c.kept = buildKept(c, { ask: askFor, hideNotice: () => c.hideNotice() });
   // les gardiens des fichiers : les PDF de GFS, les fichiers des apps (la corbeille et la copie les interrogent)
   c.appFiles = buildAppFiles(c, { ask: askFor });
@@ -158,7 +160,7 @@ export function buildExplorer(c) {
     newTypes: c.newTypes, importTypes: c.importTypes, canClose: () => Boolean(c.session), notice: text => c.notice(text),
     writeLock: () => writeLockOf({ t: c.t, fullAccess: c.fullAccess, blocked: c.writeBlock() }),
     opened: { keys: () => c.opened.keys(), shown: () => c.opened.shown(c.session), remove: key => c.opened.remove(key) },
-    settings: settingsOf(c), onPlace: () => c.resume.sync(),
+    settings: c.settingsMenu, onPlace: () => c.resume.sync(),
     sharing: c.rights.sharing, links: c.rights.links, onWeight: estimate => void c.weight.open(estimate), alerts: ctx => c.weight.alerts(ctx),
     onOpen: file => c.openings.openFile(file), offerOpen: (file, text) => offerToOpen(c, file, text), onNew: entry => c.openings.openNew(entry),
       onNewTab: target => (target.file ? c.newTab.openFile(target.file) : c.newTab.openPlace(target.place, target.name)),

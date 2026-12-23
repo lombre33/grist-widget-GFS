@@ -7,13 +7,14 @@
 //
 // L'explorateur de GFS est un second demandeur (décision du porteur du 10/12, « Télécharger en ZIP » : un document d'app revient dans son format naturel) :
 // `exportFile` demande à l'app UN de ses fichiers (`modele` : l'identifiant du fichier), sans table ni ligne, dans le format que l'app déclare pour son type
-// (`actions.exporter`, contrats 5.4, point 29). Même cadre caché, même file d'attente, mêmes limites de temps ; mais aucune app active n'est requise, aucune
-// ligne d'état n'est posée (le panneau du ZIP dit où il en est) et aucune fenêtre ne s'ouvre pour allumer une app : une app éteinte est un refus en clair.
+// (`actions.exporter`, contrats 5.4, point 29), ou dans l'un des formats qu'elle déclare quand elle en a plusieurs (`format`, 23/12). Même cadre caché, même
+// file d'attente, mêmes limites de temps ; mais aucune app active n'est requise, aucune ligne d'état n'est posée (le panneau du ZIP dit où il en est) et aucune
+// fenêtre ne s'ouvre pour allumer une app : une app éteinte est un refus en clair.
 
 import { ERR, Refus, readRefusal } from './filter.js';
 import { within } from './within.js';
 import { tablesQuestion } from './quiet-tables-window.js';
-import { exportFormat, fabricationAsked, fabricationMade } from '../apps/manifest-fabrication.js';
+import { exportFormats, fabricationAsked, fabricationMade } from '../apps/manifest-fabrication.js';
 import { checkFile, fileName, mimeOf, readExport, readRequest } from './fabrication-file.js';
 
 const TIMING = Object.freeze({ poll: 150, start: 90000, make: 120000, idle: 30000 });
@@ -66,8 +67,12 @@ export class Fabrication {
     const want = readExport(args);
     const target = this.#host.appById(want.app);
     if (!target) throw new Refus(ERR.INTROUVABLE, `GFS ne connaît pas l'app « ${want.app} ».`);
-    want.format = exportFormat(target.manifest, want.type);
-    if (!want.format) throw refuse(`exporter : l'app « ${want.app} » ne déclare pas de format pour le type « ${want.type} » dans actions.exporter.`);
+    const formats = exportFormats(target.manifest, want.type);
+    if (!formats.length) throw refuse(`exporter : l'app « ${want.app} » ne déclare pas de format pour le type « ${want.type} » dans actions.exporter.`);
+    // `format` : l'un de ceux que l'app déclare (une app qui en déclare plusieurs est interrogée une fois par format) ; sans lui, le premier.
+    if (want.format !== undefined && !formats.includes(want.format)) throw refuse(
+      `exporter : le format « ${want.format} » ne figure pas dans actions.exporter de l'app « ${want.app} » pour le type « ${want.type} » (${formats.join(', ')}).`);
+    want.format ??= formats[0];
     return this.#enqueue(() => this.#run(EXPLORER, want, target));
   }
 

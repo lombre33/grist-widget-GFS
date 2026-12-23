@@ -11,6 +11,7 @@ import { folderIcon, lookColor, lookIn } from './folder-look-view.js';
 import { lostHint, lostKind, lostSentence } from './explorer-lost.js';
 import { favoriteKey } from './explorer-tree-favorites.js';
 import { pjCrumbs, pjCaption, pjUnread, pjFacts, pjEmpty } from './explorer-pj-view.js';
+import { markRisk, riskOf } from '../shell/risk-mark.js';
 
 export const SORT_HEADERS = [['name', 'ex.name'], ['type', 'ex.type'], ['poids', 'ex.weight'], ['mod', 'ex.modified'], ['by', 'ex.by']];
 
@@ -83,7 +84,8 @@ export function relabel(refs, i18n) {
   labelled(refs.guideBtn, 'guide', t('gd.tip'), t('gd.tipLong'));
   labelled(refs.atelierBtn, 'atelier', t('at.tip'), t('at.tipLong'));
   labelled(refs.settingsBtn, 'sliders', t('set.menu'), t('set.tip'));
-  refs.settingsBtn.setAttribute('aria-label', t('set.tip')); // le nom entier (« Réglages de … ») ; le mot visible en est le début
+  // Le nom entier (« Réglages de … », le mot visible en est le début), et le point rouge de la sécurité s'il y en avait un (js/shell/risk-mark.js).
+  markRisk(refs.settingsBtn, riskOf(refs.settingsBtn), t);
   describe(refs.bellBtn, t('nt.tip'));
   refs.display.setAttribute('aria-label', t('ex.display'));
   describe(refs.viewList, t('ex.list'));

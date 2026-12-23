@@ -157,6 +157,17 @@ test('importTypes : un article par format, grisé tant que l\'app ne reçoit pas
   assert.ok(missing.every(entry => entry.greyed && entry.focus === 'app:publipostage'), 'l\'app absente : le clic ouvre la fenêtre des apps sur sa ligne');
 });
 
+test('importTypes : Board+ (23/12) ajoute six formats de tableau sans rien reprendre à Publipostage+ ; son `.md` coexiste avec celui de Publipostage+, et un Markdown déposé reste à Publipostage+ (seule en coulisse)', () => {
+  const installed = { publipostage: { extensions: [] }, board: { extensions: [] } };
+  const formats = host({ installed, kept: [] }).entries.importTypes().filter(entry => entry.app === 'board');
+  assert.deepEqual(formats.map(entry => [entry.valeur, entry.type]), [['board', 'tableau'], ['opml', 'tableau'], ['xmind', 'tableau'], ['freemind', 'tableau'], ['mermaid', 'tableau'], ['markdown', 'tableau']]);
+  assert.ok(formats.every(entry => !entry.greyed && entry.quiet === false), 'Board+ reçoit ses fichiers par « Importer » ; elle ne déclare pas `enCoulisse` : un dépôt ne démarre pas Board+ derrière l\'explorateur');
+  assert.ok(formats.every(entry => entry.hint.endsWith(' · Board+')), 'plusieurs apps importent : chaque article dit son app (« Plan en Markdown · Board+ »)');
+  const both = host({ installed, kept: [] }).entries.importTypes().filter(entry => Array.isArray(entry.extensions) && entry.extensions.includes('.md'));
+  assert.deepEqual(both.map(entry => [entry.app, entry.quiet]), [['publipostage', true], ['board', false]], 'deux articles pour `.md`, la personne choisit l\'app dans le sous-menu ; seule Publipostage+ part en coulisse');
+  assert.deepEqual(both.filter(entry => entry.quiet).map(entry => entry.app), ['publipostage'], 'un `.md` glissé dans l\'explorateur va à Publipostage+ comme avant l\'arrivée de Board+ (js/explorer/explorer-drop.js, `takerOf`)');
+});
+
 test('readerOf : l\'app qui lit le PDF, son grisé, ou rien quand aucune app ne lit ce type', () => {
   const ready = host({ installed: { publipostage: { extensions: ['lecture-pdf'] } } }).entries.readerOf({ type: 'pdf' });
   assert.deepEqual(ready, { app: 'publipostage', name: 'Publipostage+', lock: null });
@@ -193,7 +204,7 @@ const templatesOf = (options, lang = 'fr', only) => {
 
 test('templates : une pastille par app (« bientôt » pour celles sans catalogue) et un article par modèle, avec le nom, le type et l\'app dans la langue de la personne', () => {
   const { apps, models } = templatesOf({ installed: { publipostage: { extensions: ['diapositives', 'graphique'] } }, patch: canOpenModels });
-  assert.deepEqual(apps.map(app => [app.id, app.state, app.count]), [['publipostage', 'ok', 22], ['automation', 'soon', 0], ['form', 'soon', 0], ['bi', 'soon', 0], ['calendrier', 'soon', 0]], 'les apps sans modèle gardent leur pastille (Calendrier+ comprise, au catalogue depuis le 01/12)');
+  assert.deepEqual(apps.map(app => [app.id, app.state, app.count]), [['publipostage', 'ok', 22], ['automation', 'soon', 0], ['form', 'soon', 0], ['bi', 'soon', 0], ['calendrier', 'soon', 0], ['board', 'soon', 0]], 'les apps sans modèle gardent leur pastille (Calendrier+ comprise, au catalogue depuis le 01/12, et Board+, depuis le 23/12)');
   assert.equal(apps[0].name, 'Publipostage+');
   assert.equal(models.length, 22);
   const invoice = models.find(model => model.id === 'facture');
@@ -230,7 +241,7 @@ test('templates : Publipostage+, Form+ et Grist-BI livrent chacune leur catalogu
   const all = ['publipostage', 'form', 'bi'];
   const ready = { publipostage: { extensions: ['diapositives', 'graphique'] }, form: { extensions: [] }, bi: { extensions: [] } };
   const { apps, models } = templatesOf({ installed: ready, patch: canOpenAll }, 'fr', all);
-  assert.deepEqual(apps.map(app => [app.id, app.state, app.count]), [['publipostage', 'ok', 22], ['automation', 'soon', 0], ['form', 'ok', 5], ['bi', 'ok', 3], ['calendrier', 'soon', 0]]);
+  assert.deepEqual(apps.map(app => [app.id, app.state, app.count]), [['publipostage', 'ok', 22], ['automation', 'soon', 0], ['form', 'ok', 5], ['bi', 'ok', 3], ['calendrier', 'soon', 0], ['board', 'soon', 0]]);
   assert.equal(models.length, 30);
   assert.equal(models.filter(model => model.greyed).length, 0, 'les trois apps savent ouvrir un modèle : rien de grisé');
   assert.deepEqual([...new Set(models.filter(model => model.app === 'form').map(model => model.type))], ['formulaire']);

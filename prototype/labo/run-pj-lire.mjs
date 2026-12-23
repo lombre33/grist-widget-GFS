@@ -3,7 +3,7 @@
 // à la vraie souris et au vrai clavier. Une app qui sait lire les PDF (la sonde Y, `labo/sondes/y-lire-pdf/`, qui fait ce que fait Publipostage+ avec son extension
 // « Lecture de PDF ») reçoit la pièce de GFS ; le labo retire la ligne `lire` du manifeste de Publipostage+ pour mesurer la sonde seule.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-pj-lire.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
-//   1. Avant l'app : « Lire » est le geste d'un PDF, grisé, et dit ce qui manque ; un clic ouvre « Apps et extensions » sur la ligne de l'app ; le double-clic aussi, sans
+//   1. Avant l'app : « Ouvrir » est le geste d'un PDF, grisé, et dit ce qui manque ; un clic ouvre « Apps et extensions » sur la ligne de l'app ; le double-clic aussi, sans
 //      rien télécharger ; « Télécharger » reste dans le menu. Une image se télécharge toujours.
 //   2. L'app prête : le double-clic (et Entrée) ouvre la sonde, qui reçoit un vrai `File` (mêmes octets que la pièce du serveur), avec la clé de lecture négative de la
 //      pièce, la raison `lire` et aucun fichier d'app ; rien ne part sur l'ordinateur, rien n'est écrit dans le document.
@@ -82,16 +82,16 @@ async function playBeforeApp(run) {
   say('--- 1. avant l\'app ---');
   await row(frame, 'contrat.pdf').click();
   const state = await buttonState(frame);
-  check('devant un PDF de ce dossier, le geste est « Lire », grisé jamais masqué', state.label === t('files.read') && state.greyed, state);
+  check('devant un PDF de ce dossier, le geste est « Ouvrir », grisé jamais masqué', state.label === t('ex.open') && state.greyed, state);
   const info = await frame.locator('.ex-info').textContent();
   check('la barre dit ce qui manque, avec le nom de l\'app', info.includes(t('ex.lockedApp', { app: APP })), info);
   await shot(frame, 'pj-lire-1-grise');
   await openRowMenu(frame, 'contrat.pdf');
   const items = await menuItems(frame);
-  const wanted = [t('files.read'), t('pj.download'), t('at.menu'), t('ex.rename'), t('ex.move'), t('trash.move')];
+  const wanted = [t('ex.open'), t('pj.download'), t('at.menu'), t('ex.rename'), t('ex.move'), t('trash.move')];
   const greyedOf = label => items.find(item => item.label === label)?.greyed;
-  check('le menu de la ligne : Lire (grisé) en tête, puis Télécharger, Atelier PDF, puis Renommer, Déplacer, Mettre à la corbeille grisés, dans cet ordre (le menu a gagné « Ouvrir comme document »)',
-    inOrder(items.map(item => item.label), wanted) && items[0].label === t('files.read') && items[0].greyed && greyedOf(t('pj.download')) === false && greyedOf(t('at.menu')) === false
+  check('le menu de la ligne : Ouvrir (grisé) en tête, puis Télécharger, Atelier PDF, puis Renommer, Déplacer, Mettre à la corbeille grisés, dans cet ordre (le menu a gagné « Ouvrir comme document »)',
+    inOrder(items.map(item => item.label), wanted) && items[0].label === t('ex.open') && items[0].greyed && greyedOf(t('pj.download')) === false && greyedOf(t('at.menu')) === false
       && [t('ex.rename'), t('ex.move'), t('trash.move')].every(label => greyedOf(label) === true), items);
   await shot(frame, 'pj-lire-2-menu');
   await page.keyboard.press('Escape');
@@ -109,7 +109,7 @@ async function playBeforeApp(run) {
   check('l\'app installée, la barre demande l\'extension « Lecture de PDF »', (await frame.locator('.ex-info').textContent()).includes(t('ex.lockedExtension', { name: EXTENSION })));
   await pressGreyed(page, openButton(frame));
   await frame.locator('.mod').waitFor();
-  check('le clic sur « Lire » grisé ouvre la fenêtre sur la ligne de l\'extension', await focusedRow(frame) === 'ext:sonde-y/lecture-pdf', await focusedRow(frame));
+  check('le clic sur « Ouvrir » grisé ouvre la fenêtre sur la ligne de l\'extension', await focusedRow(frame) === 'ext:sonde-y/lecture-pdf', await focusedRow(frame));
   await setExtension(frame, 'ext:sonde-y/lecture-pdf', true);
   await settle(page, frame);
   check('l\'extension est active', await extensionOn(frame, 'ext:sonde-y/lecture-pdf'));
@@ -127,7 +127,7 @@ async function playRead(run) {
   const before = { rows: (await rest.rows('Dossiers')).length, attachments: (await rest.attachments()).length, tables: await rest.tables() };
   await row(frame, 'contrat.pdf').click();
   const state = await buttonState(frame);
-  check('« Lire » est maintenant dégrisé', state.label === t('files.read') && !state.greyed, state);
+  check('« Ouvrir » est maintenant dégrisé', state.label === t('ex.open') && !state.greyed, state);
   check('la barre dit où le PDF s\'ouvre', (await frame.locator('.ex-info').textContent()).includes(t('ex.opensIn', { app: APP })));
   check('les contrastes du pied et de la barre tiennent (4,5:1)', (await contrastProblems(frame, '.ex')).length === 0, await contrastProblems(frame, '.ex'));
   await shot(frame, 'pj-lire-4-prete');

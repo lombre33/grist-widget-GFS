@@ -19,6 +19,7 @@ import { seedFiles } from './seed.mjs';
 import { apply } from './lab-rest.mjs';
 import { reloadGfs } from './lab-atelier.mjs';
 import { PAGE_PORT, openGfs, importPdf, pdfFile, waitForToast, shot, rowOf, openRowMenu, contrastProblems, windowFits, waitFor } from './lab-pdf.mjs';
+import { openLine, closeMenus } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -80,6 +81,7 @@ async function playConvert(run) {
   say('--- 2. un PDF de trois pages devient un document ---');
   const before = await snapshot(run);
   await openRowMenu(frame, 'Facture.pdf');
+  await openLine(frame, 'more');
   const items = await menuItems(frame);
   const at = items.findIndex(item => item.label === t('at.menu'));
   check('l\'article est actif, juste après « Atelier PDF »', at >= 0 && ITEM.test(items[at + 1].label) && !items[at + 1].greyed, items);
@@ -113,6 +115,7 @@ async function playScan(run) {
   await toExplorer(run);
   const { frame } = run;
   await openRowMenu(frame, 'Scan.pdf');
+  await openLine(frame, 'more');
   await documentItem(frame).click();
   await ask(frame).waitFor({ timeout: 90000 });
   const text = await ask(frame).innerText();
@@ -128,13 +131,14 @@ async function playScan(run) {
   await ask(frame).waitFor({ state: 'detached' });
   check('« Fermer » ne fait rien de plus : l\'explorateur est là, pas d\'atelier', await frame.locator('.ex').isVisible() && (await frame.locator('.mod.at').count()) === 0);
   await openRowMenu(frame, 'Scan.pdf');
+  await openLine(frame, 'more');
   await documentItem(frame).click();
   await ask(frame).waitFor({ timeout: 90000 });
   await frame.locator('[data-fk="ask-yes"]').click();
   await frame.locator('.mod.at').waitFor({ timeout: 30000 });
   const there = await waitFor(page, 'la ligne du scan', async () => (await frame.locator('.at-line-name').allTextContents()).some(name => name.includes('Scan')));
   check('« Ouvrir dans l\'Atelier PDF » ouvre l\'atelier avec ce PDF', there, await frame.locator('.at-line-name').allTextContents());
-  await page.keyboard.press('Escape');
+  await closeMenus(page, frame);
 }
 
 // ----- 4. Une présentation : le compte rendu
@@ -144,6 +148,7 @@ async function playSlides(run) {
   await toExplorer(run);
   const { frame } = run;
   await openRowMenu(frame, 'Diaporama.pdf');
+  await openLine(frame, 'more');
   await documentItem(frame).click();
   await ask(frame).waitFor({ timeout: 90000 });
   const text = await ask(frame).innerText();
@@ -162,6 +167,7 @@ async function playSlides(run) {
   check('« Annuler » n\'ouvre rien : l\'explorateur est toujours là et aucun document « Diaporama » n\'est rangé', await frame.locator('.ex').isVisible()
     && !(await run.rest.rows(MODELS)).some(row => row.Name === 'Diaporama'), await frame.locator('.ex').isVisible());
   await openRowMenu(frame, 'Diaporama.pdf');
+  await openLine(frame, 'more');
   await documentItem(frame).click();
   await ask(frame).waitFor({ timeout: 90000 });
   await frame.locator('[data-fk="ask-yes"]').click();

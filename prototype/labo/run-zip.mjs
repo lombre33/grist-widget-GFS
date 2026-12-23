@@ -3,7 +3,7 @@
 // à 700 × 400, à la vraie souris et au vrai clavier. Chaque ZIP téléchargé est relu par Python (`zipfile` : noms, dossiers, sommes de contrôle) et ses fichiers sont
 // comparés octet pour octet à ceux que le serveur garde.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-zip.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
-//   1. Le menu d'un dossier : « Télécharger le dossier (ZIP) » ; le ZIP porte le dossier, ses sous-dossiers, un dossier vide, les PDF tels que le serveur les garde.
+//   1. Le menu d'un dossier : « Télécharger (ZIP) » ; le ZIP porte le dossier, ses sous-dossiers, un dossier vide, les PDF tels que le serveur les garde.
 //   2. Le menu d'un choix (Ctrl+clic) : « Télécharger en ZIP (n) » ; deux fichiers de même nom venus de deux dossiers ne s'écrasent pas ; le nom du ZIP dit la date.
 //   3. Les articles grisés disent pourquoi (dossier sans fichier, un seul fichier pour un choix) ; le clic dit la phrase ; rien ne se télécharge.
 //   4. Le panneau de la tâche : progression, fichier en cours, « Annuler » (rien ne se télécharge), une tâche à la fois.
@@ -82,11 +82,11 @@ async function sameBytes(run, zip, expected) {
 // ----- 1. Le menu d'un dossier
 async function playFolder(run) {
   const { page, frame } = run;
-  say('--- 1. « Télécharger le dossier (ZIP) » ---');
+  say('--- 1. « Télécharger (ZIP) » ---');
   const before = await snapshot(run);
   await openMenu(frame, folderRow(frame, 'Compta'));
   const item = zipItem(frame, 'zip.menu.folder');
-  check('le menu d\'un dossier porte « Télécharger le dossier (ZIP) », actif, avec son icône', await item.count() === 1 && await item.getAttribute('aria-disabled') !== 'true'
+  check('le menu d\'un dossier porte « Télécharger (ZIP) », actif, avec son icône', await item.count() === 1 && await item.getAttribute('aria-disabled') !== 'true'
     && await item.locator('svg use').count() === 1, await item.count());
   await shot(frame, 'zip-menu-dossier');
   const got = await downloaded(page, () => item.click());
@@ -147,7 +147,7 @@ async function playGreyed(run) {
   page.on('download', count);
   await openMenu(frame, folderRow(frame, 'Archives'));
   const item = zipItem(frame, 'zip.menu.folder');
-  check('« Télécharger le dossier (ZIP) » d\'un dossier sans fichier est là, grisé (jamais masqué)', await item.count() === 1 && await item.getAttribute('aria-disabled') === 'true');
+  check('« Télécharger (ZIP) » d\'un dossier sans fichier est là, grisé (jamais masqué)', await item.count() === 1 && await item.getAttribute('aria-disabled') === 'true');
   await pressGreyed(page, item);
   check('un clic dit pourquoi : « Il n\'y a aucun fichier à télécharger ici. »', await said(frame, t('zip.empty')) === t('zip.empty'), await toast(frame));
   await closeMenus(page, frame);

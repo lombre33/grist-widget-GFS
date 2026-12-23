@@ -17,6 +17,7 @@ import { reloadGfs } from './lab-atelier.mjs';
 import { APP, appFrame, shown, itemOf, toExplorer } from './lab-document.mjs';
 import { PAGE_PORT, openGfs, importPdf, openRowMenu, waitFor } from './lab-pdf.mjs';
 import { pdfjs } from '../test/retext-engine.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const { t } = createI18n('fr');
 const ITEM = new RegExp(`^${t('pdoc.menu', { app: APP }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
@@ -81,6 +82,7 @@ try {
     if (await frame.locator('.mod.ask').waitFor({ timeout: 6000 }).then(() => true, () => false)) await frame.locator('[data-fk="ask-yes"]').click().catch(() => {});
     await waitFor(page, `${name} listé`, async () => (await frame.locator('.ls-row:not(.folder) .nm .t').allTextContents()).includes(name));
     await openRowMenu(frame, name);
+    await openLine(frame, 'more');
     await itemOf(frame, ITEM).click();
     const base = name.replace(/\.pdf$/, '');
     await waitFor(page, `l'app montre ${name}`, async () => { const seen = await shown(page); return Boolean(seen) && WORD_STATUS.test(seen.status) && seen.name === base; }, 150000);

@@ -12,7 +12,7 @@
 import { startLab } from './lab-setup.mjs';
 import { seedFiles } from './seed.mjs';
 import { say, check } from './lab-common.mjs';
-import { explorerTools } from './lab-gestes.mjs';
+import { explorerTools, openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -192,6 +192,7 @@ check('le rangement de GFS n\'a pas bougé', JSON.stringify(await gfsLines()) ==
 say('\n6. Grisé, Échap, clic dehors (qui ne ferme rien)');
 await openRowMenu(row(newName));
 // Un article grisé reste cliquable (il explique) : le geste est forcé, mais c'est toujours la vraie souris.
+await openLine(frame, 'more');
 await menuItem(/Dupliquer|Duplicate/).click({ force: true });
 await page.waitForTimeout(200);
 const appOnly = await toast();

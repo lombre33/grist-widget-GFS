@@ -773,7 +773,7 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
 5. [D] `lire` (facultatif ; demande du porteur du 03/11, « lire un PDF dans le mode Lecture de Publipostage+ ») : les types de fichiers
    **que GFS garde** (6.6 ; aujourd'hui `pdf`) que l'app sait lire. Une entrée `{ type, extension? }` : `type` est le type du fichier
    (un mot en minuscules, comme `pdf`) ; `extension` est l'identifiant d'une extension de l'app (déclarée dans `extensions`) qui apporte
-   la lecture : sans elle, c'est le socle de l'app qui lit. GFS en fait le geste principal d'un fichier gardé : « Lire » à la place de
+   la lecture : sans elle, c'est le socle de l'app qui lit. GFS en fait le geste principal d'un fichier gardé : « Ouvrir » à la place de
    « Télécharger », qui reste dans le menu de la ligne ; quand aucune app du catalogue ne lit le type, le fichier se télécharge comme
    avant (6.6, point 7). Plusieurs apps peuvent lire un même type : la première qui est prête sert, sinon la première déclarée dit
    ce qui manque. Le déroulement est en 5.4, point 8. L'app ne reçoit jamais le droit d'écrire ce que GFS garde.
@@ -2313,7 +2313,7 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
 8. [T] **Lire un fichier que GFS garde** (demande du porteur du 03/11, lot 2 de l'étude PDF ; **construit et mesuré le 03/11**).
    `actions.lire` (2.7, point 5) dit quelles apps lisent quel type. Devant un fichier gardé (6.6), GFS prend la première app prête
    qui le lit :
-   - **Le geste** : « Lire » est le geste principal (le bouton du pied, Entrée, le double-clic, le premier article du menu de la
+   - **Le geste** (« Lire » jusqu'au 23/12, « Ouvrir » depuis : 6.4 point 58) : c'est le geste principal (le bouton du pied, Entrée, le double-clic, le premier article du menu de la
      ligne) ; « Télécharger » passe dans le menu ; la barre d'information dit « S'ouvre dans <app> ». Quand aucune app ne lit le
      type, rien ne change (6.6, point 7).
    - **Grisé, jamais masqué** : l'app n'est pas installée, l'extension qui lit est éteinte, ou l'app ne reçoit pas encore le fichier
@@ -3779,6 +3779,13 @@ rangée d'un fichier, selon ce qui vient d'abord.
     - **Un onglet** : 30 px, 13 px demi-gras, un trait de 2 px sous celui qui est choisi. **Un titre de section** : 13 px demi-gras, casse normale, dans la couleur du texte. Les petites capitales ne restent qu'aux libellés d'un champ dans une fiche, aux en-têtes de colonnes et aux titres d'un menu.
     - **Rien ne se clique sous 24 px** : un dessin plus petit garde sa taille et gagne sa cible autour (`::before`). Les liens dans une phrase font la hauteur de leur ligne. L'accessibilité renforcée porte les trois hauteurs à 36 px par trois jetons (`--h-line`, `--h-bar`, `--h-win`, `css/acces.css`).
     - [T] `test/tailles.test.mjs`, `test/fenetres-css.test.mjs`, `test/acces.test.mjs`. [M] `labo/run-tailles.mjs` (vrai Grist : cinquante-neuf écrans, français clair et anglais sombre ; `LAB_TOUR` en joue une partie), mesure commune `labo/lab-formes.mjs`.
+58. [T] **Les menus courts : ce qui sert d'abord, un seul ordre, un seul mot pour ouvrir (23/12, changement 8 de l'audit de l'interface du 22/12)**.
+    - **« Nouveau »** (le bouton, le clic droit dans le vide, un dossier vide) : « Nouveau dossier » ; les types **prêts à créer**, puis « Script Python » ; **« Autres types »**, qui dit combien sont à installer et range ceux dont l'app ou l'extension manque, chacun avec le nom de ce qu'il faut installer (la raison entière dans l'infobulle, le clic mène à son app) ; **« Annuaire, guide, répertoire »**, les trois modules qu'on crée une fois ; « Depuis un modèle… » ; « Importer ». Un type remonte dans la liste dès que son app est installée. Dix lignes au lieu de seize dans un document où Publipostage+ est seule installée ; rien n'est retiré.
+    - **Le menu d'une ligne a un seul ordre**, pour un document, un PDF, un dossier, un raccourci, un dossier lié ou reçu, une pièce jointe et un choix de plusieurs fichiers : ouvrir, télécharger, l'Atelier PDF, partager, épingler, renommer, déplacer, **« Plus »**, un trait, la corbeille. « Plus » range l'onglet du navigateur, la copie, le raccourci, le lien dans un espace, le suivi et « Ouvrir comme document » (un fichier) ; l'onglet, l'apparence et le lien (un dossier). Une vue peut poser un geste à elle juste après « Ouvrir » (« Retirer des ouverts », « Aller au fichier d'origine »).
+    - **Une ligne ne range jamais deux articles ou moins** (`underMore`) : ils restent dans le menu. Un article nouveau va sous « Plus », sauf s'il sert tous les jours.
+    - **Un seul mot** : « Ouvrir », avec la même icône, devant un document, un dossier et un PDF. « Lire » et « Ouvrir le dossier » n'existent plus ; « Télécharger » reste le geste principal d'un PDF qu'aucune app ne lit. « Télécharger (ZIP) » pour un dossier.
+    - **La hauteur** : un menu va jusqu'à 352 px (300 avant) et jamais plus que sa place : « Nouveau » tient sous son bouton à 700 × 400, sans défiler.
+    - [T] `test/explorer-menus.test.mjs`, `test/explorer-context.test.mjs`, `test/explorer-batch.test.mjs`. [M] `labo/run-menus.mjs` (vrai Grist, français clair et anglais sombre, vraie souris et vrai clavier) ; les essais du labo ouvrent une ligne qui range par `openLine` et ferment par `closeMenus` (`labo/lab-gestes.mjs`).
 
 ### 6.5 Préserver l'inconnu
 
@@ -3846,7 +3853,7 @@ fichier lui-même en pièce jointe de Grist.
    chez le porteur). Le cadre l'ajoute à l'envoi ; le téléchargement, une lecture simple, n'en a pas besoin. [M] Mesuré le
    03/11 (faits vérifiés, 14).
 7. [T] **Ouvrir un PDF**, c'est le **lire** dans l'app dont le manifeste le déclare (`actions.lire`, 2.7, point 5 ; 5.4, point 8) :
-   « Lire » est alors le geste principal et « Télécharger » reste dans le menu de la ligne. Quand aucune app du catalogue ne le lit,
+   « Ouvrir » est alors le geste principal et « Télécharger » reste dans le menu de la ligne. Quand aucune app du catalogue ne le lit,
    c'est le télécharger sous son nom (un lien invisible cliqué ; le bouton du pied et le menu disent « Télécharger »). Dupliquer copie la
    ligne (point 13) ; supprimer passe par la corbeille (point 10), et GFS le fait lui-même (6.3, point 2, ne vaut que pour les
    tables d'une app). **Jusqu'au 04/11**, supprimer retirait la ligne tout de suite, après une question : c'est devenu « Supprimer

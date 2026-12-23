@@ -10,6 +10,7 @@
 import { startLab } from './lab-setup.mjs';
 import { say, check } from './lab-common.mjs';
 import { ROW, openSettings, clickSettingsRow, openThemeWindow, settingsRows } from './reglages-gestes.mjs';
+import { openLine, closeMenus } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -57,12 +58,12 @@ async function pass(white) {
     // 1c. le menu « Nouveau » (lignes grisées des apps pas installées : « Demande l'app … »).
     await frame.getByRole('button', { name: new RegExp(`^\\s*${WORDS.newMenu}`) }).first().click();
     await frame.locator('.menu').first().waitFor();
+    await openLine(frame, 'modules');
     const locked = await frame.locator('.menu [aria-disabled="true"]').evaluateAll(nodes => nodes.map(node => `${node.textContent}|${node.getAttribute('title') || ''}`).join('\n'));
     const newMenu = await brands(frame);
     say(`  lignes grisées du menu « Nouveau » : ${locked.split('\n').length}, marque comptée : ${newMenu}`);
     check(white ? 'le menu « Nouveau » et ses lignes grisées : aucune marque' : 'témoin : une ligne grisée du menu « Nouveau » dit « (Grist Factory Suite) »', white ? newMenu === 0 : BRAND.test(locked), locked.slice(0, 200));
-    await lab.page.keyboard.press('Escape');
-    await frame.locator('.menu').first().waitFor({ state: 'detached' }).catch(() => {});
+    await closeMenus(lab.page, frame);
     // 1d. le menu « Réglages » : le nom du bouton et les lignes.
     await openSettings(frame);
     const settingsButton = await frame.locator('.ex-rail .tb:not(.tb-bell)[aria-haspopup="menu"]').getAttribute('aria-label');

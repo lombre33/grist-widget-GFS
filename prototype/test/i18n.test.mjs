@@ -155,7 +155,9 @@ test('la liste étroite de l\'annuaire écrit « libellé : valeur » en frança
 // dit « répertoire » ; l'annuaire (les personnes, les lieux) reste « Directory ». Les identifiants (`GFS_Directories`) ne sont pas des mots.
 test('chaque texte qui dit « répertoire » en français dit « catalogue » en anglais, jamais « directory »', () => {
   const words = text => text.replace(/GFS_\w+/g, '');
-  const keys = Object.keys(STRING_TABLES.fr).filter(key => /r[ée]pertoire/i.test(STRING_TABLES.fr[key]));
+  // « Annuaire, guide, répertoire » (« Nouveau ») nomme les deux : « Directory, guide, catalogue ».
+  const both = new Set(['ex.once']);
+  const keys = Object.keys(STRING_TABLES.fr).filter(key => !both.has(key) && /r[ée]pertoire/i.test(STRING_TABLES.fr[key]));
   assert.ok(keys.length >= 20, `les textes du répertoire ne se retrouvent plus (${keys.length})`);
   const wrong = keys.filter(key => /director/i.test(words(STRING_TABLES.en[key])) || !/catalogue/i.test(STRING_TABLES.en[key]));
   assert.deepEqual(wrong, [], 'un texte du répertoire doit dire « catalogue » en anglais');

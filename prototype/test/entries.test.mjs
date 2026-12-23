@@ -33,7 +33,7 @@ test('lockOf : sous l\'accès complet seulement, puis l\'app à installer, le ty
   const file = (app, extra = {}) => ({ app, known: true, typeInfo: { extension: null }, ...extra });
   assert.equal(entries.lockOf(file('publipostage')), null, 'une app installée, un type connu : rien ne grise');
   assert.equal(entries.lockOf(file(FILES_APP)), null, 'un fichier que GFS garde : aucune app à installer');
-  assert.deepEqual(entries.lockOf(file('automation')), { text: 'ex.lockedApp {"app":"Automation+"}', focus: 'app:automation' });
+  assert.deepEqual(entries.lockOf(file('automation')), { text: 'ex.lockedApp {"app":"Automation+"}', focus: 'app:automation', needs: 'Automation+' });
   assert.deepEqual(entries.lockOf(file('publipostage', { known: false })), { text: 'ex.lockedType {"app":"Publipostage+"}' });
   const extension = entries.lockOf(file('publipostage', { typeInfo: { extension: 'lecture-pdf' } }));
   assert.equal(extension.focus, 'ext:publipostage/lecture-pdf', 'l\'extension éteinte se débloque sur sa ligne de la fenêtre');

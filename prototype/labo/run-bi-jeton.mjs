@@ -12,7 +12,7 @@ import { serve } from './lab-server.mjs';
 import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { PAGE_PORT, sha256, openGfs, pdfFile, waitFor, settle, closeModules } from './lab-pdf.mjs';
-import { installApp } from './lab-gestes.mjs';
+import { installApp, openLine } from './lab-gestes.mjs';
 import { apply, rowsOf } from './lab-rest.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
@@ -51,6 +51,7 @@ async function openBi(run) {
   await closeModules(page, frame);
   await frame.locator('.btn.primary').click();
   await frame.locator('.menu').waitFor();
+  await openLine(frame, 'modules');
   await frame.locator('.menu-item', { hasText: NEW }).first().click();
   await waitFor(page, 'Grist-BI démarre', async () => {
     const each = appFrame(page);

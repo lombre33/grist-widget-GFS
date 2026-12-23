@@ -179,8 +179,8 @@ async function playOwner(run) {
   check('F2 et Suppr ne font rien (ni fenêtre, ni écriture)', (await frame.locator('.mod').count()) === 0 && files(await pinRows(run), OWNER).includes('direction'));
   await openMenu(frame, lostRow(frame, 'Espaces/Direction'));
   const grey = await frame.locator('.menu [role="menuitem"]').evaluateAll(nodes => nodes.map(node => [node.textContent.trim().replace(/\s+/g, ' '), node.getAttribute('aria-disabled') === 'true']));
-  check('le menu : « Ouvrir le dossier », « Renommer » et « Partager… » grisés, « Retirer des favoris » agit', same(grey, [[t('ex.openFolder'), true], [t('ex.unpin'), false], [t('ex.rename'), true],
-    [t('share.menu'), true]]) || grey.length === 4 && grey.filter(([, off]) => !off).length === 1 && grey.find(([, off]) => !off)[0].startsWith(t('ex.unpin')), grey);
+  check('le menu : « Ouvrir », « Renommer » et « Partager… » grisés, « Retirer des favoris » agit', same(grey, [[t('ex.open'), true], [t('share.menu'), true], [t('ex.unpin'), false],
+    [t('ex.rename'), true]]) || grey.length === 4 && grey.filter(([, off]) => !off).length === 1 && grey.find(([, off]) => !off)[0].startsWith(t('ex.unpin')), grey);
   await shot(frame, '4-menu');
   await page.keyboard.press('Escape');
 

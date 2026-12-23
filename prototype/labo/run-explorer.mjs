@@ -3,6 +3,7 @@
 import { startLab } from './lab-setup.mjs';
 import { seedFiles } from './seed.mjs';
 import { say } from './lab-common.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -92,6 +93,7 @@ await row('Contrat de prestation').hover();
 await row('Contrat de prestation').locator('.rb.mn').click();
 await shot('10-menu-ligne');
 // Un article grisé reste cliquable (il explique) : le geste est forcé, mais c'est toujours la vraie souris. Épingler, renommer et déplacer : run-ranger.mjs.
+await openLine(frame, 'more');
 await frame.locator('.menu-item', { hasText: /Dupliquer|Duplicate/ }).click({ force: true });
 await page.waitForTimeout(200);
 say('« Dupliquer », grisé :', await frame.locator('#toast').innerText());

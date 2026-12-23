@@ -17,28 +17,50 @@ import { documentItem } from './explorer-document.js';
 
 const item = (label, glyph, run, hint) => ({ label, icon: glyph, run, hint });
 
-// Le menu « Nouveau » (le bouton de la barre, le clic droit dans le vide de la liste) : « Nouveau dossier » d'abord, puis un article par type de fichier à
-// créer, « Depuis un modèle… » (la galerie des modèles de départ de toutes les apps : contrats 5.4, point 13 ; toujours là, ses apps sans modèle y sont
-// grisées) et « Importer » (un sous-menu : un article par format qu'une app reçoit d'un autre logiciel, contrats 2.7, point 4). Quand rien ne peut
-// s'enregistrer (`opts.writeLock()`, js/explorer/explorer-write-lock.js) : « Nouveau dossier » est grisé avec la mention et la raison du contrôleur, et, quand
-// c'est l'accès complet qui manque, « Depuis un modèle… » et « Importer » le sont aussi (comme les types) ; le clic dit la raison, rien ne démarre.
+// « Plus » : ce qui sert moins souvent, sous une ligne au bout des gestes courants (23/12, changement 8 de l'audit de l'interface ; contrats 6.4 point 58). Une
+// ou deux lignes ne se rangent pas : elles restent dans le menu.
+export const underMore = (t, items) => (items.length > 2 ? [{ label: t('ex.menuMore'), icon: 'more', submenu: items }] : items);
+
+// Ce que « Nouveau » range sous une ligne : les types dont l'app ou l'extension est à installer (« Autres types », qui dit combien), et les modules de GFS
+// qu'on crée une fois (annuaire, guide, répertoire). Un type remonte dans la liste dès que son app est installée. Un seul article ne se range pas.
+const ONCE = new Set(['annuaire', 'guide', 'repertoire']);
+const grouped = (entries, line, toItem) => (entries.length > 1 ? [{ ...line, submenu: entries.map(toItem) }] : entries.map(toItem));
+
+// Le menu « Nouveau » (le bouton de la barre, le clic droit dans le vide de la liste) : « Nouveau dossier » d'abord, puis un article par type de fichier prêt à
+// créer, « Autres types », « Annuaire, guide, répertoire », « Depuis un modèle… » (la galerie des modèles de départ de toutes les apps : contrats 5.4, point
+// 13 ; toujours là, ses apps sans modèle y sont grisées) et « Importer » (un sous-menu : un article par format qu'une app reçoit d'un autre logiciel, contrats
+// 2.7, point 4). Quand rien ne peut s'enregistrer (`opts.writeLock()`, js/explorer/explorer-write-lock.js) : « Nouveau dossier » est grisé avec la mention et
+// la raison du contrôleur, et, quand c'est l'accès complet qui manque, « Depuis un modèle… » et « Importer » le sont aussi (comme les types) ; le clic dit la
+// raison, rien ne démarre.
 // x : { t, opts (newTypes(), importTypes(), onNew(entrée), onImport(entrée), onTemplates(), notice(texte), writeLock()), newFolder() }
 export function newItems(x) {
   const { t, opts } = x;
   const lock = opts.writeLock ? opts.writeLock() : null;
   const grey = (on, run) => (on ? { greyed: true, hint: lock.hint, title: lock.text, run: () => opts.notice(lock.text) } : { run });
   const article = (entry, run) => ({ label: entry.label, icon: entry.icon, family: entry.family, greyed: entry.greyed, hint: entry.hint, run });
-  const types = opts.newTypes().map(entry => article(entry, () => opts.onNew(entry)));
-  const items = [{ label: t('ex.newFolder'), icon: 'folder-plus', ...grey(lock, x.newFolder) }, ...(types.length ? ['-', ...types] : [])];
+  const create = entry => article(entry, () => opts.onNew(entry));
+  const types = opts.newTypes();
+  const once = types.filter(entry => ONCE.has(entry.kind));
+  const toInstall = types.filter(entry => entry.greyed && entry.focus);
+  // Prêt à créer (ou grisé pour une raison qui ne s'installe pas) : le rappel d'un module de GFS (« Script Python ») passe dans l'infobulle, le menu reste
+  // étroit.
+  const ready = types.filter(entry => !once.includes(entry) && !toInstall.includes(entry))
+    .map(entry => (entry.kind && !entry.greyed ? { ...create(entry), hint: '', title: entry.hint } : create(entry)));
+  const others = grouped(toInstall, { label: t('ex.otherTypes'), icon: 'modules', hint: t('ex.otherTypes.hint', { n: toInstall.length }) },
+    entry => ({ ...create(entry), hint: entry.needs || entry.hint, title: entry.reason }));
+  const items = [{ label: t('ex.newFolder'), icon: 'folder-plus', ...grey(lock, x.newFolder) }];
+  if (ready.length || others.length) items.push('-', ...ready, ...others);
   // Un format grisé garde sa mention courte, coupée si le panneau est étroit : l'infobulle dit la raison en entier (le clic aussi).
   const imports = opts.importTypes().map(entry => ({ ...article(entry, () => opts.onImport(entry)), title: entry.greyed ? entry.reason : null }));
   const noAccess = lock && lock.access;
+  const shut = noAccess ? { greyed: true, hint: lock.hint } : {};
+  if (once.length) items.push('-', ...grouped(once, { label: t('ex.once'), icon: 'annuaire', ...shut }, create));
   items.push('-', { label: t('ex.templates'), icon: 'template', ...grey(noAccess, () => opts.onTemplates()) });
-  if (imports.length) items.push({ label: t('ex.import'), icon: 'import', submenu: imports, ...(noAccess ? { greyed: true, hint: lock.hint } : {}) });
+  if (imports.length) items.push({ label: t('ex.import'), icon: 'import', submenu: imports, ...shut });
   return items;
 }
 
-// « Ouvrir dans un nouvel onglet du navigateur » (js/explorer/explorer-newtab.js ; le clic molette et Ctrl+clic le font aussi) : juste après « Ouvrir » ; grisé
+// « Ouvrir dans un nouvel onglet du navigateur » (js/explorer/explorer-newtab.js ; le clic molette le fait aussi) : le premier article de « Plus » ; grisé
 // quand la ligne ne s'ouvre pas ainsi, le clic dit pourquoi. Rien (liste vide) sans l'ouverture (les essais de l'explorateur seul).
 function newTabItem(x, key) {
   const { t, opts, newTab } = x;
@@ -58,13 +80,11 @@ export function rowItems(x, key) {
     const { filing } = opts;
     const link = opts.links ? opts.links.linkAt(path) : null;
     if (link) return linkFolderItems(x, key, link);
-    return [item(t('ex.openFolder'), 'open', () => act.activate(key), t('key.enter')), ...newTabItem(x, key), pinFolderItem(x, key),
-      ...downloadFolderItem(x, path),
-      item(t('ex.rename'), 'edit', () => void filing.renameFolder(path), 'F2'), ...lookItem(x, path),
-      item(t('ex.move'), 'move', () => void filing.moveFolder(path), choice ? undefined : 'Ctrl+X, V'), shareFolderItem(x, path),
-        ...linkFolderItem(x, path),
-        '-',
-        deleteFolderItem(x, key)];
+    return [item(t('ex.open'), 'open', () => act.activate(key), t('key.enter')), ...downloadFolderItem(x, path), shareFolderItem(x, path),
+      pinFolderItem(x, key),
+      item(t('ex.rename'), 'edit', () => void filing.renameFolder(path), 'F2'),
+      item(t('ex.move'), 'move', () => void filing.moveFolder(path), choice ? undefined : 'Ctrl+X, V'),
+      ...underMore(t, [...newTabItem(x, key), ...lookItem(x, path), ...linkFolderItem(x, path)]), '-', deleteFolderItem(x, key)];
   }
   const file = x.shown.find(entry => entry.key === key);
   if (!file) return null;
@@ -72,13 +92,13 @@ export function rowItems(x, key) {
   return ({ trash: () => trashItems(x, file), shared: () => sharedItems(x, file) })[x.view]?.() || fileItems(x, file);
 }
 
-// « Télécharger le dossier (ZIP) » (js/explorer/download-control.js) : le dossier et ses sous-dossiers dans un ZIP ; grisé pendant un choix, pendant un autre
+// « Télécharger (ZIP) » (js/explorer/download-control.js) : le dossier et ses sous-dossiers dans un ZIP ; grisé pendant un choix, pendant un autre
 // téléchargement et quand aucun de ses fichiers ne peut entrer, le clic dit pourquoi. Rien (liste vide) sans le contrôle (les essais de l'explorateur seul).
 function downloadFolderItem(x, path) {
   return x.opts.downloads ? [x.opts.downloads.folderItem(path, x.choice)] : [];
 }
 
-// « Apparence… » (js/explorer/look-gestures.js) : juste après « Renommer », sur un dossier de « Moi » ; grisé pendant un choix et pour un dossier d'un espace,
+// « Apparence… » (js/explorer/look-gestures.js) : sous « Plus », sur un dossier de « Moi » ; grisé pendant un choix et pour un dossier d'un espace,
 // le clic dit pourquoi. Rien (liste vide) sans les gestes (les essais de l'explorateur seul).
 function lookItem(x, path) {
   const { t, opts } = x;
@@ -115,10 +135,10 @@ function shortcutItems(x, file) {
   const why = choice ? t('ex.choose.newOff') : null;
   const gesture = (label, glyph, run, hint) => ({ label, icon: glyph, hint, greyed: why !== null, run: () => (why ? opts.notice(why) : void run()) });
   const open = x.openAs(file);
-  return [{ ...item(open.label, open.icon, () => act.activate(file.key), t('key.enter')), greyed: open.greyed }, ...newTabItem(x, file.key),
+  return [{ ...item(open.label, open.icon, () => act.activate(file.key), t('key.enter')), greyed: open.greyed },
     { label: t('sc.origin'), icon: 'move', greyed: missing, run: () => (missing ? opts.notice(t('sc.missing')) : act.showOrigin(file)) },
     gesture(t('ex.rename'), 'edit', () => opts.shortcuts.rename(file), 'F2'),
-    gesture(t('ex.move'), 'move', () => opts.filing.moveFile(file), choice ? undefined : 'Ctrl+X, V'), '-',
+    gesture(t('ex.move'), 'move', () => opts.filing.moveFile(file), choice ? undefined : 'Ctrl+X, V'), ...newTabItem(x, file.key), '-',
     gesture(t('sc.remove'), 'trash', () => opts.shortcuts.remove(file), t('key.delete'))];
 }
 
@@ -128,7 +148,7 @@ function groupItems(x, key) {
   const { t } = x;
   const row = x.rows.find(entry => rowKey(entry) === key);
   if (!row) return null;
-  return [item(t('ex.openFolder'), 'open', () => x.act.activate(key), t('key.enter')),
+  return [item(t('ex.open'), 'open', () => x.act.activate(key), t('key.enter')),
     item(row.pinned ? t('ex.unpin') : t('ex.pin'), 'pin', () => void x.opts.filing.togglePinFolder(pinPathOf(row))),
     ...(row.pending ? [item(t('rx.folder.answer'), 'check', () => void x.shared.askFolder(row))] : [])];
 }
@@ -150,9 +170,8 @@ function lostItems(x, key) {
   const row = x.rows.find(entry => rowKey(entry) === key);
   if (!row) return null;
   const grey = (label, glyph) => ({ label, icon: glyph, greyed: true, run: () => opts.notice(lostSentence(t, row)) });
-  return [grey(t('ex.openFolder'), 'open'), item(t('ex.unpin'), 'pin', () => void opts.filing.togglePinFolder(pinPathOf(row))), '-',
-    grey(t('ex.rename'), 'edit'),
-    grey(t('share.menu'), 'user')];
+  return [grey(t('ex.open'), 'open'), grey(t('share.menu'), 'user'), item(t('ex.unpin'), 'pin', () => void opts.filing.togglePinFolder(pinPathOf(row))),
+    grey(t('ex.rename'), 'edit')];
 }
 
 // « Partager… » d'un dossier ou d'un espace (js/sharing/share-control.js) : les dossiers et les espaces se partagent (la ligne d'un espace ouvre le partage de
@@ -192,9 +211,9 @@ function linkFolderItems(x, key, link) {
   const { t, opts, choice, act } = x;
   const fixed = (label, glyph) => ({ label, icon: glyph, greyed: true, run: () => opts.notice(t('slink.fixed')) });
   const why = choice ? t('ex.choose.newOff') : null;
-  return [item(t('ex.openFolder'), 'open', () => act.activate(key), t('key.enter')), ...newTabItem(x, key), fixed(t('ex.rename'), 'edit'),
-    fixed(t('ex.move'), 'move'),
-    { label: t('share.menu'), icon: 'user', greyed: true, run: () => opts.notice(t('share.folder.link')) }, '-',
+  return [item(t('ex.open'), 'open', () => act.activate(key), t('key.enter')),
+    { label: t('share.menu'), icon: 'user', greyed: true, run: () => opts.notice(t('share.folder.link')) }, fixed(t('ex.rename'), 'edit'),
+    fixed(t('ex.move'), 'move'), ...newTabItem(x, key), '-',
     { label: t('slink.remove'), icon: 'trash', greyed: why !== null, run: () => (why ? opts.notice(why) : void opts.links.remove(link)) }];
 }
 
@@ -218,7 +237,7 @@ function sharedItems(x, file) {
   if (file.direct) return fileItems(x, file);
   const open = x.openAs(file);
   return x.shared.menu(file) || [{ label: open.label, icon: open.icon, hint: x.t('key.enter'), greyed: open.greyed, run: () => x.act.activate(file.key) },
-    ...x.kept.extras(file), ...atelierItem(x, file), ...documentKept(x, file), ...shortcutCreateItem(x, file)];
+    ...x.kept.extras(file), ...atelierItem(x, file), ...underMore(x.t, [...documentKept(x, file), ...shortcutCreateItem(x, file)])];
 }
 
 // Pourquoi un geste (la corbeille ou la copie) est grisé pour ce fichier : { text, offer } (la phrase, et vrai quand elle renvoie à l'app : le clic propose
@@ -282,14 +301,11 @@ function fileItems(x, file) {
   // Dans « Ouverts » : sortir le fichier de la liste, sans le fermer ni le toucher.
   const drop = x.view === 'opened' ? [item(t('ex.openedDrop'), 'x', () => void act.dropOpened(file.key))] : [];
   const linkTo = opts.links ? [linkFileItem(x, file, whyShare)] : [];
-  return [{ ...item(open.label, open.icon, () => act.activate(file.key), t('key.enter')), greyed: open.greyed }, ...newTabItem(x, file.key), ...drop, ...extras,
-    ...downloadFileItem(x, file),
-    ...atelierItem(x, file), ...documentKept(x, file),
-    share,
-    ...linkTo,
-    ...watchItem(x, file), ...shortcutCreateItem(x, file),
+  return [{ ...item(open.label, open.icon, () => act.activate(file.key), t('key.enter')), greyed: open.greyed }, ...drop, ...extras,
+    ...downloadFileItem(x, file), ...atelierItem(x, file), share,
     item(file.pinned ? t('ex.unpin') : t('ex.pin'), 'pin', () => void filing.togglePin(file)),
-    item(t('ex.rename'), 'edit', () => void filing.rename(file), 'F2'), duplicate,
-      item(t('ex.move'), 'move', () => void filing.moveFile(file), choice ? undefined : 'Ctrl+X, V'),
+    item(t('ex.rename'), 'edit', () => void filing.rename(file), 'F2'),
+    item(t('ex.move'), 'move', () => void filing.moveFile(file), choice ? undefined : 'Ctrl+X, V'),
+    ...underMore(t, [...newTabItem(x, file.key), duplicate, ...shortcutCreateItem(x, file), ...linkTo, ...watchItem(x, file), ...documentKept(x, file)]),
     '-', remove];
 }

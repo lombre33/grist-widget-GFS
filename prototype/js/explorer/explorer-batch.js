@@ -224,11 +224,10 @@ export class Batch {
         gesture(t('trash.purge'), 'trash', () => this.purge(keys), t('key.delete'))];
     }
     const single = (label, glyph) => ({ label, icon: glyph, greyed: true, run: () => this.#say(why || t('multi.one')) });
-    return [single(t('ex.open'), 'open'), single(t('otab.menu'), 'tab-open'), ...this.#atelierItem(keys), ...this.#downloadItem(keys),
-      single(t('share.menu'), 'user'),
-      single(t('ex.rename'), 'edit'),
-      gesture(this.#pinPlan(keys).on ? t('ex.pin') : t('ex.unpin'), 'pin', () => this.pin(keys)),
-        gesture(t('ex.duplicate'), 'copy', () => this.take(keys, 'duplicate'), 'Ctrl+D'),
-      gesture(t('ex.move'), 'move', () => this.move(keys), 'Ctrl+X, V'), '-', gesture(t('trash.move'), 'trash', () => this.trash(keys), t('key.delete'))];
+    // Le même ordre que le menu d'un seul fichier (js/explorer/explorer-menus.js).
+    return [single(t('ex.open'), 'open'), ...this.#downloadItem(keys), ...this.#atelierItem(keys), single(t('share.menu'), 'user'),
+      gesture(this.#pinPlan(keys).on ? t('ex.pin') : t('ex.unpin'), 'pin', () => this.pin(keys)), single(t('ex.rename'), 'edit'),
+      gesture(t('ex.move'), 'move', () => this.move(keys), 'Ctrl+X, V'), gesture(t('ex.duplicate'), 'copy', () => this.take(keys, 'duplicate'), 'Ctrl+D'),
+      single(t('otab.menu'), 'tab-open'), '-', gesture(t('trash.move'), 'trash', () => this.trash(keys), t('key.delete'))];
   }
 }

@@ -1,5 +1,5 @@
 // Ce que « Ouvrir » fait d'une ligne de l'explorateur (js/explorer/explorer.js) : où le fichier s'ouvre (`opensIn` : dans son app, ou sur l'ordinateur pour ce
-// que GFS garde) et le geste principal du bouton et du menu (`openAs` : « Ouvrir », « Lire », « Télécharger », « Restaurer »…). Sorti de l'explorateur pour
+// que GFS garde) et le geste principal du bouton et du menu (`openAs` : « Ouvrir », « Télécharger », « Restaurer »…). Sorti de l'explorateur pour
 // qu'il reste sous les 600 lignes de code de l'outil d'audit. Rien ne s'y garde : l'explorateur donne, par des fonctions, ce qu'il montre à l'instant de la
 // question.
 //
@@ -38,8 +38,8 @@ export class OpenAs {
     }
     if (x.view() === 'trash') return { label: x.t('trash.restore'), icon: 'restore', greyed: false };
     if (x.view() === 'pj' && file) {
-      const reader = x.pjReader(file); // « Lire » dans l'app qui lit les PDF, grisé tant qu'elle n'est pas prête ; sinon « Télécharger »
-      return reader ? { label: x.t('files.read'), icon: 'read', greyed: Boolean(reader.lock) } : { label: x.t('pj.download'), icon: 'download', greyed: false };
+      const reader = x.pjReader(file); // « Ouvrir » dans l'app qui lit les PDF, grisé tant qu'elle n'est pas prête ; sinon « Télécharger »
+      return reader ? { label: x.t('ex.open'), icon: 'open', greyed: Boolean(reader.lock) } : { label: x.t('pj.download'), icon: 'download', greyed: false };
     }
     const answer = x.view() === 'shared' && file && x.shared().openAs(file);
     if (answer) return answer;

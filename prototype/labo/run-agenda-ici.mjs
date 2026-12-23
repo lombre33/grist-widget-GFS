@@ -13,6 +13,7 @@ import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, folders, names, goTo } from './lab-pdf.mjs';
 import { gfsFrame } from './lab-droits.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const { t } = createI18n(lang);
@@ -76,6 +77,7 @@ async function installCalendar(run) {
 async function createAgenda(run, name, { cancel = false } = {}) {
   const { page, frame } = run;
   await frame.locator('header .btn.primary').click();
+  await openLine(frame, 'modules');
   await frame.getByRole('menuitem', { name: WORDS.agenda }).first().click();
   let app = null;
   for (let i = 0; i < 180 && !app; i++) { app = appFrame(page); if (!app) await sleep(500); }

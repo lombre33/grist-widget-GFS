@@ -9,7 +9,7 @@
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark ; LAB_LIVE=1 pour jouer le site en ligne de l'app au lieu de sa copie.
 import { startLab } from './lab-setup.mjs';
 import { say, check, constat } from './lab-common.mjs';
-import { installApp } from './lab-gestes.mjs';
+import { installApp, openLine, closeMenus } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -91,6 +91,7 @@ const appText = () => app.evaluate(() => document.body.innerText.replace(/\s+/g,
 const newMenuItem = async () => {
   await frame.locator('.btn.primary').click();
   await frame.locator('.menu').waitFor();
+  await openLine(frame, 'modules');
   return frame.locator('.menu-item', { hasText: WORDS.agenda }).first();
 };
 
@@ -100,7 +101,7 @@ await restart();
 let item = await newMenuItem();
 check('« Nouveau » propose « Agenda » (le manifeste de Calendrier+ déclare ce type), grisé tant que l\'app n\'est pas installée', (await item.count()) === 1 && (await item.getAttribute('aria-disabled')) === 'true', await item.count());
 await lab.shotPanel(run, '0-menu-grise', frame);
-await page.keyboard.press('Escape');
+await closeMenus(page, frame);
 await lab.openModules(frame);
 await installApp(frame, 'calendrier');
 await lab.settle(frame);

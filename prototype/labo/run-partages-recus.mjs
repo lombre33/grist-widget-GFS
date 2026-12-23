@@ -196,8 +196,8 @@ try {
 
   say('--- 6. une arrivée acceptée se lit comme un PDF de GFS ---');
   await rowOf(frame, 'Facture v2.pdf').click();
-  const wanted = frame.getByRole('button', { name: new RegExp(`^(${t('files.read')}|${t('files.download')})$`) });
-  check('le bouton principal dit « Lire » ou « Télécharger » devant une arrivée acceptée', (await wanted.count()) >= 1, await frame.evaluate(() => [...document.querySelectorAll('button')].map(node => node.textContent.trim()).filter(Boolean)));
+  const wanted = frame.getByRole('button', { name: new RegExp(`^(${t('ex.open')}|${t('files.download')})$`) });
+  check('le bouton principal dit « Ouvrir » ou « Télécharger » devant une arrivée acceptée', (await wanted.count()) >= 1, await frame.evaluate(() => [...document.querySelectorAll('button')].map(node => node.textContent.trim()).filter(Boolean)));
   const readLabel = (await wanted.first().innerText()).trim();
   if (readLabel === t('files.download')) {
     const [download] = await Promise.all([page.waitForEvent('download'), wanted.first().click()]);

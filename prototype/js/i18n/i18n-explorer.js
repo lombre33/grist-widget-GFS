@@ -19,6 +19,10 @@ export const EXPLORER_STRINGS = {
     'ex.typeFilter': 'Filtrer par type',
     'ex.new': 'Nouveau',
     'ex.import': 'Importer',
+    'ex.otherTypes': 'Autres types',
+    'ex.otherTypes.hint': '{n} à installer',
+    'ex.once': 'Annuaire, guide, répertoire',
+    'ex.menuMore': 'Plus',
     // L'arbre à gauche : Ouverts, Récents, Favoris, Moi, Résultats, Dossiers.
     'ex.opened': 'Ouverts',
     'ex.shown': 'affiché',
@@ -75,7 +79,6 @@ export const EXPLORER_STRINGS = {
     'ex.rename': 'Renommer',
     'ex.duplicate': 'Dupliquer',
     'ex.move': 'Déplacer vers…',
-    'ex.openFolder': 'Ouvrir le dossier',
     // Les fenêtres « Renommer » et « Déplacer » et leurs refus.
     'ex.renameTitle': 'Renommer « {name} »',
     'ex.nameLabel': 'Nouveau nom',
@@ -173,7 +176,6 @@ export const EXPLORER_STRINGS = {
     'files.readonlyHint': 'Lecture seule',
     'files.opensIn': 'Se télécharge sur votre ordinateur',
     'files.download': 'Télécharger',
-    'files.read': 'Lire',
     'files.reading': 'Ouverture de « {name} »…',
     'files.readFailed': '« {name} » n’a pas pu être ouvert : {reason}',
     'files.read.notYet': '{app} ne lit pas encore les PDF de {nom.gfs} : téléchargez-le pour l’ouvrir.',
@@ -230,6 +232,10 @@ export const EXPLORER_STRINGS = {
     'ex.typeFilter': 'Filter by type',
     'ex.new': 'New',
     'ex.import': 'Import',
+    'ex.otherTypes': 'Other types',
+    'ex.otherTypes.hint': '{n} to install',
+    'ex.once': 'Directory, guide, catalogue',
+    'ex.menuMore': 'More',
     // L'arbre à gauche : Ouverts, Récents, Favoris, Moi, Résultats, Dossiers.
     'ex.opened': 'Open',
     'ex.shown': 'shown',
@@ -285,7 +291,6 @@ export const EXPLORER_STRINGS = {
     'ex.rename': 'Rename',
     'ex.duplicate': 'Duplicate',
     'ex.move': 'Move to…',
-    'ex.openFolder': 'Open folder',
     // Les fenêtres « Renommer » et « Déplacer » et leurs refus.
     'ex.renameTitle': 'Rename “{name}”',
     'ex.nameLabel': 'New name',
@@ -380,7 +385,6 @@ export const EXPLORER_STRINGS = {
     'files.readonlyHint': 'Read-only',
     'files.opensIn': 'Downloads to your computer',
     'files.download': 'Download',
-    'files.read': 'Read',
     'files.reading': 'Opening “{name}”…',
     'files.readFailed': '“{name}” could not be opened: {reason}',
     'files.read.notYet': '{app} cannot read {nom.gfs} PDFs yet: download it to open it.',

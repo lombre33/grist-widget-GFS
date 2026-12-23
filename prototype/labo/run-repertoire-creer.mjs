@@ -15,6 +15,7 @@ import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { call } from './lab-rest.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs } from './lab-pdf.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -40,6 +41,7 @@ const created = async run => (await call(run.page, 'GET', `/api/docs/${run.docId
 async function openWindow(run) {
   const { frame } = run;
   await frame.locator('header .btn.primary').click();
+  await openLine(frame, 'annuaire');
   await frame.getByRole('menuitem', { name: new RegExp(`^${t('rp.menu')}`) }).first().click();
   await win(frame).waitFor({ state: 'visible' });
   await run.page.waitForTimeout(300);

@@ -18,6 +18,7 @@ import { reloadGfs } from './lab-atelier.mjs';
 import { APP, appFrame, shown, itemOf, ask, toExplorer } from './lab-document.mjs';
 import { PAGE_PORT, openGfs, importPdf, waitForToast, shot, openRowMenu, contrastProblems, windowFits, waitFor, fitPanel } from './lab-pdf.mjs';
 import * as fixtures from './pdf-fixture-blocs.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -48,6 +49,7 @@ async function prepare(run) {
 async function convert(run, name, { confirm = false } = {}) {
   const { page, frame } = run;
   await openRowMenu(frame, name);
+  await openLine(frame, 'more');
   await itemOf(frame, ITEM).click();
   if (confirm) {
     await ask(frame).waitFor({ timeout: 90000 });

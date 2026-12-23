@@ -9,7 +9,7 @@
 //   5. Restaurer : la ligne revient à son numéro, valeurs identiques ; la phrase de l'app, longue, tient dans le panneau.
 import { startLab } from './lab-setup.mjs';
 import { say, check } from './lab-common.mjs';
-import { collectWarnings, waiter, seedProbeFiles, reopenGfs, probeTools } from './lab-gestes.mjs';
+import { collectWarnings, waiter, seedProbeFiles, reopenGfs, probeTools, openLine, closeMenus } from './lab-gestes.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 
 const lang = process.env.LAB_LANG || 'fr';
@@ -88,11 +88,13 @@ check('l\'explorateur montre les trois formulaires de la sonde ZF', JSON.stringi
 
 say('=== 1. l\'app n\'est pas ouverte : les deux gestes sont grisés et disent d\'ouvrir l\'app ===');
 await openMenu('Inscription atelier');
+await openLine(frame, 'more');
 check('le menu de la ligne grise « Mettre à la corbeille » et « Dupliquer »', await greyed(t('trash.move')) && await greyed(t('ex.duplicate')), await frame.locator('.menu .menu-item').allInnerTexts());
 await item(t('trash.move')).click({ force: true }); // un article grisé reste cliquable pour la personne : le clic dit pourquoi
 check('un clic sur « Mettre à la corbeille » grisé dit d\'ouvrir l\'app, mot pour mot', await askedOpen(t('trash.openApp', { app: APP })) === t('trash.openApp', { app: APP }));
 await quiet();
 await openMenu('Inscription atelier');
+await openLine(frame, 'more');
 await item(t('ex.duplicate')).click({ force: true });
 check('un clic sur « Dupliquer » grisé le dit aussi', await askedOpen(t('copy.openApp', { app: APP })) === t('copy.openApp', { app: APP }));
 await quiet();
@@ -114,8 +116,9 @@ await ready();
 await answer('supprimer', 'oui');
 await showFiles('Inscription atelier');
 await openMenu('Inscription atelier');
+await openLine(frame, 'more');
 check('app ouverte : « Mettre à la corbeille » et « Dupliquer » sont dégrisés', !(await greyed(t('trash.move'))) && !(await greyed(t('ex.duplicate'))), await frame.locator('.menu .menu-item').allInnerTexts());
-await page.keyboard.press('Escape');
+await closeMenus(page, frame);
 await row('Inscription atelier').click();
 await page.keyboard.press('Delete');
 await modal.waitFor({ state: 'visible', timeout: 8000 });

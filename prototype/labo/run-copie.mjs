@@ -18,6 +18,7 @@ import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { seedFiles } from './seed.mjs';
 import { PAGE_PORT, openGfs, importSamples, sha256, waitForNames, waitForToast, shot, rowOf, goTo, openRowMenu, waitFor } from './lab-pdf.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -56,6 +57,7 @@ const filingOf = async (run, app, id) => (await run.rest.rows(FILING)).filter(ro
 const duplicateItem = frame => frame.getByRole('menuitem', { name: new RegExp(`^${t('ex.duplicate')}`) });
 async function duplicate(run, name) {
   await openRowMenu(run.frame, name);
+  await openLine(run.frame, 'more');
   await duplicateItem(run.frame).click();
 }
 
@@ -101,6 +103,7 @@ async function playDuplicate(run) {
   say('--- 1. « Dupliquer » sur un modèle ---');
   const original = byName(run.before, 'Contrat de prestation');
   await openRowMenu(frame, 'Contrat de prestation');
+  await openLine(frame, 'more');
   const item = duplicateItem(frame);
   const label = await item.textContent();
   check('le menu de la ligne propose « Dupliquer » dégrisé, avec ses raccourcis (Ctrl+C puis V)', (await item.getAttribute('aria-disabled')) !== 'true' && /Ctrl\+C/.test(label), label);

@@ -10,7 +10,7 @@ import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, openRowMenu, closeModules, importPdf, pdfFile, waitForNames } from './lab-pdf.mjs';
-import { showFiche } from './lab-gestes.mjs';
+import { showFiche, openLine } from './lab-gestes.mjs';
 import { seedFiles } from './seed.mjs';
 import { ROW, clickSettingsRow } from './reglages-gestes.mjs';
 import { seedAnnuaire } from './jeu-annuaire.mjs';
@@ -58,7 +58,7 @@ const escape = async (left = 0) => { await page.keyboard.press('Escape'); await 
 const settings = async row => { await clickSettingsRow(frame, row); await mod().first().waitFor(); };
 const menuItem = key => frame.locator('.menu .menu-item', { hasText: t(key) }).first();
 const rowMenu = async (key, file = 'Quittance de loyer') => { await openRowMenu(frame, file); await menuItem(key).click(); await mod().first().waitFor({ timeout: 15000 }); };
-const fromNew = async key => { await frame.locator('.ex-nav-row .btn.primary').click(); await menuItem(key).click(); await mod().first().waitFor({ timeout: 15000 }); };
+const fromNew = async key => { await frame.locator('.ex-nav-row .btn.primary').click(); if (key === 'rp.menu') await openLine(frame, 'annuaire'); await menuItem(key).click(); await mod().first().waitFor({ timeout: 15000 }); };
 const eachTab = async (name, scope = '.mod') => {
   const tabs = frame.locator(`${scope} [role="tab"]`);
   await tabs.first().waitFor({ timeout: 20000 });

@@ -540,7 +540,7 @@ export class Explorer {
     // lignes il dit d'en choisir une (à la corbeille, il les restaure toutes).
     this.#refs.openBtn.setAttribute('aria-disabled', String(ctx.selected ? open.greyed : !(ctx.multi && this.state.view === 'trash')));
     this.#refs.openBtn.title = ctx.selected || ctx.multi ? '' : this.#opts.i18n.t('ex.openNone');
-    // « Ouvrir » devient « Lire » ou « Télécharger » devant un fichier que GFS garde ; en mode choix, le bouton garde son mot (« Choisir »).
+    // « Ouvrir » devient « Télécharger » devant un fichier que GFS garde ; en mode choix, le bouton garde son mot (« Choisir »).
     if (!this.#choice) this.#refs.openBtn.textContent = open.label;
   }
 

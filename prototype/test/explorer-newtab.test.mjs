@@ -146,15 +146,16 @@ function menuContext(newTab, extra = {}) {
   };
 }
 
-test('le menu d\'une ligne : « Ouvrir dans un onglet du navigateur » suit « Ouvrir », avec Ctrl+Entrée ; un clic ouvre l\'onglet, le menu d\'un dossier l\'a aussi', () => {
+test('le menu d\'une ligne : « Ouvrir dans un onglet du navigateur » vient après « Déplacer… », avec Ctrl+Entrée ; un clic ouvre l\'onglet, le menu d\'un dossier l\'a aussi', () => {
   const opened = [];
   const newTab = { available: true, why: () => null, open: key => opened.push(key) };
   const x = menuContext(newTab);
   for (const key of ['publipostage:7', 'dir:Contrats']) {
     const items = rowItems(x, key);
-    assert.equal(items[1].label, t('otab.menu'), key);
-    assert.deepEqual([items[1].icon, items[1].hint, items[1].greyed], ['tab-open', t('key.ctrlEnter'), false]);
-    items[1].run();
+    const at = items.findIndex(entry => entry.label === t('otab.menu'));
+    assert.equal(items[at - 1].label, t('ex.move'), key);
+    assert.deepEqual([items[at].icon, items[at].hint, items[at].greyed], ['tab-open', t('key.ctrlEnter'), false]);
+    items[at].run();
   }
   assert.deepEqual(opened, ['publipostage:7', 'dir:Contrats']);
 });
@@ -162,7 +163,7 @@ test('le menu d\'une ligne : « Ouvrir dans un onglet du navigateur » suit « O
 test('le menu d\'une ligne : l\'article est grisé quand la ligne ne s\'ouvre pas ainsi, le clic dit pourquoi ; sans geste possible, il n\'y est pas', () => {
   const opened = [];
   const grey = menuContext({ available: true, why: () => 'Parce que.', open: key => opened.push(key) });
-  const item = rowItems(grey, 'publipostage:7')[1];
+  const item = rowItems(grey, 'publipostage:7').find(entry => entry.label === t('otab.menu'));
   assert.equal(item.greyed, true);
   item.run();
   assert.deepEqual([opened, grey.notices], [[], ['Parce que.']]);

@@ -18,6 +18,7 @@ import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { seedFiles } from './seed.mjs';
 import { PAGE_PORT, openGfs, waitForNames, waitForToast, shot, rowOf, goTo, openRowMenu, waitFor } from './lab-pdf.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -130,6 +131,7 @@ async function playRenameCopy(run) {
   const rows = await run.rest.rows(MODELS);
   check('F2 : le nom est écrit dans `Name` de `Publipostage_Templates`, sur la ligne du modèle', Boolean(byName(rows, 'Quittance de loyer 2025')) && !byName(rows, 'Quittance de loyer'));
   await openRowMenu(frame, 'Contrat de prestation');
+  await openLine(frame, 'more');
   await frame.getByRole('menuitem', { name: new RegExp(`^${t('ex.duplicate')}`) }).click();
   await said(frame, 'copy.done', { as: 'Contrat de prestation (1)' });
   const after = await run.rest.rows(MODELS);

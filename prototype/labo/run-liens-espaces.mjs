@@ -20,6 +20,7 @@ import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, importSamples, openRowMenu, names, folders, waitFor, shot as pdfShot } from './lab-pdf.mjs';
 import { gfsFrame, fits, shareWithEditorAndViewer } from './lab-droits.mjs';
 import { call, apply, rowsOf, patchRow, closingRules } from './lab-rest.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -126,6 +127,7 @@ async function playOwner(run) {
   say('--- 3. « Lier dans un espace… » sur le dossier Contrats d\'achats : Ventes, « Contrats achats », lecture ---');
   await goInto(frame, 'Espaces/Achats');
   await openFolderMenu(frame, 'Espaces/Achats/Contrats');
+  await openLine(frame, 'more');
   const entry = menuItem(frame, t('slink.menu'));
   check('l\'article « Lier dans un espace… » du menu du dossier n\'est pas grisé', (await entry.count()) === 1 && (await entry.getAttribute('aria-disabled')) !== 'true');
   await entry.click();
@@ -154,6 +156,7 @@ async function playOwner(run) {
   say('--- 5. « Lier dans un espace… » sur le fichier Memo.pdf : Ventes, à la racine, écriture ---');
   await goInto(frame, 'Espaces/Achats');
   await openRowMenu(frame, 'Memo.pdf');
+  await openLine(frame, 'more');
   await menuItem(frame, t('slink.menu')).click();
   await frame.locator('.mod.pk').waitFor();
   await linkThrough(frame, { space: 'ventes', folder: '', right: 'ecriture' });

@@ -14,6 +14,7 @@ import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, importSamples, names, folders, waitForNames, waitForToast, shot, rowOf, goTo, inOrder } from './lab-pdf.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -39,6 +40,7 @@ async function createFrom(run, name, view) {
   const { frame } = run;
   await rowOf(frame, name).click({ button: 'right' });
   await frame.locator('.menu').waitFor();
+  await openLine(frame, 'more');
   const entries = await menuLabels(frame);
   const entry = entries.find(each => each.label === t('sc.menu'));
   check(`« ${t('sc.menu')} » est dans le menu de « ${name} » (${view}), avec son icône, et n'est pas grisé`, Boolean(entry) && entry.icon && !entry.greyed, entries);
@@ -96,8 +98,8 @@ async function playMenu(run) {
   await frame.locator('.menu').waitFor();
   const entries = await menuLabels(frame);
   const labels = entries.map(entry => entry.label);
-  check('le menu d\'un raccourci : le geste de son fichier (« Lire » pour un PDF), aller au fichier d\'origine, renommer, déplacer, retirer, dans cet ordre ; ni corbeille ni « Créer un raccourci… » (le menu a gagné des articles de fichier)',
-    inOrder(labels, [t('files.read'), t('sc.origin'), t('ex.rename'), t('ex.move'), t('sc.remove')]) && !labels.includes(t('trash.move')) && !labels.includes(t('sc.menu')), entries);
+  check('le menu d\'un raccourci : le geste de son fichier (« Ouvrir » pour un PDF), aller au fichier d\'origine, renommer, déplacer, retirer, dans cet ordre ; ni corbeille ni « Créer un raccourci… » (le menu a gagné des articles de fichier)',
+    inOrder(labels, [t('ex.open'), t('sc.origin'), t('ex.rename'), t('ex.move'), t('sc.remove')]) && !labels.includes(t('trash.move')) && !labels.includes(t('sc.menu')), entries);
   await shot(frame, `${TAG}-3-menu`);
   await frame.getByRole('menuitem', { name: new RegExp(`^${t('sc.origin')}`) }).click();
   await frame.waitForFunction(() => document.querySelector('.ls-row[aria-selected="true"]'), null, { timeout: 8000 });

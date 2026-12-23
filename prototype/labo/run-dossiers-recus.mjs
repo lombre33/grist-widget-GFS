@@ -178,7 +178,7 @@ try {
   await folderRow(frame, 'Contrats').click();
   await folderRow(frame, 'Contrats').locator('.rb.mn').click();
   const menu = (await frame.locator('.menu .menu-item .menu-label').allInnerTexts()).map(item => item.trim());
-  check('le menu du dossier reçu offre « Ouvrir le dossier » et « Accepter le dossier… », ni renommer, ni déplacer, ni supprimer', menu.includes(t('ex.openFolder')) && menu.includes(t('rx.folder.answer')) && menu.length === 2, menu);
+  check('le menu du dossier reçu offre « Ouvrir » et « Accepter le dossier… », ni renommer, ni déplacer, ni supprimer', menu.includes(t('ex.open')) && menu.includes(t('rx.folder.answer')) && menu.length === 2, menu);
   await shot(frame, '5-menu');
   await page.keyboard.press('Escape');
   const before = await target.rest.rows('GFS_Filing').catch(() => []);

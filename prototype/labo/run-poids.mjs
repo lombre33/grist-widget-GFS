@@ -23,6 +23,7 @@ import { attachmentIds, cellBytes, formatBytes, sumWeights } from '../js/weight/
 import { seedFiles } from './seed.mjs';
 import { apply, noise, sql, upload } from './lab-poids.mjs';
 import { PAGE_PORT, contrastProblems, importPdf, importSamples, openGfs, openRowMenu, pdfFile, rowOf, shot, waitFor, waitForNames, goTo } from './lab-pdf.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -132,6 +133,7 @@ async function playDuplicate(run) {
   const { frame } = run;
   say('--- 3. un PDF dupliqué : la pièce jointe ne compte qu\'une fois ---');
   await openRowMenu(frame, 'Rapport.pdf');
+  await openLine(frame, 'more');
   await frame.getByRole('menuitem', { name: new RegExp(`^${t('ex.duplicate')}`) }).click();
   await rowOf(frame, 'Rapport (1).pdf').waitFor();
   const files = await expectedFiles(run);
@@ -502,6 +504,7 @@ async function versionsCopyAndTrash(run) {
   const heavy = before.find(file => file.name === 'Modèle lourd 1');
   const token = (await run.rest.rows(MODELS)).find(row => row.Nom === 'Modèle lourd 1').Jeton;
   await openRowMenu(frame, 'Modèle lourd 1');
+  await openLine(frame, 'more');
   await frame.getByRole('menuitem', { name: new RegExp(`^${t('ex.duplicate')}`) }).click();
   await rowOf(frame, 'Modèle lourd 1 (1)').waitFor();
   await waitForWeights(frame, 8);

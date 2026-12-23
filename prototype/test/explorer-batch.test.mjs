@@ -152,8 +152,8 @@ test('le menu du choix : les gestes en lot portent leur nombre, ceux d\'un seul 
   const items = batch.items([A, B]);
   const counted = label => FR.t('multi.counted', { label, n: 2 });
   assert.deepEqual(items.filter(item => item !== '-').map(item => [item.label, item.greyed]), [
-    [FR.t('ex.open'), true], [FR.t('otab.menu'), true], [FR.t('share.menu'), true], [FR.t('ex.rename'), true],
-    [counted(FR.t('ex.pin')), false], [counted(FR.t('ex.duplicate')), false], [counted(FR.t('ex.move')), false], [counted(FR.t('trash.move')), false]]);
+    [FR.t('ex.open'), true], [FR.t('share.menu'), true], [counted(FR.t('ex.pin')), false], [FR.t('ex.rename'), true],
+    [counted(FR.t('ex.move')), false], [counted(FR.t('ex.duplicate')), false], [FR.t('otab.menu'), true], [counted(FR.t('trash.move')), false]]);
   items[0].run();
   assert.deepEqual(log.notices, [FR.t('multi.one')]);
 });

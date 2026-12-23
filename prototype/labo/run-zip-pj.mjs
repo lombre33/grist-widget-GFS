@@ -2,7 +2,7 @@
 // VRAI serveur Grist (`bash vrai-serveur.sh`), à 700 × 400, à la vraie souris. Un document porte deux tables à colonnes « Pièces jointes » (Dossiers : Piece, Photo, Vide ;
 // Factures : Scan), une table sans pièce et de vraies pièces. Chaque ZIP est relu par Python et comparé octet pour octet aux fichiers envoyés au serveur.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-zip-pj.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
-//   1. Le menu d'une table non lue : « Télécharger le dossier (ZIP) » est là, ouvert ; la table (et elle seule) se lit au départ ; le ZIP porte ses colonnes et sa colonne vide.
+//   1. Le menu d'une table non lue : « Télécharger (ZIP) » est là, ouvert ; la table (et elle seule) se lit au départ ; le ZIP porte ses colonnes et sa colonne vide.
 //   2. Le menu d'une colonne ; un choix de pièces (Ctrl+clic) : « Télécharger en ZIP (2) » est permis dans cette vue qui se lit seulement, les autres gestes restent grisés.
 //   3. Une colonne vide : l'article est grisé et le clic dit pourquoi.
 //   4. Une pièce que le serveur refuse : les autres sont gardées, le panneau dit laquelle ; « Télécharger ce qui est prêt ».
@@ -59,14 +59,14 @@ const snapshot = async run => ({ tables: (await run.rest.tables()).join(), dossi
 // ----- 1. Une table : elle se lit au départ, elle seule
 async function playTable(run) {
   const { page, frame } = run;
-  say('--- 1. « Télécharger le dossier (ZIP) » sur une table ---');
+  say('--- 1. « Télécharger (ZIP) » sur une table ---');
   const before = await snapshot(run);
   await goTo(frame, PJ);
   await waitFor(page, 'les tables', async () => (await rowsOf(frame)).length === 2);
   check('avant le geste, les tables ne sont pas lues : un tiret, jamais « 0 fichier »', await captionOf(frame, 'Dossiers') === '—' && await captionOf(frame, 'Factures') === '—');
   await openMenu(frame, folderRow(frame, 'Dossiers'));
   const item = zipItem(frame, 'zip.menu.folder');
-  check('le menu d\'une table porte « Télécharger le dossier (ZIP) », ouvert (on ne sait pas encore ce que la table porte)', await item.count() === 1 && await item.getAttribute('aria-disabled') !== 'true');
+  check('le menu d\'une table porte « Télécharger (ZIP) », ouvert (on ne sait pas encore ce que la table porte)', await item.count() === 1 && await item.getAttribute('aria-disabled') !== 'true');
   await shot(frame, 'zip-pj-menu');
   const got = await downloaded(page, () => item.click());
   check('le ZIP s\'appelle comme la table : « Dossiers.zip »', got.name === 'Dossiers.zip', got.name);

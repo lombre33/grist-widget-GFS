@@ -233,19 +233,19 @@ test('les phrases d\'un dossier reçu qui n\'est plus reçu, en français et en 
     'No longer received: renamed or removed by the sender, or refused.', 'Received folder']);
 });
 
-test('les menus : un dossier reçu propose « Épingler en favori » (ou « Retirer… ») après « Ouvrir le dossier » ; le grisé garde « Retirer des favoris » seul actif', () => {
+test('les menus : un dossier reçu propose « Épingler en favori » (ou « Retirer… ») après « Ouvrir » ; le grisé garde « Retirer des favoris » seul actif', () => {
   const calls = [];
   const opts = { notice: text => calls.push(['notice', text]), filing: { togglePinFolder: path => calls.push(['pin', path]) } };
   const live = { ...liveRow(), pinned: false };
   const x = { t, opts, rows: [live], view: 'shared', choice: false, act: { activate() {} }, shared: { askFolder() {} } };
   const items = rowItems(x, `grp:${CONTRATS}`).filter(entry => entry !== '-');
-  assert.deepEqual(items.map(entry => entry.label), [t('ex.openFolder'), t('ex.pin'), t('rx.folder.answer')]);
+  assert.deepEqual(items.map(entry => entry.label), [t('ex.open'), t('ex.pin'), t('rx.folder.answer')]);
   items[1].run();
   assert.deepEqual(calls.at(-1), ['pin', `grp:${CONTRATS}`]);
   const row = lostRow();
   const lostItems = rowItems({ ...x, rows: [row] }, `lost:${row.path}`).filter(entry => entry !== '-');
-  assert.deepEqual(lostItems.map(entry => [entry.label, Boolean(entry.greyed)]), [[t('ex.openFolder'), true], [t('ex.unpin'), false], [t('ex.rename'), true], [t('share.menu'), true]]);
-  lostItems[1].run();
+  assert.deepEqual(lostItems.map(entry => [entry.label, Boolean(entry.greyed)]), [[t('ex.open'), true], [t('share.menu'), true], [t('ex.unpin'), false], [t('ex.rename'), true]]);
+  lostItems[2].run();
   assert.deepEqual(calls.at(-1), ['pin', `grp:${row.path}`], 'le retrait passe par « grp:<id> », pas par l\'identifiant nu');
   lostItems[0].run();
   assert.deepEqual(calls.at(-1), ['notice', t('ex.lost.received', { name: 'Renomme' })]);

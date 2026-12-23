@@ -172,3 +172,23 @@ export async function waitAppStarted(app, { timeout = 30000 } = {}) {
 // Après un rechargement, GFS rouvre l'app ou le dossier où l'onglet était : le souvenir est dans le `sessionStorage` de l'onglet (`gfs.rouvrir.<document>.<table>`, `js/broker/resume.js`, contrats 5.2 point 3) et passe
 // avant le réglage de la vue, qui ne vaut que pour un onglet neuf. Un essai qui veut « GFS repart comme dans un onglet neuf » (l'explorateur à la racine, ou l'arrivée que règle la vue) vide ce souvenir avant de recharger.
 export const forgetTabMemory = frame => frame.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith('gfs.rouvrir.')).forEach(key => sessionStorage.removeItem(key)));
+
+// Un menu court range ce qui sert moins souvent sous une ligne (23/12, contrats 6.4 point 58) : « Plus » au menu d'une ligne (`more`), « Autres types » (`modules`) et « Annuaire, guide,
+// répertoire » (`annuaire`) dans « Nouveau ». Ouvre cette ligne, reconnue à son icône ; ses articles sont alors dans la page avec les autres. Ne fait rien quand les articles ne sont pas rangés
+// (deux lignes ou moins restent dans le menu).
+export async function openLine(frame, glyph) {
+  const line = frame.locator('.menu:not(.menu-sub) .menu-item[aria-haspopup="menu"]', { has: frame.locator(`use[href="#i-${glyph}"]`) });
+  await frame.locator('.menu .menu-item').first().waitFor();
+  if (!(await line.count())) return;
+  await line.first().click();
+  await frame.locator('.menu-sub').waitFor();
+}
+
+// Ferme le menu et son sous-menu (Échap ferme l'un, puis l'autre), quel que soit ce qui est ouvert.
+export async function closeMenus(page, frame) {
+  for (let i = 0; i < 3 && await frame.locator('.menu').count(); i += 1) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120);
+  }
+  await frame.locator('.menu').first().waitFor({ state: 'detached' });
+}

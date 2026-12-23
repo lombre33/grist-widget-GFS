@@ -3,8 +3,8 @@
 // de GFS, charge pdf.js par la source que GFS lui donne, et dessine la page. Tout se joue à 700 × 400, à la vraie souris et au vrai clavier. Chromium seulement.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-lire.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
 // Le labo seul fait déclarer à la sonde `ouverture.lire` dans son manifeste ; `LAB_LIRE=non` la laisse à « pas encore » pour mesurer ce grisé.
-//   1. Avant l'app : « Lire » est le geste du PDF, grisé, et dit pourquoi ; un clic ouvre « Apps et extensions » sur la ligne de l'app, puis sur celle de l'extension.
-//   2. L'app prête : « Lire » ouvre la sonde, qui reçoit un vrai `File` (empreinte identique), charge pdf.js (copie de GFS, empreinte, sans violation de politique), dessine la page et sa couche de texte.
+//   1. Avant l'app : « Ouvrir » est le geste du PDF, grisé, et dit pourquoi ; un clic ouvre « Apps et extensions » sur la ligne de l'app, puis sur celle de l'extension.
+//   2. L'app prête : « Ouvrir » ouvre la sonde, qui reçoit un vrai `File` (empreinte identique), charge pdf.js (copie de GFS, empreinte, sans violation de politique), dessine la page et sa couche de texte.
 //   3. Dans l'app : page suivante à la souris et au clavier, un mot sélectionné à la souris dans la couche de texte.
 //   4. L'app déjà ouverte reçoit l'appel `ouvrir` (même cadre, non rechargé), et la raison `lire`.
 //   5. « Télécharger » reste dans le menu de la ligne et télécharge le PDF octet pour octet ; lire n'écrit rien dans le document.
@@ -17,7 +17,7 @@ import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { pageTitle, ACCENTED_LINE } from './pdf-fixture.mjs';
 import { PAGE_PORT, sha256, openGfs, importSamples, waitForToast, shot, rowOf, openRowMenu, pressGreyed, inOrder, contrastProblems, waitFor, settle, closeModules } from './lab-pdf.mjs';
-import { installApp, setExtension, extensionOn } from './lab-gestes.mjs';
+import { installApp, setExtension, extensionOn, openLine, closeMenus } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -41,35 +41,35 @@ const openButton = frame => frame.locator('.ex-foot .btn').first();
 const buttonState = async frame => ({ label: (await openButton(frame).textContent()).trim(), greyed: (await openButton(frame).getAttribute('aria-disabled')) === 'true' });
 const menuItems = frame => frame.locator('.menu .menu-item').evaluateAll(nodes => nodes.map(node => ({ label: node.querySelector('.menu-label').textContent, greyed: node.getAttribute('aria-disabled') === 'true' })));
 
-// ----- 1. Avant l'app : « Lire » grisé, la raison, ce qui débloque.
+// ----- 1. Avant l'app : « Ouvrir » grisé, la raison, ce qui débloque.
 async function playBeforeApp(run) {
   const { page, frame } = run;
   say('--- 1. avant l\'app ---');
   await rowOf(frame, 'Facture.pdf').click();
   const state = await buttonState(frame);
-  check('devant un PDF que l\'app Sonde Y lit, le geste est « Lire », grisé jamais masqué', state.label === t('files.read') && state.greyed, state);
+  check('devant un PDF que l\'app Sonde Y lit, le geste est « Ouvrir », grisé jamais masqué', state.label === t('ex.open') && state.greyed, state);
   const info = await frame.locator('.ex-info').textContent();
   check('la barre dit ce qui manque, avec le nom de l\'app', info.includes(t('ex.lockedApp', { app: APP })), info);
   await shot(frame, 'lire-1-grise');
   await openRowMenu(frame, 'Facture.pdf');
+  await openLine(frame, 'more');
   const items = await menuItems(frame);
-  const wanted = [t('files.read'), t('files.download'), t('ex.pin'), t('ex.rename'), t('ex.duplicate'), t('ex.move'), t('trash.move')];
-  check('le menu de la ligne : Lire (grisé) en tête, puis Télécharger, Épingler, Renommer, Dupliquer, Déplacer, Mettre à la corbeille dans cet ordre, rien d\'autre de grisé qu\'un article d\'espace ou de suivi (le menu a gagné des articles)',
-    inOrder(items.map(item => item.label), wanted) && items[0].label === t('files.read') && items[0].greyed
+  const wanted = [t('ex.open'), t('files.download'), t('ex.pin'), t('ex.rename'), t('ex.move'), t('ex.menuMore'), t('trash.move'), t('ex.duplicate')];
+  check('le menu de la ligne : Ouvrir (grisé) en tête, puis Télécharger, Épingler, Renommer, Déplacer, Plus, Mettre à la corbeille, « Dupliquer » sous « Plus » dans cet ordre, rien d\'autre de grisé qu\'un article d\'espace ou de suivi (le menu a gagné des articles)',
+    inOrder(items.map(item => item.label), wanted) && items[0].label === t('ex.open') && items[0].greyed
       && wanted.slice(1).every(label => items.find(item => item.label === label)?.greyed === false), items);
   await shot(frame, 'lire-2-menu');
-  await page.keyboard.press('Escape');
-  await frame.locator('.menu').waitFor({ state: 'detached' });
+  await closeMenus(page, frame);
 
   await installReader(run);
 }
 
-// La personne installe l'app (la case, à la vraie souris), puis active l'extension « Lecture de PDF » : chaque clic sur « Lire » grisé la mène à la bonne ligne de la fenêtre.
+// La personne installe l'app (la case, à la vraie souris), puis active l'extension « Lecture de PDF » : chaque clic sur « Ouvrir » grisé la mène à la bonne ligne de la fenêtre.
 async function installReader(run) {
   const { page, frame } = run;
   await pressGreyed(page, openButton(frame));
   await frame.locator('.mod').waitFor();
-  check('le clic sur « Lire » grisé ouvre « Apps et extensions » sur la ligne de l\'app', await focusedRow(frame) === 'app:sonde-y', await focusedRow(frame));
+  check('le clic sur « Ouvrir » grisé ouvre « Apps et extensions » sur la ligne de l\'app', await focusedRow(frame) === 'app:sonde-y', await focusedRow(frame));
   check('aucune app n\'a été ouverte', !probeFrame(page));
   await shot(frame, 'lire-3-fenetre-app');
   await installApp(frame, 'sonde-y');
@@ -88,14 +88,14 @@ async function installReader(run) {
   await closeModules(page, frame);
 }
 
-// ----- 1 bis. Une app installée qui ne lit pas encore le PDF de GFS : « Lire » grisé, la phrase au clic, aucune fenêtre, aucune app ouverte.
+// ----- 1 bis. Une app installée qui ne lit pas encore le PDF de GFS : « Ouvrir » grisé, la phrase au clic, aucune fenêtre, aucune app ouverte.
 async function playNotYet(run) {
   const { page, frame } = run;
   say('--- 1 bis. l\'app ne lit pas encore ---');
   await rowOf(frame, 'Facture.pdf').click();
   await installReader(run);
   const state = await buttonState(frame);
-  check('l\'app et l\'extension sont là mais l\'app ne reçoit pas encore le PDF : « Lire » reste grisé', state.label === t('files.read') && state.greyed, state);
+  check('l\'app et l\'extension sont là mais l\'app ne reçoit pas encore le PDF : « Ouvrir » reste grisé', state.label === t('ex.open') && state.greyed, state);
   check('la barre dit « pas encore » et le téléchargement', (await frame.locator('.ex-info').textContent()).includes(t('files.read.notYet', { app: APP })));
   await pressGreyed(page, openButton(frame));
   const said = await waitForToast(frame, /./);
@@ -106,13 +106,13 @@ async function playNotYet(run) {
   check('« Télécharger » du menu reste là et rend le PDF', download.suggestedFilename() === 'Facture.pdf');
 }
 
-// ----- 2. L'app prête : « Lire » ouvre la sonde, qui reçoit le fichier et dessine la page.
+// ----- 2. L'app prête : « Ouvrir » ouvre la sonde, qui reçoit le fichier et dessine la page.
 async function playRead(run) {
   const { page, frame, rest } = run;
   say('--- 2. lire ---');
   const before = { rows: (await rest.rows('GFS_Files')).length, attachments: (await rest.attachments()).length, tables: await rest.tables() };
   const state = await buttonState(frame);
-  check('« Lire » est maintenant dégrisé', state.label === t('files.read') && !state.greyed, state);
+  check('« Ouvrir » est maintenant dégrisé', state.label === t('ex.open') && !state.greyed, state);
   check('la barre dit où le PDF s\'ouvre', (await frame.locator('.ex-info').textContent()).includes(t('ex.opensIn', { app: APP })));
   await shot(frame, 'lire-5-prete');
   await openButton(frame).click();
@@ -225,12 +225,12 @@ async function playFailure(run) {
   await shot(frame, 'lire-8-echec');
 }
 
-// ----- Les textes de l'explorateur tiennent la charte (4,5:1) avec le geste « Lire » prêt.
+// ----- Les textes de l'explorateur tiennent la charte (4,5:1) avec le geste « Ouvrir » prêt.
 async function checkLook(run) {
   const { frame } = run;
   await rowOf(frame, 'Facture.pdf').click();
   const problems = await contrastProblems(frame, '.ex-foot, .ex-info');
-  check('« Lire » prêt, son pied et sa barre d\'information tiennent la charte (4,5:1)', problems.length === 0, problems);
+  check('« Ouvrir » prêt, son pied et sa barre d\'information tiennent la charte (4,5:1)', problems.length === 0, problems);
   const fits = await frame.evaluate(() => { const foot = document.querySelector('.ex-foot').getBoundingClientRect(); return foot.right <= window.innerWidth && foot.bottom <= window.innerHeight; });
   check('le pied tient dans le panneau', fits);
 }

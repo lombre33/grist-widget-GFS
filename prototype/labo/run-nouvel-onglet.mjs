@@ -18,6 +18,7 @@ import { chromium, say, check, SHOTS, routePatches, mirrorCdns, centerOf } from 
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { seedFiles } from './seed.mjs';
 import { PAGE_PORT, GFS, openGfs, rowOf, waitFor, openRowMenu } from './lab-pdf.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -132,6 +133,7 @@ try {
     await openRowMenu(frame, CONTRACT.name);
     say('  articles du menu de la ligne :', await frame.locator('.menu .menu-item').allTextContents());
     await page.screenshot({ path: join(SHOTS, `nouvel-onglet-${lang}-${scheme}-menu-ligne.png`) }).catch(() => {});
+    await openLine(frame, 'more');
     await frame.locator('.menu .menu-item', { hasText: MENU_ITEM }).click({ timeout: 5000 });
   });
   check(`l'article « ${MENU_ITEM} » du menu de la ligne ouvre le fichier dans un nouvel onglet`, Boolean(viaMenu.tab) && (await fileIn(viaMenu.tab, CONTRACT)));

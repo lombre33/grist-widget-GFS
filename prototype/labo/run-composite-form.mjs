@@ -11,7 +11,7 @@ import { startLab } from './lab-setup.mjs';
 import { seedFormDesigner } from './seed.mjs';
 import { say, check } from './lab-common.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
-import { installApp } from './lab-gestes.mjs';
+import { installApp, openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -132,6 +132,7 @@ check('deux formulaires sont enregistrés, le premier est publié', (await forms
 say('=== 0. Form+ n\'est pas ouverte : les deux gestes sont grisés et disent d\'ouvrir l\'app ===');
 await showFiles(FIRST.title);
 await openMenu(FIRST.title);
+await openLine(frame, 'more');
 check('le menu de la ligne grise « Mettre à la corbeille » et « Dupliquer »', await greyed(t('trash.move')) && await greyed(t('ex.duplicate')), await frame.locator('.menu .menu-item').allInnerTexts());
 await item(t('trash.move')).click({ force: true }); // un article grisé reste cliquable pour la personne : le clic dit pourquoi
 check('un clic sur « Mettre à la corbeille » grisé dit d\'ouvrir l\'app', await askedOpen(t('trash.openApp', { app: APP })) === t('trash.openApp', { app: APP }));
@@ -146,6 +147,7 @@ const seen = await waitEditor(app, FIRST.title);
 check('Form+ est ouverte sur le formulaire (son titre)', Boolean(seen) && seen.editor && seen.title === FIRST.title, seen);
 await showFiles(FIRST.title);
 await openMenu(FIRST.title);
+await openLine(frame, 'more');
 check('app ouverte : « Mettre à la corbeille » et « Dupliquer » sont dégrisés', !(await greyed(t('trash.move'))) && !(await greyed(t('ex.duplicate'))), await frame.locator('.menu .menu-item').allInnerTexts());
 await lab.forgetActions();
 await item(t('ex.duplicate')).click();

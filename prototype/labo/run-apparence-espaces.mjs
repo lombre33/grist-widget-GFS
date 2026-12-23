@@ -19,6 +19,7 @@ import { PAGE_PORT, openGfs, importSamples, folders, shot as pdfShot } from './l
 import { gfsFrame, fits, shareWithEditorAndViewer } from './lab-droits.mjs';
 import { apply, rowsOf } from './lab-rest.mjs';
 import { activateSharing, watchToasts } from './lab-dossier-moi.mjs';
+import { openLine, closeMenus } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -61,6 +62,7 @@ const spaceRow = async (run, key) => ((await rows(run, SPACES)) || []).find(row 
 // L'ordre des gestes : l'espace, puis la fenêtre « Apparence » ouverte par son menu ; rend vrai quand elle est ouverte.
 async function openLook(frame, path) {
   await openSpaceMenu(frame, path);
+  await openLine(frame, 'more');
   await menuItem(frame, t('lk.menu')).click();
   await window_(frame).waitFor({ timeout: 5000 }).catch(() => {});
   return (await window_(frame).count()) === 1;
@@ -84,11 +86,12 @@ async function playOwner(run) {
 
   say('--- 2. le menu et la fenêtre « espace » ---');
   await openSpaceMenu(first, 'Espaces/Achats');
+  await openLine(first, 'more');
   const item = menuItem(first, t('lk.menu'));
   await item.waitFor();
   check('pour le propriétaire, « Apparence… » est là et dégrisé (la sonde « propriétaire ? » a répondu)', await until(async () => (await item.getAttribute('aria-disabled')) !== 'true'),
     await item.getAttribute('aria-disabled'));
-  await page.keyboard.press('Escape');
+  await closeMenus(page, first);
   check('la fenêtre s\'ouvre', await openLook(first, 'Espaces/Achats'));
   check('son titre dit « espace », sa ligne « vu de tous ses membres », le nom est Achats', (await window_(first).locator('h2').textContent()) === t('lk.title.space') &&
     (await window_(first).locator('.lk-sub').textContent()) === t('lk.who.space') && (await window_(first).locator('.lk-name').textContent()) === 'Achats');
@@ -159,6 +162,7 @@ async function playOwner(run) {
   await folderRow(back, 'Espaces/Achats').dblclick();
   await folderRow(back, 'Espaces/Achats/Contrats').waitFor({ timeout: 20000 });
   await openSpaceMenu(back, 'Espaces/Achats/Contrats');
+  await openLine(back, 'more');
   const inside = menuItem(back, t('lk.menu'));
   check('« Apparence… » d\'un dossier dans l\'espace reste là, grisé', (await inside.getAttribute('aria-disabled')) === 'true');
   await inside.click({ force: true }).catch(() => {});
@@ -178,6 +182,7 @@ async function playEditor(run) {
   check('le volet aussi', (await frame.locator('.tr-row[data-path="Espaces/Achats"]').getAttribute('data-look')) === 'red');
   await shot(frame, 'editeur-liste');
   await openSpaceMenu(frame, 'Espaces/Achats');
+  await openLine(frame, 'more');
   const item = menuItem(frame, t('lk.menu'));
   check('« Apparence… » est là, grisé (jamais masqué)', await until(async () => (await item.getAttribute('aria-disabled')) === 'true'), await item.getAttribute('aria-disabled'));
   await shot(frame, 'editeur-menu');

@@ -9,6 +9,7 @@ import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { miniPdf } from './reel/pj.js';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, sha256, openGfs, toast, names, folders, waitForNames, waitForToast, importPdf, shot, rowOf, openRowMenu, pressGreyed, inOrder, goTo, contrastProblems, windowFits } from './lab-pdf.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const pdfFile = (name, label) => {
   const buffer = Buffer.from(miniPdf(label));
@@ -107,14 +108,14 @@ async function playReplace(run) {
   run.third = third;
 }
 
-// ----- 3. Télécharger : depuis le lot « Lire » (6c04c02), le geste principal d'un PDF est « Lire », grisé tant que rien ne le lit ; le téléchargement est dans le menu de la ligne.
+// ----- 3. Télécharger : depuis le lot « Ouvrir » (6c04c02), le geste principal d'un PDF est « Ouvrir », grisé tant que rien ne le lit ; le téléchargement est dans le menu de la ligne.
 async function playDownload(run) {
   const { page, frame } = run;
   say('--- 3. télécharger ---');
   const row = rowOf(frame, 'Facture.pdf');
   await row.click();
   const button = frame.locator('.ex-foot .btn').first();
-  check('devant un PDF que rien ne lit encore, « Lire » est grisé (jamais masqué) et la barre dit ce qui manque', (await button.textContent()).trim() === 'Lire' && await button.getAttribute('aria-disabled') === 'true' && /Demande l’extension Lecture de PDF/.test(await frame.locator('.ex-info').textContent()), [await button.textContent(), await frame.locator('.ex-info').textContent()]);
+  check('devant un PDF que rien ne lit encore, « Ouvrir » est grisé (jamais masqué) et la barre dit ce qui manque', (await button.textContent()).trim() === 'Ouvrir' && await button.getAttribute('aria-disabled') === 'true' && /Demande l’extension Lecture de PDF/.test(await frame.locator('.ex-info').textContent()), [await button.textContent(), await frame.locator('.ex-info').textContent()]);
   await shot(frame, '5-selection');
   await openRowMenu(frame, 'Facture.pdf');
   const [download] = await Promise.all([page.waitForEvent('download'), frame.getByRole('menuitem', { name: 'Télécharger' }).click()]);
@@ -130,9 +131,10 @@ async function playMenuAndRename(run) {
   const { page, frame, rest } = run;
   say('--- 4. le menu d\'une ligne, renommer ---');
   await openRowMenu(frame, 'Facture.pdf');
+  await openLine(frame, 'more');
   const items = await menuItems(frame);
-  const wanted = ['Lire', 'Télécharger', 'Épingler en favori', 'Renommer', 'Dupliquer', 'Déplacer vers…', 'Mettre à la corbeille'];
-  check('le menu : Lire (grisé), Télécharger, Épingler, Renommer, Dupliquer (permis : GFS copie le PDF lui-même, lot 3 du 04/11), Déplacer, Mettre à la corbeille (permis, GFS le fait lui-même), dans cet ordre (le menu a gagné des articles)',
+  const wanted = ['Ouvrir', 'Télécharger', 'Épingler en favori', 'Renommer', 'Déplacer vers…', 'Plus', 'Mettre à la corbeille', 'Dupliquer'];
+  check('le menu : Ouvrir (grisé), Télécharger, Épingler, Renommer, Déplacer, « Plus » (dont Dupliquer, permis : GFS copie le PDF lui-même, lot 3 du 04/11), Mettre à la corbeille (permis, GFS le fait lui-même), dans cet ordre (le menu a gagné des articles)',
     inOrder(items.map(item => item.label), wanted) && items[0].greyed && wanted.slice(1).every(label => items.find(item => item.label === label)?.greyed === false), items);
   await shot(frame, '6-menu-ligne');
   // « Dupliquer » copie le PDF sous un nouvel identifiant, avec la même pièce jointe (rien n'est envoyé) ; la copie est ensuite supprimée pour de bon, pour que la suite de l'essai parte de deux fichiers.
@@ -325,7 +327,8 @@ async function playEnglishDark(browser, server) {
     await frame.locator('.mod.ask').waitFor({ state: 'detached' });
 
     await openRowMenu(frame, 'Invoice.pdf');
-    check('le menu d\'une ligne en anglais (mêmes articles, même ordre ; le menu a gagné des articles)', inOrder((await menuItems(frame)).map(entry => entry.label), [t('files.read'), t('files.download'), t('ex.pin'), t('ex.rename'), t('ex.duplicate'), t('ex.move'), t('trash.move')]), await menuItems(frame));
+    await openLine(frame, 'more');
+    check('le menu d\'une ligne en anglais (mêmes articles, même ordre ; le menu a gagné des articles)', inOrder((await menuItems(frame)).map(entry => entry.label), [t('ex.open'), t('files.download'), t('ex.pin'), t('ex.rename'), t('ex.move'), t('ex.menuMore'), t('trash.move'), t('ex.duplicate')]), await menuItems(frame));
     await shot(frame, 'en-4-menu');
     await frame.getByRole('menuitem', { name: new RegExp(`^${t('trash.move')}`) }).click();
     check('« Move to trash » le dit en anglais, sans question', (await waitForToast(frame, /is in the trash/)) === t('trash.moved', { name: 'Invoice.pdf' }) && await frame.locator('.mod.ask').count() === 0, await toast(frame));

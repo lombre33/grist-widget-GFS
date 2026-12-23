@@ -317,7 +317,7 @@ test('le menu d\'une pièce : télécharger, Atelier PDF pour un PDF, puis renom
   await nameless.folder.visit('Contacts');
   assert.equal(pjItems(menu({ shown: nameless.folder.files() }).x, nameless.folder.files()[0].key).map(label).includes('Atelier PDF'), true, 'sans nom, le contenu juge à l\'atelier');
   const folder = pjItems(m.x, 'dir:Contacts');
-  assert.deepEqual(folder.map(label), ['Ouvrir le dossier', 'Renommer', 'Déplacer vers…', '-', 'Supprimer le dossier']);
+  assert.deepEqual(folder.map(label), ['Ouvrir', 'Renommer', 'Déplacer vers…', '-', 'Supprimer le dossier']);
   assert.deepEqual(folder.slice(1).filter(item => item !== '-').map(item => item.greyed), [true, true, true]);
 });
 
@@ -347,7 +347,7 @@ test('un nouvel onglet : la vue et ses lignes disent qu\'elles se lisent ici', (
   assert.match(t('otab.why.pj'), /ici/);
 });
 
-// ---------- « Lire » : le double-clic ouvre le PDF dans l'app qui lit les PDF (demande du porteur du 08/12, contrats 5.4, point 8) ----------
+// ---------- « Ouvrir » : le double-clic ouvre le PDF dans l'app qui lit les PDF (demande du porteur du 08/12, contrats 5.4, point 8) ----------
 
 const PDF_BLOB = new Blob(['%PDF-1.4\n%âãÏÓ'], { type: 'application/pdf' });
 const READER = { app: 'publipostage', name: 'Publipostage+', lock: null };
@@ -426,7 +426,7 @@ test('une app qui ne lit pas encore : la phrase qui la débloque, rien n\'est t�
   assert.match(createI18n('en').t('pj.readFailed', { name: 'A.pdf', reason: 'x' }), /could not be opened/);
 });
 
-test('« Lire » est le geste principal d\'un PDF quand une app le lit (grisé tant qu\'elle n\'est pas prête), « Télécharger » reste dans le menu, et la barre dit où il s\'ouvre', async () => {
+test('« Ouvrir » est le geste principal d\'un PDF quand une app le lit (grisé tant qu\'elle n\'est pas prête), « Télécharger » reste dans le menu, et la barre dit où il s\'ouvre', async () => {
   const b = bench();
   await b.folder.enter();
   await b.folder.visit('Contacts');
@@ -435,27 +435,27 @@ test('« Lire » est le geste principal d\'un PDF quand une app le lit (grisé t
   assert.deepEqual([none.opener.openAs(pdf).label, none.opener.opensIn(pdf)], ['Télécharger', 'Se télécharge sur votre ordinateur'], 'aucune app : comme avant');
   const ready = menu({ shown: b.folder.files(), pjReader: file => b.folder.reader(file) });
   b.state.reader = READER;
-  assert.deepEqual(ready.opener.openAs(pdf), { label: 'Lire', icon: 'read', greyed: false });
+  assert.deepEqual(ready.opener.openAs(pdf), { label: 'Ouvrir', icon: 'open', greyed: false });
   assert.equal(ready.opener.opensIn(pdf), 'S’ouvre dans Publipostage+');
   assert.equal(ready.opener.openAs(png).label, 'Télécharger', 'un PNG se télécharge');
   const items = pjItems(ready.x, pdf.key);
-  assert.deepEqual(items.map(label), ['Lire', 'Télécharger', 'Atelier PDF', '-', 'Renommer', 'Déplacer vers…', 'Mettre à la corbeille']);
+  assert.deepEqual(items.map(label), ['Ouvrir', 'Télécharger', 'Atelier PDF', '-', 'Renommer', 'Déplacer vers…', 'Mettre à la corbeille']);
   items[0].run();
   items[1].run();
   assert.deepEqual(ready.calls, [['activate', pdf.key], ['download', pdf.key]]);
   assert.deepEqual(pjItems(ready.x, png.key).map(label).slice(0, 2), ['Télécharger', '-'], 'un PNG : un seul « Télécharger »');
   b.state.reader = { ...READER, lock: { text: 'Activez l\'extension « Lecture de PDF ».' } };
-  assert.deepEqual(ready.opener.openAs(pdf), { label: 'Lire', icon: 'read', greyed: true });
+  assert.deepEqual(ready.opener.openAs(pdf), { label: 'Ouvrir', icon: 'open', greyed: true });
   assert.equal(ready.opener.opensIn(pdf), 'Activez l\'extension « Lecture de PDF ».');
   assert.equal(pjItems(ready.x, pdf.key)[0].greyed, true, 'grisé, jamais masqué');
 });
 
-test('« Télécharger le dossier (ZIP) » : l\'article du menu d\'une table ou d\'une colonne vient du contrôle du ZIP, juste après « Ouvrir le dossier » ; sans lui rien ne change', () => {
+test('« Télécharger (ZIP) » : l\'article du menu d\'une table ou d\'une colonne vient du contrôle du ZIP, juste après « Ouvrir » ; sans lui rien ne change', () => {
   const m = menu();
   const seen = [];
-  m.x.opts.downloads = { folderItem: (path, choice) => { seen.push([path, choice]); return { label: 'Télécharger le dossier (ZIP)', icon: 'download', greyed: false, run() {} }; } };
+  m.x.opts.downloads = { folderItem: (path, choice) => { seen.push([path, choice]); return { label: 'Télécharger (ZIP)', icon: 'download', greyed: false, run() {} }; } };
   const folder = pjItems(m.x, 'dir:Contacts/Docs');
-  assert.deepEqual(folder.map(label), ['Ouvrir le dossier', 'Télécharger le dossier (ZIP)', 'Renommer', 'Déplacer vers…', '-', 'Supprimer le dossier']);
+  assert.deepEqual(folder.map(label), ['Ouvrir', 'Télécharger (ZIP)', 'Renommer', 'Déplacer vers…', '-', 'Supprimer le dossier']);
   assert.deepEqual(seen, [['Contacts/Docs', false]]);
   assert.deepEqual(folder.filter(item => item !== '-').map(item => item.greyed === true), [false, false, true, true, true], 'le ZIP lit seulement : il n\'est pas grisé comme les gestes qui changent les cellules');
 });

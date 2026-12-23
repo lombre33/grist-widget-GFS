@@ -1,10 +1,10 @@
 // Lire un PDF que GFS garde avec la VRAIE Publipostage+ (consigne 040, 044 ; contrats 2.7 point 5, 5.4 point 8), celle que GFS référence, dans un VRAI serveur Grist (l'image officielle,
-// `bash vrai-serveur.sh`) : le PDF est importé par « Nouveau > Importer > PDF », l'extension « Lecture de PDF » cochée dans « Apps et extensions », puis « Lire » ouvre l'app, qui reçoit
+// `bash vrai-serveur.sh`) : le PDF est importé par « Nouveau > Importer > PDF », l'extension « Lecture de PDF » cochée dans « Apps et extensions », puis « Ouvrir » ouvre l'app, qui reçoit
 // le fichier de GFS, charge pdf.js par la source que GFS lui donne et dessine les pages dans son mode Lecture. Tout se joue à 700 × 400, à la vraie souris et au vrai clavier. Chromium seulement.
 //   bash vrai-serveur.sh && REPO_DIR="$(realpath ../..)" node run-lire-publipostage.mjs        (LAB_LANG=fr|en, LAB_SCHEME=light|dark)
 // Le Chromium du cloud (141) n'a pas `getOrInsertComputed` de Map et de WeakMap, que pdf.js 6 attend (Chrome 145, Firefox 144) : le labo les pose (lab-pdf.mjs) ; `LAB_NAVIGATEUR_ANCIEN=1` ne les
 // pose pas et mesure ce que voit la personne d'un navigateur ancien (étape 6 seulement).
-//   1. Avant l'extension : « Lire » est grisé, dit pourquoi ; un clic ouvre « Apps et extensions » sur la ligne de l'extension ; pdf.js ne s'offre que par la copie de GFS.
+//   1. Avant l'extension : « Ouvrir » est grisé, dit pourquoi ; un clic ouvre « Apps et extensions » sur la ligne de l'extension ; pdf.js ne s'offre que par la copie de GFS.
 //   2. Lire : l'app démarre sur la question de ses tables (la sienne, pas celle de GFS), reçoit le PDF, le lit dans son mode Lecture : texte, couche de texte, encre sur le canevas, pdf.js de GFS.
 //   3. Dans l'app : la molette et le clavier font défiler, les pages se dessinent en approchant, un mot se sélectionne à la vraie souris.
 //   4. L'app déjà ouverte reçoit l'appel `ouvrir` : même cadre non rechargé, le second PDF remplace le premier.
@@ -86,19 +86,19 @@ async function waitForReading(run, pages, ms = 90000) {
 // L'état du document que la lecture ne doit pas changer : les PDF de GFS (lignes et pièces jointes) ; les tables servent à dire lesquelles sont nées.
 const documentState = async rest => ({ rows: (await rest.rows('GFS_Files')).length, attachments: (await rest.attachments()).length, tables: await rest.tables() });
 
-// ----- 1. Avant l'extension : « Lire » grisé, la raison, ce qui débloque.
+// ----- 1. Avant l'extension : « Ouvrir » grisé, la raison, ce qui débloque.
 async function playBeforeExtension(run) {
   const { page, frame } = run;
   say('--- 1. avant l\'extension ---');
   await rowOf(frame, 'Facture.pdf').click();
   const state = await buttonState(frame);
-  check(`devant un PDF que ${APP} lit, le geste est « Lire », grisé jamais masqué`, state.label === t('files.read') && state.greyed, state);
+  check(`devant un PDF que ${APP} lit, le geste est « Ouvrir », grisé jamais masqué`, state.label === t('ex.open') && state.greyed, state);
   const info = await frame.locator('.ex-info').textContent();
   check('la barre dit ce qui manque : l\'extension, avec son nom (l\'app est toujours là)', info.includes(t('ex.lockedExtension', { name: EXTENSION })), info);
   await shot(frame, 'lire-pp-1-grise');
   await pressGreyed(page, openButton(frame));
   await frame.locator('.mod').waitFor();
-  check('le clic sur « Lire » grisé ouvre « Apps et extensions » sur la ligne de l\'extension', await focusedRow(frame) === FK, await focusedRow(frame));
+  check('le clic sur « Ouvrir » grisé ouvre « Apps et extensions » sur la ligne de l\'extension', await focusedRow(frame) === FK, await focusedRow(frame));
   check('aucune app n\'a été ouverte', !appFrame(page));
   await setExtension(frame, FK, true);
   await settle(page, frame);
@@ -107,7 +107,7 @@ async function playBeforeExtension(run) {
   await shot(frame, 'lire-pp-2-extension');
   await closeModules(page, frame);
   const ready = await buttonState(frame);
-  check('l\'extension cochée, « Lire » est dégrisé et la barre dit où le PDF s\'ouvre', ready.label === t('files.read') && !ready.greyed && (await frame.locator('.ex-info').textContent()).includes(t('ex.opensIn', { app: APP })), ready);
+  check('l\'extension cochée, « Ouvrir » est dégrisé et la barre dit où le PDF s\'ouvre', ready.label === t('ex.open') && !ready.greyed && (await frame.locator('.ex-info').textContent()).includes(t('ex.opensIn', { app: APP })), ready);
 }
 
 // ----- 2. Lire : l'app démarre, reçoit le PDF, le lit dans son mode Lecture.
@@ -232,7 +232,7 @@ async function playOldBrowser(run) {
   await frame.locator('#floater-files').click();
   await frame.locator('.ex').waitFor();
   const state = await buttonState(frame);
-  check('l\'explorateur revient, « Lire » reste prêt pour un autre navigateur', state.label === t('files.read') && !state.greyed, state);
+  check('l\'explorateur revient, « Ouvrir » reste prêt pour un autre navigateur', state.label === t('ex.open') && !state.greyed, state);
 }
 
 const server = await requireServer();

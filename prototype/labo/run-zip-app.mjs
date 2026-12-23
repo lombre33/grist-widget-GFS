@@ -67,7 +67,7 @@ async function prepare(run) {
 // ----- 1. Le menu d'un dossier de documents d'app
 async function playFolder(run) {
   const { page, frame } = run;
-  say('--- 1. « Télécharger le dossier (ZIP) » : les documents d\'une app, dans leur format ---');
+  say('--- 1. « Télécharger (ZIP) » : les documents d\'une app, dans leur format ---');
   const before = await snapshot(run);
   await openMenu(frame, folderRow(frame, 'Courriers'));
   const item = zipItem(frame, 'zip.menu.folder');

@@ -115,7 +115,7 @@ const openFolder = async (run, name) => { await home(run.frame); await folderRow
 // ----- 1. Le dossier « Formation »
 async function playFolder(run) {
   const { page, frame } = run;
-  say('--- 1. « Télécharger le dossier (ZIP) » : les documents de la vraie Publipostage+ ---');
+  say('--- 1. « Télécharger (ZIP) » : les documents de la vraie Publipostage+ ---');
   await home(frame);
   const before = await snapshot(run);
   const columnsBefore = await columnsOf(run);

@@ -4,7 +4,7 @@
 
 export const ZIP_STRINGS = Object.freeze({
   fr: {
-    'zip.menu.folder': 'Télécharger le dossier (ZIP)',
+    'zip.menu.folder': 'Télécharger (ZIP)',
     'zip.menu.choice': 'Télécharger en ZIP',
     'zip.folderName': 'Dossier',
     'zip.chosenName': 'Fichiers choisis {date}',
@@ -45,7 +45,7 @@ export const ZIP_STRINGS = Object.freeze({
     'zip.one.cancelled': 'Téléchargement annulé.',
   },
   en: {
-    'zip.menu.folder': 'Download folder (ZIP)',
+    'zip.menu.folder': 'Download (ZIP)',
     'zip.menu.choice': 'Download as ZIP',
     'zip.folderName': 'Folder',
     'zip.chosenName': 'Selected files {date}',

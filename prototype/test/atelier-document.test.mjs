@@ -185,7 +185,7 @@ test('le menu d\'un PDF : « Ouvrir comme document dans {app} » ; grisé (jamai
   assert.match(documentItem({ ...menuContext([word1()]), t: EN.t }, kept('A.pdf'))[0].label, /^Open as a document in /);
 });
 
-test('dans le menu d\'une ligne de l\'explorateur, l\'article suit « Atelier PDF » pour un PDF gardé et n\'est pas là pour un autre fichier', () => {
+test('dans le menu d\'une ligne de l\'explorateur, l\'article est là pour un PDF gardé, après « Atelier PDF », et n\'est pas là pour un autre fichier', () => {
   const calls = [];
   const base = {
     t, view: 'folder', choice: false, rows: [], shown: [],
@@ -199,7 +199,7 @@ test('dans le menu d\'une ligne de l\'explorateur, l\'article suit « Atelier PD
   const labels = rowItems(withPdf, pdfFile.key).map(entry => (entry === '-' ? '-' : entry.label));
   const at = labels.indexOf(t('at.menu'));
   assert.ok(at >= 0);
-  assert.equal(labels[at + 1], 'Ouvrir comme document dans publipostage');
+  assert.ok(labels.indexOf('Ouvrir comme document dans publipostage') > at);
   const doc = { key: 'publipostage:7', name: 'Convocation', app: 'publipostage', id: 7, pinned: false };
   const withDoc = { ...base, shown: [doc], kept: { has: () => false, extras: () => [] } };
   assert.ok(!rowItems(withDoc, doc.key).some(entry => entry !== '-' && String(entry.label).startsWith('Ouvrir comme document')));

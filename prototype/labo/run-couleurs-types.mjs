@@ -9,7 +9,7 @@
 //   4. Les fichiers eux-mêmes (un formulaire, un rapport, un agenda semés dans leurs tables) : leur ligne de l'explorateur porte la famille ; l'icône, le texte et le fond de la pastille sont peints des jetons.
 import { startLab } from './lab-setup.mjs';
 import { say, check } from './lab-common.mjs';
-import { installApp } from './lab-gestes.mjs';
+import { installApp, openLine, closeMenus } from './lab-gestes.mjs';
 import { typeTokens, TYPES } from '../js/theme/ambiance-types.js';
 
 const lang = process.env.LAB_LANG || 'fr';
@@ -38,6 +38,7 @@ const restart = async () => {
 const menuState = async () => {
   await frame.locator('.btn.primary').click();
   await frame.locator('.menu').waitFor();
+  await openLine(frame, 'modules');
   const state = {};
   for (const [family, label] of ITEMS) {
     state[family] = await frame.locator('.menu-item', { hasText: label }).first().evaluate(item => ({
@@ -46,7 +47,7 @@ const menuState = async () => {
   }
   state.text = await frame.locator('.menu-item', { hasText: ITEMS[0][1] }).first().evaluate(item => getComputedStyle(item.querySelector('.menu-label') || item).color);
   await lab.shotPanel(run, 'menu', frame);
-  await page.keyboard.press('Escape');
+  await closeMenus(page, frame);
   return state;
 };
 const sameTokens = (state, id) => ITEMS.every(([family]) => state[family].color === rgbOf(typeTokens(id, mode)[`--t-${family}`]));

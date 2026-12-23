@@ -17,7 +17,7 @@ import { chromium, say, check } from './lab-common.mjs';
 import { openConnectIn, requireServer, newContext } from './lab-serveur.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
 import { PAGE_PORT, openGfs, openRowMenu, closeModules } from './lab-pdf.mjs';
-import { showFiche } from './lab-gestes.mjs';
+import { showFiche, openLine } from './lab-gestes.mjs';
 import { seedFiles } from './seed.mjs';
 import { ROW, openSettings, clickSettingsRow } from './reglages-gestes.mjs';
 import { activateSharing } from './lab-dossier-moi.mjs';
@@ -139,6 +139,7 @@ try {
 
   say('--- 5. « Nouveau > Répertoire… » : les boutons à droite ---');
   await frame.locator('.ex-nav-row .btn.primary').click();
+  await openLine(frame, 'annuaire');
   await frame.locator('.menu .menu-item', { hasText: t('rp.menu') }).first().click();
   await frame.locator('.mod.rp-win').waitFor({ timeout: 15000 });
   await page.waitForTimeout(400);

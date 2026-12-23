@@ -18,6 +18,7 @@ import { seedAnnuaire } from './jeu-annuaire.mjs';
 import { seedFiles } from './seed.mjs';
 import { gfsFrame, fits } from './lab-droits.mjs';
 import { saisieHelpers } from './lab-saisie.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -212,6 +213,7 @@ async function playRepertoire(context) {
   const win = frame.locator('.mod.rp-win');
   const open = async () => {
     await frame.locator('header .btn.primary').click();
+    await openLine(frame, 'annuaire');
     await frame.getByRole('menuitem', { name: new RegExp(`^${t('rp.menu')}`) }).first().click();
     await win.waitFor({ state: 'visible' });
     await settle();

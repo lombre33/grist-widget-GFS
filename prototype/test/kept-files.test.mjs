@@ -248,13 +248,13 @@ test('la copie : le geste passe au magasin tel quel (la phrase et la liste relue
   assert.deepEqual(log.notices, [], 'aucune phrase : le module de la copie parle');
 });
 
-// Lire (js/broker/reading.js, contrats 5.4 point 8) : quand une app du catalogue lit le PDF, « Lire » devient le geste principal, « Télécharger » passe dans le menu de la ligne.
+// Lire (js/broker/reading.js, contrats 5.4 point 8) : quand une app du catalogue lit le PDF, « Ouvrir » devient le geste principal, « Télécharger » passe dans le menu de la ligne.
 const FILE = { app: 'gfs-fichiers', id: 'aa', name: 'Facture.pdf' };
 
-test('une app lit le PDF et elle est prête : « Lire » est le geste, la barre dit où il s\'ouvre, « Télécharger » reste dans le menu', async t => {
+test('une app lit le PDF et elle est prête : « Ouvrir » est le geste, la barre dit où il s\'ouvre, « Télécharger » reste dans le menu', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { kept, log } = setup({ reader: () => ({ name: 'Publipostage+', lock: null }) });
-  assert.deepEqual(kept.openAs(FILE), { label: FR.t('files.read'), icon: 'read', greyed: false });
+  assert.deepEqual(kept.openAs(FILE), { label: FR.t('ex.open'), icon: 'open', greyed: false });
   assert.equal(kept.opensIn(FILE), FR.t('ex.opensIn', { app: 'Publipostage+' }));
   const [extra, ...others] = kept.extras(FILE);
   assert.deepEqual([extra.label, extra.icon, others.length], [FR.t('files.download'), 'download', 0]);
@@ -263,18 +263,18 @@ test('une app lit le PDF et elle est prête : « Lire » est le geste, la barre 
   assert.deepEqual(log.notices, [FR.t('files.downloading', { name: 'Facture.pdf' }), FR.t('files.downloaded', { name: 'Facture.pdf' })], 'le menu télécharge vraiment');
 });
 
-test('grisé, jamais masqué : l\'app qui lit n\'est pas prête, « Lire » est là, grisé, et la barre dit pourquoi (au clic, ce qui la débloque)', () => {
+test('grisé, jamais masqué : l\'app qui lit n\'est pas prête, « Ouvrir » est là, grisé, et la barre dit pourquoi (au clic, ce qui la débloque)', () => {
   const lock = { text: 'Publipostage+ n’est pas installée : installe-la pour lire ce PDF.', focus: 'app:publipostage' };
   const { kept } = setup({ reader: () => ({ name: 'Publipostage+', lock }) });
-  assert.deepEqual(kept.openAs(FILE), { label: FR.t('files.read'), icon: 'read', greyed: true });
+  assert.deepEqual(kept.openAs(FILE), { label: FR.t('ex.open'), icon: 'open', greyed: true });
   assert.equal(kept.opensIn(FILE), lock.text);
   assert.equal(kept.extras(FILE).length, 1, 'on peut toujours télécharger');
 });
 
-test('« Lire » et « Télécharger » se disent dans les deux langues', () => {
+test('« Ouvrir » et « Télécharger » se disent dans les deux langues', () => {
   const { kept } = setup({ i18n: EN, reader: () => ({ name: 'Publipostage+', lock: null }) });
-  assert.deepEqual([kept.openAs(FILE).label, kept.extras(FILE)[0].label, kept.opensIn(FILE)], [EN.t('files.read'), EN.t('files.download'), EN.t('ex.opensIn', { app: 'Publipostage+' })]);
-  assert.notEqual(EN.t('files.read'), FR.t('files.read'));
+  assert.deepEqual([kept.openAs(FILE).label, kept.extras(FILE)[0].label, kept.opensIn(FILE)], [EN.t('ex.open'), EN.t('files.download'), EN.t('ex.opensIn', { app: 'Publipostage+' })]);
+  assert.notEqual(EN.t('ex.open'), FR.t('ex.open'));
 });
 
 test('lire : GFS va chercher les octets, les rend en objet File au nom du fichier, et le dit', async () => {

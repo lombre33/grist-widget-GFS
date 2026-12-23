@@ -337,6 +337,6 @@ test('les phrases d\'une ligne grisée : l\'espace n\'est plus lu, ou le dossier
 test('le menu d\'une ligne grisée est celui de js/explorer/explorer-menus.js : une clé « lost: » ne passe jamais par les articles d\'un dossier (ni renommer, ni déplacer, ni supprimer)', () => {
   const x = { t, opts: { notice() {}, filing: { togglePinFolder() {} } }, rows: [lost('Espaces/Direction')], view: 'fav', choice: false, act: {} };
   const items = rowItems(x, 'lost:Espaces/Direction').filter(entry => entry !== '-');
-  assert.deepEqual(items.map(entry => entry.label), [t('ex.openFolder'), t('ex.unpin'), t('ex.rename'), t('share.menu')]);
+  assert.deepEqual(items.map(entry => entry.label), [t('ex.open'), t('share.menu'), t('ex.unpin'), t('ex.rename')]);
   assert.equal(items.some(entry => [t('ex.move'), t('ex.deleteFolder')].includes(entry.label)), false);
 });

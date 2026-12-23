@@ -10,7 +10,7 @@
 import { startLab } from './lab-setup.mjs';
 import { say, check } from './lab-common.mjs';
 import { isGfsWarning } from './sondes-muettes.mjs';
-import { installApp } from './lab-gestes.mjs';
+import { installApp, openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -59,6 +59,7 @@ await restart();
 // ----- 1. Un rapport vierge, une page ajoutée, rien d'enregistré.
 await frame.locator('.btn.primary').click();
 await frame.locator('.menu').waitFor();
+await openLine(frame, 'modules');
 await frame.locator('.menu-item', { hasText: WORDS.report }).first().click();
 const app = await lab.appFrame(BI_URL);
 check('l\'app a un cadre', Boolean(app));

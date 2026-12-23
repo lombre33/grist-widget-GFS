@@ -135,6 +135,10 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
 - Trois tailles (23/12, changement 7 du même audit) : bouton, groupe de boutons collés, onglet et titre de section s'écrivent dans `css/controls.css`, nulle part ailleurs, avec les valeurs du kit. Un bouton : `btn` (30 px, une
   fenêtre ou à côté d'un champ), `btn sm` (26, une barre, un bandeau), `btn xs` (24, une ligne, une tuile) ; une rangée = une hauteur. Une fenêtre : `--win-s` (400), `--win-m` (480), `--win-l` (toute la place), jamais un
   nombre. Un groupe ou un titre nouveau ajoute sa classe à la liste de la feuille. Rien ne se clique sous 24 px (cible en `::before`). Contrats 6.4 point 57, fait 383 ; essais `test/tailles.test.mjs`, `labo/run-tailles.mjs`.
+- Des menus courts (23/12, changement 8 du même audit) : « Nouveau » montre ce qui est prêt à créer ; les types à installer vont sous « Autres types », l'annuaire, le guide et le répertoire sous une ligne. Le menu d'une
+  ligne a **un seul ordre** pour tous (ouvrir, télécharger, Atelier PDF, partager, épingler, renommer, déplacer, « Plus », corbeille) ; un geste nouveau va sous « Plus » (`underMore`, `explorer/explorer-menus.js`), et
+  l'ordre se recopie dans `explorer-batch.js`. Un seul mot pour ouvrir : « Ouvrir ». Une ligne ne range jamais deux articles ou moins. Contrats 6.4 point 58, fait 386 ; essai `labo/run-menus.mjs` ; dans un autre essai
+  du labo, `openLine(frame, 'more')` puis `closeMenus`.
 - Marque blanche (décidée le 04/12) : `?marque=0` dans l'adresse du widget retire le logo et « Grist Factory », sauf la licence, sans rien mettre à la place ; c'est la seule
   exception à « le logo reste » de la charte. GFS le lit (`controller.whiteLabel`), le donne aux sous-cadres (`frameUrl`) et chaque app l'applique elle-même (kit 0.43.0,
   `Marque`), par une consigne (`docs/etude-marque-blanche.md`). **Le nom de la suite est à un seul endroit, `kit/js/noms.js`** (décidé le 04/12 : GFS sera peut-être renommé) : un texte n'écrit jamais

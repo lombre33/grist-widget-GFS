@@ -12,7 +12,7 @@
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark ; LAB_LIVE=1 pour jouer le site en ligne de l'app au lieu de sa copie.
 import { startLab } from './lab-setup.mjs';
 import { say, check } from './lab-common.mjs';
-import { installApp } from './lab-gestes.mjs';
+import { installApp, openLine, closeMenus } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -67,6 +67,7 @@ const showFiles = async () => {
 const newMenuItem = async () => {
   await frame.locator('.btn.primary').click();
   await frame.locator('.menu').waitFor();
+  await openLine(frame, 'modules');
   return frame.locator('.menu-item', { hasText: WORDS.report }).first();
 };
 
@@ -79,7 +80,7 @@ const greyed = await item.boundingBox();
 await page.mouse.click(greyed.x + greyed.width / 2, greyed.y + greyed.height / 2);
 await page.waitForTimeout(500);
 check('un clic sur la ligne grisée ne lance rien : la fenêtre « Apps et extensions » ou une phrase dit pourquoi', (await frame.locator('.mod').count()) > 0 || (await toast()) !== '', { fenetre: await frame.locator('.mod').count(), phrase: await toast() });
-await page.keyboard.press('Escape');
+await closeMenus(page, frame);
 
 await lab.openModules(frame);
 await installApp(frame, 'bi');

@@ -34,12 +34,13 @@ export class Entries {
     // un annuaire, un guide ou un script : le module de GFS qui le lit (js/annuaire/, js/guide/, js/console/), aucune app à installer
     if (file.app === FILES_APP || file.app === RECEIVED_APP || file.app === ANNUAIRES_APP || file.app === GUIDES_APP
       || file.app === SCRIPTS_APP) return null;
-    if (!c.registry.has(file.app)) return { text: c.t('ex.lockedApp', { app: c.appName(file.app) }), focus: rowKey(file.app) };
+    if (!c.registry.has(file.app)) return { text: c.t('ex.lockedApp', { app: c.appName(file.app) }), focus: rowKey(file.app), needs: c.appName(file.app) };
     if (!file.known) return { text: c.t('ex.lockedType', { app: c.appName(file.app) }) };
     const extension = file.typeInfo.extension;
     if (extension && !this.isExtensionActive(file.app, extension)) {
       const entry = extensionsOf(c.registry.manifest(file.app)).find(item => item.id === extension);
-      return { text: c.t('ex.lockedExtension', { name: entry ? label(entry.nom, c.lang) : extension }), focus: rowKey(file.app, extension) };
+      const name = entry ? label(entry.nom, c.lang) : extension;
+      return { text: c.t('ex.lockedExtension', { name }), focus: rowKey(file.app, extension), needs: name };
     }
     return null;
   };
@@ -169,7 +170,7 @@ export class Entries {
   #entry(manifest, type, lock) {
     return {
       app: manifest.id, type: type.valeur, icon: type.icone || 'doc', family: lock ? null : familyOf(type.couleur) || null,
-      greyed: Boolean(lock), focus: lock ? lock.focus : null, reason: lock ? lock.text : '',
+      greyed: Boolean(lock), focus: lock ? lock.focus : null, reason: lock ? lock.text : '', needs: (lock && lock.needs) || '',
     };
   }
 

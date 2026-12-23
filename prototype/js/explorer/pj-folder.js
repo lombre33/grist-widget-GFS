@@ -205,8 +205,8 @@ export class PjFolder {
   // pièce dont le nom dit qu'elle n'est pas un PDF ne se lit pas ; une pièce sans nom est jugée sur son contenu, à l'ouverture.
   reader(file) { return file.pj.pdf === false ? null : this.#o.reader(); }
 
-  // Le geste principal (Entrée, double-clic) : « Lire » dans l'app qui lit les PDF (demande du porteur du 08/12, contrats 5.4, point 8), sinon « Télécharger ».
-  // Une app pas prête dit ce qui la débloque, sans rien télécharger. Rend vrai quand la pièce est partie (vers l'app ou l'ordinateur).
+  // Le geste principal (Entrée, double-clic) : « Ouvrir » dans l'app qui lit les PDF (demande du porteur du 08/12, contrats 5.4, point 8), sinon « Télécharger
+  // ». Une app pas prête dit ce qui la débloque, sans rien télécharger. Rend vrai quand la pièce est partie (vers l'app ou l'ordinateur).
   async open(file) {
     const reader = this.reader(file);
     if (!reader) return this.download(file);

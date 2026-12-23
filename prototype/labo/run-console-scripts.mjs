@@ -13,6 +13,7 @@ import { PAGE_PORT, openGfs, rowOf, goTo, openRowMenu, waitForToast, contrastPro
 import { gfsFrame } from './lab-droits.mjs';
 import { exact, said } from './lab-zip.mjs';
 import { createI18n } from '../js/i18n/i18n.js';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -69,8 +70,8 @@ try {
   // 1. Le menu « Nouveau » propose le script ; rien n'est créé tant qu'on n'a rien enregistré.
   say('--- 1. « Nouveau » propose « Script Python » ; rien n’existe avant le premier enregistrement ---');
   await newButton().click();
-  check('« Nouveau » liste « Script Python » avec son rappel, dégrisé', (await newScriptItem().count()) === 1 && (await newScriptItem().getAttribute('aria-disabled')) !== 'true'
-    && (await newScriptItem().innerText()).includes(t('cs.script.newMenuHint')), await newScriptItem().allInnerTexts());
+  check('« Nouveau » liste « Script Python », son rappel dans l\'infobulle, dégrisé', (await newScriptItem().count()) === 1 && (await newScriptItem().getAttribute('aria-disabled')) !== 'true'
+    && (await newScriptItem().getAttribute('title')) === t('cs.script.newMenuHint'), await newScriptItem().allInnerTexts());
   await page.keyboard.press('Escape');
   check('aucune table de scripts avant le premier enregistrement', (await tablesOf(page, docId)).every(name => name !== 'GFS_Scripts'));
 
@@ -174,6 +175,7 @@ try {
   // 6. Copier, télécharger, corbeille, restaurer : un fichier comme les autres.
   say('--- 6. Copier, télécharger en .py, corbeille et restauration ---');
   await openRowMenu(frame, 'Bonjour 2');
+  await openLine(frame, 'more');
   await frame.getByRole('menuitem', { name: new RegExp(`^${t('ex.duplicate')}`) }).click();
   await frame.locator('.ls-row .nm .t', { hasText: /^Bonjour 2 \(1\)$/ }).waitFor();
   rows = await scripts();

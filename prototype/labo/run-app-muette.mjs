@@ -9,6 +9,7 @@
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark. Un peu plus d'une minute : deux délais de 15 secondes sont attendus pour de bon.
 import { startLab } from './lab-setup.mjs';
 import { say, check } from './lab-common.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -92,6 +93,7 @@ await frame.locator('#floater-files').click();
 await frame.locator('.ex').waitFor();
 await frame.locator('.btn.primary').click();
 await frame.locator('.menu').waitFor();
+await openLine(frame, 'modules');
 await frame.locator('.menu-item', { hasText: WORDS.form }).first().click();
 const relaunched = await waitState(seen => seen.status === 'ready', 25000);
 check('« Nouveau > Formulaire » relance Form+ : un nouveau chargement de son site en ligne, et elle est prête', relaunched.status === 'ready' && relaunched.source === 'live' && loads.length === 3 && /\/FormPlus\//.test(loads[2]), { etat: relaunched, chargements: loads });

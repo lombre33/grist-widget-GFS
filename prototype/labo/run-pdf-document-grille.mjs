@@ -16,6 +16,7 @@ import { reloadGfs } from './lab-atelier.mjs';
 import { APP, appFrame, shown, itemOf, toExplorer } from './lab-document.mjs';
 import { PAGE_PORT, openGfs, importPdf, openRowMenu, waitFor, fitPanel } from './lab-pdf.mjs';
 import { grille, texte, filets, TEXT_LINES, RULE_LINES } from './pdf-fixture-grille.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -67,6 +68,7 @@ async function play(run) {
   const { page, frame } = run;
   say('--- 1. la conversion ---');
   await openRowMenu(frame, NAME);
+  await openLine(frame, 'more');
   await itemOf(frame, ITEM).click();
   await waitFor(page, `l'app montre ${NAME}`, async () => { const seen = await shown(page); return Boolean(seen) && WORD_STATUS.test(seen.status) && seen.name === 'Grille'; }, WAIT);
   const seen = await shown(page);
@@ -116,6 +118,7 @@ async function playText(run, { name, lines, title, limit, say: heading }) {
   say(heading);
   await toExplorer(run);
   await openRowMenu(run.frame, name);
+  await openLine(run.frame, 'more');
   await itemOf(run.frame, ITEM).click();
   await waitFor(page, `l'app montre ${name}`, async () => { const seen = await shown(page); return Boolean(seen) && WORD_STATUS.test(seen.status) && seen.name === name.replace(/\.pdf$/, ''); }, WAIT);
   const words = lines.map(line => line[0]);

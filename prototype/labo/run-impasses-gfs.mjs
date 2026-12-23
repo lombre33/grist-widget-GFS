@@ -26,6 +26,7 @@ import { seedAnnuaire } from './jeu-annuaire.mjs';
 import { PAGE_PORT, openGfs, importSamples, openRowMenu, pressGreyed, rowOf } from './lab-pdf.mjs';
 import { gfsFrame, fits } from './lab-droits.mjs';
 import { rowsOf, apply } from './lab-rest.mjs';
+import { openLine } from './lab-gestes.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -162,6 +163,7 @@ try {
     check('les fichiers de l\'app Form+ et des modèles sont dans la liste', rows.includes('Demande de matériel') && rows.includes('Contrat de prestation'), rows);
     for (const [gesture, entry, key] of [['Mettre à la corbeille', t('trash.move'), 'trash'], ['Dupliquer', t('ex.duplicate'), 'copy']]) {
       await openRowMenu(frame, 'Demande de matériel');
+      if (key === 'copy') await openLine(frame, 'more');
       const item = menuItem(frame, entry);
       check(`« ${gesture} » d'un fichier de Form+ est grisé, jamais masqué`, (await item.count()) === 1 && (await item.getAttribute('aria-disabled')) === 'true');
       await item.scrollIntoViewIfNeeded(); // le menu défile dans la page de 400 de haut : la vraie souris appuie sur ce qui se voit
@@ -177,6 +179,7 @@ try {
     }
     // Le geste : « Ouvrir le fichier » ouvre le fichier dans son app.
     await openRowMenu(frame, 'Demande de matériel');
+    await openLine(frame, 'more');
     await menuItem(frame, t('ex.duplicate')).scrollIntoViewIfNeeded();
     await pressGreyed(page, menuItem(frame, t('ex.duplicate')));
     await ask(frame).waitFor({ state: 'visible' });
@@ -194,6 +197,7 @@ try {
     say('--- 3. « Lier dans un espace… » sans partage activé, puis sans espace ---');
     const linkItem = async () => {
       await openRowMenu(frame, 'Contrat de prestation');
+      await openLine(frame, 'more');
       const entry = menuItem(frame, t('slink.menu'));
       await entry.scrollIntoViewIfNeeded();
       return entry;

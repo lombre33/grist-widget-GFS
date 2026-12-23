@@ -19,6 +19,7 @@ const { structureCard, personCard, lineageOf, orgFieldLabel } = await import('..
 const { readConfig } = await import('../js/annuaire/annuaire-config.js');
 const { TINTS } = await import('../js/annuaire/annuaire-look.js');
 const { orgBlocks, orgAct } = await import('../js/annuaire/annuaire-setup-org.js');
+const { stylePreview } = await import('../js/annuaire/annuaire-setup-org-previews.js');
 
 const t = createI18n('fr').t;
 const look = over => readOrgLook({ ...ORG_DEFAULT, ...over });
@@ -337,6 +338,23 @@ test('le réglage : cinq styles, les formes, le visuel, le nombre ; ce qui est c
   assert.equal(byFk(root, 'ox:flag:type').attrs['aria-checked'], 'true');
   for (const flag of [...ORG_FLAGS, ...ORG_AUTO]) assert.ok(byFk(root, `ox:flag:${flag}`), flag);
   assert.ok(byFk(root, 'ox:field'));
+});
+
+test('les vignettes de style montrent la carte de chaque style, pas un dessin à part, avec les réglages en cours, et sans rien de cliquable', () => {
+  const config = { ...readConfig(null), look: { org: look({ color: 'single', tint: 'green', corners: 'soft', banner: true }) } };
+  const previews = Object.fromEntries(ORG_STYLES.map(style => [style, stylePreview(style, config, t)]));
+  for (const [style, root] of Object.entries(previews)) {
+    const nodes = all(root);
+    assert.equal(nodes.filter(node => node.tag === 'button' || node.tag === 'a').length, 0, `${style} : la vignette est déjà un bouton`);
+    assert.ok(String(root.className).includes(`is-${style}`) && String(root.className).includes('c-soft'), style);
+    assert.equal(root.attrs['data-tint'], 'green', style);
+    assert.equal(withClass(root, 'an-oc').length, style === 'label' ? 3 : 1, `${style} : l'Étiquette en montre trois, les autres une`);
+  }
+  assert.ok(String(previews.vitrine.className).includes('has-banner') && !String(previews.classic.className).includes('has-banner'), 'le bandeau est à la Vitrine');
+  assert.equal(withClass(previews.classic, 'an-oc-act').length, 0);
+  assert.equal(withClass(previews.vitrine, 'an-oc-act').length, 2, 'les coordonnées du responsable');
+  assert.equal(withClass(previews.detail, 'an-oc-foot').length, 1);
+  assert.equal(withClass(previews.profile, 'an-oc-resp').length, 1);
 });
 
 test('le réglage grise, sans jamais masquer, ce qui ne sert pas, et dit pourquoi', () => {

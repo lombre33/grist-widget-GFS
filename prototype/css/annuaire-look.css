@@ -108,6 +108,14 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 @container anset (max-width: 560px) {
   .an-look-grid.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Les vignettes à cartes : jamais plus étroites que la carte d'un style ; deux colonnes quand trois ne tiennent pas. */
+.an-look-grid.is-three:has(.an-org-canvas) { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+/* Les vignettes de style montrent la vraie carte (js/annuaire/annuaire-setup-org-previews.js), mise en forme par css/annuaire-org.css : ici on la pose dans la vignette, à
+   la largeur qu'elle y trouve, sans qu'elle réagisse (la vignette est le bouton). Une carte qui prend ses contacts ou son visage en tête fixe la hauteur. */
+.an-look-pv:has(> .an-org-canvas) { display: flex; align-items: center; justify-content: center; height: 174px; padding: 8px; box-sizing: border-box; }
+.an-look-pv > .an-org-canvas { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; height: auto; transform: none; pointer-events: none; }
+.an-look-pv .an-ocw { position: relative; left: auto; top: auto; width: min(var(--ow), 100%); height: auto; }
+.an-look-pv .an-oc { box-sizing: border-box; height: auto; }
 .an-om { display: block; }
 .an-om .om-card { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; }
 .an-om .om-bar { fill: var(--text); opacity: .55; }

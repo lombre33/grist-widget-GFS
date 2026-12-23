@@ -332,6 +332,15 @@ export async function scrollbarProblems(page, run, entry, where) {
   if (now.pan) run.note('glissé de la main', 'le glissé de la main reste lancé après le lâcher');
 }
 
+// Les vignettes de style montrent la carte de chaque style (23/12) : rien n'y dépasse ni n'est coupé, l'Étiquette en montre trois, les autres une.
+const vignetteCards = () => [...document.querySelectorAll('[data-fk^="ox:style:"]')].map(button => {
+  const view = button.querySelector('.an-look-pv').getBoundingClientRect();
+  const parts = [...button.querySelectorAll('.an-ocw, .an-oc-title, .an-oc-sub, .an-oc-resp, .an-oc-act span, .an-pill')];
+  const out = parts.filter(node => { const r = node.getBoundingClientRect(); return r.right > view.right + 0.5 || r.left < view.left - 0.5 || r.bottom > view.bottom + 0.5 || r.top < view.top - 0.5; });
+  const cut = parts.filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 1);
+  return { style: button.dataset.fk.split(':')[2], cards: button.querySelectorAll('.an-oc').length, out: out.map(node => node.className), cut: cut.map(node => node.textContent) };
+});
+
 // Le réglage : les vignettes, les cases grisées, un clic qui choisit, l'enregistrement qui redessine.
 async function settingProblems(page, run, t, { language, width, mode }) {
   const base = await page.run(() => `${location.origin}${location.pathname}`);
@@ -357,6 +366,13 @@ async function settingProblems(page, run, t, { language, width, mode }) {
   for (const key of ['lineColor', 'nameInk', 'banner', 'inside', 'center']) if (!off(key) || !off(key).off || !off(key).title) run.note('grisé', `la case « ${key} » devrait être grisée avec sa raison, au départ`);
   if (!s.read['ox:tint:blue'].off) run.note('grisé', 'les teintes devraient être grisées tant que « Une seule teinte » n\'est pas choisi');
   if (s.sideways > 1) run.note('place', `le réglage déborde de ${s.sideways} px sur le côté`);
+  const vignettes = await page.run(vignetteCards);
+  if (vignettes.length !== ORG_STYLES.length) run.note('vignettes', `${vignettes.length} vignettes de style (${ORG_STYLES.length} attendues)`);
+  for (const { style, cards, out, cut } of vignettes) {
+    if (cards !== (style === 'label' ? 3 : 1)) run.note('vignettes', `la vignette « ${style} » montre ${cards} carte(s)`);
+    if (out.length) run.note('vignettes', `la vignette « ${style} » laisse dépasser ${out.join(', ')}`);
+    if (cut.length) run.note('vignettes', `la vignette « ${style} » coupe ${cut.join(' | ')}`);
+  }
   await click('[data-fk="ox:style:vitrine"]');
   await click('[data-fk="ox:flag:banner"]');
   await click('[data-fk="ox:flag:inside"]');

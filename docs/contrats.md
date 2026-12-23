@@ -5233,6 +5233,7 @@ L'envoi d'e-mails reste en pause : il s'agit de **lister et d'exporter** des adr
 5. [D] **« Écrire » et « Appeler »** sont des liens posés à côté du bouton de la carte (un bouton n'en contient pas), à la place que la carte leur réserve.
 6. [D] **Une carte de groupe** (11.37) est une carte comme les autres, sans responsable, ni visage, ni contact ; deux bords dépassent sous elle pour dire qu'elle en réunit plusieurs.
 7. [M] **Mesuré** sous Firefox (`test/annuaire-organigramme-firefox.mjs`) et dans un vrai Grist (`labo/run-annuaire-organigramme.mjs`), 700 × 400, clair et sombre, français et anglais : fait 349.
+8. [D] **Les vignettes de style montrent la vraie carte** (demande du porteur du 23/12 : « rendre plus visuel les différentes options » ; `js/annuaire/annuaire-setup-org-previews.js`) : chaque vignette est la carte de son style (`structureCard` avec `preview` : ni bouton ni lien, la vignette étant déjà un bouton), écrite avec des exemples (l'Étiquette en montre trois), avec les réglages en cours (teinte, coins, relief, cases, champ au choix). Les vignettes des couleurs, des traits et du sens de lecture restent de petits organigrammes dessinés. Rien n'est coupé ni ne dépasse à 700 px (mesuré sous Firefox).
 
 ### 11.39 Le groupe d'un poste et la garde de création des fiches (demande du porteur du 22/12 : « pouvoir choisir sur quelle donnée on fixe la relation, par poste : si la personne change, on change juste le poste » ; carte « Poste et garde », option conseillée ; **générique**)
 

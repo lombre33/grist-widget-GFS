@@ -146,5 +146,99 @@ export async function consoleProblems(page, language, tag, { base, width = 700, 
   await page.until(() => document.querySelector('.mod.cs .cs-editor'), [], 3000).catch(() => null);
   s = await page.run(state);
   if (!s || s.query !== 'drop table Personnes') note('requête gardée', `la requête tapée devait être là à la réouverture (« ${s && s.query} »)`);
+  await filesProblems(page, note, width);
   return found;
+}
+
+// ---------- le volet « Fichiers » (lot 4) ----------
+
+const shellState = () => {
+  const mod = document.querySelector('.mod.cs');
+  if (!mod) return null;
+  const box = mod.getBoundingClientRect();
+  const shell = mod.querySelector('.cs-shell');
+  const visible = node => Boolean(node && node.getClientRects().length);
+  // ce qui défile (le journal, le résultat d'une requête : un refus long y défile à 360 px) déborde de son cadre par nature
+  const overflowing = [...mod.querySelectorAll('*')].filter(node => !node.closest('.cs-log, .cs-out') && node.getClientRects().length).filter(node => {
+    const at = node.getBoundingClientRect();
+    return at.width > 0 && (at.right > box.right + 1 || at.left < box.left - 1 || at.bottom > box.bottom + 1 || at.top < box.top - 1);
+  }).map(node => node.getAttribute('class') || node.tagName).slice(0, 5);
+  const input = mod.querySelector('.cs-cmd');
+  const run = mod.querySelector('.cs-promptbar .btn');
+  const log = mod.querySelector('.cs-log');
+  return { shown: visible(shell), editorShown: visible(mod.querySelector('.cs-editor')), filesPressed: mod.querySelector('[data-act=files]').getAttribute('aria-pressed'),
+    sqlPressed: mod.querySelector('[data-act=sql]').getAttribute('aria-pressed'), prompt: mod.querySelector('.cs-ps1').textContent, input: input ? input.value : null,
+    inputWidth: input ? Math.round(input.getBoundingClientRect().width) : 0, runShown: visible(run), runInside: run ? run.getBoundingClientRect().right <= box.right + 1 : false,
+    focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk || document.activeElement.className : null, overflowing,
+    lines: [...mod.querySelectorAll('.cs-log .cs-line')].map(node => node.textContent), logScrolls: log ? log.scrollHeight > log.clientHeight : false,
+    logAtBottom: log ? log.scrollHeight - log.scrollTop - log.clientHeight < 3 : false, head: mod.querySelector('.mod-head').getBoundingClientRect().bottom,
+    foot: mod.querySelector('.mod-foot').getBoundingClientRect().top, calls: window.__door.state.calls.length, busyOff: run ? run.getAttribute('aria-disabled') : null };
+};
+
+// L'onglet « Fichiers » à la vraie souris et au vrai clavier : il remplace la requête, l'invite et le champ tiennent dans la fenêtre à toute largeur, une commande tapée part à Entrée comme à
+// « Exécuter », le journal défile en restant au bas, la ligne tapée n'est jamais perdue, l'onglet se retrouve à la réouverture.
+async function filesProblems(page, note, width) {
+  await page.click(...await page.run(centerOf, '[data-act=files]'));
+  let s = await page.until(() => (document.querySelector('.mod.cs .cs-cmd') && document.querySelector('.mod.cs .cs-cmd').getClientRects().length ? true : null), [], 3000).catch(() => null);
+  if (!s) { note('Fichiers', 'un clic sur « Fichiers » devait montrer le volet des commandes'); return; }
+  s = await page.run(shellState);
+  if (!s.shown || s.editorShown) note('Fichiers', 'le volet « Fichiers » devait remplacer la requête SQL');
+  if (s.filesPressed !== 'true' || s.sqlPressed !== 'false') note('Fichiers', 'l\'onglet « Fichiers » devait être celui qui est enfoncé');
+  if (s.prompt.trim() !== '/ $') note('Fichiers', `l'invite devait dire la racine (« ${s.prompt} »)`);
+  if (s.focus !== 'shell-cmd') note('Fichiers', `le clavier devait être dans la ligne de commande (il est sur « ${s.focus} »)`);
+  if (!s.runShown || !s.runInside) note('Fichiers', '« Exécuter » devait se voir dans la fenêtre');
+  if (s.inputWidth < 90) note('Fichiers', `le champ de la commande devait rester assez large (${s.inputWidth} px)`);
+  if (s.overflowing.length) note('débordement', `ces éléments sortent de la fenêtre avec le volet « Fichiers » : ${s.overflowing.join(', ')}`);
+  if (!(s.head < s.foot)) note('titre et pied', 'le titre et le pied devaient rester en place dans le volet « Fichiers »');
+
+  // une commande tapée, lancée à Entrée
+  await page.click(...await page.run(centerOf, '.cs-cmd'));
+  await page.press(...'ls -l'.split(''));
+  await page.press('Enter');
+  s = await page.until(() => { const lines = document.querySelectorAll('.mod.cs .cs-log .cs-line').length; return lines > 1 ? { lines } : null; }, [], 4000).catch(() => null);
+  if (!s) { note('Fichiers', 'Entrée devait lancer « ls -l » et en montrer la réponse'); return; }
+  s = await page.run(shellState);
+  if (s.input !== '') note('Fichiers', `le champ devait se vider une fois la ligne partie (« ${s.input} »)`);
+  if (!s.lines.some(line => /Facturess?\//.test(line) || /Factures/.test(line))) note('Fichiers', `« ls -l » devait lister le dossier Factures (${s.lines.join(' | ')})`);
+
+  // « Exécuter » à la souris, jusqu'à ce que le journal défile : il reste au bas
+  for (const line of ['mkdir Neuf', 'mkdir -p A/B/C', 'cd Factures', 'ls -l', 'cd /', 'help']) {
+    await page.click(...await page.run(centerOf, '.cs-cmd'));
+    await page.press(...line.split(''));
+    await page.click(...await page.run(centerOf, '.cs-promptbar .btn'));
+    await page.until(() => (document.querySelector('.mod.cs .cs-promptbar .btn').getAttribute('aria-disabled') !== 'true' ? true : null), [], 3000).catch(() => null);
+    await delay(120);
+  }
+  s = await page.run(shellState);
+  if (!s.lines.some(line => /\/Neuf/.test(line))) note('Fichiers', `« mkdir Neuf » devait dire le dossier créé (${s.lines.slice(-6).join(' | ')})`);
+  if (!s.logScrolls) note('Fichiers', 'le journal devait défiler après plusieurs commandes à 400 px de haut');
+  if (!s.logAtBottom) note('Fichiers', 'le journal devait rester au bas, là où la dernière réponse s\'écrit');
+  if (s.overflowing.length) note('débordement', `ces éléments sortent de la fenêtre avec un journal plein : ${s.overflowing.join(', ')}`);
+  if (s.calls < 4) note('Fichiers', `les commandes devaient arriver à l'explorateur (${s.calls} gestes)`);
+
+  // la ligne tapée et pas lancée se garde quand la fenêtre se ferme
+  await page.click(...await page.run(centerOf, '.cs-cmd'));
+  await page.press(...'mv Contrat Vi'.split(''));
+  await page.press('Escape');
+  const closed = await page.until(() => !document.querySelector('.mod.cs'), [], 2000).catch(() => false);
+  if (!closed) note('Échap', 'Échap devait fermer la fenêtre, dans le volet « Fichiers » aussi');
+  await page.run(() => { window.__open(); return true; });
+  await page.until(() => document.querySelector('.mod.cs .cs-cmd'), [], 3000).catch(() => null);
+  s = await page.run(shellState);
+  if (!s || s.filesPressed !== 'true') note('onglet gardé', 'la console devait se rouvrir sur l\'onglet « Fichiers »');
+  else if (s.input !== 'mv Contrat Vi') note('ligne gardée', `la ligne tapée devait être là à la réouverture (« ${s.input} »)`);
+  else if (s.lines.length < 5) note('journal gardé', 'le journal devait être là à la réouverture');
+  // ↑ rappelle la dernière ligne lancée, ↓ revient à ce qu'on tapait
+  await page.press('ArrowUp');
+  s = await page.run(shellState);
+  if (s.input !== 'help') note('historique', `↑ devait rappeler la dernière commande (« ${s.input} »)`);
+  await page.press('ArrowDown');
+  s = await page.run(shellState);
+  if (s.input !== 'mv Contrat Vi') note('historique', `↓ devait rendre la ligne tapée (« ${s.input} »)`);
+  // l'onglet SQL redonne la requête tapée
+  await page.click(...await page.run(centerOf, '[data-act=sql]'));
+  await delay(150);
+  s = await page.run(shellState);
+  if (!s.editorShown || s.shown) note('Fichiers', 'un clic sur « SQL » devait rendre la requête et cacher le volet des commandes');
+  if (width < 400 && s.overflowing.length) note('débordement', `ces éléments sortent de la fenêtre dans l'onglet SQL : ${s.overflowing.join(', ')}`);
 }

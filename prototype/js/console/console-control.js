@@ -11,12 +11,20 @@ import { runStatement } from './console-sql.js';
 import { isWrite } from './console-guard.js';
 import { previewWrite, applyWrite, undoWrite } from './console-write.js';
 import { Journal } from './console-journal.js';
+import { runLine } from './shell-commands.js';
+import { showPath } from './shell-paths.js';
 import { tsvOf, csvOfResult } from './console-export.js';
 import { copyText } from '../annuaire/annuaire-copy.js';
 import { saveText } from '../apps/dependencies-export.js';
 import { keyStore } from '../shell/stored-choice.js';
+import { buildDoor } from '../explorer/explorer-door.js';
 
 export const DRAFT_KEY = 'gfs.console.sql';
+export const TAB_KEY = 'gfs.console.tab';
+export const SHELL_KEY = 'gfs.console.files'; // la ligne de commande tapée et pas encore partie
+export const HISTORY_KEY = 'gfs.console.history'; // les lignes de commande d'avant (une ligne chacune)
+const HISTORY_MAX = 100;
+const LOG_MAX = 400;
 
 export class ConsoleControl {
   #o;
@@ -28,14 +36,28 @@ export class ConsoleControl {
   #reads = 0;
   #pending = null; // l'aperçu que la personne regarde : { text, plan }, avant qu'elle clique « Appliquer »
   #journal;
+  #shell = { log: [], previous: '', busy: false }; // les commandes de fichiers : le journal (en mémoire), le dossier d'avant (`cd -`), une commande en cours
+  #stores;
+  #tab = 'sql'; // le volet où la personne était : gardé en mémoire d'abord (le navigateur peut refuser le stockage), sur l'onglet ensuite
+  #typed = ''; // la ligne de commande tapée
+  #history = [];
 
-  // opts : { port ({ doc }), container, t, inertTargets(), sql(statement, writable), denied(), apply(actions), notice(texte), win?, now? }
+  // opts : { port ({ doc }), container, t, inertTargets(), sql(statement, writable), denied(), apply(actions), notice(texte), door
+  //   (js/explorer/explorer-door.js),
+  //   win?, now? }
   constructor(opts) {
     this.#o = opts;
     this.#store = keyStore(opts.win || window, DRAFT_KEY, 'sessionStorage');
     this.#draft = this.#store.read() || '';
     this.#journal = new Journal(opts.win || window);
-    this.#window = new ConsoleWindow({ container: opts.container, t: opts.t, inertTargets: opts.inertTargets, draft: () => this.#draft,
+    this.#stores = { tab: keyStore(opts.win || window, TAB_KEY, 'sessionStorage'), shell: keyStore(opts.win || window, SHELL_KEY, 'sessionStorage'),
+      history: keyStore(opts.win || window, HISTORY_KEY, 'sessionStorage') };
+    this.#typed = this.#stores.shell.read() || '';
+    this.#tab = this.#stores.tab.read() === 'files' ? 'files' : 'sql';
+    this.#history = String(this.#stores.history.read() || '').split('\n').filter(Boolean).slice(-HISTORY_MAX);
+    this.#window = new ConsoleWindow({ tab: () => this.#tab, onTab: tab => this.#chooseTab(tab),
+      shell: { draft: () => this.#typed, onDraft: text => this.#keepTyped(text), onRun: text => void this.#runShell(text), history: () => this.#history },
+        container: opts.container, t: opts.t, inertTargets: opts.inertTargets, draft: () => this.#draft,
       onDraft: text => this.#keep(text),
       onRun: text => void this.#run(text), onApply: () => void this.#apply(), onDiscard: () => this.#discard(), onUndo: id => void this.#undo(id),
       onJournal: () => this.#showJournal(), onCopy: () => void this.#copy(), onCsv: () => this.#save(), onClose: () => {} });
@@ -48,7 +70,62 @@ export class ConsoleControl {
   // Ouvre la console ; les tables se relisent à chaque ouverture (elles ont pu changer depuis).
   async open() {
     if (!this.#window.isOpen) this.#window.open();
+    if (this.#window.tab === 'files') this.#showShell();
     await this.#readSchema();
+  }
+
+  // ---------- les commandes de fichiers (lot 4) ----------
+
+  // Chaque caractère de la ligne de commande est gardé, comme la requête : en mémoire d'abord, sur l'onglet si le navigateur le veut bien.
+  #keepTyped(text) {
+    this.#typed = text;
+    this.#stores.shell.write(text === '' ? null : text);
+  }
+
+  #chooseTab(tab) {
+    this.#tab = tab;
+    this.#stores.tab.write(tab);
+    if (tab === 'files') this.#showShell();
+  }
+
+  // Le volet « Fichiers » se montre : le dossier de l'explorateur devant le champ, le journal de la session. La liste des fichiers se relit d'abord si elle est
+  // vieille.
+  #showShell() {
+    const pane = this.#window.shell;
+    if (!pane) return;
+    pane.setPrompt(showPath(this.#o.door.cwd()));
+    pane.paint(this.#shell.log);
+    pane.setBusy(this.#shell.busy);
+  }
+
+  #remember(line) {
+    if (this.#history[this.#history.length - 1] !== line) this.#history = [...this.#history, line].slice(-HISTORY_MAX);
+    this.#stores.history.write(this.#history.join('\n'));
+  }
+
+  // Une ligne part : elle est gardée dans l'historique avant tout (rien de tapé ne se perd), puis exécutée ; le journal se redessine à chaque étape.
+  async #runShell(text) {
+    const line = text.trim();
+    const shell = this.#shell;
+    if (!line || shell.busy) return;
+    const { door, t } = this.#o;
+    this.#remember(line);
+    shell.log.push({ kind: 'in', text: `${showPath(door.cwd())} $ ${line}` });
+    shell.busy = true;
+    if (this.#window.shell) this.#window.shell.clearInput();
+    this.#showShell();
+    try {
+      const result = await runLine(line, { door, t, cwd: door.cwd(), previous: shell.previous });
+      if (result.clear) shell.log.length = 0; else shell.log.push(...result.out);
+      shell.previous = result.previous;
+    } catch (error) {
+      console.warn('GFS : la commande de la console a échoué', error);
+      shell.log.push({ kind: 'err', text: t('cs.sh.failed', { reason: String((error && error.message) || error).slice(0, 200) }) });
+    }
+    shell.busy = false;
+    if (shell.log.length > LOG_MAX) shell.log.splice(0, shell.log.length - LOG_MAX);
+    this.#showShell();
+    if (this.#window.shell) this.#window.shell.focus();
   }
 
   // Chaque caractère est gardé : en mémoire d'abord, sur l'onglet si le navigateur le veut bien.
@@ -149,5 +226,5 @@ export class ConsoleControl {
 export function createConsole(c) {
   return new ConsoleControl({ port: c.port, container: c.$('stage'), t: c.t, inertTargets: c.inertTargets, notice: text => c.notice(text),
     sql: (statement, writable) => c.transfer.sql(statement, { writable }), denied: () => c.sqlGate.denied(),
-      apply: actions => c.port.doc.applyUserActions(actions) });
+      apply: actions => c.port.doc.applyUserActions(actions), door: buildDoor(c) });
 }

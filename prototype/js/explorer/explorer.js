@@ -239,6 +239,9 @@ export class Explorer {
   // L'apparence des dossiers telle que la vue la montre (chemin -> { color, glyph, emoji }) : celle que la lecture a rendue, avec les gestes en attente.
   get looks() { return this.#looks; }
 
+  // Ce que la console de fichiers emploie (js/explorer/explorer-door.js) : la corbeille et la copie que l'annulation entoure, et la pile de Ctrl+Z.
+  get gestures() { return { bin: this.#bin, copying: this.#copying, undo: this.#undo }; }
+
   // Les fichiers que la liste peut montrer : tous, ou, en mode choix, ceux que la demande de l'app laisse passer.
   // Les arrivées d'un autre document que « Favoris » et le volet peuvent montrer : aucune pendant le choix d'un fichier par une app.
   get #favArrivals() { return this.#choice ? [] : this.#arrivals; }

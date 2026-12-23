@@ -91,6 +91,7 @@ export class GfsController {
   legacyTables = []; // les tables de GFS qui portent encore leurs noms d'avant, faute de mise à jour des noms (js/files/names-update.js)
   themeWindow = null;
   #noticeTimer = null;
+  #noticeTaps = new Set(); // ceux qui écoutent les phrases dites (la console de fichiers les garde dans son journal)
   #told = new AppContext(this); // ce que GFS a dit à l'app active (js/broker/app-context.js)
   #modulesWaiters = [];
   #idleWaiters = []; // ceux qui attendent la fin des écritures des apps installées (`unlock`)
@@ -713,11 +714,18 @@ export class GfsController {
 
   // Une phrase qui disparaît seule : ce que GFS ne sait pas encore faire, dit une fois.
   notice(text) {
+    for (const tap of this.#noticeTaps) tap(text);
     const el = this.$('toast');
     el.textContent = text;
     el.hidden = false;
     clearTimeout(this.#noticeTimer);
     this.#noticeTimer = setTimeout(() => { el.hidden = true; }, NOTICE_MS);
+  }
+
+  // Écoute les phrases dites ; rend de quoi arrêter d'écouter. La phrase s'affiche quand même.
+  tapNotices(listener) {
+    this.#noticeTaps.add(listener);
+    return () => this.#noticeTaps.delete(listener);
   }
 
   // La phrase s'efface quand ce qu'elle annonçait est fini.

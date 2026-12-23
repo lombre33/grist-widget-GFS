@@ -63,6 +63,8 @@ const TROISIEME_PERSONNE = new Set([
   'gd.type.request', // le nom du type « Demande » (une démarche qu'on demande), pas l'impératif de « demander »
   'an.sub.refreshHint', 'an.sub.refreshNoDate', 'an.sub.stamp', 'an.sub.stampNoDate', // le nom « copie » (« copie du 20/11 »), pas l'impératif de « copier »
   'at.decor.wm.p3', // le mot du filigrane « COPIE » (un texte tout fait à poser sur la page), pas l'impératif de « copier »
+  // l'aide de la console de fichiers : « cd : change de dossier » décrit ce que fait la commande (3e personne), comme une page de manuel
+  'cs.sh.help.cd', 'cs.sh.help.mkdir', 'cs.sh.help.mv', 'cs.sh.help.cp', 'cs.sh.help.rmdir', 'cs.sh.help.outro',
 ]);
 const PRONOM_TU = /(^|[^\p{L}])(?:(?:tu|toi|ton|ta|tes|te|tien|tiens|tienne|tiennes)(?![\p{L}])|t[’'](?=\p{L}))/iu;
 const IMPERATIF_TU = /(^|[.:;!?«»(—–]\s*|\s-\s|,\sn[’'])(?:n[’'])?(?:double-)?(ajoute|attends|choisis|clique|colle|copie|demande|ouvre|recharge|réessaie|sélectionne|essaie|vérifie|garde|tape|écris|lis|retire|dépose|glisse|donne|réponds|fais|passe|enregistre|regarde|prends|mets|va|reviens|coche|décoche|saisis|entre|indique|nomme|renomme|déplace|supprime|crée|change|trouve|utilise|appuie|laisse|continue|annule|valide|confirme|accepte|refuse|relis|reprends|commence|termine|ferme|lance|teste|connecte|autorise|accorde|envoie|reçois|transmets|invite|partage|active|désactive|cherche|note|patiente|contacte|consulte|affine|relie|importe|télécharge|range|compare|recommence)\b/iu;

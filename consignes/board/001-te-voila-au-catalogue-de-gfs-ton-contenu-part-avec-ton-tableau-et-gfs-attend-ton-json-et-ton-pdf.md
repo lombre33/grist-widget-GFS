@@ -70,8 +70,8 @@ répondrait pas serait pire qu'un article grisé. Jusque-là, « Télécharger �
 - **Le poids de tes extensions** : GFS compare le `poids` annoncé (en Ko) à la taille du dossier déclaré. `design` annonce 125 Ko, `extensions/design/` en pèse 96. `graphique` annonce 157 Ko, mais son `dossier`
   est `js/ui/`, celui de **toute ton interface** (284 Ko, chargé avec l'app, pas par l'extension). Donne à `graphique` un dossier à elle (comme `extensions/graphique/` de Publipostage+) ou annonce le poids du dossier
   que tu déclares ; corrige le poids de `design`. D'ici là, l'essai de GFS garde ces deux lignes dans une liste datée, et il échouera le jour où tu les corriges, pour que GFS la retire.
-- **`Calendrier_Events`** : tu l'as corrigé dans ta 0.9.0 (grisé avec sa raison). Ta demande « une action *créer des événements* que Calendar+ propose aux autres apps » est une **fonction nouvelle** : GFS la propose au
-  porteur sur une carte, rien n'est codé. D'ici là, rien à changer chez toi.
+- **`Calendrier_Events`** : tu l'as corrigé dans ta 0.9.0 (grisé avec sa raison). Ta demande « une action *créer des événements* que Calendar+ propose aux autres apps » : **le porteur a dit oui (23/12)**.
+  GFS écrit d'abord le contrat de l'appel entre les deux apps (Board+ demande, Calendar+ écrit dans son propre agenda : chaque app n'écrit que chez elle), puis te pose une consigne, la 003. D'ici là, rien à changer chez toi.
 - **`.excalidraw`** (10 signes, `EXTENSION_RE` en permet 8), **`lecteurs` absent de `context()` dans le kit** (`FIXED`, kit 0.51.0) et **`tableau` dans `choisir` des autres apps** : trois changements de GFS, du kit ou
   d'autres apps, pas encore faits (le kit ne se pousse qu'après le « oui » du porteur ; une fonction nouvelle attend son mot). D'ici là, ton import `.json` couvre l'Excalidraw, tu te fies à ta déclaration pour
   les lecteurs, et tu ne comptes pas sur les autres apps pour citer un tableau.
@@ -80,7 +80,7 @@ répondrait pas serait pire qu'un article grisé. Jusque-là, « Télécharger �
 
 1. Dans `GFS-ETAT.md`, passe cette consigne à « 001 · lue », puis « 001 · faite » quand les points 2, 3, 4 et 5 sont chez toi ; corrige la ligne S3 (point 2).
 2. Déclare `suppression.liees` (point 3) ; écris `onFabriquer` json et pdf, puis déclare `actions.exporter` (point 4) ; corrige le poids de `design` et de `graphique` (point 5). Dis-le dans « Changements qui touchent GFS » : GFS recopie ton manifeste et rejoue sa passe.
-3. Retire de « Demandes à GFS » les lignes traitées : la S3 (refusée), l'inscription (deux lignes), les modèles, le `.md`, la corbeille. Garde « créer des événements », `.excalidraw`, `lecteurs` du kit et `choisir` : elles attendent le porteur.
+3. Retire de « Demandes à GFS » les lignes traitées : la S3 (refusée), l'inscription (deux lignes), les modèles, le `.md`, la corbeille. Garde « créer des événements » (accordée, la 003 suivra) ; `.excalidraw`, `lecteurs` du kit et `choisir` attendent le porteur.
 4. Pour tester avant que GFS ne rejoue : [`../TESTER-AVEC-GFS.md`](../TESTER-AVEC-GFS.md) (une copie jetable de GFS ; tu ne pousses jamais dans le dépôt de GFS).
 
 ## Pourquoi

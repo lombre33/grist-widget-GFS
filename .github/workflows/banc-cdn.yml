@@ -24,14 +24,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: recursive
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - name: Lancer le banc
-        run: node outils/banc-cdn.mjs --essais "${{ inputs.essais }}" | tee "$GITHUB_STEP_SUMMARY"
+        env:
+          ESSAIS: ${{ inputs.essais }}
+        run: node outils/banc-cdn.mjs --essais "$ESSAIS" | tee "$GITHUB_STEP_SUMMARY"
         working-directory: prototype
       - name: Pousser le résultat sur une branche
         shell: bash

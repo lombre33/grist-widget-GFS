@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DraftStore, toRecord, revive, DRAFT_MAX_AGE_MS } from '../js/atelier/atelier-draft.js';
 import * as plan from '../js/atelier/atelier-plan.js';
+import { sweepDrafts, sweepOldDrafts } from '../js/atelier/atelier-draft-sweep.js';
 
 function memoryBackend({ failPuts = false, failGets = false } = {}) {
   const stores = { plan: new Map(), blobs: new Map() };
@@ -264,4 +265,33 @@ test('ce que la personne a posé sur une page se garde avec le brouillon, dans l
   const damaged = await store(backend).load([KEPT_FILE]);
   assert.deepEqual(damaged.work.lines[0].pages[1].edits.map(each => each.id), ['a']);
   assert.equal(damaged.work.history.at(-1).lines[0].pages[1].edits, undefined, 'une liste qui n\'en est pas une disparaît, la page reste');
+});
+
+test('le balayage au démarrage : les brouillons de plus de 30 jours partent pour tous les documents, avec leurs PDF ; les récents et les indatables restent', async () => {
+  const backend = memoryBackend();
+  const old = NOW - DRAFT_MAX_AGE_MS - 1;
+  for (const [key, at] of [['vieux', old], ['recent', NOW - 1000], ['limite', NOW - DRAFT_MAX_AGE_MS], ['sans-date', undefined]]) {
+    await backend.put('plan', key, { at });
+    await backend.put('blobs', `${key}/1`, 'pdf');
+  }
+  await backend.put('blobs', 'vieux/pic-a1', 'image');
+  await backend.put('blobs', 'vieux2/1', 'sans plan : laissé, un autre onglet est peut-être en train de l\'écrire');
+  assert.equal(await sweepDrafts(backend, NOW), 1);
+  assert.deepEqual([...backend.stores.plan.keys()].sort(), ['limite', 'recent', 'sans-date']);
+  assert.deepEqual([...backend.stores.blobs.keys()].sort(), ['limite/1', 'recent/1', 'sans-date/1', 'vieux2/1']);
+});
+
+test('le balayage n\'ouvre rien quand le navigateur dit qu\'il n\'y a pas de base, et un stockage refusé n\'arrête rien', async () => {
+  let opened = 0;
+  const backend = () => { opened += 1; return memoryBackend({ failGets: true }); };
+  assert.equal(await sweepOldDrafts({ indexedDB: { databases: async () => [{ name: 'autre' }] } }, backend), 0);
+  assert.equal(await sweepOldDrafts({}, backend), 0);
+  assert.equal(opened, 0, 'aucune base créée pour rien');
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const win = { indexedDB: { databases: async () => [{ name: 'gfs-atelier' }] } };
+    const failing = () => ({ keys: async () => { throw new Error('refusé'); } });
+    assert.equal(await sweepOldDrafts(win, failing), 0);
+  } finally { console.warn = warn; }
 });

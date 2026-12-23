@@ -39,6 +39,18 @@ export function describe(error) {
   return { problem: 'failed', detail };
 }
 
+// Les lignes que Grist rend pour une requête que la garde a laissée partir : avec le jeton de lecture, ou d'emblée avec celui qui peut écrire quand Grist l'a
+// déjà refusé à la lecture seule ; une fois le jeton refusé, la requête repart avec l'autre. Lève l'erreur de Grist ou du réseau (`describe` la dit).
+export async function readRecords(text, { sql, denied }) {
+  const writable = Boolean(await denied());
+  try {
+    return await sql(text, writable);
+  } catch (error) {
+    if (writable || reasonOf(error) !== 'denied') throw error;
+    return sql(text, true);
+  }
+}
+
 // opts : { sql(statement, writable) -> les lignes (`Transfer.sql`), denied() -> vrai quand le jeton en lecture seule est déjà refusé (promesse), now()? }.
 // Rend { ok: true, columns, rows, total, truncated, ms } ou { ok: false, problem, detail } : la garde dit `empty`, `long`, `unterminated`, `several`, `kind` ou
 // `table` (`detail` : la table), le reste vient de `describe`. Une requête qui part ne lève jamais : tout est dans le rendu.
@@ -47,15 +59,7 @@ export async function runStatement(text, { sql, denied, now = () => Date.now() }
   if (verdict.problem) return { ok: false, problem: verdict.problem, detail: verdict.table || '' };
   const started = now();
   try {
-    const writable = Boolean(await denied());
-    let records;
-    try {
-      records = await sql(text, writable);
-    } catch (error) {
-      if (writable || reasonOf(error) !== 'denied') throw error;
-      records = await sql(text, true);
-    }
-    return shape(records, now() - started);
+    return shape(await readRecords(text, { sql, denied }), now() - started);
   } catch (error) {
     return { ok: false, ...describe(error) };
   }

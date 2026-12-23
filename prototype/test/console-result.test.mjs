@@ -43,7 +43,7 @@ test('seules les premières lignes se dessinent ; la phrase dit que « Copier »
 
 test('un refus se dit en toutes lettres, avec le nom de la table quand c\'est elle', () => {
   const kind = resultView({ ok: false, problem: 'kind', detail: '' }, t);
-  assert.match(kind.node.textContent, /lit seulement/);
+  assert.match(kind.node.textContent, /INSERT, UPDATE et DELETE pour modifier/);
   const table = resultView({ ok: false, problem: 'table', detail: '_grist_Tables' }, t);
   assert.match(table.node.textContent, /_grist_Tables/);
   assert.equal(table.node.attrs.role, 'alert');

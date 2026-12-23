@@ -78,7 +78,7 @@ function inspect() {
   const scroll = org && visible(org) ? q('.an-org-scroll') : null;
   return {
     view: [document.documentElement.clientWidth, document.documentElement.clientHeight], docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    window: box(modal), head: box(q('.mod-head')), foot: box(q('.mod-foot')), body: box(q('.an-body')), title: text(q('h2')), titleCut: q('h2').scrollWidth > q('h2').clientWidth + 1,
+    window: box(modal), head: box(q('.an-head')), body: box(q('.an-body')), title: text(q('h2')),
     name: control(q('.an-name')), nameCut: q('.an-name-t').scrollWidth > q('.an-name-t').clientWidth + 1, search: { box: box(q('.an-search input')), value: q('.an-search input').value, placeholder: q('.an-search input').placeholder },
     views: all('.an-top > .an-seg .an-seg-b').map(control), config: control(q('.an-ib[data-act="configure"]')), close: control(q('[data-act="close"]')),
     foots: text(q('.an-foot')), tree: pane('.an-tree'), main: pane('.an-main'), side: pane('.an-side'), list: pane('.an-list'), crumb: q('.an-crumb') ? text(q('.an-crumb')) : '',
@@ -135,7 +135,7 @@ function topWindow() {
 const insideX = (inner, outer, slack = 1) => inner.left >= outer.left - slack && inner.right <= outer.right + slack;
 const inside = (inner, outer, slack = 0.6) => inner.left >= outer.left - slack && inner.right <= outer.right + slack && inner.top >= outer.top - slack && inner.bottom <= outer.bottom + slack;
 
-// La fenêtre : dans la page, sans rien qui sorte de son cadre ni défile de côté ; son titre, sa recherche, ses boutons et son pied en place.
+// La fenêtre : dans la page, sans rien qui sorte de son cadre ni défile de côté ; sa rangée du haut, sa recherche et ses boutons en place.
 function frameProblems(snap, note, where, { wide }) {
   const [vw, vh] = snap.view;
   const w = snap.window;
@@ -143,9 +143,7 @@ function frameProblems(snap, note, where, { wide }) {
   if (snap.docOverflow > 0) note('la page défile', `${where} : la page déborde de ${snap.docOverflow} px de côté`);
   for (const text of snap.escapes) note('sort de son cadre', `${where} : ${text}`);
   for (const text of snap.sideways) note('défile de côté', `${where} : ${text}`);
-  if (snap.titleCut) note('titre coupé', `${where} : le titre « ${snap.title} » est coupé`);
-  if (!inside(snap.head, w) || !inside(snap.foot, w)) note('cadre', `${where} : le titre ou le pied sort de la fenêtre`);
-  if (snap.foot.bottom > w.bottom + 0.5 || snap.head.top < w.top - 0.5) note('cadre', `${where} : le pied ou le titre n'est pas dans la fenêtre`);
+  if (!inside(snap.head, w)) note('cadre', `${where} : la rangée du haut sort de l'annuaire`);
   if (snap.body.height < (wide ? 190 : 150)) note('place', `${where} : le corps ne mesure que ${Math.round(snap.body.height)} px de haut (${wide ? 190 : 150} au moins)`);
   for (const button of [snap.config, snap.close, snap.name, ...snap.views]) {
     if (button.box.height < 24 || button.box.width < 24) note('cible trop petite', `${where} : « ${button.label || button.text || button.title} » mesure ${Math.round(button.box.width)} × ${Math.round(button.box.height)} (24 au moins)`);
@@ -548,7 +546,7 @@ async function languageProblems(page, language, t, other, note, inspectNow) {
   await delay(100);
   let snap = await inspectNow();
   if (snap.title !== other('an.title')) note('langue', `la langue changée fenêtre ouverte : le titre dit « ${snap.title} » (« ${other('an.title')} » attendu)`);
-  if (snap.close.text !== other('an.close')) note('langue', `la langue changée fenêtre ouverte : le bouton dit « ${snap.close.text} » (« ${other('an.close')} » attendu)`);
+  if (snap.close.label !== other('an.back')) note('langue', `la langue changée fenêtre ouverte : le retour dit « ${snap.close.label} » (« ${other('an.back')} » attendu)`);
   if (snap.search.placeholder !== other('an.search')) note('langue', `la langue changée fenêtre ouverte : la recherche dit « ${snap.search.placeholder} »`);
   await page.run(lang => window.__annuaireLanguage(lang), language);
   await delay(100);

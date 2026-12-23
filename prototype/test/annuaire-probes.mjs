@@ -5,7 +5,7 @@ export const PROBES = {
   personName: ['.an-person[aria-pressed="false"] .an-pe-name', '.an-card'], personSub: ['.an-person[aria-pressed="false"] .an-pe-sub', '.an-card'],
   pill: ['.an-person[aria-pressed="false"] .an-pill', '.an-card'], treeName: ['.an-tn[aria-selected="false"] .an-tn-name', '.an-card'], treeCount: ['.an-tn[aria-selected="false"] .an-pill', '.an-card'],
   treeOn: ['.an-tn[aria-selected="true"] .an-tn-name', '.an-tb'], rowOn: ['.an-person[aria-pressed="true"] .an-pe-name', '.an-person'], rowOnSub: ['.an-person[aria-pressed="true"] .an-pe-sub', '.an-person'],
-  foot: ['.an-foot', '.mod'], crumb: ['.an-crumb', '.an-card'], cardName: ['.an-pcard[aria-pressed="false"] .an-pe-name', '.an-card'], cardLine: ['.an-pcard .an-pc-line', '.an-card'],
+  foot: ['.an-foot', '.an-foot'], crumb: ['.an-crumb', '.an-card'], cardName: ['.an-pcard[aria-pressed="false"] .an-pe-name', '.an-card'], cardLine: ['.an-pcard .an-pc-line', '.an-card'],
   ficheName: ['.an-fiche-id h3', '.an-card'], ficheSub: ['.an-fiche-id .an-pe-sub', '.an-card'], ficheLabel: ['.an-fr dt', '.an-card'], ficheValue: ['.an-fr dd', '.an-card'],
   ficheLink: ['.an-fiche-card .an-link', '.an-card'], fvRow: ['.an-fv[aria-checked="false"] .an-fv-t', '.menu-panel'], fvOn: ['.an-fv[aria-checked="true"] .an-fv-t', '.an-fv'], fvCount: ['.an-fv-n', '.menu-panel'],
   fsecHead: ['.an-fsec-h .an-fsec-t', '.menu-panel'], badge: ['.an-badge', '.an-badge'], reset: ['.an-reset', '.mod'], toolOn: ['.an-tbtn.is-on .an-tb-t', '.an-tbtn'],

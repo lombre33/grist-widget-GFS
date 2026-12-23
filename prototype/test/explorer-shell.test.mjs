@@ -15,11 +15,13 @@ const fr = createI18n('fr');
 const en = createI18n('en');
 const classes = node => node.elements.map(child => child.className || child.tag);
 const all = (node, test_) => (typeof node === 'string' ? [] : [...(test_(node) ? [node] : []), ...node.children.flatMap(child => all(child, test_))]);
+const part = (root, name) => root.elements.find(node => node.className === name);
 const symbol = button => button.elements[0].elements[0].attrs.href;
 
 test('la barre des modules est la première chose du cadre : « Fichiers » (où l\'on est), Apps, l\'annuaire, le guide, l\'Atelier PDF, la console, puis « Réglages » en bas ; chacun a son icône et son nom', () => {
   const { root, refs } = buildShell(fr);
-  assert.deepEqual(classes(root), ['ex-rail', 'ex-head', 'ex-notices', 'ex-body', 'ex-foot']);
+  assert.deepEqual(classes(root), ['ex-rail', 'ex-module', 'ex-head', 'ex-notices', 'ex-body', 'ex-foot'], 'la place d\'un module (l\'annuaire) suit la barre : la touche Tab y entre d\'abord');
+  assert.ok(refs.module.hidden || 'hidden' in refs.module.attrs, 'vide, elle ne prend rien');
   assert.equal(refs.rail.tag, 'nav');
   assert.equal(refs.rail.attrs['aria-label'], fr.t('ex.rail'));
   const buttons = refs.rail.elements.filter(node => node.tag === 'button');
@@ -38,7 +40,7 @@ test('la barre des modules est la première chose du cadre : « Fichiers » (où
 
 test('l\'en-tête tient sur une rangée : précédent / suivant, fil d\'Ariane, « Partout », recherche, filtre de type, cloche, « Nouveau » ; le titre a sa rangée à lui, montrée seulement pendant un choix', () => {
   const { root, refs } = buildShell(fr);
-  const [titleRow, navRow] = root.elements[1].elements;
+  const [titleRow, navRow] = part(root, 'ex-head').elements;
   assert.deepEqual([titleRow.className, navRow.className], ['ex-title-row', 'ex-nav-row']);
   assert.deepEqual(titleRow.elements, [refs.title], 'plus de barre d\'outils à côté du titre');
   assert.equal(refs.title.textContent, fr.t('ex.title'));
@@ -51,7 +53,7 @@ test('l\'en-tête tient sur une rangée : précédent / suivant, fil d\'Ariane, 
 
 test('le pied tient sur une ligne : l\'information, le total, liste / vignettes, « Ouvrir », « Fermer » ; la case « + pièces jointes » n\'y est plus (fenêtre « Poids du document »)', () => {
   const { root, refs } = buildShell(fr);
-  const foot = root.elements[4];
+  const foot = part(root, 'ex-foot');
   assert.deepEqual(foot.elements, [refs.info, refs.total, refs.display, refs.openBtn, refs.closeBtn]);
   assert.deepEqual(refs.display.elements, [refs.viewList, refs.viewTiles]);
   assert.deepEqual([refs.display.attrs.role, refs.display.attrs['aria-label']], ['group', fr.t('ex.display')]);

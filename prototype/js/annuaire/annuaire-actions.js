@@ -3,7 +3,7 @@
 // appelle. Elle est ici pour que la fenêtre reste sous les 600 lignes de code de l'outil d'audit.
 
 export const ACTIONS = Object.freeze({
-  close: window_ => window_.close(),
+  close: window_ => window_.back(),
   switch: window_ => window_.nameClick(),
   configure: window_ => window_.configureClick(),
   'merge-pick': (window_, data) => void window_.mergePick(Number(data.row)),

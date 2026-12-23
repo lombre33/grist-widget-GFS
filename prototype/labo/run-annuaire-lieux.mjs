@@ -101,7 +101,7 @@ const only = async name => {
 await only('Lieux');
 
 say('--- 1. les mots et les champs prêts à l\'emploi ---');
-const foot = await textOf(win.locator('.mod-foot .mod-note'));
+const foot = await textOf(win.locator('.an-foot'));
 const wordsOf = text => text.replace(/Personne pour l’instant|No one for now/g, '');
 check('le pied compte des lieux, pas des personnes', lang === 'fr' ? /9 lieux/.test(foot) && !/personne/i.test(foot) : /9 places/.test(foot) && !/people|person/i.test(foot), foot);
 check('la recherche et la barre parlent d\'un lieu', (await win.locator('[data-fk="search"]').getAttribute('aria-label')) === t('an.pl.searchLabel'), await win.locator('[data-fk="search"]').getAttribute('aria-label'));
@@ -133,7 +133,7 @@ await lab.shotPanel(TAG, '2-filtres');
 await frame.locator('[data-fk="fl:@M:Capacity:8"]').click();
 await settle();
 check('choisir « 8 places ou plus » ne garde que la salle d\'au moins 8 places', JSON.stringify(await names()) === JSON.stringify(['Salle Atlas']), await names());
-const footMin = await textOf(win.locator('.mod-foot .mod-note'));
+const footMin = await textOf(win.locator('.an-foot'));
 check('le pied dit le filtre choisi dans la langue', footMin.includes(t('an.pl.min', { n: 8 })), footMin);
 await frame.locator('[data-fk="fl:@M:Capacity:8"]').click();
 await frame.locator('[data-fk="fl:Equipment:Whiteboard"]').click();
@@ -163,8 +163,8 @@ check('sans agenda, « Réserver » reste sur la fiche d\'une salle, grisé, ave
   (await reserveButton.getAttribute('title')) === t('an.pl.avail.none'), [await reserveButton.count(), await reserveButton.getAttribute('title')]);
 await reserveButton.click({ force: true }); // grisé : aria-disabled, que Playwright tient pour « pas activé » ; la souris clique quand même
 await settle();
-check('un clic sur « Réserver » grisé redit pourquoi au pied de la fenêtre, sans ouvrir de fenêtre', (await textOf(win.locator('.mod-foot .mod-note'))).includes(t('an.pl.avail.none')) &&
-  (await frame.locator('.mod.an-tslot').count()) === 0, await textOf(win.locator('.mod-foot .mod-note')));
+check('un clic sur « Réserver » grisé redit pourquoi au pied de la fenêtre, sans ouvrir de fenêtre', (await textOf(win.locator('.an-foot'))).includes(t('an.pl.avail.none')) &&
+  (await frame.locator('.mod.an-tslot').count()) === 0, await textOf(win.locator('.an-foot')));
 check('la fiche d\'un lieu ne parle pas de personnes', !/personne|person\b|people/i.test(room.replace(t('an.pl.nobody'), '')), room);
 await frame.locator('.an-person', { hasText: 'Siège' }).click();
 await settle();
@@ -201,7 +201,7 @@ await lab.shotPanel(TAG, '4-liste-finale');
 
 say('--- 6. l\'annuaire de personnes ne change pas ---');
 await only('Équipe');
-const people = await textOf(win.locator('.mod-foot .mod-note'));
+const people = await textOf(win.locator('.an-foot'));
 check('un annuaire de personnes garde ses mots (« personnes »)', lang === 'fr' ? /3 personnes/.test(people) : /3 people/.test(people), people);
 await frame.locator('.an-person', { hasText: 'Camille' }).click();
 await settle();
@@ -297,7 +297,7 @@ await settle();
 check('« Libre demain de 10 h 30 à 11 h 30 » ne garde que la salle sûrement libre (Atlas est prise, Cèdre « à vérifier », les bureaux n\'ont rien)', JSON.stringify(await names()) === JSON.stringify(['Salle Boréal']), await names());
 const rowSlot = await textRow('Salle Boréal');
 check('la pastille de la salle redit le créneau (« Libre de … à … »)', lang === 'fr' ? /Libre de \d{2}[:h]\d{2} à \d{2}[:h]\d{2}/.test(rowSlot) : /Free \d{1,2}:\d{2}(\s?[AP]M)? to \d{1,2}:\d{2}(\s?[AP]M)?/.test(rowSlot), rowSlot);
-const footSlot = await textOf(win.locator('.mod-foot .mod-note'));
+const footSlot = await textOf(win.locator('.an-foot'));
 check('le pied dit le créneau choisi dans la langue', footSlot.includes(timeOf('an.pl.avail.slot').split('@')[0].replace(/\{.*$/, '')) || /Libre le|Free on/.test(footSlot), footSlot);
 await lab.shotPanel(TAG, '8-creneau-liste');
 await openSlot();
@@ -313,7 +313,7 @@ await frame.locator('[data-fk="slot-go"]').click();
 await slot.waitFor({ state: 'hidden' });
 await settle();
 check('un nouveau créneau remplace l\'ancien : de 11 h à 12 h, Atlas (libre dès la fin de sa réunion) et Boréal', JSON.stringify(await names()) === JSON.stringify(['Salle Atlas', 'Salle Boréal']), await names());
-const footTwo = await textOf(win.locator('.mod-foot .mod-note'));
+const footTwo = await textOf(win.locator('.an-foot'));
 check('le pied ne dit qu\'un créneau', (footTwo.match(/Libre le|Free on/g) || []).length === 1, footTwo);
 await openSlot();
 await give('00:00', '00:30', tomorrowDay);
@@ -395,8 +395,8 @@ check('la sonde P est installée mais ne sait pas encore : « pas encore », gri
   notYet.find(line => /Sonde O|Probe O/.test(line.text)).text.includes(t('an.link.locked')), notYet);
 await menuItems.filter({ hasText: /Sonde P|Probe P/ }).click({ force: true });
 await settle();
-check('un clic sur la ligne « pas encore » dit pourquoi au pied de la fenêtre et n\'ouvre ni app ni fenêtre de créneau', (await textOf(win.locator('.mod-foot .mod-note'))).includes(t('an.pl.reserve.notYetWhy', { app: lang === 'fr' ? 'Sonde P' : 'Probe P' })) &&
-  (await frame.locator('.mod.an-tslot').count()) === 0, await textOf(win.locator('.mod-foot .mod-note')));
+check('un clic sur la ligne « pas encore » dit pourquoi au pied de la fenêtre et n\'ouvre ni app ni fenêtre de créneau', (await textOf(win.locator('.an-foot'))).includes(t('an.pl.reserve.notYetWhy', { app: lang === 'fr' ? 'Sonde P' : 'Probe P' })) &&
+  (await frame.locator('.mod.an-tslot').count()) === 0, await textOf(win.locator('.an-foot')));
 // la sonde O (prête) s'installe : le clic ouvre la fenêtre du créneau sans menu
 await page.keyboard.press('Escape');
 await settle();

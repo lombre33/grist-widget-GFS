@@ -24,12 +24,13 @@ export function activeValues(options, filters, ctx) {
   return options.flatMap(option => [...(filters[option.col] || [])].map(value => shown(value, option.genre, ctx))).join(', ');
 }
 
-// La place que le panneau peut prendre sous le bouton : jusqu'au pied de la fenêtre (le pied reste libre : « Réinitialiser » s'y trouve), jamais plus de 420 px
-// ni moins de 120 px (au-delà, le panneau défile).
+// La place que le panneau peut prendre sous le bouton, jamais plus de 420 px ni moins de 120 px (au-delà, le panneau défile) : jusqu'à la ligne du bas, qui
+// reste libre même quand elle ne se montre pas encore (la première case cochée l'amène, avec « Réinitialiser »). AROUND : l'écart sous le bouton, le bord et la
+// marge du menu commun, et les 4 px qu'il garde au bord de la page ; sans eux, le menu remonte et couvre son propre bouton.
+const FOOT = 28;
+const AROUND = 18;
 function roomBelow(host, anchor) {
-  const foot = host.querySelector('.mod-foot');
-  const limit = (foot || host).getBoundingClientRect()[foot ? 'top' : 'bottom'];
-  return Math.max(120, Math.min(limit - anchor.getBoundingClientRect().bottom - 12, 420));
+  return Math.max(120, Math.min(host.getBoundingClientRect().bottom - FOOT - anchor.getBoundingClientRect().bottom - AROUND, 420));
 }
 
 // Pose `node` dans `slot` sans le déplacer quand il y est déjà (un nœud qu'on retire de la page perd le clavier) ; sans nœud, `slot` se vide (et se cache :

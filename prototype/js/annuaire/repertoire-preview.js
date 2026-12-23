@@ -7,10 +7,11 @@ import { h } from '../ui/dom.js';
 import { AnnuaireWindow } from './annuaire-window.js';
 import { sampleRead } from './repertoire-sample.js';
 
-export const SCREEN = Object.freeze({ width: 700, height: 380 }); // la taille de l'écran qu'on réduit : celle du panneau de référence, moins son pied
+export const SCREEN = Object.freeze({ width: 700, height: 380 }); // la taille de l'écran qu'on réduit : celle du panneau de référence, à peu de chose près
 
 // La pose d'un aperçu : la fenêtre s'ajoute au cadre, sans écouter les touches du document ni retenir le fond ni garder le focus.
-const mountEmbedded = ({ container, root }) => { container.append(root); return { opener: null, unmount() { root.remove(); } }; };
+const mountEmbedded = ({ container, root }) => { container.append(root); return { opener: null, framed: true, back: () => null,
+  unmount() { root.remove(); } }; };
 
 const none = () => {};
 const handlers = Object.fromEntries(['onSwitch', 'onGroup', 'onLevels', 'onConfigure', 'onMergePick', 'onNew', 'onEdit', 'onAdd', 'onPlan', 'onCheck', 'onMail',

@@ -47,6 +47,12 @@ button { cursor: pointer; }
 .ex-body { grid-column: 2; grid-row: 3; }
 .ex-foot { grid-column: 2; grid-row: 4; }
 .ex-head, .ex-notices, .ex-body, .ex-foot { min-width: 0; }
+/* Un module posé à la place de la liste (js/explorer/explorer-module.js, l'annuaire) : la barre reste, le reste de l'explorateur se retire tant qu'il est là. En plein écran (l'organigramme), il couvre
+   aussi la barre : sa place n'est plus son repère, c'est le cadre entier. */
+.ex-module { grid-column: 2; grid-row: 1 / 5; position: relative; min-width: 0; min-height: 0; margin: var(--gap); }
+.ex-module[hidden] { display: none; }
+.ex-module:has(> [data-full="true"]) { position: static; }
+.ex[data-module] > :is(.ex-head, .ex-notices, .ex-body, .ex-foot) { display: none; }
 /* La barre des modules : « Fichiers » (où l'on est), « Apps », l'annuaire, le guide, l'Atelier PDF, puis « Réglages » en bas. Chaque bouton a son icône et son nom dessous : un nom de deux mots passe sur
    deux lignes. La barre fait 52 px, et s'élargit d'elle-même si le mot le plus long ne tient pas (une autre police, le texte de 14 px de l'accessibilité renforcée) : un nom n'est jamais coupé.
    Le texte est en `--text` (4,5:1 au moins sur le fond du volet) ; « Fichiers » prend le bleu de la ligne choisie. */
@@ -386,6 +392,7 @@ button { cursor: pointer; }
   .ex-rail .tb { flex: none; flex-direction: row; gap: 5px; width: auto; min-width: 28px; min-height: 28px; padding: 0 6px; font-size: max(12px, var(--fs-min)); white-space: nowrap; }
   .ex-rail .tb .ic { width: 16px; height: 16px; }
   .ex-rail .tb .risk-dot { top: 4px; left: 17px; }
+  .ex-module { grid-column: 1; grid-row: 2 / 6; }
   .ex-head { grid-column: 1; grid-row: 2; }
   .ex-notices { grid-column: 1; grid-row: 3; }
   .ex-body { grid-column: 1; grid-row: 4; }

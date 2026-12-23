@@ -96,8 +96,9 @@ const createRow = (host, table) => ({ value: 'new:', label: host.t('an.new.item'
   alt: false });
 
 // La fenêtre « Créer une colonne » : son nom, son type, ce qui s'écrit dans le document ; rien n'est écrit avant « Créer la colonne ». Rend l'identifiant de la
-// colonne que Grist a créée, ou null.
-function createWindow(host, { table, types }) {
+// colonne que Grist a créée, ou null. Un type peut dire en plus à quoi sert la colonne (`hint`, sous la phrase de ce qui s'écrit) : la suggestion « Adresse
+// fonctionnelle » (js/annuaire/annuaire-functional.js).
+export function createWindow(host, { table, types }) {
   const { t, schema } = host;
   let chosen = types[0];
   let busy = false;
@@ -127,7 +128,7 @@ function createWindow(host, { table, types }) {
   const section = h('section', { class: 'mod an-nl', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'an-nc-title' },
     h('header', { class: 'mod-head' }, h('h2', { id: 'an-nc-title' }, t('an.new.title'))),
     h('div', { class: 'mod-body an-set-body' }, formRow(`${t('an.new.name')} *`, input), types.length > 1 ? formRow(t('an.new.type'), seg) : null, valuesRow,
-      h('p', { class: 'an-set-hint' }, t('an.new.why', { table }))),
+      h('p', { class: 'an-set-hint' }, t('an.new.why', { table })), types[0].hint ? h('p', { class: 'an-set-hint' }, types[0].hint) : null),
     h('footer', { class: 'mod-foot' }, note, cancel, ok));
   paint();
   const guard = leaveGuard({ container: host.container, inertTargets: host.inertTargets, t, dirty: fieldsChanged(section), busy: () => busy });

@@ -7,6 +7,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { followSwitch } from './follow-switch.js';
 import { mountWindow, giveBackFocus, trapTab, listKeys, isCovered } from '../ui/modal.js';
 import { filterSchema } from './console-schema.js';
 import { resultView } from './console-result.js';
@@ -48,8 +49,10 @@ export class ConsoleWindow {
   #tab = 'sql'; // 'sql', 'python' ou 'files' : le volet que la fenêtre montre
   #shell = null; // le volet « Fichiers » (js/console/console-shell-pane.js), bâti avec la fenêtre
   #py = null; // le volet « Python » (js/console/console-python-pane.js)
+  #follow = null; // le commutateur du dossier (js/console/follow-switch.js), bâti avec la fenêtre
 
-  // opts : { container, t, inertTargets(), follow() -> vrai quand le dossier de la console suit l'explorateur, onFollow(vrai | faux), onDock() (« Fixer en
+  // opts : { container, t, inertTargets(), follow() -> la position du commutateur du dossier ('off' | 'console' | 'explorer'), onFollow(position), onDock()
+  //   (« Fixer en
   //   bas »), draft() -> le texte gardé, onDraft(texte), onRun(texte), onApply(), onDiscard(), onUndo(numéro), onJournal(),
   //   onCopy(), onCsv(), onClose(), tab() -> le volet gardé ('sql' | 'python' | 'files'), onTab(volet), shell: { draft(), onDraft(texte), onRun(texte),
   //   history(),
@@ -77,6 +80,7 @@ export class ConsoleWindow {
     this.#refs = null;
     this.#shell = null;
     this.#py = null;
+    this.#follow = null;
     this.#mounted = null;
     giveBackFocus(opener);
     this.#o.onClose();
@@ -87,6 +91,7 @@ export class ConsoleWindow {
     this.#o = { ...this.#o, t };
     if (this.#shell) this.#shell.relocalize({ t });
     if (this.#py) this.#py.relocalize({ t });
+    if (this.#follow) this.#follow.relocalize({ t });
     this.#paint();
   }
 
@@ -121,6 +126,8 @@ export class ConsoleWindow {
   }
 
   #build() {
+    this.#follow = followSwitch({ t: this.#o.t, win: this.#o.container.ownerDocument.defaultView, onPick: mode => this.#o.onFollow(mode),
+      onGated: text => this.#say(text) });
     const refs = {
       title: h('h2', { id: 'cs-title' }),
       sql: h('button', { type: 'button', class: 'cs-seg-b', 'aria-pressed': 'true', dataset: { act: 'sql', fk: 'tab-sql' } }, icon('table'),
@@ -136,8 +143,7 @@ export class ConsoleWindow {
       out: h('div', { class: 'cs-out', 'aria-live': 'polite' }),
       note: h('p', { class: 'mod-note cs-note', 'aria-live': 'polite' }),
       close: h('button', { type: 'button', class: 'btn', dataset: { act: 'close', fk: 'close' } }),
-      follow: h('button', { type: 'button', class: 'btn cs-foot-btn', dataset: { act: 'follow', fk: 'follow' } }, icon('link'),
-        h('span', { class: 'cs-label' })),
+      follow: this.#follow.node,
       dock: h('button', { type: 'button', class: 'btn cs-foot-btn', dataset: { act: 'dock', fk: 'dock' } }, icon('dock-bottom'),
         h('span', { class: 'cs-label' })),
     };
@@ -189,7 +195,7 @@ export class ConsoleWindow {
       button.title = t(tip);
     }
     r.close.textContent = t('cs.close');
-    for (const [button, label, tip] of [[r.follow, 'cs.follow', 'cs.follow.tip'], [r.dock, 'cs.dock', 'cs.dock.tip']]) {
+    for (const [button, label, tip] of [[r.dock, 'cs.dock', 'cs.dock.tip']]) {
       button.querySelector('.cs-label').textContent = t(label);
       button.title = t(tip);
     }
@@ -208,15 +214,14 @@ export class ConsoleWindow {
     this.#py.hidden = this.#tab !== 'python';
     this.#shell.hidden = !files;
     // les deux réglages de la console de fichiers : grisés (jamais cachés) devant la requête, avec la raison en info-bulle
-    for (const button of [r.follow, r.dock]) button.setAttribute('aria-disabled', String(!files));
-    r.follow.setAttribute('aria-pressed', String(this.#o.follow()));
-    if (!files) { r.follow.title = this.#o.t('cs.files.only'); r.dock.title = this.#o.t('cs.files.only'); }
-    else { r.follow.title = this.#o.t('cs.follow.tip'); r.dock.title = this.#o.t('cs.dock.tip'); }
+    r.dock.setAttribute('aria-disabled', String(!files));
+    this.#follow.paint({ mode: this.#o.follow(), disabled: !files, why: this.#o.t('cs.files.only') });
+    r.dock.title = files ? this.#o.t('cs.dock.tip') : this.#o.t('cs.files.only');
   }
 
   // Le réglage « Suivre l'explorateur » a changé (ici ou dans le panneau fixé) : le bouton le dit.
   setFollow() {
-    if (this.#refs) this.#refs.follow.setAttribute('aria-pressed', String(this.#o.follow()));
+    if (this.#refs) this.#follow.paint({ mode: this.#o.follow() });
   }
 
   #focusTab() {
@@ -317,8 +322,8 @@ export class ConsoleWindow {
     if (!button || !this.#root.contains(button)) return;
     const { act, table, column } = button.dataset;
     const o = this.#o;
-    const free = { close: () => this.close(), follow: () => this.#gated(button, () => o.onFollow(!o.follow())),
-      dock: () => this.#gated(button, () => o.onDock()), python: () => this.#select('python'), sql: () => this.#select('sql'),
+    const free = { close: () => this.close(), dock: () => this.#gated(button, () => o.onDock()), python: () => this.#select('python'),
+      sql: () => this.#select('sql'),
       files: () => this.#select('files'), toggle: () => this.#toggle(table),
       table: () => this.#name(table, sqlName), column: () => this.#name(column, sqlName), journal: () => o.onJournal(), discard: () => o.onDiscard() };
     const gated = { run: () => o.onRun(this.#refs.editor.value), apply: () => o.onApply(), undo: () => o.onUndo(Number(button.dataset.entry)),

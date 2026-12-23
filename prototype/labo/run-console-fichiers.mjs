@@ -133,6 +133,9 @@ async function playRead(run) {
 async function playCd(run) {
   const { page, frame } = run;
   say('--- 2. cd ---');
+  // `cd` ne déplace l'explorateur qu'à la position « L'explorateur suit » (au départ, la console suit l'explorateur et `cd` ne déplace que la console)
+  check('au départ le commutateur est sur « La console suit »', (await frame.locator('[data-follow][aria-pressed=true]').getAttribute('data-follow')) === 'console');
+  await frame.locator('[data-follow=explorer]').click();
   const into = await command(run, 'cd Formation');
   check('cd Formation : l\'invite change', (await promptOf(run)) === '/Formation $' && into.length === 0, [await promptOf(run), into]);
   const bad = await command(run, 'cd Contrat');
@@ -339,25 +342,42 @@ async function playComfort(run) {
   check('le journal et le dossier ont suivi : même invite, même journal, le clavier dans la ligne', (await promptOf(run)) === '/ $' && (await logOf(run)).some(line => line.includes('ls')) && (await frame.evaluate(() => document.activeElement.classList.contains('cs-cmd'))), await promptOf(run));
   await shot(run, '8-fixee');
 
-  // « Suivre l'explorateur » allumé : un dossier ouvert à la souris dans l'explorateur change l'invite
+  // le commutateur du dossier (retour du porteur du 23/12 : trois positions), « La console suit » au départ : un dossier ouvert à la souris dans l'explorateur change l'invite
+  const crumbs = () => frame.locator('nav.crumbs button').count();
+  await frame.locator('.cs-dock [data-follow=console]').click();
+  const pressed = () => frame.locator('.cs-dock [data-follow][aria-pressed=true]').getAttribute('data-follow');
+  const choose = async mode => { await frame.locator(`.cs-dock [data-follow=${mode}]`).click(); await page.waitForTimeout(300); };
   await frame.locator('.ls-row.folder', { has: frame.locator('.t', { hasText: /^Stock$/ }) }).dblclick();
   await frame.waitForFunction(() => document.querySelector('.cs-ps1').textContent.includes('Stock'), null, { timeout: 5000 }).catch(() => {});
-  check('« Suivre l\'explorateur » (allumé au départ) : ouvrir « Stock » dans l\'explorateur change l\'invite de la console', (await promptOf(run)) === '/Stock $' && (await frame.locator('.cs-dock [data-act=follow]').getAttribute('aria-pressed')) === 'true', await promptOf(run));
+  check('« La console suit » (au départ) : ouvrir « Stock » dans l\'explorateur change l\'invite de la console', (await promptOf(run)) === '/Stock $' && (await pressed()) === 'console', await promptOf(run));
   const listedHere = await command(run, 'ls');
   check('et `ls` lit le dossier que l\'explorateur montre', listedHere.join().includes('Bon de commande fournisseur'), listedHere);
-  // éteint : l'explorateur remonte, la console garde son dossier ; `cd` de la console ne bouge pas l'explorateur
-  await frame.locator('.cs-dock [data-act=follow]').click();
-  check('le bouton dit qu\'il est éteint', (await frame.locator('.cs-dock [data-act=follow]').getAttribute('aria-pressed')) === 'false');
+  await command(run, 'cd /Formation');
+  check('« La console suit » : `cd` ne déplace que la console, l\'explorateur reste dans « Stock »', (await promptOf(run)) === '/Formation $' && (await crumbs()) > 0, [await promptOf(run), await crumbs()]);
+  // désactivé : l'explorateur remonte, la console garde son dossier ; `cd` de la console ne bouge pas l'explorateur
+  await choose('off');
+  check('le commutateur dit « Désactivé » (la position choisie porte son nom)', (await pressed()) === 'off' && /Désactivé|Off/.test(await frame.locator('.cs-dock [data-follow=off]').innerText()), await pressed());
   await frame.locator('nav.crumbs button').first().click();
   await page.waitForTimeout(300);
-  check('éteint : l\'explorateur remonte à la racine, la console garde « /Stock »', (await promptOf(run)) === '/Stock $' && !(await frame.locator('nav.crumbs button').count()), await promptOf(run));
+  check('désactivé : l\'explorateur remonte à la racine, la console garde « /Formation »', (await promptOf(run)) === '/Formation $' && !(await crumbs()), await promptOf(run));
+  await command(run, 'cd /Stock');
+  check('désactivé : `cd` change le dossier de la console, l\'explorateur reste à la racine', (await promptOf(run)) === '/Stock $' && !(await crumbs()) && (await folders(frame)).includes('Formation'), [await promptOf(run), await folders(frame)]);
   await command(run, 'cd /Formation');
-  check('éteint : `cd` change le dossier de la console, l\'explorateur reste à la racine', (await promptOf(run)) === '/Formation $' && !(await frame.locator('nav.crumbs button').count()) && (await folders(frame)).includes('Formation'), [await promptOf(run), await folders(frame)]);
   const mvAway = await command(run, 'ls -l');
-  check('éteint, les commandes lisent le dossier de la console (les fichiers de « Formation »), non celui de l\'explorateur', mvAway.some(line => line.includes('Feuille d’émargement')), mvAway);
-  await frame.locator('.cs-dock [data-act=follow]').click();
-  await page.waitForTimeout(200);
-  check('rallumé : la console reprend le dossier de l\'explorateur (la racine)', (await promptOf(run)) === '/ $', await promptOf(run));
+  check('désactivé, les commandes lisent le dossier de la console (les fichiers de « Formation »), non celui de l\'explorateur', mvAway.some(line => line.includes('Feuille d’émargement')), mvAway);
+  // « L'explorateur suit » : il va dans le dossier de la console, `cd` le déplace, ce que l'on ouvre à la souris ne déplace pas la console
+  await choose('explorer');
+  check('« L\'explorateur suit » emmène l\'explorateur dans le dossier de la console (« Formation »)', (await pressed()) === 'explorer' && (await crumbs()) > 0 && (await promptOf(run)) === '/Formation $', [await crumbs(), await promptOf(run)]);
+  await command(run, 'cd /');
+  check('« L\'explorateur suit » : `cd /` remonte aussi l\'explorateur à la racine', (await promptOf(run)) === '/ $' && !(await crumbs()), [await promptOf(run), await crumbs()]);
+  await frame.locator('.ls-row.folder', { has: frame.locator('.t', { hasText: /^Stock$/ }) }).dblclick();
+  await page.waitForTimeout(400);
+  check('« L\'explorateur suit » : ouvrir « Stock » à la souris ne déplace pas la console', (await promptOf(run)) === '/ $' && (await crumbs()) > 0, [await promptOf(run), await crumbs()]);
+  await choose('console');
+  check('« La console suit » rallumé : la console reprend le dossier de l\'explorateur (« Stock »)', (await promptOf(run)) === '/Stock $' && (await pressed()) === 'console', await promptOf(run));
+  await frame.locator('nav.crumbs button').first().click();
+  await page.waitForTimeout(300);
+  check('et l\'explorateur qui remonte à la racine ramène la console à la racine', (await promptOf(run)) === '/ $', await promptOf(run));
 
   // la poignée, à la vraie souris, et « Dans une fenêtre »
   const before = (await dockBox(run)).dock;
@@ -374,7 +394,7 @@ async function playComfort(run) {
   check('« Dans une fenêtre » rend la fenêtre sur « Fichiers » et la page d\'avant (la scène a repris toute la hauteur)', !box.dock && box.stage === box.page && (await frame.locator('[data-fk=tab-files]').getAttribute('aria-pressed')) === 'true', box);
   check('devant la requête les deux réglages sont grisés (jamais cachés) et la raison se lit', await (async () => {
     await frame.locator('[data-fk=tab-sql]').click();
-    return (await frame.locator('[data-fk=dock]').getAttribute('aria-disabled')) === 'true' && (await frame.locator('[data-fk=follow]').getAttribute('aria-disabled')) === 'true';
+    return (await frame.locator('[data-fk=dock]').getAttribute('aria-disabled')) === 'true' && (await frame.locator('[data-follow][aria-disabled=true]').count()) === 3;
   })());
   await page.keyboard.press('Escape');
 }

@@ -8,7 +8,7 @@
 import { ConsoleWindow } from './console-window.js';
 import { ConsoleDock } from './console-dock.js';
 import { PythonConsole } from './console-python.js';
-import { followDoor, setFollow } from './shell-follow.js';
+import { followDoor, setMode, readMode, writeMode, FOLLOW_DEFAULT } from './shell-follow.js';
 import { readSchema } from './console-schema.js';
 import { runStatement } from './console-sql.js';
 import { isWrite } from './console-guard.js';
@@ -33,7 +33,7 @@ export const TAB_KEY = 'gfs.console.tab';
 export const SHELL_KEY = 'gfs.console.files'; // la ligne de commande tapée et pas encore partie
 export const PYTHON_KEY = 'gfs.console.python'; // le script tapé
 export const SCRIPT_KEY = 'gfs.console.script'; // le fichier que le script est : { row, name }
-export const FOLLOW_KEY = 'gfs.console.follow'; // « Suivre l'explorateur » : '0' quand la personne l'a éteint
+export const FOLLOW_KEY = 'gfs.console.follow'; // le commutateur du dossier : rien = la console suit l'explorateur, '0' = désactivé, 'explorer'
 export const HISTORY_KEY = 'gfs.console.history'; // les lignes de commande d'avant (une ligne chacune)
 const HISTORY_MAX = 100;
 const LOG_MAX = 400;
@@ -56,7 +56,7 @@ export class ConsoleControl {
   #python; // la console Python (js/console/console-python.js)
   #session; // le script et le fichier qu'il est (js/console/script-session.js)
   #history = [];
-  #place = { follow: true, own: '' }; // le dossier de la console : celui de l'explorateur, ou le sien (js/console/shell-follow.js)
+  #place = { mode: FOLLOW_DEFAULT, own: '', seen: null }; // le dossier de la console et la position du commutateur (js/console/shell-follow.js)
   #door; // la porte de l'explorateur vue par les commandes (`cwd` et `goTo` suivent le réglage)
   #dock = null; // la console fixée en bas de GFS (js/console/console-dock.js), ou rien
   #seen = null; // le dossier que l'invite montre devant le champ
@@ -79,7 +79,7 @@ export class ConsoleControl {
     const saved = this.#stores.tab.read();
     this.#tab = saved === 'files' || saved === 'python' ? saved : 'sql';
     this.#stores.follow = keyStore(opts.win || window, FOLLOW_KEY, 'sessionStorage');
-    this.#place.follow = this.#stores.follow.read() !== '0';
+    this.#place.mode = readMode(this.#stores.follow.read());
     this.#door = followDoor(opts.door, this.#place);
     this.#history = String(this.#stores.history.read() || '').split('\n').filter(Boolean).slice(-HISTORY_MAX);
     this.#python = new PythonConsole({ pane: () => this.#window.python, t: opts.t, lang: opts.lang || (() => 'fr'), doc: opts.container.ownerDocument,
@@ -89,7 +89,7 @@ export class ConsoleControl {
     this.#window = new ConsoleWindow({ tab: () => this.#tab, onTab: tab => this.#chooseTab(tab), shell: this.#shellOpts(),
       python: { draft: () => this.#script, onDraft: text => this.#keepScript(text), onRun: code => void this.#python.run(code),
         onStop: () => this.#python.stop(), onSave: () => void this.#session.save(), onNew: () => void this.#session.create() },
-      follow: () => this.#place.follow, onFollow: on => this.#setFollow(on), onDock: () => this.#dockNow(),
+      follow: () => this.#place.mode, onFollow: mode => this.#setMode(mode), onDock: () => this.#dockNow(),
         container: opts.container, t: opts.t, inertTargets: opts.inertTargets, draft: () => this.#draft,
       onDraft: text => this.#keep(text),
       onRun: text => void this.#run(text), onApply: () => (this.#onPython ? void this.#python.apply() : void this.#apply()),
@@ -173,11 +173,11 @@ export class ConsoleControl {
   // « Fixer en bas » : la fenêtre se ferme, le panneau prend la suite (même journal, même ligne tapée, même dossier).
   #dockNow() {
     this.#window.close();
-    this.#dock ??= new ConsoleDock({ stage: this.#o.container, t: this.#o.t, shell: this.#shellOpts(), follow: this.#place.follow,
-      onFollow: on => this.#setFollow(on),
+    this.#dock ??= new ConsoleDock({ stage: this.#o.container, t: this.#o.t, shell: this.#shellOpts(), follow: this.#place.mode,
+      onFollow: mode => this.#setMode(mode),
       onWindow: () => void this.#undock(), onClose: () => this.#unwatchPlace(), win: this.#o.win });
     this.#dock.open();
-    this.#dock.setFollow(this.#place.follow);
+    this.#dock.setFollow(this.#place.mode);
     this.#seen = null;
     this.#unwatchPlace();
     this.#unwatch = this.#o.door.watch(() => this.#placeMoved());
@@ -198,21 +198,22 @@ export class ConsoleControl {
     this.#unwatch = null;
   }
 
-  // L'explorateur a dessiné : quand son dossier a changé et que la console le suit, l'invite le dit (sans toucher à ce qui est tapé).
+  // L'explorateur a dessiné : quand le dossier de la console a changé (la console suit l'explorateur et il a bougé), l'invite le dit (sans toucher à ce qui est
+  // tapé).
   #placeMoved() {
-    if (!this.#place.follow || !this.#pane) return;
-    const now = this.#o.door.cwd();
+    if (!this.#pane) return;
+    const now = this.#door.cwd();
     if (now === this.#seen) return;
     this.#seen = now;
     this.#pane.setPrompt(showPath(now));
   }
 
-  // « Suivre l'explorateur » s'allume ou s'éteint ; éteindre garde le dossier où l'on est, allumer reprend celui de l'explorateur.
-  #setFollow(on) {
-    setFollow(this.#place, this.#o.door, on);
-    this.#stores.follow.write(on ? null : '0');
+  // Le commutateur du dossier change de position (js/console/shell-follow.js : `setMode` dit ce qui bouge) ; la position est gardée sur l'onglet.
+  #setMode(mode) {
+    setMode(this.#place, this.#o.door, mode);
+    this.#stores.follow.write(writeMode(this.#place.mode));
     this.#window.setFollow();
-    if (this.#dock) this.#dock.setFollow(on);
+    if (this.#dock) this.#dock.setFollow(this.#place.mode);
     this.#showShell();
   }
 

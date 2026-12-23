@@ -9,6 +9,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { keyStore } from '../shell/stored-choice.js';
 import { ShellPane } from './console-shell-pane.js';
+import { followSwitch } from './follow-switch.js';
 
 export const DOCK_HEIGHT_KEY = 'gfs.console.dock.height';
 const MIN = 120; // la hauteur la plus petite du panneau
@@ -21,12 +22,13 @@ export class ConsoleDock {
   #o;
   #refs = null;
   #pane = null;
+  #switch = null; // le commutateur du dossier (js/console/follow-switch.js)
   #height;
   #store;
 
-  // opts : { stage (la scène : le panneau se pose après elle), t, shell (les options du volet : draft, onDraft, onRun, history, onComplete), follow (vrai : le
-  //   dossier
-  //   de la console suit l'explorateur), onFollow(vrai | faux), onWindow() (« Dans une fenêtre »), onClose(), win? }
+  // opts : { stage (la scène : le panneau se pose après elle), t, shell (les options du volet : draft, onDraft, onRun, history, onComplete), follow (la
+  //   position
+  //   du commutateur du dossier : 'off' | 'console' | 'explorer'), onFollow(position), onWindow() (« Dans une fenêtre »), onClose(), win? }
   constructor(opts) {
     this.#o = opts;
     this.#store = keyStore(opts.win || window, DOCK_HEIGHT_KEY, 'sessionStorage');
@@ -66,7 +68,7 @@ export class ConsoleDock {
     this.#paint();
   }
 
-  // Le réglage « Suivre l'explorateur » a changé ailleurs (la fenêtre) : le bouton le dit.
+  // Le commutateur du dossier a changé ailleurs (la fenêtre) : il le dit.
   setFollow(follow) {
     this.#o = { ...this.#o, follow };
     this.#paint();
@@ -96,12 +98,13 @@ export class ConsoleDock {
 
   #build() {
     const o = this.#o;
+    this.#switch = followSwitch({ t: o.t, win: o.stage.ownerDocument.defaultView, onPick: mode => o.onFollow(mode), onGated: () => {} });
     const button = (act, glyph) => h('button', { type: 'button', class: 'btn sm cs-dock-btn', dataset: { act, fk: `dock-${act}` } }, icon(glyph),
       h('span', { class: 'cs-label' }));
     const refs = {
       grip: h('div', { class: 'cs-dock-grip', role: 'separator', 'aria-orientation': 'horizontal', tabindex: '0', dataset: { fk: 'dock-grip' } }),
       title: h('span', { class: 'cs-dock-title' }),
-      follow: button('follow', 'link'),
+      follow: this.#switch.node,
       window: button('window', 'expand'),
       close: button('close', 'x'),
     };
@@ -124,18 +127,18 @@ export class ConsoleDock {
     r.title.textContent = t('cs.dock.label');
     r.grip.setAttribute('aria-label', t('cs.dock.size'));
     r.grip.title = t('cs.dock.size');
-    for (const [button, label, tip] of [[r.follow, 'cs.follow', 'cs.follow.tip'], [r.window, 'cs.dock.off', 'cs.dock.off.tip'],
-      [r.close, 'cs.close', 'cs.dock.close.tip']]) {
+    for (const [button, label, tip] of [[r.window, 'cs.dock.off', 'cs.dock.off.tip'], [r.close, 'cs.close', 'cs.dock.close.tip']]) {
       button.querySelector('.cs-label').textContent = t(label);
       button.title = t(tip);
     }
-    r.follow.setAttribute('aria-pressed', String(follow));
+    this.#switch.relocalize({ t });
+    this.#switch.paint({ mode: follow, disabled: false });
   }
 
   #click(event) {
     const button = event.target.closest('[data-act]');
     if (!button || !this.#refs.root.contains(button)) return;
-    const acts = { follow: () => this.#o.onFollow(!this.#o.follow), window: () => this.#o.onWindow(), close: () => this.close() };
+    const acts = { window: () => this.#o.onWindow(), close: () => this.close() };
     if (acts[button.dataset.act]) acts[button.dataset.act]();
   }
 

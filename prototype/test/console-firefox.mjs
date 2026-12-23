@@ -321,11 +321,11 @@ const dockState = () => {
     const at = node.getBoundingClientRect();
     return at.width > 0 && (at.right > box.right + 1 || at.left < box.left - 1 || at.bottom > box.bottom + 1 || at.top < box.top - 1);
   }).map(node => node.getAttribute('class') || node.tagName).slice(0, 5) : [];
-  const follow = dock ? dock.querySelector('[data-act=follow]') : null;
+  const follow = dock ? [...dock.querySelectorAll('[data-follow]')].find(button => button.getAttribute('aria-pressed') === 'true') : null;
   return { docked: Boolean(dock), flagged: 'csDock' in document.body.dataset, windowOpen: Boolean(document.querySelector('.mod.cs')), height: box ? Math.round(box.height) : 0, stageHeight: Math.round(stage.height),
     stageTop: Math.round(stage.top), bottom: box ? Math.round(box.bottom) : 0, page: Math.round(page.height), overflowing, input: input ? input.value : null,
     prompt: dock ? dock.querySelector('.cs-ps1').textContent : '', lines: dock ? dock.querySelectorAll('.cs-log .cs-line').length : 0, filled: dock ? dock.querySelectorAll('.cs-promptbar .btn.primary').length : 0,
-    follow: follow ? follow.getAttribute('aria-pressed') : null, grip: dock ? Number(dock.querySelector('.cs-dock-grip').getAttribute('aria-valuenow')) : 0,
+    follow: follow ? follow.dataset.follow : null, grip: dock ? Number(dock.querySelector('.cs-dock-grip').getAttribute('aria-valuenow')) : 0,
     focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk : null, explorer: window.__door.state.cwd, windowBtn: window.__door ? null : null };
 };
 const centerAny = selector => { const node = document.querySelector(selector); if (!node || !node.getClientRects().length) return null; const box = node.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; };
@@ -354,7 +354,7 @@ async function dockProblems(page, note, width) {
   if (s.focus !== 'shell-cmd') note('Fixer en bas', `le clavier devait être dans la ligne du panneau (« ${s.focus} »)`);
   if (s.filled) note('un seul bleu', '« Exécuter » du panneau fixé ne devait pas être un bouton plein (celui de l\'explorateur l\'est déjà)');
   if (s.overflowing.length) note('débordement', `ces éléments sortent du panneau fixé à ${width} px : ${s.overflowing.join(', ')}`);
-  if (s.follow !== 'true') note('Suivre l\'explorateur', 'il devait être allumé au départ');
+  if (s.follow !== 'console') note('dossier', 'le commutateur devait être sur « La console suit » au départ');
   // une commande tapée dans le panneau part et se lit
   const lines = s.lines;
   await page.press('Tab', 'Enter');
@@ -374,24 +374,39 @@ async function dockProblems(page, note, width) {
   await page.press('ArrowDown');
   s = await page.run(dockState);
   if (s.height !== tall - 16) note('poignée', `la flèche ↓ devait réduire de 16 px (${tall} → ${s.height})`);
-  // « Suivre l'explorateur » : allumé, l'invite suit l'explorateur ; éteint, la console garde son dossier et l'explorateur le sien
+  // le commutateur du dossier : « La console suit » (au départ) l'invite suit l'explorateur et `cd` ne déplace que la console ; « Désactivé » chacun garde son dossier ;
+  // « L'explorateur suit » `cd` déplace aussi l'explorateur, et l'explorateur ne déplace pas la console
+  // large : un clic sur la position voulue ; sous 520 px il ne reste que la position choisie, et un clic passe à la suivante
+  const pick = mode => async () => {
+    for (let tries = 0; tries < 3; tries += 1) {
+      if ((await page.run(dockState)).follow === mode) break;
+      const at = (await page.run(centerAny, `.cs-dock [data-follow=${mode}]`)) || await page.run(centerAny, '.cs-dock [data-follow][aria-pressed=true]');
+      await page.click(...at);
+    }
+    return page.run(dockState);
+  };
+  const typeCommand = async line => { await page.click(...await page.run(centerAny, '.cs-dock .cs-cmd')); await page.press(...line.split(''), 'Enter'); await delay(400); return page.run(dockState); };
   await page.run(() => { window.__explorerGoes('Notes'); return true; });
   s = await page.run(dockState);
-  if (!/Notes/.test(s.prompt)) note('Suivre l\'explorateur', `allumé, l'invite devait suivre l'explorateur (« ${s.prompt} »)`);
-  await page.click(...await page.run(centerAny, '.cs-dock [data-act=follow]'));
-  s = await page.run(dockState);
-  if (s.follow !== 'false') note('Suivre l\'explorateur', 'le bouton devait dire qu\'il est éteint (aria-pressed)');
+  if (!/Notes/.test(s.prompt)) note('dossier', `« La console suit » : l'invite devait suivre l'explorateur (« ${s.prompt} »)`);
+  s = await typeCommand('cd /Factures');
+  if (!/Factures/.test(s.prompt) || s.explorer !== 'Notes') note('dossier', `« La console suit » : \`cd\` devait changer le dossier de la console sans bouger l'explorateur (« ${s.prompt} », explorateur « ${s.explorer} »)`);
+  s = await pick('off')();
+  if (s.follow !== 'off') note('dossier', 'un clic sur « Désactivé » devait l\'enfoncer (aria-pressed)');
   await page.run(() => { window.__explorerGoes(''); return true; });
   s = await page.run(dockState);
-  if (!/Notes/.test(s.prompt)) note('Suivre l\'explorateur', `éteint, la console devait garder son dossier quand l'explorateur change (« ${s.prompt} »)`);
-  await page.click(...await page.run(centerAny, '.cs-dock .cs-cmd'));
-  await page.press(...'cd /Factures'.split(''), 'Enter');
-  await delay(400);
+  if (!/Factures/.test(s.prompt)) note('dossier', `« Désactivé » : la console devait garder son dossier quand l'explorateur change (« ${s.prompt} »)`);
+  s = await typeCommand('cd /Notes');
+  if (!/Notes/.test(s.prompt) || s.explorer !== '') note('dossier', `« Désactivé » : \`cd\` devait changer le dossier de la console sans bouger l'explorateur (« ${s.prompt} », explorateur « ${s.explorer} »)`);
+  s = await pick('explorer')();
+  if (s.follow !== 'explorer' || s.explorer !== 'Notes') note('dossier', `« L'explorateur suit » devait emmener l'explorateur dans le dossier de la console (« ${s.follow} », explorateur « ${s.explorer} »)`);
+  s = await typeCommand('cd /Factures');
+  if (!/Factures/.test(s.prompt) || s.explorer !== 'Factures') note('dossier', `« L'explorateur suit » : \`cd\` devait déplacer aussi l'explorateur (« ${s.prompt} », explorateur « ${s.explorer} »)`);
+  await page.run(() => { window.__explorerGoes(''); return true; });
   s = await page.run(dockState);
-  if (!/Factures/.test(s.prompt) || s.explorer !== '') note('Suivre l\'explorateur', `éteint, \`cd\` devait changer le dossier de la console sans bouger l'explorateur (« ${s.prompt} », explorateur « ${s.explorer} »)`);
-  await page.click(...await page.run(centerAny, '.cs-dock [data-act=follow]'));
-  s = await page.run(dockState);
-  if (s.follow !== 'true' || /Factures/.test(s.prompt)) note('Suivre l\'explorateur', `rallumé, la console devait reprendre le dossier de l'explorateur (« ${s.prompt} »)`);
+  if (!/Factures/.test(s.prompt)) note('dossier', `« L'explorateur suit » : l'explorateur ne devait pas déplacer la console (« ${s.prompt} »)`);
+  s = await pick('console')();
+  if (s.follow !== 'console' || /Factures/.test(s.prompt)) note('dossier', `« La console suit » rallumé : la console devait reprendre le dossier de l'explorateur (« ${s.prompt} »)`);
   // Échap dans le panneau ne ferme rien : il rend le clavier à la page ; « Dans une fenêtre » rend la fenêtre et la page d'avant
   await page.click(...await page.run(centerAny, '.cs-dock .cs-cmd'));
   await page.press('Escape');
@@ -425,7 +440,7 @@ const pyState = () => {
     errColor: err ? getComputedStyle(err).color : '', logColor: log ? getComputedStyle(log).color : '', rows: mod.querySelectorAll('.cs-py-result .cs-grid tbody tr').length,
     apply: shown(mod.querySelector('[data-act=apply]')), undo: shown(mod.querySelector('[data-act=undo]')), banner: (mod.querySelector('.cs-banner p') || {}).textContent || '',
     primaries: [...mod.querySelectorAll('.btn.primary')].filter(shown).length, stopOff: mod.querySelector('[data-pyact=stop]').getAttribute('aria-disabled'),
-    runOff: mod.querySelector('[data-pyact=run]').getAttribute('aria-disabled'), followOff: mod.querySelector('[data-act=follow]').getAttribute('aria-disabled'),
+    runOff: mod.querySelector('[data-pyact=run]').getAttribute('aria-disabled'), followOff: mod.querySelector('[data-follow=off]').getAttribute('aria-disabled'),
     pressed: mod.querySelector('[data-act=python]').getAttribute('aria-pressed'), actions: window.__actions.length, scripts: window.__scripts.length,
     note: mod.querySelector('.cs-note').textContent, editorH: editor.getBoundingClientRect().height,
     fileName: (mod.querySelector('.cs-py-name') || {}).textContent || '', mark: (mod.querySelector('.cs-py-mark') || {}).textContent || '',

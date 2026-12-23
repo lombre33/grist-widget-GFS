@@ -2,8 +2,8 @@
 // demande du 23/12 : `gfs.json` copié tel quel dans `manifestes/board.json`, ses vingt modèles dans `modeles/board/`). Ce que GFS donne à l'app, et ce que l'app fait de ce que GFS lui donne :
 //   1. L'app s'installe par sa carte (« Installer », puis « Ouvrir »), sans pastille de niveau (le porteur ne l'a pas choisi), s'ouvre dans le sous-cadre isolé (origine « null », sans stockage), démarre
 //      sans refus du courtier et sans erreur.
-//   2. Rien n'est créé sans accord : « Nouveau tableau » ouvre la fenêtre « Préparer le document » de l'app (les sept tables `Board_`), « Annuler » n'écrit rien, « Créer les tables » crée les sept
-//      tables que dit le manifeste (préfixe `Board_`), sans refus du courtier ; GFS range leurs sept pages en retrait sous la sienne (contrats 6.2, point 5).
+//   2. Rien n'est créé sans accord : « Nouveau tableau » ouvre la fenêtre « Préparer le document » de l'app (les huit tables `Board_`), « Annuler » n'écrit rien, « Créer les tables » crée les huit
+//      tables que dit le manifeste (préfixe `Board_`), sans refus du courtier ; GFS range leurs huit pages en retrait sous la sienne (contrats 6.2, point 5).
 //   3. Un tableau est un fichier : une note posée par la personne écrit une ligne de `Board_Boards` (type `tableau`, auteur = le nom que GFS donne à l'app) et une ligne de `Board_Elements` ; l'explorateur
 //      le liste sous son nom, au type « Tableau blanc », avec un poids que comptent ses éléments (`poids.liees`) ; un double-clic le rouvre dans l'app.
 //   4. « Nouveau › Tableau blanc » ouvre un tableau vierge sans rien écrire (l'app écrit au premier geste) ; « Depuis un modèle » : la pastille de Board+ dit vingt modèles, vingt cartes « Tableau blanc » dont huit libres
@@ -22,7 +22,7 @@ const WORDS = lang === 'fr'
     menuTemplate: 'Depuis un modèle…', designExt: 'Design et maquettes', kanban: 'Kanban', mm: 'Carte mentale FreeMind ou Freeplane', mdBoard: 'Plan en Markdown', mdDoc: 'Markdown', pose: 'Poser sur le tableau', preview: 'Importer une carte mentale', mindName: 'Ouvrir l’atelier d’été', importWord: 'Importer' }
   : { app: 'Board+', newBoard: 'New board', prepare: 'Set up the document', create: 'Create the tables', cancel: 'Cancel', kind: 'Whiteboard', untitled: 'Untitled board', note: 'First idea',
     menuTemplate: 'From a template…', designExt: 'Design and mockups', kanban: 'Kanban', mm: 'FreeMind or Freeplane mind map', mdBoard: 'Markdown outline', mdDoc: 'Markdown', pose: 'Add to the board', preview: 'Import a mind map', mindName: 'Ouvrir l’atelier d’été', importWord: 'Import' };
-const TABLES = ['Board_Boards', 'Board_Elements', 'Board_Images', 'Board_Comments', 'Board_Votes', 'Board_Live', 'Board_Answers'];
+const TABLES = ['Board_Boards', 'Board_Elements', 'Board_Images', 'Board_Comments', 'Board_Votes', 'Board_Live', 'Board_Answers', 'Board_Versions']; // huit depuis la 0.11.0 (versions nommées)
 const APP_URL = /(apps\/board|grist-widget-boardPlus)\//;
 const IMPORTED = 'atelier'; // le tableau importé porte le nom du fichier
 const FIXTURE = new URL('../apps/board/test/fixtures/atelier.mm', import.meta.url).pathname;
@@ -85,7 +85,7 @@ const pagesBefore = await pagesOf();
 await app.getByRole('button', { name: WORDS.newBoard }).click();
 await app.getByText(WORDS.prepare).waitFor({ timeout: 10000 });
 const asked = await app.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
-check('l\'app demande l\'accord en nommant les sept tables qu\'elle crée', TABLES.every(name => asked.includes(name)), asked.slice(0, 300));
+check('l\'app demande l\'accord en nommant les huit tables qu\'elle crée', TABLES.every(name => asked.includes(name)), asked.slice(0, 300));
 check('rien n\'est écrit avant l\'accord', JSON.stringify(await tablesOf()) === JSON.stringify(tablesBefore), await tablesOf());
 await lab.shotPanel(run, '2-accord', frame);
 await app.getByRole('button', { name: WORDS.cancel }).click();
@@ -96,11 +96,11 @@ await app.getByRole('button', { name: WORDS.create }).click();
 await page.waitForTimeout(6000);
 const made = (await tablesOf()).filter(name => !tablesBefore.includes(name));
 say('tables nées :', made);
-check('sept tables naissent, celles du manifeste (préfixe `Board_`), et seulement elles', made.slice().sort().join() === TABLES.slice().sort().join(), made);
+check('huit tables naissent, celles du manifeste (préfixe `Board_`), et seulement elles', made.slice().sort().join() === TABLES.slice().sort().join(), made);
 const pagesAfter = await pagesOf();
 const newPages = pagesAfter.slice(1).filter(item => !pagesBefore.some(old => old.view === item.view));
 const main = pagesAfter[0];
-check('GFS range les sept pages de l\'app en retrait sous sa page (contrats 6.2, point 5)', newPages.length === TABLES.length && newPages.every(item => item.indentation === main.indentation + 1), { avant: pagesBefore.length, apres: pagesAfter });
+check('GFS range les huit pages de l\'app en retrait sous sa page (contrats 6.2, point 5)', newPages.length === TABLES.length && newPages.every(item => item.indentation === main.indentation + 1), { avant: pagesBefore.length, apres: pagesAfter });
 check('GFS ne refuse aucun des gestes de l\'app (sept AddTable, leurs colonnes)', refusals.length === 0, refusals);
 
 // ----- 3. Un tableau est un fichier.

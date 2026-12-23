@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.10.0",
+  "version": "0.16.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -62,6 +62,11 @@
           },
           {
             "table": "Board_Live",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Versions",
             "colonne": "BoardKey",
             "fichier": "Key"
           }
@@ -136,6 +141,13 @@
         "en": "Your email address and name, to show who is on the board, sign notes and comments, and count votes per person."
       }
     },
+    "jeton": {
+      "lectureSeule": true,
+      "pourquoi": {
+        "fr": "Montrer sur les cartes la photo des personnes, gardée en pièce jointe dans votre document.",
+        "en": "Show on the cards the photo of each person, kept as an attachment in your document."
+      }
+    },
     "gristInterne": [
       {
         "tables": [
@@ -181,6 +193,20 @@
         "fr": "Le script de l’API des widgets de Grist : indispensable pour parler au document, demandé à cette adresse, sans copie dans l’app.",
         "en": "The script of Grist’s widget API: needed to talk to the document, asked for at this address, with no copy in the app."
       }
+    },
+    {
+      "id": "polices-libres",
+      "nom": "Polices libres (Fontsource)",
+      "version": "5.3.0",
+      "adresse": "https://cdn.jsdelivr.net/",
+      "quand": "option",
+      "contient": [
+        "23 polices libres"
+      ],
+      "note": {
+        "fr": "Seulement avec l’extension « Polices libres » et quand un texte du tableau emploie l’une de ces polices (Lato, Poppins, Lora par exemple) ; chaque fichier du paquet @fontsource est vérifié par son empreinte avant usage.",
+        "en": "Only with the “Free fonts” extension and when a text on the board uses one of these fonts (Lato, Poppins, Lora for example); each @fontsource package file is checked against its fingerprint before use."
+      }
     }
   ],
   "extensions": [
@@ -195,12 +221,32 @@
         "en": "Sized pages (poster, badge, social post), templates, components, and linked screens to click through. No library."
       },
       "icone": "palette",
-      "poids": 125,
+      "poids": 97,
       "dossier": "extensions/design/",
       "pointsEntree": [
         {
           "genre": "bouton",
           "id": "tool-studio"
+        }
+      ]
+    },
+    {
+      "id": "polices",
+      "nom": {
+        "fr": "Polices libres",
+        "en": "Free fonts"
+      },
+      "texte": {
+        "fr": "Vingt-trois polices libres (Lato, Poppins, Playfair Display, Lora…), les mêmes sur tous les ordinateurs, à l'écran, dans les exports et incluses dans le PDF. Lues chez jsDelivr, vérifiées.",
+        "en": "Twenty-three free fonts (Lato, Poppins, Playfair Display, Lora…), the same on every computer, on screen, in exports and embedded in the PDF. Read from jsDelivr, verified."
+      },
+      "icone": "text",
+      "poids": 9,
+      "dossier": "extensions/polices/",
+      "pointsEntree": [
+        {
+          "genre": "bouton",
+          "id": "font"
         }
       ]
     },
@@ -215,8 +261,8 @@
         "en": "Charts from a Grist BI report, placed on a board and kept up to date."
       },
       "icone": "chart",
-      "poids": 157,
-      "dossier": "js/ui/",
+      "poids": 1,
+      "dossier": "extensions/graphique/",
       "pointsEntree": [
         {
           "genre": "bouton",
@@ -254,6 +300,9 @@
       "choisir": true
     },
     "ranger": [
+      "pdf"
+    ],
+    "joindre": [
       "pdf"
     ],
     "importer": [
@@ -331,7 +380,13 @@
           "png"
         ]
       }
-    ]
+    ],
+    "exporter": {
+      "tableau": [
+        "json",
+        "pdf"
+      ]
+    }
   },
   "texte": {
     "fr": "Un tableau blanc à plusieurs : notes, schémas, votes, et les tâches, événements et personnes du document en cartes (preuve de concept).",

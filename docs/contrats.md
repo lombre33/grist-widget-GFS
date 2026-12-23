@@ -730,6 +730,8 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     "personnes": { "choisir": true, "inserer": { "fr": "destinataire d'un envoi", "en": "recipient of a mailing" } },
     "fabriquer": [ { "app": "publipostage", "formats": ["png", "pdf"] } ],
     "fabrique": { "formats": ["png", "pdf"] },
+    "demander": [ { "app": "calendrier", "actions": ["evenement.creer"] } ],
+    "accepte": [ { "action": "evenement.creer" } ],
     "exporter": { "document": "docx", "grille": "xlsx", "presentation": "pptx", "email": "eml" }
   }
 }
@@ -793,6 +795,10 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
    une ligne par app qu'elle interroge et les formats qu'elle lui demande. `fabrique` (l'app qui fabrique) : `{ "formats": ["png", "pdf"] }`, ceux qu'elle sait rendre. `formats` est une **liste fermée**,
    `png` et `pdf` ; un format de plus s'ajoute par un avenant à ce contrat, avec les premiers octets que GFS vérifiera (5.4, point 20). Sans la déclaration des deux côtés, GFS refuse l'appel (`GFS_REFUSE`).
    L'app qui fabrique déclare aussi, dans `permissions.lit` (3.2, point 2), les tables qu'on lui demande de lire (`Calendrier_*` pour Publipostage+).
+   **`demander` et `accepte` (facultatifs ; décision du porteur du 23/12, « Calendar+ crée l'événement » ; 5.4, point 30)** : demander à une autre app d'**écrire chez elle**, sans que l'app qui demande
+   touche à ses tables. `demander` (l'app qui demande) : `[ { "app": "calendrier", "actions": ["evenement.creer"] } ]`, une ligne par app interrogée ; `accepte` (l'app qui reçoit) :
+   `[ { "action": "evenement.creer" } ]`, ce qu'elle sait faire. `actions` est une **liste fermée** (`evenement.creer` aujourd'hui) : une action de plus s'ajoute par un avenant, avec la forme de ses valeurs.
+   Sans la déclaration des deux côtés, GFS refuse l'appel (`GFS_REFUSE`) ; **GFS ne les écrit pour une app que quand elle dit qu'elle sait** (comme `exporter`).
    **`exporter` (facultatif ; décision du porteur du 10/12, « Télécharger en ZIP », option « Word ou Excel d'origine » ; 5.4, point 29)** : l'app dont les documents peuvent revenir **un à un, dans leur format
    naturel**, quand la personne télécharge un dossier ou un choix en ZIP. Un objet `{ "<type de fichier>": "<format>" }` : chaque clé est un type que l'app déclare dans `fichiers[].types`, chaque valeur un
    format de la **liste fermée** `docx`, `xlsx`, `pptx`, `eml`, `json`, `pdf` (un format de plus : un avenant, avec ses premiers octets) ; **depuis le 23/12 (Board+, « les deux »), la valeur peut être une liste de formats** (`"tableau": ["json", "pdf"]`, sans doublon, trois au plus) : le document donne alors un fichier par format (5.4, point 29). Un type absent de la liste reste hors du ZIP (le macro-modèle de Publipostage+). Pas de
@@ -817,6 +823,8 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
    - dans `actions.personnes` (2.7, point 8) : autre chose qu'un objet, un `choisir` qui n'est pas un booléen, un `inserer` qui ne porte pas un texte en français et en anglais ;
    - dans `actions.fabriquer` (2.7, point 9) : autre chose qu'une liste d'objets `{ app, formats }`, une `app` vide, qui est l'app elle-même ou qui revient deux fois, des `formats` absents, vides ou hors de `png` et `pdf` ;
    - dans `actions.fabrique` (2.7, point 9) : autre chose qu'un objet `{ formats }`, des `formats` absents, vides ou hors de `png` et `pdf` ;
+   - dans `actions.demander` (2.7, point 9) : autre chose qu'une liste d'objets `{ app, actions }`, une `app` vide, qui est l'app elle-même ou qui revient deux fois, des `actions` absentes, vides, en double ou hors de la liste fermée ;
+   - dans `actions.accepte` (2.7, point 9) : autre chose qu'une liste d'objets `{ action }`, une `action` hors de la liste fermée ou en double ;
    - dans `ouverture` : autre chose qu'un objet, un genre (`fichier`, `nouveau`, `importer`, `lire`, `modele`, `personne`, `reservation`) qui n'est pas un booléen ; dans `actions.lieux`, `reserver` qui n'est pas un texte en français et en anglais ; `permanente` qui n'est pas un booléen ;
    - dans `arrivee` (2.5, point 4) : autre chose qu'un objet, une `table` ou une `colonne` qui n'est pas une chaîne, une `table` que
      `permissions.lit` ne couvre pas, des `lignes` qui ne sont pas un objet de chaînes, des `aussi` qui ne sont pas une liste non vide de noms
@@ -2731,7 +2739,7 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
       que lorsque l'app répond à `onFabriquer` (consigne 001 de Board+) : un « Télécharger » qui ne répondrait pas serait pire qu'un article grisé. [T] `test/fabrication.test.mjs`, `test/download-assembly.test.mjs`.
     - [M] **Mesuré** (10/12, vrai Grist 1.7.19, Chromium, 700 × 400, vraie souris, `labo/run-zip-app.mjs`, la sonde E par le vrai client du kit 0.48.0 ; faits vérifiés 300) ; puis, le 11/12, avec la vraie Publipostage+ (`labo/run-zip-pp.mjs`, faits vérifiés 302) : voir les faits.
 
-30. [D] **PROPOSÉ, pas encore codé : demander à une autre app d'écrire chez elle, `demander`** (décision du porteur du 23/12, carte « Laisser Board+ créer des événements dans Calendar+ depuis ses notes ? », réponse
+30. [D] **Demander à une autre app d'écrire chez elle, `demander` (CODÉ côté GFS le 23/12, `js/broker/fabrication.js` `demander`, `js/broker/demande-file.js` ; le kit et les deux apps suivent)** (décision du porteur du 23/12, carte « Laisser Board+ créer des événements dans Calendar+ depuis ses notes ? », réponse
     « Oui, Calendar+ crée l'événement » ; demande de Board+ 0.9.0, `GFS-ETAT.md`). **Le principe ne bouge pas : une app n'écrit que dans ses propres tables** (3.2 et 3.3). Board+ ne peut pas écrire
     `Calendrier_Events` (« La table Calendrier_Events appartient à une autre app ») ; elle **demande**, et Calendar+ écrit dans son agenda, avec son manifeste. C'est le pendant de `fabriquer` (point 20) pour une
     action au lieu d'un fichier, et il en reprend la mécanique :
@@ -2754,8 +2762,13 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
       demande, au plus 200 éléments, des textes courts) ; une réponse mal formée : `GFS_ECHEC`. L'app qui demande peut garder `id` et `agenda` pour retrouver l'événement.
     - **Déclaration** (2.7, point 9) : `actions.demander: [ { "app": "calendrier", "actions": [ "evenement.creer" ] } ]` pour l'app qui demande, `actions.accepte: [ { "action": "evenement.creer" } ]` pour celle qui reçoit.
       **GFS ne les déclare pour une app que quand elle dit qu'elle sait** (comme `exporter`) : un bouton qui ne recevrait pas de réponse serait pire qu'un bouton grisé.
-    - [T] À écrire : validation des deux déclarations (`js/apps/manifest-fabrication.js`), le routage de l'appel dans le courtier à côté de `fabrication.js` (même sous-cadre), `GfsLink.demander` et `GfsLink.onDemande` dans le kit
-      (le kit ne se pousse qu'après le « oui » du porteur), puis un essai dans un vrai Grist avec les deux vraies apps.
+    - **Précisé en codant (23/12)** : une journée entière a pour `fin` **le dernier jour compris** (`debut` et `fin` ont la même forme : deux jours, ou deux jours et heures ; `fin` jamais avant `debut`) ; une clé d'événement
+      que ce contrat ne nomme pas est refusée (`GFS_REFUSE`, un avenant d'abord) ; un événement **sans élément dans la réponse** est rendu dans `refuses` avec `GFS_ECHEC` (GFS ne le devine jamais créé) ; un code de refus qui
+      n'est pas de la forme `GFS_…` devient `GFS_ECHEC`, une raison est bornée à 300 signes ; si la personne refuse la fenêtre « Créer des tables… » (titre « Créer des tables pour recevoir cette demande ? »), `GFS_ANNULE`
+      et rien n'est écrit ; la ligne d'état dit « Calendar+ : ajout de 3 événements… » pendant l'attente. Le même cadre caché sert `fabriquer` et `demander` ; une seule demande à la fois, dans l'ordre d'arrivée.
+    - [T] **Fait** : validation des deux déclarations (`js/apps/manifest-fabrication.js`), lecture de la demande et de la réponse (`js/broker/demande-file.js`), routage de l'appel dans le courtier (même sous-cadre,
+      `demander` à côté de `fabriquer`), essais `test/demande.test.mjs`. **À faire** : `GfsLink.demander` et `GfsLink.onDemande` dans le kit (le kit ne se pousse qu'après le « oui » du porteur), puis un essai dans un
+      vrai Grist avec les deux vraies apps.
 
 ### 5.5 La table d'un direct : être prévenu quand une autre table change
 

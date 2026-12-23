@@ -10,11 +10,17 @@
 //       ZIP ;
 //       l'explorateur de GFS le demande pour son « Télécharger en ZIP » (contrats 5.4, point 29)
 //
-// `formats` est une liste fermée : un format de plus s'ajoute par un avenant au contrat, avec les premiers octets que GFS vérifiera.
+//   "demander": [ { "app": "calendrier", "actions": ["evenement.creer"] } ] l'app qui demande à une autre d'écrire chez elle (5.4, point 30) : une ligne par
+//   app
+//   "accepte": [ { "action": "evenement.creer" } ]                             l'app qui reçoit : les actions qu'elle sait faire
+//
+// `formats` est une liste fermée : un format de plus s'ajoute par un avenant au contrat, avec les premiers octets que GFS vérifiera. Les `actions` de
+// `demander` et `accepte` sont une liste fermée de même (`DEMAND_ACTIONS`).
 
 export const FABRICATION_FORMATS = Object.freeze(['png', 'pdf']);
 export const EXPORT_FORMAT_LIST = Object.freeze(['docx', 'xlsx', 'pptx', 'eml', 'json', 'pdf']);
 export const EXPORT_FORMATS_MAX = 3; // des formats d'un même type : le ZIP d'un fichier reste lisible
+export const DEMAND_ACTIONS = Object.freeze(['evenement.creer']); // les actions qu'une app demande à une autre (contrats 5.4, point 30)
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -68,9 +74,47 @@ function checkExport(exporter, m, errors) {
   }
 }
 
-// Les déclarations, dans le manifeste `m` (l'id de l'app sert à refuser qu'elle se demande un fichier à elle-même).
+// Une liste d'actions de la liste fermée : non vide, sans doublon. Rend les raisons d'un refus.
+function actionProblems(list, what) {
+  if (!Array.isArray(list) || list.length === 0) return [`${what} : liste non vide attendue`];
+  const problems = [];
+  list.forEach((action, at) => {
+    if (!DEMAND_ACTIONS.includes(action)) problems.push(`${what} : action « ${String(action).slice(0, 40)} » inconnue (${DEMAND_ACTIONS.join(', ')})`);
+    else if (list.indexOf(action) !== at) problems.push(`${what} : action ${action} déjà déclarée`);
+  });
+  return problems;
+}
+
+// `actions.demander` : une ligne `{ app, actions }` par app interrogée, jamais l'app elle-même.
+function checkDemand(demand, selfId, errors) {
+  if (!Array.isArray(demand)) { errors.push('actions.demander : liste attendue'); return; }
+  const seen = new Set();
+  for (const item of demand) {
+    if (!isObject(item) || typeof item.app !== 'string' || item.app === '') { errors.push('actions.demander[] : { app, actions } attendu'); continue; }
+    if (item.app === selfId) errors.push('actions.demander : une app ne se demande pas une action à elle-même');
+    else if (seen.has(item.app)) errors.push(`actions.demander ${item.app} : app déjà déclarée`);
+    seen.add(item.app);
+    errors.push(...actionProblems(item.actions, `actions.demander ${item.app}`));
+  }
+}
+
+// `actions.accepte` : une ligne `{ action }` par action que l'app sait faire.
+function checkAccepted(accepted, errors) {
+  if (!Array.isArray(accepted)) { errors.push('actions.accepte : liste attendue'); return; }
+  const seen = new Set();
+  for (const item of accepted) {
+    if (!isObject(item) || typeof item.action !== 'string') { errors.push('actions.accepte[] : { action } attendu'); continue; }
+    if (!DEMAND_ACTIONS.includes(item.action)) errors.push(`actions.accepte : action « ${item.action.slice(0, 40)} » inconnue (${DEMAND_ACTIONS.join(', ')})`);
+    else if (seen.has(item.action)) errors.push(`actions.accepte : action ${item.action} déjà déclarée`);
+    seen.add(item.action);
+  }
+}
+
+// Les déclarations, dans le manifeste `m` (l'id de l'app sert à refuser qu'elle se demande un fichier, ou une action, à elle-même).
 export function checkFabrication(m, errors) {
   const actions = isObject(m.actions) ? m.actions : {};
+  if (actions.demander !== undefined) checkDemand(actions.demander, m.id, errors);
+  if (actions.accepte !== undefined) checkAccepted(actions.accepte, errors);
   if (actions.fabriquer !== undefined) checkAsked(actions.fabriquer, m.id, errors);
   if (actions.exporter !== undefined) checkExport(actions.exporter, m, errors);
   if (actions.fabrique === undefined) return;
@@ -83,6 +127,20 @@ export function fabricationAsked(manifest, appId) {
   const list = manifest && manifest.actions && Array.isArray(manifest.actions.fabriquer) ? manifest.actions.fabriquer : [];
   const entry = list.find(item => isObject(item) && item.app === appId);
   return entry && Array.isArray(entry.formats) ? entry.formats.filter(format => FABRICATION_FORMATS.includes(format)) : [];
+}
+
+// Ce que l'app demande à l'app `appId` (contrats 5.4, point 30) : les actions déclarées, ou [] (manifeste lu sans validation : la forme est vérifiée ici
+// encore).
+export function demandAsked(manifest, appId) {
+  const list = manifest && manifest.actions && Array.isArray(manifest.actions.demander) ? manifest.actions.demander : [];
+  const entry = list.find(item => isObject(item) && item.app === appId);
+  return entry && Array.isArray(entry.actions) ? entry.actions.filter(action => DEMAND_ACTIONS.includes(action)) : [];
+}
+
+// Les actions que l'app sait faire quand une autre les lui demande : celles de `actions.accepte`, ou [].
+export function demandAccepted(manifest) {
+  const list = manifest && manifest.actions && Array.isArray(manifest.actions.accepte) ? manifest.actions.accepte : [];
+  return list.map(item => (isObject(item) ? item.action : null)).filter(action => DEMAND_ACTIONS.includes(action));
 }
 
 // Ce que l'app sait fabriquer : les formats déclarés, ou [].

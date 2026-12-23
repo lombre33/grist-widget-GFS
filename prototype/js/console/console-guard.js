@@ -15,6 +15,7 @@
 export const STATEMENT_MAX = 6000;
 
 const FIRST_WORDS = new Set(['select', 'with', 'values']);
+const WRITE_WORDS = new Set(['insert', 'update', 'delete']);
 const FORBIDDEN = [/^_grist_shares$/i, /^_grist_triggers$/i, /^_gristsys_/i];
 const WORD = /[\p{L}\p{N}_$]/u;
 
@@ -33,7 +34,7 @@ function quoted(text, start, mark) {
 
 // Saute les blancs et les commentaires (`--` jusqu'à la fin de la ligne, `/* … */`) depuis `from`. Rend la position qui suit, ou -1 quand un commentaire ne se
 // ferme pas.
-function skip(text, from) {
+export function skip(text, from) {
   let at = from;
   for (;;) {
     while (at < text.length && /\s/.test(text[at])) at += 1;
@@ -50,7 +51,7 @@ function skip(text, from) {
 
 // Le mot, le nom entre guillemets, le texte ou le signe qui commence à `at` : { kind: 'word' | 'name' | 'string' | 'sign', value, end, mark }, ou null quand un
 // guillemet ne se ferme pas. `mark` : le guillemet ouvrant (`'`, `"`, `` ` `` ou `[`), s'il y en a un.
-function token(text, at) {
+export function token(text, at) {
   const ch = text[at];
   if (ch === "'" || ch === '"' || ch === '`') {
     const read = quoted(text, at, ch);
@@ -97,4 +98,12 @@ export function check(text) {
   if (!FIRST_WORDS.has(seen.first)) return { problem: 'kind' };
   const hit = [...seen.names, ...seen.strings].map(name => name.trim()).find(name => FORBIDDEN.some(rule => rule.test(name)));
   return hit ? { problem: 'table', table: hit } : { problem: null };
+}
+
+// Vrai quand la requête commence par `INSERT`, `UPDATE` ou `DELETE` : elle ne part pas telle quelle (`GET /sql` ne lit que), la console en fait un aperçu
+// (js/console/console-write.js, contrats 6.4 point 46).
+export function isWrite(text) {
+  if (typeof text !== 'string') return false;
+  const seen = inspect(text);
+  return !seen.problem && WRITE_WORDS.has(seen.first);
 }

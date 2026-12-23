@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-HIINuujX73ulgyrwZswvNyRBk5lislZW6mvUTQ249so='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-68d0waeHQGkwy+Ip0BTySUlFUtYONNkz8ZTfUK9OzjM='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=d1cdc90879">
 <link rel="stylesheet" href="css/explorer.css?v=c645f589fc">
 <link rel="stylesheet" href="css/modules.css?v=4e4410d542">
@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="css/atelier.css?v=829f51d3f6">
 <link rel="stylesheet" href="css/atelier-retext.css?v=893d786342">
 <link rel="stylesheet" href="css/atelier-form.css?v=8a7112735c">
-<link rel="stylesheet" href="css/console.css?v=90fcbfc385">
+<link rel="stylesheet" href="css/console.css?v=fb7b6694c1">
 <link rel="stylesheet" href="css/atelier-picture.css?v=91dd2320e1">
 <link rel="stylesheet" href="css/folder-looks.css?v=0962fc92d6">
 <link rel="stylesheet" href="kit/css/color-picker.css?v=c5a41d6681">
@@ -365,13 +365,20 @@
     "./js/broker/view-link.js": "./js/broker/view-link.js?v=1853f29883",
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=330bcc9af7",
     "./js/broker/within.js": "./js/broker/within.js?v=6952b7dd8d",
-    "./js/console/console-control.js": "./js/console/console-control.js?v=c0cfe04dde",
+    "./js/console/console-control.js": "./js/console/console-control.js?v=8dcbd9a073",
     "./js/console/console-export.js": "./js/console/console-export.js?v=c48904d7fb",
-    "./js/console/console-guard.js": "./js/console/console-guard.js?v=590df1709c",
-    "./js/console/console-result.js": "./js/console/console-result.js?v=ce658792d2",
+    "./js/console/console-grid.js": "./js/console/console-grid.js?v=dc0c519feb",
+    "./js/console/console-guard.js": "./js/console/console-guard.js?v=2bb20ba994",
+    "./js/console/console-journal.js": "./js/console/console-journal.js?v=0e34d49a66",
+    "./js/console/console-result.js": "./js/console/console-result.js?v=c8a2a0a42a",
     "./js/console/console-schema.js": "./js/console/console-schema.js?v=efd8b89f15",
-    "./js/console/console-sql.js": "./js/console/console-sql.js?v=8d6e7f7e6a",
-    "./js/console/console-window.js": "./js/console/console-window.js?v=c9b03289ad",
+    "./js/console/console-sql.js": "./js/console/console-sql.js?v=b398497020",
+    "./js/console/console-window.js": "./js/console/console-window.js?v=55f09bf1cd",
+    "./js/console/console-write-parse.js": "./js/console/console-write-parse.js?v=1d5c61bd1a",
+    "./js/console/console-write-plan.js": "./js/console/console-write-plan.js?v=50c2232aa7",
+    "./js/console/console-write-values.js": "./js/console/console-write-values.js?v=769dc3fb61",
+    "./js/console/console-write-view.js": "./js/console/console-write-view.js?v=a96ce3df14",
+    "./js/console/console-write.js": "./js/console/console-write.js?v=3135ab2c51",
     "./js/controller.js": "./js/controller.js?v=494107f6bc",
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
     "./js/explorer/download-assembly.js": "./js/explorer/download-assembly.js?v=e279d616c0",
@@ -536,7 +543,7 @@
     "./js/i18n/i18n-atelier.js": "./js/i18n/i18n-atelier.js?v=780e62a436",
     "./js/i18n/i18n-audit.js": "./js/i18n/i18n-audit.js?v=c426e64dce",
     "./js/i18n/i18n-authorless.js": "./js/i18n/i18n-authorless.js?v=6082393114",
-    "./js/i18n/i18n-console.js": "./js/i18n/i18n-console.js?v=3dcbbffb5d",
+    "./js/i18n/i18n-console.js": "./js/i18n/i18n-console.js?v=c45cf08015",
     "./js/i18n/i18n-dependencies.js": "./js/i18n/i18n-dependencies.js?v=9f5115a50a",
     "./js/i18n/i18n-explorer.js": "./js/i18n/i18n-explorer.js?v=e74232e097",
     "./js/i18n/i18n-fabrication.js": "./js/i18n/i18n-fabrication.js?v=18aa9a3b43",
@@ -996,7 +1003,7 @@
 <link rel="modulepreload" href="./js/i18n/i18n-audit.js?v=c426e64dce">
 <link rel="modulepreload" href="./js/i18n/i18n-annuaire.js?v=37873e9501">
 <link rel="modulepreload" href="./js/i18n/i18n-guide.js?v=8a69b910d9">
-<link rel="modulepreload" href="./js/i18n/i18n-console.js?v=3dcbbffb5d">
+<link rel="modulepreload" href="./js/i18n/i18n-console.js?v=c45cf08015">
 <link rel="modulepreload" href="./js/i18n/i18n-atelier.js?v=780e62a436">
 <link rel="modulepreload" href="./js/i18n/i18n-atelier-decor.js?v=ffa2f8a40e">
 <link rel="modulepreload" href="./js/i18n/i18n-atelier-compress.js?v=e4e836dcfa">

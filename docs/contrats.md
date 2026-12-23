@@ -2767,8 +2767,9 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
       n'est pas de la forme `GFS_…` devient `GFS_ECHEC`, une raison est bornée à 300 signes ; si la personne refuse la fenêtre « Créer des tables… » (titre « Créer des tables pour recevoir cette demande ? »), `GFS_ANNULE`
       et rien n'est écrit ; la ligne d'état dit « Calendar+ : ajout de 3 événements… » pendant l'attente. Le même cadre caché sert `fabriquer` et `demander` ; une seule demande à la fois, dans l'ordre d'arrivée.
     - [T] **Fait** : validation des deux déclarations (`js/apps/manifest-fabrication.js`), lecture de la demande et de la réponse (`js/broker/demande-file.js`), routage de l'appel dans le courtier (même sous-cadre,
-      `demander` à côté de `fabriquer`), essais `test/demande.test.mjs`. **À faire** : `GfsLink.demander` et `GfsLink.onDemande` dans le kit (le kit ne se pousse qu'après le « oui » du porteur), puis un essai dans un
-      vrai Grist avec les deux vraies apps.
+      `demander` à côté de `fabriquer`), essais `test/demande.test.mjs` ; **le kit 0.53.0** (`GfsLink.demander`, `GfsLink.onDemande`, `js/demande-message.js`, `js/demande-link.js`), prêt, publié après le « oui » du porteur ;
+      **l'essai avec deux apps de test dans un vrai Grist** (`labo/run-demander.mjs`, 49 contrôles, fait 367). **À faire** : Board+ (`actions.demander`, le bouton) et Calendar+ (`actions.accepte`, `onDemande`) par leurs
+      consignes, puis un essai avec les deux vraies apps.
 
 ### 5.5 La table d'un direct : être prévenu quand une autre table change
 

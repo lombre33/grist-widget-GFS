@@ -1,0 +1,46 @@
+{
+  "contrat": 0,
+  "id": "sonde-zd",
+  "nom": {
+    "fr": "Sonde D",
+    "en": "Probe D"
+  },
+  "version": "0.0.1",
+  "texte": {
+    "fr": "Une app écrite avec le kit commun qui demande à une autre app d'écrire chez elle (GfsLink.demander), comme Board+",
+    "en": "An app written with the common kit that asks another app to write in its own tables (GfsLink.demander), like Board+"
+  },
+  "icone": "doc",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "SondeD_"
+  },
+  "reglages": [],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*"
+    ],
+    "ecrit": [
+      "*"
+    ]
+  },
+  "actions": {
+    "ouvrir": [],
+    "choisir": [],
+    "demander": [
+      {
+        "app": "sonde-zo",
+        "actions": [
+          "evenement.creer"
+        ]
+      },
+      {
+        "app": "sonde-a",
+        "actions": [
+          "evenement.creer"
+        ]
+      }
+    ]
+  }
+}

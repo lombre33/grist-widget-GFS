@@ -52,10 +52,10 @@ async function trashed(run, id) {
   return (await run.load()).trash.find(file => file.id === String(id));
 }
 
-test('Board+ déclare ce qui part avec un tableau : six tables liées par la clé, et GFS valide la déclaration', () => {
+test('Board+ déclare ce qui part avec un tableau : sept tables liées par la clé (dont ses versions nommées), et GFS valide la déclaration', () => {
   const [spec] = manifest.fichiers;
   assert.deepEqual(purgedWith(spec).map(link => link.table),
-    ['Board_Elements', 'Board_Images', 'Board_Comments', 'Board_Votes', 'Board_Answers', 'Board_Live']);
+    ['Board_Elements', 'Board_Images', 'Board_Comments', 'Board_Votes', 'Board_Answers', 'Board_Live', 'Board_Versions']);
   assert.ok(purgedWith(spec).every(link => link.colonne === 'BoardKey' && link.fichier === 'Key'));
   assert.deepEqual(validateManifest(manifest, [publipostage()]), { ok: true, errors: [] });
   assert.deepEqual(purgedWith(publipostage().fichiers[0]), [], 'une app qui ne déclare rien : rien ne part avec ses fichiers');

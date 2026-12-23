@@ -45,7 +45,7 @@ function addSnap() {
 }
 
 function toolSnap() {
-  const crumb = document.querySelector('.an-crumb');
+  const crumb = document.querySelector('.an-top'); // « Ajouter » est au bout de la rangée du haut (contrats 6.4 point 49)
   const button = crumb && crumb.querySelector('[data-fk="add"]');
   if (!button) return null;
   const box = node => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
@@ -248,7 +248,7 @@ async function greyedProblems(page, t, note, click, view, query, why, label) {
   const tool = await page.run(toolSnap);
   toolProblems(tool, note, t, where, { disabled: true, why });
   if (!tool) return;
-  await readable(page, note, where, { 'le bouton grisé': ['.an-addbtn[aria-disabled="true"]', '.an-crumb'] });
+  await readable(page, note, where, { 'le bouton grisé': ['.an-addbtn[aria-disabled="true"]', '.mod'] });
   await click('[data-fk="add"]');
   await delay(200);
   const after = await page.run(toolSnap);

@@ -12,8 +12,8 @@ const scheme = process.env.LAB_SCHEME || 'light';
 const fr = lang === 'fr';
 const run = `ouverts-${lang}-${scheme}`;
 const WORD = fr
-  ? { opened: 'Ouverts', shown: 'affiché', empty: /Aucun fichier ouvert pour le moment/, drop: 'Retirer des ouverts', more: 'Plus d’actions' }
-  : { opened: 'Open', shown: 'shown', empty: /No open files yet/, drop: 'Remove from open files', more: 'More actions' };
+  ? { opened: 'Ouverts', shown: 'affiché', empty: /Aucun fichier ouvert/, drop: 'Retirer des ouverts', more: 'Plus d’actions' }
+  : { opened: 'Open', shown: 'shown', empty: /No open files/, drop: 'Remove from open files', more: 'More actions' };
 const ACCEPTS = [probeDeclares('sonde-o', { ouverture: { fichier: true, nouveau: true } }), probeDeclares('sonde-q', { ouverture: { fichier: true, nouveau: true } })];
 const lab = await startLab({ lang, colorScheme: scheme, probes: true, patches: [...ACCEPTS] });
 await lab.fitPanel(undefined, 700, 400);

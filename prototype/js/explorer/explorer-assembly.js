@@ -17,6 +17,7 @@ import { askLook } from './look-window.js';
 import { askName, chooseFolder } from './filing-window.js';
 import { folderPaths } from './explorer-model.js';
 import { writeLockOf } from './explorer-write-lock.js';
+import { notifyPlace } from './explorer-door.js';
 import { FolderShares } from '../sharing/folder-shares.js';
 import { FILES_APP, cleanName } from '../files/gfs-files.js';
 import { isTable } from '../apps/doc-names.js';
@@ -33,6 +34,7 @@ import { openAtelier } from '../shell/atelier-entry.js';
 import { openAsDocument } from '../shell/document-entry.js';
 import { openGuide } from '../shell/guide-entry.js';
 import { openConsole } from '../shell/console-entry.js';
+import { openAddressesFor } from '../apps/addresses-control.js';
 import { redirect } from '../ui/redirect.js';
 import { importWork } from './import-work.js';
 
@@ -121,6 +123,7 @@ const settingsOf = c => () => settingsItems({
   reopen: () => ({ on: c.resume.enabled, toggle: () => c.resume.toggle() }),
   place: () => c.dock.placeRow(), onAbout: () => openAbout({ t: c.t, ask: opts => c.ask(opts), whiteLabel: c.whiteLabel }),
   security: () => ({ count: c.securityCount, open: () => c.openSecurity() }),
+  onAddresses: () => void openAddressesFor(c),
   manage: () => ({ why: c.rights.manage.whyNot(), open: () => void c.rights.manage.open(), notice: text => c.notice(text) }),
   index: () => ({ why: c.rights.index.why(), open: () => void c.rights.index.open(), notice: text => c.notice(text) }),
 });
@@ -161,7 +164,7 @@ export function buildExplorer(c) {
     newTypes: c.newTypes, importTypes: c.importTypes, canClose: () => Boolean(c.session), notice: text => c.notice(text),
     writeLock: () => writeLockOf({ t: c.t, fullAccess: c.fullAccess, blocked: c.writeBlock() }),
     opened: { keys: () => c.opened.keys(), shown: () => c.opened.shown(c.session), remove: key => c.opened.remove(key) },
-    settings: c.settingsMenu, onPlace: () => c.resume.sync(),
+    settings: c.settingsMenu, onPlace: () => { c.resume.sync(); notifyPlace(c); },
     sharing: c.rights.sharing, links: c.rights.links, onWeight: estimate => void c.weight.open(estimate),
       alerts: ctx => [...c.weight.alerts(ctx), ...c.indexOffer.alerts()],
     onOpen: file => c.openings.openFile(file), offerOpen: (file, text) => offerToOpen(c, file, text), onNew: entry => c.openings.openNew(entry),

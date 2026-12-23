@@ -62,8 +62,8 @@ const enterPath = async (frame, path) => { await goHome(frame); for (const part 
 const pillOf = frame => (name) => textOf(folderRow(frame, name).locator('.pill'));
 // Le message de la liste vide, ou null ; attendu un instant, hors « Lecture des fichiers… » : la phrase d'un geste de la corbeille précède la relecture de la liste.
 const emptyText = async frame => {
-  await frame.waitForFunction(loading => { const node = document.querySelector('.ex-scroll .empty'); return node && !node.hidden && node.textContent.trim() && node.textContent.trim() !== loading; }, t('ex.loading'), { timeout: 8000 }).catch(() => {});
-  return (await frame.locator('.ex-scroll .empty').isVisible()) ? (await frame.locator('.ex-scroll .empty').textContent()).trim() : null;
+  await frame.waitForFunction(loading => { const node = document.querySelector('.ex-scroll .empty:not([hidden]) .gf-empty-title'); return node && node.textContent.trim() && node.textContent.trim() !== loading; }, t('ex.loading'), { timeout: 8000 }).catch(() => {});
+  return (await frame.locator('.ex-scroll .empty').isVisible()) ? (await frame.locator('.ex-scroll .empty .gf-empty-title').textContent()).trim() : null;
 };
 // Les lignes d'état de dossier d'une personne dans GFS_Filing : ni app ni fichier, un chemin ; ce que la personne garde sans fichier.
 const stateRows = async (run, who = ME) => (await run.rest.rows(FILING)).filter(row => row.User === who && !row.App && !row.File && row.Folder).map(row => row.Folder).sort();
@@ -132,7 +132,7 @@ async function playQuiet(run) {
   check('restauré, le modèle est de retour dans « Facturation », qui revient avec lui', await sameFolders(frame, ['Événementiel', 'Facturation', 'Formation', 'Stock']));
   // Les modèles de l'app sont rangés pour la personne d'essai : GFS les verra dès qu'il connaîtra son adresse (la table du rangement la lui apprend).
   const prefs = (await run.rest.rows(PREFS)).filter(row => row.User === '').map(row => row.id);
-  await apply(run, [['BulkUpdateRecord', PREFS, prefs, { Utilisateur: prefs.map(() => ME) }]]);
+  await apply(run, [['BulkUpdateRecord', PREFS, prefs, { User: prefs.map(() => ME) }]]);
   run.prefsBefore = await run.rest.rows(PREFS);
   await reload(run);
 }
@@ -149,7 +149,7 @@ async function playCreate(run) {
   await typeAndEnter(run, 'Contrats');
   await frame.locator('#ask-title').waitFor();
   check('la table du rangement n\'existe pas : la question dit ce que GFS y garde (les dossiers y sont), et rien n\'est encore créé', (await frame.locator('#ask-title').textContent()) === t('table.title')
-    && (await frame.locator('.ask').textContent()).includes(t('table.text').slice(0, 40)) && !(await run.rest.tables()).includes(FILING), await frame.locator('#ask-title').textContent());
+    && (await frame.locator('.ask').textContent()).includes('GFS_Filing') && !(await run.rest.tables()).includes(FILING), await frame.locator('#ask-title').textContent());
   await frame.locator('[data-fk="ask-yes"]').click();
   check('le dossier est là, avec les quatre de l\'app (l\'adresse de la personne est connue : ses modèles retrouvent leurs dossiers)', await sameFolders(frame, ['Contrats', 'Événementiel', 'Facturation', 'Formation', 'Stock']));
   const lines = await stateLines(run);

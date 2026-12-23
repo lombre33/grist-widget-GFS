@@ -74,8 +74,8 @@ await setup.locator('[data-fk="pc:email"]').click();
 await pick('Email');
 check('par défaut : le nom et l’adresse seulement (ni prénom ni téléphone ni poste)', (await setup.locator('[data-fk="pc:first"], [data-fk="pc:phone"], [data-fk="pc:title"]').count()) === 0);
 await setup.locator('[data-fk="toggle-split"]').click();
-check('« séparer le nom et le prénom » déplie le prénom, les trois écritures du nom, les capitales et l’aperçu', (await setup.locator('[data-fk="pc:first"]').count()) === 1
-  && (await setup.locator('.an-seg-b').count()) === 3 && (await setup.locator('[data-fk="upper-toggle"]').count()) === 1 && (await setup.locator('[data-fk="name-example"]').count()) === 1);
+check('« séparer le nom et le prénom » déplie le prénom, les quatre écritures du nom (dont « Sur mesure »), les capitales et l’aperçu', (await setup.locator('[data-fk="pc:first"]').count()) === 1
+  && (await setup.locator('.an-seg-b').count()) === 4 && (await setup.locator('[data-fk="upper-toggle"]').count()) === 1 && (await setup.locator('[data-fk="name-example"]').count()) === 1);
 await setup.locator('[data-fk="order:last-comma"]').click();
 await setup.locator('[data-fk="upper-toggle"]').click();
 check('l’aperçu suit l’écriture choisie (« DURAND, Camille » avant que le prénom ait sa colonne)', (await setup.locator('[data-fk="name-example"]').innerText()).includes('DURAND, Camille'),
@@ -223,12 +223,12 @@ check('la hiérarchie montre le nom de l’annuaire et ses trois pôles', (await
   await frame.locator('.an-tn-name').allInnerTexts());
 await lab.shotPanel(run, '6-liste');
 const cells = await frame.locator('.an-person').first().locator('.an-pe-col').evaluateAll(nodes => nodes.map(node => [node.dataset.label, node.innerText, getComputedStyle(node, '::before').content]));
-check('les colonnes de la liste : l’adresse et le télétravail (« oui » ou « non » en toutes lettres), chacune avec son libellé', cells.length === 2 && cells[0][0] === T.mail && cells[0][1].includes('@')
-  && cells[1][0] === 'Teletravail' && [T.yes, T.no].includes(cells[1][1]) && cells.every(cell => cell[2].includes(cell[0])), cells);
+check('les colonnes de la liste : l’adresse et le télétravail (« oui » ou « non » en toutes lettres) ; l’adresse se dit d’elle-même, le télétravail garde son libellé', cells.length === 2 && cells[0][0] === T.mail && cells[0][1].includes('@')
+  && cells[1][0] === 'Teletravail' && [T.yes, T.no].includes(cells[1][1]) && cells[0][2] === 'none' && cells[1][2].includes(cells[1][0]), cells);
 
 // 3. Parcourir : un nœud, une personne, la recherche, un filtre.
 const rows = () => frame.locator('.an-person');
-check('l’annuaire entier : 18 personnes', (await rows().count()) === 18 && (await win.locator('.mod-foot .mod-note').innerText()).includes('18'), await win.locator('.mod-foot .mod-note').innerText());
+check('l’annuaire entier : 18 personnes', (await rows().count()) === 18 && (await win.locator('.an-foot').innerText()).includes('18'), await win.locator('.an-foot').innerText());
 await frame.locator('.an-tb', { hasText: 'Pôle Ressources' }).click();
 await settleUi();
 check('un pôle : ses personnes et celles de dessous (7)', (await rows().count()) === 7, await rows().count());
@@ -237,7 +237,9 @@ await settleUi();
 check('la fiche s’ouvre à droite avec l’adresse et les champs', (await frame.locator('.an-side').isVisible()) && (await frame.locator('.an-side').innerText()).includes('camille.durand@exemple.fr')
   && (await frame.locator('.an-side').innerText()).includes('Budget'), await frame.locator('.an-side').innerText());
 check('le téléphone de la fiche est un lien d’appel (tel:)', (await frame.locator('.an-side a[href^="tel:"]').first().getAttribute('href')) === 'tel:0102030411');
-check('la fiche est en sections : Coordonnées, Rattachement (le découpage hiérarchique), Informations', (await frame.locator('.an-side .an-fs-h').allInnerTexts()).map(text => text.toLowerCase()).join('|') === [T.contact, T.attach, T.info].map(text => text.toLowerCase()).join('|'),
+check('la fiche est en sections : Coordonnées, Rattachement (le découpage hiérarchique), puis Informations après celles des droits et des démarches',
+  (await frame.locator('.an-side .an-fs-h').allInnerTexts()).map(text => text.toLowerCase()).filter(text => [T.contact, T.attach, T.info].some(own => own.toLowerCase() === text)).join('|')
+    === [T.contact, T.attach, T.info].map(text => text.toLowerCase()).join('|'),
   await frame.locator('.an-side .an-fs-h').allInnerTexts());
 check('le rattachement de Camille : Pôle › Direction › Service puis le poste, un cran plus bas chaque fois', (await frame.locator('.an-side .an-hp-v').allInnerTexts()).join('|') === 'Pôle Ressources|Direction des finances|Budget|Cheffe du service Budget',
   await frame.locator('.an-side .an-hp-v').allInnerTexts());
@@ -246,7 +248,7 @@ check('la fiche dit ses relations : les référents de Camille ; pas de ligne po
 await lab.shotPanel(run, '7-fiche');
 await frame.locator('.an-side [data-act="copy"]').first().click();
 await settleUi();
-check('copier l’adresse le dit dans le pied', /copi/i.test(await win.locator('.mod-foot .mod-note').innerText()), await win.locator('.mod-foot .mod-note').innerText());
+check('copier l’adresse le dit dans le pied', /copi/i.test(await win.locator('.an-foot').innerText()), await win.locator('.an-foot').innerText());
 await frame.locator('.an-side-x').click();
 await frame.locator('[data-fk="search"]').click();
 await page.keyboard.type('numérique louis');
@@ -353,7 +355,7 @@ await settleUi();
 await frame.locator('.an-fpanel .an-fv', { hasText: 'Pôle Numérique' }).first().click();
 await settleUi();
 const structuresDrawn = () => frame.locator('.an-oc:not(.is-person) .an-oc-title').allInnerTexts();
-check('un filtre de niveau réduit l’organigramme à sa branche (l’annuaire, le pôle et ses deux directions)', (await structuresDrawn()).length === 4 && (await structuresDrawn()).includes('Pôle Numérique'), await structuresDrawn());
+check('un filtre de niveau réduit l’organigramme à sa branche (le pôle et ses deux directions ; la carte « annuaire » n’existe plus)', (await structuresDrawn()).length === 3 && (await structuresDrawn()).includes('Pôle Numérique'), await structuresDrawn());
 await frame.locator('.an-org-tools [data-fk="org-people"]').click();
 await settleUi();
 check('« Personnes » dessine les quatre personnes du pôle, une petite carte chacune', (await frame.locator('.an-oc.is-person').count()) === 4
@@ -371,7 +373,7 @@ check('Échap range le panneau et rend le clavier au bouton « Filtres »', (awa
 await frame.locator('[data-fk="search"]').click();
 await page.keyboard.type('camille');
 await settleUi();
-check('la recherche réduit aussi l’organigramme : la branche de Camille et sa petite carte', (await structuresDrawn()).length === 4 && (await frame.locator('.an-oc.is-person .an-oc-title').allInnerTexts()).join('|') === 'Camille Durand',
+check('la recherche réduit aussi l’organigramme : la branche de Camille et sa petite carte', (await structuresDrawn()).length === 3 && (await frame.locator('.an-oc.is-person .an-oc-title').allInnerTexts()).join('|') === 'Camille Durand',
   [await structuresDrawn(), await frame.locator('.an-oc.is-person .an-oc-title').allInnerTexts()]);
 await frame.locator('.an-seg-b', { hasText: T.managers }).click();
 await settleUi();
@@ -407,46 +409,14 @@ check('la liste montre la catégorie choisie comme poste (et non le libellé qui
   await frame.locator('.an-person .an-pe-sub').allInnerTexts());
 await lab.shotPanel(run, '13-poste-sous-attribut');
 
-// 5. « Modifier » : le formulaire des colonnes directes, la relecture, puis une seule écriture dans la table des personnes (le seul geste qui l'écrit).
+// 5. « Modifier » : ce labo ne prouve pas la propriété du document, le bouton est donc grisé avec sa raison (droits du 03/12) ; le formulaire, la relecture et
+// l'écriture se mesurent sur le vrai serveur : labo/run-annuaire-modifier-fiche.mjs.
 await frame.locator('.an-person', { hasText: 'Camille Durand' }).first().click();
 await settleUi();
-check('la fiche a son bouton « Modifier », actif (le document s’écrit)', (await frame.locator('.an-side [data-fk="edit"]').count()) === 1
-  && (await frame.locator('.an-side [data-fk="edit"]').getAttribute('aria-disabled')) === null);
-await frame.locator('.an-side [data-fk="edit"]').click();
-const edit = frame.locator('.mod.an-edit');
-await edit.waitFor({ timeout: 10000 });
-await settleUi();
-const lockedRows = edit.locator('.an-ed-locked');
-check('le poste vient de la table « Postes » : il est dans le formulaire, grisé, avec sa raison, et sans champ à écrire', (await lockedRows.count()) >= 1
-  && (await lockedRows.first().innerText()).includes('Catégorie A') && (await lockedRows.first().innerText()).includes('Postes') && (await lockedRows.first().locator('input').count()) === 0,
-  await lockedRows.allInnerTexts());
-check('le contrat propose les choix de la colonne dans Grist (lus dans ses options) ; les écritures du nom sont celles de la fiche', (await edit.locator('[data-fk="ef:Contrat"]').count()) === 1
-  && (await edit.locator('[data-fk="ef:name"]').inputValue()) === 'Camille Durand', await edit.locator('.an-set-row').allInnerTexts());
-await lab.shotPanel(run, '14-modifier');
-await edit.locator('[data-fk="ef:phone"]').click();
-await page.keyboard.press('Control+A');
-await page.keyboard.type('01 02 03 04 77');
-await edit.locator('[data-fk="ef:Contrat"]').click();
-await frame.locator('.mod.pk [data-fk="pick-Contractuelle"]').click();
-await settleUi();
-check('le pied compte les deux champs changés', (await edit.locator('.mod-note').innerText()).startsWith('2'), await edit.locator('.mod-note').innerText());
-await edit.locator('[data-fk="ed-next"]').click();
-await settleUi();
-const changed = await edit.locator('.an-ed-change').allInnerTexts();
-check('la relecture dit le téléphone et le contrat, avant et après', changed.length === 2 && changed.some(text => text.includes('01 02 03 04 11') && text.includes('01 02 03 04 77'))
-  && changed.some(text => text.includes('Titulaire') && text.includes('Contractuelle')), changed);
-await lab.shotPanel(run, '15-relecture');
-const writesBefore = (await lab.actions()).length;
-await edit.locator('[data-fk="ed-next"]').click();
-await edit.waitFor({ state: 'detached', timeout: 15000 });
-await settleUi();
-const written = (await lab.actions()).slice(writesBefore);
-check('Grist a reçu une seule écriture : un UpdateRecord de la table des personnes', written.length === 1 && written[0] === 'UpdateRecord Personnes', written);
-const ficheText = await frame.locator('.an-side').innerText();
-check('la fiche relue montre le nouveau numéro et le nouveau contrat, le même nom, le même poste ; le pied dit la fiche enregistrée', ficheText.includes('01 02 03 04 77')
-  && ficheText.includes('Contractuelle') && ficheText.includes('Camille Durand') && ficheText.includes('Catégorie A') && (await win.locator('.mod-foot .mod-note').innerText()).includes('Camille Durand'),
-  [ficheText, await win.locator('.mod-foot .mod-note').innerText()]);
-await lab.shotPanel(run, '16-fiche-enregistree');
+const editButton = frame.locator('.an-side [data-fk="edit"]');
+check('sans preuve de propriété, la fiche garde son bouton « Modifier », grisé avec sa raison', (await editButton.count()) === 1 && (await editButton.getAttribute('aria-disabled')) === 'true'
+  && ((await editButton.getAttribute('title')) || '').length > 10, [await editButton.getAttribute('aria-disabled'), await editButton.getAttribute('title')]);
+await lab.shotPanel(run, '14-modifier-grise');
 // Le clavier : Échap ferme la fenêtre.
 await page.keyboard.press('Escape');
 await win.waitFor({ state: 'detached' });
@@ -454,11 +424,10 @@ check('Échap ferme la fenêtre et rend le clavier', true);
 
 // Ce que le module a écrit : la colonne créée à la demande, la table de ses annuaires et leurs lignes ; rien dans les tables de la personne, ni dans les structures.
 const actions = await lab.actions();
-check('deux colonnes ajoutées (« Suppleant » et « Matricule », avec l’accord de la personne), la table des annuaires et sa ligne, la fiche de Camille écrite par « Modifier », rien d’autre',
+check('deux colonnes ajoutées (« Suppleant » et « Matricule », avec l’accord de la personne), la table des annuaires et sa ligne, rien d’autre',
   actions.filter(action => /^AddColumn Personnes/.test(action)).length === 2 && actions.some(action => /^AddTable GFS_Directories/.test(action))
   && actions.filter(action => /^SetDisplayFormula Personnes/.test(action)).length === 1
-  && !actions.some(action => /^(Update|BulkUpdate|Remove|BulkRemove|AddRecord|BulkAddRecord|RenameColumn|ModifyColumn|RemoveColumn).* (Personnes|Structures)/.test(action) && action !== 'UpdateRecord Personnes')
-  && actions.filter(action => action === 'UpdateRecord Personnes').length === 1
+  && !actions.some(action => /^(Update|BulkUpdate|Remove|BulkRemove|AddRecord|BulkAddRecord|RenameColumn|ModifyColumn|RemoveColumn).* (Personnes|Structures)/.test(action))
   && !actions.some(action => / Structures/.test(action)), actions);
 check('le changement du poste ne réécrit que la ligne de l’annuaire', actions.filter(action => /^UpdateRecord GFS_Directories/.test(action)).length === 1, actions.filter(action => /GFS_Directories/.test(action)).map(action => action.slice(0, 60)));
 check('aucun avertissement ni erreur de GFS ou de politique de sécurité', problems.length === 0, problems);

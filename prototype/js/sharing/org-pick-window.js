@@ -7,6 +7,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { emptyState } from '../ui/empty.js';
 import { openModal } from '../ui/modal.js';
 import { MODES, coveredBy, followCleared, followToggled, followerOf, nodeStateOf, openFor, pathOf, rangeOf, resultOf, rowsFor, stateOf, summaryOf, toggled,
   underOf,
@@ -64,10 +65,9 @@ function listRow(row, picked, t) {
 
 // Le texte d'une liste vide : la phrase, et le bouton qui élargit à tout l'organigramme (ou qui montre aussi ce qui n'est pas coché) : jamais une impasse.
 function emptyNote(t, view, root) {
-  if (view.only) return h('div', { class: 'op-empty' }, t('orgpick.only.none'), h('div', null, h('button', { type: 'button', class: 'btn sm',
-    dataset: { act: 'only', fk: 'orgpick-only-off' } }, t('gp.reset'))));
-  return h('div', { class: 'op-empty' }, t('orgpick.empty'), view.node === root ? null : h('div', null, h('button', { type: 'button', class: 'btn sm',
-    dataset: { act: 'widen', fk: 'orgpick-widen' } }, t('orgpick.widen'))));
+  const button = (act, fk, label) => h('button', { type: 'button', class: 'btn', dataset: { act, fk } }, label);
+  if (view.only) return emptyState({ glyph: 'org', title: t('orgpick.only.none'), actions: button('only', 'orgpick-only-off', t('gp.reset')) });
+  return emptyState({ glyph: 'search', title: t('orgpick.empty'), actions: view.node === root ? null : button('widen', 'orgpick-widen', t('orgpick.widen')) });
 }
 
 // La fenêtre vide : ses morceaux à remplir (`refs`) et ses deux boutons (`finish(vrai)` : « Ajouter au groupe », `finish(faux)` : « Annuler »).

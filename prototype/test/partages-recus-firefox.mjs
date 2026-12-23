@@ -52,7 +52,7 @@ function state() {
     focusKey: active && active.dataset ? active.dataset.key || null : null,
     filings: window.__filing ? window.__filing.length : 0,
     crumbs: text(document.querySelector('.crumbs')),
-    empty: (() => { const node = document.querySelector('.ex-scroll .empty'); return node && !node.hidden ? text(node) : null; })(),
+    empty: (() => { const node = document.querySelector('.ex-scroll .empty:not([hidden]) .gf-empty-title'); return node ? text(node) : null; })(),
     openLabel: text(open),
     info: text(document.querySelector('.ex-info')),
     notices: window.__notices.slice(),

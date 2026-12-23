@@ -16,7 +16,13 @@
   },
   "icone": "calendar",
   "entree": "index.html",
-  "tables": { "prefixe": "Calendrier_" },
+  "tables": {
+    "prefixe": "Calendrier_",
+    "roles": {
+      "Calendrier_Agendas": { "fr": "les agendas", "en": "the calendars" },
+      "Calendrier_Events": { "fr": "les événements", "en": "the events" }
+    }
+  },
   "reglages": ["cal_table", "cal_mapping", "cal_attributes", "cal_overlays", "cal_feeds", "cal_colors", "cal_ui", "cal_presentation"],
   "securite": {
     "exceptions": [{

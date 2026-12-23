@@ -7,14 +7,16 @@ import { FilesStore } from './files-store.js';
 import { KeptFiles } from './kept-files.js';
 import { filesNames } from './gfs-files.js';
 import { AppFiles } from './app-files.js';
+import { SCRIPTS_ENTRY } from './script-files.js';
+import { BIN_TABLE } from './trash-table.js';
 import { activeAppCalls } from '../broker/app-calls.js';
+import { tablesAsk } from '../ui/ask-tables.js';
 
 // Les fichiers que GFS garde lui-même, les PDF : le cadre d'envoi, la table `GFS_Files` (créée avec l'accord de la personne), et ce qu'il faut pour
 // importer, télécharger et supprimer. Le cadre d'envoi ne s'ouvre qu'au premier transfert.
 export function buildKept(c, { ask, hideNotice }) {
-  const consent = () => ask({ title: c.t('files.table.title', { table: filesNames().table }), message: c.t('files.table.text'),
-    confirmLabel: c.t('table.create'),
-    cancelLabel: c.t('table.cancel') });
+  const consent = () => ask(tablesAsk(c.t, { title: c.t('files.table.title'), tables: [filesNames().table], note: c.t('files.table.note'),
+    details: c.t('files.table.details') }));
   return new KeptFiles({
     store: new FilesStore({ port: c.port, transfer: c.transfer, consent, identity: () => c.identity }), doc: c.doc, container: c.$('stage'),
     inertTargets: c.inertTargets, t: c.t, lang: () => c.lang, locale: () => c.locale, now: () => Date.now(),
@@ -29,10 +31,10 @@ export function buildKept(c, { ask, hideNotice }) {
 // `copie`) ; `GFS_Trash` naît avec l'accord de la personne. Un fichier qui tient à plus qu'une ligne (contrats 2.4 `appel`) : l'app ouverte seule sait le
 // fermer ou le copier.
 export function buildAppFiles(c, { ask }) {
-  const consent = () => ask({ title: c.t('trash.table.title'), message: c.t('trash.table.text'), confirmLabel: c.t('table.create'),
-    cancelLabel: c.t('table.cancel') });
+  const consent = () => ask(tablesAsk(c.t, { title: c.t('trash.table.title'), tables: [BIN_TABLE], note: c.t('trash.table.note'),
+    details: c.t('trash.table.details') }));
   return new AppFiles({
-    port: c.port, apps: () => c.validApps(), consent, identity: () => c.identity, now: () => Date.now(), readonly: () => c.readonly,
+    port: c.port, apps: () => [...c.validApps(), SCRIPTS_ENTRY], consent, identity: () => c.identity, now: () => Date.now(), readonly: () => c.readonly,
       fullAccess: () => c.fullAccess, t: c.t, appName: c.appName,
     // les colonnes qu'« Supprimer définitivement » relit (les clés des lignes liées), sans les images ni les textes lourds : la lecture légère, à l'instant
     read: async (table, columns) => ((c.fileReader && (await c.fileReader.read(table, columns, { fresh: true }))) || { data: null }).data,

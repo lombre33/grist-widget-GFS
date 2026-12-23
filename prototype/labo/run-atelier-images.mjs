@@ -70,7 +70,7 @@ async function playImages(run) {
   say('--- 1. des images deviennent un PDF ---');
   await openFromToolbar(frame);
   await frame.locator('.at-empty').waitFor();
-  check('l\'atelier vide propose trois départs, dont « Des images de mon ordinateur… »', await fk(frame, 'at-from-images').isVisible() && await frame.locator('.at-empty-btns button').count() === 3);
+  check('l\'atelier vide propose trois départs, dont « Des images de mon ordinateur… »', await fk(frame, 'at-from-images').isVisible() && await frame.locator('.at-empty .empty-btns button').count() === 3);
   const jpeg = await draw(page, 'jpeg', 800, 500, '#c0392b');
   const png = await draw(page, 'png', 500, 800, '#27ae60');
   const webp = await draw(page, 'webp', 600, 600, '#2980b9');

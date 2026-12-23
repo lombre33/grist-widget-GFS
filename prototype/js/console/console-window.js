@@ -11,6 +11,8 @@ import { mountWindow, giveBackFocus, trapTab, listKeys, isCovered } from '../ui/
 import { filterSchema } from './console-schema.js';
 import { resultView } from './console-result.js';
 import { ShellPane } from './console-shell-pane.js';
+import { PythonPane } from './console-python-pane.js';
+import { completeSql } from './sql-complete.js';
 
 // Les mots que SQL réserve et qu'un nom de colonne peut porter (« Order », « Group », « Index ») : écrits entre guillemets dans la requête.
 const RESERVED = new Set(['abort', 'action', 'add', 'all', 'alter', 'and', 'as', 'asc', 'between', 'by', 'case', 'check', 'collate', 'column', 'commit',
@@ -28,6 +30,9 @@ export function sqlName(name) {
   return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !RESERVED.has(name.toLowerCase()) ? name : `"${name.replace(/"/g, '""')}"`;
 }
 
+// Un nom prêt à être écrit dans un script : un texte entre apostrophes (`gfs.read('Personnes')`, `df['Nom']`).
+export const pyName = name => `'${name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+
 const stateKey = state => (state === 'ready' ? '' : `cs.schema.${state}`);
 
 export class ConsoleWindow {
@@ -40,11 +45,15 @@ export class ConsoleWindow {
   #open = new Set(); // les tables dont la liste montre les colonnes
   #result = { state: 'idle' };
   #note = '';
-  #tab = 'sql'; // 'sql' ou 'files' : le volet que la fenêtre montre
+  #tab = 'sql'; // 'sql', 'python' ou 'files' : le volet que la fenêtre montre
   #shell = null; // le volet « Fichiers » (js/console/console-shell-pane.js), bâti avec la fenêtre
+  #py = null; // le volet « Python » (js/console/console-python-pane.js)
 
-  // opts : { container, t, inertTargets(), draft() -> le texte gardé, onDraft(texte), onRun(texte), onApply(), onDiscard(), onUndo(numéro), onJournal(),
-  //   onCopy(), onCsv(), onClose(), tab() -> le volet gardé ('sql' | 'files'), onTab(volet), shell: { draft(), onDraft(texte), onRun(texte), history() } }
+  // opts : { container, t, inertTargets(), follow() -> vrai quand le dossier de la console suit l'explorateur, onFollow(vrai | faux), onDock() (« Fixer en
+  //   bas »), draft() -> le texte gardé, onDraft(texte), onRun(texte), onApply(), onDiscard(), onUndo(numéro), onJournal(),
+  //   onCopy(), onCsv(), onClose(), tab() -> le volet gardé ('sql' | 'python' | 'files'), onTab(volet), shell: { draft(), onDraft(texte), onRun(texte),
+  //   history(),
+  //   onComplete(ligne, curseur) }, python: { draft(), onDraft(texte), onRun(texte), onStop(), onSave(), onNew() } }
   constructor(opts) { this.#o = opts; }
 
   get isOpen() { return this.#root !== null; }
@@ -55,7 +64,7 @@ export class ConsoleWindow {
     this.#mounted = mountWindow({ container: this.#o.container, root: this.#root, inertTargets: () => this.#o.inertTargets(),
       onKey: event => this.#keydown(event) });
     this.#refs.editor.value = this.#o.draft();
-    this.#tab = this.#o.tab() === 'files' ? 'files' : 'sql';
+    this.#tab = ['files', 'python'].includes(this.#o.tab()) ? this.#o.tab() : 'sql';
     this.#paint();
     this.#focusTab();
   }
@@ -67,6 +76,7 @@ export class ConsoleWindow {
     this.#root = null;
     this.#refs = null;
     this.#shell = null;
+    this.#py = null;
     this.#mounted = null;
     giveBackFocus(opener);
     this.#o.onClose();
@@ -76,11 +86,15 @@ export class ConsoleWindow {
   relocalize({ t }) {
     this.#o = { ...this.#o, t };
     if (this.#shell) this.#shell.relocalize({ t });
+    if (this.#py) this.#py.relocalize({ t });
     this.#paint();
   }
 
   // Le volet « Fichiers » : son journal et le dossier où l'on est (js/console/console-control.js, `#shellView`).
   get shell() { return this.#shell; }
+
+  // Le volet « Python » : le script, sa sortie, l'aperçu de ce qu'il propose.
+  get python() { return this.#py; }
 
   get tab() { return this.#tab; }
 
@@ -92,6 +106,7 @@ export class ConsoleWindow {
 
   // Le résultat de la dernière exécution (js/console/console-result.js), ou `{ state: 'running' }`.
   showResult(next) {
+    if (this.#tab === 'python' && this.#py) { this.#say(this.#py.showResult(next)); return; }
     this.#result = next;
     this.#note = '';
     this.#paintResult();
@@ -110,16 +125,21 @@ export class ConsoleWindow {
       title: h('h2', { id: 'cs-title' }),
       sql: h('button', { type: 'button', class: 'cs-seg-b', 'aria-pressed': 'true', dataset: { act: 'sql', fk: 'tab-sql' } }, icon('table'),
         h('span', { class: 'cs-seg-t' })),
-      python: h('button', { type: 'button', class: 'cs-seg-b', 'aria-disabled': 'true', dataset: { act: 'python', fk: 'tab-python' } }, icon('terminal'),
+      python: h('button', { type: 'button', class: 'cs-seg-b', 'aria-pressed': 'false', dataset: { act: 'python', fk: 'tab-python' } }, icon('terminal'),
         h('span', { class: 'cs-seg-t' })),
       files: h('button', { type: 'button', class: 'cs-seg-b', 'aria-pressed': 'false', dataset: { act: 'files', fk: 'tab-files' } }, icon('folder'),
         h('span', { class: 'cs-seg-t' })),
       search: h('input', { type: 'search', autocomplete: 'off', dataset: { fk: 'search' } }),
       tables: h('ul', { class: 'cs-tables' }),
       editor: h('textarea', { class: 'cs-editor', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', rows: '3', dataset: { fk: 'editor' } }),
+      hint: h('p', { class: 'cs-hint', hidden: true, 'aria-live': 'polite' }),
       out: h('div', { class: 'cs-out', 'aria-live': 'polite' }),
       note: h('p', { class: 'mod-note cs-note', 'aria-live': 'polite' }),
       close: h('button', { type: 'button', class: 'btn', dataset: { act: 'close', fk: 'close' } }),
+      follow: h('button', { type: 'button', class: 'btn cs-foot-btn', dataset: { act: 'follow', fk: 'follow' } }, icon('link'),
+        h('span', { class: 'cs-label' })),
+      dock: h('button', { type: 'button', class: 'btn cs-foot-btn', dataset: { act: 'dock', fk: 'dock' } }, icon('dock-bottom'),
+        h('span', { class: 'cs-label' })),
     };
     refs.run = this.#button('run', 'play', { class: 'btn primary' });
     refs.journal = this.#button('journal', 'clock');
@@ -127,19 +147,22 @@ export class ConsoleWindow {
     refs.csv = this.#button('csv', 'download');
     this.#refs = refs;
     this.#shell = new ShellPane({ t: this.#o.t, ...this.#o.shell });
+    this.#py = new PythonPane({ t: this.#o.t, ...this.#o.python });
     const side = h('aside', { class: 'cs-side' }, h('label', { class: 'inp-search cs-search' }, icon('search'), refs.search), refs.tables);
     refs.sideBox = side;
-    const main = h('div', { class: 'cs-main' }, refs.editor, h('div', { class: 'cs-bar' }, refs.run, h('span', { class: 'cs-grow' }), refs.journal, refs.copy,
+    const main = h('div', { class: 'cs-main' }, refs.editor, refs.hint, h('div', { class: 'cs-bar' }, refs.run, h('span', { class: 'cs-grow' }), refs.journal,
+      refs.copy,
       refs.csv),
       refs.out);
     refs.main = main;
     const section = h('section', { class: 'mod cs', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cs-title' },
       h('header', { class: 'mod-head cs-head' }, h('div', { class: 'cs-top' }, icon('terminal', 'cs-logo'), refs.title,
         h('span', { class: 'cs-seg', role: 'group' }, refs.sql, refs.python, refs.files))),
-      h('div', { class: 'mod-body cs-body' }, side, main, this.#shell.node), h('footer', { class: 'mod-foot' }, refs.note, refs.close));
+      h('div', { class: 'mod-body cs-body' }, side, main, this.#py.node, this.#shell.node),
+        h('footer', { class: 'mod-foot' }, refs.note, refs.follow, refs.dock, refs.close));
     this.#root = h('div', { class: 'mod-scrim cs-scrim' }, section);
     refs.search.addEventListener('input', () => { this.#query = refs.search.value; this.#paintSchema(); });
-    refs.editor.addEventListener('input', () => this.#o.onDraft(refs.editor.value));
+    refs.editor.addEventListener('input', () => { refs.hint.hidden = true; this.#o.onDraft(refs.editor.value); });
     this.#root.addEventListener('click', event => this.#click(event));
   }
 
@@ -152,37 +175,54 @@ export class ConsoleWindow {
     r.title.textContent = t('cs.title');
     r.sql.querySelector('.cs-seg-t').textContent = t('cs.tab.sql');
     r.python.querySelector('.cs-seg-t').textContent = t('cs.tab.python');
-    r.python.title = t('cs.python.soon');
+    r.python.title = t('cs.tab.python.tip');
     r.files.querySelector('.cs-seg-t').textContent = t('cs.tab.files');
     r.files.title = t('cs.tab.files.tip');
     r.search.placeholder = t('cs.schema.search');
     r.search.setAttribute('aria-label', t('cs.schema.search'));
     r.editor.placeholder = t('cs.editor.placeholder');
     r.editor.setAttribute('aria-label', t('cs.editor.label'));
+    r.editor.title = t('cs.editor.tab');
     for (const [button, label, tip] of [[r.run, 'cs.run', 'cs.run.tip'], [r.journal, 'cs.journal', 'cs.journal.tip'], [r.copy, 'cs.copy', 'cs.copy.tip'],
       [r.csv, 'cs.csv', 'cs.csv.tip']]) {
       button.querySelector('.cs-label').textContent = t(label);
       button.title = t(tip);
     }
     r.close.textContent = t('cs.close');
+    for (const [button, label, tip] of [[r.follow, 'cs.follow', 'cs.follow.tip'], [r.dock, 'cs.dock', 'cs.dock.tip']]) {
+      button.querySelector('.cs-label').textContent = t(label);
+      button.title = t(tip);
+    }
     this.#paintSchema();
     this.#paintResult();
     this.#paintTab();
   }
 
-  // Le volet qui se voit : les tables et la requête, ou le journal des commandes de fichiers.
+  // Le volet qui se voit : les tables avec la requête ou avec le script, ou le journal des commandes de fichiers.
   #paintTab() {
     const files = this.#tab === 'files';
     const r = this.#refs;
-    r.sql.setAttribute('aria-pressed', String(!files));
-    r.files.setAttribute('aria-pressed', String(files));
+    for (const tab of ['sql', 'python', 'files']) r[tab].setAttribute('aria-pressed', String(this.#tab === tab));
     r.sideBox.hidden = files;
-    r.main.hidden = files;
+    r.main.hidden = this.#tab !== 'sql';
+    this.#py.hidden = this.#tab !== 'python';
     this.#shell.hidden = !files;
+    // les deux réglages de la console de fichiers : grisés (jamais cachés) devant la requête, avec la raison en info-bulle
+    for (const button of [r.follow, r.dock]) button.setAttribute('aria-disabled', String(!files));
+    r.follow.setAttribute('aria-pressed', String(this.#o.follow()));
+    if (!files) { r.follow.title = this.#o.t('cs.files.only'); r.dock.title = this.#o.t('cs.files.only'); }
+    else { r.follow.title = this.#o.t('cs.follow.tip'); r.dock.title = this.#o.t('cs.dock.tip'); }
+  }
+
+  // Le réglage « Suivre l'explorateur » a changé (ici ou dans le panneau fixé) : le bouton le dit.
+  setFollow() {
+    if (this.#refs) this.#refs.follow.setAttribute('aria-pressed', String(this.#o.follow()));
   }
 
   #focusTab() {
-    if (this.#tab === 'files') this.#shell.focus(); else this.#refs.editor.focus({ preventScroll: true });
+    if (this.#tab === 'files') this.#shell.focus();
+    else if (this.#tab === 'python') this.#py.focus();
+    else this.#refs.editor.focus({ preventScroll: true });
   }
 
   // Un onglet choisi : le volet change, le clavier le suit, le choix est gardé.
@@ -253,6 +293,11 @@ export class ConsoleWindow {
     this.#o.onDraft(editor.value);
   }
 
+  // Un nom de table ou de colonne dans le champ qui se voit : écrit comme une requête le lit (`sqlName`), ou comme un script le lit (`pyName`).
+  #name(name, sql) {
+    if (this.#tab === 'python') this.#py.insert(pyName(name)); else this.#insert(sql(name));
+  }
+
   // Ouvre ou ferme les colonnes d'une table ; le clavier revient sur le bouton d'où il est parti (`from` : `tg` la flèche, `tn` le nom).
   #toggle(name, from = 'tg') {
     if (this.#open.has(name)) this.#open.delete(name); else this.#open.add(name);
@@ -261,14 +306,21 @@ export class ConsoleWindow {
     if (back) back.focus({ preventScroll: true });
   }
 
+  // Un geste de la console de fichiers : grisé devant la requête, il dit pourquoi au lieu de se taire.
+  #gated(button, run) {
+    if (button.getAttribute('aria-disabled') === 'true') this.#say(button.title);
+    else run();
+  }
+
   #click(event) {
     const button = event.target.closest('[data-act]');
     if (!button || !this.#root.contains(button)) return;
     const { act, table, column } = button.dataset;
     const o = this.#o;
-    const free = { close: () => this.close(), python: () => this.#say(o.t('cs.python.soon')), sql: () => this.#select('sql'),
+    const free = { close: () => this.close(), follow: () => this.#gated(button, () => o.onFollow(!o.follow())),
+      dock: () => this.#gated(button, () => o.onDock()), python: () => this.#select('python'), sql: () => this.#select('sql'),
       files: () => this.#select('files'), toggle: () => this.#toggle(table),
-      table: () => this.#insert(sqlName(table)), column: () => this.#insert(sqlName(column)), journal: () => o.onJournal(), discard: () => o.onDiscard() };
+      table: () => this.#name(table, sqlName), column: () => this.#name(column, sqlName), journal: () => o.onJournal(), discard: () => o.onDiscard() };
     const gated = { run: () => o.onRun(this.#refs.editor.value), apply: () => o.onApply(), undo: () => o.onUndo(Number(button.dataset.entry)),
       copy: () => o.onCopy(),
       csv: () => o.onCsv() };
@@ -289,13 +341,65 @@ export class ConsoleWindow {
     const doc = this.#root.ownerDocument;
     const active = doc.activeElement;
     if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); this.close(); return; }
-    if (event.key === 'Tab') { trapTab(event, this.#root, this.#tab === 'files' ? this.#shell.input : this.#refs.editor); return; }
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && active === this.#refs.editor) {
-      event.preventDefault();
-      if (this.#result.state !== 'running') this.#o.onRun(this.#refs.editor.value);
+    if (event.key === 'Tab') {
+      if (!this.#tabKey(event, active)) trapTab(event, this.#root, this.#firstField());
       return;
     }
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && this.#runKey(event, active)) return;
+    if (this.#saveKey(event, active)) return;
     if (active && active.closest && active.closest('.cs-side')) this.#sideKeys(event, active);
+  }
+
+  // Ctrl+S dans le volet « Python » enregistre le script (le navigateur n'enregistre pas la page : la touche est à la console) ; vrai quand la touche a servi.
+  #saveKey(event, active) {
+    const ctrl = event.ctrlKey || event.metaKey;
+    if (event.key.toLowerCase() !== 's' || !ctrl || event.altKey || this.#tab !== 'python' || !this.#root.contains(active)) return false;
+    event.preventDefault();
+    this.#o.python.onSave();
+    return true;
+  }
+
+  // Ctrl+Entrée dans le script ou dans la requête la lance ; vrai quand la touche a servi.
+  #runKey(event, active) {
+    if (active !== this.#py.editor && active !== this.#refs.editor) return false;
+    event.preventDefault();
+    if (active === this.#py.editor) this.#o.python.onRun(this.#py.code);
+    else if (this.#result.state !== 'running') this.#o.onRun(this.#refs.editor.value);
+    return true;
+  }
+
+  // Le champ où le clavier revient quand Tab fait le tour de la fenêtre : la ligne de commande, le script ou la requête.
+  #firstField() {
+    if (this.#tab === 'files') return this.#shell.input;
+    return this.#tab === 'python' ? this.#py.editor : this.#refs.editor;
+  }
+
+  // Tab complète dans la ligne de commande (onglet « Fichiers »), dans la requête (onglet « SQL ») et décale le script (onglet « Python ») ; vrai quand il a
+  // fait quelque chose.
+  #tabKey(event, active) {
+    if (this.#tab === 'files') return active === this.#shell.input && this.#shell.completeKey(event);
+    if (this.#tab === 'python') return active === this.#py.editor && this.#py.tabKey(event);
+    return active === this.#refs.editor && this.#completeSql(event);
+  }
+
+  // Tab dans la requête : le mot que le curseur touche se complète d'après les tables et colonnes du document (js/console/sql-complete.js). Vrai quand Tab a
+  // fait quelque chose ; sinon il reste ce qu'il est (le clavier passe au bouton suivant). Les noms qui restent se lisent sous la requête.
+  #completeSql(event) {
+    const editor = this.#refs.editor;
+    if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || editor.selectionStart !== editor.selectionEnd) return false;
+    const result = completeSql(editor.value, editor.selectionStart, this.#schema.state === 'ready' ? this.#schema.tables : [], sqlName);
+    if (!result.changed && !result.options.length) return false;
+    event.preventDefault();
+    const hint = this.#refs.hint;
+    hint.hidden = !result.options.length;
+    hint.textContent = result.options.slice(0, 12).join('  ·  ') + (result.options.length > 12 ? '  …' : '');
+    hint.title = result.options.join('\n');
+    if (result.changed) {
+      editor.value = result.text;
+      editor.setSelectionRange(result.caret, result.caret);
+      this.#o.onDraft(editor.value);
+    }
+    return true;
   }
 
   // Le clavier de la liste des tables : les flèches vont de la recherche aux noms et aux colonnes, → ouvre les colonnes d'une table et ← les referme.

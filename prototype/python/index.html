@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Moteur Python de GFS</title>
+<!-- Le moteur Python de la console de GFS (js/console/python-frame.js) : un cadre isolé (sandbox sans allow-same-origin, origine opaque), sans écran. GFS lui donne le
+     texte d'un script et les tables que le script lit, par un canal privé ; il rend ce que le script écrit et ce qu'il propose de modifier, sans jamais rien écrire
+     dans Grist. Pyodide et le script tournent dans un travailleur (worker.js) que ce cadre lance depuis un `blob:` : une boucle sans fin ne gèle que lui. GFS ne peut imposer aucune politique à un sous-cadre : celle-ci est la sienne, et elle ne nomme que ce qu'il sert à faire, ligne par ligne :
+     script-src : ses scripts (worker.js, gfs-module.js, engine.js, à côté de cette page), `pyodide.js` à son adresse exacte, `blob:` (le travailleur, puis `pyodide.js` et
+     `pyodide.asm.mjs`, lus et contrôlés à leur empreinte par worker.js avant d'être lancés), et 'wasm-unsafe-eval', qu'exige WebAssembly (mesuré le 23/12, Chromium et
+     Firefox : ni 'unsafe-eval' ni autre chose) ; worker-src : `blob:` seulement (le travailleur d'un blob que ce cadre fabrique, aucun fichier du réseau) ;
+     connect-src : le dossier exact de Pyodide sur le CDN (ses fichiers et les roues des paquets), rien d'autre : un script ne peut rien envoyer ailleurs ;
+     le reste (images, styles, cadres, polices, travailleurs, formulaires) : fermé par default-src 'none'.
+     Le bloc entre « python:debut » et « python:fin » est écrit par outils/python.mjs d'après python/pyodide.json : ne pas le modifier à la main. -->
+<!-- python:debut -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js; worker-src blob:; connect-src https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; base-uri 'none'; form-action 'none'">
+<script type="application/json" id="python-lib">{"version":"314.0.8","base":"https://cdn.jsdelivr.net/pyodide/v314.0.8/full/","fichiers":{"pyodide.js":"sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo","pyodide.asm.mjs":"sha384-zZV4ZBUhsbFzcmaHqwfipWI/BS8YH7Duesu1Rrtyx1HRqFAyz+Mt/HRiMtNyWdwU","pyodide.asm.wasm":"sha384-L3e25SSwmf8Q0I8qcgGD/PNkK1wyivO8lWFSko3xXQZ8uLNcYkZXJlX8LU3oVH/o","python_stdlib.zip":"sha384-ShW1Tjb4ytDLumQGuwRa/PTLxHcN6agBzp2wIRZSJNK8tEt2QMRDnG69N58KhHqM","pyodide-lock.json":"sha384-o8SQQvpVlZnOl04+3dFTJipKxul9GbViVusA379wlOrfHSgxbzt0yPiqCTxOiYES"},"paquets":["pandas"]}</script>
+<!-- python:fin -->
+</head>
+<body>
+<script src="worker.js?v=ba10c21ea2"></script>
+<script src="gfs-module.js?v=31ee6c68f6"></script>
+<script src="engine.js?v=883117c58b"></script>
+</body>
+</html>

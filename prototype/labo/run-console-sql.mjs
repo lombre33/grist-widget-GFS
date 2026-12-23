@@ -54,7 +54,7 @@ async function openConsole(frame, page) {
   return win;
 }
 async function typeQuery(frame, page, text) {
-  const editor = frame.locator('.cs-editor');
+  const editor = frame.locator('.cs-main:not(.cs-py) .cs-editor');
   await editor.click();
   await page.keyboard.press('Control+A');
   await page.keyboard.press('Delete');
@@ -65,7 +65,7 @@ const finish = async (frame, page) => {
   try {
     await frame.locator(`.cs-out .cs-grid, .cs-out .cs-problem, .cs-out .cs-state:has-text("${WORDS.none}")`).first().waitFor({ timeout: 20000 });
   } catch (error) {
-    say('  le résultat n’est pas venu ; la fenêtre dit :', await frame.locator('.cs-out').innerText(), '| pied :', await footNote(frame), '| lectures SQL :', net.map(entry => `${entry.answer} ${entry.q.slice(0, 50)}`));
+    say('  le résultat n’est pas venu ; la fenêtre dit :', await frame.locator('.cs-out:not(.cs-py-out)').innerText(), '| pied :', await footNote(frame), '| lectures SQL :', net.map(entry => `${entry.answer} ${entry.q.slice(0, 50)}`));
     await shot(frame, 'attente');
     throw error;
   }
@@ -100,21 +100,20 @@ try {
   check('la fenêtre liste les tables du document (Clients, Personnes, Secrets)', ['Clients', 'Personnes', 'Secrets'].every(name => names.includes(name)), names);
   check('aucune table que Grist garde pour lui (_grist_*, _gristsys_*) n’est offerte', !names.some(name => /^_grist/.test(name)), names);
   check('ouvrir la console ne crée aucune table', JSON.stringify(await tablesOf(page, docId)) === JSON.stringify(before));
-  check('l’onglet Python est là, grisé', (await frame.locator('[data-act=python]').getAttribute('aria-disabled')) === 'true');
-  await pressGreyed(page, frame.locator('[data-act=python]'));
-  check('un clic sur Python en dit la raison', (await footNote(frame)).includes(WORDS.soon), await footNote(frame));
+  check('l’onglet Python est là, ouvert au clic (ce que fait le script se mesure dans labo/run-console-python.mjs)', (await frame.locator('[data-act=python]').getAttribute('aria-disabled')) !== 'true'
+    && (await frame.locator('[data-act=python]').getAttribute('aria-pressed')) === 'false');
   check('« Copier » et « CSV » sont grisés avant tout résultat', (await frame.locator('[data-act=copy]').getAttribute('aria-disabled')) === 'true'
     && (await frame.locator('[data-act=csv]').getAttribute('aria-disabled')) === 'true');
   await shot(frame, '1-ouverte');
 
   // 2. Les tables et colonnes : un clic écrit le nom dans la requête (« Order » est un mot réservé : entre guillemets).
-  await frame.locator('.cs-editor').click();
+  await frame.locator('.cs-main:not(.cs-py) .cs-editor').click();
   await frame.locator('.cs-tn[data-table=Personnes]').click();
-  check('un clic sur une table écrit son nom', (await frame.locator('.cs-editor').inputValue()).trim() === 'Personnes', await frame.locator('.cs-editor').inputValue());
+  check('un clic sur une table écrit son nom', (await frame.locator('.cs-main:not(.cs-py) .cs-editor').inputValue()).trim() === 'Personnes', await frame.locator('.cs-main:not(.cs-py) .cs-editor').inputValue());
   await frame.locator('[data-fk=tg-Personnes]').click();
   await frame.locator('.cs-col', { hasText: 'Order' }).first().waitFor();
   await frame.locator('.cs-col', { hasText: 'Order' }).first().click();
-  check('un nom réservé s’écrit entre guillemets', /"Order"/.test(await frame.locator('.cs-editor').inputValue()), await frame.locator('.cs-editor').inputValue());
+  check('un nom réservé s’écrit entre guillemets', /"Order"/.test(await frame.locator('.cs-main:not(.cs-py) .cs-editor').inputValue()), await frame.locator('.cs-main:not(.cs-py) .cs-editor').inputValue());
   await frame.locator('[data-fk=search]').fill('compta');
   check('la recherche garde les noms qui la portent (rien d’autre)', (await frame.locator('.cs-tn').count()) === 0, await frame.locator('.cs-tables').innerText());
   await frame.locator('[data-fk=search]').fill('');
@@ -135,7 +134,7 @@ try {
   await typeQuery(frame, page, 'select * from Personnes where Age > 1000');
   await page.keyboard.press('Control+Enter');
   await finish(frame, page);
-  check('une requête sans résultat le dit', (await frame.locator('.cs-out').innerText()).includes(WORDS.none), await frame.locator('.cs-out').innerText());
+  check('une requête sans résultat le dit', (await frame.locator('.cs-out:not(.cs-py-out)').innerText()).includes(WORDS.none), await frame.locator('.cs-out:not(.cs-py-out)').innerText());
 
   // 4. Ce que la console refuse, et le document ne bouge pas.
   const refuse = async (text, expect, label) => {
@@ -143,7 +142,7 @@ try {
     await page.keyboard.press('Control+Enter');
     await finish(frame, page);
     const said = await frame.locator('.cs-problem').innerText().catch(() => '');
-    check(label, expect.test(said), said || await frame.locator('.cs-out').innerText());
+    check(label, expect.test(said), said || await frame.locator('.cs-out:not(.cs-py-out)').innerText());
   };
   await refuse('drop table Personnes', new RegExp(WORDS.kind), 'DROP : refusé, la console ne crée ni ne retire de table');
   await refuse('create table Neuve (a)', new RegExp(WORDS.kind), 'CREATE : refusé');
@@ -161,7 +160,7 @@ try {
     return (await frame.locator('.cs-out .cs-banner p, .cs-out .cs-problem p').first().innerText());
   };
   const applied = async () => { await frame.locator('[data-act=apply]').click(); await frame.locator('.cs-out .cs-done, .cs-out .cs-problem').first().waitFor({ timeout: 20000 }); await page.waitForTimeout(150); };
-  const undoLast = async () => { await frame.locator('[data-act=journal]').click(); await frame.locator('.cs-j-row').first().waitFor(); await frame.locator('.cs-j-row [data-act=undo]').first().click(); await page.waitForTimeout(1200); };
+  const undoLast = async () => { await frame.locator('[data-fk=journal]').click(); await frame.locator('.cs-j-row').first().waitFor(); await frame.locator('.cs-j-row [data-act=undo]').first().click(); await page.waitForTimeout(1200); };
   const ageOf = async nom => (await recordsOf(page, docId, 'Personnes')).find(record => record.Nom === nom).Age;
 
   let said = await preview("update Personnes set Age = Age + 1 where Service = 'Accueil'");
@@ -171,7 +170,7 @@ try {
   check('« Appliquer » est actif', (await frame.locator('[data-act=apply]').getAttribute('aria-disabled')) !== 'true');
   await shot(frame, '5-apercu');
   await applied();
-  check('Appliquer écrit les 5 lignes (Personne 01 : 23 ans, Personne 02 : toujours 23)', (await ageOf('Personne 01')) === 23 && (await ageOf('Personne 02')) === 23, await frame.locator('.cs-out').innerText());
+  check('Appliquer écrit les 5 lignes (Personne 01 : 23 ans, Personne 02 : toujours 23)', (await ageOf('Personne 01')) === 23 && (await ageOf('Personne 02')) === 23, await frame.locator('.cs-out:not(.cs-py-out)').innerText());
   check('le bandeau dit ce qui a été écrit', (await frame.locator('.cs-done').innerText()).includes(WORDS.done), await frame.locator('.cs-done').innerText());
   await shot(frame, '6-ecrit');
   await undoLast();
@@ -265,14 +264,14 @@ try {
   await page.keyboard.press('Escape');
   await win.waitFor({ state: 'detached' });
   await openConsole(frame, page);
-  check('fermée puis rouverte, la requête est là', (await frame.locator('.cs-editor').inputValue()) === 'select Nom from Personnes limit 3', await frame.locator('.cs-editor').inputValue());
+  check('fermée puis rouverte, la requête est là', (await frame.locator('.cs-main:not(.cs-py) .cs-editor').inputValue()) === 'select Nom from Personnes limit 3', await frame.locator('.cs-main:not(.cs-py) .cs-editor').inputValue());
   await page.reload();
   frame = await gfsFrame(page);
   await openConsole(frame, page);
-  check('la page rechargée, la requête est encore là', (await frame.locator('.cs-editor').inputValue()) === 'select Nom from Personnes limit 3', await frame.locator('.cs-editor').inputValue());
+  check('la page rechargée, la requête est encore là', (await frame.locator('.cs-main:not(.cs-py) .cs-editor').inputValue()) === 'select Nom from Personnes limit 3', await frame.locator('.cs-main:not(.cs-py) .cs-editor').inputValue());
 
   // 6. « Copier » et « CSV ».
-  await frame.locator('.cs-editor').click();
+  await frame.locator('.cs-main:not(.cs-py) .cs-editor').click();
   await page.keyboard.press('Control+Enter');
   await finish(frame, page);
   check('trois lignes', (await rows(frame)) === 3);
@@ -339,7 +338,7 @@ try {
   await page.keyboard.press('Control+Enter');
   await finish(frame, page);
   check('avec une règle d’accès, le propriétaire lit quand même (le jeton qui peut écrire)', (await rows(frame)) === 1 && (await frame.locator('.cs-grid').innerText()).includes('25'),
-    await frame.locator('.cs-out').innerText());
+    await frame.locator('.cs-out:not(.cs-py-out)').innerText());
   say('  lectures SQL parties :', net.map(entry => `${entry.answer} ${entry.q.slice(0, 40)}`));
   check('la règle « personne ne modifie Verrouillee » est posée', await apply(page, docId, [['AddRecord', '_grist_ACLResources', -2, { tableId: 'Verrouillee', colIds: '*' }],
     ['AddRecord', '_grist_ACLRules', null, { resource: -2, aclFormula: 'True', permissionsText: '-U' }]]) === 200);

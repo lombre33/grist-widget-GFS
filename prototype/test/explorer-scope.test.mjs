@@ -7,8 +7,9 @@ import { installFakeDocument } from './fake-dom.mjs';
 
 installFakeDocument();
 
-const { paintScope, widen, wantsAllButton, emptyAllButton, folderName } = await import('../js/explorer/explorer-scope.js');
-const { crumbs, emptyMessage, buildShell } = await import('../js/explorer/explorer-view.js');
+const { paintScope, widen, folderName, ScopeControl } = await import('../js/explorer/explorer-scope.js');
+const { crumbs, buildShell } = await import('../js/explorer/explorer-view.js');
+const { emptyFacts, emptyAction } = await import('../js/explorer/explorer-empty.js');
 const { listItems, placeKey } = await import('../js/explorer/explorer-model.js');
 const { PjFolder, readEntries } = await import('../js/explorer/pj-folder.js');
 const { createI18n } = await import('../js/i18n/i18n.js');
@@ -56,23 +57,28 @@ test('le fil d\'Ariane d\'une recherche : le dossier cherché puis « Résultats
   assert.equal(text(crumbs(ctxOf({ path: 'Formation', q: 'a' }, en))), 'Me||Formation||Results');
 });
 
-test('une recherche sans résultat dans un dossier : la phrase dit le dossier et un bouton cherche partout (jamais une impasse) ; partout, la phrase d\'avant', () => {
+test('une recherche sans résultat dans un dossier : le titre dit le dossier et un bouton cherche partout (jamais une impasse) ; partout, le bouton efface la recherche', () => {
   const none = ctxOf({ path: 'Formation/Sessions', q: 'zzz' });
-  assert.equal(emptyMessage(none), 'Aucun fichier de « Sessions » ne correspond.');
-  assert.equal(wantsAllButton(none), true);
+  assert.deepEqual(emptyFacts(none), { glyph: 'search', title: 'Aucun fichier de « Sessions » ne correspond', action: 'everywhere' });
   let clicks = 0;
-  const all = emptyAllButton(none, () => { clicks += 1; });
+  const all = emptyAction(none.t, 'everywhere', { everywhere: () => { clicks += 1; } });
   assert.equal(all.textContent, 'Chercher partout');
   all.listeners.click[0]();
   assert.equal(clicks, 1);
-  const wide = ctxOf({ path: 'Formation/Sessions', q: 'zzz', wide: 'folder|Formation/Sessions' });
-  assert.equal(emptyMessage(wide), 'Aucun fichier ne correspond.');
-  assert.equal(wantsAllButton(wide), false, 'déjà partout : rien de plus à proposer');
-  assert.equal(wantsAllButton(ctxOf({ path: '', q: 'zzz' })), false);
-  assert.equal(emptyMessage(ctxOf({ path: 'Formation', q: 'zzz' }, en)), 'No file in “Formation” matches.');
-  assert.equal(wantsAllButton({ ...none, pjf: { sweeping: true } }), false, 'les pièces jointes se lisent encore : la liste n\'est pas complète');
-  assert.equal(emptyMessage({ ...none, pjf: { sweeping: true } }), 'Lecture des pièces jointes de toutes les tables…');
+  const wide = emptyFacts(ctxOf({ path: 'Formation/Sessions', q: 'zzz', wide: 'folder|Formation/Sessions' }));
+  assert.deepEqual([wide.title, wide.action], ['Aucun fichier ne correspond', 'clear'], 'déjà partout : le bouton efface la recherche');
+  assert.equal(emptyFacts(ctxOf({ path: '', q: 'zzz' })).action, 'clear');
+  assert.equal(emptyFacts(ctxOf({ path: 'Formation', q: 'zzz' }, en)).title, 'No file in “Formation” matches');
+  assert.deepEqual(emptyFacts({ ...none, pjf: { sweeping: true } }), { glyph: 'clock', title: 'Lecture des pièces jointes de toutes les tables…' },
+    'les pièces jointes se lisent encore : la liste n\'est pas complète, aucun bouton');
   assert.equal(folderName(t, ''), '');
+});
+
+test('« Effacer la recherche » : les mots, le type et « Partout » repartent de rien, tout se redessine une fois', () => {
+  const state = { view: 'folder', path: 'Formation', q: 'zzz', type: 'pdf', wide: 'folder|Formation', sel: 'a' };
+  let drawn = 0;
+  new ScopeControl({ state: () => state, reset: () => { drawn += 1; } }).clear();
+  assert.deepEqual([state, drawn], [{ view: 'folder', path: 'Formation', q: '', type: 'all', wide: null, sel: null }, 1]);
 });
 
 // ---------- les pièces jointes ----------

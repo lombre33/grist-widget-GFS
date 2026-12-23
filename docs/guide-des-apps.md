@@ -526,7 +526,7 @@ GFS ne bloque rien : il montre l'écart.
 1. **S1 · Une politique de sécurité dans la page**, en balise `<meta http-equiv="Content-Security-Policy">` (GitHub Pages ne sert aucun en-tête), dès la première version publiée.
 2. **S2 · Aucune directive de récupération ouverte.** Pars de `default-src 'none'` et rouvre seulement ce que ton app utilise. Ajoute `object-src 'none'`, `base-uri 'none'` et `form-action 'none'`.
 3. **S3 · Appels sortants fermés.** `connect-src`, `img-src`, `font-src`, `media-src`, `frame-src` et `worker-src` n'ouvrent que `'self'` et des adresses exactes (jamais `*`, `https:` ni `http:`). Chaque adresse ouverte est
-   dite avec sa raison dans une section « Adresses que l'app appelle » de ton `GFS-ETAT.md`. **C'est la règle qui compte contre une bibliothèque piratée** : une bibliothèque qui ne peut rien appeler d'autre ne peut pas envoyer tes
+   dite avec sa raison dans une section « Adresses que l'app appelle » de ton `GFS-ETAT.md`, **et nommée par une ligne de la liste du kit** (`kit/js/adresses.js`, kit 0.55.0 : une ligne `{ id, hotes, besoin, pour }`, ton app dans `pour`) : GFS en tire la fenêtre « Adresses à autoriser » que le service informatique d'un client copie, et un essai de GFS refuse une adresse que la liste ne connaît pas. **C'est la règle qui compte contre une bibliothèque piratée** : une bibliothèque qui ne peut rien appeler d'autre ne peut pas envoyer tes
    données ailleurs, quel que soit son code. **Une exception, dite** : une app qui appelle le serveur Grist de la personne avec un jeton d'accès (lire une pièce jointe, une table par l'API) ne peut pas nommer cet hôte d'avance (chaque
    personne a le sien). Elle ouvre alors `connect-src https:` (et `img-src https:` si elle montre ces images) **et rien d'autre en `https:`**, et écrit dans « Adresses que l'app appelle » la ligne
    `serveur Grist de la personne · connect · <ce qu'elle lit> · oui, après un geste`. GFS note « à noter » au lieu de « non tenue », et la fenêtre dit que toute adresse https est alors joignable : c'est la limite de cette règle, tant que
@@ -653,7 +653,7 @@ ligne 330 ; seul `macro` a sa branche, ligne 270) et peut devenir le modèle de 
   livre à part.
 - Pas « tout vendoriser » ; pas de lien CDN non figé.
 - Pas de bouton de plus dans la barre d'outils (gelée) : l'explorateur s'ouvre par « Organiser ».
-- Pas de calcul dans le widget.
+- Pas de calcul dans le widget (pas de calcul permanent dans un affichage ; la console Python de GFS, qui n'écrit qu'au clic de la personne, n'est pas une app et ne change rien pour les apps).
 - Pas d'écriture de réglage sans geste de la personne : seule, l'app ferait afficher « Enregistrer » à Grist pour rien ; dans GFS,
   la vue changerait sans que la personne l'ait voulu.
 

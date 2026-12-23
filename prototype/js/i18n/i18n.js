@@ -23,11 +23,14 @@ import { SHARING_STRINGS } from './i18n-sharing.js';
 import { TEMPLATE_STRINGS } from './i18n-templates.js';
 import { DEPENDENCIES_STRINGS } from './i18n-dependencies.js';
 import { SECURITY_STRINGS } from './i18n-security.js';
+import { ADDRESS_STRINGS } from './i18n-addresses.js';
 import { AUDIT_STRINGS } from './i18n-audit.js';
 import { ANNUAIRE_STRINGS } from './i18n-annuaire.js';
 import { GUIDE_STRINGS } from './i18n-guide.js';
 import { CONSOLE_STRINGS } from './i18n-console.js';
 import { CONSOLE_SHELL_STRINGS } from './i18n-console-shell.js';
+import { CONSOLE_PYTHON_STRINGS } from './i18n-console-python.js';
+import { CONSOLE_SCRIPT_STRINGS } from './i18n-console-script.js';
 import { ATELIER_STRINGS } from './i18n-atelier.js';
 import { ATELIER_DECOR_STRINGS } from './i18n-atelier-decor.js';
 import { ATELIER_COMPRESS_STRINGS } from './i18n-atelier-compress.js';
@@ -49,10 +52,12 @@ import { PEOPLE_STRINGS } from './i18n-people.js';
 import { PEOPLE_ACT_STRINGS } from './i18n-people-act.js';
 import { PEOPLE_TRANSFER_STRINGS } from './i18n-people-transfer.js';
 import { LEAVE_STRINGS } from './i18n-leave.js';
+import { TABLES_STRINGS } from './i18n-tables.js';
 import { namesFor, fillNames } from '../../kit/js/noms.js';
 
 const STRINGS = {
   fr: {
+    ...TABLES_STRINGS.fr,
     ...TRASH_STRINGS.fr,
     ...FOLDER_STRINGS.fr,
     ...WEIGHT_STRINGS.fr,
@@ -61,11 +66,14 @@ const STRINGS = {
     ...TEMPLATE_STRINGS.fr,
     ...DEPENDENCIES_STRINGS.fr,
     ...SECURITY_STRINGS.fr,
+    ...ADDRESS_STRINGS.fr,
     ...AUDIT_STRINGS.fr,
     ...ANNUAIRE_STRINGS.fr,
     ...GUIDE_STRINGS.fr,
     ...CONSOLE_STRINGS.fr,
     ...CONSOLE_SHELL_STRINGS.fr,
+    ...CONSOLE_PYTHON_STRINGS.fr,
+    ...CONSOLE_SCRIPT_STRINGS.fr,
     ...ATELIER_STRINGS.fr,
     ...ATELIER_DECOR_STRINGS.fr,
     ...ATELIER_COMPRESS_STRINGS.fr,
@@ -231,6 +239,7 @@ const STRINGS = {
     'theme.saved': 'S’applique tout de suite, gardé pour vous.',
     'theme.notKept': 'Ce choix vaut pour cette page seulement : le document ne peut pas le garder pour vous.',
     'theme.reset': 'Revenir à {nom.marque}',
+    'theme.resetNone': 'Rien à rétablir : vous n’avez pas changé le thème.',
     'theme.close': 'Fermer',
     'theme.doc.title': 'Thème du document',
     'theme.doc.open': 'Thème du document…',
@@ -268,8 +277,9 @@ const STRINGS = {
     'doc.legacy': 'Les tables de {nom.gfs} de ce document portent encore leurs anciens noms : une personne propriétaire du document doit l’ouvrir avec {nom.gfs} pour les mettre à jour. En attendant, rien ne s’y enregistre.',
     'doc.newer': 'Ce document a été préparé par une version plus récente de {nom.gfs} : il se lit, mais rien ne s’y enregistre. Pour y écrire, mettez l’adresse de la dernière version de {nom.gfs} dans le champ du panneau de droite de Grist.',
     // Les questions « Créer la table … ? » : aucune table n'est créée sans l'accord de la personne.
-    'table.title': 'Créer la table GFS_Filing ?',
-    'table.text': '{nom.gfs} y retient les apps installées de ce document, le rangement de ses fichiers (favoris, dossiers) et les choix de chacun dans les apps (thème, affichage…). Pour que ce rangement et ces choix soient à chacun, {nom.gfs} y lit aussi l’adresse de la personne : Grist l’inscrit dans une ligne ajoutée puis retirée aussitôt. La table est ajoutée au document, avec une page pour elle ; les apps ne l’écrivent jamais. Sans elle, rien ne s’installe ni ne se range.',
+    'table.title': 'Créer la table de rangement ?',
+    'table.note': 'Votre adresse y sert à reconnaître vos choix. Sans elle, rien ne s’installe ni ne se range.',
+    'table.details': '{nom.gfs} y lit votre adresse dans une ligne que Grist ajoute puis retire aussitôt : le rangement (dossiers, favoris) et les réglages des apps (thème, affichage…) restent ainsi à chacun. La table a sa page dans Grist ; les apps ne l’écrivent jamais.',
     'table.create': 'Créer la table',
     'table.cancel': 'Annuler',
     // La question « Ouvrir au public ? » : ce qu'une app demande d'ouvrir à toute personne qui aura le lien d'un formulaire.
@@ -298,6 +308,7 @@ const STRINGS = {
     'link.gone': '{app} n’a plus ce fichier : le lien ne peut pas s’ouvrir.',
   },
   en: {
+    ...TABLES_STRINGS.en,
     ...TRASH_STRINGS.en,
     ...FOLDER_STRINGS.en,
     ...WEIGHT_STRINGS.en,
@@ -306,11 +317,14 @@ const STRINGS = {
     ...TEMPLATE_STRINGS.en,
     ...DEPENDENCIES_STRINGS.en,
     ...SECURITY_STRINGS.en,
+    ...ADDRESS_STRINGS.en,
     ...AUDIT_STRINGS.en,
     ...ANNUAIRE_STRINGS.en,
     ...GUIDE_STRINGS.en,
     ...CONSOLE_STRINGS.en,
     ...CONSOLE_SHELL_STRINGS.en,
+    ...CONSOLE_PYTHON_STRINGS.en,
+    ...CONSOLE_SCRIPT_STRINGS.en,
     ...ATELIER_STRINGS.en,
     ...ATELIER_DECOR_STRINGS.en,
     ...ATELIER_COMPRESS_STRINGS.en,
@@ -476,6 +490,7 @@ const STRINGS = {
     'theme.saved': 'Applies right away, kept for you.',
     'theme.notKept': 'This choice only holds for this page: the document cannot keep it for you.',
     'theme.reset': 'Back to {nom.marque}',
+    'theme.resetNone': 'Nothing to reset: you have not changed the theme.',
     'theme.close': 'Close',
     'theme.doc.title': 'Document theme',
     'theme.doc.open': 'Document theme…',
@@ -513,8 +528,9 @@ const STRINGS = {
     'doc.legacy': 'This document’s {nom.gfs} tables still use their old names: an owner of the document needs to open it with {nom.gfs} to update them. Until then, nothing is saved in it.',
     'doc.newer': 'This document was prepared by a newer version of {nom.gfs}: you can read it, but nothing is saved in it. To write to it, put the address of the latest version of {nom.gfs} in the field of Grist’s right panel.',
     // Les questions « Créer la table … ? » : aucune table n'est créée sans l'accord de la personne.
-    'table.title': 'Create the GFS_Filing table?',
-    'table.text': '{nom.gfs} keeps this document’s installed apps there, how its files are filed (favorites, folders) and each person’s choices in the apps (theme, display…). So that the filing and these choices belong to each person, {nom.gfs} also reads the person’s address there: Grist writes it into a row that is added and removed straight away. The table is added to the document, with a page of its own; apps never write to it. Without it, nothing can be installed or filed.',
+    'table.title': 'Create the filing table?',
+    'table.note': 'Your address is used there to recognise your choices. Without it, nothing can be installed or filed.',
+    'table.details': '{nom.gfs} reads your address from a row that Grist adds and removes straight away: filing (folders, favorites) and app settings (theme, display…) then belong to each person. The table has its own page in Grist; apps never write to it.',
     'table.create': 'Create the table',
     'table.cancel': 'Cancel',
     // La question « Ouvrir au public ? » : ce qu'une app demande d'ouvrir à toute personne qui aura le lien d'un formulaire.

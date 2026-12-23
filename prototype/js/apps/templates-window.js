@@ -6,6 +6,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { emptyState } from '../ui/empty.js';
 import { mountWindow, giveBackFocus, windowStops } from '../ui/modal.js';
 import { filterModels } from './templates-catalogue.js';
 
@@ -125,7 +126,8 @@ export class TemplatesWindow {
 
   #paintGrid(shown, nothing) {
     const { t } = this.#opts.i18n;
-    if (!shown.length) { this.#refs.grid.replaceChildren(h('p', { class: 'tp-none' }, t(nothing ? 'tp.empty' : 'tp.none'))); return; }
+    if (!shown.length) { this.#refs.grid.replaceChildren(h('div', { class: 'tp-none' },
+      emptyState({ glyph: nothing ? 'template' : 'search', title: t(nothing ? 'tp.empty' : 'tp.none') }))); return; }
     const current = shown.find(entry => keyOf(entry) === this.#selected) || shown[0];
     this.#refs.grid.replaceChildren(...shown.map(entry => this.#card(entry, entry === current)));
   }
@@ -160,7 +162,9 @@ export class TemplatesWindow {
     refs.note.textContent = text;
     refs.note.classList.toggle('is-warn', Boolean(entry && entry.greyed && !this.#note));
     refs.see.hidden = !seeApps;
-    refs.create.setAttribute('aria-disabled', entry && !entry.greyed ? 'false' : 'true');
+    const ready = Boolean(entry && !entry.greyed);
+    refs.create.setAttribute('aria-disabled', String(!ready));
+    refs.create.title = ready ? '' : text;
   }
 
   #restoreFocus(key) {

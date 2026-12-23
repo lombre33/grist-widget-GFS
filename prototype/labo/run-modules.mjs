@@ -102,7 +102,7 @@ check('la fenêtre dit que les choix s\'enregistrent tout de suite', /tout de su
 await frame.locator('[data-fk="app:automation"]').click();
 await frame.locator('.ask').waitFor();
 say('question :', await text(frame.locator('.ask')));
-check('la question nomme la table et dit ce qui est ajouté', /GFS_Filing/.test(await text(frame.locator('.ask'))) && /page/.test(await text(frame.locator('.ask-body'))));
+check('la question nomme la table et dit ce qui est ajouté', /GFS_Filing/.test(await text(frame.locator('.ask'))) && /page/.test(await frame.locator('.ask-body').textContent()));
 check('la fenêtre des apps est inerte derrière la question', await frame.locator('.mod-scrim').first().evaluate(node => node.inert));
 check('le clavier est sur le bouton principal', await frame.evaluate(() => document.activeElement && document.activeElement.dataset.fk === 'ask-yes'));
 let askKept = true;

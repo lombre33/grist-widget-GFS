@@ -23,6 +23,10 @@ const LISTENED_ELSEWHERE = {
   'atelier/atelier-window.js:close': 'idem : « Fermer » passe par `#click`',
   'atelier/atelier-window.js:save': 'idem : « Enregistrer » passe par `#click`',
   'annuaire/annuaire-trace-window.js:main': 'le bouton d\'une ligne de la liste des locaux : le clic est écouté une fois sur la fenêtre (`#click`, `data-key`), délégation',
+  'console/console-python-pane.js:run': 'l\'onglet Python écoute ses boutons par délégation (`main.addEventListener(\'click\')` -> `#click`, d\'après `data-pyact`) ; joué dans labo/run-console-python.mjs',
+  'console/console-python-pane.js:stop': 'idem : « Arrêter » passe par `#click`',
+  'console/console-python-pane.js:save': 'idem : « Enregistrer » passe par `#click` (`data-pyact="save"`) ; joué dans labo/run-console-scripts.mjs',
+  'console/console-python-pane.js:fresh': 'idem : « Nouveau » passe par `#click` (`data-pyact="new"`) ; joué dans labo/run-console-scripts.mjs',
 };
 
 function scripts(dir) {

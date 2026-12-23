@@ -11,9 +11,9 @@ export const GUIDE_DEMO_STRINGS = Object.freeze({
     'gd.demo.name': 'Guide de démonstration',
     'gd.demo.directoryName': 'Annuaire de démonstration',
     'gd.demo.askTitle': 'Créer le guide de démonstration ?',
-    'gd.demo.askText': '{nom.gfs} ajoute à votre document un annuaire inventé (les tables {services} et {people} : {s} services et {p} personnes, aux adresses en '
-      + '@demo.example) et un guide (la table {procedures} : {n} démarches, avec leurs types, leurs contacts, un parcours et des points à vérifier). Si elles n’y sont '
-      + 'pas encore, les tables GFS_Directories et GFS_Guides sont ajoutées aussi. Rien de ce qui existe déjà n’est modifié, et vous retrouverez chaque table dans Grist.',
+    'gd.demo.role.services': '{s} services inventés',
+    'gd.demo.role.people': '{p} personnes inventées (adresses en @demo.example)',
+    'gd.demo.role.procedures': '{n} démarches, avec leurs types, leurs contacts, un parcours et des points à vérifier',
     'gd.demo.create': 'Créer la démonstration',
     'gd.demo.done': 'Guide de démonstration créé : {n} démarches, {p} personnes inventées. L’annuaire est dans l’explorateur.',
     'gd.demo.failed': 'La démonstration n’a pas pu être créée jusqu’au bout : {reason}. Ce qui était déjà écrit reste dans le document.',
@@ -101,9 +101,9 @@ export const GUIDE_DEMO_STRINGS = Object.freeze({
     'gd.demo.name': 'Demo guide',
     'gd.demo.directoryName': 'Demo directory',
     'gd.demo.askTitle': 'Create the demo guide?',
-    'gd.demo.askText': '{nom.gfs} adds to your document an invented directory (the {services} and {people} tables: {s} services and {p} people, with addresses at '
-      + '@demo.example) and a guide (the {procedures} table: {n} procedures, with their types, their contacts, a route and things to check). If they are not there '
-      + 'yet, the GFS_Directories and GFS_Guides tables are added too. Nothing that already exists is changed, and you will find every table in Grist.',
+    'gd.demo.role.services': '{s} invented services',
+    'gd.demo.role.people': '{p} invented people (addresses at @demo.example)',
+    'gd.demo.role.procedures': '{n} procedures, with their types, their contacts, a journey and points to check',
     'gd.demo.create': 'Create the demo',
     'gd.demo.done': 'Demo guide created: {n} procedures, {p} invented people. The directory is in the explorer.',
     'gd.demo.failed': 'The demo could not be created all the way: {reason}. What was already written stays in the document.',

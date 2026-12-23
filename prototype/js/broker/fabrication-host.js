@@ -7,7 +7,8 @@ import { quietState } from './fabrication.js';
 
 export function fabricationHost(c, told) {
   return {
-    session: () => c.session, appById: id => c.appById(id), appName: c.appName, t: c.t, say: text => c.status.say(text), ask: opts => c.ask(opts),
+    session: () => c.session, appById: id => c.appById(id), appName: c.appName, appTableRole: c.appTableRole, t: c.t, say: text => c.status.say(text),
+      ask: opts => c.ask(opts),
     lockOf: c.lockOf, unlock: lock => c.unlock(lock), router: c.router,
     // Le second cadre : la session de toute app, avec ce qui la rend invisible et muette : l'état de Grist sans abonnement, pas de table de travail, ni de
     // publication, ni de réglages de vue à écrire ; ses tables créées passent par la fenêtre de GFS (`agreeTables`).

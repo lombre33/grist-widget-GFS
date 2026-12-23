@@ -23,9 +23,11 @@ function action(act, glyph, label, { primary = false, off = '', extra = {} } = {
     title: off || null }, glyph ? icon(glyph) : null, h('span', { class: 'cs-label' }, label));
 }
 
-// `result` : { state: 'preview', plan } (js/console/console-write-plan.js). Les lignes que la requête atteindrait, sans qu'une seule soit écrite.
+// `result` : { state: 'preview', plan } (js/console/console-write-plan.js). Les lignes que la requête atteindrait, sans qu'une seule soit écrite. Le plan d'un
+// script Python (`plan.steps`, js/console/console-python-plan.js) en a un tableau par pas, chacun sous sa phrase.
 export function previewView(result, t) {
   const { plan } = result;
+  if (plan.steps) return pythonPreview(plan, t);
   const sentences = [plan.count ? t(`cs.w.${plan.kind}`, { n: plan.count, table: plan.table }) : t('cs.w.zero', { table: plan.table })];
   if (plan.kind === 'update' && plan.count && plan.matched > plan.count) sentences.push(t('cs.w.same', { same: plan.matched - plan.count }));
   const banner = h('div', { class: 'cs-banner', role: 'status' }, icon('info'), h('p', null, sentences.join(' ')),
@@ -33,6 +35,18 @@ export function previewView(result, t) {
     action('discard', 'x', t('cs.w.discard')));
   const table = plan.count ? grid({ columns: plan.head.map(cell => headName(cell, t)), rows: plan.rows }, t) : null;
   return { node: h('div', { class: 'cs-write' }, banner, table), note: t('cs.w.safe') };
+}
+
+function pythonPreview(plan, t) {
+  const sentences = [plan.count ? t('cs.w.python', { n: plan.count, table: plan.table }) : t('cs.w.zero', { table: plan.table || '…' })];
+  if (plan.missing) sentences.push(t('cs.py.missing', { n: plan.missing }));
+  const banner = h('div', { class: 'cs-banner', role: 'status' }, icon('info'), h('p', null, sentences.join(' ')),
+    action('apply', null, t('cs.w.apply'), { primary: true, off: plan.count ? '' : t('cs.w.nothing') }),
+    action('discard', 'x', t('cs.w.discard')));
+  const steps = plan.steps.map(step => h('section', { class: 'cs-step' }, h('p', { class: 'cs-step-t' },
+    t(`cs.w.${step.kind}`, { n: step.count, table: step.table })),
+    grid({ columns: step.head.map(cell => headName(cell, t)), rows: step.rows }, t)));
+  return { node: h('div', { class: 'cs-write' }, banner, ...steps), note: t('cs.w.safe') };
 }
 
 // `result` : { state: 'applied', entry, undoable } : ce qui vient d'être écrit, et le geste pour le défaire.

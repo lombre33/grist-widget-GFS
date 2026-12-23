@@ -17,9 +17,6 @@
 .at-tool .ic, .at-ib2 .ic { flex: none; width: 14px; height: 14px; }
 .at-sep { flex: none; width: 1px; height: 18px; margin: 0 4px; background: var(--border-strong); }
 .at-count { flex: none; font-size: max(12px, var(--fs-min)); color: var(--text-muted); white-space: nowrap; }
-.mod.at .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
-.mod.at .btn[aria-disabled="true"]:hover { background: var(--surface); }
-.mod.at .btn.primary[aria-disabled="true"] { background: var(--surface); border-color: var(--border-strong); }
 @media (max-width: 899px) { .at-tool:not(.at-add) .at-tool-t { display: none; } .at-tool:not(.at-add) { width: 30px; padding: 0; } }
 
 .at-body { position: relative; padding: 0; background: var(--surface-sunken); }
@@ -83,12 +80,10 @@
 .at-ghost-hint { position: absolute; left: 100%; top: 100%; margin: 2px 0 0 6px; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--solid-neutral);
   color: var(--on-neutral); font-size: max(12px, var(--fs-min)); white-space: nowrap; }
 
-/* Aucun PDF : de quoi commencer, par deux boutons. */
-.at-empty, .at-waiting { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex: 1 1 auto; padding: 24px 16px; text-align: center; background: var(--surface); }
+/* Aucun PDF : de quoi commencer, par trois boutons (js/ui/empty.js). */
+.at-empty, .at-waiting { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex: 1 1 auto; padding: 12px 16px; text-align: center; background: var(--surface); }
 .at-empty[hidden], .at-waiting[hidden] { display: none; }
-.at-empty h3, .at-waiting h3 { margin: 0; font-size: max(15px, var(--fs-min)); }
-.at-empty p { max-width: 48ch; margin: 0; color: var(--text-muted); }
-.at-empty-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.at-empty .gf-empty { max-width: 640px; padding: 0; } /* trois départs sur une rangée à 700 px */
 .at-waiting .at-spin { width: 24px; height: 24px; color: var(--accent-ink); animation: at-spin 1s linear infinite; }
 @keyframes at-spin { to { transform: rotate(360deg); } }
 .at-foot-note { overflow: hidden; text-overflow: ellipsis; }
@@ -125,9 +120,6 @@
 .at-save-status { flex: none; margin: 0; }
 .at-save-status:empty { display: none; }
 .at-save-status.is-error { color: var(--danger-ink); }
-.at-save-body input:disabled, .at-save .btn:disabled { cursor: progress; }
-.at-save .btn:disabled { opacity: 1; border-style: dashed; color: var(--text-muted); }
-.at-save .btn.primary:disabled { background: var(--surface); border-color: var(--border-strong); }
 
 :root[data-ambiance="renforcee"] :is(.at-pb, .at-ib, .at-ib2) { min-width: var(--target); min-height: var(--target); }
 :root[data-ambiance="renforcee"] .at-opt input { width: 22px; height: 22px; }
@@ -183,7 +175,6 @@
 .at-dc-notes .mod-note { margin: 0; }
 .at-dc-warn { color: var(--danger-ink); }
 .at-dc-warn:empty { display: none; }
-.at-decor .btn:disabled { opacity: 1; border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
 @media (max-width: 599px) { .at-dc-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; overflow-y: auto; } .at-dc-sheet { min-height: 200px; } }
 :root[data-ambiance="renforcee"] .at-dc-check input, :root[data-ambiance="renforcee"] .at-dc-radio input { width: 22px; height: 22px; }
 
@@ -222,7 +213,6 @@
 .at-ed-tool, .at-ed-act { width: 36px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .at-ed-tool .ic, .at-ed-act .ic { width: 16px; height: 16px; }
 .at-ed-tool[aria-pressed="true"], .at-ed-seg[aria-pressed="true"], .at-ed-tg[aria-pressed="true"] { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); }
-.at-ed-top .btn.is-off, .at-ed-top .btn[aria-disabled="true"] { opacity: 1; border-style: dashed; color: var(--text-muted); cursor: not-allowed; }
 .at-ed-stage { position: relative; display: flex; min-width: 0; min-height: 0; padding: 10px; overflow: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
   background: var(--surface-sunken); }
 .at-ed-msg { margin: auto; text-align: center; }

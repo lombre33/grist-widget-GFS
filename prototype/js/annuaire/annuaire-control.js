@@ -32,6 +32,8 @@ import { GroupsControl } from './annuaire-groups-control.js';
 import { GroupByControl, othersOf } from './annuaire-groupby-control.js';
 import { ListsControl } from './annuaire-lists-control.js';
 import { redirect } from '../ui/redirect.js';
+import { tablesAsk } from '../ui/ask-tables.js';
+import { ANNUAIRES_TABLE } from '../files/annuaire-files.js';
 import { isSub, parentOf, orderAnnuaires } from './annuaire-sub.js';
 import { MergedView, canMerge } from './annuaire-merge-view.js';
 import { MERGED_ROW } from './annuaire-merge.js';
@@ -42,6 +44,7 @@ import { imageWhy, traceWhy } from './annuaire-plan-pane.js';
 import { traceRooms } from './annuaire-trace-go.js';
 import { createPlacesDirectory } from './annuaire-places-create.js';
 import { runRepertoire } from './repertoire-create.js';
+import { annuairePlace } from '../shell/annuaire-place.js';
 
 const NEW = '__new__';
 const NEW_SUB = '__new_sub__';
@@ -68,15 +71,16 @@ export class AnnuaireControl {
   #loaded = false; // la liste des annuaires a été lue (sans erreur) à la dernière lecture
   #admin = null; // la preuve qu'a GFS que la personne administre le document (une promesse, demandée une fois : js/broker/transfer.js, `isOwner`)
 
-  // opts : { port ({ doc }), container, t, locale(), inertTargets(), ask(opts) -> Promise<boolean>, notice(texte), writeBlock() -> texte ou null, fullAccess(),
+  // opts : { port ({ doc }), container, mount (facultatif : où l'annuaire se pose, js/shell/annuaire-place.js), t, locale(), inertTargets(), ask(opts) ->
+  //   Promise<boolean>, notice(texte), writeBlock() -> texte ou null, fullAccess(),
   //   images ({ download(numéro) -> Blob, upload(fichier, nom) -> numéro } : les pièces jointes des photos et des logos, js/annuaire/annuaire-images.js),
   //   isOwner() -> Promise<vrai, faux ou null> (jamais deviné : seul « vrai » compte), identity() -> l'adresse de la personne, ou '' tant qu'on ne la connaît
   //   pas }
   constructor(opts) {
     this.#o = opts;
     useImages(opts.images || null);
-    const consent = () => opts.ask({ title: opts.t('an.table.title'), message: opts.t('an.table.text'), confirmLabel: opts.t('table.create'),
-      cancelLabel: opts.t('table.cancel') });
+    const consent = () => opts.ask(tablesAsk(opts.t, { title: opts.t('an.table.title'), tables: [ANNUAIRES_TABLE], note: opts.t('an.table.note'),
+      details: opts.t('an.table.details') }));
     this.#store = new AnnuaireStore({ port: opts.port, consent });
     this.#sub = new SubControl({ store: this.#store, t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets,
       ask: o => opts.ask(o),
@@ -96,7 +100,8 @@ export class AnnuaireControl {
     this.#lock = new LockControl({ t: opts.t, locale: opts.locale, container: opts.container, inertTargets: opts.inertTargets, ask: o => opts.ask(o),
       notice: text => opts.notice(text), port: opts.port, rights: opts.rights, schema: () => this.#schema(), writeBlock: () => opts.writeBlock(),
       orgGroups: table => this.#groups.onTable(table), postColumns: table => this.#groups.postColumns(table) });
-    this.#window = new AnnuaireWindow({ container: opts.container, t: opts.t, locale: opts.locale, inertTargets: opts.inertTargets, writeBlock: opts.writeBlock,
+    this.#window = new AnnuaireWindow({ container: opts.container, mount: opts.mount, t: opts.t, locale: opts.locale, inertTargets: opts.inertTargets,
+      writeBlock: opts.writeBlock,
       onSwitch: () => void this.#switch(), onConfigure: () => void this.#configure(), onNew: () => void this.#create(), onEdit: row => this.#edit(row),
         onAdd: () => this.#addPeople(), onGroup: node => void this.#group(node), onLevels: message => void this.#levelsFromOrg(message),
           onPlan: { image: (id, file) => void this.#planImage(id, file), trace: id => void this.#planTrace(id), places: () => void this.#planPlaces() },
@@ -703,7 +708,8 @@ export class AnnuaireControl {
 
 // Le contrôle monté pour le contrôleur de GFS (`c`) : ce que la fenêtre lui demande (poser une question, dire une phrase, savoir si on peut écrire).
 export function createAnnuaire(c) {
-  return new AnnuaireControl({ port: c.port, container: c.$('stage'), t: c.t, locale: () => c.locale, inertTargets: c.inertTargets, ask: opts => c.ask(opts),
+  return new AnnuaireControl({ port: c.port, container: c.$('stage'), mount: annuairePlace(c), t: c.t, locale: () => c.locale, inertTargets: c.inertTargets,
+    ask: opts => c.ask(opts),
     notice: text => c.notice(text), writeBlock: () => c.writeBlock(), fullAccess: () => c.fullAccess, isOwner: () => c.transfer.isOwner(),
     images: { download: id => c.transfer.download(id), upload: (file, name) => c.transfer.upload(file, name) },
     identity: () => c.identity || '', rights: c.rights, targets: () => c.personTargets(), insert: (id, person) => c.openings.openPerson(id, person),

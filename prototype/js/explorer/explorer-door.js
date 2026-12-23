@@ -18,6 +18,12 @@ function whyNot(c, bin, file) {
   return lock ? lock.text : null;
 }
 
+// Les écouteurs d'un changement d'endroit de l'explorateur (la console de fichiers suit le dossier de l'explorateur, js/console/shell-follow.js). L'explorateur
+// appelle `notifyPlace` à chaque dessin : un écouteur compare, il n'agit que si l'endroit a changé.
+export function notifyPlace(c) {
+  if (c.placeWatchers) for (const listener of [...c.placeWatchers]) listener();
+}
+
 export function buildDoor(c) {
   let readAt = 0;
   const { explorer, filing } = c;
@@ -25,6 +31,10 @@ export function buildDoor(c) {
   return {
     cwd: () => (explorer.state.view === 'folder' ? explorer.state.path : ''),
     goTo: path => explorer.goTo({ view: 'folder', path }),
+    watch: listener => {
+      (c.placeWatchers ??= new Set()).add(listener);
+      return () => c.placeWatchers.delete(listener);
+    },
     files: () => explorer.files,
     folders: () => folderPaths(explorer.files, c.locale, explorer.folders),
     locale: () => c.locale,

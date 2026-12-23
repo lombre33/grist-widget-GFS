@@ -31,7 +31,7 @@ async function playFirstImport(run) {
   run.first = first;
   await importPdf(page, frame, first.file);
   await frame.locator('.mod.ask').waitFor();
-  check('la table n\'existe pas : GFS demande l\'accord avant tout', /GFS_Files/.test(await frame.locator('#ask-title').textContent()) && !(await rest.tables()).includes('GFS_Files'));
+  check('la table n\'existe pas : GFS demande l\'accord avant tout', /GFS_Files/.test(await frame.locator('.ask-tables').textContent()) && !(await rest.tables()).includes('GFS_Files'));
   await shot(frame, '2-accord-table');
   await frame.locator('[data-fk="ask-no"]').click();
   check('refusée : rien n\'est créé ni envoyé, la phrase le dit', /GFS_Files n’a pas été créée/.test(await waitForToast(frame, /pas été créée/)) && !(await rest.tables()).includes('GFS_Files') && (await rest.attachments()).length === 0);
@@ -177,7 +177,7 @@ async function playPin(run) {
   await rowOf(frame, 'Devis.pdf').hover();
   await rowOf(frame, 'Devis.pdf').locator('.rb.pin').click();
   await frame.locator('.mod.ask').waitFor();
-  check('épingler demande l\'accord pour la table du rangement de GFS (une seule fois)', /GFS_Filing/.test(await frame.locator('#ask-title').textContent()));
+  check('épingler demande l\'accord pour la table du rangement de GFS (une seule fois)', /GFS_Filing/.test(await frame.locator('.ask-tables').textContent()));
   await frame.locator('[data-fk="ask-yes"]').click();
   await frame.waitForFunction(() => document.querySelector('.ls-row .rb.pin.on'), null, { timeout: 20000 });
   const lines = (await rest.rows('GFS_Filing')).filter(row => row.App === 'gfs-fichiers');
@@ -309,7 +309,7 @@ async function playEnglishDark(browser, server) {
     const first = pdfFile('Invoice.pdf', 'invoice');
     await importPdf(page, frame, first.file);
     await frame.locator('.mod.ask').waitFor();
-    check('l\'accord de la table est en anglais', (await frame.locator('#ask-title').textContent()) === t('files.table.title', { table: 'GFS_Files' }) && (await frame.locator('.mod.ask').textContent()).includes(t('files.table.text', { table: 'GFS_Files' })));
+    check('l\'accord de la table est en anglais', (await frame.locator('#ask-title').textContent()) === t('files.table.title') && (await frame.locator('.mod.ask').textContent()).includes(t('files.table.details')));
     check('sa fenêtre tient dans le panneau et ses textes sont lisibles (4,5:1)', (await contrastProblems(frame, '.mod')).length === 0 && JSON.stringify(await windowFits(frame)) === '{"shown":true,"inPanel":true,"overflowing":[]}', [await contrastProblems(frame, '.mod'), await windowFits(frame)]);
     await shot(frame, 'en-2-accord');
     await frame.locator('[data-fk="ask-yes"]').click();

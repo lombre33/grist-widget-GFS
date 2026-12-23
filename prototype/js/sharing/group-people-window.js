@@ -5,6 +5,7 @@
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { emptyState } from '../ui/empty.js';
 import { openModal } from '../ui/modal.js';
 import { VIAS, SORTS, viewOf, countsOf } from './group-people-model.js';
 
@@ -49,8 +50,9 @@ function paint(env) {
     'aria-disabled': kind !== 'all' && !counts[kind] ? 'true' : null, dataset: { act: 'via', via: kind, fk: `gp-via-${kind}` } },
       `${t(`gp.via.${kind}`)} ${counts[kind]}`)));
   refs.head.replaceChildren(...headNodes(t, state));
-  refs.rows.replaceChildren(...(shown.length ? shown.map(row => rowNode(row, t)) : [h('div', { class: 'op-empty' }, t(rows.length ? 'gp.empty' : 'gp.none'),
-    rows.length ? h('div', null, h('button', { type: 'button', class: 'btn sm', dataset: { act: 'reset', fk: 'gp-reset' } }, t('gp.reset'))) : null)]));
+  refs.rows.replaceChildren(...(shown.length ? shown.map(row => rowNode(row, t)) : [emptyState({ glyph: rows.length ? 'search' : 'users',
+    title: t(rows.length ? 'gp.empty' : 'gp.none'),
+    actions: rows.length ? h('button', { type: 'button', class: 'btn', dataset: { act: 'reset', fk: 'gp-reset' } }, t('gp.reset')) : null })]));
   refs.count.textContent = shown.length === rows.length ? t('gp.count', { n: rows.length }) : t('gp.countOf', { n: shown.length, all: rows.length });
   const nomail = rows.filter(row => !row.mail).length;
   refs.note.textContent = nomail ? t('gp.noMailNote', { n: nomail }) : '';

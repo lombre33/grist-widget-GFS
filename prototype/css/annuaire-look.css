@@ -87,7 +87,6 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
   background: var(--surface); color: var(--text-muted); cursor: pointer; }
 .an-tint-b .ic { width: 11px; height: 11px; }
 .an-tint-b.is-idle .an-tint-dot { opacity: .45; }
-.an-tint-b[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .an-tint-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .an-tint-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--text-muted); }
 .an-tint-b[data-tint="blue"] .an-tint-dot { background: var(--t-doc); }
@@ -130,7 +129,6 @@ button.an-vc-pill.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px va
 .an-ot-dots { display: inline-flex; flex: none; gap: 8px; padding: 4px; }
 .an-ot { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--tc); cursor: pointer; }
 .an-ot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
-.an-ot[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .an-ot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* Les liens fonctionnels de l'organigramme (js/annuaire/annuaire-org-links.js ; demande du porteur du 08/12, d'après l'organigramme DIESE) : en pointillés, un lien fonctionnel ; en

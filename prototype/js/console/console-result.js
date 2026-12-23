@@ -11,12 +11,15 @@ import { previewView, appliedView, journalView } from './console-write-view.js';
 
 export { SHOWN_ROWS };
 
+const PYTHON_WORDS = new Set(['empty', 'ceiling', 'stale', 'bad', 'library', 'busy']);
+
 // Un refus : sa phrase, et ce que Grist en a dit quand il le dit.
 export function problemText(result, t) {
   const { problem, detail } = result;
   const vars = { max: STATEMENT_MAX, table: detail, detail };
   if (problem === 'failed') return t('cs.p.failed', { detail }).trim();
-  return t(`cs.p.${problem}`, vars);
+  // un refus que le volet Python dit à sa façon (le script, pas une requête)
+  return t(result.python && PYTHON_WORDS.has(problem) ? `cs.py.p.${problem}` : `cs.p.${problem}`, vars);
 }
 
 // `result` : { state: 'idle' } | { state: 'running' } | { ok: true, columns, rows, total, truncated, ms } | { ok: false, problem, detail } | { state: 'preview'

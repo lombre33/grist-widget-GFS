@@ -31,7 +31,7 @@ export class RightsControl {
     this.targets = () => targetsOf(manifests());
     this.reader = new RightsReader({ port: opts.port, transfer: opts.transfer, now: opts.now, targets: () => targetsOf(manifests()),
       specs: () => fileSpecsOf(manifests()) });
-    this.writer = new RightsWriter({ port: opts.port, reader: this.reader, store: opts.container ?
+    this.writer = new RightsWriter({ port: opts.port, reader: this.reader, tableRole: opts.tableRole, store: opts.container ?
       keyStore(opts.container.ownerDocument.defaultView, RESUME_KEY) : { read: () => null, write: () => false } });
     // « Partager » : le même lecteur et le même écrivain, pour la fenêtre du fichier (js/sharing/share-control.js).
     // Les fichiers sans auteur (js/sharing/authorless-control.js) : le bouton des Options et la proposition qui suit un lien ou un partage.

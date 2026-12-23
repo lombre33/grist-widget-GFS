@@ -103,7 +103,7 @@ async function playNew(run) {
   check('« Partager… » dit que le partage est à compléter, avec le bouton « Compléter le partage… »', text.includes(t('share.upgrade.owner')) && (await frame.locator('[data-fk="share-activate"]').innerText()).includes(t('share.upgrade.activate')), text);
   await frame.locator('[data-fk="share-activate"]').click();
   await frame.locator('.mod.ask').waitFor();
-  const asked = (await frame.locator('.mod.ask').innerText()).replace(/\s+/g, ' ');
+  const asked = (await frame.locator('.mod.ask').textContent()).replace(/\s+/g, ' ');
   check('la question parle de compléter (pas d\'activer)', asked.includes(t('rights.ask.sharing.extend.title')), asked);
   if (OLD_LOT === '4') check('la question dit ce qui arrive au rangement de chacun', asked.includes(t('rights.ask.sharing.filing').slice(0, 60)), asked);
   await Promise.all([waitReload(page, frame).then(next => { frame = next; }), frame.locator('[data-fk="ask-yes"]').click()]);

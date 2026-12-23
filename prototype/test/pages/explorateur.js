@@ -47,6 +47,7 @@ import { createI18n } from '/js/i18n/i18n.js';
 import { installSprite } from '/js/ui/icons.js';
 import { leaveQuestion } from '/js/broker/leave.js';
 import { askOptions } from '/js/rights/rights-actions.js';
+import { tablesAsk } from '/js/ui/ask-tables.js';
 import { ThemeHost } from '/js/theme/theme-apply.js';
 import { settingsItems } from '/js/shell/settings-menu.js';
 import { aboutItems } from '/js/shell/about.js';
@@ -625,7 +626,7 @@ async function mount() {
   };
   // La question de la table de la corbeille des fichiers des apps (contrats 6.7) : la fenêtre du widget, avec ses vrais textes, que le vrai contrôleur pose au premier fichier d'app mis à la corbeille.
   window.__askTable = () => void ask({
-    title: i18n.t('trash.table.title'), message: i18n.t('trash.table.text'), confirmLabel: i18n.t('table.create'), cancelLabel: i18n.t('table.cancel'), container: stage, inertTargets: () => [explorer.root],
+    ...tablesAsk(i18n.t, { title: i18n.t('trash.table.title'), tables: ['GFS_Trash'], note: i18n.t('trash.table.note'), details: i18n.t('trash.table.details') }), container: stage, inertTargets: () => [explorer.root],
   });
   // La question de « fermer » (contrats 5.4, point 3) quand l'app se tait ou répond par une erreur : la fenêtre d'accord et les vrais textes de js/broker/leave.js, avec le plus long nom d'app ; `window.__leave` garde
   // la réponse de la personne (`force` : « Fermer quand même », `stay` : « Attendre » ou « Rester »).
@@ -634,11 +635,12 @@ async function mount() {
     ask({ ...leaveQuestion({ t: i18n.t, app: 'Publipostage+', fault: reason === null ? null : new Error(reason) }), container: stage, inertTargets: () => [explorer.root] })
       .then(answer => { window.__leave = answer ? 'force' : 'stay'; });
   };
-  // La question d'activation du partage (js/rights/rights-actions.js, test/activation-firefox.mjs) : la plus longue, avec la fermeture de la structure, trois tables d'apps, le rangement et la première règle ;
+  // La question d'activation du partage (js/rights/rights-actions.js, test/activation-firefox.mjs) : la plus longue, avec la fermeture de la structure, la première règle, les sept tables créées et, dans le détail, trois tables d'apps ;
   // `window.__sharing` garde la réponse de la personne (`yes` : « Activer le partage », `no` : « Annuler »).
   window.__askSharing = () => {
     window.__sharing = null;
-    const plan = { ok: true, closes: true, firstRule: true, filing: true, extends: false, appTables: ['Publipostage_Modeles', 'FormPlus_Formulaires', 'Automation_Fichiers'] };
+    const plan = { ok: true, closes: true, firstRule: true, filing: true, extends: false, appTables: ['Publipostage_Modeles', 'FormPlus_Formulaires', 'Automation_Fichiers'],
+      creates: ['GFS_Shares', 'GFS_Filing', 'GFS_Groups', 'GFS_Spaces', 'GFS_Placement', 'GFS_Notifications', 'GFS_Trash'] };
     ask({ ...askOptions(i18n.t, 'sharing', plan), container: stage, inertTargets: () => [explorer.root] }).then(answer => { window.__sharing = answer ? 'yes' : 'no'; });
   };
   // La fenêtre de mise à jour des noms (js/ui/names-window.js, test/noms-gfs-firefox.mjs) : la vraie fenêtre sur ce que `prepare` du kit rendrait (neuf tables, de longs noms) ; `kind` : 'fait' (le lot réussit après

@@ -138,19 +138,22 @@ test('la question d’activation dit le prix : ce que deviennent les PDF d’ava
 test('la question du partage cite les tables des apps touchées ; sur un partage déjà là, elle dit « compléter », pas « activer »', () => {
   const fresh = askOptions(t, 'sharing', { ok: true, firstRule: true, appTables: ['Publipostage_Modeles', 'FormPlus_Formulaires'], extends: false });
   assert.equal(fresh.title, t('rights.ask.sharing.title'));
-  assert.ok(fresh.items.some(item => item.startsWith('rights.ask.sharing.apps') && item.includes('Publipostage_Modeles, FormPlus_Formulaires')));
+  assert.deepEqual(fresh.details.text.find(part => part.text === 'rights.ask.sharing.apps').tables.map(({ name }) => name), ['Publipostage_Modeles', 'FormPlus_Formulaires']);
+  const known = askOptions(t, 'sharing', { ok: true, appTables: ['FormPlus_Formulaires'] }, table => `le rôle de ${table}`);
+  assert.deepEqual(known.details.text.at(-2).tables, [{ name: 'FormPlus_Formulaires', role: 'le rôle de FormPlus_Formulaires' }], 'le rôle vient du manifeste de l\'app');
   const later = askOptions(t, 'sharing', { ok: true, firstRule: false, appTables: ['FormPlus_Formulaires'], extends: true });
   assert.equal(later.title, t('rights.ask.sharing.extend.title'));
   assert.equal(later.confirmLabel, t('rights.ask.sharing.extend.confirm'));
-  assert.ok(!askOptions(t, 'sharing', { ok: true, appTables: [], extends: false }).items.some(item => item.startsWith('rights.ask.sharing.apps')));
+  assert.ok(!askOptions(t, 'sharing', { ok: true, appTables: [], extends: false }).details.text.some(part => part.text === 'rights.ask.sharing.apps'));
+  assert.deepEqual(askOptions(t, 'sharing', { ok: true, appTables: [], extends: true }).details.text, ['rights.ask.sharing.rules'], 'où retrouver les règles se dit toujours');
 });
 
 test('la question du partage nomme les tables liées aux fichiers (les événements d\'un agenda) quand le plan en touche, et se tait sinon', () => {
   const linked = askOptions(t, 'sharing', { ok: true, firstRule: false, appTables: ['Calendrier_Agendas'], linkedTables: ['Calendrier_Events'], extends: false });
-  const item = linked.items.find(one => one.startsWith('rights.ask.sharing.linked'));
-  assert.ok(item && item.includes('Calendrier_Events'));
-  assert.ok(linked.items.indexOf(item) > linked.items.findIndex(one => one.startsWith('rights.ask.sharing.apps')), 'après la ligne des tables de fichiers');
-  assert.ok(!askOptions(t, 'sharing', { ok: true, appTables: ['Calendrier_Agendas'], extends: false }).items.some(one => one.startsWith('rights.ask.sharing.linked')));
+  const item = linked.details.text.find(part => part.text === 'rights.ask.sharing.linked');
+  assert.deepEqual(item.tables.map(({ name }) => name), ['Calendrier_Events']);
+  assert.ok(linked.details.text.indexOf(item) > linked.details.text.findIndex(part => part.text === 'rights.ask.sharing.apps'), 'après la ligne des tables de fichiers');
+  assert.ok(!askOptions(t, 'sharing', { ok: true, appTables: ['Calendrier_Agendas'], extends: false }).details.text.some(part => part.text === 'rights.ask.sharing.linked'));
 });
 
 test('plansFrom : les plans de lignes déjà lues, sans les relire (un appelant qui a lu raw() ne le relit pas) ; rien lu, rien à planifier', async () => {
@@ -225,11 +228,12 @@ test('index : la question dit les tables, la colonne d\'aide, les règles recopi
   const free = askOptions(t, 'index', await indexSetup().writer.indexPlan());
   assert.equal(free.title, 'rights.ask.index.title');
   assert.equal(free.confirmLabel, 'rights.ask.index.confirm');
-  assert.deepEqual(free.items.map(item => item.split(' ')[0]), ['rights.ask.index.item1', 'rights.ask.index.item2', 'rights.ask.index.item4']);
-  assert.match(free.items[0], /Pub_Modeles/);
+  assert.deepEqual([free.items, free.details.text.map(item => item.split(' ')[0])], [[], ['rights.ask.index.item2', 'rights.ask.index.item4']]);
+  assert.match(free.tablesLead, /^rights\.ask\.index\.item1/);
+  assert.ok(free.tables.some(({ name }) => name === 'Pub_Modeles'), 'une ligne par table de fichiers');
   assert.equal(free.note, '', 'sans règle à recopier la page ne se recharge pas : pas de mot sur le rechargement');
   const ruled = askOptions(t, 'index', await indexSetup({ rules: true }).writer.indexPlan());
-  assert.ok(ruled.items.includes('rights.ask.index.item3'));
+  assert.ok(ruled.details.text.includes('rights.ask.index.item3'));
   assert.equal(ruled.note, 'rights.ask.index.reload');
 });
 

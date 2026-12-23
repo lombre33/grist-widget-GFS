@@ -368,14 +368,15 @@ test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, 
   for (const name of [m.icone, ...m.fichiers[0].types.map(item => item.icone)]) assert.ok(names.includes(name), `l'icône ${name} est dans la feuille de symboles`);
 });
 
-// Board+ n'a de plus que son `gfs.json` ce que GFS écrit pour elle (`portees`, et la pastille « Alpha ») : quand la copie du sous-module est là, les deux se ressemblent hors ces deux clés
+// Board+ n'a de plus que son `gfs.json` ce que GFS écrit pour elle (`portees`, la pastille « Alpha », `tables.roles`) : quand la copie du sous-module est là, les deux se ressemblent hors ces clés
 // (sinon, avancer la référence demande de recopier le manifeste).
-test('Board+ : le manifeste de GFS est celui du dépôt de l\'app, plus `portees` et la pastille (ce que GFS écrit pour elle)', { skip: !existsSync(join(ROOT, 'apps/board/gfs.json')) && 'sous-module absent : `git submodule update --init prototype/apps/board`' }, () => {
+test('Board+ : le manifeste de GFS est celui du dépôt de l\'app, plus `portees`, la pastille et les rôles des tables (ce que GFS écrit pour elle)', { skip: !existsSync(join(ROOT, 'apps/board/gfs.json')) && 'sous-module absent : `git submodule update --init prototype/apps/board`' }, () => {
   const own = readJson('apps/board/gfs.json');
   const ours = board();
   const theirs = structuredClone(ours);
   if (!own.portees) delete theirs.portees; // GFS écrit `portees` d'après la section de la page d'état de l'app (contrats 2.6, point 17)
   if (!own.maturite) delete theirs.maturite; // la pastille est écrite par GFS tant que l'app ne la déclare pas
+  if (!own.tables.roles) delete theirs.tables.roles; // le rôle de chaque table, que GFS dit avant de la créer (contrats 2.3, point 4), tant que l'app ne le déclare pas
   // Les versions d'un tableau : GFS les déclare (partage « écriture seulement » et poids, contrats 11.19 point 9) tant que l'app ne le fait pas (consigne 007).
   for (const key of ['partage', 'poids']) {
     if (!(own.fichiers[0][key] || { liees: [] }).liees.some(link => link.table === 'Board_Versions')) {

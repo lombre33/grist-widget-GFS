@@ -35,7 +35,7 @@ function setup({ answer = async args => created(args), served = true, lock = nul
   const router = { setSecond: (win, handler) => log.second.push(['set', win, typeof handler]), clearSecond: win => log.second.push(['clear', win]) };
   const host = {
     session: () => state.session, appById: id => (id === 'calendrier' ? { manifest: target } : id === 'board' ? { manifest } : id === 'publipostage' ? { manifest: publipostage() } : null),
-    appName: id => ({ calendrier: 'Calendar+', board: 'Board+', publipostage: 'Publipostage+' }[id] || id), t, say: text => log.says.push(text),
+    appName: id => ({ calendrier: 'Calendar+', board: 'Board+', publipostage: 'Publipostage+' }[id] || id), t, say: text => log.says.push(text), appTableRole: () => '',
     ask: async opts => { log.asked.push(opts); await wait(askDelay); return agree; },
     lockOf: () => state.lock, unlock: async () => { if (lock && lock.unlocks) state.lock = null; },
     router, contextFor: async () => { log.contexts += 1; return { contrat: 0 }; }, storage: () => ({ 'stockage.ecrire': async () => ({}) }),

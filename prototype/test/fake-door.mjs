@@ -6,10 +6,10 @@ const parentOf = path => path.split('/').slice(0, -1).join('/');
 const lastPart = path => path.split('/').pop();
 
 // Un fichier de l'explorateur : { key, name, folder, app, id, table }.
-export const file = (key, name, folder, app = 'pp') => ({ key, name, folder, app, id: Number(key.replace(/\D/g, '')) || 1, table: 'T' });
+export const file = (key, name, folder, app = 'pp', family = undefined) => ({ key, name, folder, app, id: Number(key.replace(/\D/g, '')) || 1, table: 'T', family });
 
 export function makeDoor({ files = [], folders = [], cwd = '', lock = null } = {}) {
-  const state = { files: files.map(each => ({ ...each })), folders: new Set(folders), cwd, trashed: [], calls: [], tap: null, reads: [], undone: 0 };
+  const state = { files: files.map(each => ({ ...each })), folders: new Set(folders), cwd, trashed: [], watchers: [], calls: [], tap: null, reads: [], undone: 0 };
   const say = text => { if (state.tap) state.tap(text); };
   const allFolders = () => {
     const found = new Set();
@@ -24,6 +24,7 @@ export function makeDoor({ files = [], folders = [], cwd = '', lock = null } = {
     state,
     cwd: () => state.cwd,
     goTo: path => { state.cwd = path; state.calls.push(['goTo', path]); },
+    watch: listener => { state.watchers.push(listener); return () => { state.watchers = state.watchers.filter(each => each !== listener); }; },
     files: () => state.files,
     folders: allFolders,
     locale: () => 'fr',

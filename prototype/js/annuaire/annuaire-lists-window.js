@@ -106,7 +106,8 @@ export class ListsWindow {
     const found = this.#lists.filter(list => !needles.length || matchesWords(needles, normalize(list.name)));
     const mark = id => (this.#got.get(id).vacant ? h('span', { class: 'an-ls-flag', title: t('an.ls.vacantTip', { n: this.#got.get(id).vacant }) },
       icon('warning')) : null);
-    const add = h('button', { type: 'button', class: 'btn sm an-ls-new', 'aria-disabled': can.edit ? null : 'true', dataset: { act: 'ls-new', fk: 'ls-new' } },
+    const add = h('button', { type: 'button', class: 'btn sm an-ls-new', 'aria-disabled': can.edit ? null : 'true', title: can.edit ? null : can.why,
+      dataset: { act: 'ls-new', fk: 'ls-new' } },
       icon('plus'),
       t('an.ls.new'));
     this.#refs.search.hidden = this.#lists.length <= 5;
@@ -125,8 +126,8 @@ export class ListsWindow {
     const head = list ? this.#listHead(list) : this.#shownHead();
     const info = this.#info(people);
     const out = this.#output(people);
-    const bar = actionBar({ info, ext: out.full.ext, none: !people.length, noMail: !people.some(hasMail), t });
-    this.#refs.right.replaceChildren(head, ...(members ? [membersTable({ got: this.#got.get(list.id), list, ctx: this.#o.ctx, t, canEdit: this.#o.can.edit })] :
+    const bar = actionBar({ info, ext: out.full.ext, none: !people.length, noMail: !people.some(hasMail), why: act => this.#why(act), t });
+    this.#refs.right.replaceChildren(head, ...(members ? [membersTable({ got: this.#got.get(list.id), list, ctx: this.#o.ctx, t, can: this.#o.can })] :
       [formatBar({ prefs: this.#prefs, t }), optionsBar({ prefs: this.#prefs, offered: this.#o.columns, t }),
         previewBox({ text: out.preview.text, cut: out.cut, format: this.#prefs.format, t })]), bar);
   }
@@ -135,7 +136,8 @@ export class ListsWindow {
     const { t, can } = this.#o;
     return h('div', { class: 'an-ls-head' }, h('b', null, t('an.ls.shown')), h('span', { class: 'an-ls-flagtext' }, t('an.ls.unsaved')),
       h('span', { class: 'an-grow' }),
-      h('button', { type: 'button', class: 'btn sm', 'aria-disabled': can.edit ? null : 'true', dataset: { act: 'ls-save-view', fk: 'ls-save-view' } },
+      h('button', { type: 'button', class: 'btn sm', 'aria-disabled': can.edit ? null : 'true', title: can.edit ? null : can.why,
+        dataset: { act: 'ls-save-view', fk: 'ls-save-view' } },
         icon('plus'),
         t('an.ls.saveView')));
   }
@@ -148,7 +150,8 @@ export class ListsWindow {
     return h('div', { class: 'an-ls-head' }, h('b', { class: 'an-ls-hname' }, list.name), h('span', { class: 'an-grow' }),
       h('span', { class: 'an-ls-seg', role: 'group', 'aria-label': t('an.ls.view') }, tab('addr', t('an.ls.addresses')),
         tab('members', t('an.ls.membersTab', { n: got.members.length + got.vacant }))),
-      h('button', { type: 'button', class: 'btn sm', 'aria-disabled': can.edit ? null : 'true', dataset: { act: 'ls-edit', fk: 'ls-edit' } }, icon('edit'),
+      h('button', { type: 'button', class: 'btn sm', 'aria-disabled': can.edit ? null : 'true', title: can.edit ? null : can.why,
+        dataset: { act: 'ls-edit', fk: 'ls-edit' } }, icon('edit'),
         t('an.ls.edit')));
   }
 

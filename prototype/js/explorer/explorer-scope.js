@@ -4,8 +4,6 @@
 //
 // ctx : { t, state, filtering } (js/explorer/explorer.js) ; `state.wide` : l'endroit où la personne a dit « Partout » (`placeKey`).
 
-import { h } from '../ui/dom.js';
-import { icon } from '../ui/icons.js';
 import { hasScope, placeKey, searchesHere, pathParts } from './explorer-model.js';
 import { folderLabel } from '../sharing/spaces-filing.js';
 
@@ -28,21 +26,13 @@ export function folderName(t, path) {
   return last ? folderLabel(t, last.path, last.name) : '';
 }
 
-// L'endroit où la personne dit « Partout » (ou revient à « ce dossier ») : le même geste pour le bouton du fil d'Ariane et pour celui d'une liste vide.
+// L'endroit où la personne dit « Partout » (ou revient à « ce dossier ») : le même geste pour le bouton du fil d'Ariane et pour celui d'une liste vide
+// (js/explorer/explorer-empty.js).
 export function widen(state, on) { state.wide = on ? placeKey(state) : null; }
 
-// Une recherche sans résultat dans ce dossier (jamais une impasse) : la phrase (`emptyMessage`) dit le dossier, ce bouton cherche partout. Pas pendant que les
-// pièces jointes de toutes les tables se lisent : la liste n'est pas encore complète.
-export const wantsAllButton = ctx => ctx.filtering && searchesHere(ctx.state) && !(ctx.pjf && ctx.pjf.sweeping);
-
-export function emptyAllButton(ctx, onAll) {
-  const button = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'empty-scope' } }, icon('search'), ctx.t('ex.scope.searchAll'));
-  button.addEventListener('click', onAll);
-  return button;
-}
-
 // Le geste de « Partout » et de la frappe dans le champ, sorti de l'explorateur pour qu'il reste sous les 600 lignes de code de l'outil d'audit.
-// deps : { state() (l'état de l'explorateur), pj() (js/explorer/pj-folder.js), redraw() (le fil d'Ariane et la liste se redessinent) }
+// deps : { state() (l'état de l'explorateur), pj() (js/explorer/pj-folder.js), redraw() (le fil d'Ariane et la liste se redessinent), reset() (le champ se
+//   vide, tout se redessine) }
 export class ScopeControl {
   #d;
 
@@ -70,5 +60,11 @@ export class ScopeControl {
     state.sel = null;
     if (!value && state.type === 'all') state.wide = null;
     this.#d.redraw();
+  }
+
+  // Rien trouvé nulle part, « Effacer la recherche » : les mots, le type et « Partout » repartent de rien, la liste d'avant revient.
+  clear() {
+    Object.assign(this.#d.state(), { q: '', type: 'all', wide: null, sel: null });
+    this.#d.reset();
   }
 }

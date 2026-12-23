@@ -72,7 +72,8 @@ export class QuietImport {
       const { c } = this.#opts;
       this.#asking += 1;
       if (this.#job) this.#report({ key: 'ex.imp.step.asking' });
-      this.#verdict = Promise.resolve(c.ask(tablesQuestion({ t: c.t, app: c.appName(session.id), name: this.#last, tables: names })))
+      this.#verdict = Promise.resolve(c.ask(tablesQuestion({ t: c.t, app: c.appName(session.id), name: this.#last, tables: names,
+        role: c.appTableRole })))
         .catch(() => false)
         .then(agreed => {
           this.#asking -= 1;

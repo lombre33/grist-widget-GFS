@@ -37,7 +37,7 @@ export function openSignWindow({ container, inertTargets, t, lang = () => 'fr', 
 
   // Ce qui est grisé (jamais caché) : « Effacer » et « Placer » sans tracé, « Reprendre » sans signature déjà dessinée ; un clic sur l'un d'eux dit pourquoi.
   function paint() {
-    const grey = (node, off) => { node.setAttribute('aria-disabled', String(off)); node.classList.toggle('is-off', off); };
+    const grey = (node, off) => node.setAttribute('aria-disabled', String(off));
     grey(clear, pad.empty);
     grey(place, pad.empty);
     grey(reuse, !previous);

@@ -50,7 +50,7 @@ test('plan : chaque texte existe en français et en anglais, les jours du parcou
   const wanted = [
     ...DEMO_PROCEDURES.flatMap(proc => proc.parts.map(part => `gd.demo.${proc.id}.${part}`)),
     ...DEMO_SERVICES.flatMap(service => [`gd.demo.svc.${service.id}`, `gd.demo.pole.${service.pole}`]), ...DEMO_PEOPLE.map(person => `gd.demo.title.${person.id}`),
-    'gd.demo.post.rssi', 'gd.demo.name', 'gd.demo.directoryName', 'gd.demo.askTitle', 'gd.demo.askText', 'gd.demo.create', 'gd.demo.done', 'gd.demo.failed',
+    'gd.demo.post.rssi', 'gd.demo.name', 'gd.demo.directoryName', 'gd.demo.askTitle', 'gd.demo.role.services', 'gd.demo.role.people', 'gd.demo.role.procedures', 'gd.demo.create', 'gd.demo.done', 'gd.demo.failed',
     'gd.demo.level.pole', 'gd.demo.level.service'];
   for (const code of ['fr', 'en']) {
     for (const key of wanted) assert.ok(GUIDE_DEMO_STRINGS[code][key], `${code} ${key}`);
@@ -88,8 +88,8 @@ test('noms : un nom pris reçoit un numéro, le guide et l\'annuaire aussi ; la 
     directory: 'Annuaire de démonstration 2' });
   assert.deepEqual(demoCounts(), { s: 6, p: 10, n: 14 });
   for (const code of ['fr', 'en']) {
-    const text = lang(code)('gd.demo.askText', { ...demoNames({}, lang(code)), ...demoCounts() });
-    for (const word of ['Demo_Services', 'Demo_People', 'Demo_Procedures', 'GFS_Directories', 'GFS_Guides', '@demo.example']) assert.ok(text.includes(word), `${code} : ${word}`);
+    const text = ['services', 'people', 'procedures'].map(key => lang(code)(`gd.demo.role.${key}`, demoCounts())).join(' ');
+    for (const word of ['6', '10', '14', '@demo.example']) assert.ok(text.includes(word), `${code} : ${word}`);
     assert.ok(!/\{\w+\}/.test(text), `${code} : aucune variable laissée`);
   }
 });

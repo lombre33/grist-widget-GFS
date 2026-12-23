@@ -2,7 +2,7 @@
 // Deux lieux dans le cadre : l'explorateur (qui remplace le cadre) et le fichier ouvert (le sous-cadre de l'app, resté vivant et caché quand on explore).
 
 import { CATALOGUE } from './apps/catalogue.js';
-import { loadAll, label } from './apps/manifest.js';
+import { loadAll, label, tableRole } from './apps/manifest.js';
 import { GristState } from './broker/state.js';
 import { createPort } from './broker/broker.js';
 import { buildLive, buildTemplates, buildLightReads, buildSharing, buildLinks } from './shell/controller-assembly.js';
@@ -43,6 +43,7 @@ import { whenReceived } from './sharing/sync-service.js';
 import { FILES_APP, filesManifest, filesNamesOfTables, useFilesNames } from './files/gfs-files.js';
 import { ANNUAIRES_APP, ANNUAIRES_MANIFEST } from './files/annuaire-files.js';
 import { GUIDES_APP, GUIDES_MANIFEST } from './files/guide-files.js';
+import { SCRIPTS_APP, SCRIPTS_MANIFEST } from './files/script-files.js';
 import { Transfer, buildTransferFrame } from './broker/transfer.js';
 import { Attach } from './broker/attach.js';
 import { Fabrication } from './broker/fabrication.js';
@@ -69,6 +70,7 @@ import { publicationQuestion, sharedLinkQuestion } from './broker/publication-wi
 import { ModulesWindow, rowKey } from './apps/modules-window.js';
 import { DependenciesControl } from './apps/dependencies-control.js';
 import { AppContext } from './broker/app-context.js';
+import { tablesAsk } from './ui/ask-tables.js';
 import { Refus, ERR, levelOf } from './broker/filter.js';
 
 const NOTICE_MS = 6000;
@@ -192,7 +194,7 @@ export class GfsController {
   $ = id => this.doc.getElementById(id);
   t = (key, vars) => this.i18n.t(key, vars);
   // Ce que chaque fenêtre du widget rend inerte tant qu'elle est ouverte : l'explorateur, les cadres des apps, la barre.
-  inertTargets = () => [this.explorer.root, this.$('frames'), this.$('floaters')];
+  inertTargets = () => [this.explorer.root, this.$('frames'), this.$('floaters'), ...this.$('stage').ownerDocument.querySelectorAll('.cs-dock')];
   // Les manifestes des apps valides (ce que les fenêtres et les liens lisent à chaque appel).
   manifests = () => this.validApps().map(item => item.manifest);
 
@@ -213,8 +215,15 @@ export class GfsController {
   appById(id) { return this.names.adaptItem(this.apps.find(item => item.app.id === id && item.ok) || null); }
   // Le manifeste d'une app installable, ou celui des fichiers que GFS garde lui-même (js/files/gfs-files.js) : null quand l'id n'est ni l'un ni l'autre.
   manifestOf = id => (id === FILES_APP ? filesManifest() : id === ANNUAIRES_APP ? ANNUAIRES_MANIFEST : id === GUIDES_APP ? GUIDES_MANIFEST :
+    id === SCRIPTS_APP ? SCRIPTS_MANIFEST :
     (this.appById(id) || { manifest: null }).manifest);
   appName = id => { const manifest = this.manifestOf(id); return manifest ? label(manifest.nom, this.lang) : id; };
+
+  // Le rôle d'une table d'app, dit par le manifeste de l'app (`tables.roles`), dans la langue de la personne ; '' quand aucun ne le dit.
+  appTableRole = table => {
+    const role = this.manifests().map(manifest => tableRole(manifest, table)).find(Boolean);
+    return role ? label(role, this.lang) : '';
+  };
   validApps() { return this.apps.filter(item => item.ok).map(item => this.names.adaptItem(item)); }
   typeLabel = file => (file.typeInfo ? label(file.typeInfo.nom, this.lang) : (file.type || '—'));
 
@@ -304,7 +313,7 @@ export class GfsController {
       if (table) id = await arrivalTableApp(this.port.doc, probes, table.tableId);
     }
     if (id) await identified; // l'app reçoit l'adresse de la personne dans son contexte (contrats 5.2, point 9)
-    if (id && this.activate(id, null)) {
+    if (id && !this.explorer.moduleId && this.activate(id, null)) { // un module déjà ouvert : la personne a choisi où aller, elle y reste
       this.hideExplorer();
       return true;
     }
@@ -530,7 +539,7 @@ export class GfsController {
   }
 
   #askTableConsent() {
-    return this.ask({ title: this.t('table.title'), message: this.t('table.text'), confirmLabel: this.t('table.create'), cancelLabel: this.t('table.cancel') });
+    return this.ask(tablesAsk(this.t, { title: this.t('table.title'), tables: ['GFS_Filing'], note: this.t('table.note'), details: this.t('table.details') }));
   }
 
   // Une app publie un formulaire (contrats 3.3, point 9) : la personne dit si le lien peut ouvrir ce que le lot ouvre.

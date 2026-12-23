@@ -1,0 +1,17 @@
+/* La fenêtre « Adresses à autoriser » (js/apps/addresses-window.js). Sur la base commune des fenêtres (css/modules.css) : le titre et les boutons restent en place, le contenu défile. */
+.mod.ad { width: min(var(--win-l), 100%); }
+.ad-body { padding: 10px 16px 12px; }
+.ad-body .ad-lead { margin: 0 0 12px; } /* `.ask-body p` (css/modules.css) remet les marges des paragraphes à 0 : même poids ici */
+.ad-sec + .ad-sec { margin-top: 12px; }
+.ad-sec h3 { margin: 0 0 4px; font-size: max(12px, var(--fs-min)); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+.ad-list { list-style: none; margin: 0; padding: 0; }
+.ad-row { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 5px 4px; border-bottom: 1px solid var(--border); }
+.ad-hosts { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ad-hosts code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(12px, var(--fs-min)); font-weight: 600; overflow-wrap: anywhere; }
+.ad-what { color: var(--text-muted); min-width: 0; }
+.ad-body .ad-state { margin: 10px 0 0; color: var(--text-muted); }
+.ad-body .ad-state[hidden], .ad-field[hidden] { display: none; }
+.ad-field { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; }
+.ad .mod-foot .ad-ok { flex: 1 1 auto; min-width: 0; margin: 0; color: var(--text-muted); }
+.ad .mod-foot .ad-ok:empty { flex: 0 0 0; width: 0; }   /* vide, elle ne prend rien (mais reste là pour la lecture d'écran) */
+@media (max-width: 520px) { .ad-row { grid-template-columns: minmax(0, 1fr); } }

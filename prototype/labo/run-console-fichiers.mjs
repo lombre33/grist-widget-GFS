@@ -13,6 +13,7 @@ import { createI18n } from '../js/i18n/i18n.js';
 import { seedFiles } from './seed.mjs';
 import { PAGE_PORT, openGfs, names, folders } from './lab-pdf.mjs';
 import { apply, fits } from './lab-droits.mjs';
+import { contrastProblems } from './lab-pdf.mjs';
 
 const lang = process.env.LAB_LANG || 'fr';
 const scheme = process.env.LAB_SCHEME || 'light';
@@ -105,12 +106,12 @@ async function playRead(run) {
   const { frame } = run;
   say('--- 1. l\'onglet « Fichiers », pwd, ls, help ---');
   await openConsole(run);
-  check('trois onglets : SQL (choisi), Python (grisé), Fichiers', (await frame.locator('[data-fk=tab-sql]').getAttribute('aria-pressed')) === 'true'
-    && (await frame.locator('[data-fk=tab-python]').getAttribute('aria-disabled')) === 'true' && (await frame.locator('[data-fk=tab-files]').count()) === 1);
+  check('trois onglets : SQL (choisi), Python, Fichiers', (await frame.locator('[data-fk=tab-sql]').getAttribute('aria-pressed')) === 'true'
+    && (await frame.locator('[data-fk=tab-python]').getAttribute('aria-disabled')) !== 'true' && (await frame.locator('[data-fk=tab-files]').count()) === 1);
   await frame.locator('[data-fk=tab-files]').click();
   await inputOf(run).waitFor({ state: 'visible' });
   check('l\'onglet « Fichiers » montre l\'invite à la racine, le clavier est dans le champ, la requête SQL est cachée', (await promptOf(run)) === '/ $'
-    && (await frame.evaluate(() => document.activeElement.classList.contains('cs-cmd'))) && !(await frame.locator('.cs-editor').isVisible()), await promptOf(run));
+    && (await frame.evaluate(() => document.activeElement.classList.contains('cs-cmd'))) && !(await frame.locator('.cs-main:not(.cs-py) .cs-editor').isVisible()), await promptOf(run));
   check('le journal vide dit à quoi sert l\'onglet', (await frame.locator('.cs-log').innerText()).includes(t('cs.sh.intro').slice(0, 40)), await frame.locator('.cs-log').innerText());
   check('la fenêtre tient dans le panneau à 700 × 400 et se lit (4,5:1)', await fits(frame, '.mod.cs'));
   await shot(run, '1-onglet');
@@ -256,7 +257,7 @@ async function playInput(run) {
   const pipe = await command(run, 'ls | grep x');
   check('un signe de terminal que la console ne fait pas est refusé, sans rien lancer', pipe.length === 1 && pipe[0].startsWith('err:'), pipe);
   await frame.locator('[data-fk=tab-sql]').click();
-  check('l\'onglet SQL se retrouve, la ligne de commande ne s\'y mêle pas', await frame.locator('.cs-editor').isVisible() && !(await frame.locator('.cs-cmd').isVisible()) && (await frame.locator('.cs-editor').inputValue()) === '');
+  check('l\'onglet SQL se retrouve, la ligne de commande ne s\'y mêle pas', await frame.locator('.cs-main:not(.cs-py) .cs-editor').isVisible() && !(await frame.locator('.cs-cmd').isVisible()) && (await frame.locator('.cs-main:not(.cs-py) .cs-editor').inputValue()) === '');
   await frame.locator('[data-fk=tab-files]').click();
   await shot(run, '5-saisie');
 }
@@ -274,6 +275,110 @@ async function playExplorer(run) {
   check('aucun modèle ne manque : ceux de départ sont là, plus la copie', rows.length === run.models + 1, [rows.length, run.models]);
 }
 
+
+// ----- 8. Tab, couleur des fichiers, console fixée en bas, dossier suivi (retours du porteur du 23/12).
+const dockBox = run => run.frame.evaluate(() => {
+  const at = selector => { const node = document.querySelector(selector); return node && node.getClientRects().length ? node.getBoundingClientRect() : null; };
+  const stage = at('#stage');
+  const dock = at('.cs-dock');
+  const ex = at('.ex');
+  const foot = at('.ex-foot');
+  return { stage: stage && Math.round(stage.height), dock: dock && Math.round(dock.height), page: Math.round(document.body.getBoundingClientRect().height), ex: ex && Math.round(ex.height),
+    footBottom: foot && Math.round(foot.bottom), dockTop: dock && Math.round(dock.top), rows: document.querySelectorAll('.ls-row').length };
+});
+const typed = async (run, text) => {
+  await inputOf(run).click();
+  await run.page.keyboard.press('Control+A');
+  await run.page.keyboard.press('Delete');
+  await run.page.keyboard.type(text, { delay: 4 });
+};
+
+async function playComfort(run) {
+  const { page, frame } = run;
+  say('--- 8. Tab, couleurs, console fixée en bas, suivre l’explorateur ---');
+  await openFilesTab(run);
+  await command(run, 'cd /');
+  await typed(run, 'cd Form');
+  await page.keyboard.press('Tab');
+  check('Tab complète « cd Form » en « cd Formation/ » et garde le clavier dans la ligne', (await inputOf(run).inputValue()) === 'cd Formation/' && (await frame.evaluate(() => document.activeElement.classList.contains('cs-cmd'))), await inputOf(run).inputValue());
+  await typed(run, 'ls Formation/Feu');
+  await page.keyboard.press('Tab');
+  check('Tab complète un fichier au nom à espaces et à apostrophe : le nom entre apostrophes et une espace après', (await inputOf(run).inputValue()) === 'ls \'Formation/Feuille d’émargement\' ', await inputOf(run).inputValue());
+  await typed(run, 'ls Fo');
+  await page.keyboard.press('Tab');
+  check('Tab complète un dossier unique avec sa barre oblique', (await inputOf(run).inputValue()) === 'ls Formation/', await inputOf(run).inputValue());
+  await typed(run, 'ls ');
+  await page.keyboard.press('Tab');
+  check('Tab sur une ligne qui ne dit pas le nom commencé liste le dossier, comme un terminal', (await logOf(run)).slice(-1)[0].includes('Facturation/') && (await logOf(run)).slice(-1)[0].includes('Formation/'), (await logOf(run)).slice(-1));
+  await typed(run, '');
+  await page.keyboard.press('Tab');
+  check('Tab sur une ligne vide passe au bouton suivant, le clavier n\'est jamais enfermé', await frame.evaluate(() => !document.activeElement.classList.contains('cs-cmd')));
+  await shot(run, '6-tab');
+
+  await command(run, 'ls');
+  const colors = await frame.evaluate(() => {
+    const log = document.querySelector('.cs-log');
+    const rgb = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = ([r, g, b]) => { const f = v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const back = lum(rgb(getComputedStyle(log).backgroundColor));
+    return [...log.querySelectorAll('[data-fam]')].map(span => { const [hi, lo] = [lum(rgb(getComputedStyle(span).color)), back].sort((a, b) => b - a);
+      return { text: span.textContent, fam: span.dataset.fam, tinted: getComputedStyle(span).color !== getComputedStyle(span.closest('.cs-line')).color, ratio: (hi + 0.05) / (lo + 0.05) }; });
+  });
+  check('ls colore les fichiers de leur famille (les mêmes teintes que l\'explorateur), à 4,5:1 au moins, jamais un dossier', colors.length >= 2 && colors.every(entry => entry.tinted && entry.ratio >= 4.5 && !entry.text.endsWith('/')), colors);
+  await shot(run, '7-couleurs');
+
+  // la console fixée en bas : la scène perd la hauteur du panneau et le panneau tient à 700 × 400
+  const free = await dockBox(run);
+  await frame.locator('[data-fk=dock]').click();
+  await frame.locator('.cs-dock').waitFor({ state: 'visible' });
+  await frame.locator('.mod.cs').waitFor({ state: 'detached' });
+  let box = await dockBox(run);
+  check('« Fixer en bas » pose le panneau et ferme la fenêtre ; la scène perd la hauteur du panneau et rien d\'autre', box.dock >= 120 && Math.abs(box.stage + box.dock - box.page) <= 2 && Math.abs(box.ex - box.stage) <= 1, [free, box]);
+  check('l\'explorateur reste utilisable au-dessus : son pied est au-dessus du panneau et la liste montre au moins trois lignes', box.footBottom <= box.dockTop + 1 && box.rows >= 3, box);
+  check('le panneau fixé se lit (4,5:1) et ses éléments tiennent dedans', (await contrastProblems(frame, '.cs-dock')).length === 0, await contrastProblems(frame, '.cs-dock'));
+  check('le journal et le dossier ont suivi : même invite, même journal, le clavier dans la ligne', (await promptOf(run)) === '/ $' && (await logOf(run)).some(line => line.includes('ls')) && (await frame.evaluate(() => document.activeElement.classList.contains('cs-cmd'))), await promptOf(run));
+  await shot(run, '8-fixee');
+
+  // « Suivre l'explorateur » allumé : un dossier ouvert à la souris dans l'explorateur change l'invite
+  await frame.locator('.ls-row.folder', { has: frame.locator('.t', { hasText: /^Stock$/ }) }).dblclick();
+  await frame.waitForFunction(() => document.querySelector('.cs-ps1').textContent.includes('Stock'), null, { timeout: 5000 }).catch(() => {});
+  check('« Suivre l\'explorateur » (allumé au départ) : ouvrir « Stock » dans l\'explorateur change l\'invite de la console', (await promptOf(run)) === '/Stock $' && (await frame.locator('.cs-dock [data-act=follow]').getAttribute('aria-pressed')) === 'true', await promptOf(run));
+  const listedHere = await command(run, 'ls');
+  check('et `ls` lit le dossier que l\'explorateur montre', listedHere.join().includes('Bon de commande fournisseur'), listedHere);
+  // éteint : l'explorateur remonte, la console garde son dossier ; `cd` de la console ne bouge pas l'explorateur
+  await frame.locator('.cs-dock [data-act=follow]').click();
+  check('le bouton dit qu\'il est éteint', (await frame.locator('.cs-dock [data-act=follow]').getAttribute('aria-pressed')) === 'false');
+  await frame.locator('nav.crumbs button').first().click();
+  await page.waitForTimeout(300);
+  check('éteint : l\'explorateur remonte à la racine, la console garde « /Stock »', (await promptOf(run)) === '/Stock $' && !(await frame.locator('nav.crumbs button').count()), await promptOf(run));
+  await command(run, 'cd /Formation');
+  check('éteint : `cd` change le dossier de la console, l\'explorateur reste à la racine', (await promptOf(run)) === '/Formation $' && !(await frame.locator('nav.crumbs button').count()) && (await folders(frame)).includes('Formation'), [await promptOf(run), await folders(frame)]);
+  const mvAway = await command(run, 'ls -l');
+  check('éteint, les commandes lisent le dossier de la console (les fichiers de « Formation »), non celui de l\'explorateur', mvAway.some(line => line.includes('Feuille d’émargement')), mvAway);
+  await frame.locator('.cs-dock [data-act=follow]').click();
+  await page.waitForTimeout(200);
+  check('rallumé : la console reprend le dossier de l\'explorateur (la racine)', (await promptOf(run)) === '/ $', await promptOf(run));
+
+  // la poignée, à la vraie souris, et « Dans une fenêtre »
+  const before = (await dockBox(run)).dock;
+  const grip = await frame.locator('.cs-dock-grip').boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 - 40, { steps: 8 });
+  await page.mouse.up();
+  const after = (await dockBox(run)).dock;
+  check('la poignée tirée de 40 px vers le haut grandit le panneau d\'autant', after >= before + 30 && after <= before + 50, [before, after]);
+  await frame.locator('.cs-dock [data-act=window]').click();
+  await frame.locator('.mod.cs').waitFor({ state: 'visible' });
+  box = await dockBox(run);
+  check('« Dans une fenêtre » rend la fenêtre sur « Fichiers » et la page d\'avant (la scène a repris toute la hauteur)', !box.dock && box.stage === box.page && (await frame.locator('[data-fk=tab-files]').getAttribute('aria-pressed')) === 'true', box);
+  check('devant la requête les deux réglages sont grisés (jamais cachés) et la raison se lit', await (async () => {
+    await frame.locator('[data-fk=tab-sql]').click();
+    return (await frame.locator('[data-fk=dock]').getAttribute('aria-disabled')) === 'true' && (await frame.locator('[data-fk=follow]').getAttribute('aria-disabled')) === 'true';
+  })());
+  await page.keyboard.press('Escape');
+}
+
 const server = await requireServer();
 const pages = createServer(serve(process.env.REPO_DIR, undefined, openConnectIn(/prototype[/\\]transfer[/\\]index\.html$/))).listen(PAGE_PORT, '127.0.0.1');
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -289,6 +394,7 @@ try {
   await playCpRm(run);
   await playInput(run);
   await playExplorer(run);
+  await playComfort(run);
   const unexpected = run.problems.filter(problem => !run.allow.some(known => known.test(problem)));
   check('aucune erreur ni avertissement de GFS dans la console du navigateur', unexpected.length === 0, unexpected);
 } finally {

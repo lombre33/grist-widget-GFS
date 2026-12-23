@@ -93,7 +93,7 @@ export async function droitsProblems(page, t, note, click, { width, mode, langua
     people: [[2, null], [1, null], [4, rules(['below'])], [5, rules(['below'])]] });
   await scenario(page, t, note, click, view, { query: `rights=self,role&admin=0&me=${ME.louis}`, label: 'rôle désigné', people: [[1, null], [5, null], [4, null]] });
   await scenario(page, t, note, click, view, { query: `rights=self,role&admin=0&me=${ME.camille}`, label: 'sans le rôle', people: [[1, null], [5, rules(['self', 'role'])]] });
-  for (const [what, value] of Object.entries(await page.run(contrasts, { 'la raison de « Modifier »': ['.an-foot', '.mod.an'] }))) {
+  for (const [what, value] of Object.entries(await page.run(contrasts, { 'la raison de « Modifier »': ['.an-foot', '.an-foot'] }))) {
     if (value < 4.5) note('contraste', `qui modifie les fiches : le texte « ${what} » est trop pâle (contraste ${value.toFixed(2)}, 4,5 attendu)`);
   }
 }

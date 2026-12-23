@@ -1,7 +1,7 @@
 // Les textes de la console (demande du porteur du 23/12 : « une console Python et pareil en SQL »), en français (vouvoiement) et en anglais dans le même lot.
 // La
 // logique : js/console/ ; la fenêtre : js/console/console-window.js ; la porte : js/shell/console-entry.js. Lots 1 (la console SQL en lecture) et 5 (le SQL qui
-//   modifie, avec aperçu) ; l'onglet Python est là, grisé, avec sa raison (jamais masqué).
+//   modifie, avec aperçu) ; le volet Python : js/i18n/i18n-console-python.js.
 
 export const CONSOLE_STRINGS = Object.freeze({
   fr: {
@@ -11,7 +11,6 @@ export const CONSOLE_STRINGS = Object.freeze({
     'cs.loadFailed': 'La console n’a pas pu se charger. Rechargez la page, puis réessayez.',
     'cs.tab.sql': 'SQL',
     'cs.tab.python': 'Python',
-    'cs.python.soon': 'La console Python n’est pas encore là : elle viendra dans une prochaine version de {nom.gfs}.',
     'cs.schema.label': 'Tables du document',
     'cs.schema.search': 'Table ou colonne…',
     'cs.schema.loading': 'Lecture des tables…',
@@ -24,6 +23,7 @@ export const CONSOLE_STRINGS = Object.freeze({
     'cs.schema.toggle': 'Montrer ou cacher les colonnes de « {name} »',
     'cs.editor.label': 'Requête SQL',
     'cs.editor.placeholder': 'SELECT * FROM MaTable LIMIT 10',
+    'cs.editor.tab': 'La touche Tab complète le nom d’une table ou d’une colonne.',
     'cs.run': 'Exécuter',
     'cs.run.tip': 'Exécuter la requête (Ctrl+Entrée)',
     'cs.running': 'Exécution…',
@@ -108,7 +108,6 @@ export const CONSOLE_STRINGS = Object.freeze({
     'cs.loadFailed': 'The console could not load. Reload the page, then try again.',
     'cs.tab.sql': 'SQL',
     'cs.tab.python': 'Python',
-    'cs.python.soon': 'The Python console is not here yet: it will come in a later version of {nom.gfs}.',
     'cs.schema.label': 'Tables of the document',
     'cs.schema.search': 'Table or column…',
     'cs.schema.loading': 'Reading the tables…',
@@ -121,6 +120,7 @@ export const CONSOLE_STRINGS = Object.freeze({
     'cs.schema.toggle': 'Show or hide the columns of “{name}”',
     'cs.editor.label': 'SQL query',
     'cs.editor.placeholder': 'SELECT * FROM MyTable LIMIT 10',
+    'cs.editor.tab': 'The Tab key completes a table or column name.',
     'cs.run': 'Run',
     'cs.run.tip': 'Run the query (Ctrl+Enter)',
     'cs.running': 'Running…',

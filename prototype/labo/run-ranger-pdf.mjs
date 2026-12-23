@@ -97,7 +97,7 @@ async function playDeclined(run) {
   await frame.locator('.mod.ask').waitFor();
   const title = await frame.locator('#ask-title').textContent();
   const text = await frame.locator('.mod.ask').textContent();
-  check('GFS demande l\'accord avant tout, et dit que les apps y rangent aussi', title === t('files.table.title', { table: 'GFS_Files' }) && text.includes(t('files.table.text', { table: 'GFS_Files' })) && !(await rest.tables()).includes('GFS_Files'), title);
+  check('GFS demande l\'accord avant tout, et dit que les apps y rangent aussi', title === t('files.table.title') && text.includes(t('files.table.details')) && !(await rest.tables()).includes('GFS_Files'), title);
   check('la fenêtre tient dans le panneau et ses textes sont lisibles (4,5:1)', (await contrastProblems(frame, '.mod')).length === 0 && JSON.stringify(await windowFits(frame)) === '{"shown":true,"inPanel":true,"overflowing":[]}', await windowFits(frame));
   await shot(frame, 'ranger-1-accord');
   await frame.locator('[data-fk="ask-no"]').click();

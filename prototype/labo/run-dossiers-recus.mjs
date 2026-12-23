@@ -2,7 +2,7 @@
 // (`GRIST_DOCKER_ARGS="-e ALLOWED_WEBHOOK_DOMAINS=*" bash vrai-serveur.sh`). Le premier document envoie par les fonctions du moteur (comme run-partages-recus.mjs) : un fichier seul, puis, avec la colonne
 // `SharedFolder` ajoutée à l'export (mesure : run-dossier-colonne.mjs), deux fichiers d'un dossier « Contrats » ; le second ouvre GFS :
 //   1. « Partagés avec moi » : le dossier « Contrats » en tête (grisé, « 2 fichiers à accepter »), le fichier seul dessous ; le volet et la cloche comptent 3 fichiers, la cloche nomme le DOSSIER d'une ligne ;
-//   2. un double clic entre dans le dossier : fil d'Ariane « Moi › Partagés avec moi › Contrats », ses deux fichiers grisés, la barre « Accepter le dossier… » ; Retour arrière revient à « Partagés avec moi » ;
+//   2. un double clic entre dans le dossier : fil d'Ariane « Partagés avec moi › Contrats », ses deux fichiers grisés, la barre « Accepter le dossier… » ; Retour arrière revient à « Partagés avec moi » ;
 //   3. « Accepter le dossier… » : la fenêtre dit le dossier, le nombre et le poids ; Échap n'écrit rien (ni marque, ni colonne) ; « Accepter » : les deux fichiers ne sont plus grisés, une seule écriture, le fichier seul attend toujours ;
 //   4. l'envoyeur ajoute un fichier au dossier : il arrive seul, grisé, à accepter ; les deux autres restent acceptés ; le dossier redevient « 1 fichier à accepter » ;
 //   5. le menu d'un dossier reçu n'offre ni renommer, ni déplacer, ni supprimer ; F2, Suppr et Ctrl+X ne font rien dessus ;
@@ -116,7 +116,7 @@ try {
   say('--- 2. entrer dans le dossier ---');
   await folderRow(frame, 'Contrats').dblclick();
   await frame.waitForFunction(() => document.querySelector('.crumbs .here .ic') && document.querySelectorAll('.ls-row:not(.folder)').length === 2, null, { timeout: 15000 });
-  check('le fil d\'Ariane dit « Moi › Partagés avec moi › Contrats », seuls ses deux fichiers sont là, grisés', (await crumbText(frame)).includes(t('rx.view')) && (await crumbText(frame)).endsWith('Contrats') && JSON.stringify(await names(frame)) === '["Contrat.pdf","Devis.pdf"]' && (await greyed(frame, 'Contrat.pdf')) && (await greyed(frame, 'Devis.pdf')), { crumbs: await crumbText(frame), names: await names(frame) });
+  check('le fil d\'Ariane dit « Partagés avec moi › Contrats », seuls ses deux fichiers sont là, grisés', (await crumbText(frame)).includes(t('rx.view')) && (await crumbText(frame)).endsWith('Contrats') && JSON.stringify(await names(frame)) === '["Contrat.pdf","Devis.pdf"]' && (await greyed(frame, 'Contrat.pdf')) && (await greyed(frame, 'Devis.pdf')), { crumbs: await crumbText(frame), names: await names(frame) });
   check('la barre dit « Ce dossier a 2 fichiers à accepter » avec « Accepter le dossier… »', (await text(frame, '.trash-bar')).includes(t('rx.folder.bar', { n: 2 }).replace(/\.$/, '')) && (await frame.locator('.trash-bar .btn').innerText()).trim() === t('rx.folder.answer'), await text(frame, '.trash-bar'));
   check('la fenêtre tient (liste et barre) : 700 × 400, contraste de 4,5:1', (await contrastProblems(frame, '.ex-body')).length === 0 && (await contrastProblems(frame, '.trash-bar')).length === 0, await contrastProblems(frame, '.trash-bar'));
   await shot(frame, '2-dans-le-dossier');

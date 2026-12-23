@@ -1,7 +1,8 @@
 // Le volet « Fichiers » de la console (lot 4, demande du porteur du 23/12 : « les commandes de Linux permettant de travailler dans des fichiers »). Un journal
 // de ce qui a été tapé et de ce que les commandes ont répondu, et en dessous l'invite : le dossier où l'on est, le champ de la ligne, « Exécuter ». Entrée
-// exécute, ↑ et ↓ rappellent les lignes d'avant. La ligne tapée est gardée à chaque caractère (`onDraft`) : aucun texte tapé ne se perd. Le volet ne sait pas
-// exécuter une commande : le contrôleur (js/console/console-control.js) le fait et lui rend le journal.
+// exécute, ↑ et ↓ rappellent les lignes d'avant, Tab complète le nom commencé (`onComplete`, js/console/shell-complete.js). La ligne tapée est gardée à chaque
+// caractère (`onDraft`) : aucun texte tapé ne se perd. Le volet ne sait pas exécuter une commande : le contrôleur (js/console/console-control.js) le fait et
+// lui rend le journal.
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -14,14 +15,18 @@ export class ShellPane {
   #recall = -1; // la ligne rappelée par ↑ (son rang dans l'historique, du plus récent), -1 : celle qu'on tape
   #typed = ''; // ce qui était tapé avant de rappeler une ligne d'avant
 
-  // opts : { t, draft() -> la ligne gardée, onDraft(texte), onRun(texte), history() -> les lignes d'avant (la plus récente en dernier) }
+  // opts : { t, primary? (faux : « Exécuter » n'est pas le bouton plein : dans le panneau fixé il y a déjà celui de l'explorateur), draft() -> la ligne gardée,
+  //   onDraft(texte), onRun(texte), history() -> les lignes d'avant (la plus récente en dernier), onComplete(ligne,
+  //   curseur) ->
+  //   { line, caret, changed } }
   constructor(opts) {
     this.#o = opts;
     const refs = {
       log: h('div', { class: 'cs-log', role: 'log', 'aria-live': 'polite', tabindex: '0', dataset: { fk: 'shell-log' } }),
       prompt: h('span', { class: 'cs-ps1' }),
       input: h('input', { type: 'text', class: 'cs-cmd', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', dataset: { fk: 'shell-cmd' } }),
-      run: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'shell-run' } }, icon('play'), h('span', { class: 'cs-label' })),
+      run: h('button', { type: 'button', class: opts.primary === false ? 'btn' : 'btn primary', dataset: { fk: 'shell-run' } }, icon('play'),
+        h('span', { class: 'cs-label' })),
     };
     this.#refs = refs;
     this.node = h('div', { class: 'cs-shell', hidden: true }, refs.log, h('div', { class: 'cs-promptbar' }, refs.prompt, refs.input, refs.run));
@@ -59,7 +64,11 @@ export class ShellPane {
     const { log } = this.#refs;
     log.replaceChildren();
     if (!lines.length) { log.append(h('p', { class: 'cs-state' }, this.#o.t('cs.sh.intro'))); return; }
-    for (const line of lines.slice(-SHOWN)) log.append(h('div', { class: `cs-line cs-line-${line.kind}` }, line.text));
+    for (const line of lines.slice(-SHOWN)) {
+      // une ligne en morceaux (`runs`) : ceux qui ont une famille de couleur la portent (`data-fam`, les jetons de l'explorateur)
+      const content = Array.isArray(line.runs) ? line.runs.map(run => (run.fam ? h('span', { dataset: { fam: run.fam } }, run.text) : run.text)) : line.text;
+      log.append(h('div', { class: `cs-line cs-line-${line.kind}` }, content));
+    }
     log.scrollTop = log.scrollHeight;
   }
 
@@ -84,6 +93,30 @@ export class ShellPane {
     const { run, input } = this.#refs;
     if (run.getAttribute('aria-disabled') === 'true') return;
     this.#o.onRun(input.value);
+  }
+
+  // Tab de la ligne de commande : complète (vrai) ou laisse le clavier à la fenêtre (faux), qui garde le piège du clavier. Tab complète quand la ligne a du
+  // texte ; sur une ligne vide, avec Maj ou sans nom à écrire, il reste ce qu'il est (le clavier passe au bouton suivant, jamais enfermé).
+  completeKey(event) {
+    if (event.isComposing || !this.#wantsTab(event) || !this.#complete()) return false;
+    event.preventDefault();
+    return true;
+  }
+
+  #wantsTab(event) { return !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && this.#refs.input.value.trim() !== ''; }
+
+  // Vrai quand Tab a fait quelque chose (un nom écrit, ou des noms listés) ; sinon Tab reste ce qu'il est.
+  #complete() {
+    const { input } = this.#refs;
+    const result = this.#o.onComplete(input.value, input.selectionStart === null ? input.value.length : input.selectionStart);
+    if (!result || !(result.changed || result.options.length)) return false;
+    if (result.changed) {
+      input.value = result.line;
+      input.setSelectionRange(result.caret, result.caret);
+      this.#recall = -1;
+      this.#o.onDraft(input.value);
+    }
+    return true;
   }
 
   #key(event) {

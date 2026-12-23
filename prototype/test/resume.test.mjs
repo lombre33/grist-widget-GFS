@@ -134,6 +134,16 @@ test('un fichier que l\'app n\'ouvre pas (la personne annule, l\'app ne répond 
   assert.deepEqual(c.calls.notices, []);
 });
 
+test('la personne qui a déjà ouvert un module (l\'annuaire) pendant l\'arrivée y reste : ni dossier, ni fichier, ni app ne l\'en sortent (23/12)', async () => {
+  const memories = [{ lieu: 'explorateur', view: 'folder', path: 'Formation/Archives 2025' }, { lieu: 'fichier', key: 'publipostage:16', name: 'Contrat de prestation' }];
+  for (const memory of memories) {
+    const c = fakeController({ explorerOpen: true });
+    c.explorer.moduleId = 'annuaire';
+    assert.equal(await new Resume(c, fakeWindow({ session: { [SLOT]: JSON.stringify({ v: 1, who: WHO, ...memory }) } })).arrive(Promise.resolve(WHO)), 'explorer', memory.lieu);
+    assert.deepEqual([c.calls.goTo, c.calls.opened, c.calls.hideExplorer, c.calls.showExplorer], [[], [], 0, 1], memory.lieu);
+  }
+});
+
 test('l\'explorateur revient au même dossier, puis se montre ; un dossier disparu ramène au dossier du dessus', async () => {
   const at = path => fakeWindow({ session: { [SLOT]: JSON.stringify({ v: 1, who: WHO, lieu: 'explorateur', view: 'folder', path }) } });
   const c = fakeController();

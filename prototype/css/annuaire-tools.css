@@ -249,15 +249,6 @@
 .an-grp-big { font-size: 22px; line-height: 1; color: var(--accent-ink); }
 .an-grp-nt { display: flex; flex-direction: column; min-width: 0; font-size: max(12.5px, var(--fs-min)); }
 .an-grp-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.an-pgrp-list { display: flex; flex-direction: column; gap: 1px; }
-.an-pgrp-row { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: var(--radius-sm); font-size: max(12.5px, var(--fs-min)); cursor: pointer; }
-.an-pgrp-row:hover { background: var(--surface-sunken); }
-.an-pgrp-row.is-on { background: var(--accent-soft); color: var(--accent-ink); }
-.an-pgrp-row input { flex: none; margin: 0; accent-color: var(--accent-solid); }
-.an-pgrp-row:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
-.an-pgrp-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.an-pgrp-n { flex: none; }
-.an-pgrp-n.is-vacant { background: transparent; box-shadow: inset 0 0 0 1px var(--border-strong); }
 .an-grp-twin { display: flex; align-items: flex-start; gap: 6px; padding: 4px 8px; }
 .an-grp-twin .ic, .an-grp-live .ic { flex: none; width: 13px; height: 13px; margin-top: 2px; }
 .an-grp-live { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--text-muted); font-size: max(12px, var(--fs-min)); }

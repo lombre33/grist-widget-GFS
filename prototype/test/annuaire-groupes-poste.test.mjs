@@ -11,7 +11,7 @@ import { readConfig } from '../js/annuaire/annuaire-config.js';
 import { lockResources, planLock } from '../js/annuaire/annuaire-lock.js';
 import { posteColumn, planPosteGroup } from '../js/annuaire/annuaire-group-poste-plan.js';
 import { planOrgGroup } from '../js/annuaire/annuaire-group-plan.js';
-import { posteChoices, filterPostes, posteDraft, defaultName } from '../js/annuaire/annuaire-groups-poste-view.js';
+import { posteChoices } from '../js/annuaire/annuaire-groups-poste-view.js';
 import { groupBlock } from '../js/annuaire/annuaire-groups-view.js';
 import * as model from '../js/sharing/sharing-model.js';
 
@@ -223,7 +223,7 @@ test('le groupe de l\'organigramme et le groupe d\'un poste se protègent ensemb
   assert.deepEqual(org.guard, ['Structure', 'Service', 'Poste'], 'la garde du groupe de l\'organigramme garde aussi le poste du groupe qui existe déjà');
 });
 
-// ---------- le brouillon de la fenêtre ----------
+// ---------- les postes que le champ propose ----------
 
 const POSTES = [{ id: 1, Intitule: 'Cadre de santé' }, { id: 2, Intitule: 'Directeur 10' }, { id: 3, Intitule: 'Directeur 2' }, { id: 4, Intitule: '' }, { id: 5, Intitule: 'Archiviste' }];
 
@@ -234,37 +234,6 @@ test('les postes à proposer : triés par libellé (les nombres comme des nombre
   assert.deepEqual(posteChoices({ postRows: POSTES, people: [], column: 'Poste', label: '' }).map(poste => poste.label), ['#1', '#2', '#3', '#4', '#5'], 'sans colonne de libellé, le numéro');
   assert.equal(posteChoices({ postRows: [{ id: 1, Intitule: ['L', 'Soins'] }], people: [], column: 'Poste', label: 'Intitule' })[0].label, 'Soins');
   assert.deepEqual(posteChoices({ postRows: [], people: PEOPLE, column: 'Poste', label: 'Intitule' }), []);
-});
-
-test('la recherche : des mots dans n\'importe quel ordre, accents et casse ignorés ; sans recherche, tous les postes', () => {
-  const found = posteChoices({ postRows: [...POSTES, { id: 6, Intitule: 'Éducatrice de jeunes enfants' }], people: [], column: 'Poste', label: 'Intitule' });
-  assert.deepEqual(filterPostes(found, 'SANTE cadre').map(poste => poste.label), ['Cadre de santé']);
-  assert.deepEqual(filterPostes(found, 'educatrice enfants').map(poste => poste.label), ['Éducatrice de jeunes enfants']);
-  assert.equal(filterPostes(found, '').length, found.length);
-  assert.deepEqual(filterPostes(found, 'zzz'), []);
-});
-
-test('le brouillon : le nom suit les postes cochés, les titulaires se comptent, les postes vacants se disent ; un nom écrit à la main ne suit plus', () => {
-  const postes = posteChoices({ postRows: POSTES, people: PEOPLE, column: 'Poste', label: 'Intitule' });
-  const none = posteDraft({ postes, ids: new Set() });
-  assert.equal(none.problem, 'poste');
-  const one = posteDraft({ postes, ids: new Set([1]) });
-  assert.deepEqual([one.name, one.clean, one.people, one.vacant, one.problem], ['Cadre de santé', 'Cadre de santé', 3, [], '']);
-  const two = posteDraft({ postes, ids: new Set([1, 5]) });
-  assert.equal(two.name, 'Archiviste + Cadre de santé', 'les libellés dans l\'ordre de la liste');
-  assert.equal(two.people, 3);
-  assert.deepEqual(two.vacant, ['Archiviste'], 'un poste sans titulaire : dit, pas retiré');
-  assert.equal(defaultName([{ label: 'A' }, { label: 'B' }]), 'A + B');
-  const long = [{ label: 'Directeur des finances · Catégorie A' }, { label: 'Directrice générale des services · Catégorie A' }, { label: 'Archiviste' }];
-  assert.equal(defaultName(long), 'Directeur des finances · Catégorie A +2', 'au-delà de 60 signes : le premier poste et le nombre des autres');
-  assert.ok(posteDraft({ postes: long.map((poste, i) => ({ ...poste, id: i + 1, holders: 1 })), ids: new Set([1, 2, 3]) }).problem === '', 'le nom proposé n\'est jamais refusé');
-  assert.ok(defaultName([{ label: 'x'.repeat(80) }, { label: 'y' }]).length <= 60);
-  const typed = posteDraft({ postes, ids: new Set([1]), name: 'Les cadres', edited: true });
-  assert.deepEqual([typed.name, typed.clean], ['Les cadres', 'Les cadres']);
-  assert.equal(posteDraft({ postes, ids: new Set([1]), name: '  ', edited: true }).problem, 'empty');
-  assert.equal(posteDraft({ postes, ids: new Set([1]), name: '#cadres', edited: true }).problem, 'invalid');
-  assert.equal(posteDraft({ postes, ids: new Set([1]), taken: new Set(['cadre de santé']) }).problem, 'taken');
-  assert.equal(posteDraft({ postes, ids: new Set([3]), name: 'x'.repeat(61), edited: true }).problem, 'invalid');
 });
 
 test('ce qui empêche de créer un groupe de poste : une liste fusionnée, une copie, une écriture bloquée, un compte qui n\'administre pas ; un annuaire sans niveau n\'empêche rien', () => {
@@ -280,8 +249,9 @@ test('ce qui empêche de créer un groupe de poste : une liste fusionnée, une c
 test('les textes du groupe d\'un poste existent en français et en anglais, avec leurs variables', () => {
   const fr = createI18n('fr').t;
   const en = createI18n('en').t;
-  for (const key of ['an.pgrp.title', 'an.pgrp.search', 'an.pgrp.p.poste', 'an.pgrp.live', 'an.pgrp.fail.text', 'an.pgrp.fail.list', 'an.pgrp.fail.formula', 'an.pgrp.fail.no-title',
-    'an.pgrp.fail.no-column', 'imp.poste.title', 'imp.poste.set', 'manage.groups.fromPoste', 'manage.groups.fromPoste.tip', 'an.fiche.groups.poste']) {
+  for (const key of ['an.pgrp.vacantWarn', 'an.pgrp.noPoste', 'an.pgrp.empty', 'an.pgrp.readFail', 'an.pgrp.fail.text', 'an.pgrp.fail.list', 'an.pgrp.fail.formula', 'an.pgrp.fail.no-title',
+    'an.pgrp.fail.no-column', 'imp.poste.title', 'imp.poste.set', 'manage.groups.postes.placeholder', 'manage.groups.postes.label', 'manage.groups.postes.removeOne',
+    'manage.groups.postes.loading', 'manage.groups.postes.people', 'manage.groups.postes.notReady', 'manage.groups.postes.tip', 'an.fiche.groups.poste']) {
     assert.notEqual(fr(key), key, `${key} en français`);
     assert.notEqual(en(key), key, `${key} en anglais`);
     assert.notEqual(fr(key), en(key), `${key} traduit`);
@@ -289,6 +259,10 @@ test('les textes du groupe d\'un poste existent en français et en anglais, avec
   assert.equal(fr('an.pgrp.holders', { n: 0 }), 'titulaire', 'zéro est au singulier en français');
   assert.equal(fr('an.pgrp.holders', { n: 2 }), 'titulaires');
   assert.equal(en('an.pgrp.holders', { n: 0 }), 'holders');
+  assert.equal(fr('manage.groups.postes.people', { n: 1 }), '1 personne tient ces postes aujourd’hui.');
+  assert.equal(fr('manage.groups.postes.people', { n: 3 }), '3 personnes tiennent ces postes aujourd’hui.');
+  assert.equal(en('manage.groups.postes.people', { n: 2 }), '2 people hold these posts today.');
+  assert.equal(fr('manage.groups.postes.removeOne', { label: 'Cadre' }), 'Retirer le poste Cadre');
 });
 
 // « Regrouper par » (11.37) ne regarde pas l'origine d'un groupe : il lit les adresses de `Members`. Un groupe de poste y est donc proposé et regroupe ses titulaires
@@ -310,4 +284,54 @@ test('« Regrouper par » propose un groupe de poste et regroupe ses titulaires'
   assert.equal(shown.regroup.preview, true, 'un aperçu est dessiné pour le propriétaire');
   const members = shown.people.filter(person => person.groups.includes('Direction des soins')).map(person => person.name.split(' ')[0]).sort();
   assert.deepEqual(members, ['Camille', 'Inès'], 'les titulaires du poste (adresse normalisée) sont rangés sous le groupe');
+});
+
+// ---------- adresses et postes dans le même groupe (23/12, le formulaire de « Gérer les partages ») ----------
+
+test('un groupe peut garder ses adresses tapées en plus de ses postes : la ligne les porte, la formule réunit les deux', { skip: python.status !== 0 && 'python3 absent' }, () => {
+  const mixed = model.groupRecord({ name: 'Fondateurs', people: ' zoe@exemple.fr \n  Y@exemple.fr', poste: { ...POSTE, ids: [2] } });
+  assert.equal(mixed.People, 'zoe@exemple.fr \n  Y@exemple.fr', 'les adresses tapées restent, nettoyées aux bords');
+  assert.equal(mixed.Node, '2');
+  assert.equal(model.groupRecord({ name: 'x', poste: { ...POSTE, ids: [1] } }).People, '', 'sans adresse tapée, rien');
+  const [both] = members([mixed]);
+  assert.deepEqual(both, ['cleo@exemple.fr', 'y@exemple.fr', 'zoe@exemple.fr'], 'le poste 2 (une personne) et deux adresses tapées, en minuscules');
+  const [mail] = model.groupsOf([{ id: 1, Name: 'Fondateurs', Count: 3, ...mixed, Members: ['L', 'cleo@exemple.fr'] }]);
+  assert.equal(mail.here, mixed.People, 'le formulaire relit les adresses');
+  assert.deepEqual(mail.poste.ids, [2], 'et les postes');
+});
+
+const ROWS = [{ id: 11, Name: 'Achats', People: 'a@exemple.fr', Source: '', SourceEmail: '', SourceGroup: '' }];
+const HAVE = new Set(['Name', 'People', 'Source', 'SourceEmail', 'SourceGroup', 'Node']);
+
+test('modifier un groupe d\'adresses pour lui donner des postes : la ligne change, la formule des membres est relue avec ce poste, le nom ne bouge pas', () => {
+  const plan = model.planGroupPosteUpdate(ROWS, 11, { people: 'a@exemple.fr', poste: POSTE }, HAVE);
+  assert.equal(plan.ok, true);
+  assert.deepEqual(plan.actions.map(action => action[0]), ['ModifyColumn', 'UpdateRecord']);
+  assert.match(plan.actions[0][3].formula, /lookupRecords\(Poste=int\(pid\)\)/);
+  const [, , id, fields] = plan.actions[1];
+  assert.equal(id, 11);
+  assert.deepEqual(fields, { People: 'a@exemple.fr', Source: 'poste:People', SourceEmail: 'Email', SourceGroup: 'Poste', Node: '3,1' });
+  assert.equal('Name' in fields, false, 'le nom est fixe');
+  const bare = model.planGroupPosteUpdate(ROWS, 11, { people: '', poste: POSTE }, new Set(['Name', 'People']));
+  assert.deepEqual(bare.actions.map(action => action[0]), ['AddColumn', 'ModifyColumn', 'UpdateRecord'], 'la colonne Node d\'abord quand la table l\'ignore');
+  assert.equal(model.planGroupPosteUpdate(ROWS, 99, { people: '', poste: POSTE }, HAVE).reason, 'invalid', 'un groupe qui n\'existe pas');
+  assert.equal(model.planGroupPosteUpdate(ROWS, 11, { people: '', poste: { ...POSTE, ids: [] } }, HAVE).reason, 'invalid', 'un poste au moins');
+});
+
+test('retirer tous les postes d\'un groupe : il redevient un groupe d\'adresses (l\'origine et les numéros s\'effacent, les adresses restent)', () => {
+  const rows = [{ id: 12, Name: 'Soins', ...model.groupRecord({ name: 'Soins', people: 'a@exemple.fr', poste: POSTE }) }];
+  const plan = model.planGroupPosteUpdate(rows, 12, { people: 'a@exemple.fr\nb@exemple.fr', poste: null }, HAVE);
+  assert.deepEqual(plan.actions, [['UpdateRecord', 'GFS_Groups', 12, { People: 'a@exemple.fr\nb@exemple.fr', Source: '', SourceEmail: '', SourceGroup: '', Node: '' }]]);
+  const withoutNode = model.planGroupPosteUpdate(rows, 12, { people: '', poste: null }, new Set(['Name', 'People']));
+  assert.equal('Node' in withoutNode.actions[0][3], false, 'une colonne absente ne s\'écrit jamais');
+});
+
+test('le plan d\'un groupe de postes qu\'on modifie : le même plan de règles, l\'écriture est une modification et non un ajout (le nom existe déjà)', () => {
+  const rows = [{ id: 11, Name: 'Soins', People: '', Source: '', SourceEmail: '', SourceGroup: '' }];
+  const made = plan({ groupRows: rows, name: 'Soins', ids: [1, 2], people: 'zoe@exemple.fr', id: 11 });
+  assert.equal(made.ok, true, made.reason);
+  assert.deepEqual(made.group.map(action => action[0]), ['ModifyColumn', 'UpdateRecord']);
+  assert.equal(made.group[1][3].People, 'zoe@exemple.fr');
+  assert.equal(made.rules, true, 'la protection de la colonne du poste se pose avec le premier groupe de postes');
+  assert.equal(plan({ groupRows: rows, name: 'Soins', ids: [1] }).reason, 'exists', 'sans `id`, un nom déjà pris reste refusé');
 });

@@ -39,6 +39,14 @@ export const trashRules = () => [
 // L'identifiant d'un fichier de GFS : jamais modifié par qui n'est pas propriétaire (la création reste permise : le fichier neuf a son identifiant).
 export const frozenIdRules = () => [rule('user.Access not in [OWNER]', '-U', 'l’identifiant d’un fichier ne change pas')];
 
+// La cible d'une ligne de partage que des propriétaires ont écrite (`AuthorOwner`) ne change que par un propriétaire (23/12, mesuré, fait 354) :
+// l'administrateur d'une cible peut changer la personne et le droit de ses lignes (c'est son rôle), mais déplacer une ligne sur `*` la faisait valoir pour le
+// document entier, et la ligne restait valable parce que son auteur est un propriétaire ; avec la personne et le droit dans la même action, il se donnait
+// l'administration du document. La ligne d'un auteur qui n'est pas propriétaire garde sa liberté : déplacée hors de ce que son auteur administre, elle ne vaut
+// plus (`Valid`), et GFS change lui-même la cible de ses lignes (`js/sharing/folder-identity.js` : un dossier de « Moi » passe à son numéro de ligne).
+export const frozenTargetRules = () => [
+  rule('user.Access not in [OWNER] and rec.AuthorOwner', '-U', 'la cible d’un partage posé par un propriétaire ne change que par un propriétaire')];
+
 // Les listes d'adresses des colonnes d'aide d'une table de fichiers : qui lit (`GFS_Readers`), qui est refusé (`GFS_Denied`), le dossier de l'auteur dans
 // « Moi » (`GFS_Folder`, `GFS_Ids`), le calcul qui les contient toutes (`GFS_Calc`) et les catégories qui lisent (`GFS_Cats`). Un lecteur lisait les adresses
 // des autres lecteurs et des personnes refusées. Restent lisibles : qui écrit et qui administre (`GFS_Writers`, `GFS_Admins`, `GFS_CatsWrite`, `GFS_Author`,
@@ -77,7 +85,7 @@ export function validCreateFormula(formulaText, validColumn) {
   return CREATE_RULE.test(text) && !new RegExp(`newRec\\.${validColumn}\\b`).test(text) ? `${text} and newRec.${validColumn}` : null;
 }
 
-// Ce que le document n'a pas encore : { kinds, actions, groups, creates }. `kinds` : 'valid', 'identifier', 'trash', 'appfolder', 'admins' (ce que la
+// Ce que le document n'a pas encore : { kinds, actions, groups, creates }. `kinds` : 'valid', 'identifier', 'trash', 'appfolder', 'admins', 'target' (ce que la
 // question dit à la personne) ;
 // `actions` : les écritures hors règles (la table de la corbeille, la règle de création complétée) ; `groups` : les groupes de règles à ajouter ; `creates` :
 //   les tables créées. `names` : { shares, trash } les noms de table du document ; `targets` : les tables de fichiers à traiter (celles que le plan retient) ;
@@ -97,13 +105,24 @@ export function hardeningPlan(existing, view, { targets = [], isFiles = () => fa
   }
   for (const step of [trashStep(existing, view), receivedStep(existing, view, shares), listsStep(existing, targets, reposed),
     duplicatesStep(existing, view, { targets, isFiles, reposed }), appFolderStep(existing, targets, reposed, folderOf),
-    adminsStep(existing, view, shares, adminsOf, adminsBase)]) {
+    adminsStep(existing, view, shares, adminsOf, adminsBase), targetStep(existing, view, shares, reposed)]) {
     out.kinds.push(...step.kinds);
     out.actions.push(...step.actions);
     out.groups.push(...step.groups);
     out.creates.push(...(step.creates || []));
   }
   out.kinds = [...new Set(out.kinds)];
+  return out;
+}
+
+// La règle de la cible d'une ligne de partage, dans un document déjà partagé qui ne l'a pas : sa ressource (la colonne `Target`) et sa règle. Un document dont
+// la table des partages garde d'anciens noms n'est pas touché (la règle lit `AuthorOwner`) ; une table dont le plan repose déjà les règles non plus.
+function targetStep(existing, view, shares, reposed) {
+  const out = { kinds: [], actions: [], groups: [], creates: [] };
+  if (!view.hasTable(shares) || reposed.has(shares) || !['Target', 'AuthorOwner'].every(colId => view.columnsOf(shares).has(colId))) return out;
+  if (onColumns(existing, shares, 'Target').some(item => isSharingNote(item.memo))) return out;
+  out.kinds.push('target');
+  out.groups.push({ tableId: shares, colIds: 'Target', rules: frozenTargetRules() });
   return out;
 }
 

@@ -9,7 +9,7 @@
 //   4. la vraie fenêtre (`ManageControl`) : l'onglet « Personnes » lui montre la ligne de dossier de cam, et ses gestes « Retirer » et « Remplacer par… » l'écrivent ;
 //   5. on retire l'administration de esp : il ne lit plus rien du dossier, et ce qu'il y avait posé cesse de valoir (`Valid`).
 //   GRIST_MULTI=1 bash vrai-serveur.sh && node run-acces-dossiers-espace.mjs
-import { say, check, constat } from './lab-common.mjs';
+import { say, check } from './lab-common.mjs';
 import { rowsOf } from './lab-multi.mjs';
 import { SHARES_TABLE, shareRecord, spaceTarget, planSharing, shareColumns, PERSONAL_PREFIX } from '../js/sharing/sharing-model.js';
 import { adminKeysLines } from '../js/sharing/admins-step.js';
@@ -87,14 +87,12 @@ check('… ne la retire pas (403)', !ok(await into('esp', [['RemoveRecord', SHAR
 check('ed (éditeur sans rôle) ne change aucune ligne de dossier', !ok(await into('ed', [['UpdateRecord', SHARES_TABLE, budget.id, { Person: mail('lea') }]])) &&
   !ok(await into('ed', [['RemoveRecord', SHARES_TABLE, sub.id]])));
 check('esp retire la ligne « Budget/2027 » (écrite par le propriétaire)', ok(await into('esp', [['RemoveRecord', SHARES_TABLE, sub.id]])));
+// La cible d'une ligne écrite par un propriétaire ne change que par un propriétaire (23/12, labo/run-acces-cible-gardee.mjs) : esp ne la déplace pas sur `*`.
 const retarget = await into('esp', [['UpdateRecord', SHARES_TABLE, budget.id, { Target: '*' }]]);
-constat('esp ne change pas la CIBLE d\'une ligne de son espace pour `*` (la ligne passerait au document entier)', !ok(retarget), 'il la change : la ligne devient celle du document entier');
-if (ok(retarget)) await into('owner', [['UpdateRecord', SHARES_TABLE, budget.id, { Target: 'dossier:direction/Budget' }]]);
-// Mesuré au passage : le même geste sur la ligne de l'ESPACE, que esp écrivait déjà avant cette correction. Un défaut plus ancien, qu'on dit sans le corriger ici.
+check('esp ne change pas la CIBLE d\'une ligne de dossier pour `*` (403)', !ok(retarget), `${retarget.status}`);
 const spaceLine = await lineOf(spaceTarget('direction'), 'lea');
 const viaSpace = await into('esp', [['UpdateRecord', SHARES_TABLE, spaceLine.id, { Target: '*', Person: mail('esp'), Right: 'admin' }]]);
-constat('(défaut plus ancien) esp ne se donne pas l\'administration du document en déplaçant une ligne de son espace sur `*`', !ok(viaSpace), 'il le fait : la ligne devient « esp, administrateur, tout le document »');
-if (ok(viaSpace)) await into('owner', [['UpdateRecord', SHARES_TABLE, spaceLine.id, { Target: spaceTarget('direction'), Person: mail('lea'), Right: 'lecture' }]]);
+check('… ni se donner l\'administration du document en déplaçant une ligne de son espace', !ok(viaSpace), `${viaSpace.status}`);
 
 say('--- 4. la vraie fenêtre : l\'onglet « Personnes » de esp ---');
 const asked = [];

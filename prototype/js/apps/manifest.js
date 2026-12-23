@@ -399,7 +399,7 @@ function checkDisplay(item, where, errors) {
   if (item.poids !== undefined && !(Number.isFinite(item.poids) && item.poids >= 0)) errors.push(`${where} : poids : nombre de Ko attendu`);
 }
 
-const EXTENSION_RE = /^\.[a-z0-9]{1,8}$/i;
+const EXTENSION_RE = /^\.[a-z0-9]{1,12}$/i;
 
 // Un format que l'app reçoit de GFS (`actions.importer`, 2.7 point 4) : une valeur à elle, un nom (fr, en), le type de fichier qu'il crée (un type que l'app
 // ouvre) et les extensions du sélecteur.

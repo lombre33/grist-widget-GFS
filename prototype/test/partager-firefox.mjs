@@ -114,8 +114,8 @@ async function spaceShareFlow(page, run, t, expect) {
   await expect(kind, 'Échap devait fermer la fenêtre', s => s.modal === null);
 }
 
-// « Gérer les partages » quand le partage n'est pas activé (demande du 30/11 : jamais une impasse) : les trois onglets qui ont besoin du partage (Groupes, Espaces, Catégories) disent pourquoi et proposent « Activer le
-// partage… » ici même, visible sans défiler ; le bouton demande au contrôleur d'activer, avec l'onglet d'où l'on vient (la fenêtre s'y rouvre après le rechargement de Grist) ; ce qui l'en empêche se dit dans le pied.
+// « Gérer les partages » quand le partage n'est pas activé (demande du 30/11 : jamais une impasse ; un seul écran depuis le 23/12) : ce que le partage apporte et « Activer le partage… » ici même, visible sans
+// défiler ; le bouton demande au contrôleur d'activer, avec l'onglet demandé à l'ouverture (la fenêtre s'y rouvre après le rechargement de Grist) ; ce qui l'en empêche se dit dans le pied.
 async function manageInactiveFlow(page, run, t) {
   const kind = 'gérer, partage pas activé';
   await run.reset();
@@ -133,18 +133,20 @@ async function manageInactiveFlow(page, run, t) {
     return clicked;
   };
   try {
-    await seen('« Gérer les partages » devait s\'ouvrir', s => s.modal && s.modal.tabs.length === 6);
-    for (const tab of ['groups', 'spaces', 'cats']) {
-      if (!(await reach(`[data-fk="manage-tab-${tab}"]`))) return;
-      const now = await seen(`l'onglet ${tab} devait dire que le partage n'est pas activé et proposer « ${t('share.inactive.activate')} » sans défiler`, s => s.modal && s.modal.body.includes(t('manage.inactive')) && s.modal.activateShown === true);
-      if (now.modal && now.modal.body.includes(t('manage.inactive').slice(0, 20)) && /Ouvrez|Open “Share/.test(now.modal.body)) run.note(kind, `l'onglet ${tab} ne devait plus renvoyer vers un autre menu : le geste est ici`);
-      if (now.modal && !now.modal.footDown) run.note(kind, `l'onglet ${tab} : le pied devait rester en bas de la fenêtre`);
-      if (now.modal && now.modal.greyed.includes('manage-activate')) run.note(kind, `l'onglet ${tab} : « ${t('share.inactive.activate')} » devait être libre`);
+    // Un seul écran, sans onglets, au lieu de la même phrase dans chacun (planche PA-1, 23/12 ; contrats 11.7, point 13.i).
+    const off = await seen(`la fenêtre devait dire que le partage n'est pas activé, sans onglets, et proposer « ${t('share.inactive.activate')} » sans défiler`,
+      s => s.modal && s.modal.tabs.length === 0 && s.modal.body.includes(t('manage.off.title')) && s.modal.activateShown === true);
+    if (off.modal && !off.modal.footDown) run.note(kind, 'partage inactif : le pied devait rester en bas de la fenêtre');
+    if (off.modal && off.modal.greyed.includes('manage-activate')) run.note(kind, `partage inactif : « ${t('share.inactive.activate')} » devait être libre`);
+    if (off.modal && off.modal.outside.length) run.note(kind, `partage inactif : rien ne devait sortir de la fenêtre (sort : ${off.modal.outside.join(', ')})`);
+    // « Documents reliés… » marche sans le partage : l'écran s'ouvre, « Retour » ramène au premier.
+    if (await reach('[data-fk="manage-off-other"]')) {
+      await seen('« Documents reliés… » devait montrer la liste avec « Retour »', s => s.modal && s.modal.body.includes(t('manage.off.back')) && s.modal.activateShown === null);
+      await reach('[data-fk="manage-off-back"]');
+      await seen('« Retour » devait ramener à « Activer le partage… »', s => s.modal && s.modal.activateShown === true);
     }
-    await reach('[data-fk="manage-tab-spaces"]');
-    await seen('l\'onglet Espaces devait être choisi', s => s.modal && s.modal.focus === 'manage-tab-spaces');
     await reach('[data-fk="manage-activate"]');
-    await seen('« Activer le partage… » devait demander au contrôleur d\'activer, avec l\'onglet Espaces', s => s.acts.some(act => act[0] === 'activate' && act[1] === 'spaces'));
+    await seen('« Activer le partage… » devait demander au contrôleur d\'activer', s => s.acts.some(act => act[0] === 'activate' && act[1] === 'groups'));
     await page.run(why => { window.__activateWhy = why; }, t('rights.act.why.sharing.foreign'));
     await reach('[data-fk="manage-activate"]');
     await seen('ce qui empêche d\'activer devait se dire dans le pied de la fenêtre', s => s.modal && s.modal.foot === t('rights.act.why.sharing.foreign'));
@@ -172,7 +174,11 @@ async function manageFlow(page, run, t) {
     return clicked;
   };
   if (!(await run.clickSelector('[data-fk="share-manage"]'))) return;
-  const open = await seen('« Gérer les partages… » devait ouvrir la fenêtre sur « Options », le clavier dedans', s => s.modal && s.modal.body.includes(t('manage.options.structure')) && s.modal.tabs.length === 6);
+  const opened = await seen('« Gérer les partages… » devait ouvrir la fenêtre sur « Groupes », le clavier dedans', s => s.modal && s.modal.tabs.length === 6
+    && s.modal.tabs.filter(tab => tab[1] === 'true').map(tab => tab[0]).join() === t('manage.tab.groups'));
+  if (!opened.modal) return;
+  await reach('[data-fk="manage-tab-options"]');
+  const open = await seen('l\'onglet « Options » devait montrer la structure', s => s.modal && s.modal.body.includes(t('manage.options.structure')) && s.modal.tabs.length === 6);
   if (!open.modal) return;
   if (open.under !== 'hidden') run.note(kind, `la fenêtre « Partager » devait être cachée sous « Gérer les partages » (visibilité : ${open.under})`);
   // Les six onglets gardent la même hauteur et la même place (le titre ne saute plus), et un clic sur un onglet lui laisse le clavier.
@@ -340,8 +346,8 @@ async function manageFlow(page, run, t) {
   if (at) { await page.click(...at); await seen('le choix devait demander d\'écrire le droit de la racine', s => s.acts.some(act => act[0] === 'root' && act[1] === '@tous' && act[2] === 'lecture')); }
   // Au clavier : le clavier est sur l'onglet Catégories ; → et ← vont à l'onglet voisin en bouclant, Fin et Début au dernier et au premier, et l'onglet atteint est choisi et garde le clavier.
   await reach('[data-fk="manage-tab-cats"]');
-  const arrows = [['ArrowRight', 'other', '→ devait choisir « Autres documents »'], ['ArrowRight', 'options', '→ sur le dernier onglet devait boucler sur « Options »'], ['End', 'other', 'Fin devait choisir le dernier onglet'],
-    ['Home', 'options', 'Début devait choisir le premier onglet'], ['ArrowLeft', 'other', '← sur le premier onglet devait boucler sur le dernier'], ['ArrowLeft', 'cats', '← devait choisir « Catégories »']];
+  const arrows = [['ArrowRight', 'people', '→ devait choisir « Personnes »'], ['End', 'options', 'Fin devait choisir le dernier onglet'], ['ArrowRight', 'groups', '→ sur le dernier onglet devait boucler sur « Groupes »'],
+    ['ArrowLeft', 'options', '← sur le premier onglet devait boucler sur le dernier'], ['Home', 'groups', 'Début devait choisir le premier onglet'], ['ArrowRight', 'spaces', '→ devait choisir « Espaces »']];
   for (const [key, tab, what] of arrows) {
     await page.press(key);
     const now = await seen(what, s => s.modal && s.modal.focus === `manage-tab-${tab}` && s.modal.tabs.filter(entry => entry[1] === 'true').map(entry => entry[0]).join() === t(`manage.tab.${tab}`));

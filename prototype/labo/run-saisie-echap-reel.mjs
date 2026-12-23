@@ -128,12 +128,11 @@ async function playGroupe(context) {
   frame = await gfsFrame(page);
   await frame.locator('.ls-row').first().waitFor();
   await openManage(frame, t);
-  await frame.locator('[data-fk="manage-tab-spaces"]').click();
   await frame.locator('[data-fk="manage-activate"]').click();
   await frame.locator('.mod.ask').waitFor();
   await Promise.all([waitReload(page, frame).then(next => { frame = next; }), frame.locator('[data-fk="ask-yes"]').click()]);
   await frame.locator('.mod.mg .rt-content').waitFor({ timeout: 40000 });
-  check('le partage est activé : « Gérer les partages » se rouvre sur l\'onglet Espaces', await frame.locator('[data-fk="manage-space-new"]').isVisible());
+  check('le partage est activé : « Gérer les partages » se rouvre sur l\'onglet Groupes', await frame.locator('[data-fk="manage-group-new"]').isVisible());
 
   const { ask, settle, gone, asked, valueOf, keepOnEscape, focusKey } = saisieHelpers(page, frame, t);
   const win = frame.locator('.mod.mg');

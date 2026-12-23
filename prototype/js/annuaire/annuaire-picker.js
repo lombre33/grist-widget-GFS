@@ -23,18 +23,18 @@ export class Picking {
   // `choisirPersonne` d'une app : la fenêtre s'ouvre par-dessus l'app ; rend la personne choisie, ou null (annulé). Une seule à la fois. Jamais d'impasse
   // (règle du porteur du 04/12) : devant un document sans annuaire, ou un annuaire sans personne, la fenêtre propose le geste qui le règle (« Créer un
   // annuaire… », « Ajouter des personnes… ») ; ce geste fait, ou refusé, la fenêtre revient au choix, jusqu'à ce que la personne choisisse ou renonce.
-  async pick({ title = '', app = '' } = {}) {
+  async pick({ title = '', app = '', own = false } = {}) {
     if (this.#picker) return null;
     this.#abandoned = false;
     for (;;) {
-      const answer = await this.#once({ title, app });
+      const answer = await this.#once({ title, app, own });
       if (!answer || !answer.redirect) return answer;
       await this.#go(answer);
       if (this.#abandoned) return null; // l'app qui demandait est partie pendant le geste
     }
   }
 
-  async #once({ title, app }) {
+  async #once({ title, app, own }) {
     const x = this.#x;
     const { t } = x.o();
     let groups = [];
@@ -51,7 +51,8 @@ export class Picking {
     const blocked = (x.o().writeBlock && x.o().writeBlock()) || '';
     const redirects = { create: none ? { label: t('an.pick.create'), tip: t('an.pick.createTip'), blocked } : null,
       add: { label: t('an.pick.add'), blocked, tip: name => t('an.pick.addTip', { name }) } };
-    this.#picker = new PickWindow({ container: x.o().container, inertTargets: x.o().inertTargets, t, title, app, groups, problem, redirects });
+    this.#picker = new PickWindow({ container: x.o().container, inertTargets: x.o().inertTargets, t, title, app, own, groups, problem,
+      redirects });
     try { return await this.#picker.run(); } finally { this.#picker = null; }
   }
 
@@ -94,6 +95,17 @@ export class Picking {
     return [{ label: t('an.merge.title'), people: merged.people, path: person => (person.fields[labels.path] || []).join(' ; '), annuaire: sources[0].annuaire,
       addBlocked: addBlocked(sources[0].annuaire), origin: person => (person.fields[labels.origin] || [])[0] || '', source: person => person.source || null },
     ...groups];
+  }
+
+  // Le nom et le poste d'une adresse : la première fiche qui la porte, dans les annuaires que la personne lit. { name, title }, ou null.
+  async named(address) {
+    if (!this.#x.o().fullAccess()) return null;
+    const wanted = String(address || '').trim().toLowerCase();
+    for (const { people } of await this.#groups()) {
+      const found = people.find(person => String(person.email || '').trim().toLowerCase() === wanted);
+      if (found) return { name: found.name, title: found.title || '' };
+    }
+    return null;
   }
 
   // L'app qui demandait n'est plus là : la fenêtre se ferme sans rien rendre.

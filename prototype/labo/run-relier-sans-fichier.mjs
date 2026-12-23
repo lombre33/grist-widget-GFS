@@ -38,7 +38,7 @@ try {
   await source.frame.getByRole('menuitem', { name: new RegExp(`^${t('share.menu')}`) }).click();
   await source.frame.locator('.mod.sh .rt-content').waitFor();
   await source.frame.locator('[data-fk="share-manage"]').click();
-  await source.frame.locator('.mod.mg [data-fk="manage-tab-other"]').click();
+  await source.frame.locator('.mod.mg [data-fk="manage-tab-other"], .mod.mg [data-fk="manage-off-other"]').click(); // l'onglet, ou le lien tant que le partage n'est pas activé
   await source.frame.locator('.mod.mg [data-fk="manage-other-new"]').waitFor();
   check('l\'onglet « Autres documents » propose « Relier un document… », sans lien pour l\'instant', (await text(source.frame, '.mod.mg')).includes(t('manage.other.none')) && (await text(source.frame, '.mod.mg [data-fk="manage-other-new"]')) === t('manage.other.new'), await text(source.frame, '.mod.mg'));
   await shot(source.frame, '1-gerer');
@@ -86,7 +86,7 @@ try {
   await source.frame.getByRole('menuitem', { name: new RegExp(`^${t('share.menu')}`) }).click();
   await source.frame.locator('.mod.sh .rt-content').waitFor();
   await source.frame.locator('[data-fk="share-manage"]').click();
-  await source.frame.locator('.mod.mg [data-fk="manage-tab-other"]').click();
+  await source.frame.locator('.mod.mg [data-fk="manage-tab-other"], .mod.mg [data-fk="manage-off-other"]').click(); // l'onglet, ou le lien tant que le partage n'est pas activé
   await source.frame.locator('.mod.mg .rr[data-link]').waitFor({ timeout: 20000 });
   check('« Autres documents » liste le lien (un webhook chez l\'envoyeur)', (await webhooks(source)) === 1, await text(source.frame, '.mod.mg'));
   await source.page.waitForTimeout(6000);

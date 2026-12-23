@@ -48,6 +48,8 @@
 
 /* « Gérer les partages » (js/sharing/manage-window.js) : trois onglets, un groupe tapé dans une zone, les boutons du pied ; mêmes jetons. */
 .mg-tabs { margin: 0 0 6px; }
+.mg .mg-back { justify-content: flex-start; margin: 2px 0 10px; }
+.mg .mg-off .gf-empty { max-width: 560px; padding: 20px 0 0; } /* le partage pas activé : les deux gestes qui marchent sans lui sur une rangée, sans défiler à 700 × 400 */
 .mg .field.mg-area { height: auto; align-items: stretch; padding: 4px 6px; margin-top: 8px; }
 .mg .field textarea { flex: 1; min-width: 0; border: 0; background: transparent; outline: 0; resize: vertical; font: inherit; font-size: max(13px, var(--fs-min)); color: var(--text); }
 .mg .sg-new .field { margin-top: 8px; }

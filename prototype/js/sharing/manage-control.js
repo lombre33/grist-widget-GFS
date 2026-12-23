@@ -50,7 +50,7 @@ export class ManageControl {
   //   (l'annuaire sur
   //   son niveau : js/annuaire/annuaire-groups-control.js), identity?() (l'adresse de la personne : elle
   //   entre dans l'espace qu'elle crée), refresh?() (relire les fichiers de l'explorateur), openWindow?(options) (la fenêtre ; par défaut
-  //   js/sharing/manage-window.js) }
+  //   js/sharing/manage-window.js), namePerson?(adresse) → { name, title } d'après l'annuaire, ou null }
   constructor(opts) {
     this.#o = opts;
     // L'onglet « Personnes » (js/sharing/people-control.js) : il lit et écrit par les mêmes gestes que cette fenêtre.
@@ -355,7 +355,7 @@ export class ManageControl {
     return yes ? this.#o.otherStop(link) : null;
   }
 
-  // Ouvre la fenêtre (sur l'onglet `tab`, « Options » par défaut) ; rend la promesse de sa fermeture. À la fermeture, si quelque chose a été écrit,
+  // Ouvre la fenêtre (sur l'onglet `tab`, « Groupes » par défaut) ; rend la promesse de sa fermeture. À la fermeture, si quelque chose a été écrit,
   // l'explorateur relit ses fichiers (un espace créé s'y voit sans recharger la page : mesuré, labo/run-partager-vitesse.mjs).
   open(tab) {
     const { t, container, inertTargets } = this.#o;
@@ -374,6 +374,7 @@ export class ManageControl {
         onPickGroup: (state, space) => this.pickGroup(state, space), onNewSpaceGroup: (state, space, name) => this.addSpaceGroup(state, space, name),
           onRoot: (state, who, right) => this.setRoot(state, who, right),
         onChoosePerson: state => this.people.choose(state), onReadPerson: (state, person) => this.people.read(state, person),
+          onNamePerson: address => (this.#o.namePerson ? this.#o.namePerson(address) : null),
         onPeopleAct: (state, view, act) => this.peopleActions.run(state, view, act),
         onTransfer: (state, view, mode) => this.transfer.run(state, view, mode), onReprises: () => this.transfer.list(),
         locale: () => (this.#o.locale ? this.#o.locale() : 'fr'),

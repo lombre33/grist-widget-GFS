@@ -180,7 +180,6 @@ async function playGroup(run) {
   await frame.locator('.mod.sh .rt-content').waitFor();
   await fk(frame, 'share-manage').click();
   await frame.locator('.mod.mg .rt-content').waitFor();
-  await fk(frame, 'manage-tab-spaces').click();
   await fk(frame, 'manage-activate').click();
   await frame.locator('.mod.ask').waitFor();
   const old = frame;
@@ -190,6 +189,12 @@ async function playGroup(run) {
   await fk(frame, 'manage-tab-groups').click();
   await fk(frame, 'manage-group-new').click();
   await fk(frame, 'manage-group-name').waitFor();
+  // Le champ des postes se lit quand le clavier y arrive ; sans annuaire il se ferme, et son bouton prend sa place et le clavier (23/12).
+  await fk(frame, 'manage-group-postes').focus();
+  await fk(frame, 'manage-poste-fix').waitFor();
+  await page.waitForTimeout(200);
+  check('le champ des postes se ferme pendant que le clavier y est : le clavier passe à son bouton', await frame.evaluate(() => document.activeElement.dataset.fk) === 'manage-poste-fix');
+  await fk(frame, 'manage-group-name').focus();
   await tabTour(page, frame, '.mod.mg', 'Nouveau groupe (une adresse à la fois)');
   await fk(frame, 'manage-group-bulk-toggle').check();
   await page.waitForTimeout(200);

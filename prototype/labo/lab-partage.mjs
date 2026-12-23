@@ -69,7 +69,11 @@ export async function reopenedFrame(run) {
     return (await read('_grist_ACLRules')).filter(rule => /^GFS\s*:\s*Partages/.test(rule.memo || '')).length;
   }, run.docId).catch(() => 0);
   for (let i = 0; i < 60 && (await posed()) < 2; i += 1) await run.page.waitForTimeout(1000);
-  run.frame = await gfsFrame(run.page);
+  // La page se recharge juste après la pose : le cadre trouvé peut disparaître pendant qu'on le lit, on le cherche alors de nouveau.
+  for (let tries = 0; ; tries += 1) {
+    try { run.frame = await gfsFrame(run.page); return; } catch (error) { if (tries >= 3 || !/detached/i.test(String(error))) throw error; }
+    await run.page.waitForTimeout(1000);
+  }
 }
 
 // Ce que la fenêtre « Partager » (onglet « Dans un autre document Grist ») montre entre le clic sur un niveau du menu (« Copie à jour ») et le niveau changé : retour du porteur du 25/11

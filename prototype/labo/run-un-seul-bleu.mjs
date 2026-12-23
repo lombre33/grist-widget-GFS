@@ -94,12 +94,8 @@ try {
   await escape();
   await settingsWindow(ROW.manage);
   seen = await layer(frame);
-  check('« Gérer les partages » : « Fermer » neutre à droite, un bouton bleu au plus', faults(seen).length === 0, [faults(seen), seen]);
-  await frame.locator('.mod [role="tab"]').nth(1).click();
-  await page.waitForTimeout(300);
-  seen = await layer(frame);
-  check('son onglet « Groupes », partage pas encore activé : le seul bouton bleu est « Activer le partage… »', faults(seen).length === 0 && seen.blue.length === 1
-    && seen.blue[0] === t('share.inactive.activate'), [faults(seen), seen]);
+  check('« Gérer les partages », partage pas encore activé : le seul bouton bleu est « Activer le partage… », « Fermer » neutre à droite', faults(seen).length === 0
+    && seen.blue.join() === t('share.inactive.activate'), [faults(seen), seen]);
   await escape();
   await settingsWindow(ROW.security);
   seen = await layer(frame);

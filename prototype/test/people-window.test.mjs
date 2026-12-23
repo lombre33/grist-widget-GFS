@@ -20,7 +20,6 @@ const share = (id, target, who, right, extra = {}) => ({ id, Target: target, Per
 const walk = (node, list = []) => { if (typeof node === 'string') return list; list.push(node); node.children.forEach(child => walk(child, list)); return list; };
 const find = (root, fk) => walk(root).find(node => node.dataset && node.dataset.fk === fk);
 const texts = root => walk(root).filter(node => node.tag === 'small' || node.tag === 'b' || node.tag === 'p').map(node => node.textContent);
-const inactive = () => ({ tag: 'inactive', children: [], dataset: {}, textContent: 'inactif' });
 
 const groups = groupsOf([{ id: 1, Name: 'Equipe', People: CAM, Count: 1, Source: '', Members: ['L', CAM] }, { id: 3, Name: 'PUI', Source: 'org:Personnes', Node: '0:PUI', Count: 5,
   Members: ['L', CAM] }, { id: 2, Name: 'Référents RH', Source: 'Equipes', Count: 2, Members: ['L', CAM] }]);
@@ -39,7 +38,7 @@ const ctx = (extra = {}) => {
 
 test('sans personne choisie : la phrase, et un bouton « Choisir une personne… » qui ouvre le choix', () => {
   const view = ctx({ person: null, view: null });
-  const node = peopleTab(view, inactive);
+  const node = peopleTab(view);
   const button = find(node, 'people-choose');
   assert.equal(button.textContent, t('people.choose'));
   button.listeners.click[0]();
@@ -47,12 +46,12 @@ test('sans personne choisie : la phrase, et un bouton « Choisir une personne…
   assert.ok(texts(node).includes(t('people.lead')));
 });
 
-test('un propriétaire : la personne, ses pastilles, ses groupes avec leur origine, ses espaces et d\'où ils viennent, ce qu\'on lui a donné, ce qu\'elle a créé et donné', () => {
+test('un propriétaire : la personne, ses groupes comptés avec leur origine, ses espaces et d\'où ils viennent, ce qu\'on lui a donné, ce qu\'elle a créé et donné', () => {
   const view = ctx();
-  const node = peopleTab(view, inactive);
+  const node = peopleTab(view);
   assert.equal(find(node, 'people-person').elements[1].textContent, CAM);
   const all = texts(node).join(' | ');
-  assert.match(all, /3 groupes/);
+  assert.match(walk(node).map(item => item.textContent).join(' | '), /Groupes \(3\)/);
   assert.match(all, /Saisi dans/);
   assert.match(all, /Lu dans la table « Equipes »/);
   assert.match(all, /Lu dans l’organigramme de « Personnes »/);
@@ -71,11 +70,11 @@ test('un propriétaire : la personne, ses pastilles, ses groupes avec leur origi
 });
 
 test('ce que la personne a donné se déplie : les lignes avec le nom de ce qu\'elles ouvrent', () => {
-  const closed = peopleTab(ctx(), inactive);
+  const closed = peopleTab(ctx());
   assert.equal(find(closed, 'people-given-3'), undefined);
   const toggle = find(closed, 'people-given-toggle');
   assert.equal(toggle.attrs['aria-expanded'], 'false');
-  const open = peopleTab(ctx({ givenOpen: true }), inactive);
+  const open = peopleTab(ctx({ givenOpen: true }));
   assert.equal(find(open, 'people-given-3').elements[1].elements[0].textContent, 'Direction');
   assert.equal(find(open, 'people-given-toggle').attrs['aria-expanded'], 'true');
 });
@@ -83,7 +82,7 @@ test('ce que la personne a donné se déplie : les lignes avec le nom de ce qu\'
 test('un administrateur d\'espace : sa phrase dit ses espaces, les groupes disent qui seul les lit, un espace par un groupe qu\'on ne nomme pas dit ses candidats', () => {
   const guest = { owner: false, active: true, admin: { kind: 'spaces', keys: ['direction'] }, spaceRows, shareRows: shares.slice(0, 1), groups: [] };
   const view = accessOf({ person: CAM, shares: shares.slice(0, 1), groups: [], membersKnown: false, spaces: spaceRows, scope: guest.admin });
-  const node = peopleTab(ctx({ state: guest, view }), inactive);
+  const node = peopleTab(ctx({ state: guest, view }));
   const all = texts(node).join(' | ');
   assert.match(all, /Vous administrez « Direction »/);
   assert.match(all, new RegExp(t('people.groups.hidden')));
@@ -95,9 +94,8 @@ test('un administrateur d\'espace : sa phrase dit ses espaces, les groupes disen
   assert.match(all, new RegExp(t('people.given.hidden')));
   assert.doesNotMatch(all, new RegExp(t('people.received.none')));
   assert.doesNotMatch(all, new RegExp(t('people.given.none')));
-  const pills = walk(node).filter(item => item.className === 'an-pill' || (item.attrs && item.attrs.class === 'an-pill')).map(item => item.textContent).join(' | ');
-  assert.match(pills, /1 espace/);
-  assert.doesNotMatch(pills, /reçu|donné/);
+  assert.doesNotMatch(all, new RegExp(t('people.groups.none')));
+  assert.match(walk(node).map(item => item.textContent).join(' | '), /Espaces \(1\)/);
 });
 
 test('la fenêtre : un propriétaire a ses onglets dont « Personnes » ; un administrateur n\'a que cet onglet ; un éditeur sans rôle ne lit que à qui s\'adresser', () => {
@@ -111,12 +109,11 @@ test('la fenêtre : un propriétaire a ses onglets dont « Personnes » ; un adm
   assert.match(texts(plain).join(' '), new RegExp(t('manage.other').slice(0, 20)));
 });
 
-test('la personne pas encore lue : une phrase d\'attente, puis celle d\'une lecture qui échoue ; le partage non activé garde son geste', () => {
-  const waiting = peopleTab(ctx({ view: null }), inactive);
+test('la personne pas encore lue : une phrase d\'attente, puis celle d\'une lecture qui échoue ', () => {
+  const waiting = peopleTab(ctx({ view: null }));
   assert.ok(texts(waiting).join(' ').includes(t('people.reading', { address: CAM })));
-  const failed = peopleTab(ctx({ view: null, unreadable: true }), inactive);
+  const failed = peopleTab(ctx({ view: null, unreadable: true }));
   assert.ok(texts(failed).join(' ').includes(t('people.unreadable', { address: CAM })));
-  assert.equal(peopleTab(ctx({ state: { ...owner, active: false } }), inactive).tag, 'inactive');
 });
 
 // ---------- lot 2 : les gestes de chaque ligne ----------
@@ -125,7 +122,7 @@ const press = node => node.listeners.click[0]({ preventDefault() {} });
 
 test('lot 2, un propriétaire : un groupe tapé se retire et se remplace ; un groupe de table est grisé avec sa raison ; celui de l\'organigramme ouvre l\'annuaire', () => {
   const view = ctx();
-  const node = peopleTab(view, inactive);
+  const node = peopleTab(view);
   const remove = find(node, 'people-group-Equipe-remove');
   const replace = find(node, 'people-group-Equipe-replace');
   assert.equal(greyed(remove) || greyed(replace), false);
@@ -149,7 +146,7 @@ test('lot 2 : le groupe d\'un poste est lu comme tel : « Retirer du groupe » g
   assert.equal(view.groups[0].origin, 'poste');
   assert.equal(view.groups[0].source, 'Personnes');
   const calls = ctx({ view, state: { ...owner, groups: posts } });
-  const node = peopleTab(calls, inactive);
+  const node = peopleTab(calls);
   const remove = find(node, 'people-group-Direction RH-remove');
   assert.equal(greyed(remove), true);
   assert.equal(remove.attrs.title, t('people.group.why.poste', { table: 'Personnes' }));
@@ -161,14 +158,14 @@ test('lot 2 : le groupe d\'un poste est lu comme tel : « Retirer du groupe » g
 
 test('lot 2 : un accès par un groupe se retire de trois façons ; « Comment retirer ? » déplie le panneau, le groupe, l\'exception et « Laisser » y sont', () => {
   const closed = ctx();
-  const node = peopleTab(closed, inactive);
+  const node = peopleTab(closed);
   assert.equal(find(node, 'people-space-direction-how-panel'), undefined);
   const how = find(node, 'people-space-direction-how');
   assert.equal(how.attrs['aria-expanded'], 'false');
   press(how);
   assert.deepEqual(closed.calls.at(-1), ['how', 'direction']);
   const open = ctx({ howOpen: new Set(['direction']) });
-  const panel = peopleTab(open, inactive);
+  const panel = peopleTab(open);
   assert.ok(find(panel, 'people-space-direction-how-panel'));
   assert.match(texts(panel).join(' | '), /Cet accès vient du groupe « Equipe »/);
   press(find(panel, 'people-space-direction-group-Equipe'));
@@ -179,7 +176,7 @@ test('lot 2 : un accès par un groupe se retire de trois façons ; « Comment re
 
 test('lot 2 : un partage reçu se retire et se remplace, le geste porte la ligne et le nom de ce qu\'elle ouvre', () => {
   const view = ctx();
-  const node = peopleTab(view, inactive);
+  const node = peopleTab(view);
   press(find(node, 'people-received-2-remove'));
   press(find(node, 'people-received-2-replace'));
   assert.deepEqual(view.calls.filter(call => Array.isArray(call)).map(call => call[1]), ['remove', 'replace']);
@@ -189,7 +186,7 @@ test('lot 2 : un administrateur d\'espace écrit l\'exception ou demande à un p
   const guest = { owner: false, active: true, admin: { kind: 'spaces', keys: ['direction'] }, spaceRows, shareRows: shares.slice(0, 1), groups: [] };
   const view = accessOf({ person: CAM, shares: shares.slice(0, 1), groups: [], membersKnown: false, spaces: spaceRows, scope: guest.admin });
   const calls = ctx({ state: guest, view });
-  const node = peopleTab(calls, inactive);
+  const node = peopleTab(calls);
   const exception = find(node, 'people-space-direction-exception');
   assert.equal(greyed(exception), false);
   press(exception);
@@ -205,7 +202,7 @@ test('lot 2 : une exception déjà posée grise « Exception : aucun accès ici 
   const guest = { owner: false, active: true, admin: { kind: 'spaces', keys: ['direction'] }, spaceRows, shareRows: lines, groups: [] };
   const view = accessOf({ person: CAM, shares: lines, groups: [], membersKnown: false, spaces: spaceRows, scope: guest.admin });
   const calls = ctx({ state: guest, view });
-  const node = peopleTab(calls, inactive);
+  const node = peopleTab(calls);
   const exception = find(node, 'people-space-direction-exception');
   assert.ok(exception, 'le geste reste visible (grisé, jamais masqué)');
   assert.equal(greyed(exception), true);
@@ -221,7 +218,7 @@ test('lot 2 : un espace donné par l\'adresse a « Retirer » et « Remplacer pa
     share(4, 'dossier:achats/Budget', '#Equipe', 'lecture')];
   const rows = [{ id: 1, Key: 'achats', Name: 'Achats', Sees: ['L', CAM] }];
   const view = accessOf({ person: CAM, shares: lines, groups, membersKnown: true, spaces: rows });
-  const node = peopleTab(ctx({ state: { ...owner, spaceRows: rows, shareRows: lines }, view }), inactive);
+  const node = peopleTab(ctx({ state: { ...owner, spaceRows: rows, shareRows: lines }, view }));
   assert.ok(find(node, 'people-space-achats-remove'));
   assert.ok(find(node, 'people-space-achats-replace'));
   assert.ok(find(node, 'people-space-achats-exception-remove'));
@@ -234,8 +231,57 @@ test('lot 2 : un administrateur du document dont le rôle ne couvre pas la ligne
   const lines = [share(1, 'espace:achats', CAM, 'lecture')];
   const guestState = { owner: false, active: true, admin: { kind: 'spaces', keys: ['direction'] }, spaceRows, shareRows: lines, groups: [] };
   const view = { ...accessOf({ person: CAM, shares: lines, groups: [], membersKnown: false, spaces: spaceRows }), };
-  const node = peopleTab(ctx({ state: guestState, view }), inactive);
+  const node = peopleTab(ctx({ state: guestState, view }));
   const remove = find(node, 'people-space-achats-remove');
   assert.equal(greyed(remove), true);
   assert.equal(remove.attrs.title, t('people.why.denied'));
+});
+
+// ---------- 23/12, planches PA-1 et PA-3 de l'audit des quatre modules ----------
+const ORDER = root => walk(root).map(node => node.dataset && node.dataset.fk).filter(Boolean);
+
+test('les gestes pour tout reprendre sont sous le nom de la personne, avant ses accès', () => {
+  const order = ORDER(peopleTab(ctx()));
+  assert.ok(order.indexOf('people-person') < order.indexOf('people-transfer'));
+  assert.ok(order.indexOf('people-transfer') < order.indexOf('people-group-Equipe'));
+});
+
+test('les sections vides tiennent en une ligne ; une personne sans rien n\'a que cette ligne', () => {
+  const empty = accessOf({ person: CAM, shares: [], groups: [], membersKnown: true, spaces: [] });
+  const none = peopleTab(ctx({ view: empty, state: { ...owner, shareRows: [], spaceRows: [], groups: [] } }));
+  assert.match(find(none, 'people-elsewhere').textContent, /^Rien pour cette personne : aucun groupe, aucun espace, .*aucun partage donné\.$/);
+  assert.equal(walk(none).filter(node => node.className === 'sec').length, 1, 'une seule section : ce que GFS ne voit pas');
+  const some = accessOf({ person: CAM, shares: [], groups, membersKnown: true, spaces: [] });
+  assert.match(find(peopleTab(ctx({ view: some })), 'people-elsewhere').textContent, /^Ailleurs : aucun espace, /);
+});
+
+test('l\'annuaire donne le nom et le poste ; sans lui, l\'adresse seule', () => {
+  const named = find(peopleTab(ctx({ card: { person: CAM, name: 'Camille Durand', title: 'Directrice' } })), 'people-person');
+  assert.match(named.textContent, /Camille Durand/);
+  assert.match(named.textContent, /cam@example\.com · Directrice/);
+  assert.doesNotMatch(find(peopleTab(ctx()), 'people-person').textContent, /·/);
+});
+
+test('le partage pas activé : un seul écran, sans onglet, un seul bouton bleu, la structure et les documents reliés restent à portée', () => {
+  const calls = [];
+  const off = extra => ({ t, state: { owner: true, active: false, structure: { kind: 'close', label: 'rights.act.close', hint: 'rights.act.close.hint' } }, tab: 'spaces', links: [],
+    activate: () => calls.push('activate'), structure: () => calls.push('structure'), go: key => calls.push(['go', key]), say: text => calls.push(['say', text]), ...extra });
+  const node = manageBody(off());
+  assert.equal(walk(node).filter(item => item.attrs && item.attrs.role === 'tab').length, 0);
+  assert.equal(walk(node).filter(item => /\bprimary\b/.test(item.className || '')).length, 1);
+  press(find(node, 'manage-activate'));
+  press(find(node, 'manage-structure'));
+  press(find(node, 'manage-off-other'));
+  assert.deepEqual(calls, ['activate', 'structure', ['go', 'other']]);
+  const unread = manageBody(off({ state: { owner: true, active: false, structure: null } }));
+  assert.equal(greyed(find(unread, 'manage-structure')), true);
+  const other = manageBody(off({ tab: 'other' }));
+  assert.ok(find(other, 'manage-other-new'), 'relier un document marche sans partage');
+  assert.ok(find(other, 'manage-off-back'));
+});
+
+test('partage activé : les onglets dans l\'ordre d\'usage, « Options » en dernier', () => {
+  const body = manageBody(ctx({ tab: 'people' }));
+  const labels = walk(body).filter(node => node.attrs && node.attrs.role === 'tab').map(node => node.textContent);
+  assert.deepEqual(labels, ['groups', 'spaces', 'cats', 'people', 'other', 'options'].map(key => t(`manage.tab.${key}`)));
 });

@@ -20,7 +20,7 @@ import { skipMemory } from '../weight/weight-guard.js';
 import { AppLinks } from '../broker/links.js';
 import { createLinkDoor } from './link-door.js';
 import { loadAttachments, loadFiles } from '../explorer/explorer-data.js';
-import { createOrgGroup, posteSource, savePosteGroup, openGroupLevel, pickPerson, cancelPick, directories, places, createDirectory,
+import { createOrgGroup, posteSource, savePosteGroup, openGroupLevel, pickPerson, namePerson, cancelPick, directories, places, createDirectory,
   createPlaces } from './annuaire-entry.js';
 
 // `inner` : { reading: () => FilesReading, docApi: () => le moteur de partage } : ce que le contrôleur ne montre pas.
@@ -85,7 +85,7 @@ export function buildSharing(c, inner) {
     notice: text => c.notice(text), files: () => c.explorer.files, tidy: () => c.pageTree.tidy(),
     orgGroup: () => createOrgGroup(c), posteSource: () => posteSource(c), savePoste: payload => savePosteGroup(c, payload),
       openDirectory: group => openGroupLevel(c, group),
-    pickPerson: options => pickPerson(c, options),
+    pickPerson: options => pickPerson(c, options), namePerson: address => namePerson(c, address),
     sql: statement => c.sqlGate.read(statement),
   });
   c.weight = new WeightControl({ transfer: c.transfer, container: c.$('stage'), inertTargets: c.inertTargets, t: c.t,

@@ -4,12 +4,23 @@
 //   autre choix est jetée.
 
 export function peopleGestures(ctx, opts, { draw, reload, report }) {
+  // Le nom et le poste, d'après l'annuaire : lus à part (le module se charge peut-être), ils arrivent quand ils arrivent ; sans annuaire, l'adresse suffit. Un
+  // formulaire ouvert entre-temps dans un autre onglet n'est jamais redessiné.
+  const nameOf = async person => {
+    if (ctx.card && ctx.card.person === person) return;
+    ctx.card = null;
+    const card = opts.onNamePerson ? await opts.onNamePerson(person) : null;
+    if (!card || ctx.person !== person) return;
+    ctx.card = { ...card, person };
+    if (!ctx.form) draw();
+  };
   ctx.readPerson = async () => {
     const person = ctx.person;
     if (!person) return;
     ctx.view = null;
     ctx.unreadable = false;
     draw();
+    void nameOf(person);
     try {
       const view = await opts.onReadPerson(ctx.state, person);
       if (ctx.person === person) ctx.view = view;

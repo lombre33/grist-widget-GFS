@@ -98,7 +98,7 @@ test('les boutons d\'une fenêtre sont à droite de son pied, qu\'il y ait une p
 });
 
 test('« Gérer les partages » : le bleu va au geste de l\'onglet (« Nouveau groupe », « Nouvel espace »), plus à « Fermer »', () => {
-  const calls = buttonsOf(readFileSync(join(ROOT, 'js/sharing/manage-window.js'), 'utf8'));
+  const calls = ['manage-window.js', 'manage-inactive.js'].flatMap(name => buttonsOf(readFileSync(join(ROOT, 'js/sharing', name), 'utf8')));
   const byKey = key => calls.find(call => call.includes(`fk: '${key}'`));
   for (const key of ['manage-group-new', 'manage-space-new', 'manage-group-save', 'manage-activate']) assert.ok(mayBeBlue(byKey(key)), key);
   assert.ok(!mayBeBlue(byKey('manage-close')));

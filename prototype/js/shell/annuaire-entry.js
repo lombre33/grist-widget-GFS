@@ -63,6 +63,18 @@ export async function pickPerson(c, opts) {
   }
 }
 
+// Le nom et le poste d'une adresse, d'après les annuaires du document (« Personnes » de « Gérer les partages », 23/12) : { name, title }, ou null. Un
+// complément : un module ou une lecture qui échoue ne dérange pas la personne, son adresse reste affichée.
+export async function namePerson(c, address) {
+  try {
+    await control(c);
+    return await c.annuaire.named(address);
+  } catch (error) {
+    console.warn('GFS : le nom d\'une adresse ne se lit pas dans l\'annuaire', error);
+    return null;
+  }
+}
+
 // Les annuaires du document que l'app peut viser par une colonne Référence (contrats 5.4, point 17) : [{ nom, table, colonneNom }]. Même porte que le choix :
 // le module se charge à l'appel ; un module qui ne se charge pas se dit à la personne et ne donne aucun annuaire.
 export async function directories(c) {

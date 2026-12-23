@@ -11,7 +11,9 @@ import { groupButtons, howPanel, lineButtons, spaceButtons } from './people-butt
 import { transferRow } from './people-transfer-row.js';
 
 const lead = (t, text) => h('p', { class: 'rt-lead' }, icon('info'), h('span', null, text));
-const title = (t, key) => [h('div', { class: 'sec' }, t(`people.${key}`)), h('p', { class: 'fine' }, t(`people.${key}.sub`))];
+// Le titre d'une section, avec son nombre : les compteurs de l'en-tête ne redisent plus ce que les sections montrent (23/12, planche PA-3).
+const title = (t, key, n = 0) => [h('div', { class: 'sec' }, n ? t('people.count', { title: t(`people.${key}`), n }) : t(`people.${key}`)),
+  h('p', { class: 'fine' }, t(`people.${key}.sub`))];
 const row = (glyph, fk, name, notes, ...buttons) => h('li', { class: 'rr', dataset: { fk } }, icon(glyph, 'big'),
   h('span', { class: 'nm' }, h('b', null, name), ...notes.filter(Boolean).map(text => h('small', null, text))),
   buttons.length ? h('span', { class: 'pp-acts' }, ...buttons) : null);
@@ -30,16 +32,15 @@ function scopeLead(ctx) {
   return lead(t, t('people.lead.spaces', { names }));
 }
 
-function head(ctx, view) {
-  const { t, state } = ctx;
-  const full = !limitedTo(state);
-  const change = h('button', { type: 'button', class: 'btn xs', dataset: { fk: 'people-change' } }, t('people.change'));
+// La personne : son nom et son poste quand l'annuaire les connaît (`ctx.card`, lus à part : js/sharing/people-gestures.js), son adresse toujours.
+function head(ctx) {
+  const { t, person } = ctx;
+  const card = ctx.card && ctx.card.name ? ctx.card : null;
+  const change = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'people-change' } }, t('people.change'));
   change.addEventListener('click', () => void ctx.choosePerson());
-  const counts = [['groups', view.groups.length, view.membersKnown], ['spaces', view.spaces.length, true], ['received', view.received.length, full],
-    ['created', view.created.count, true], ['given', view.given.length, full]].filter(item => item[2]);
-  return [h('div', { class: 'rr pp-head', dataset: { fk: 'people-person' } }, h('span', { class: 'who' }, initials(view.person)),
-    h('span', { class: 'nm' }, h('b', null, view.person)), change),
-  h('p', { class: 'sg-members' }, ...counts.map(([key, n]) => h('span', { class: 'an-pill' }, t(`people.badge.${key}`, { n }))))];
+  return h('div', { class: 'rr pp-head', dataset: { fk: 'people-person' } }, h('span', { class: 'who' }, initials(card ? card.name : person)),
+    h('span', { class: 'nm' }, h('b', null, card ? card.name : person), card ? h('small', null, [person, card.title].filter(Boolean).join(' · ')) : null),
+      change);
 }
 
 // La ligne d'un groupe : d'où il vient, combien de personnes, combien d'accès il ouvre ; un groupe lu ailleurs dit où il se change.
@@ -53,9 +54,8 @@ function groupRow(ctx, group) {
 
 function groupsSection(ctx, view) {
   const { t } = ctx;
-  return [...title(t, 'groups'), !view.membersKnown ? none(t, 'people.groups.hidden') :
-    (view.groups.length ? list(view.groups.map(group => groupRow(ctx, group))) :
-    none(t, 'people.groups.none'))];
+  if (!view.membersKnown) return [...title(t, 'groups'), none(t, 'people.groups.hidden')];
+  return view.groups.length ? [...title(t, 'groups', view.groups.length), list(view.groups.map(group => groupRow(ctx, group)))] : [];
 }
 
 // D'où un espace est ouvert à la personne : l'adresse, un groupe (lequel), un groupe qu'on ne peut pas nommer, l'exception posée, les dossiers donnés.
@@ -89,7 +89,7 @@ function spacesSection(ctx, view) {
   const rows = view.spaces.flatMap(space => [row('folder', `people-space-${space.key}`, space.name, [spaceNotes(t, space).join(' · ')],
     ...spaceButtons(ctx, space)),
     ...(space.through.length && ctx.howOpen.has(space.key) ? [howPanel(ctx, space, view)] : []), ...folderRows(ctx, space)]);
-  return [...title(t, 'spaces'), rows.length ? list(rows) : none(t, 'people.spaces.none')];
+  return rows.length ? [...title(t, 'spaces', view.spaces.length), list(rows)] : [];
 }
 
 // Un partage reçu : ce qu'il ouvre, le droit, de qui, jusqu'à quand.
@@ -106,14 +106,14 @@ function receivedRow(ctx, item) {
 function receivedSection(ctx, view) {
   const { t, state } = ctx;
   if (limitedTo(state)) return [...title(t, 'received'), none(t, 'people.received.hidden')];
-  return [...title(t, 'received'), view.received.length ? list(view.received.map(item => receivedRow(ctx, item))) : none(t, 'people.received.none')];
+  return view.received.length ? [...title(t, 'received', view.received.length), list(view.received.map(item => receivedRow(ctx, item)))] : [];
 }
 
 // Ce que la personne a créé : un résumé (les fichiers, où ils sont rangés, combien sont donnés, combien de dossiers de « Moi » sont partagés).
 function createdSection(ctx, view) {
   const { t, state } = ctx;
   const made = view.created;
-  if (!made.count && !made.sharedFolders) return [...title(t, 'created'), none(t, 'people.created.none')];
+  if (!made.count && !made.sharedFolders) return [];
   const named = Object.entries(made.inSpaces).map(([key, n]) => t('people.created.space',
     { n, name: (state.spaceRows.find(item => String(item.Key) === key) || {}).Name || key }));
   const notes = [[made.inMoi ? t('people.created.moi', { n: made.inMoi, m: made.folders }) : '', ...named,
@@ -126,7 +126,7 @@ function createdSection(ctx, view) {
 function givenSection(ctx, view) {
   const { t, state } = ctx;
   if (limitedTo(state)) return [...title(t, 'given'), none(t, 'people.given.hidden')];
-  if (!view.given.length) return [...title(t, 'given'), none(t, 'people.given.none')];
+  if (!view.given.length) return [];
   const people = new Set(view.given.filter(line => !line.whoL.startsWith('#') && !line.whoL.startsWith('@')).map(line => line.whoL)).size;
   const groups = new Set(view.given.filter(line => line.whoL.startsWith('#')).map(line => line.whoL)).size;
   const owned = view.given.filter(line => line.authorOwner).length;
@@ -140,6 +140,19 @@ function givenSection(ctx, view) {
   return [...title(t, 'given'), list([main]), lines];
 }
 
+// Les sections vides tiennent en une ligne (23/12, planche PA-3) : « Ailleurs : aucun espace, rien de partagé… ». Seulement ce que la personne qui ouvre
+// l'écran a le droit de lire : ce qu'elle ne lit pas garde sa section et sa phrase.
+function elsewhere(ctx, view) {
+  const { t, state } = ctx;
+  const full = !limitedTo(state);
+  const empty = [['groups', view.membersKnown && !view.groups.length], ['spaces', !view.spaces.length], ['received', full && !view.received.length],
+    ['created', !view.created.count && !view.created.sharedFolders], ['given', full && !view.given.length]].filter(item => item[1]);
+  if (!empty.length) return null;
+  const all = empty.length === (full && view.membersKnown ? 5 : 2 + (view.membersKnown ? 1 : 0) + (full ? 2 : 0));
+  return h('p', { class: 'fine', dataset: { fk: 'people-elsewhere' } }, t(all ? 'people.nowhere' : 'people.elsewhere',
+    { list: empty.map(([key]) => t(`people.${key}.none`)).join(', ') }));
+}
+
 // Ce que GFS ne voit pas et ne change pas : toujours là, jamais promis.
 function limitsSection(ctx, view) {
   const { t, state } = ctx;
@@ -151,22 +164,20 @@ function limitsSection(ctx, view) {
     ...lines.map(text => h('p', { class: 'fine' }, text)))];
 }
 
-// Le contenu de l'onglet. `inactive` : la phrase et le geste de « Activer le partage » de la fenêtre (le partage doit être activé pour qu'il y ait des accès).
-export function peopleTab(ctx, inactive) {
-  const { t, state } = ctx;
-  if (!state.active) return inactive(ctx);
+// Le contenu de l'onglet : la personne, ce qu'on peut faire pour tout reprendre d'un coup, puis ses accès (le partage est activé, sinon la fenêtre montre
+// js/sharing/manage-inactive.js).
+export function peopleTab(ctx) {
+  const { t } = ctx;
   const top = scopeLead(ctx);
   if (!ctx.person) {
     const choose = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'people-choose' } }, icon('user'), t('people.choose'));
     choose.addEventListener('click', () => void ctx.choosePerson());
     return h('div', { class: 'pp' }, top, h('p', { class: 'fine' }, t('people.lead')), h('p', { class: 'sg-actions' }, choose));
   }
-  if (!ctx.view) return h('div', { class: 'pp' }, top, ...head(ctx, { person: ctx.person, groups: [], spaces: [], received: [], created: { count: 0 },
-    given: [],
-    membersKnown: true }),
+  const { view } = ctx;
+  if (!view) return h('div', { class: 'pp' }, top, head(ctx),
     h('p', { class: 'rt-none', 'aria-live': 'polite' }, t(ctx.unreadable ? 'people.unreadable' : 'people.reading', { address: ctx.person })));
-  const view = ctx.view;
-  return h('div', { class: 'pp' }, top, ...head(ctx, view), ...groupsSection(ctx, view), ...spacesSection(ctx, view), ...receivedSection(ctx, view),
-    ...createdSection(ctx, view),
-    ...givenSection(ctx, view), ...transferRow(ctx, view), ...limitsSection(ctx, view));
+  return h('div', { class: 'pp' }, top, head(ctx), transferRow(ctx, view), ...groupsSection(ctx, view), ...spacesSection(ctx, view),
+    ...receivedSection(ctx, view), ...createdSection(ctx, view), ...givenSection(ctx, view), elsewhere(ctx, view),
+    h('p', { class: 'fine' }, t('people.transfer.note')), ...limitsSection(ctx, view));
 }

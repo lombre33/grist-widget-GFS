@@ -42,7 +42,7 @@ async function openLink(run, rowName) {
   await run.frame.getByRole('menuitem', { name: new RegExp(`^${t('share.menu')}`) }).click();
   await run.frame.locator('.mod.sh').waitFor();
   await run.frame.locator('[data-fk="share-manage"]').click();
-  await run.frame.locator('.mod.mg [data-fk="manage-tab-other"]').click();
+  await run.frame.locator('.mod.mg [data-fk="manage-tab-other"], .mod.mg [data-fk="manage-off-other"]').click(); // l'onglet, ou le lien tant que le partage n'est pas activé
   await run.frame.locator('.mod.mg [data-fk="manage-other-new"]').waitFor();
   await run.frame.locator('.mod.mg [data-fk="manage-other-new"]').click();
   await run.frame.locator('.mod.so [data-fk="so-continue"]').waitFor();

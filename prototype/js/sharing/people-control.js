@@ -115,7 +115,7 @@ export class PeopleControl {
   }
 
   async #fromDirectory(away) {
-    const person = await this.#o.pickPerson({ title: this.#o.t('people.pick.title') });
+    const person = await this.#o.pickPerson({ title: this.#o.t('people.pick.title'), own: true });
     const address = person && lower(person.email);
     return address && ADDRESS.test(address) && !away.has(address) ? address : null;
   }

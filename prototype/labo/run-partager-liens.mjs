@@ -134,7 +134,7 @@ try {
   say('--- 6. « Gérer les partages > Autres documents » ---');
   await openTab(frame, 'Facture.pdf');
   await frame.locator('[data-fk="share-manage"]').click();
-  await frame.locator('.mod.mg [data-fk="manage-tab-other"]').click();
+  await frame.locator('.mod.mg [data-fk="manage-tab-other"], .mod.mg [data-fk="manage-off-other"]').click();
   await frame.locator('.mod.mg .rr[data-link]').waitFor();
   check('le lien est listé avec son document, son état et « Arrêter »', (await frame.locator('.mod.mg .rr[data-link]').count()) === 1 && (await text(frame, '.mod.mg .rr[data-link]')).includes(t('manage.other.stop')), await text(frame, '.mod.mg'));
   check('la fenêtre tient dans le panneau, contraste de 4,5:1', await fits(frame, '.mod.mg'), await contrastProblems(frame, '.mod.mg'));

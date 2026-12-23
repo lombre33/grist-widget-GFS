@@ -27,8 +27,8 @@ export class PickWindow {
   #refs = {};
   #done = null;
 
-  // opts : { container, inertTargets(), t, title (le texte de l'app, déjà traduit, ou ''), app (son nom, ou ''), problem (un texte à dire à la place de la
-  //   liste, ou ''),
+  // opts : { container, inertTargets(), t, title (le texte de l'app, déjà traduit, ou ''), app (son nom, ou ''), own (vrai : GFS demande pour lui-même, rien
+  //   ne part vers une app), problem (un texte à dire à la place de la liste, ou ''),
   //   groups: [{ label, people, path(personne) -> son rattachement, montré sur sa ligne, origin(personne) -> le nom de l'annuaire d'où elle vient, que l'app
   //   reçoit,
   //   source(personne) -> { table, ligne } ou null, annuaire (celui où « Ajouter des personnes » écrit), addBlocked (ce qui empêche d'y ajouter : la raison du
@@ -51,7 +51,8 @@ export class PickWindow {
     list: h('div', { class: 'an-pk-list', role: 'radiogroup', 'aria-label': t('an.pick.list') }),
     note: h('p', { class: 'mod-note an-set-note', 'aria-live': 'polite' }),
     go: h('div', { class: 'an-pk-go' }),
-    only: h('span', { class: 'an-pk-only' }, icon('shield'), h('span', null, t(this.#o.app ? 'an.pick.only' : 'an.pick.onlyNoApp', { app: this.#o.app }))),
+    only: this.#o.own ? null : h('span', { class: 'an-pk-only' }, icon('shield'),
+      h('span', null, t(this.#o.app ? 'an.pick.only' : 'an.pick.onlyNoApp', { app: this.#o.app }))),
     cancel: h('button', { type: 'button', class: 'btn', dataset: { fk: 'pk-cancel' } }, t('an.set.cancel')),
     ok: h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'pk-ok' } }, t('an.pick.choose')) };
     const head = h('header', { class: 'mod-head an-ed-head' }, icon('annuaire', 'an-pk-ic'), h('h2', { id: 'an-pk-title' }, t('an.pick.title')),

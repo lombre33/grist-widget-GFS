@@ -51,6 +51,14 @@ function countPeople(tree, { picked, chosen, followed }) {
   return rows.size;
 }
 
+// Ferme (ou rouvre) la zone de texte. Si le clavier y était, il passe au bouton qui sort de là (« Créer un annuaire… »), au lieu de se perdre.
+function shut(input, note, closed) {
+  const held = closed && input.ownerDocument.activeElement === input;
+  input.disabled = closed;
+  const button = held ? note.querySelector('button') : null;
+  if (button) button.focus({ preventScroll: true });
+}
+
 // opts : { t, host (où se pose la liste), ids (les postes déjà du groupe, par leur ligne), follow (les services déjà suivis, par leur nœud), fix(fix) (le geste
 //   du bouton d'une source qui ne se lit pas : il
 //   rend
@@ -106,7 +114,7 @@ export function posteField({ t, host, ids = [], follow = [], fix = null, need = 
     note.hidden = !parts.length;
     note.replaceChildren(...parts);
     const closed = Boolean(source) && !source.ok;
-    input.disabled = closed;
+    shut(input, note, closed);
     box.setAttribute('aria-disabled', closed ? 'true' : 'false');
   }
   // La liste est à cocher et reste ouverte (23/12, « plusieurs postes à la fois ») : les postes déjà du groupe y sont cochés, un clic en retire.

@@ -168,7 +168,7 @@
 .an-pk-row[aria-checked="true"] .an-pk-path { color: var(--text); }
 .an-pk-foot { flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; }
 .an-pk-foot .btn { flex: none; }
-.an-pk-only { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; min-width: 0; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
+.an-pk-only { display: inline-flex; flex: 1 1 150px; align-items: center; gap: 6px; margin-right: auto; min-width: 0; font-size: max(12px, var(--fs-min)); color: var(--text-muted); }
 .an-pk-only .ic { flex: none; width: 14px; height: 14px; }
 .an-pk-foot .mod-note { flex: 1 1 100%; order: -1; }
 .an-pk-foot .mod-note:empty { flex: 0 0 0; width: 0; margin: 0; }

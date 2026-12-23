@@ -38,7 +38,7 @@ function peopleState() {
     outside: [...modal.querySelectorAll('.sh-body *, .mod-foot *, .mod-head *')].filter(outside).map(node => node.className || node.tagName).slice(0, 5),
     keys: [...modal.querySelectorAll('[data-fk]')].map(node => node.dataset.fk), greyed: [...modal.querySelectorAll('[aria-disabled="true"]')].map(node => node.dataset.fk || node.className),
     chooseSeen: seen('[data-fk="people-choose"]'), changeSeen: seen('[data-fk="people-change"]'), footDown: Math.abs(foot.bottom - box.bottom) <= 2,
-    pills: [...modal.querySelectorAll('.pp-head + .sg-members .an-pill')].map(text), rows: [...modal.querySelectorAll('.rr[data-fk]')].map(node => [node.dataset.fk, text(node)]),
+    rows: [...modal.querySelectorAll('.rr[data-fk]')].map(node => [node.dataset.fk, text(node)]),
     scrolls: body.scrollHeight > body.clientHeight + 1, expanded: (modal.querySelector('[data-fk="people-given-toggle"]') || { getAttribute: () => null }).getAttribute('aria-expanded'),
   };
   return out;
@@ -131,7 +131,7 @@ export async function personnesProblems(page, language, tag) {
       if (!open.modal.keys.includes('people-choose') || open.modal.chooseSeen !== true) run.note(kind, '« Choisir une personne » devait être visible sans défiler');
       if (role === 'space' && !open.modal.body.includes('« Direction »')) run.note(kind, 'l\'administrateur d\'un espace devait lire en haut le nom de son espace');
       if (!(await press('people-choose'))) continue;
-      const read = await seen(kind, 'le choix devait lire la personne : son adresse, ses badges, ses espaces', s => s.modal && s.modal.keys.includes('people-person') && s.modal.keys.includes('people-space-direction'));
+      const read = await seen(kind, 'le choix devait lire la personne : son adresse, ses espaces', s => s.modal && s.modal.keys.includes('people-person') && s.modal.keys.includes('people-space-direction'));
       if (!read.modal) continue;
       fits(kind, 'après le choix', read);
       if (!read.modal.body.includes(LONG_PERSON)) run.note(kind, 'l\'adresse très longue devait se lire en entier dans l\'en-tête');

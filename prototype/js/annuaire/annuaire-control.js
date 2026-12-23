@@ -245,6 +245,7 @@ export class AnnuaireControl {
 
   // `choisirPersonne` d'une app (js/annuaire/annuaire-picker.js) : rend la personne choisie, ou null ; une seule fenêtre à la fois.
   pick(opts) { return this.#picking.pick(opts); }
+  named(address) { return this.#picking.named(address); } // le nom et le poste d'une adresse, ou null
 
   // L'app qui demandait n'est plus là : la fenêtre se ferme sans rien rendre.
   cancelPick() { this.#picking.cancel(); }

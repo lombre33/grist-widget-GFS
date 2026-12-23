@@ -75,25 +75,30 @@ async function playOwner(run) {
   frame = await gfsFrame(page);
   await frame.locator('.ls-row').first().waitFor();
 
-  say('--- 1. « Gérer les partages » sans partage activé : plus d\'impasse, « Activer le partage… » est là, et la fenêtre se rouvre sur le même onglet ---');
+  say('--- 1. « Gérer les partages » sans partage activé : plus d\'impasse, « Activer le partage… » est là, et la fenêtre se rouvre sur ses onglets ---');
   await openShareFor(frame, FIRST);
   await openManage(frame);
-  for (const tab of ['groups', 'spaces', 'cats']) {
-    await frame.locator(`[data-fk="manage-tab-${tab}"]`).click();
-    const text = (await frame.locator('.mod.mg .mg-panel').innerText()).replace(/\s+/g, ' ');
-    check(`l'onglet ${tab} dit que le partage n'est pas activé et propose de l'activer ici`, text.includes(t('manage.inactive')) && await frame.locator('[data-fk="manage-activate"]').isVisible() &&
-      !/Ouvrez « Partager/.test(text), text);
-  }
-  check('l\'onglet tient à 700 × 400, lisible, avec le bouton', await fits(frame, '.mod.mg') && await frame.locator('[data-fk="manage-activate"]').isVisible());
+  const off = (await frame.locator('.mod.mg .mg-panel').innerText()).replace(/\s+/g, ' ');
+  check('un seul écran, sans onglet : ce que le partage apporte, et le geste ici même', off.includes(t('manage.off.title')) && (await frame.locator('.mod.mg [role="tab"]').count()) === 0 &&
+    (await frame.locator('.mod.mg .btn.primary').count()) === 1, off);
+  const room = await frame.locator('.mod.mg .sh-body').evaluate(node => node.scrollHeight - node.clientHeight);
+  check('l\'écran tient à 700 × 400, lisible, sans défiler', await fits(frame, '.mod.mg') && await frame.locator('[data-fk="manage-activate"]').isVisible() && room <= 1, room);
+  check('les deux gestes qui marchent sans partage tiennent sur une rangée', await frame.locator('.mg-off .empty-btns').evaluate(node => new Set([...node.children].map(child => child.offsetTop)).size === 1));
+  const foot = (await frame.locator('.mod.mg .mod-foot').innerText()).replace(/\s+/g, ' ').trim();
+  check('le pied ne dit pas que des changements s\'enregistrent : rien n\'est à enregistrer', foot === t('share.done'), foot);
   await shot(frame, '0-activer-ici');
-  await frame.locator('[data-fk="manage-tab-spaces"]').click();
+  await frame.locator('[data-fk="manage-off-other"]').click();
+  await frame.locator('[data-fk="manage-other-new"]').waitFor();
+  check('sans partage, les documents reliés restent à un clic, avec un retour', await frame.locator('[data-fk="manage-off-back"]').isVisible());
+  await shot(frame, '0b-documents-relies');
+  await frame.locator('[data-fk="manage-off-back"]').click();
   await frame.locator('[data-fk="manage-activate"]').click();
   await frame.locator('.mod.ask').waitFor();
   check('la question est la même que dans « Partager… »', (await frame.locator('.mod.ask h2').innerText()) === t('rights.ask.sharing.title'));
   await Promise.all([waitReload(page, frame).then(next => { frame = next; }), frame.locator('[data-fk="ask-yes"]').click()]);
   await frame.locator('.mod.mg .rt-content').waitFor({ timeout: 40000 });
-  check('après le rechargement, « Gérer les partages » se rouvre sur l\'onglet Espaces, le partage est activé', (await frame.locator('.mod.mg [role="tab"][aria-selected="true"]').innerText()).trim() === t('manage.tab.spaces') &&
-    await frame.locator('[data-fk="manage-space-new"]').isVisible());
+  check('après le rechargement, « Gérer les partages » se rouvre sur l\'onglet Groupes, le premier, le partage est activé', (await frame.locator('.mod.mg [role="tab"][aria-selected="true"]').innerText()).trim() === t('manage.tab.groups') &&
+    await frame.locator('[data-fk="manage-group-new"]').isVisible());
   await closeManage(frame);
   await openShareFor(frame, FIRST);
   const tables = ((await call(page, 'GET', `/api/docs/${run.docId}/tables`)).json.tables || []).map(table => table.id);
@@ -105,7 +110,7 @@ async function playOwner(run) {
   check('« Gérer les partages… » est dans la fenêtre « Partager », possible pour un propriétaire', (await frame.locator('[data-fk="share-manage"]').count()) === 1 && (await frame.locator('[data-fk="share-manage"]').getAttribute('aria-disabled')) === null);
   await openManage(frame);
   check('la fenêtre tient dans la page, lisible', await fits(frame, '.mod.mg'), [await contrastProblems(frame, '.mod.mg')]);
-  await shot(frame, '1-options');
+  await shot(frame, '1-groupes');
   await frame.locator('[data-fk="manage-tab-groups"]').click();
   await frame.locator('[data-fk="manage-group-new"]').click();
   await frame.locator('[data-fk="manage-group-name"]').fill('Achats');
@@ -181,6 +186,23 @@ async function playOwner(run) {
   await frame.locator('.rr[data-group="Achats"]').filter({ hasText: '2' }).waitFor({ timeout: 15000 });
   const rowA2 = (await inModels(run))[PRIVATE_A];
   check('le modèle suit : le lecteur est maintenant dans GFS_Readers', readers(rowA2).includes(VIEWER) && readers(rowA2).includes(EDITOR), rowA2 && rowA2.GFS_Readers);
+
+  say('--- 5b. « Personnes » : les gestes en tête, les sections vides en une ligne ---');
+  await frame.locator('[data-fk="manage-tab-people"]').click();
+  await frame.locator('[data-fk="people-choose"]').click();
+  await frame.locator('.mod.pk .wk-row button').filter({ hasText: VIEWER }).first().click();
+  await frame.locator('[data-fk="people-transfer"]').waitFor();
+  const seenAt = await frame.locator('.mod.mg').evaluate(win => {
+    const foot = win.querySelector('.mod-foot').getBoundingClientRect().top;
+    const top = key => { const node = win.querySelector(`[data-fk="${key}"]`); return node ? Math.round(node.getBoundingClientRect().top) : null; };
+    return { foot: Math.round(foot), person: top('people-person'), transfer: top('people-transfer'), retire: top('people-retire-all'), group: top('people-group-Achats') };
+  });
+  check('les gestes pour tout reprendre sont sous l\'adresse, visibles sans défiler, avant ses groupes', seenAt.person < seenAt.transfer && seenAt.transfer === seenAt.retire && seenAt.transfer < seenAt.group
+    && seenAt.group < seenAt.foot, seenAt);
+  const elsewhere = (await frame.locator('[data-fk="people-elsewhere"]').innerText()).trim();
+  check('ce qui est vide tient en une ligne', elsewhere.includes(t('people.spaces.none')) && elsewhere.includes(t('people.given.none')), elsewhere);
+  check('l\'onglet tient dans la fenêtre, lisible', await fits(frame, '.mod.mg'), [await contrastProblems(frame, '.mod.mg')]);
+  await shot(frame, '5b-personnes');
 
   say('--- 6. catégories : « Lecture » aux éditeurs sur tout le document ---');
   await frame.locator('[data-fk="manage-tab-cats"]').click();

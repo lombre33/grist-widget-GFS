@@ -224,8 +224,10 @@ async function play(run) {
   check('le groupe est écrit : son niveau, son annuaire, ses membres calculés', Boolean(made) && made.Source === 'org:Personnes' && made.Node && Number(made.Count) === people, JSON.stringify(made));
   check('Grist a la colonne d\'aide et les règles de GFS (une note chacune)', (await columnsOf(run)).includes('GFS_Node') && (await mineOf(run)).length >= 2
     && (await mineOf(run)).every(rule => /^GFS : Annuaire · /.test(rule.memo)), (await mineOf(run)).map(rule => rule.permissionsText));
-  const whole = ((await rowsOf(run, '_grist_ACLResources')) || []).filter(resource => resource.tableId === 'Personnes' && resource.colIds === '*');
-  check('aucune règle sur la table entière : l\'annuaire reste modifiable comme avant (pas de verrou réel)', whole.length === 0, whole);
+  const whole = ((await rowsOf(run, '_grist_ACLResources')) || []).filter(resource => resource.tableId === 'Personnes' && resource.colIds === '*').map(resource => resource.id);
+  const onWhole = ((await rowsOf(run, '_grist_ACLRules')) || []).filter(rule => whole.includes(rule.resource)).map(rule => rule.permissionsText);
+  check('sur la table entière, seulement la garde de création (contrats 11.39, point 5) : l\'annuaire reste modifiable comme avant (pas de verrou réel)',
+    onWhole.every(rights => rights === '-C'), onWhole);
   check('la fenêtre « Gérer les partages » se rouvre sur « Groupes » avec le groupe, son origine et son nombre', (await frame.locator(`.mod.mg .rr[data-origin="org"]`).count()) === 1
     && (await frame.locator('.mod.mg .rr[data-origin="org"]').innerText()).includes(t('manage.groups.org', { table: 'Personnes' })), await frame.locator('.mod.mg').innerText());
   check('« Gérer les partages » tient dans 700 × 400, lisible', await fits(frame, '.mod.mg'), [await contrastProblems(frame, '.mod.mg')]);
@@ -236,6 +238,23 @@ async function play(run) {
   const chips = await frame.locator('.mod.mg .sg-members .an-pill').count();
   check('« Voir » montre les personnes du groupe (leurs adresses : autant que le groupe en compte)', chips === people, [chips, people]);
   await shot(frame, '8-membres');
+  // « Personnes » (23/12) : le nom et le poste viennent de l'annuaire, l'adresse reste dessous.
+  const address = (await frame.locator('.mod.mg .sg-members .an-pill').first().innerText()).trim();
+  const named = ((await rowsOf(run, 'Personnes')) || []).find(row => Object.values(row).includes(address));
+  await frame.locator('[data-fk="manage-tab-people"]').click();
+  await frame.locator('[data-fk="people-choose"]').click();
+  await frame.locator('.mod.pk [data-fk="pick-@annuaire"]').click(); // « Choisir dans l'annuaire… », en tête de la liste
+  await frame.locator('.mod.an-pk').waitFor({ state: 'visible' });
+  check('le choix d\'une personne tient ses deux boutons sur une ligne, et ne parle pas d\'une app', (await frame.locator('.an-pk-foot').evaluate(foot =>
+    new Set([...foot.querySelectorAll('.btn')].map(node => Math.round(node.getBoundingClientRect().top))).size)) === 1
+    && (await frame.locator('.an-pk-only').count()) === 0, address);
+  await frame.locator(`.an-pk-row[data-row="${named.id}"]`).click();
+  await frame.locator('[data-fk="pk-ok"]').click();
+  await frame.locator('[data-fk="people-person"] small').waitFor({ timeout: 25000 });
+  const who = (await frame.locator('[data-fk="people-person"] .nm').innerText()).split('\n').map(line => line.trim());
+  check('« Personnes » dit le nom de la personne, puis son adresse et son poste', who[0] !== address && !who[0].includes('@') && who[1].startsWith(address), who);
+  await shot(frame, '8b-personne');
+  await frame.locator('[data-fk="manage-tab-groups"]').click();
   await frame.locator(`[data-fk="manage-where-${name}"]`).click();
   await frame.locator('.mod.an').waitFor({ state: 'visible' });
   await frame.locator('.an-person').first().waitFor({ timeout: 25000 });

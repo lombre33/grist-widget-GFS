@@ -12,6 +12,7 @@ import { CATEGORIES } from './sharing-model.js';
 import { addressField } from './address-field.js';
 import { posteField } from './poste-field.js';
 import { closeSuggest } from '../ui/suggest-list.js';
+import { inactiveScreen } from './manage-inactive.js';
 import { otherManageTab } from './manage-other-tab.js';
 import { formerSection } from './manage-former.js';
 import { authorlessSection } from './manage-authorless.js';
@@ -21,20 +22,12 @@ import { peopleTab } from './people-window.js';
 import { peopleGestures } from './people-gestures.js';
 import { replaceKeepingFocus, tabList } from '../ui/tabs.js';
 
-const TABS = Object.freeze(['options', 'groups', 'spaces', 'cats', 'people', 'other']);
+// L'ordre d'usage (23/12, planche PA-1) : ce qu'on fait souvent d'abord, les options du document en dernier.
+const TABS = Object.freeze(['groups', 'spaces', 'cats', 'people', 'other', 'options']);
 const CATS = Object.freeze([{ who: CATEGORIES.editeurs, key: 'editeurs', glyph: 'edit' }, { who: CATEGORIES.tous, key: 'tous', glyph: 'globe' }]);
 const RIGHTS = Object.freeze(['lecture', 'ecriture']);
 
 const lead = (t, key) => h('p', { class: 'rt-lead' }, icon('lock'), h('span', null, t(key)));
-
-// Le partage n'est pas activé : jamais une impasse (demande du 30/11). La phrase, et le geste ici même : le même que « Activer le partage… » de la fenêtre
-// « Partager » (il vaut pour tout le document ; la question dit ce que GFS écrit, puis la page se recharge et cette fenêtre se rouvre sur le même onglet).
-function inactiveTab(ctx) {
-  const { t } = ctx;
-  const activate = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'manage-activate' } }, t('share.inactive.activate'));
-  activate.addEventListener('click', () => void ctx.activate());
-  return h('div', null, lead(t, 'manage.inactive'), h('p', { class: 'sg-actions' }, activate));
-}
 
 // Les protections de l'audit du 25/11 (js/sharing/hardening.js) : le bouton « Renforcer le partage… » (grisé, jamais masqué, quand tout est posé) et ce qu'il
 // écrit.
@@ -190,7 +183,6 @@ function suggestButtons(ctx, people, postes) {
 
 function groupsTab(ctx) {
   const { t, state } = ctx;
-  if (!state.active) return inactiveTab(ctx);
   if (ctx.editing !== null) return h('div', null, h('div', { class: 'sec' }, t(ctx.editing ? 'manage.groups.editing' : 'manage.groups.new')),
     groupForm(ctx, ctx.editing || null));
   const create = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'manage-group-new' } }, icon('plus'), t('manage.groups.new'));
@@ -248,7 +240,6 @@ function spaceDetail(ctx, space) {
 
 function spacesTab(ctx) {
   const { t, state } = ctx;
-  if (!state.active) return inactiveTab(ctx);
   const open = ctx.space && state.spaces.find(item => item.key === ctx.space);
   if (open && ctx.draft && ctx.draft.space === open.key) return h('div', null, h('div', { class: 'sec' }, t('manage.spaces.newGroup', { name: open.name })),
     groupForm(ctx, null, ctx.draft));
@@ -277,7 +268,6 @@ function categoryRow(ctx, cat) {
 
 function catsTab(ctx) {
   const { t, state } = ctx;
-  if (!state.active) return inactiveTab(ctx);
   return h('div', null, h('p', { class: 'fine' }, t('manage.cats.lead')), h('ul', { class: 'rt-list sg-list' }, ...CATS.map(cat => categoryRow(ctx, cat))),
     h('p', { class: 'fine' }, t('manage.cats.hint')));
 }
@@ -287,18 +277,16 @@ function catsTab(ctx) {
 export function manageBody(ctx) {
   const { t, state } = ctx;
   if (state.owner === false && state.admin) return h('div', { class: 'rt-content' },
-    h('div', { class: 'mg-panel', role: 'region', 'aria-label': t('manage.tab.people') },
-    peopleTab(ctx, inactiveTab)));
+    h('div', { class: 'mg-panel', role: 'region', 'aria-label': t('manage.tab.people') }, peopleTab(ctx)));
   if (state.owner !== true) return lead(t, state.owner === false ? 'manage.other' : 'manage.unknown');
+  if (!state.active) return h('div', { class: 'rt-content' }, inactiveScreen(ctx));
   const tabs = tabList({ keys: TABS, selected: ctx.tab, label: t('manage.title'), prefix: 'manage', text: key => t(`manage.tab.${key}`),
     onSelect: key => ctx.go(key) });
-  const panel = { options: optionsTab, groups: groupsTab, spaces: spacesTab, cats: catsTab, people: context => peopleTab(context, inactiveTab),
-    other: otherManageTab }[
-    ctx.tab](ctx);
+  const panel = { options: optionsTab, groups: groupsTab, spaces: spacesTab, cats: catsTab, people: peopleTab, other: otherManageTab }[ctx.tab](ctx);
   return h('div', { class: 'rt-content' }, tabs, h('div', { class: 'mg-panel', role: 'tabpanel', 'aria-labelledby': `manage-tab-${ctx.tab}` }, panel));
 }
 
-// opts : { container, t, inertTargets, startTab ('options' par défaut), onActivate(onglet) → la phrase de ce qui empêche d'activer le partage, ou null, load()
+// opts : { container, t, inertTargets, startTab ('groups' par défaut), onActivate(onglet) → la phrase de ce qui empêche d'activer le partage, ou null, load()
 //   → état, onAddGroup(state, { name, people }), onUpdateGroup(id, people), onRemoveGroup(id), onReadTable(state),
 //   onOrgGroup() → vrai quand un groupe de l'organigramme est écrit (l'annuaire, puis le niveau : js/annuaire/annuaire-groups-control.js), onPosteSource() →
 //   les postes
@@ -324,7 +312,7 @@ export function manageBody(ctx) {
 export function openManage(opts) {
   const { container, t } = opts;
   const body = h('div', { class: 'ask-body rt-body sh-body' }, h('p', { class: 'rt-none', 'aria-live': 'polite' }, t('share.loading')));
-  const status = h('p', { class: 'mod-note', 'aria-live': 'polite' }, t('share.foot'));
+  const status = h('p', { class: 'mod-note', 'aria-live': 'polite' });
   const close = h('button', { type: 'button', class: 'btn', dataset: { fk: 'manage-close' } }, t('share.done'));
   const dialog = h('section', { class: 'mod pt sh mg', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'manage-title' },
     h('header', { class: 'mod-head' }, h('h2', { id: 'manage-title' }, t('manage.title')), h('p', { class: 'mod-count' }, t('manage.sub'))), body,
@@ -335,12 +323,17 @@ export function openManage(opts) {
   const { done, result } = openModal({ container, section: dialog, inertTargets: opts.inertTargets, first: close, cancel: null,
     keepOpen: () => closeSuggest() || guard.hold(() => done(null)) });
   close.addEventListener('click', () => guard.request(() => done(null)));
-  const ctx = { t, container, state: null, tab: TABS.includes(opts.startTab) ? opts.startTab : 'options', editing: null, space: null, draft: null, links: null,
+  const ctx = { t, container, state: null, tab: TABS.includes(opts.startTab) ? opts.startTab : 'groups', editing: null, space: null, draft: null, links: null,
     members: new Set(), form: null, guard, say: text => { status.textContent = text; },
-    locale: opts.locale ? opts.locale() : 'fr', person: null, view: null, unreadable: false, givenOpen: false, howOpen: new Set() };
+    locale: opts.locale ? opts.locale() : 'fr', person: null, card: null, view: null, unreadable: false, givenOpen: false, howOpen: new Set() };
   const draw = () => { if (dialog.isConnected && ctx.state) { ctx.form = null; replaceKeepingFocus(body, manageBody(ctx)); } };
   const reload = async () => {
-    try { ctx.state = await opts.load(); draw(); } catch (error) {
+    try {
+      const first = !ctx.state;
+      ctx.state = await opts.load();
+      if (first && ctx.state.active) ctx.say(t('share.foot')); // rien à enregistrer tant que le partage n'est pas activé : le pied se tait
+      draw();
+    } catch (error) {
       if (dialog.isConnected) body.replaceChildren(h('p', { class: 'rt-none' }, t('manage.unreadable'))); }
   };
   const write = async job => {

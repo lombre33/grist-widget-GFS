@@ -85,10 +85,10 @@ export class AppsState {
     return this.#change(id, withApp(this.apps, manifest, on));
   }
 
-  setExtension(id, extensionId, on) {
+  setExtension(id, extensionId, on, mode) {
     const manifest = this.manifest(id);
     if (!manifest || !extensionsOf(manifest).some(ext => ext.id === extensionId)) return Promise.resolve(false);
-    return this.#change(id, withExtension(this.apps, manifest, extensionId, on));
+    return this.#change(id, withExtension(this.apps, manifest, extensionId, on, mode));
   }
 
   setMode(id, extensionId, mode) {

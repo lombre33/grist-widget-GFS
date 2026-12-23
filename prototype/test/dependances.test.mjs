@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { dependencyRows, matchesFilter, summary, safeLink, scopeRow, groupsOf, FILTERS } from '../js/apps/dependencies-model.js';
+import { dependencyRows, copyBytes, safeLink } from '../js/apps/dependencies-model.js';
 import { licenceFit } from '../js/apps/licences.js';
 import { fingerprint, verifyCopy, verdict } from '../js/apps/dependencies-audit.js';
 import { readCatalogue } from '../js/apps/libraries.js';
@@ -81,20 +81,19 @@ test('sans app qui la demande, une bibliothèque est « au catalogue, demandée 
   assert.equal(rows.marked.depot, 'https://github.com/markedjs/marked');
 });
 
-test('aucun paquet que GFS sert n\'a d\'avis au relevé du jour (Plotly en est sorti le 22/12) : le filtre « Avis » ne montre rien', () => {
+test('aucun paquet que GFS sert n\'a d\'avis au relevé du jour (Plotly en est sorti le 22/12) : aucune ligne n\'est en faille', () => {
   const rows = rowsOf();
-  assert.deepEqual(rows.filter(row => matchesFilter(row, 'advisories')).map(row => row.paquet), []);
+  assert.deepEqual(rows.filter(row => row.flagged).map(row => row.paquet), []);
   assert.equal(rows.some(row => row.paquet === 'plotly.js-basic-dist-min'), false);
 });
 
-test('l\'avis d\'un paquet (critique, corrigé en 15.0.13) est rattaché à la ligne servie, et lui seul : un filtre « Avis » ne montre que lui', () => {
+test('l\'avis d\'un paquet (critique, corrigé en 15.0.13) est rattaché à la ligne servie, et à elle seule', () => {
   const rows = rowsOf({ releve: releveWithAdvisory() });
   const marked = byName(rows).marked;
   assert.equal(marked.advisories.length, 1);
   assert.equal(marked.worst.niveau, 'critical');
   assert.equal(marked.worst.corrigeEn, '15.0.13');
-  assert.deepEqual(rows.filter(row => matchesFilter(row, 'advisories')).map(row => row.paquet), ['marked']);
-  assert.equal(summary(rows).counts.advisories, 1);
+  assert.deepEqual(rows.filter(row => row.flagged).map(row => row.paquet), ['marked']);
 });
 
 test('l\'état d\'une ligne vient des apps : active (extension cochée, app installée), installée non utilisée, prête (app pas installée) ; une fonction native n\'est active qu\'en copie figée', () => {
@@ -136,16 +135,11 @@ test('un relevé fait pour une autre version que celle que GFS sert ne dit rien 
   assert.deepEqual([echarts.advisories.length, echarts.flagged, echarts.updatable, echarts.worst], [0, false, false, null]);
 });
 
-test('les filtres et le pied : le nombre de lignes par filtre et le poids des copies, chaque fichier compté une fois même quand six paquets le portent', () => {
+test('le compte du bas : le poids des copies, chaque fichier compté une fois même quand six paquets le portent', () => {
   const rows = rowsOf({ modules: modules() });
-  const { counts, bytes } = summary(rows);
-  assert.deepEqual(Object.keys(counts), [...FILTERS]);
-  assert.equal(counts.all, 18);
-  assert.equal(counts.active, 2, 'ECharts et pdfmake (deux fichiers, une seule ligne)');
-  assert.equal(counts.advisories, 0);
-  assert.equal(counts.updates, rows.filter(row => ['correctif', 'mineure', 'majeure'].includes(row.ecart)).length);
+  assert.equal(rows.length, 18);
   const expected = catalogue.entries.size && [...catalogue.entries.values()].reduce((total, entry) => total + (entry.poids || 0), 0);
-  assert.equal(bytes, expected);
+  assert.equal(copyBytes(rows), expected);
 });
 
 test('fingerprint : le format des attributs integrity, le même résultat que Node', async () => {
@@ -179,40 +173,3 @@ test('les copies que GFS sert sont celles que le catalogue annonce : la vérific
   }
 });
 
-// Demande du porteur du 18/11 : « regroupé par app, par défaut seulement celles des apps activées, un panneau refermé pour les autres ».
-const USE = (app, what, state) => ({ app, appName: app.toUpperCase(), what, state, unit: null });
-const ROW = (paquet, uses) => ({ key: `${paquet}@1.0.0`, paquet, version: '1.0.0', uses, state: 'unused' });
-
-test('scopeRow : la ligne vue depuis une app ne parle que d\'elle (état, fonctions), nomme les autres apps et garde tous les usages', () => {
-  const row = ROW('x', [USE('a', 'Graphique', 'active'), USE('b', 'Export', 'ready')]);
-  const fromA = scopeRow(row, 'a');
-  assert.deepEqual([fromA.state, fromA.apps, fromA.functions, fromA.others, fromA.slot, fromA.scope], ['active', ['A'], ['Graphique'], ['B'], 'a|x@1.0.0', 'a']);
-  assert.equal(fromA.all.length, 2, 'l\'audit voit tous les usages');
-  assert.deepEqual(fromA.uses.map(use => use.app), ['a'], 'le choix de la source ne vaut que pour les fonctions de cette app');
-  const fromB = scopeRow(row, 'b');
-  assert.deepEqual([fromB.state, fromB.others, fromB.slot], ['ready', ['A'], 'b|x@1.0.0']);
-  const loose = scopeRow(ROW('y', []), null);
-  assert.deepEqual([loose.state, loose.uses, loose.others, loose.slot], ['unused', [], [], 'none|y@1.0.0']);
-});
-
-test('groupsOf : une section par app installée (par nom), les apps non installées puis ce qu\'aucune app ne demande à part, une bibliothèque sous chaque app qui l\'utilise', () => {
-  const groups = groupsOf([ROW('zlib', [USE('b', 'Export', 'ready')]), ROW('shared', [USE('a', 'Graphique', 'installed'), USE('b', 'Export', 'ready')]),
-    ROW('mine', [USE('a', 'Graphique', 'active')]), ROW('orphan', [])]);
-  assert.deepEqual(groups.map(group => [group.id, group.name, group.installed]), [['a', 'A', true], ['b', 'B', false], ['', null, false]]);
-  assert.deepEqual(groups[0].rows.map(row => `${row.paquet}:${row.state}`), ['mine:active', 'shared:installed'], 'les actives d\'abord, puis par nom');
-  assert.deepEqual(groups[1].rows.map(row => `${row.paquet}:${row.state}`), ['shared:ready', 'zlib:ready'], 'la bibliothèque commune est aussi sous l\'app non installée');
-  assert.deepEqual(groups[2].rows.map(row => row.paquet), ['orphan']);
-  assert.deepEqual(groupsOf([ROW('mine', [USE('a', 'Graphique', 'active')])]).map(group => group.id), ['a'], 'sans bibliothèque orpheline, pas de section « aucune app »');
-});
-
-test('les lignes de GFS rangées par app : Publipostage+ (installée) a les siennes, ce qu\'aucune app ne demande va au panneau refermé', () => {
-  const groups = groupsOf(rowsOf({ modules: modules() }));
-  const pub = groups.find(group => group.id === 'publipostage');
-  assert.ok(pub && pub.installed, 'Publipostage+ est installée');
-  assert.ok(pub.rows.every(row => row.uses.length && row.uses.every(use => use.app === 'publipostage')));
-  const loose = groups.find(group => group.id === '');
-  assert.ok(loose && !loose.installed && loose.rows.every(row => row.state === 'unused'), 'ce qu\'aucune app ne demande va avec les apps non installées');
-  assert.equal(new Set(groups.flatMap(group => group.rows.map(row => row.key))).size, rowsOf({ modules: modules() }).length, 'aucune bibliothèque ne manque');
-  const off = groupsOf(rowsOf({ modules: modules({ installed: false, checked: false }) })).find(group => group.id === 'publipostage');
-  assert.equal(off.installed, false, 'une app qui n\'est pas installée est dans le panneau refermé');
-});

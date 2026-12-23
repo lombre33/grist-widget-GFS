@@ -914,6 +914,7 @@ async function mount() {
       carried: rows => carriedOf({ modules: carriedModel(), lang: language, rows }),
       security: report ? () => securityOf({ report, modules: carriedModel(), lang: language, relay: window.__relay || null }) : undefined, checkCarried: report ? entry => carriedCheck(report, entry) : undefined,
       verify: row => Promise.all(row.files.map(file => verifyCopy(file, { readBytes, base: location.href }))), blocked: () => window.__dependencyBlocked,
+      toggle: (app, id, on, mode) => appsState.setExtension(app, id, on, mode),
       apply: (plan, mode) => Promise.all(plan.map(({ app, extensions, natives }) => appsState.setSources(app, { extensions, natives }, mode))),
       ask: opts => ask({ ...opts, container: stage, inertTargets: () => [explorer.root] }), now: () => new Date('2026-11-18T10:30:00Z'), uuid: () => newSerial(),
       save: (name, text) => { window.__saved.push({ name, text }); } });

@@ -50,21 +50,23 @@ function stateTag(t, entry) {
   return h('span', { class: `dp-chip dp-${look[0]}` }, icon(look[1]), text);
 }
 
-function tile(t, entry) {
+function tile(t, entry, onTile) {
   const [first] = entry.rows;
   const library = entry.rows.length === 1 ? `${first.paquet} ${first.version}` : t('secw.load.libs', { n: entry.rows.length });
-  return h('li', { class: 'sc-tile', dataset: { unit: entry.key } }, h('span', { class: 'sc-tile-ic', 'aria-hidden': 'true' }, icon('package')),
+  return h('li', null, h('button', { type: 'button', class: 'sc-tile', dataset: { unit: entry.key, fk: `sc-tile-${entry.key}` },
+    on: { click: () => onTile(entry) } },
+    h('span', { class: 'sc-tile-ic', 'aria-hidden': 'true' }, icon('package')),
     h('span', { class: 'sc-point-main' }, h('strong', null, entry.what), h('span', { class: 'sc-sub' }, `${library} · ${entry.appName}`)),
-    stateTag(t, entry));
+    stateTag(t, entry)));
 }
 
 const link = (label, fk, run) => h('button', { type: 'button', class: 'sc-link', dataset: { fk }, on: { click: run } }, h('span', null, label),
   icon('chev-right'));
 
 // opts : { t, points, certain (js/apps/security-points.js), loaded (les fonctions ajoutées), onUse (combien de bibliothèques à l'usage), onPoint(point),
-//   onLibs() (vers l'onglet « Bibliothèques »), onChecks() (vers les vérifications règle par règle) }. Rend la section.
-export function buildOverview({ t, points, certain, loaded, onUse, onPoint, onLibs, onChecks }) {
-  const tiles = loaded.length ? h('ul', { class: 'sc-tiles' }, ...loaded.map(entry => tile(t, entry)))
+//   onTile(fonction), onLibs() (vers l'onglet « Bibliothèques »), onChecks() (vers les vérifications règle par règle) }. Rend la section.
+export function buildOverview({ t, points, certain, loaded, onUse, onPoint, onTile, onLibs, onChecks }) {
+  const tiles = loaded.length ? h('ul', { class: 'sc-tiles' }, ...loaded.map(entry => tile(t, entry, onTile)))
     : h('p', { class: 'sc-none' }, t('secw.load.none'));
   return h('section', { class: 'sc-view sc-overview', 'aria-label': t('secw.tab.overview') },
     hero(t, { points, certain, onPoint }),

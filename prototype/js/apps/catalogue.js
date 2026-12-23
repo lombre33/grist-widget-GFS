@@ -13,4 +13,5 @@ export const CATALOGUE = Object.freeze([
   Object.freeze({ id: 'form', dossier: 'apps/form/', site: 'FormPlus/', manifeste: 'manifestes/form.json' }),
   Object.freeze({ id: 'bi', dossier: 'apps/bi/', site: 'Grist-BI/', manifeste: 'manifestes/bi.json' }),
   Object.freeze({ id: 'calendrier', dossier: 'apps/calendrier/', site: 'grist-widget-calendar-plus/', manifeste: 'manifestes/calendrier.json' }),
+  Object.freeze({ id: 'board', dossier: 'apps/board/', site: 'grist-widget-boardPlus/', manifeste: 'manifestes/board.json' }),
 ]);

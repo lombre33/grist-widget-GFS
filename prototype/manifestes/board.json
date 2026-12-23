@@ -1,0 +1,272 @@
+{
+  "contrat": 0,
+  "id": "board",
+  "nom": {
+    "fr": "Board+",
+    "en": "Board+"
+  },
+  "version": "0.6.0",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "Board_"
+  },
+  "fichiers": [
+    {
+      "table": "Board_Boards",
+      "colonnes": {
+        "id": "id",
+        "nom": "Name",
+        "type": "BoardType",
+        "dossier": "Folder",
+        "date": "ModifiedAt",
+        "par": "ModifiedBy"
+      },
+      "typeParDefaut": "tableau",
+      "types": [
+        {
+          "valeur": "tableau",
+          "nom": {
+            "fr": "Tableau blanc",
+            "en": "Whiteboard"
+          },
+          "icone": "shape-poly"
+        }
+      ],
+      "suppression": {
+        "ligne": true,
+        "liees": [
+          {
+            "table": "Board_Elements",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Images",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Comments",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Votes",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Answers",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Live",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          }
+        ]
+      },
+      "copie": {
+        "appel": true
+      },
+      "poids": {
+        "liees": [
+          {
+            "table": "Board_Elements",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Images",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          }
+        ]
+      },
+      "partage": {
+        "liees": [
+          {
+            "table": "Board_Elements",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Images",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Comments",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Votes",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Answers",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Live",
+            "colonne": "Board"
+          }
+        ]
+      }
+    }
+  ],
+  "reglages": [
+    "board_open"
+  ],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*"
+    ],
+    "ecrit": [
+      "*"
+    ],
+    "identite": {
+      "pourquoi": {
+        "fr": "Votre adresse e-mail et votre nom, pour montrer qui est sur le tableau, signer les notes et les commentaires, et compter une voix par personne.",
+        "en": "Your email address and name, to show who is on the board, sign notes and comments, and count votes per person."
+      }
+    },
+    "gristInterne": [
+      {
+        "tables": [
+          "_grist_Tables",
+          "_grist_Tables_column"
+        ],
+        "lit": true,
+        "pourquoi": {
+          "fr": "Connaître les tables et les colonnes du document, pour poser leurs lignes en cartes sur un tableau.",
+          "en": "Know the document's tables and columns, to place their rows as cards on a board."
+        }
+      },
+      {
+        "tables": [
+          "_grist_Views_section",
+          "_grist_Pages"
+        ],
+        "lit": true,
+        "pourquoi": {
+          "fr": "Hors de la suite seulement : ranger les pages des tables neuves sous la page du widget.",
+          "en": "Outside the suite only: nest the pages of new tables under the widget's page."
+        }
+      }
+    ],
+    "lecteurs": {
+      "fournisseurs": [
+        "youtube",
+        "vimeo"
+      ],
+      "pourquoi": {
+        "fr": "Lire sur le tableau une vidéo YouTube ou Vimeo dont une personne a posé le lien, seulement quand on clique dessus.",
+        "en": "Play on the board a YouTube or Vimeo video whose link someone added, only when you click it."
+      }
+    }
+  },
+  "extensions": [],
+  "dependances": "package.json",
+  "ouverture": {
+    "fichier": true,
+    "nouveau": true,
+    "modele": true,
+    "importer": true,
+    "rechargement": true
+  },
+  "actions": {
+    "ouvrir": [
+      "tableau"
+    ],
+    "choisir": [
+      "tableau"
+    ],
+    "inserer": {
+      "produit": [],
+      "recoit": []
+    },
+    "personnes": {
+      "choisir": true
+    },
+    "ranger": [
+      "pdf"
+    ],
+    "importer": [
+      {
+        "valeur": "board",
+        "type": "tableau",
+        "nom": {
+          "fr": "Board+ ou Excalidraw",
+          "en": "Board+ or Excalidraw"
+        },
+        "extensions": [
+          ".json"
+        ]
+      },
+      {
+        "valeur": "opml",
+        "type": "tableau",
+        "nom": {
+          "fr": "Carte mentale OPML",
+          "en": "OPML mind map"
+        },
+        "extensions": [
+          ".opml"
+        ]
+      },
+      {
+        "valeur": "xmind",
+        "type": "tableau",
+        "nom": {
+          "fr": "Carte mentale XMind",
+          "en": "XMind mind map"
+        },
+        "extensions": [
+          ".xmind"
+        ]
+      },
+      {
+        "valeur": "freemind",
+        "type": "tableau",
+        "nom": {
+          "fr": "Carte mentale FreeMind ou Freeplane",
+          "en": "FreeMind or Freeplane mind map"
+        },
+        "extensions": [
+          ".mm"
+        ]
+      },
+      {
+        "valeur": "mermaid",
+        "type": "tableau",
+        "nom": {
+          "fr": "Carte mentale Mermaid",
+          "en": "Mermaid mind map"
+        },
+        "extensions": [
+          ".mmd"
+        ]
+      },
+      {
+        "valeur": "markdown",
+        "type": "tableau",
+        "nom": {
+          "fr": "Plan en Markdown",
+          "en": "Markdown outline"
+        },
+        "extensions": [
+          ".md"
+        ]
+      }
+    ]
+  },
+  "texte": {
+    "fr": "Un tableau blanc à plusieurs : notes, schémas, votes, et les tâches, événements et personnes du document en cartes.",
+    "en": "A shared whiteboard: notes, diagrams, votes, and the document's tasks, events and people as cards."
+  },
+  "icone": "shape-poly",
+  "modeles": {
+    "catalogue": "board/modeles.json"
+  }
+}

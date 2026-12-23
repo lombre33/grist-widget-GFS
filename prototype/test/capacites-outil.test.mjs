@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main, describe, readManifests, ROOT } from '../outils/capacites.mjs';
-import { publipostage, automation, form, bi, calendrier } from './helpers.mjs';
+import { publipostage, automation, form, bi, calendrier, board } from './helpers.mjs';
 
 const WHY = { fr: 'Pour « Mes tâches » : montrer les tâches de la personne', en: 'For “My tasks”: show the person\'s own tasks' };
 
@@ -17,7 +17,9 @@ function withIdentity() {
   declared.permissions.identite = { pourquoi: WHY };
   const calendar = calendrier();
   delete calendar.permissions.identite;
-  for (const m of [declared, automation(), form(), bi(), calendar]) writeFileSync(join(root, 'manifestes', `${m.id}.json`), JSON.stringify(m));
+  const whiteboard = board();
+  delete whiteboard.permissions.identite;
+  for (const m of [declared, automation(), form(), bi(), calendar, whiteboard]) writeFileSync(join(root, 'manifestes', `${m.id}.json`), JSON.stringify(m));
   return root;
 }
 const collect = () => { const lines = []; return { lines, write: text => lines.push(text) }; };
@@ -26,7 +28,7 @@ const collect = () => { const lines = []; return { lines, write: text => lines.p
 function withoutIdentity() {
   const root = mkdtempSync(join(tmpdir(), 'gfs-capacites-'));
   mkdirSync(join(root, 'manifestes'));
-  for (const m of [publipostage(), automation(), form(), bi(), calendrier()]) {
+  for (const m of [publipostage(), automation(), form(), bi(), calendrier(), board()]) {
     const copy = JSON.parse(JSON.stringify(m));
     delete copy.permissions.identite;
     writeFileSync(join(root, 'manifestes', `${m.id}.json`), JSON.stringify(copy));
@@ -34,10 +36,11 @@ function withoutIdentity() {
   return root;
 }
 
-test('--identite : dans le catalogue du prototype, Publipostage+ (demande du 24/11, consigne 095) et Calendrier+ (« Action », 03/12) la reçoivent', () => {
+test('--identite : dans le catalogue du prototype, Publipostage+ (demande du 24/11, consigne 095), Calendrier+ (« Action », 03/12) et Board+ (le nom et l\'adresse, 23/12) la reçoivent', () => {
   const out = collect();
   const rows = main(['--identite'], ROOT, out.write);
-  assert.deepEqual(rows.map(row => row.app).sort(), ['calendrier', 'publipostage']);
+  assert.deepEqual(rows.map(row => row.app).sort(), ['board', 'calendrier', 'publipostage']);
+  assert.match(out.lines.join('\n'), /^board \(Board\+\) · identite : Votre adresse e-mail et votre nom, pour montrer qui est sur le tableau/m);
   assert.match(out.lines.join('\n'), /^publipostage \(Publipostage\+\) · identite : Savoir qui est la personne/m);
   assert.match(out.lines.join('\n'), /^calendrier \(.+\) · identite : Savoir qui répond aux événements/m);
 });
@@ -76,6 +79,7 @@ test('sans filtre : toutes les capacités déclarées, ou « aucune » pour une 
     assert.ok(rows.some(row => row.app === 'form' && row.capacite === 'jeton'));
     assert.ok(rows.some(row => row.app === 'bi' && row.capacite === 'formules'), 'Grist-BI déclare la sonde de l\'adresse e-mail (une formule)');
     assert.ok(rows.some(row => row.app === 'calendrier' && row.capacite === 'gristInterne'), 'Calendar+ lit `_grist_Tables` et `_grist_Tables_column` (gristInterne)');
+    assert.ok(rows.some(row => row.app === 'board' && row.capacite === 'lecteurs'), 'Board+ lit les vidéos YouTube et Vimeo par le lecteur de GFS (lecteurs)');
     assert.equal(all.lines.length, rows.length, 'une ligne par capacité');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

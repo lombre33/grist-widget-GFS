@@ -1916,6 +1916,147 @@
       "bibliotheques": [],
       "empreintes": [],
       "empreintesLe": null
+    },
+    "board": {
+      "depot": "lombre33/grist-widget-boardPlus",
+      "entree": "index.html",
+      "lecture": {
+        "page": true,
+        "code": true,
+        "etat": true,
+        "empreintes": false
+      },
+      "pages": {
+        "scripts": 1,
+        "feuilles": 0,
+        "carte": 0,
+        "enLigne": 0,
+        "politiques": 1
+      },
+      "regles": {
+        "S1": {
+          "etat": "tenue",
+          "motifs": []
+        },
+        "S2": {
+          "etat": "tenue",
+          "motifs": []
+        },
+        "S3": {
+          "etat": "non-tenue",
+          "motifs": [
+            {
+              "code": "source-large",
+              "directive": "img-src",
+              "sources": [
+                "blob:"
+              ],
+              "gravite": "non-tenue"
+            },
+            {
+              "code": "source-large",
+              "directive": "frame-src",
+              "sources": [
+                "https:"
+              ],
+              "gravite": "non-tenue"
+            }
+          ]
+        },
+        "S4": {
+          "etat": "tenue",
+          "motifs": [],
+          "notes": [
+            "'unsafe-eval'"
+          ]
+        },
+        "S5": {
+          "etat": "non-verifiable",
+          "motifs": [
+            {
+              "code": "rien-declare",
+              "gravite": "non-verifiable",
+              "hotes": []
+            }
+          ]
+        },
+        "S6": {
+          "etat": "non-verifiable",
+          "motifs": [
+            {
+              "code": "declaree",
+              "gravite": "non-verifiable"
+            }
+          ]
+        },
+        "S7": {
+          "etat": "non-verifiable",
+          "motifs": [
+            {
+              "code": "avis-non-releves",
+              "gravite": "non-verifiable"
+            }
+          ]
+        },
+        "S8": {
+          "etat": "tenue",
+          "motifs": []
+        },
+        "S9": {
+          "etat": "tenue",
+          "motifs": []
+        }
+      },
+      "permis": {
+        "ouvert": [],
+        "adresses": []
+      },
+      "declaration": {
+        "S1": {
+          "etat": "tenue",
+          "texte": "tenue · politique dans `index.html`"
+        },
+        "S2": {
+          "etat": "tenue",
+          "texte": "tenue · `default-src 'none'` ; `frame-src https:` (voir S3)"
+        },
+        "S3": {
+          "etat": "tenue",
+          "texte": "tenue · **exception du porteur** · `connect-src 'self'` ; `frame-src https:` pour l'aperçu d'un lien. Une image par son lien reste une carte de lien : l'afficher demanderait `img-src https:`"
+        },
+        "S4": {
+          "etat": "tenue",
+          "texte": "tenue · le script de Grist par son adresse entière, la carte d'importation par son empreinte"
+        },
+        "S5": {
+          "etat": "tenue",
+          "texte": "tenue · aucune bibliothèque extérieure"
+        },
+        "S6": {
+          "etat": "tenue",
+          "texte": "tenue · rien ne quitte le document ; aucun secret dans le dépôt"
+        },
+        "S7": {
+          "etat": "tenue",
+          "texte": "tenue · Dependabot suit le kit"
+        },
+        "S8": {
+          "etat": "tenue",
+          "texte": "tenue · `violations-start.js` en premier import"
+        },
+        "S9": {
+          "etat": "tenue",
+          "texte": "tenue · `SECURITY.md`"
+        }
+      },
+      "adressesTrouvees": [],
+      "enLigne": {
+        "lue": true,
+        "identique": true
+      },
+      "bibliotheques": [],
+      "empreintes": [],
+      "empreintesLe": null
     }
   }
 }

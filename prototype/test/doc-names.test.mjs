@@ -466,3 +466,12 @@ test('Form+ et Grist-BI : les manifestes disent leurs noms anglais, et un docume
     assert.ok(!blind.files.some(file => file.name === 'Premier'), `${id} : sans la réécriture, la liste d'un document anglais ne montrerait pas le fichier (fait 127)`);
   }
 });
+
+test('`partage.liees[].estampille` : l\'auteur et l\'heure prennent, eux aussi, les noms de colonne que le document porte', () => {
+  const stamped = JSON.parse(JSON.stringify(manifest));
+  stamped.fichiers[0].partage = { liees: [{ table: 'Publipostage_Versions', colonne: 'Jeton', fichier: 'Jeton', estampille: { auteur: 'Auteur', date: 'Date' } }] };
+  const english = adaptManifest(stamped, schemaFrom(ENGLISH), quiet().warn).fichiers[0];
+  assert.deepEqual(english.partage.liees[0].estampille, { auteur: 'Author', date: 'Date' });
+  const legacy = adaptManifest(stamped, schemaFrom(LEGACY), quiet().warn).fichiers[0];
+  assert.deepEqual(legacy.partage.liees[0].estampille, { auteur: 'Auteur', date: 'Date' });
+});

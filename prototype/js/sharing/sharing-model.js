@@ -10,7 +10,7 @@
 import { FILES_APP, filesNames } from '../files/gfs-files.js';
 import { ANNUAIRES_APP, ANNUAIRES_TABLE } from '../files/annuaire-files.js';
 import { helperSetOf, inSet } from './helper-names.js';
-import { linkedColumns, linkedRules, linkedOf, linkedCovered } from './sharing-linked.js';
+import { linkedColumns, linkedRules, linkedOf, linkedCovered, stampOf } from './sharing-linked.js';
 import { TABLE as FILING_TABLE, COLUMNS as FILING_COLUMNS } from '../files/rangement.js';
 import { NOTICES_TABLE, noticeColumns, noticeRules, noticeFixedRules, noticeReadRules, NOTICE_FIXED, NOTICE_READ } from './notice-model.js';
 import { rule, isSharingNote, isGfsNote, onTable, byResource } from './rules-notes.js';
@@ -71,7 +71,9 @@ function appTarget(manifest, spec) {
   const excluded = Object.entries(spec.exclure || {}).filter(([, values]) => Array.isArray(values) && values.length);
   const open = excluded.map(([col, values]) => `rec.${col} in (${values.map(value => JSON.stringify(String(value))).join(', ')},)`).join(' or ');
   const linked = ((spec.partage && spec.partage.liees) || []).filter(link => link && link.table && link.colonne).map(link => Object.freeze({ table: link.table,
-    colonne: link.colonne, ...(link.fichier ? { fichier: link.fichier } : {}), ...(link.acces === 'ecriture' ? { acces: 'ecriture' } : {}) }));
+    colonne: link.colonne, ...(link.fichier ? { fichier: link.fichier } : {}), ...(link.acces === 'ecriture' ? { acces: 'ecriture' } : {}),
+    ...(link.estampille && link.estampille.auteur ? { estampille: Object.freeze(
+      { auteur: link.estampille.auteur, ...(link.estampille.date ? { date: link.estampille.date } : {}) }) } : {}) }));
   return Object.freeze({ table: spec.table, prefix: `${manifest.id}:`, id: !idColumn || idColumn === 'id' ? null : idColumn, author: STAMP, stamped: true,
     open, linked, exclude: excluded.map(([col, values]) => [col, values.map(String)]), filing: filingOfSpec(spec) });
 }
@@ -404,7 +406,7 @@ export function fileRules(target = filesTarget()) {
 }
 
 // Les règles d'une table liée à un fichier de cette cible (`fichiers[].partage.liees`) : celles du fichier, adaptées (js/sharing/sharing-linked.js).
-export const linkedTableRules = (target, link) => linkedRules(fileRuleParts(target), rule, link);
+export const linkedTableRules = (target, link, stamp = null) => linkedRules(fileRuleParts(target), rule, link, stamp);
 
 // Les règles de la table de partages (sur la table entière), et celles qui gardent l'auteur écrit par Grist (sur ses deux colonnes seules : passent avant).
 export function shareRules() {
@@ -552,7 +554,10 @@ function sharingView(existing) {
   // Une colonne est-elle une Référence vers `to` ? (les tables liées d'un fichier : leur colonne d'agenda)
   const refersTo = (table, colId, to) => existing.columns.some(col => col.parentId === (existing.tables.find(row => row.tableId === table) || {}).id &&
     col.colId === colId && String(col.type || '').toLowerCase() === `ref:${String(to).toLowerCase()}`);
-  return { hasTable, columnsOf, mine, foreign, filing, refersTo };
+  // Une colonne écrite par Grist à la création : une formule déclenchée `user.Email` (la colonne d'auteur d'une table liée, contrats 11.19 point 10).
+  const stamped = (table, colId) => existing.columns.some(col => col.parentId === (existing.tables.find(row => row.tableId === table) || {}).id &&
+    col.colId === colId && !col.isFormula && String(col.formula || '').trim() === 'user.Email');
+  return { hasTable, columnsOf, mine, foreign, filing, refersTo, stamped };
 }
 
 // Les tables de fichiers à traiter : celles de GFS et des apps qui sont dans le document, sans celles qui portent une règle d'un autre auteur (`skipped`,
@@ -569,7 +574,7 @@ function pickTargets(view, plain, shared) {
   const hadRules = target => hasTable(target.table) && mine(target.table).length > 0;
   const covered = target => hadRules(target) && helperColumns(target).every(helper => helper.id === DUP || columnsOf(target.table).has(helper.id)) &&
     mine(target.table).some(item => String(item.aclFormula || '').includes(inSet('GFS_Denied', target.set)));
-  const linked = linkedOf(view, here, skipped);
+  const linked = linkedOf(view, here, skipped).map(item => ({ ...item, stamp: stampOf(view, item.link) }));
   return { skipped, here, hadRules, todo: here.filter(target => !covered(target)), linked: linked.filter(item => !linkedCovered(view, item)) };
 }
 
@@ -619,6 +624,8 @@ function structureActions(existing, view, filesColumns, { shared, here, hadRules
   // Les tables liées : les listes du fichier recopiées (après les colonnes d'aide du fichier, que leurs formules lisent), sous les mêmes noms.
   for (const { target, link } of linked) {
     const have = view.columnsOf(link.table);
+    // Une table liée déjà posée, mais dans un autre mode ou sans la garde de l'auteur : ses règles d'avant sont retirées pour être reposées (jamais deux jeux).
+    if (view.mine(link.table).length) actions.push(...dropRules(existing, view.mine(link.table)));
     for (const column of linkedColumns(link, text => inSet(text, target.set), target.table).filter(item => !have.has(item.id))) {
       actions.push(['AddColumn', link.table, column.id, { type: column.type, isFormula: true, formula: column.formula }]);
       adds.push(`${link.table}.${column.id}`);
@@ -677,7 +684,9 @@ function ruleGroups({ sharesRules, core, todo, linked, filing }) {
     ...todo.flatMap(target => [...(target.stamped ? [{ tableId: target.table, colIds: inSet(STAMP, target.set),
       rules: stampRules('l’auteur d’un fichier est écrit par Grist, personne ne le change') }] : []),
       { tableId: target.table, colIds: '*', rules: fileRules(target) }]),
-    ...linked.map(({ target, link }) => ({ tableId: link.table, colIds: '*', rules: linkedTableRules(target, link) })),
+    ...linked.flatMap(({ target, link, stamp }) => [...(stamp ? [{ tableId: link.table, colIds: stamp.colonnes.join(','),
+      rules: stampRules('l’auteur et l’heure d’une ligne liée sont écrits par Grist, personne ne les change') }] : []),
+    { tableId: link.table, colIds: '*', rules: linkedTableRules(target, link, stamp) }]),
     ...(filing.covered ? [] : [{ tableId: FILING_TABLE, colIds: '*', rules: sharedRules() }]),
   ];
 }

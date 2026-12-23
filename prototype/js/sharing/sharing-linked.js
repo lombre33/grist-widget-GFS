@@ -29,11 +29,12 @@ const asNew = text => String(text).replace(/\brec\.(GFS_\w+)/g, 'newRec.$1');
 // événement qu'à un agenda où l'on écrit ou administre (`newRec`) ; plus de ligne « à son nom ». Les lignes réservées (`open`) n'existent pas ici. `link.acces
 // === 'ecriture'` (les versions d'un fichier : elles gardent ce qu'on y a retiré) : la règle de ceux qui ne font que lire disparaît, la table ne se lit ni ne
 // s'écrit que de ceux qui écrivent ou administrent le fichier.
-export function linkedRules(parts, rule, link = {}) {
+export function linkedRules(parts, rule, link = {}, stamp = null) {
   const both = part => `(${part.formula}) and (${asNew(part.formula)})`;
   return [
     parts.owner,
     parts.denied,
+    ...(stamp ? [rule(`newRec.${stamp.auteur} != user.Email`, '-C', 'l’auteur d’une ligne liée est écrit par Grist, personne ne l’écrit à sa place')] : []),
     rule(both(parts.admins), '+RUD', 'les administrateurs du fichier gèrent ses lignes liées, sans les sortir de leur fichier'),
     rule(both(parts.writers), '+RUD', 'ceux qui écrivent dans le fichier modifient ses lignes liées, sans les sortir de leur fichier'),
     ...(link.acces === 'ecriture' ? [] : [parts.readers]),
@@ -59,8 +60,27 @@ export function linkedOf(view, targets, skipped) {
   return out;
 }
 
-// Une table liée est à jour quand elle porte ses colonnes d'aide et la règle des refus, comme une table de fichiers.
-export const linkedCovered = (view, { target, link }) => view.mine(link.table).some(item =>
-  String(item.aclFormula || '').includes(inSet('GFS_Denied', target.set))) &&
-  linkedColumns(link, text => inSet(text, target.set), target.table).every(column => view.columnsOf(link.table).has(column.id));
+// Les colonnes que Grist écrit à la création d'une ligne liée (`link.estampille`, contrats 11.19 point 10) : l'auteur d'une version (formule déclenchée
+// `user.Email`) et, si elle est déclarée, son heure. Mesuré (faits vérifiés 373, m8-estampille.mjs) : une colonne à formule déclenchée garde la valeur qu'on
+// lui donne, mais `newRec` la porte à la création : une règle refuse l'ajout dont l'auteur n'est pas la personne, et une règle de colonne retire à tout autre
+// que le propriétaire de changer l'auteur ou l'heure. Elles ne se posent que si la colonne d'auteur est bien cette formule (`view.stamped`) : une table
+// d'avant, dont l'app écrit elle-même l'auteur, n'est pas refusée. `null` sinon.
+export function stampOf(view, link) {
+  const author = link.estampille && link.estampille.auteur;
+  if (!author || !view.stamped(link.table, author)) return null;
+  const date = link.estampille.date;
+  return Object.freeze({ auteur: author, colonnes: Object.freeze([author, ...(date && view.columnsOf(link.table).has(date) ? [date] : [])]) });
+}
 
+// La note de la règle des lecteurs (celle des fichiers, reprise telle quelle sur une table liée) : sa présence ou son absence dit le mode posé.
+export const READERS_NOTE = 'ceux à qui le fichier est partagé le lisent';
+
+// Une table liée est à jour quand elle porte ses colonnes d'aide et la règle des refus, comme une table de fichiers, dans le mode que le manifeste dit
+// (lecteurs admis ou « écriture seulement ») et avec la garde de l'auteur quand sa colonne est écrite par Grist.
+export const linkedCovered = (view, { target, link, stamp = null }) => {
+  const mine = view.mine(link.table);
+  return mine.some(item => String(item.aclFormula || '').includes(inSet('GFS_Denied', target.set))) &&
+    linkedColumns(link, text => inSet(text, target.set), target.table).every(column => view.columnsOf(link.table).has(column.id)) &&
+    mine.some(item => String(item.memo || '').includes(READERS_NOTE)) === (link.acces !== 'ecriture') &&
+    (!stamp || mine.some(item => String(item.aclFormula || '').includes(`newRec.${stamp.auteur} != user.Email`)));
+};

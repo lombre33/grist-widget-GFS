@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-SaOqQwec8ZzhLZWKxjAfXcOz+0Hy1QwMHf6wr6h+Jas='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-hTr/wLqPvYF2WJd0+1EwPCzCbNf+QbGakHJaXfT3nBk='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="css/gfs.css?v=4b8d4d68ef">
 <link rel="stylesheet" href="css/explorer.css?v=6f8e16f41e">
 <link rel="stylesheet" href="css/modules.css?v=60868bc20b">
@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="css/rights.css?v=bece849c11">
 <link rel="stylesheet" href="css/share.css?v=b37570578c">
 <link rel="stylesheet" href="css/weight.css?v=0fe4de769b">
-<link rel="stylesheet" href="css/dependencies.css?v=365d0e2ccf">
+<link rel="stylesheet" href="css/dependencies.css?v=e2fe3aaa41">
 <link rel="stylesheet" href="css/annuaire.css?v=78e2f4cb4a">
 <link rel="stylesheet" href="css/annuaire-edit.css?v=b5864ebbcf">
 <link rel="stylesheet" href="css/annuaire-tools.css?v=4d342d035a">
@@ -207,17 +207,17 @@
     "./js/apps/dependencies-audit.js": "./js/apps/dependencies-audit.js?v=268ab61822",
     "./js/apps/dependencies-carried-view.js": "./js/apps/dependencies-carried-view.js?v=fbcf541f25",
     "./js/apps/dependencies-carried.js": "./js/apps/dependencies-carried.js?v=cb4530eef9",
-    "./js/apps/dependencies-control.js": "./js/apps/dependencies-control.js?v=58f2d44c6f",
+    "./js/apps/dependencies-control.js": "./js/apps/dependencies-control.js?v=a747ae9f7a",
     "./js/apps/dependencies-cyclonedx.js": "./js/apps/dependencies-cyclonedx.js?v=eb9730f52e",
     "./js/apps/dependencies-detail.js": "./js/apps/dependencies-detail.js?v=54f6dd1dab",
     "./js/apps/dependencies-export.js": "./js/apps/dependencies-export.js?v=1e98a0e03e",
-    "./js/apps/dependencies-foot.js": "./js/apps/dependencies-foot.js?v=14b382a7ff",
+    "./js/apps/dependencies-foot.js": "./js/apps/dependencies-foot.js?v=71051172fd",
     "./js/apps/dependencies-model.js": "./js/apps/dependencies-model.js?v=75578f911f",
     "./js/apps/dependencies-security-view.js": "./js/apps/dependencies-security-view.js?v=b3b333d75d",
     "./js/apps/dependencies-security.js": "./js/apps/dependencies-security.js?v=ab774a7706",
     "./js/apps/dependencies-source-view.js": "./js/apps/dependencies-source-view.js?v=e1c529a96f",
     "./js/apps/dependencies-source.js": "./js/apps/dependencies-source.js?v=f91ad88e18",
-    "./js/apps/dependencies-window.js": "./js/apps/dependencies-window.js?v=0638572173",
+    "./js/apps/dependencies-window.js": "./js/apps/dependencies-window.js?v=36ce71fc38",
     "./js/apps/doc-names.js": "./js/apps/doc-names.js?v=f80e0e7177",
     "./js/apps/extensions.js": "./js/apps/extensions.js?v=753ee79a2f",
     "./js/apps/fiche.js": "./js/apps/fiche.js?v=ae45286f23",
@@ -233,6 +233,8 @@
     "./js/apps/modules-window.js": "./js/apps/modules-window.js?v=599c9a2e27",
     "./js/apps/natives.js": "./js/apps/natives.js?v=1595303d5d",
     "./js/apps/row-count.js": "./js/apps/row-count.js?v=156be165af",
+    "./js/apps/security-access-view.js": "./js/apps/security-access-view.js?v=3cd4a612d5",
+    "./js/apps/security-access.js": "./js/apps/security-access.js?v=35a214e541",
     "./js/apps/security-library.js": "./js/apps/security-library.js?v=dde9b51fcf",
     "./js/apps/security-libs.js": "./js/apps/security-libs.js?v=0abbc18cce",
     "./js/apps/security-overview.js": "./js/apps/security-overview.js?v=e74bad0b76",
@@ -357,7 +359,7 @@
     "./js/broker/view-link.js": "./js/broker/view-link.js?v=1853f29883",
     "./js/broker/view-options.js": "./js/broker/view-options.js?v=79ce30f54e",
     "./js/broker/within.js": "./js/broker/within.js?v=6952b7dd8d",
-    "./js/controller.js": "./js/controller.js?v=da2b636fb6",
+    "./js/controller.js": "./js/controller.js?v=c935f1ced9",
     "./js/explorer/doc-key.js": "./js/explorer/doc-key.js?v=4c44c49f1a",
     "./js/explorer/download-assembly.js": "./js/explorer/download-assembly.js?v=347a8a5e3c",
     "./js/explorer/download-control.js": "./js/explorer/download-control.js?v=f864d5eed1",
@@ -545,7 +547,7 @@
     "./js/i18n/i18n-received.js": "./js/i18n/i18n-received.js?v=684f00488e",
     "./js/i18n/i18n-repertoire.js": "./js/i18n/i18n-repertoire.js?v=02b5ec1b6f",
     "./js/i18n/i18n-rights.js": "./js/i18n/i18n-rights.js?v=06c4c14945",
-    "./js/i18n/i18n-security.js": "./js/i18n/i18n-security.js?v=aab7b5c194",
+    "./js/i18n/i18n-security.js": "./js/i18n/i18n-security.js?v=b00ace4319",
     "./js/i18n/i18n-share-other.js": "./js/i18n/i18n-share-other.js?v=66a1771484",
     "./js/i18n/i18n-share.js": "./js/i18n/i18n-share.js?v=c47a1f2cf0",
     "./js/i18n/i18n-sharing.js": "./js/i18n/i18n-sharing.js?v=7e09272a2c",
@@ -830,7 +832,7 @@
      Le navigateur les demande tous d'un coup au lieu d'un niveau d'imports à la fois (9 niveaux, donc 9 allers-retours de réseau). Après la carte d'importation, jamais avant : une page qui commence à
      charger un module avant elle l'ignore et demande les modules sans leur ?v=. -->
 <!-- préchargement -->
-<link rel="modulepreload" href="./js/controller.js?v=da2b636fb6">
+<link rel="modulepreload" href="./js/controller.js?v=c935f1ced9">
 <link rel="modulepreload" href="./js/shell/boot-skeleton.js?v=8e270f4d37">
 <link rel="modulepreload" href="./js/apps/catalogue.js?v=56102611c3">
 <link rel="modulepreload" href="./js/apps/manifest.js?v=e11cd65fdb">
@@ -897,7 +899,7 @@
 <link rel="modulepreload" href="./js/sharing/received-files.js?v=01b304b1a0">
 <link rel="modulepreload" href="./js/broker/publication-window.js?v=387f9b97c4">
 <link rel="modulepreload" href="./js/apps/modules-window.js?v=599c9a2e27">
-<link rel="modulepreload" href="./js/apps/dependencies-control.js?v=58f2d44c6f">
+<link rel="modulepreload" href="./js/apps/dependencies-control.js?v=a747ae9f7a">
 <link rel="modulepreload" href="./js/broker/app-context.js?v=e106fe4138">
 <link rel="modulepreload" href="./js/broker/filter.js?v=72ad12d132">
 <link rel="modulepreload" href="./js/broker/player-sites.js?v=79d15fdf51">
@@ -952,7 +954,7 @@
 <link rel="modulepreload" href="./js/i18n/i18n-sharing.js?v=7e09272a2c">
 <link rel="modulepreload" href="./js/i18n/i18n-templates.js?v=a41dc2dda5">
 <link rel="modulepreload" href="./js/i18n/i18n-dependencies.js?v=9f5115a50a">
-<link rel="modulepreload" href="./js/i18n/i18n-security.js?v=aab7b5c194">
+<link rel="modulepreload" href="./js/i18n/i18n-security.js?v=b00ace4319">
 <link rel="modulepreload" href="./js/i18n/i18n-annuaire.js?v=b73d009e84">
 <link rel="modulepreload" href="./js/i18n/i18n-guide.js?v=4fdbd8dc77">
 <link rel="modulepreload" href="./js/i18n/i18n-atelier.js?v=d3969caeae">
@@ -1073,10 +1075,11 @@
 <link rel="modulepreload" href="./js/apps/dependencies-model.js?v=75578f911f">
 <link rel="modulepreload" href="./js/apps/dependencies-carried.js?v=cb4530eef9">
 <link rel="modulepreload" href="./js/apps/dependencies-security.js?v=ab774a7706">
-<link rel="modulepreload" href="./js/apps/dependencies-window.js?v=0638572173">
+<link rel="modulepreload" href="./js/apps/dependencies-window.js?v=36ce71fc38">
 <link rel="modulepreload" href="./js/apps/dependencies-audit.js?v=268ab61822">
 <link rel="modulepreload" href="./js/apps/dependencies-source.js?v=f91ad88e18">
 <link rel="modulepreload" href="./js/apps/security-points.js?v=c7221f131c">
+<link rel="modulepreload" href="./js/apps/security-access.js?v=35a214e541">
 <link rel="modulepreload" href="./js/broker/context.js?v=63d1bced44">
 <link rel="modulepreload" href="./js/broker/sharing-rules.js?v=efe8774466">
 <link rel="modulepreload" href="./js/apps/security-policy.js?v=f4d868b1d4">
@@ -1202,13 +1205,14 @@
 <link rel="modulepreload" href="./js/apps/licences.js?v=74fe9ec9ae">
 <link rel="modulepreload" href="./js/apps/security-rules.js?v=b51c512cf5">
 <link rel="modulepreload" href="./js/ui/tabs.js?v=b412c3fcbc">
-<link rel="modulepreload" href="./js/apps/dependencies-foot.js?v=14b382a7ff">
+<link rel="modulepreload" href="./js/apps/dependencies-foot.js?v=71051172fd">
 <link rel="modulepreload" href="./js/apps/dependencies-security-view.js?v=b3b333d75d">
 <link rel="modulepreload" href="./js/apps/security-overview.js?v=e74bad0b76">
 <link rel="modulepreload" href="./js/apps/security-point.js?v=5d3e160011">
 <link rel="modulepreload" href="./js/apps/security-shelf.js?v=2d1cf7f94e">
 <link rel="modulepreload" href="./js/apps/security-libs.js?v=0abbc18cce">
 <link rel="modulepreload" href="./js/apps/security-library.js?v=dde9b51fcf">
+<link rel="modulepreload" href="./js/apps/security-access-view.js?v=3cd4a612d5">
 <link rel="modulepreload" href="./js/rights/rights-actions.js?v=7b7b2f8884">
 <link rel="modulepreload" href="./js/sharing/authorless.js?v=b94f23b845">
 <link rel="modulepreload" href="./js/sharing/upkeep.js?v=ca361e80c1">

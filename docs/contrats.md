@@ -2776,7 +2776,7 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
     - [T] **Fait** : validation des deux déclarations (`js/apps/manifest-fabrication.js`), lecture de la demande et de la réponse (`js/broker/demande-file.js`), routage de l'appel dans le courtier (même sous-cadre,
       `demander` à côté de `fabriquer`), essais `test/demande.test.mjs` ; **le kit 0.53.0** (`GfsLink.demander`, `GfsLink.onDemande`, `js/demande-message.js`, `js/demande-link.js`), prêt, publié après le « oui » du porteur ;
       **l'essai avec deux apps de test dans un vrai Grist** (`labo/run-demander.mjs`, 49 contrôles, fait 367). **Calendar+ est faite** (23/12, 0.92.0 `ef8913b`, `GfsLink.onDemande` inscrit dès le chargement ; GFS déclare `actions.accepte` dans `manifestes/calendrier.json`, essai
-      `test/demande.test.mjs`). **À faire** : Board+ (`actions.demander`, le bouton, 0.21.0 de l'app : sa référence est à avancer), puis un essai avec les deux vraies apps.
+      `test/demande.test.mjs`). **Board+ est faite côté GFS** (23/12 soir : 0.29.2 `7e74bd1`, `actions.demander: [{ app: calendrier, actions: [evenement.creer] }]` dans son manifeste, référence avancée, 51 contrôles de `labo/run-board-app.mjs` dans un vrai Grist). **À faire** : l'essai avec les deux vraies apps (Board+ demande, Calendar+ crée).
 
 ### 5.5 La table d'un direct : être prévenu quand une autre table change
 

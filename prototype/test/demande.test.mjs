@@ -143,7 +143,8 @@ test('contrats 2.7 point 9 : `actions.demander` et `actions.accepte` sont valid�
   assert.equal(validateManifest(receiver()).ok, true);
   assert.deepEqual(demandAsked(asker(), 'calendrier'), ['evenement.creer']);
   assert.deepEqual(demandAsked(asker(), 'publipostage'), [], 'une app qu\'elle ne nomme pas : rien');
-  assert.deepEqual(demandAsked(board(), 'calendrier'), [], 'GFS ne déclare rien pour Board+ avant qu\'elle dise qu\'elle sait');
+  assert.deepEqual(demandAsked(board(), 'calendrier'), ['evenement.creer'], 'Board+ le déclare elle-même depuis la 0.29.2 (consigne 028) : GFS a recopié son `gfs.json`');
+  assert.deepEqual(demandAsked({ ...board(), actions: { ...board().actions, demander: undefined } }, 'calendrier'), [], 'sans la ligne, rien');
   assert.deepEqual(demandAccepted(receiver()), ['evenement.creer']);
   assert.deepEqual(demandAccepted(calendrier()), ['evenement.creer'], 'Calendar+ le déclare elle-même depuis la 0.92.0 (consigne 028)');
   assert.deepEqual(demandAccepted({ ...calendrier(), actions: { ...calendrier().actions, accepte: undefined } }), [], 'sans la ligne, rien');
@@ -190,7 +191,8 @@ test('contrats 5.4 point 30 : qui peut demander — la forme, soi-même, une app
   await assert.rejects(s.call(demand(), { id: 'board', manifest: asker(), policy: policyOf(asker()) }), code(ERR.INACTIF), 'une app qui n\'est pas l\'active');
   assert.equal(s.log.opened.length, 0, 'aucun refus n\'a démarré un cadre');
   // l'app qui demande ne déclare pas la demande : Board+ telle que GFS la copie aujourd'hui
-  const bare = { id: 'board', manifest: board(), policy: policyOf(board()) };
+  const barer = { ...board(), actions: { ...board().actions, demander: undefined } };
+  const bare = { id: 'board', manifest: barer, policy: policyOf(barer) };
   const silent = setup({ caller: bare });
   await assert.rejects(silent.call(demand()), refused(/actions\.demander de l'app « board » pour l'app « calendrier »/));
   // l'app qui demande en nomme une autre

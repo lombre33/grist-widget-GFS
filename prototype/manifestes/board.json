@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.16.0",
+  "version": "0.29.2",
   "maturite": "alpha",
   "entree": "index.html",
   "tables": {
@@ -165,8 +165,8 @@
     "jeton": {
       "lectureSeule": true,
       "pourquoi": {
-        "fr": "Montrer sur les cartes la photo des personnes, gardée en pièce jointe dans votre document.",
-        "en": "Show on the cards the photo of each person, kept as an attachment in your document."
+        "fr": "Montrer sur les cartes la photo des personnes, gardée en pièce jointe dans votre document, et lire la liste des fichiers des autres apps sans charger leur contenu entier.",
+        "en": "Show on the cards the photo of each person, kept as an attachment in your document, and read the list of other apps' files without loading their whole content."
       }
     },
     "gristInterne": [
@@ -282,7 +282,7 @@
         "en": "Charts from a Grist BI report, placed on a board and kept up to date."
       },
       "icone": "chart",
-      "poids": 1,
+      "poids": 4,
       "dossier": "extensions/graphique/",
       "pointsEntree": [
         {
@@ -296,6 +296,32 @@
           "version": "6.1.0"
         }
       ]
+    },
+    {
+      "id": "pdf",
+      "nom": {
+        "fr": "Lecture de PDF",
+        "en": "PDF reading"
+      },
+      "texte": {
+        "fr": "Pose les pages d'un PDF sur un tableau, en images à annoter, ou une par cadre pour les présenter.",
+        "en": "Places the pages of a PDF on a board, as images to annotate, or one per frame to present them."
+      },
+      "icone": "pdf",
+      "poids": 3,
+      "dossier": "extensions/pdf/",
+      "pointsEntree": [
+        {
+          "genre": "bouton",
+          "id": "pdf"
+        }
+      ],
+      "bibliotheques": [
+        {
+          "id": "pdfjs",
+          "version": "1.0.0"
+        }
+      ]
     }
   ],
   "dependances": "package.json",
@@ -307,6 +333,14 @@
     "rechargement": true
   },
   "actions": {
+    "demander": [
+      {
+        "app": "calendrier",
+        "actions": [
+          "evenement.creer"
+        ]
+      }
+    ],
     "ouvrir": [
       "tableau"
     ],
@@ -331,8 +365,8 @@
         "valeur": "board",
         "type": "tableau",
         "nom": {
-          "fr": "Board+ ou Excalidraw",
-          "en": "Board+ or Excalidraw"
+          "fr": "Board+, Excalidraw ou Lucid",
+          "en": "Board+, Excalidraw or Lucid"
         },
         "extensions": [
           ".json"
@@ -375,8 +409,8 @@
         "valeur": "mermaid",
         "type": "tableau",
         "nom": {
-          "fr": "Carte mentale Mermaid",
-          "en": "Mermaid mind map"
+          "fr": "Mermaid : carte mentale ou organigramme",
+          "en": "Mermaid: mind map or flowchart"
         },
         "extensions": [
           ".mmd"
@@ -391,6 +425,75 @@
         },
         "extensions": [
           ".md"
+        ]
+      },
+      {
+        "valeur": "drawio",
+        "type": "tableau",
+        "nom": {
+          "fr": "Schéma draw.io",
+          "en": "draw.io diagram"
+        },
+        "extensions": [
+          ".drawio",
+          ".dio"
+        ]
+      },
+      {
+        "valeur": "visio",
+        "type": "tableau",
+        "nom": {
+          "fr": "Schéma Visio",
+          "en": "Visio diagram"
+        },
+        "extensions": [
+          ".vsdx",
+          ".vdx"
+        ]
+      },
+      {
+        "valeur": "svg",
+        "type": "tableau",
+        "nom": {
+          "fr": "Dessin SVG",
+          "en": "SVG drawing"
+        },
+        "extensions": [
+          ".svg"
+        ]
+      },
+      {
+        "valeur": "tableur",
+        "type": "tableau",
+        "nom": {
+          "fr": "Notes en CSV ou Excel",
+          "en": "Notes as CSV or Excel"
+        },
+        "extensions": [
+          ".csv",
+          ".xlsx"
+        ]
+      },
+      {
+        "valeur": "bpmn",
+        "type": "tableau",
+        "nom": {
+          "fr": "Processus BPMN",
+          "en": "BPMN process"
+        },
+        "extensions": [
+          ".bpmn"
+        ]
+      },
+      {
+        "valeur": "canevas",
+        "type": "tableau",
+        "nom": {
+          "fr": "Canevas Obsidian",
+          "en": "Obsidian canvas"
+        },
+        "extensions": [
+          ".canvas"
         ]
       }
     ],

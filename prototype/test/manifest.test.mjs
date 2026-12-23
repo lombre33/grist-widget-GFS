@@ -335,7 +335,7 @@ test('charte 6.5 : le formulaire de Form+, le rapport de Grist-BI et l\'agenda d
 // Board+ (demande du 23/12, `GFS-ETAT.md` de l'app, 0.16.0) : le tableau blanc. Le manifeste est celui de l'app, copié tel quel (`apps/board/gfs.json`), plus ce que GFS écrit pour elle (`portees`, et
 // la pastille « Alpha » : carte du 23/12 « étiqueter Board+ »). Pas de couleur de type (pas encore décidée), et pas d'exception de sécurité : refusée par le porteur le 23/12,
 // `frame-src https:` reste « non tenue ». Depuis la 0.15.0 l'app déclare elle-même `suppression.liees` (consigne 001) et `exporter` : GFS n'écrit plus rien à sa place.
-test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, ses six tables liées suivent son partage et son poids, le lecteur de vidéos de GFS, l\'identité avec le nom, six formats d\'import et vingt modèles, trois extensions et un appel à Publipostage+', () => {
+test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, ses six tables liées suivent son partage et son poids, le lecteur de vidéos de GFS, l\'identité avec le nom, douze formats d\'import et vingt modèles, quatre extensions, un appel à Publipostage+ et une demande à Calendar+', () => {
   const m = board();
   assert.ok(CATALOGUE.some(entry => entry.id === 'board' && entry.dossier === 'apps/board/' && entry.site === 'grist-widget-boardPlus/' && entry.manifeste === 'manifestes/board.json'));
   assert.equal(m.tables.prefixe, 'Board_');
@@ -350,10 +350,11 @@ test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, 
   assert.deepEqual(m.permissions.gristInterne.map(entry => entry.tables), [['_grist_Tables', '_grist_Tables_column'], ['_grist_Views_section', '_grist_Pages']]);
   assert.deepEqual(m.ouverture, { fichier: true, nouveau: true, modele: true, importer: true, rechargement: true });
   assert.deepEqual(m.actions.ouvrir, ['tableau']);
-  assert.deepEqual(m.actions.importer.map(item => item.valeur), ['board', 'opml', 'xmind', 'freemind', 'mermaid', 'markdown']);
-  assert.ok(m.actions.importer.every(item => item.type === 'tableau' && !item.enCoulisse && item.extensions.every(extension => /^\.[a-z0-9]{1,8}$/.test(extension))));
-  assert.deepEqual(m.extensions.map(item => item.id), ['design', 'polices', 'graphique'], 'depuis la 0.12.0 : « Design et maquettes » et « Polices libres » (aucune bibliothèque, les polices sont lues chez jsDelivr et vérifiées par l\'app) et « Graphique » (ECharts)');
-  assert.deepEqual(m.extensions.map(item => item.bibliotheques || []), [[], [], [{ id: 'echarts', version: '6.1.0' }]], 'ECharts 6.1.0 est dans la liste de GFS (Publipostage+ le sert déjà) : rien à ajouter');
+  assert.deepEqual(m.actions.importer.map(item => item.valeur), ['board', 'opml', 'xmind', 'freemind', 'mermaid', 'markdown', 'drawio', 'visio', 'svg', 'tableur', 'bpmn', 'canevas'], 'douze formats depuis la 0.29.2 (draw.io, Visio, SVG, tableur, BPMN, canevas Obsidian)');
+  assert.ok(m.actions.importer.every(item => item.type === 'tableau' && !item.enCoulisse && item.extensions.every(extension => /^\.[a-z0-9]{1,12}$/.test(extension))));
+  assert.deepEqual(m.extensions.map(item => item.id), ['design', 'polices', 'graphique', 'pdf'], 'depuis la 0.12.0 : « Design et maquettes » et « Polices libres » (aucune bibliothèque, les polices sont lues chez jsDelivr et vérifiées par l\'app) et « Graphique » (ECharts) ; « Lecture de PDF » (pdf.js) depuis la 0.29.0');
+  assert.deepEqual(m.extensions.map(item => item.bibliotheques || []), [[], [], [{ id: 'echarts', version: '6.1.0' }], [{ id: 'pdfjs', version: '1.0.0' }]], 'ECharts 6.1.0 et pdf.js 1.0.0 sont dans la liste de GFS (Publipostage+ les sert déjà) : rien à ajouter');
+  assert.deepEqual(m.actions.demander, [{ app: 'calendrier', actions: ['evenement.creer'] }], 'Board+ déclare elle-même ce qu\'elle demande à Calendar+ depuis la 0.21.0 (contrats 2.7 point 9)');
   assert.deepEqual(m.actions.joindre, ['pdf'], 'depuis la 0.14.0 : le PDF d\'un tableau se joint à une cellule « Pièces jointes » par `GfsLink.attach`');
   assert.equal(m.permissions.jeton.lectureSeule, true, 'le jeton de Grist en lecture seule : la photo des personnes (pièces jointes)');
   assert.deepEqual(m.permissions.lit, ['*', 'Publipostage_*', 'Tuesday_*', 'Calendrier_*', 'FormPlus_*', 'BI_*'], 'les tables des autres apps ne se lisent que si elles sont nommées (contrats 3.3)');

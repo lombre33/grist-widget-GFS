@@ -8,7 +8,7 @@
 //      le liste sous son nom, au type « Tableau blanc », avec un poids que comptent ses éléments (`poids.liees`) ; un double-clic le rouvre dans l'app.
 //   4. « Nouveau › Tableau blanc » ouvre un tableau vierge sans rien écrire (l'app écrit au premier geste) ; « Depuis un modèle » : la pastille de Board+ dit vingt modèles, vingt cartes « Tableau blanc » dont huit libres
 //      et douze grisées tant que l'extension « Design et maquettes » n'est pas posée (grisé, jamais caché ; la raison est dite) ; « Kanban » écrit une ligne nommée et ses éléments.
-//   5. « Nouveau › Importer » : les six formats de Board+ (au nom de l'app) à côté du Markdown de Publipostage+ (deux articles pour `.md`, chacun avec son app) ; un fichier FreeMind choisi arrive à l'app,
+//   5. « Nouveau › Importer » : les douze formats de Board+ (au nom de l'app) à côté du Markdown de Publipostage+ (deux articles pour `.md`, chacun avec son app) ; un fichier FreeMind choisi arrive à l'app,
 //      qui montre son aperçu ; « Annuler » n'écrit rien, « Poser sur le tableau » écrit le tableau.
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark.
 import { startLab } from './lab-setup.mjs';
@@ -66,7 +66,7 @@ await frame.waitForFunction(() => Boolean(document.body) && document.body.datase
 await lab.openModules(frame);
 const line = frame.locator('[data-fk="name:board"]');
 check('Board+ est dans la fenêtre « Apps et extensions »', (await line.count()) === 1 && (await line.innerText()).includes(WORDS.app), await line.count());
-check('sa ligne ne porte aucune pastille de niveau (le porteur n\'en a pas choisi : pas de `maturite` au manifeste)', (await line.locator('xpath=..').locator('.lvl').count()) === 0, await line.locator('xpath=..').locator('.lvl').allInnerTexts());
+check('sa ligne porte la pastille « Alpha » (choix du porteur du 23/12 : `maturite` du manifeste de GFS)', /Alpha/.test((await line.locator('xpath=..').locator('.lvl').allInnerTexts()).join(' ')), await line.locator('xpath=..').locator('.lvl').allInnerTexts());
 await page.keyboard.press('Escape');
 await frame.locator('.mod').waitFor({ state: 'hidden' }).catch(() => {});
 const app = await lab.openApp('board', APP_URL);
@@ -178,8 +178,8 @@ await openImport();
 const labels = (await sub().locator('.menu-item .menu-label').allInnerTexts()).map(text => text.trim());
 const hints = (await sub().locator('.menu-item').allInnerTexts()).map(text => text.replace(/\s+/g, ' '));
 say('sous-menu :', labels);
-check('le sous-menu liste les six formats de Board+ (Board+ ou Excalidraw, OPML, XMind, FreeMind, Mermaid, Markdown), chacun au type « ' + WORDS.kind + ' » et au nom de l\'app',
-  labels.filter(text => /^(Board\+|Carte mentale|Mind map|Plan en|Markdown outline|OPML|XMind|FreeMind|Mermaid)/.test(text)).length >= 6 && hints.filter(text => text.includes(WORDS.kind) && text.includes('Board+')).length === 6, hints);
+check('le sous-menu liste les douze formats de Board+ (0.29.2 : Board+, Excalidraw ou Lucid, OPML, XMind, FreeMind, Mermaid, Markdown, draw.io, Visio, SVG, tableur, BPMN, canevas Obsidian), chacun au type « ' + WORDS.kind + ' » et au nom de l\'app',
+  hints.filter(text => text.includes(WORDS.kind) && text.includes('Board+')).length === 12, hints);
 check('le Markdown de Publipostage+ et celui de Board+ ont chacun leur article, au nom de leur app (la personne choisit)', hints.some(text => text.startsWith(WORDS.mdDoc) && text.includes('Publipostage+')) && hints.some(text => text.startsWith(WORDS.mdBoard) && text.includes('Board+')), hints);
 await lab.shotPanel(run, '6-importer', frame);
 const rowsBefore = (await rowsOf('Board_Boards')).length;

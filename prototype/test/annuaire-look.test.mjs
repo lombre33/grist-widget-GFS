@@ -324,9 +324,9 @@ test('l’interrupteur remplace l’autre valeur et se retire d’un second clic
   assert.match(source, /an\.look\.toggleNeed/, 'sans barre, la phrase dit pourquoi');
   assert.match(source, /an\.look\.toggleNeedBtn/, 'et porte le bouton qui met les filtres en barre (jamais d’impasse)');
   const look = css('annuaire-look.css');
-  assert.match(rule(look, '.an-fseg-b[aria-pressed="true"]'), /background:\s*var\(--accent-soft\)/, 'le segment choisi prend l’accent');
+  assert.match(css('controls.css'), /:is\([^)]*\.an-fseg-b[^)]*\)\[aria-pressed="true"\][^{]*\{ background: var\(--accent-soft\)/, 'le segment choisi prend l’accent (la forme commune des groupes)');
   assert.match(rule(look, '.an-fdot[data-tint="blue"]'), /var\(--t-doc\)/, 'les points reprennent les teintes de la charte par leurs jetons');
-  assert.match(css('acces.css'), /renforcee"\] :is\(\.an-ob-seg-b, \.an-fseg\) \{ height: var\(--target\)/, 'l’ambiance renforcée agrandit aussi l’interrupteur');
+  assert.match(css('acces.css'), /renforcee"\] :is\([^)]*\.an-fseg,[^)]*\) \{ --seg-h: calc\(var\(--target\)/, 'l’ambiance renforcée agrandit aussi l’interrupteur');
 });
 
 test('la barre des filtres reste en haut d’une colonne étroite : le fil et la barre sont un seul bloc, qui colle en haut quand la colonne défile d’un bloc', () => {

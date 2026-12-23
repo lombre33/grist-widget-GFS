@@ -138,7 +138,7 @@ export class WorkWindow {
     const locked = item.locked ? ' is-locked' : '';
     const disabled = item.locked ? 'true' : null;
     // Le bouton « Ligne » d'une table : facultatif, il mène à la liste de ses lignes ; grisé comme sa table.
-    const rows = item.more ? h('button', { type: 'button', class: `btn sm wk-rows${locked}`,
+    const rows = item.more ? h('button', { type: 'button', class: `btn xs wk-rows${locked}`,
       dataset: { index: String(index), fk: `work-rows-${item.id ?? 'page'}` }, 'aria-disabled': disabled,
       'aria-label': t('work.rowOf', { table: item.name || item.label }) }, t('work.row'), icon('chev-right')) : null;
     return h('li', { class: 'wk-row' },

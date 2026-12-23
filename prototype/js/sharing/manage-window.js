@@ -96,17 +96,17 @@ function derivedNotes(t, group) {
 function orgRow(ctx, group) {
   const { t } = ctx;
   const open = ctx.members.has(group.name);
-  const show = h('button', { type: 'button', class: 'btn sm', 'aria-expanded': String(open), dataset: { fk: `manage-members-${group.name}` } },
+  const show = h('button', { type: 'button', class: 'btn xs', 'aria-expanded': String(open), dataset: { fk: `manage-members-${group.name}` } },
     t(open ? 'manage.groups.org.hide' : 'manage.groups.org.show'));
   show.addEventListener('click', () => ctx.toggleMembers(group));
-  const where = group.org ? h('button', { type: 'button', class: 'btn sm', title: t('manage.groups.org.open.tip'),
+  const where = group.org ? h('button', { type: 'button', class: 'btn xs', title: t('manage.groups.org.open.tip'),
     dataset: { fk: `manage-where-${group.name}` } },
     icon('annuaire'), t('manage.groups.org.open')) : null;
   if (where) where.addEventListener('click', () => ctx.openDirectory(group));
   // Un groupe de postes se modifie dans le formulaire (ses adresses, ses postes) ; un groupe de l'organigramme, dans l'annuaire.
-  const edit = group.poste ? h('button', { type: 'button', class: 'btn sm', dataset: { fk: `manage-edit-${group.name}` } }, t('manage.groups.edit')) : null;
+  const edit = group.poste ? h('button', { type: 'button', class: 'btn xs', dataset: { fk: `manage-edit-${group.name}` } }, t('manage.groups.edit')) : null;
   if (edit) edit.addEventListener('click', () => ctx.edit(group));
-  const remove = h('button', { type: 'button', class: 'btn sm', dataset: { fk: `manage-remove-${group.name}` } }, t('manage.groups.remove'));
+  const remove = h('button', { type: 'button', class: 'btn xs', dataset: { fk: `manage-remove-${group.name}` } }, t('manage.groups.remove'));
   remove.addEventListener('click', () => void ctx.removeGroup(group));
   return h('li', { class: 'rr', dataset: { group: group.name, origin: group.org ? 'org' : 'poste' } }, icon('users', 'big'),
     h('span', { class: 'nm' }, h('b', null, group.name), h('small', null, derivedNotes(t, group).join(' · ')), open ? memberChips(t, group) : null), show,
@@ -117,9 +117,9 @@ function groupRow(ctx, group) {
   const { t } = ctx;
   if (group.org || group.poste) return orgRow(ctx, group);
   const notes = [t('manage.groups.count', { n: group.count }), group.source ? t('manage.groups.source', { table: group.source }) : null].filter(Boolean);
-  const edit = group.source ? null : h('button', { type: 'button', class: 'btn sm', dataset: { fk: `manage-edit-${group.name}` } }, t('manage.groups.edit'));
+  const edit = group.source ? null : h('button', { type: 'button', class: 'btn xs', dataset: { fk: `manage-edit-${group.name}` } }, t('manage.groups.edit'));
   if (edit) edit.addEventListener('click', () => ctx.edit(group));
-  const remove = h('button', { type: 'button', class: 'btn sm', dataset: { fk: `manage-remove-${group.name}` } }, t('manage.groups.remove'));
+  const remove = h('button', { type: 'button', class: 'btn xs', dataset: { fk: `manage-remove-${group.name}` } }, t('manage.groups.remove'));
   remove.addEventListener('click', () => void ctx.removeGroup(group));
   return h('li', { class: 'rr', dataset: { group: group.name } }, icon('users', 'big'),
     h('span', { class: 'nm' }, h('b', null, group.name), h('small', null, notes.join(' · '))), edit, remove);
@@ -138,9 +138,9 @@ function groupForm(ctx, group, draft = null) {
   const postes = draft ? null : ctx.newPosteField(group);
   const people = addressField({ t, value: group ? group.here : '', below: postes && postes.node, suggest: ctx.addressSuggest() });
   name.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); people.focus(); } });
-  const yes = h('button', { type: 'button', class: 'btn primary', dataset: { fk: 'manage-group-save' } },
+  const yes = h('button', { type: 'button', class: 'btn sm primary', dataset: { fk: 'manage-group-save' } },
     group ? t('manage.groups.save') : t('manage.groups.create'));
-  const no = h('button', { type: 'button', class: 'btn', dataset: { fk: 'manage-group-cancel' } }, t('share.cancel'));
+  const no = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'manage-group-cancel' } }, t('share.cancel'));
   // Ce qui est saisi dans le formulaire ne se perd pas sans le dire (js/ui/leave-guard.js) : un groupe qu'on crée a de la saisie dès qu'il a un nom ou une
   // adresse (le nom tiré de la liste d'un espace n'existe nulle part ailleurs), un groupe qu'on modifie quand ses personnes ont changé.
   const edited = () => people.changed() || Boolean(postes && postes.changed());
@@ -211,7 +211,7 @@ function spaceRow(ctx, space) {
   const { t } = ctx;
   const notes = [t('manage.groups.count', { n: space.people }), space.groups.length ? t('manage.spaces.groups', { n: space.groups.length }) :
     t('manage.spaces.noGroup')];
-  const open = h('button', { type: 'button', class: 'btn sm', dataset: { fk: `manage-space-${space.key}` } }, t('manage.spaces.open'));
+  const open = h('button', { type: 'button', class: 'btn xs', dataset: { fk: `manage-space-${space.key}` } }, t('manage.spaces.open'));
   open.addEventListener('click', () => ctx.openSpace(space));
   return h('li', { class: 'rr', dataset: { space: space.key } }, icon('folder', 'big'),
     h('span', { class: 'nm' }, h('b', null, space.name), h('small', null, notes.join(' · '))), open);

@@ -55,25 +55,27 @@ export const nameOf = (item, lang) => (item.manifest ? label(item.manifest.nom, 
 
 // Le bouton qui dit quoi faire de l'app : « Ouvrir » quand elle est installée, sinon « Installer » ; grisé (`aria-disabled`, jamais masqué) avec sa raison
 // quand l'app est refusée ou que le document est en lecture seule : un clic dit pourquoi, dans le pied de la fenêtre. `prefix` distingue les doubles de la
-// barre du haut de la fiche (`mini-open:…`), `size` : 'sm' (la carte, la barre) ou 'lg' (le haut de la fiche), `solid` : le bouton plein (la fiche, où il est
-// l'action de l'écran) ; sur la carte il reste au trait, « Installer » comme « Ouvrir » : une mosaïque n'a pas quatre boutons bleus (23/12).
-export function mainButton(ctx, item, reason, { prefix = '', size = 'sm', solid = false } = {}) {
+// barre du haut de la fiche (`mini-open:…`), `size` : la classe de taille (css/controls.css), « xs » dans une carte, « sm » dans la barre, rien en
+// haut de la fiche, `solid` : le bouton plein (la fiche, où il est l'action de l'écran) ; sur la carte il reste au trait, « Installer » comme
+// « Ouvrir » : une mosaïque n'a pas quatre boutons bleus (23/12).
+const btn = (...names) => ['btn', ...names].filter(Boolean).join(' ');
+export function mainButton(ctx, item, reason, { prefix = '', size = 'xs', solid = false } = {}) {
   const { t, lang, key } = ctx;
   if (item.installed && item.ok) {
     // `data-open` est le repère des essais du labo : le double de la barre du haut ne le porte pas, pour qu'il n'y ait qu'un bouton par app.
     const dataset = { act: 'open', id: item.id, fk: `${prefix}open:${item.id}`, ...(prefix ? {} : { open: item.id }) };
-    return h('button', { type: 'button', class: `btn${solid ? ' primary' : ''} ${size}`, title: t('mod.openTip', { app: nameOf(item, lang) }), dataset },
+    return h('button', { type: 'button', class: btn(solid && 'primary', size), title: t('mod.openTip', { app: nameOf(item, lang) }), dataset },
       icon('open'), t('mod.open'));
   }
-  return h('button', { type: 'button', class: `btn${solid ? ' primary' : ''} ${size}`, 'aria-disabled': reason ? 'true' : null, title: reason,
+  return h('button', { type: 'button', class: btn(solid && 'primary', size), 'aria-disabled': reason ? 'true' : null, title: reason,
     dataset: { act: 'install', id: item.id, reason: reason || '', fk: `${prefix}${key(item.id)}` } },
     t('ap.install'));
 }
 
 // « Retirer » : pour une app installée qui n'est pas toujours active ; grisé avec sa raison quand rien ne peut s'écrire (`blocked`).
-export function removeButton(ctx, item, blocked, { prefix = '', size = 'sm' } = {}) {
+export function removeButton(ctx, item, blocked, { prefix = '', size = 'xs' } = {}) {
   if (!(item.installed && item.ok && !item.always)) return null;
-  return h('button', { type: 'button', class: `btn quiet ${size}`, 'aria-disabled': blocked !== null ? 'true' : null, title: blocked,
+  return h('button', { type: 'button', class: btn('quiet', size), 'aria-disabled': blocked !== null ? 'true' : null, title: blocked,
     dataset: { act: 'remove', id: item.id, reason: blocked || '', fk: `${prefix}remove:${item.id}` } }, ctx.t('ap.remove'));
 }
 

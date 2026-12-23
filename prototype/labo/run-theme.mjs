@@ -569,7 +569,7 @@ const strictLook = () => frame.evaluate(() => {
   const css = (selector, property, pseudo = null) => { const node = document.querySelector(selector); return node ? getComputedStyle(node, pseudo)[property] : null; };
   const root = getComputedStyle(document.documentElement);
   return { bw: root.getPropertyValue('--bw').trim(), bar: root.getPropertyValue('--bar-w').trim(), titleCase: css('.ex-title', 'textTransform'), titleSpacing: css('.ex-title', 'letterSpacing'), titleGlow: css('.ex-title', 'textShadow'),
-    headCase: css('.ls-head .hd', 'textTransform'), cardShadow: css('.ex-main', 'boxShadow'), wash: css('.ex', 'backgroundImage'), stripe: css('.ex-main', 'height', '::before'), fill: css('.th-win .btn.primary', 'backgroundImage'), fillShadow: css('.th-win .btn.primary', 'boxShadow'), btnRadius: css('.th-win .btn.primary', 'borderRadius') };
+    headCase: css('.ls-head .hd', 'textTransform'), cardShadow: css('.ex-main', 'boxShadow'), wash: css('.ex', 'backgroundImage'), stripe: css('.ex-main', 'height', '::before'), fill: css('.ex-nav-row .btn.primary', 'backgroundImage'), fillShadow: css('.ex-nav-row .btn.primary', 'boxShadow'), btnRadius: css('.ex-nav-row .btn.primary', 'borderRadius') };
 });
 const strictAudit = scope => contrastAudit(frame, scope, { strict: true });
 const CONTROLS = '.btn, .tb, input:not([type="radio"]):not([type="checkbox"]), .inp-search, .amb, .th-acc, .th-acc-sw, .pill, .menu, .th-col, .mod';

@@ -97,7 +97,7 @@ const settled = async () => {
 const showFiles = async () => {
   await frame.locator('#floater-files').click();
   await frame.locator('.ls-row').first().waitFor();
-  if (await frame.locator('.crumbs [data-path=""]').count()) await frame.locator('.crumbs [data-path=""]').click();
+  if (await frame.locator('.tr-row[data-path=""]').first().count()) await frame.locator('.tr-row[data-path=""]').first().click();
 };
 const row = text => frame.locator('.ls-row', { hasText: text }).first();
 const newMenuItem = async () => {

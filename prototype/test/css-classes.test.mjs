@@ -85,7 +85,8 @@ test('la lecture des classes : ce que construit un module, ce qu\'une feuille no
   const built = builtClasses(EXPLORER);
   for (const name of ['ls-row', 'lk', 'rb', 'mn', 'pin', 'on', 'th-grid', 'th', 'pill']) assert.ok(built.has(name), `l'explorateur construit .${name}`);
   const owned = ownedClasses('css/explorer.css');
-  for (const name of ['ls-row', 'rb', 'th-grid', 'th', 'pill', 'btn']) assert.ok(owned.has(name), `explorer.css nomme seule .${name}`);
+  for (const name of ['ls-row', 'rb', 'th-grid', 'th', 'pill']) assert.ok(owned.has(name), `explorer.css nomme seule .${name}`);
+  assert.ok(ownedClasses('css/controls.css').has('btn'), 'le bouton est écrit une fois, dans controls.css');
   assert.ok(!owned.has('mn'), '`.rb.mn` complète `.rb` : `mn` n\'y est pas nommée seule');
   const windows = builtClasses(WINDOWS);
   for (const name of ['mod', 'mod-head', 'amb', 'amb-mini', 'amb-grid', 'mn-p']) assert.ok(windows.has(name), `les fenêtres construisent .${name}`);

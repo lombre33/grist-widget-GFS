@@ -10,14 +10,16 @@
    ce qu'une couleur ou une ombre disait (la ligne choisie, le bouton enfoncé, la vignette cochée, la cible d'un dépôt) se dit alors par un trait, une bordure ou une icône. */
 
 /* `--fs-min` (le plancher du texte de GFS, 0 d'origine : css/gfs.css) monte ici à 14 px ; `--target` est la taille des cibles. */
-:root[data-ambiance="renforcee"] { --target: 36px; --fs-min: 14px; }
+:root[data-ambiance="renforcee"] { --target: 36px; --fs-min: 14px; --h-line: var(--target); --h-bar: var(--target); --h-win: var(--target); }
 
 /* ---------- cibles de 36 px : l'en-tête, la barre de GFS, les boutons ---------- */
 :root[data-ambiance="renforcee"] :is(.tb) { height: var(--target); min-width: var(--target); }
 /* La barre des modules : un bouton porte son icône et son nom dessous, il est plus haut que la cible ; elle s'élargit d'elle-même au mot de 14 px le plus long. */
 :root[data-ambiance="renforcee"] .ex-rail .tb { height: auto; min-height: var(--target); }
 :root[data-ambiance="renforcee"] .ex-foot > .tb-group .tb { height: var(--target); }
-:root[data-ambiance="renforcee"] :is(.btn, .btn.sm, .trash-bar .btn, .inp-search input, .nw-input) { height: var(--target); }
+/* Les boutons, les groupes de boutons et les onglets (css/controls.css) prennent leurs trois hauteurs dans les jetons du dessus ; dans un groupe, c'est le bouton, pas le bord, qui fait 36 px. */
+:root[data-ambiance="renforcee"] :is(.an-seg, .an-ob-seg, .an-ls-seg, .an-fseg, .gd-seg, .cs-seg, .op-seg, .rp-views, .fp-segs) { --seg-h: calc(var(--target) + 2 * var(--bw)); }
+:root[data-ambiance="renforcee"] :is(.inp-search input, .nw-input) { height: var(--target); }
 :root[data-ambiance="renforcee"] .inp-search .ic { left: 10px; top: calc(50% - 7px); }
 :root[data-ambiance="renforcee"] .inp-search input { padding-left: 32px; }
 :root[data-ambiance="renforcee"] .floaters { --floater: var(--target); }
@@ -33,8 +35,6 @@
 :root[data-ambiance="renforcee"] .ls-row { height: calc(var(--target) + 1px); scroll-margin-top: calc(var(--target) + 2px); }
 :root[data-ambiance="renforcee"] .menu-item { height: var(--target); }
 :root[data-ambiance="renforcee"] .menu-item.menu-drop { width: var(--target); }
-:root[data-ambiance="renforcee"] .wk-alt { width: var(--target); }
-:root[data-ambiance="renforcee"] .ex-total { min-height: var(--target); }
 
 /* La liste : des colonnes mesurées sur le texte de 14 px et des gestes de 36 px (la place d'un geste passe de 52 à 76 px, celle du type de 98 à 134 px). « Modifié » et « Par » ne tiennent plus à 700 px : sous 900 px ils
    laissent la place, comme ils le font déjà sous 660 px en texte d'origine (l'auteur et la date restent dans la barre du bas quand on choisit un fichier) ; sous 600 px le poids les suit. Depuis la barre des modules
@@ -85,19 +85,16 @@
 
 /* ---------- cibles de 36 px : les fenêtres ---------- */
 /* Une case ou une pastille ronde se coche aussi en cliquant son texte : la ligne qui porte les deux (le `label`) fait 36 px, et la case elle-même passe à 22 px. */
-:root[data-ambiance="renforcee"] :is(.ask-again, .rd, .wd-pj) { min-height: var(--target); }
+:root[data-ambiance="renforcee"] :is(.rd, .wd-pj) { min-height: var(--target); }
 :root[data-ambiance="renforcee"] :is(.ask-again input, .rd input, .fp-choice input, .sh .chk input[type="checkbox"], .sh .chk input[type="radio"]) { width: 22px; height: 22px; }
 :root[data-ambiance="renforcee"] .rd { align-items: center; }
 :root[data-ambiance="renforcee"] .th-acc { min-height: var(--target); }
-:root[data-ambiance="renforcee"] :is(.ap-name, .fp-chip-link, .fp-segs label) { min-height: var(--target); }
-:root[data-ambiance="renforcee"] .fp-nav { width: var(--target); height: var(--target); }
+:root[data-ambiance="renforcee"] :is(.ap-name, .fp-chip-link) { min-height: var(--target); }
 :root[data-ambiance="renforcee"] .sh .field { height: calc(var(--target) + 2 * var(--bw)); }
 :root[data-ambiance="renforcee"] .sh .field input { align-self: stretch; }
-:root[data-ambiance="renforcee"] .sh .lvl { height: var(--target); }
 :root[data-ambiance="renforcee"] .sh .opt { min-height: var(--target); }
 :root[data-ambiance="renforcee"] .sh .chk input[type="date"] { height: var(--target); }
 :root[data-ambiance="renforcee"] .an-tslot-f input { height: var(--target); }
-:root[data-ambiance="renforcee"] .mg-tab { min-height: var(--target); }
 :root[data-ambiance="renforcee"] .th { scroll-margin: 8px; }
 :root[data-ambiance="renforcee"] .wk-item { min-height: var(--target); }
 
@@ -109,20 +106,16 @@
 /* ---------- l'annuaire (module Annuaire, demande du porteur du 25/11) : les mêmes 36 px, commande par commande ---------- */
 /* La barre (nom, vues, réglage, À vérifier, fermer), les boutons à icône seule (copier, zoom, fermer la fiche), l'arbre (le pli et le nom d'un nœud), les panneaux (filtres, annuaires affichés), le
    choix de l'annuaire de « Choisir une personne », les liens et valeurs cliquables d'une fiche, et le pli d'une carte de l'organigramme. Une icône seule garde sa taille : c'est la commande qui grandit. */
-:root[data-ambiance="renforcee"] :is(.an-ib, .an-copy) { width: var(--target); height: var(--target); }
-:root[data-ambiance="renforcee"] :is(.an-name, .an-seg-b, .an-tb, .an-fsec-h, .an-fv, .an-pickbtn, .an-link, .an-link-b) { min-height: var(--target); }
-:root[data-ambiance="renforcee"] .an-name { height: var(--target); }
+:root[data-ambiance="renforcee"] :is(.an-tb, .an-fsec-h, .an-fv, .an-pickbtn, .an-link, .an-link-b) { min-height: var(--target); }
 :root[data-ambiance="renforcee"] :is(.an-seg-b, .an-tbtn) { min-width: var(--target); justify-content: center; }
-:root[data-ambiance="renforcee"] .an-tt { width: var(--target); height: var(--target); }
+:root[data-ambiance="renforcee"] .an-tt { height: var(--target); }
 :root[data-ambiance="renforcee"] .an-tb { height: var(--target); }
 :root[data-ambiance="renforcee"] .an-pickbtn { height: var(--target); }
 :root[data-ambiance="renforcee"] :is(.an-link, .an-link-b) { display: inline-flex; align-items: center; }
-/* La fenêtre de réglage et celle d'une table ou d'une colonne à créer : les onglets, les champs de saisie, le pli « Avancé » et les suggestions de nom prennent aussi 36 px. */
-:root[data-ambiance="renforcee"] :is(.an-tab, .an-disclose-b) { min-height: var(--target); }
+/* La fenêtre de réglage et celle d'une table ou d'une colonne à créer : les champs de saisie et les suggestions de nom prennent aussi 36 px. */
 :root[data-ambiance="renforcee"] :is(.an-set-input, .an-sug) { height: var(--target); }
-/* Les filtres : la recherche de chaque filtre, « Réinitialiser » (dans le panneau, dans la barre et au pied) et le menu de la barre. */
-:root[data-ambiance="renforcee"] :is(.an-fsearch input, .an-freset, .an-reset) { height: var(--target); }
-:root[data-ambiance="renforcee"] :is(.an-ob-seg-b, .an-fseg) { height: var(--target); }
+/* Les filtres : la recherche de chaque filtre. */
+:root[data-ambiance="renforcee"] .an-fsearch input { height: var(--target); }
 /* Le dessin de l'organigramme se réduit avec le zoom (`--z`) : le pli grandit d'autant pour que sa taille à l'écran reste de 36 px (jusqu'au double, sinon il couvrirait les cartes). */
 :root[data-ambiance="renforcee"] .an-fold { --fold: min(calc(var(--target) / var(--z, 1)), calc(var(--target) * 2)); min-width: var(--fold); height: var(--fold); bottom: calc(var(--fold) / -2); }
 

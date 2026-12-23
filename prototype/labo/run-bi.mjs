@@ -62,7 +62,7 @@ const listTables = () => frame.evaluate(async () => (await grist.docApi.listTabl
 const showFiles = async () => {
   if (await frame.locator('.ex').isHidden()) await frame.locator('#floater-files').click();
   await frame.locator('.ls-row').first().waitFor();
-  if (await frame.locator('.crumbs [data-path=""]').count()) await frame.locator('.crumbs [data-path=""]').click();
+  if (await frame.locator('.tr-row[data-path=""]').first().count()) await frame.locator('.tr-row[data-path=""]').first().click();
 };
 const newMenuItem = async () => {
   await frame.locator('.btn.primary').click();

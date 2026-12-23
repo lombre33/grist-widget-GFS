@@ -13,7 +13,7 @@ const lower = value => String(value ?? '').trim().toLowerCase();
 
 // Un bouton de ligne : libre, ou grisé (`why` : la phrase qui dit pourquoi).
 export function gesture(ctx, fk, label, { run, why = null, glyph = null, extra = {} }) {
-  const node = h('button', { type: 'button', class: 'btn sm', 'aria-disabled': why ? 'true' : null, title: why || null, dataset: { fk }, ...extra },
+  const node = h('button', { type: 'button', class: 'btn xs', 'aria-disabled': why ? 'true' : null, title: why || null, dataset: { fk }, ...extra },
     glyph ? icon(glyph) : null, label);
   node.addEventListener('click', () => { if (why) ctx.say(why); else void run(); });
   return node;
@@ -84,7 +84,7 @@ export function spaceButtons(ctx, space) {
 function askLink(ctx, space, fk) {
   const { t, state, person } = ctx;
   const plan = askOwners({ t, rows: state.shareRows, person, what: t('people.ask.space', { name: space.name }) });
-  const node = h('a', { class: 'btn sm', href: plan.href || null, target: '_blank', rel: 'noopener', 'aria-disabled': plan.href ? null : 'true',
+  const node = h('a', { class: 'btn xs', href: plan.href || null, target: '_blank', rel: 'noopener', 'aria-disabled': plan.href ? null : 'true',
     title: plan.href ? t('people.ask.tip', { n: plan.owners.length }) : t(plan.why), dataset: { fk } }, icon('mail'), t('people.btn.ask'));
   node.addEventListener('click', event => { if (!plan.href) { event.preventDefault(); ctx.say(t(plan.why)); } });
   return node;

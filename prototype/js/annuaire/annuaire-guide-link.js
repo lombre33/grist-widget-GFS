@@ -16,6 +16,6 @@ export function guideContent(person, ctx) {
   const { t } = ctx;
   const blocked = ctx.guideBlock || '';
   return [h('p', { class: 'an-note' }, t('an.guide.hint')),
-    h('button', { type: 'button', class: 'btn sm an-see', 'aria-disabled': blocked ? 'true' : null, title: blocked || t('an.guide.tip'),
+    h('button', { type: 'button', class: 'btn xs an-see', 'aria-disabled': blocked ? 'true' : null, title: blocked || t('an.guide.tip'),
       dataset: { act: 'guide-open', row: String(person.row), fk: 'guide-open' } }, icon('guide'), t('an.guide.see'))];
 }

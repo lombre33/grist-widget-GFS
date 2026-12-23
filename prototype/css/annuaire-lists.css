@@ -11,7 +11,7 @@
 .an-ls-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .an-ls-search[hidden] { display: none; }
 .an-ls-items { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.an-ls-lb { margin: 8px 4px 2px; font-size: max(11px, var(--fs-min)); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.an-ls-lb { margin: 8px 4px 2px; }
 .an-ls-flag { display: inline-flex; flex: none; margin-left: auto; color: var(--warn-ink); }
 .an-ls-items .an-pill { flex: none; }
 .an-ls-flag .ic { width: 13px; height: 13px; }
@@ -21,28 +21,21 @@
 .an-ls-hname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-ls-flagtext { padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text-muted); font-size: max(11.5px, var(--fs-min)); white-space: nowrap; }
 
-/* Les boutons groupés (formats, adresses/membres) : un seul est pressé. */
-.an-ls-seg { display: inline-flex; flex: none; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
-.an-ls-seg button { height: 26px; padding: 0 10px; border: 0; border-left: 1px solid var(--border-strong); background: var(--surface); color: var(--text-muted); font: inherit;
-  font-size: max(12.5px, var(--fs-min)); white-space: nowrap; cursor: pointer; }
-.an-ls-seg button:first-child { border-left: 0; }
-.an-ls-seg button:hover { background: var(--surface-sunken); }
-.an-ls-seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
-.an-ls-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Les boutons groupés (css/controls.css) : les formats prennent toute la largeur. */
 .an-ls-formats { display: flex; }
-.an-ls-formats button { flex: 1; }
+.an-ls-formats .an-ls-seg-b { flex: 1; }
 
 /* Les options du format : « avec les noms », le séparateur, les colonnes. */
 .an-ls-opts { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 24px; font-size: max(12.5px, var(--fs-min)); color: var(--text-muted); }
 .an-ls-ck { display: inline-flex; align-items: center; gap: 5px; color: var(--text); }
 .an-ls-ck input { margin: 0; width: 14px; height: 14px; }
 .an-ls-hint { font-size: max(11.5px, var(--fs-min)); color: var(--text-muted); }
-.an-ls-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface);
+.an-ls-chip { display: inline-flex; align-items: center; gap: 4px; height: var(--h-line); padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface);
   color: var(--text); font: inherit; font-size: max(12px, var(--fs-min)); cursor: pointer; }
 .an-ls-chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .an-ls-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .an-ls-chip .ic { width: 11px; height: 11px; }
-.an-ls-custom { width: 64px; height: 24px; }
+.an-ls-custom { width: 64px; height: var(--h-line); }
 .an-ls-cols { max-height: 52px; overflow-y: auto; }
 
 /* L'aperçu : le texte tel qu'il sera copié. */
@@ -86,7 +79,7 @@
 .an-ls-edit .btn.danger { margin-right: auto; color: var(--danger-ink); }
 
 /* « Relier à un poste ou à une personne » : deux cartes, la choisie porte l'accent. */
-.mod.an-ls-linkwin { width: min(560px, 100%); height: auto; }
+.mod.an-ls-linkwin { width: min(var(--win-m), 100%); height: auto; }
 .mod-body.an-ls-link { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
 .an-ls-who { display: flex; align-items: center; gap: 10px; }
 .an-ls-who small { display: block; color: var(--text-muted); font-size: max(12px, var(--fs-min)); }

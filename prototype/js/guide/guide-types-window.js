@@ -152,7 +152,7 @@ export class GuideTypes {
         value: this.#newField.label, dataset: { fk: 'new-field' } }),
       h('button', { type: 'button', class: 'an-pickbtn', dataset: { act: 'shape', fk: 'new-shape' } }, t(`gd.shape.${this.#newField.shape}`),
         icon('chev-down')),
-      h('button', { type: 'button', class: 'btn sm', ...off(!this.#newField.label.trim()), dataset: { act: 'add-field', fk: 'add-field' } }, icon('plus'),
+      h('button', { type: 'button', class: 'btn', ...off(!this.#newField.label.trim()), dataset: { act: 'add-field', fk: 'add-field' } }, icon('plus'),
         t('gd.types.addField'))),
       h('h3', { class: 'gd-set-h' }, t('gd.types.mine')),
       h('div', { class: 'gd-ty-new' }, h('input', { type: 'text', class: 'an-set-input', autocomplete: 'off', placeholder: t('gd.types.typeName'),
@@ -163,7 +163,7 @@ export class GuideTypes {
         class: 'gd-chip is-toggle', 'aria-pressed': String(this.#newType.fields.has(field.id)),
           dataset: { act: 'toggle-field', id: field.id, fk: `tf:${field.id}` } },
       fieldLabel(field, t)))) : null,
-      h('button', { type: 'button', class: 'btn sm', ...off(!this.#newType.label.trim()), dataset: { act: 'add-type', fk: 'add-type' } }, icon('plus'),
+      h('button', { type: 'button', class: 'btn', ...off(!this.#newType.label.trim()), dataset: { act: 'add-type', fk: 'add-type' } }, icon('plus'),
         t('gd.types.addType')));
     this.#refs.note.textContent = blocked || this.#note;
     const again = kept && [...this.#refs.body.querySelectorAll('[data-fk]')].find(node => node.dataset.fk === kept);

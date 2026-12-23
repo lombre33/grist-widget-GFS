@@ -21,7 +21,11 @@ test('chaque table que GFS crée a un rôle en français et en anglais, sans ré
       assert.ok(!role.includes('GFS_'), `${table} : le nom n'est écrit qu'une fois`);
     }
   }
-  assert.equal(roleOf(fr, 'GFS_Inconnue'), '', 'une table sans rôle connu : son nom seul, jamais une clé de texte');
+  const said = [];
+  const { warn } = console;
+  console.warn = (...words) => said.push(words.join(' '));
+  try { assert.equal(roleOf(fr, 'GFS_Inconnue'), '', 'une table sans rôle connu : son nom seul, jamais une clé de texte'); } finally { console.warn = warn; }
+  assert.deepEqual(said, [], 'la table d\'une app n\'est pas un texte oublié : rien dans la console');
 });
 
 test('la question d\'une table : un titre en mots, une ligne par table, « Vos autres tables ne changent pas », le détail à part ; le bouton suit le nombre', () => {

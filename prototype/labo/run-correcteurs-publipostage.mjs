@@ -78,7 +78,7 @@ const waitName = async name => { for (let i = 0; i < 200; i++) { if ((await show
 const showFiles = async () => {
   if (!(await frame.locator('.ex').isVisible())) await frame.locator('#floater-files').click();
   await frame.locator('.ls-row').first().waitFor();
-  if (await frame.locator('.crumbs [data-path=""]').count()) await frame.locator('.crumbs [data-path=""]').click();
+  if (await frame.locator('.tr-row[data-path=""]').first().count()) await frame.locator('.tr-row[data-path=""]').first().click();
   await row(DOC).waitFor();
 };
 const closeExplorer = async () => {

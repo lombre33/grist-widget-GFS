@@ -34,7 +34,7 @@ export function hero(ctx, app, { exts, reason, blocked }) {
   const { t, lang, badge } = ctx;
   const state = !app.ok ? badge('locked') : (app.installed ? badge('on') : null);
   const tagline = app.manifest ? label(app.manifest.texte, lang) : '';
-  const actions = [mainButton(ctx, app, reason, { size: 'lg', solid: true }), removeButton(ctx, app, blocked, { size: 'lg' })];
+  const actions = [mainButton(ctx, app, reason, { size: '', solid: true }), removeButton(ctx, app, blocked, { size: '' })];
   return h('header', { class: 'fp-hero' }, h('span', { class: 'fp-tile' }, icon(glyphOf(app))),
     h('div', { class: 'fp-hero-main' }, h('h1', { id: 'mod-title' }, nameOf(app, lang), levelBadge(ctx, app.manifest), state),
       tagline ? h('p', { class: 'fp-tag' }, tagline) : null, chips(ctx, app, exts),
@@ -46,8 +46,8 @@ export function hero(ctx, app, { exts, reason, blocked }) {
 export function miniBar(ctx, app, { reason, blocked }) {
   const { lang } = ctx;
   return [h('span', { class: 'fp-mini' }, h('span', { class: 'fp-tile xs' }, icon(glyphOf(app))), h('strong', null, nameOf(app, lang))),
-    h('div', { class: 'fp-head-cta fp-mini' }, mainButton(ctx, app, reason, { prefix: 'mini-', solid: true }),
-      removeButton(ctx, app, blocked, { prefix: 'mini-' }))];
+    h('div', { class: 'fp-head-cta fp-mini' }, mainButton(ctx, app, reason, { prefix: 'mini-', size: 'sm', solid: true }),
+      removeButton(ctx, app, blocked, { prefix: 'mini-', size: 'sm' }))];
 }
 
 // ---------- les captures ----------

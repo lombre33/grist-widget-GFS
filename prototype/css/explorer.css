@@ -25,11 +25,6 @@ button { cursor: pointer; }
 .tb-group { display: inline-flex; flex: none; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-btn); box-shadow: var(--shadow-ctl); overflow: hidden; }
 .tb-group .tb { border: 0; border-radius: 0; }
 .tb-group .tb + .tb { border-left: 1px solid var(--border); }
-.btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; font-size: max(12.5px, var(--fs-min)); font-weight: 600; white-space: nowrap; border-radius: var(--radius-btn); box-shadow: var(--shadow-ctl); }
-.btn .ic { width: 14px; height: 14px; }
-.btn[aria-expanded="true"] { background: var(--surface-sunken); }
-.btn.primary { background: var(--fill); border-color: var(--fill-line); color: var(--on-accent); }
-.btn.primary:hover { background: var(--fill-hover); }
 /* « Partout » (js/explorer/explorer-scope.js) : à côté du fil d'Ariane pendant une recherche dans un dossier ; enfoncé = la recherche sort du dossier */
 .btn.scope { flex: none; }
 .btn.scope[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
@@ -103,16 +98,16 @@ button { cursor: pointer; }
 /* Le message d'erreur du poids du document (js/weight/weight-alert.js) : rouge, le texte garde la place et le bouton ne se serre pas. */
 .banner--danger { border-top-color: var(--danger); background: var(--danger-soft); color: var(--danger-ink); }
 .banner--danger .banner-text { flex: 1; min-width: 0; }
-.banner--danger .btn { flex: none; height: 26px; padding: 0 8px; }
+.banner--danger .btn { flex: none; }
 /* La proposition de l'index des noms (js/explorer/index-offer.js) : le bandeau d'avertissement, le texte garde la place et les boutons ne se serrent pas. */
 .banner--offer .banner-text { flex: 1; min-width: 0; }
-.banner--offer .btn { flex: none; height: 26px; padding: 0 8px; }
+.banner--offer .btn { flex: none; }
 
 /* La corbeille : sa barre (la règle, « Vider la corbeille… »), une ligne du volet grisée pendant le choix d'un fichier. */
 .trash-bar { display: flex; align-items: center; gap: 8px; padding: 4px 16px; border-top: 1px solid var(--border-strong); background: var(--surface-sunken); color: var(--text-muted); font-size: max(12.5px, var(--fs-min)); }
 .trash-bar .ic { flex: none; width: 14px; height: 14px; }
 .trash-bar .tb-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trash-bar .btn { flex: none; height: 26px; }
+.trash-bar .btn { flex: none; }
 
 /* ---------- volet des dossiers ---------- */
 .ex-body { min-height: 0; display: flex; gap: var(--gap); padding: var(--gap); border-top: var(--divider-w) solid var(--divider); }
@@ -282,7 +277,7 @@ button { cursor: pointer; }
 /* ---------- barre d'information et pied ---------- */
 /* Une seule ligne (23/12) : l'information, le total, liste / vignettes, puis « Ouvrir ». */
 .ex-foot { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 36px; margin: 0 var(--gap) var(--gap); padding: 4px 12px; border-top: var(--divider-w) solid var(--divider); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); background: var(--surface-sunken); }
-.ex-foot > .btn { flex: none; height: 26px; padding: 0 9px; }
+.ex-foot > .btn { flex: none; }
 .ex-foot > .tb-group { background: var(--surface); }
 .ex-foot > .tb-group .tb { height: 24px; }
 .ex-info { flex: 1; min-width: 0; display: flex; align-items: center; height: 24px; font-size: max(12px, var(--fs-min)); }

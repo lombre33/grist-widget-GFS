@@ -3,11 +3,13 @@
 // passent par ici : la même phrase d'annonce, la même liste, les mêmes boutons. Le rôle d'une table de GFS est écrit à un seul endroit, `tbl.<table>`
 // (js/i18n/i18n-tables.js) ; celui d'une table d'app vient de son manifeste (`tables.roles`, js/broker/quiet-tables-window.js).
 
-// Le rôle d'une table de GFS dans la langue de la personne ; une table que GFS ne connaît pas n'en a pas (son nom seul est montré).
+import { STRING_TABLES } from '../i18n/i18n.js';
+
+// Le rôle d'une table de GFS dans la langue de la personne ; une table que GFS ne connaît pas n'en a pas (son nom seul est montré, sans demander à `t` un
+// texte qui n'existe pas : il le signalerait dans la console).
 export function roleOf(t, name) {
   const key = `tbl.${name}`;
-  const role = t(key);
-  return role === key ? '' : role;
+  return Object.hasOwn(STRING_TABLES.fr, key) ? t(key) : '';
 }
 
 // Des noms de tables, chacun avec son rôle : ce que la fenêtre écrit en liste (js/ui/ask-window.js, `tables`). Une entrée est un nom, ou { name, role } quand

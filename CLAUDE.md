@@ -129,6 +129,9 @@ Si un fait nouveau remet en cause une de ces lignes : le dire au porteur, avec l
 - Un seul écran vide (23/12, changement 6 du même audit) : une place qui n'a rien à montrer passe par `emptyState` (`ui/empty.js`) : icône, titre sans point, une phrase, un bouton **quand un geste sort de là** ; jamais
   un chemin de menus écrit. Les mesures sont celles du kit (`.gf-empty`), aucune feuille de GFS n'en refait. Une section vide dans une fenêtre pleine reste une ligne de texte. Une vue (Récents, Favoris…) n'est pas sous
   « Moi » dans le fil d'Ariane. Contrats 6.4 point 54, fait 379 ; essais `test/empty.test.mjs`, `labo/run-ecran-vide.mjs`.
+- Trois tailles (23/12, changement 7 du même audit) : bouton, groupe de boutons collés, onglet et titre de section s'écrivent dans `css/controls.css`, nulle part ailleurs, avec les valeurs du kit. Un bouton : `btn` (30 px, une
+  fenêtre ou à côté d'un champ), `btn sm` (26, une barre, un bandeau), `btn xs` (24, une ligne, une tuile) ; une rangée = une hauteur. Une fenêtre : `--win-s` (400), `--win-m` (480), `--win-l` (toute la place), jamais un
+  nombre. Un groupe ou un titre nouveau ajoute sa classe à la liste de la feuille. Rien ne se clique sous 24 px (cible en `::before`). Contrats 6.4 point 57, fait 383 ; essais `test/tailles.test.mjs`, `labo/run-tailles.mjs`.
 - Marque blanche (décidée le 04/12) : `?marque=0` dans l'adresse du widget retire le logo et « Grist Factory », sauf la licence, sans rien mettre à la place ; c'est la seule
   exception à « le logo reste » de la charte. GFS le lit (`controller.whiteLabel`), le donne aux sous-cadres (`frameUrl`) et chaque app l'applique elle-même (kit 0.43.0,
   `Marque`), par une consigne (`docs/etude-marque-blanche.md`). **Le nom de la suite est à un seul endroit, `kit/js/noms.js`** (décidé le 04/12 : GFS sera peut-être renommé) : un texte n'écrit jamais

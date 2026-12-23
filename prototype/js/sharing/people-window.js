@@ -33,7 +33,7 @@ function scopeLead(ctx) {
 function head(ctx, view) {
   const { t, state } = ctx;
   const full = !limitedTo(state);
-  const change = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'people-change' } }, t('people.change'));
+  const change = h('button', { type: 'button', class: 'btn xs', dataset: { fk: 'people-change' } }, t('people.change'));
   change.addEventListener('click', () => void ctx.choosePerson());
   const counts = [['groups', view.groups.length, view.membersKnown], ['spaces', view.spaces.length, true], ['received', view.received.length, full],
     ['created', view.created.count, true], ['given', view.given.length, full]].filter(item => item[2]);

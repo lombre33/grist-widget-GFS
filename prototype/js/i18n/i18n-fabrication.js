@@ -1,4 +1,5 @@
-// Les textes de la fabrication d'un fichier pour une autre app (contrats 5.4, point 20 ; js/broker/fabrication.js), en français et en anglais dans le même lot.
+// Les textes de la fabrication d'un fichier pour une autre app (contrats 5.4, point 20 ; js/broker/fabrication.js) et de l'action qu'une app demande à une
+// autre (point 30, `dem.*`), en français et en anglais dans le même lot.
 // Ils rejoignent js/i18n/i18n.js. Français : vouvoiement. Le nom de la suite n'y est jamais écrit en dur (`{nom.gfs}`, kit 0.44.0).
 
 export const FABRICATION_STRINGS = Object.freeze({
@@ -12,6 +13,15 @@ export const FABRICATION_STRINGS = Object.freeze({
     'fab.err.silent': '{app} n’a pas répondu à temps.',
     'fab.err.notFile': '{app} n’a pas fabriqué un fichier {format}.',
     'fab.err.declined': 'La création de tables a été refusée : le fichier n’est pas fabriqué.',
+    'dem.status': '{app} : {name}…',
+    'dem.what.evenement.creer': 'ajout de {n} {n|événement|événements}',
+    'dem.tables.title': 'Créer des tables pour recevoir cette demande ?',
+    'dem.tables.text': '{app}, ouverte en arrière-plan à la demande de {caller} ({name}), veut créer {n|une table|des tables} dans ce document :',
+    'dem.tables.note': 'Cette question n’est posée qu’une fois pour cette demande : les autres tables que {app} crée pour elle ne vous sont plus demandées. Si vous refusez, rien n’est écrit.',
+    'dem.err.noStart': '{app} ne s’est pas ouverte pour recevoir cette demande.',
+    'dem.err.declined': 'La création de tables a été refusée : rien n’est écrit.',
+    'dem.err.badAnswer': '{app} a répondu d’une façon que {nom.gfs} ne comprend pas : rien ne dit ce qui a été écrit.',
+    'dem.err.unanswered': '{app} n’a rien répondu pour cet élément.',
   },
   en: {
     'fab.status': 'Making “{name}” with {app}…',
@@ -23,5 +33,14 @@ export const FABRICATION_STRINGS = Object.freeze({
     'fab.err.silent': '{app} did not answer in time.',
     'fab.err.notFile': '{app} did not make a {format} file.',
     'fab.err.declined': 'Creating tables was refused: the file is not made.',
+    'dem.status': '{app}: {name}…',
+    'dem.what.evenement.creer': 'adding {n} {n|event|events}',
+    'dem.tables.title': 'Create tables to receive this request?',
+    'dem.tables.text': '{app}, open in the background at the request of {caller} ({name}), wants to create {n|a table|tables} in this document:',
+    'dem.tables.note': 'This question is only asked once for this request: the other tables {app} creates for it are not asked about again. If you refuse, nothing is written.',
+    'dem.err.noStart': '{app} did not open to receive this request.',
+    'dem.err.declined': 'Creating tables was refused: nothing is written.',
+    'dem.err.badAnswer': '{app} answered in a way {nom.gfs} does not understand: nothing says what was written.',
+    'dem.err.unanswered': '{app} gave no answer for this item.',
   },
 });

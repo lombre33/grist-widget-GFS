@@ -334,8 +334,8 @@
     ]
   },
   "texte": {
-    "fr": "Un tableau blanc à plusieurs : notes, schémas, votes, et les tâches, événements et personnes du document en cartes.",
-    "en": "A shared whiteboard: notes, diagrams, votes, and the document's tasks, events and people as cards."
+    "fr": "Un tableau blanc à plusieurs : notes, schémas, votes, et les tâches, événements et personnes du document en cartes (preuve de concept).",
+    "en": "A shared whiteboard: notes, diagrams, votes, and the document's tasks, events and people as cards (proof of concept)."
   },
   "icone": "shape-poly",
   "modeles": {

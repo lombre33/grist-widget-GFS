@@ -30,6 +30,14 @@ function partsOf(t) {
     toggle: h('input', { type: 'checkbox', dataset: { fk: 'manage-group-bulk-toggle' } }), hint: h('p', { class: 'fine' }, t('manage.groups.people.hint')) };
 }
 
+// La phrase d'erreur sous la ligne de saisie : ce qui n'est pas une adresse (ou rien : elle s'efface, et l'aide revient).
+function complainAbout(t, { input, error, hint }, bad) {
+  error.hidden = !bad.length;
+  error.textContent = !bad.length ? '' : t(bad.length === 1 ? 'manage.groups.badAddress' : 'manage.groups.badAddresses', { address: bad.join(', ') });
+  input.setAttribute('aria-invalid', String(bad.length > 0));
+  hint.hidden = bad.length > 0;
+}
+
 // opts : { t, value (le texte déjà tapé du groupe), below (facultatif : un nœud posé sous la ligne de saisie, avant la case « plusieurs adresses » : le champ
 //   « postes » d'un groupe, 23/12), suggest (facultatif : { host, items() → [{ value, label, hint? }] les adresses à proposer en tapant, none, loading() → la
 //   phrase
@@ -38,20 +46,17 @@ function partsOf(t) {
 //   `text()` les adresses de la liste (sans ce qui est en train d'être tapé), `take()` le texte à écrire, ce qui attendait dans la ligne de saisie ajouté, ou
 //   null
 //   quand ce qui attend n'est pas une adresse (le champ le dit et garde le clavier), `add(address)` une adresse de plus (celle d'une suggestion),
-//   `content()` tout ce que le champ garde, ce qui attend dans la ligne de saisie compris (une adresse par ligne ; vide quand il n'y a rien), `changed()` vrai
+//   `addresses()` les adresses du champ, en minuscules, `remove(address)` en retire une, `content()` tout ce que le champ garde, ce qui attend dans la ligne de
+//   saisie compris (une adresse par ligne ; vide quand il n'y a rien), `changed()` vrai
 //   quand `content()` n'est plus ce que le champ avait à son ouverture.
 export function addressField({ t, value = '', below = null, suggest = null }) {
-  const { input, chips, area, box, areaBox, error, toggle, hint } = partsOf(t);
+  const parts = partsOf(t);
+  const { input, chips, area, box, areaBox, error, toggle, hint } = parts;
   let list = [];
   const draw = () => { chips.replaceChildren(...list.map(address => chipOf(t, address, drop))); box.scrollTop = box.scrollHeight; };
   const push = good => { list = [...new Set([...list, ...good])]; draw(); };
   function drop(address) { list = list.filter(item => item !== address); draw(); input.focus(); }
-  const complain = bad => {
-    error.hidden = !bad.length;
-    error.textContent = !bad.length ? '' : t(bad.length === 1 ? 'manage.groups.badAddress' : 'manage.groups.badAddresses', { address: bad.join(', ') });
-    input.setAttribute('aria-invalid', String(bad.length > 0));
-    hint.hidden = bad.length > 0;
-  };
+  const complain = bad => complainAbout(t, parts, bad);
   // Les adresses du texte entrent dans la liste ; ce qui n'en est pas reste dans la ligne de saisie, avec la phrase qui le dit.
   const commit = text => {
     const { good, bad } = splitAddresses(text);
@@ -98,13 +103,14 @@ export function addressField({ t, value = '', below = null, suggest = null }) {
   draw();
   // Tout ce qui est saisi, adresse par adresse : la liste, la ligne en cours de frappe, ou la zone « plusieurs adresses » (qui les reprend toutes).
   const content = () => (toggle.checked ? area.value : [...list, input.value].join('\n')).split(/[\s,;]+/).filter(Boolean).join('\n');
+  const shown = () => (toggle.checked ? area.value : list.join('\n'));
   const start = content();
   return {
     content,
     changed: () => content() !== start,
     node: h('div', { class: 'mg-people' }, box, areaBox, error, below, h('label', { class: 'mg-bulk' }, toggle, h('span', null, t('manage.groups.bulk'))),
       hint),
-    text: () => (toggle.checked ? area.value : list.join('\n')),
+    text: shown,
     take() {
       if (toggle.checked) return area.value;
       if (commit(input.value)) return list.join('\n');
@@ -112,6 +118,14 @@ export function addressField({ t, value = '', below = null, suggest = null }) {
       return null;
     },
     add(address) { if (toggle.checked) area.value = withAddress(area.value, address); else push(splitAddresses(address).good); },
+    // Les adresses du champ, en minuscules : la liste (ou la zone), sans ce qui est en train d'être tapé.
+    addresses: () => shown().split(/[\s,;]+/).filter(Boolean).map(address => address.toLowerCase()),
+    // Retire une adresse (celle d'une personne qu'on décoche dans l'organigramme) : de la liste, ou de la zone « plusieurs adresses ».
+    remove(address) {
+      const same = item => item.toLowerCase() === address.toLowerCase();
+      if (toggle.checked) area.value = area.value.split(/[\s,;]+/).filter(item => item && !same(item)).join('\n');
+      else { list = list.filter(item => !same(item)); draw(); }
+    },
     focus: () => (toggle.checked ? area : input).focus({ preventScroll: true }),
   };
 }

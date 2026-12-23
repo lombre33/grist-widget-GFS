@@ -6,6 +6,7 @@
 import { groupName } from './sharing-model.js';
 import { splitAddresses } from './group-suggest.js';
 import { posteField } from './poste-field.js';
+import { openOrgPick } from './org-pick-window.js';
 
 // La phrase du pied quand un groupe vient d'être créé depuis un espace : combien de personnes il a, ou où en ajouter quand il n'en a aucune.
 function createdNote(t, values) {
@@ -83,6 +84,32 @@ function postesGestures(ctx, opts) {
     ctx.postes.field = field;
     if (ctx.postes.source) field.setSource(ctx.postes.source); else void ctx.readPostes();
     return field;
+  };
+  // « Choisir dans l'organigramme… » (23/12) : la fenêtre part de ce que le formulaire a déjà (les postes du champ, les adresses de personnes de l'annuaire) et
+  // le remplace à « Ajouter au groupe » : un poste ou une personne qu'on y décoche sort du champ ; une adresse tapée qui n'est celle de personne y reste.
+  ctx.orgPick = async (people, postes) => {
+    const source = ctx.postes.source || await ctx.readPostes();
+    if (!source || !source.ok) { ctx.say(source ? source.why : t('an.pgrp.readFail')); return; }
+    if (!source.org) {
+      if (!source.orgFix) { ctx.say(t('orgpick.noLevels')); return; }
+      await ctx.fixPoste(source.orgFix);
+      if (ctx.postes.source && ctx.postes.source.org) await ctx.orgPick(people, postes);
+      return;
+    }
+    const tree = source.org;
+    const known = new Set(tree.postes.map(poste => poste.id));
+    const has = new Set(people.addresses());
+    const answer = await openOrgPick({ container: ctx.container, inertTargets: opts.inertTargets, t, tree,
+      picked: { postes: postes.ids().filter(id => known.has(id)), people: tree.people.filter(person => person.email &&
+        has.has(person.email)).map(person => person.row) } });
+    if (!answer) return;
+    postes.setIds([...postes.ids().filter(id => !known.has(id)), ...answer.postes]);
+    const wanted = new Set(tree.people.filter(person => answer.people.includes(person.row)).map(person => person.email));
+    for (const address of new Set(tree.people.map(person => person.email).filter(Boolean))) {
+      if (wanted.has(address) && !has.has(address)) people.add(address);
+      else if (!wanted.has(address) && has.has(address)) people.remove(address);
+    }
+    ctx.say(t('orgpick.done', { postes: answer.postes.length, people: wanted.size }));
   };
   ctx.loadAddresses = (force = false) => {
     if (ctx.addresses.promise && !force) return;

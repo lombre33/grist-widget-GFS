@@ -1,5 +1,5 @@
 // La garde de la console SQL (contrats 6.4 point 45) : ce que GFS laisse partir vers `GET /sql` quand la personne tape une requête. Grist ne rend `/sql` qu'à
-// qui peut tout copier du document et n'y accepte que `SELECT` et `WITH … SELECT`, une instruction à la fois (mesuré le 23/12, faits vérifiés 364). GFS le
+// qui peut tout copier du document et n'y accepte que `SELECT` et `WITH … SELECT`, une instruction à la fois (mesuré le 23/12, faits vérifiés 365). GFS le
 // vérifie avant d'envoyer quoi que ce soit, pour trois raisons : le jeton qui peut écrire (celui des documents à règles d'accès, js/broker/sql-gate.js) ne part
 // jamais avec une instruction qui n'est pas une lecture, même si le serveur la refuserait ; une requête trop longue pour une adresse est dite avant d'échouer
 // en silence ; et deux tables que le courtier ne laisse jamais lire à une app (`_grist_Shares`, `_grist_Triggers`, js/broker/filter.js) comme les tables

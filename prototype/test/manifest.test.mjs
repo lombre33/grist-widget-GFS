@@ -373,6 +373,8 @@ test('Board+ : le manifeste de GFS est celui du dépôt de l\'app, plus `suppres
   const theirs = structuredClone(ours);
   if (!own.fichiers[0].suppression.liees) delete theirs.fichiers[0].suppression.liees;
   if (!own.portees) delete theirs.portees; // GFS écrit `portees` d'après la section de la page d'état de l'app (contrats 2.6, point 17)
+  // Sans pastille de niveau, « (preuve de concept) » est le seul signe de l'état de l'app (règle du 18/11, `test/i18n.test.mjs`) : GFS l'ajoute au texte de sa copie tant que le porteur n'a pas choisi de pastille.
+  if (!own.maturite) for (const [language, suffix] of [['fr', ' (preuve de concept).'], ['en', ' (proof of concept).']]) theirs.texte[language] = theirs.texte[language].replace(suffix, '.');
   assert.deepEqual(own, theirs);
   assert.equal(ours.fichiers[0].suppression.liees.length, 6);
   assert.deepEqual(ours.portees.map(item => item.id), ['grist-api'], 'ECharts vient de l\'extension « graphique », que GFS porte : ce n\'est pas une portée de l\'app');

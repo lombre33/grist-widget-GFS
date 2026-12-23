@@ -10,17 +10,21 @@ const row = (id, target, who, right, extra = {}) => ({ id, Target: target, Perso
 const CAM = 'cam@example.com';
 const LEA = 'lea@example.com';
 
-test('un propriétaire et un administrateur du document écrivent toute ligne ; un administrateur d\'espace seulement celles de ses espaces (la cible exacte)', () => {
+test('un propriétaire et un administrateur du document écrivent toute ligne ; un administrateur d\'espace celles de ses espaces et de leurs dossiers, rien d\'autre', () => {
   const space = lineOf(row(1, 'espace:direction', CAM, 'lecture'));
   const other = lineOf(row(2, 'espace:achats', CAM, 'lecture'));
   const folder = lineOf(row(3, 'dossier:direction/Budget', CAM, 'lecture'));
+  const elsewhere = lineOf(row(5, 'dossier:achats/Budget', CAM, 'lecture'));
+  const mine = lineOf(row(6, 'dossier:moi:cam@example.com/Perso', LEA, 'lecture'));
   const file = lineOf(row(4, 'essai:2', CAM, 'lecture'));
-  assert.ok([space, other, folder, file].every(line => canWriteLine({ owner: true }, line)));
-  assert.ok([space, other, folder, file].every(line => canWriteLine({ owner: false, admin: { kind: 'document' } }, line)));
+  assert.ok([space, other, folder, elsewhere, mine, file].every(line => canWriteLine({ owner: true }, line)));
+  assert.ok([space, other, folder, elsewhere, mine, file].every(line => canWriteLine({ owner: false, admin: { kind: 'document' } }, line)));
   const spaces = { owner: false, admin: { kind: 'spaces', keys: ['direction'] } };
   assert.equal(canWriteLine(spaces, space), true);
   assert.equal(canWriteLine(spaces, other), false, 'pas l\'espace d\'un autre');
-  assert.equal(canWriteLine(spaces, folder), false, 'les lignes de dossier ne lui sont pas lisibles : il ne les écrit pas');
+  assert.equal(canWriteLine(spaces, folder), true, 'les dossiers de son espace sont à lui (23/12 : js/sharing/admins-step.js)');
+  assert.equal(canWriteLine(spaces, elsewhere), false, 'pas un dossier de l\'espace d\'un autre');
+  assert.equal(canWriteLine(spaces, mine), false, 'un dossier de « Moi » n\'a pas d\'espace');
   assert.equal(canWriteLine(spaces, file), false);
   assert.equal(canWriteLine({ owner: false, admin: null }, space), false, 'un éditeur sans rôle n\'écrit rien');
 });

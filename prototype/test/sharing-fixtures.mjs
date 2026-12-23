@@ -27,6 +27,8 @@ export function withFormulas(existing, actions) {
   const next = applied(existing, actions);
   const formulas = new Map();
   for (const [name, table, id, values] of actions) {
+    // Les colonnes d'une table créée portent leur formule dans l'action (le troisième terme est alors la liste des colonnes).
+    if (name === 'AddTable' && Array.isArray(id)) for (const column of id) if (column.formula) formulas.set(`${table}.${column.id}`, column.formula);
     if (name === 'AddColumn' && values && values.formula) formulas.set(`${table}.${id}`, values.formula);
     if (name === 'ModifyColumn' && values && values.formula) formulas.set(`${table}.${id}`, values.formula);
   }

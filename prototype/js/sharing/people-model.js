@@ -67,10 +67,10 @@ export function adminScope(rows, me) {
 }
 
 // Les lignes que la personne qui ouvre l'écran a le droit de voir : toutes pour un propriétaire ou un administrateur du document, celles de ses espaces
-// (l'espace lui-même) pour un administrateur d'espace.
+// (l'espace lui-même et ses dossiers, `dossier:<clé>/…` : js/sharing/admins-step.js, 23/12) pour un administrateur d'espace.
 export function inScope(scope, line) {
   if (!scope || scope.kind !== 'spaces') return true;
-  return line.kind === 'space' && scope.keys.includes(line.space);
+  return (line.kind === 'space' || line.kind === 'folder') && scope.keys.includes(line.space);
 }
 
 // Les règles d'accès écrites à la main qui citent l'adresse de la personne : les tables qu'elles visent (« * » : toutes). Lues, jamais modifiées ni retirées

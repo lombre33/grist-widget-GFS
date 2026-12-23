@@ -176,10 +176,12 @@ export async function pickPath(host, { title, text = '', types = [], filter = ()
     const items = [...(types.length ? [createRow(host, table)] : []), ...none, ...cols.map(col => columnRow(host, col, path, path.length < MAX_PATH - 1)),
       ...deepRows(host, table, path, files)];
     const here = current.length === path.length + 1 && path.every((id, i) => id === current[i]) ? `use:${current[path.length]}` : null;
+    let stop = () => {};
     const chosen = await host.list({ title, text: path.length ? '' : text, crumbs: [draft.table, ...path], back: true, items, none: t('an.set.noColumn'),
       current: here, alt: { icon: 'chev-right', label: item => t('an.set.follow', { table: item.follow }), text: item => item.follow },
         example: () => exampleLine(host),
-      watch: refresh => host.sample.whenLoaded(refresh) });
+      watch: refresh => { host.sample.whenLoaded(refresh); stop = host.sample.onMore(refresh); } }); // les tables lues à la demande redessinent la liste
+    stop();
     if (chosen !== null && chosen.value === 'new:') {
       const made = await createWindow(host, { table, types });
       if (made) return [...path, made];

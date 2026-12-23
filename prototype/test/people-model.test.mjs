@@ -2,7 +2,7 @@
 // rôle lit pour de vrai se mesure dans un vrai Grist (labo/run-acces-personne-lecture.mjs) ; ici, des lignes comme Grist les rend.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accessOf, adminScope, handRulesOf, parseTarget, stronger } from '../js/sharing/people-model.js';
+import { accessOf, adminScope, handRulesOf, inScope, lineOf, parseTarget, stronger } from '../js/sharing/people-model.js';
 import { groupsOf } from '../js/sharing/sharing-model.js';
 
 const CAM = 'cam@example.com';
@@ -70,10 +70,16 @@ test('quelqu\'un qui ne lit pas les groupes : aucun groupe, mais un espace qui l
   assert.deepEqual([direction.direct, direction.right, direction.seen, direction.unknownVia, direction.candidates], [null, '', true, true, ['Equipe', 'Autres']]);
 });
 
-test('un administrateur d\'espace ne compte que les lignes de ses espaces : ni un dossier de l\'espace, ni un partage de fichier, ni un autre espace', () => {
+test('un administrateur d\'espace compte les lignes de ses espaces et de leurs dossiers, ni un partage de fichier, ni un autre espace, ni un dossier de « Moi »', () => {
   const view = accessOf({ person: CAM, shares, groups: [], membersKnown: false, spaces: [spaces[0]], scope: { kind: 'spaces', keys: ['direction'] } });
-  assert.deepEqual(view.spaces.map(space => [space.key, space.folders.length]), [['direction', 0]]);
+  assert.deepEqual(view.spaces.map(space => [space.key, space.folders.map(line => line.target)]), [['direction', ['dossier:direction/Budget']]]);
   assert.deepEqual([view.received.length, view.given.length], [0, 0]);
+  const scope = { kind: 'spaces', keys: ['direction'] };
+  const kept = target => inScope(scope, lineOf(share(1, target, CAM, 'lecture')));
+  assert.deepEqual(['espace:direction', 'dossier:direction/Budget', 'dossier:direction/', 'dossier:direction'].map(kept), [true, true, true, true]);
+  assert.deepEqual(['espace:achats', 'dossier:achats/Budget', 'dossier:moi:cam@example.com/Perso', 'essai:2', '*'].map(kept), [false, false, false, false, false]);
+  assert.equal(inScope({ kind: 'document' }, lineOf(share(1, 'dossier:achats/Budget', CAM, 'lecture'))), true);
+  assert.equal(inScope(null, lineOf(share(1, 'essai:2', CAM, 'lecture'))), true);
 });
 
 test('qui administre quoi : une ligne `*` en administration, ou une ligne par espace ; une ligne non valide ou terminée ne compte pas', () => {

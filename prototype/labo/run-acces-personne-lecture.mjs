@@ -30,7 +30,7 @@ check('le propriétaire lit les 10 lignes de partage et les adresses des groupes
 check('le second propriétaire lit autant', count(report.co.shares) === count(report.owner.shares));
 check('l\'administrateur du document lit toutes les lignes de partage', count(report.doc.shares) === count(report.owner.shares), `${count(report.doc.shares)} / ${count(report.owner.shares)}`);
 constat('l\'administrateur du document lit les lignes de « Moi » de cam', (report.doc.shares || []).some(row => String(row.Target).startsWith('dossier:moi:')), 'il ne les lit pas');
-constat('l\'administrateur de l\'espace lit les lignes de dossier de « Direction »', (report.esp.shares || []).some(row => row.Target === 'dossier:direction/Budget'), 'il ne lit pas les lignes `dossier:direction/…` (administration par cible exacte)');
+check('l\'administrateur de l\'espace lit les lignes de dossier de « Direction » (23/12 : js/sharing/admins-step.js ; mesure complète : run-acces-dossiers-espace.mjs)', (report.esp.shares || []).some(row => row.Target === 'dossier:direction/Budget'), targets(report.esp.shares));
 check('l\'administrateur de l\'espace lit les lignes qui visent exactement « Direction »', (report.esp.shares || []).some(row => row.Target === spaceTarget('direction') && row.Person === '#Equipe'));
 check('l\'administrateur de l\'espace ne lit pas les lignes de « Achats » (sauf s\'il y est cité)', !(report.esp.shares || []).some(row => row.Target === spaceTarget('achats')));
 check('l\'éditeur sans rôle ne lit que les lignes qui le concernent', (report.ed.shares || []).every(row => String(row.Person).toLowerCase() === mail('ed')), targets(report.ed.shares));
@@ -95,5 +95,5 @@ check('… il voit les lignes à l\'adresse de cam (le fichier donné, « Achats
 check('l\'administrateur du document ne sait pas par où cam entre dans « Direction » (il ne lit ni les adresses des groupes ni Sees) : le dossier donné y figure, aucun droit d\'espace', Boolean(spaceOf('doc', 'direction')) && !spaceOf('doc', 'direction').direct && spaceOf('doc', 'direction').through.length === 0 && spaceOf('doc', 'direction').right === '');
 check('l\'administrateur d\'espace : seulement « Direction », par un groupe qu\'il ne peut pas nommer (candidat « Equipe »)', views.esp.state.admin.keys.join() === 'direction' &&
   brief('esp').spaces.length === 1 && spaceOf('esp', 'direction').unknownVia && spaceOf('esp', 'direction').candidates.join() === 'Equipe', JSON.stringify(brief('esp').spaces.map(space => [space.key, space.unknownVia, space.candidates])));
-check('… sans partage reçu, sans ce que cam a donné, ni dossier de l\'espace', brief('esp').received.length === 0 && brief('esp').given.length === 0 && spaceOf('esp', 'direction').folders.length === 0);
+check('… sans partage reçu, sans ce que cam a donné ; le dossier « Budget » de son espace, donné à cam, y figure (23/12)', brief('esp').received.length === 0 && brief('esp').given.length === 0 && spaceOf('esp', 'direction').folders.length === 1);
 check('l\'éditeur sans rôle n\'a pas d\'onglet : « à qui s\'adresser »', views.ed.state.owner === false && views.ed.state.admin === null && views.ed.view === null);

@@ -15,6 +15,7 @@ import { TABLE as FILING_TABLE, COLUMNS as FILING_COLUMNS } from '../files/range
 import { NOTICES_TABLE, noticeColumns, noticeRules, noticeFixedRules, noticeReadRules, NOTICE_FIXED, NOTICE_READ } from './notice-model.js';
 import { rule, isSharingNote, isGfsNote, onTable, byResource } from './rules-notes.js';
 import { hardeningPlan, receivedStep } from './hardening.js';
+import { ADMIN_COLUMNS, adminKeysLines } from './admins-step.js';
 import { DUP, dupCapable, dupColumn, dupRule } from './duplicates.js';
 import { filingOfSpec, liveFiling, appFolderLines, appFolderStep } from './app-folder.js';
 import { isIdent, sourcesOf, NODE_COLUMN, ORG_PREFIX, isOrgSource, orgSourcesOf, orgGroupsOn, POSTE_PREFIX, isPosteSource, posteIdsOf, posteSourcesOf,
@@ -105,15 +106,19 @@ export function shareColumns(targets = defaultTargets()) {
       // Le dossier d'une personne dans « Moi » (`dossier:moi:<adresse>/<chemin>`) : la personne en est l'administratrice, sans propriétaire.
       `if cible.startswith("${PERSONAL_PREFIX}"):`,
       `  out.add(cible[${PERSONAL_PREFIX.length}:].split("/")[0].strip().lower())`,
+      // Un dossier d'espace : l'administrateur de son espace l'administre aussi (js/sharing/admins-step.js).
+      ...adminKeysLines(PERSONAL_PREFIX),
       'for p in Partages.lookupRecords(Right="admin"):',
-      '  if p.AuthorOwner and p.Active and p.Target in (cible, "*"):',
+      '  if p.AuthorOwner and p.Active and p.Target in keys:',
       adminsOf('    '),
       'return tuple(sorted(out))'].filter(Boolean).join('\n').replace(/Partages\./g, `${SHARES_TABLE}.`)),
     formula('Valid', 'Bool', '$AuthorOwner or str($Author).strip().lower() in $AdminsBase'),
     formula('AdminsTarget', 'Any', [
+      'cible = str($Target)',
+      ...adminKeysLines(PERSONAL_PREFIX),
       'out = set($AdminsBase)',
       `for p in ${SHARES_TABLE}.lookupRecords(Right="admin"):`,
-      '  if p.Valid and p.Active and p.Target in (str($Target), "*"):',
+      '  if p.Valid and p.Active and p.Target in keys:',
       adminsOf('    '),
       'return tuple(sorted(out))'].join('\n')),
   ];
@@ -485,7 +490,8 @@ export function planSharing(existing, filesColumns, targets = existing.targets |
   const sharesRules = shared && view.mine(SHARES_TABLE).length > 0;
   // Les protections de l'audit du 25/11 (js/sharing/hardening.js) : celles qui manquent à un document déjà partagé se rattrapent avec le reste.
   const reposed = new Set(todo.filter(hadRules).map(target => target.table));
-  const harden = hardeningPlan(existing, view, { targets: picked.here, isFiles: isFilesTarget, shares: SHARES_TABLE, shared, reposed, folderOf });
+  const harden = hardeningPlan(existing, view, { targets: picked.here, isFiles: isFilesTarget, shares: SHARES_TABLE, shared, reposed, folderOf,
+    adminsOf: () => adminFormulas(picked.here), adminsBase: !todo.length });
   const rest = upToDate({ shared, todo, linked, sharesRules, core, filing });
   if (rest && !harden.kinds.length) return { ok: false, reason: 'already' };
   const { actions, creates, adds } = structureActions(existing, view, filesColumns, { shared, core, filing, ...picked });
@@ -515,6 +521,8 @@ export function appFolderPlan(existing, targets = existing.targets || defaultTar
 }
 
 const isFilesTarget = target => target.prefix === `${FILES_APP}:`;
+// Les formules d'arrivée des administrateurs de la table des partages, pour les tables de fichiers que le plan retient (js/sharing/admins-step.js).
+const adminFormulas = targets => Object.fromEntries(shareColumns(targets).filter(item => ADMIN_COLUMNS.includes(item.id)).map(item => [item.id, item.formula]));
 // La formule de `GFS_Folder` d'une cible, dans le jeu de noms de sa table (la reprise d'un document déjà partagé, js/sharing/app-folder.js).
 const folderOf = target => helperColumns(target).find(item => item.id === inSet('GFS_Folder', target.set)).formula;
 

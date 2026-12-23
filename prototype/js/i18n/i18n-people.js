@@ -85,7 +85,7 @@ export const PEOPLE_STRINGS = Object.freeze({
     'people.limits.rules': 'Les règles d’accès écrites à la main qui citent son adresse ({tables}) : lues, jamais modifiées.',
     'people.limits.rules.none': 'Aucune règle d’accès écrite à la main ne cite son adresse.',
     'people.limits.other': 'Ses données dans les apps, sa fiche de l’annuaire, et ce que donnent les catégories (« tous les éditeurs », « tout le monde »).',
-    'people.limits.spaces': 'Ses groupes et leurs membres, ses espaces dont vous n’êtes pas administrateur, les dossiers de vos espaces, ses dossiers de « Moi », ce qu’elle a donné ailleurs. Son accès au document dans Grist : {nom.gfs} ne peut ni le lire ni le changer.',
+    'people.limits.spaces': 'Ses groupes et leurs membres, ses espaces dont vous n’êtes pas administrateur, ses dossiers de « Moi », ce qu’elle a donné ailleurs. Son accès au document dans Grist : {nom.gfs} ne peut ni le lire ni le changer.',
     'people.limits.document': 'Les adresses des groupes (donc les groupes de cette personne) et ses dossiers de « Moi » : seuls les propriétaires les lisent.',
   },
   en: {
@@ -170,7 +170,7 @@ export const PEOPLE_STRINGS = Object.freeze({
     'people.limits.rules': 'Hand-written access rules that cite their address ({tables}): read, never changed.',
     'people.limits.rules.none': 'No hand-written access rule cites their address.',
     'people.limits.other': 'Their data in the apps, their directory card, and what the categories give (“all editors”, “everyone”).',
-    'people.limits.spaces': 'Their groups and the members of those, their spaces you do not administer, your spaces’ folders, their “Me” folders, what they gave elsewhere. Their access to the document in Grist: {nom.gfs} can neither read nor change it.',
+    'people.limits.spaces': 'Their groups and the members of those, their spaces you do not administer, their “Me” folders, what they gave elsewhere. Their access to the document in Grist: {nom.gfs} can neither read nor change it.',
     'people.limits.document': 'The groups’ addresses (so this person’s groups) and their “Me” folders: only owners can read them.',
   },
 });

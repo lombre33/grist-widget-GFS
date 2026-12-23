@@ -115,6 +115,8 @@ export async function personnesProblems(page, language, tag) {
       if (said.acts.length !== before) run.note(kind, 'le geste grisé ne devait rien écrire ni rien demander');
     }
     await gestureOf(kind, 'people-space-direction-exception-remove', { title: t('people.exception.remove.title'), answer: true, wrote: [['RemoveRecord', 'GFS_Shares'].join(':')] });
+    // Le dossier « Budget » de son espace (23/12, js/sharing/admins-step.js) : la ligne s'affiche et « Retirer » demande puis écrit (avant, la ligne n'était pas lisible de lui).
+    await gestureOf(kind, 'people-folder-3-remove', { title: t('people.remove.title'), answer: true, wrote: [['RemoveRecord', 'GFS_Shares'].join(':')] });
   };
   for (const role of ['owner', 'space']) {
     const kind = role === 'owner' ? 'personnes, propriétaire' : 'personnes, administrateur d\'un espace';
@@ -144,7 +146,8 @@ export async function personnesProblems(page, language, tag) {
       if (role === 'space' && groups.length) run.note(kind, 'un administrateur d\'espace ne lit aucun groupe : la fenêtre ne devait pas en inventer');
       if (role === 'space' && !read.modal.body.includes(t('people.groups.hidden'))) run.note(kind, `la fenêtre devait dire « ${t('people.groups.hidden')} » là où elle ne lit pas`);
       if (role === 'owner' && !read.modal.body.includes('Salaires')) run.note(kind, 'le propriétaire devait lire les règles écrites à la main qui citent la personne');
-      if (role === 'owner' && read.modal.greyed.join('|') !== 'people-group-Référents RH-remove') {
+      // « Dernières reprises » (lot 3) est grisé tant qu'aucune reprise n'est gardée : il ne compte pas ici.
+      if (role === 'owner' && read.modal.greyed.filter(key => key !== 'people-reprises').join('|') !== 'people-group-Référents RH-remove') {
         run.note(kind, `seul « Retirer du groupe » du groupe lu d'une table est grisé pour le propriétaire (grisé : ${read.modal.greyed.join(', ')})`);
       }
       if (role === 'space' && !read.modal.body.includes(t('people.limits.spaces'))) run.note(kind, 'la fenêtre devait dire ce qu\'un administrateur d\'espace ne voit pas');

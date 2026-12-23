@@ -15,12 +15,12 @@ const lower = value => String(value ?? '').trim().toLowerCase();
 export const memberList = text => String(text ?? '').replace(/,/g, '\n').split('\n').map(item => item.trim()).filter(Boolean);
 
 // Qui peut écrire cette ligne : un propriétaire toutes ; un administrateur du document toutes ; un administrateur d'espace celles de ses espaces (la cible
-// exacte `espace:<clé>`).
+// `espace:<clé>` et celles de ses dossiers, `dossier:<clé>/…` ; le dossier d'un autre espace, jamais).
 export function canWriteLine(state, line) {
   if (state.owner === true) return true;
   const admin = state.admin;
   if (!admin) return false;
-  return admin.kind === 'document' || (line.kind === 'space' && admin.keys.includes(line.space));
+  return admin.kind === 'document' || ((line.kind === 'space' || line.kind === 'folder') && admin.keys.includes(line.space));
 }
 
 // Les groupes ne s'écrivent que par un propriétaire (les adresses d'un groupe sont à lui seul : mesuré), et seulement ceux qu'on a tapés dans GFS.

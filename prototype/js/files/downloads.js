@@ -6,15 +6,21 @@
 // fermé.
 //
 // Un seul document (« Télécharger » du menu d'un fichier d'app, décidé le 11/12 : un fichier = un fichier) suit le même chemin, sans ZIP : `single` ; le
-// document part tel que son app l'a fabriqué.
+// document part tel que son app l'a fabriqué. Un document que son app rend en plusieurs formats (23/12, Board+ : le `.json` et le PDF) fait plusieurs éléments
+// du plan, un par format (`item.format`) : chacun se lit à part, sous le même nom, et le « Télécharger » de son menu fait alors un petit ZIP, jamais `single`.
 //
-// opts : { read(file) -> Promise<{ blob, extension? }> (lit un fichier : une erreur dit pourquoi ; `extension` : à ajouter au nom d'une pièce qui n'en a pas),
+// opts : { read(file, item) -> Promise<{ blob, extension? }> (lit un fichier, dans le format de `item.format` quand il en a un : une erreur dit pourquoi ;
+//   `extension` :
+//   à ajouter au nom d'une pièce qui n'en a pas),
 //   deliver(name, blob, type) (offre le ZIP, ou le document seul, au navigateur ; `type` : celui du blob), t(clé, variables),
 //   notice(texte), reason(error) -> la phrase d'un échec de lecture, size(octets) -> « 2,2 Mo », now() -> Date }
 
 import { zipBlob, planParts, ZipLimitError } from './zip-store.js';
 
 const PHASES = ['idle', 'reading', 'partial', 'failed', 'building', 'buildFailed'];
+
+// Ce qui désigne un élément du plan dans ce que la tâche a lu : son chemin, et son format quand son document en a plusieurs.
+const keyOf = item => (item.format ? `${item.path}.${item.format}` : item.path);
 
 export class Downloads {
   #o;
@@ -33,7 +39,7 @@ export class Downloads {
     if (!job) return null;
     return { phase: this.#phase, name: job.name, single: job.single, total: job.plan.items.length, done: job.done, current: job.current, ready: job.got.size,
       left: job.plan.left,
-      failed: job.failed.map(({ item, text }) => ({ path: item.path, text })), error: job.buildError || '' };
+      failed: job.failed.map(({ item, text }) => ({ path: item.format ? keyOf(item) : item.path, text })), error: job.buildError || '' };
   }
 
   onChange(listener) {
@@ -65,10 +71,10 @@ export class Downloads {
       job.current = item.file.name;
       this.#emit();
       try {
-        const { blob, extension } = await this.#o.read(item.file);
+        const { blob, extension } = await this.#o.read(item.file, item);
         if (run !== this.#run) return;
-        job.got.set(item.path, blob);
-        if (extension) job.extensions.set(item.path, extension);
+        job.got.set(keyOf(item), blob);
+        if (extension) job.extensions.set(keyOf(item), extension);
       } catch (error) {
         if (run !== this.#run) return;
         console.warn('GFS : un fichier du ZIP ne se lit pas', error);
@@ -120,8 +126,8 @@ export class Downloads {
   async #deliverOne(run) {
     const job = this.#job;
     const [item] = job.plan.items;
-    const blob = job.got.get(item.path);
-    const name = item.path + (job.extensions.has(item.path) ? `.${job.extensions.get(item.path)}` : '');
+    const blob = job.got.get(keyOf(item));
+    const name = item.path + (job.extensions.has(keyOf(item)) ? `.${job.extensions.get(keyOf(item))}` : '');
     if (run !== this.#run) return;
     this.#o.deliver(name, blob, blob.type || 'application/octet-stream');
     this.#o.notice(this.#o.t('zip.one.done', { name, size: this.#o.size(blob.size) }));
@@ -136,8 +142,8 @@ export class Downloads {
     const { t, notice } = this.#o;
     this.#phaseIs('building');
     try {
-      const entries = [...job.plan.items.filter(item => job.got.has(item.path)).map(item => ({ name: item.path + (job.extensions.has(item.path) ?
-        `.${job.extensions.get(item.path)}` : ''), blob: job.got.get(item.path), date: item.date, size: item.size })),
+      const entries = [...job.plan.items.filter(item => job.got.has(keyOf(item))).map(item => ({ name: item.path + (job.extensions.has(keyOf(item)) ?
+        `.${job.extensions.get(keyOf(item))}` : ''), blob: job.got.get(keyOf(item)), date: item.date, size: item.size })),
           ...job.plan.dirs.map(path => ({ name: path, dir: true,
         size: 0 }))];
       const parts = planParts(entries);

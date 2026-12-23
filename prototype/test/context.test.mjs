@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildContext, identityFor, instanceOf, pageOf, HOST } from '../js/broker/context.js';
-import { policyOf, publipostage, automation } from './helpers.mjs';
+import { policyOf, publipostage, automation, board } from './helpers.mjs';
 
 test('instanceOf : l\'origine de la page de Grist, ou rien', () => {
   assert.equal(instanceOf('https://docs.getgrist.com/o/docs/abc123/Mon-doc/p/4'), 'https://docs.getgrist.com');
@@ -93,4 +93,5 @@ test('buildContext : `lecteurs` dit les sites de vidéos dont GFS pose le lecteu
   assert.deepEqual(buildContext(facts, { access: 'full' }, params).lecteurs, []);
   assert.deepEqual(buildContext(facts, { access: 'full', players: ['youtube', 'vimeo'] }, params).lecteurs, ['youtube', 'vimeo']);
   assert.deepEqual(policyOf(publipostage()).lecteurs, ['youtube', 'vimeo'], 'Publipostage+ a déclaré les deux sites (le lecteur de Slides+)');
+  assert.deepEqual(policyOf(board()).lecteurs, ['youtube', 'vimeo'], 'Board+ a déclaré les deux sites (les vidéos collées sur un tableau, lues par le lecteur de GFS) ; sa copie du kit (0.51.0) ne rend pas encore `lecteurs` dans `context()`');
 });

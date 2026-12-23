@@ -137,9 +137,10 @@ export class AnnuaireControl {
   // « Depuis l'organigramme… » de « Gérer les partages » : l'annuaire se choisit, puis le niveau (la fenêtre de l'annuaire n'a pas besoin d'être ouverte).
   createGroup() { return this.#groups.fromManage(); }
 
-  // « Depuis un poste… » de « Gérer les partages » : l'annuaire se choisit, puis les postes (la colonne « Poste » de l'annuaire,
-  // js/annuaire/annuaire-groups-control.js).
-  createPosteGroup() { return this.#groups.fromManage('poste'); }
+  // Le champ « postes » du formulaire d'un groupe de « Gérer les partages » (23/12) : les postes à proposer, puis l'écriture du groupe qui les suit
+  // (js/annuaire/annuaire-groups-control.js).
+  posteSource() { return this.#groups.posteSource(); }
+  savePoste(payload) { return this.#groups.savePoste(payload); }
 
   // « Annuaire » d'un groupe de l'organigramme (« Gérer les partages ») : la fenêtre s'ouvre sur l'annuaire de la table du groupe, au niveau du groupe.
   async openAt({ table, node }) {

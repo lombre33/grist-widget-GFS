@@ -1,7 +1,7 @@
-// Ce que la console SQL montre sous la requête (contrats 11.42) : rien encore, l'exécution en cours, le tableau du résultat, ou le refus dit en toutes lettres.
-// Seules les `SHOWN_ROWS` premières lignes se dessinent (cinq cents boutons ou cellules ne gênent personne, vingt mille ralentiraient la fenêtre) ; « Copier »
-// et « CSV » prennent tout le résultat gardé. Les valeurs sont celles que Grist rend, sans traduction : un booléen vaut 0 ou 1, une date des secondes, une
-// liste un texte JSON, une référence un numéro de ligne (mesuré le 23/12, faits vérifiés 358).
+// Ce que la console SQL montre sous la requête (contrats 6.4 point 45) : rien encore, l'exécution en cours, le tableau du résultat, ou le refus dit en toutes
+// lettres. Seules les `SHOWN_ROWS` premières lignes se dessinent (cinq cents boutons ou cellules ne gênent personne, vingt mille ralentiraient la fenêtre) ;
+// « Copier » et « CSV » prennent tout le résultat gardé. Les valeurs sont celles que Grist rend, sans traduction : un booléen vaut 0 ou 1, une date des
+// secondes, une liste un texte JSON, une référence un numéro de ligne (mesuré le 23/12, faits vérifiés 364).
 
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';

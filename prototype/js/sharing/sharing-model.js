@@ -743,15 +743,16 @@ function posteOf(row) {
     ids: posteIdsOf(row.Node) };
 }
 
-// La ligne d'un groupe : tapé dans GFS (`people` : les adresses) ou lu d'une table (`source` : { table, email, group }, identifiants Grist vérifiés). Null si
-// le nom ou un identifiant ne vaut rien.
+// La ligne d'un groupe : tapé dans GFS (`people` : les adresses ; un groupe de postes les garde aussi, en plus de ses postes) ou lu d'une table (`source` : {
+// table, email, group }, identifiants Grist vérifiés). Null si le nom ou un identifiant ne vaut rien.
 export function groupRecord({ name, people = '', source = null, org = null, poste = null }) {
   const clean = groupName(name);
   if (!clean) return null;
   if (poste) {
     const ids = [...new Set((poste.ids || []).map(Number).filter(id => Number.isInteger(id) && id > 0))];
     if (![poste.table, poste.email, poste.column].every(isIdent) || !ids.length) return null;
-    return { Name: clean, People: '', Source: `${POSTE_PREFIX}${poste.table}`, SourceEmail: poste.email, SourceGroup: poste.column, Node: ids.join(',') };
+    return { Name: clean, People: String(people || '').trim(), Source: `${POSTE_PREFIX}${poste.table}`, SourceEmail: poste.email, SourceGroup: poste.column,
+      Node: ids.join(',') };
   }
   if (org) {
     if (![org.table, org.email].every(isIdent) || !org.node) return null;
@@ -792,6 +793,27 @@ export function planGroupPoste(rows, record, have = new Set()) {
   const plan = planGroupAdd(rows, record);
   if (!plan.ok) return plan;
   return { ok: true, adds, actions: [...adds.map(colId => ['AddColumn', GROUPS_TABLE, colId, { type: 'Text' }]), ...plan.actions] };
+}
+
+// La modification d'un groupe que le formulaire de « Gérer les partages » rend à postes ou à adresses (23/12) : ses adresses (`People`) et ses postes.
+// `poste` : { table, email, column, ids } pour un groupe qui suit des postes (la colonne `Node` d'abord quand la table des groupes l'ignore, la formule des
+// membres relue avec ce poste, puis la ligne) ; null pour un groupe qui n'en suit plus (l'origine « poste » et ses numéros s'effacent, les adresses restent).
+// Le nom ne change jamais. { ok, actions } ou { ok: false, reason }.
+export function planGroupPosteUpdate(rows, id, { people = '', poste = null }, have = new Set()) {
+  const row = (rows || []).find(item => item.id === id);
+  if (!row) return { ok: false, reason: 'invalid' };
+  if (!poste) {
+    const clear = { People: String(people || '').trim(), Source: '', SourceEmail: '', SourceGroup: '', ...(have.has('Node') ? { Node: '' } : {}) };
+    return { ok: true, actions: [['UpdateRecord', GROUPS_TABLE, id, clear]] };
+  }
+  const record = groupRecord({ name: row.Name, people, poste });
+  if (!record || !posteIdsOf(record.Node).length) return { ok: false, reason: 'invalid' };
+  const fields = { ...record };
+  delete fields.Name;
+  const all = (rows || []).map(item => (item.id === id ? { ...item, ...fields } : item));
+  const adds = ['Node'].filter(colId => !have.has(colId));
+  return { ok: true, adds, actions: [...adds.map(colId => ['AddColumn', GROUPS_TABLE, colId, { type: 'Text' }]),
+    ...planGroupSources(sourcesOf(all), orgSourcesOf(all), posteSourcesOf(all)).actions, ['UpdateRecord', GROUPS_TABLE, id, fields]] };
 }
 
 // Lire les groupes d'une table du document : un groupe par valeur distincte de la colonne des groupes (`names`), les noms pris ou douteux laissés. Rend { ok,

@@ -1,4 +1,4 @@
-// Ce que la console SQL donne d'un résultat (contrats 11.42) : le texte d'une cellule, le tableau à coller (colonnes séparées par des tabulations) et le
+// Ce que la console SQL donne d'un résultat (contrats 6.4 point 45) : le texte d'une cellule, le tableau à coller (colonnes séparées par des tabulations) et le
 // fichier CSV. Le CSV est celui de l'annuaire (js/annuaire/annuaire-mail.js `csvOf` : point-virgule, BOM, un texte que le tableur prendrait pour une formule
 // précédé d'une
 // apostrophe) : un seul CSV dans GFS, ouvert sans assistant par le tableur français.

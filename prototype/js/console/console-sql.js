@@ -1,10 +1,10 @@
-// Jouer une requête de la console SQL (contrats 11.42) : la garde (js/console/console-guard.js), puis `GET /sql` par le cadre d'envoi (js/broker/transfer.js),
-// avec le jeton que la page de GFS a déjà appris (js/broker/sql-gate.js). La console ne passe pas par `createSqlGate().read` : celui-ci ferme la lecture légère
-// de toute la page au premier refus, et une requête qu'un pare-feu refuse (« case when », mesuré en novembre, faits vérifiés 136) n'a pas à priver
-// l'explorateur de ses lectures légères. Elle lui emprunte seulement ce qu'il sait : `denied()` dit si Grist a déjà refusé le jeton en lecture seule, et la
-// requête part alors d'emblée avec celui qui peut écrire (un document à règles d'accès ne rend `/sql` qu'à lui, à son propriétaire). Si Grist le refuse
-// d'abord, elle repart une fois avec l'autre ; ce jeton ne porte que des lectures (la garde a refusé tout le reste) et ne sort jamais de la page : il va dans
-// l'adresse du cadre d'envoi, comme celui du poids.
+// Jouer une requête de la console SQL (contrats 6.4 point 45) : la garde (js/console/console-guard.js), puis `GET /sql` par le cadre d'envoi
+// (js/broker/transfer.js), avec le jeton que la page de GFS a déjà appris (js/broker/sql-gate.js). La console ne passe pas par `createSqlGate().read` :
+// celui-ci ferme la lecture légère de toute la page au premier refus, et une requête qu'un pare-feu refuse (« case when », mesuré en novembre, faits vérifiés
+// 136) n'a pas à priver l'explorateur de ses lectures légères. Elle lui emprunte seulement ce qu'il sait : `denied()` dit si Grist a déjà refusé le jeton en
+// lecture seule, et la requête part alors d'emblée avec celui qui peut écrire (un document à règles d'accès ne rend `/sql` qu'à lui, à son propriétaire). Si
+// Grist le refuse d'abord, elle repart une fois avec l'autre ; ce jeton ne porte que des lectures (la garde a refusé tout le reste) et ne sort jamais de la
+// page : il va dans l'adresse du cadre d'envoi, comme celui du poids.
 
 import { check } from './console-guard.js';
 import { reasonOf } from '../broker/sql-gate.js';

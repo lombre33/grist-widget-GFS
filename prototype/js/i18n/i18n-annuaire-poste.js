@@ -1,25 +1,16 @@
-// Les textes du groupe d'un poste (module Annuaire ; 22/12, « Groupe par poste »), en français (vouvoiement) et en anglais dans le même lot. Ils rejoignent
-// ceux du module par js/i18n/i18n-annuaire.js. La fenêtre : js/annuaire/annuaire-groups-poste-window.js ; le brouillon :
-// js/annuaire/annuaire-groups-poste-view.js ;
-// l'écriture : js/annuaire/annuaire-groups-control.js. Les textes de la première pose (la garde de création) et de la fenêtre du verrou sont à
-// js/i18n/i18n-annuaire-groups.js et js/i18n/i18n-annuaire-lock.js.
+// Les textes du groupe d'un poste (module Annuaire ; 22/12, « Groupe par poste » ; 23/12, le champ « postes » du formulaire d'un groupe), en français
+// (vouvoiement) et en anglais dans le même lot. Ils rejoignent ceux du module par js/i18n/i18n-annuaire.js. Le champ : js/sharing/poste-field.js ; les postes
+// proposés : js/annuaire/annuaire-groups-poste-view.js ; l'écriture : js/annuaire/annuaire-groups-control.js. Les textes de la première pose (la garde de
+// création) et de la fenêtre du verrou sont à js/i18n/i18n-annuaire-groups.js et js/i18n/i18n-annuaire-lock.js.
 
 export const ANNUAIRE_POSTE_STRINGS = Object.freeze({
   fr: {
-    'an.pgrp.title': 'Nouveau groupe depuis un poste',
-    'an.pgrp.list': 'Postes',
-    'an.pgrp.search': 'Chercher un poste',
     'an.pgrp.noPoste': 'Aucun poste ne correspond.',
     'an.pgrp.empty': 'La table des postes est vide : ajoutez d’abord un poste.',
     'an.pgrp.readFail': 'Les postes n’ont pas pu être lus : réessayez, ou vérifiez que la table des postes et celle des personnes se lisent.',
     'an.pgrp.holders': '{n|titulaire|titulaires}',
     'an.pgrp.vacant': 'vacant',
-    'an.pgrp.pick': 'Cochez un ou plusieurs postes : le groupe en prend les titulaires.',
-    'an.pgrp.chosen': '{n|poste choisi|postes choisis}',
     'an.pgrp.vacantWarn': '{n|Ce poste est vacant|Ces postes sont vacants} : le groupe reste vide tant que personne ne le tient.',
-    'an.pgrp.live': 'Suit les fiches : quand une personne change de poste, ses accès changent aussitôt, sans recharger sa page. Pour remplacer un titulaire, changez le poste de sa fiche.',
-    'an.pgrp.foot': 'Annuaire « {name} » · colonne « {column} »',
-    'an.pgrp.p.poste': 'Cochez au moins un poste.',
     'an.pgrp.fail.no-title': 'Cet annuaire n’a pas de colonne « Poste » : un groupe de poste lit les titulaires dans une colonne de la table des personnes qui désigne une ligne de la table des postes.',
     'an.pgrp.fail.no-column': 'La colonne « Poste » de cet annuaire n’existe plus dans la table des personnes : corrigez d’abord le réglage.',
     'an.pgrp.fail.text': 'La colonne « Poste » de cet annuaire est un texte, pas une référence vers une table de postes : un libellé ne désigne pas un poste de façon sûre (renommer le poste casserait le groupe). Choisissez une colonne qui référence la table des postes.',
@@ -31,28 +22,25 @@ export const ANNUAIRE_POSTE_STRINGS = Object.freeze({
     'an.grp.pose.groupsText.poste': 'Une colonne de plus, ajoutée sans rien recharger. Vos groupes ne changent pas.',
     'an.grp.pose.guard': 'Une personne qui n’est pas propriétaire ne crée plus de fiche avec {cols} rempli',
     'an.grp.pose.guardText': 'Sans cela, quelqu’un pourrait ajouter une fiche à son adresse avec le poste voulu et entrer dans le groupe. Elle crée toujours une fiche sans ces champs.',
-    'manage.groups.fromPoste': 'Depuis un poste…',
-    'manage.groups.fromPoste.tip': 'Un groupe qui suit un ou plusieurs postes : pour remplacer un titulaire, on change le poste de sa fiche, et ses accès suivent.',
+    'manage.groups.postes.tip': 'Un groupe qui suit un ou plusieurs postes : pour remplacer un titulaire, on change le poste de sa fiche, et ses accès suivent.',
+    'manage.groups.postes.placeholder': 'Un poste : tapez pour chercher',
+    'manage.groups.postes.label': 'Postes du groupe',
+    'manage.groups.postes.removeOne': 'Retirer le poste {label}',
+    'manage.groups.postes.loading': 'Lecture des postes…',
+    'manage.groups.postes.people': '{n} {n|personne tient|personnes tiennent} ces postes aujourd’hui.',
+    'manage.groups.postes.notReady': 'Les postes ne se lisent pas encore : réglez-les avec le bouton sous le champ, ou attendez la fin de la lecture.',
     'manage.groups.poste': 'Poste de « {table} »',
     'manage.groups.poste.empty': 'poste vacant : personne ne le tient pour l’instant',
     'an.fiche.groups.poste': 'poste',
     'share.group.hint.poste': 'Poste · {n} {n|personne|personnes}',
   },
   en: {
-    'an.pgrp.title': 'New group from a post',
-    'an.pgrp.list': 'Posts',
-    'an.pgrp.search': 'Search a post',
     'an.pgrp.noPoste': 'No post matches.',
     'an.pgrp.empty': 'The posts table is empty: add a post first.',
     'an.pgrp.readFail': 'The posts could not be read: try again, or check that the posts table and the people table can be read.',
     'an.pgrp.holders': '{n|holder|holders}',
     'an.pgrp.vacant': 'vacant',
-    'an.pgrp.pick': 'Tick one or more posts: the group takes their holders.',
-    'an.pgrp.chosen': '{n|post chosen|posts chosen}',
     'an.pgrp.vacantWarn': '{n|This post is vacant|These posts are vacant}: the group stays empty until someone holds it.',
-    'an.pgrp.live': 'Follows the cards: when someone changes post, their access changes at once, without reloading their page. To replace a holder, change the post on their card.',
-    'an.pgrp.foot': 'Directory “{name}” · column “{column}”',
-    'an.pgrp.p.poste': 'Tick at least one post.',
     'an.pgrp.fail.no-title': 'This directory has no “Post” column: a post group reads its holders in a column of the people table that points at a row of the posts table.',
     'an.pgrp.fail.no-column': 'The “Post” column of this directory no longer exists in the people table: fix the setup first.',
     'an.pgrp.fail.text': 'The “Post” column of this directory is text, not a reference to a posts table: a label does not safely identify a post (renaming the post would break the group). Choose a column that references the posts table.',
@@ -64,8 +52,13 @@ export const ANNUAIRE_POSTE_STRINGS = Object.freeze({
     'an.grp.pose.groupsText.poste': 'One more column, added without reloading anything. Your groups do not change.',
     'an.grp.pose.guard': 'Someone who is not an owner can no longer create a card with {cols} filled in',
     'an.grp.pose.guardText': 'Without this, someone could add a card under their own address with the post they want and join the group. They can still create a card without these fields.',
-    'manage.groups.fromPoste': 'From a post…',
-    'manage.groups.fromPoste.tip': 'A group that follows one or more posts: to replace a holder, change the post on their card, and their access follows.',
+    'manage.groups.postes.tip': 'A group that follows one or more posts: to replace a holder, change the post on their card, and their access follows.',
+    'manage.groups.postes.placeholder': 'A post: type to search',
+    'manage.groups.postes.label': 'Posts of the group',
+    'manage.groups.postes.removeOne': 'Remove the post {label}',
+    'manage.groups.postes.loading': 'Reading the posts…',
+    'manage.groups.postes.people': '{n} {n|person holds|people hold} these posts today.',
+    'manage.groups.postes.notReady': 'The posts cannot be read yet: set them up with the button under the field, or wait for the reading to finish.',
     'manage.groups.poste': 'Post of “{table}”',
     'manage.groups.poste.empty': 'vacant post: nobody holds it for now',
     'an.fiche.groups.poste': 'post',

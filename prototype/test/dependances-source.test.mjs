@@ -1,6 +1,6 @@
-// La fenêtre « Dépendances » des réglages, ses gestes (lot 3, demande du porteur du 18/11) : choisir la source d'une bibliothèque (CDN ou copie figée, le même réglage que la fiche
+// La fenêtre « Sécurité » des réglages, les gestes de ses bibliothèques (lot 3, demande du porteur du 18/11) : choisir la source d'une bibliothèque (CDN ou copie figée, le même réglage que la fiche
 // d'une app), « Tout en copie figée », et l'export du rapport (rapport de GFS et inventaire CycloneDX). Sans écran : le vrai manifeste de Publipostage+, le vrai catalogue et le vrai
-// relevé de GFS, les vraies lignes du modèle des apps ; la table du document est une mémoire. La fenêtre à la souris se mesure sous Firefox (test/dependances-firefox.mjs).
+// relevé de GFS, les vraies lignes du modèle des apps ; la table du document est une mémoire. La fenêtre à la souris se mesure sous Firefox (test/securite-fenetre-firefox.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

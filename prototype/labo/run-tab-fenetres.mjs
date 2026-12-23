@@ -55,7 +55,7 @@ const closeAll = async page => { for (let i = 0; i < 3; i += 1) { await page.key
 // 1. Le guide : « Nouvelle démarche » (Étapes, Détails).
 async function playGuide({ page, frame }) {
   say('--- 1. le guide : Nouvelle démarche (Étapes, Détails) ---');
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-guide"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-guide"]') }).click();
   const win = frame.locator('.mod.gd');
   await win.waitFor({ state: 'visible' });
   await page.waitForTimeout(500);
@@ -70,7 +70,7 @@ async function playGuide({ page, frame }) {
 // 2. « Modifier » une fiche de l'annuaire qui a un champ long.
 async function playFiche({ page, frame }) {
   say('--- 2. « Modifier » une fiche (un champ long) ---');
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
   await frame.locator('.mod.an').waitFor({ state: 'visible' });
   await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
   await page.waitForTimeout(500);
@@ -104,7 +104,7 @@ async function playReceive({ page, frame }) {
 // à l'écran mais le clavier n'y entre pas : sans le filtre du détail, Tab restait sur son titre. Le tour, détail fermé puis ouvert (au vrai clavier : Entrée sur le titre).
 async function playApps({ page, frame }) {
   say('--- 3 bis. « Apps et extensions » : la fiche d\'une app, détail par fonction fermé puis ouvert ---');
-  if (!(await frame.locator('.mod').count())) await frame.locator('.ex-title-row .tb', { hasText: /Apps/ }).click();
+  if (!(await frame.locator('.mod').count())) await frame.locator('.ex-rail .tb', { hasText: /Apps/ }).click();
   await frame.locator('.mod').waitFor({ state: 'visible' });
   await showFiche(frame, 'publipostage');
   const detail = frame.locator('.fp-page details.fp-detail');

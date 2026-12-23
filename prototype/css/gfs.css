@@ -119,10 +119,9 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 var(
 .ex.boot { z-index: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
 .boot .ex-scroll { overflow: hidden; }
 .boot-bar { display: block; flex: none; height: 12px; border-radius: 6px; background: var(--border); animation: boot-pulse 1.6s ease-in-out infinite; }
-.boot-title { width: 132px; height: 16px; }
-.boot-tools { width: 150px; height: 30px; border-radius: var(--radius-btn); }
+.boot-mod { width: 30px; height: 30px; margin: 4px auto 6px; border-radius: var(--radius-btn); }
 .boot-crumbs { flex: 1; max-width: 190px; }
-.boot-search { width: 176px; height: 30px; border-radius: var(--radius-input); }
+.boot-search { width: 150px; height: 30px; border-radius: var(--radius-input); }
 .boot-button { width: 86px; height: 30px; border-radius: var(--radius-btn); }
 .boot-leaf { margin: 11px 6px 0; width: 64%; }
 .boot-leaf:nth-child(2n) { width: 48%; }
@@ -138,10 +137,16 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 var(
 .boot-row:nth-child(5n) .boot-name { width: 40%; }
 .boot-info { width: 150px; height: 10px; }
 @keyframes boot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
-@media (max-width: 519px) {
-  .boot-tools { width: 96px; }
+/* Comme l'explorateur (css/explorer.css) : sous 640 px la rangée du haut passe sur deux lignes ; à l'étroit la barre des modules passe en haut et le volet se replie. */
+@media (max-width: 639px) {
+  .boot .ex-nav-row { flex-wrap: wrap; }
   .boot-crumbs { flex-basis: 100%; max-width: none; }
-  .boot-search { flex: 1; width: auto; min-width: 120px; }
+  .boot-search { flex: 1; width: auto; min-width: 96px; }
+}
+@media (max-width: 519px), (max-height: 319px) {
+  .boot-mod { width: 22px; height: 22px; margin: 0 6px 0 0; }
+}
+@media (max-width: 519px) {
   .boot-leaf { display: none; }
 }
 .app-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--surface); }
@@ -154,17 +159,20 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 var(
 .player[hidden] { display: none; }
 .player iframe { position: absolute; border: 0; }
 
-/* La barre de GFS au-dessus d'une app : cinq boutons à icône seule, posés au bord que la personne choisit (`data-edge`, js/shell/dock.js), centrés sur ce bord. Le cadre de l'app reste plein :
-   la barre le recouvre à 4 px du bord, et l'app apprend la zone à laisser libre (contrats 5.2, point 7). Le mot de chaque bouton est son info-bulle. */
-.floaters { position: absolute; z-index: var(--z-float); display: flex; gap: 2px; padding: 2px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
-  background: var(--surface); box-shadow: var(--shadow-card); }
-.floaters[data-edge="gauche"], .floaters[data-edge="droite"] { flex-direction: column; top: 0; bottom: 0; height: fit-content; margin: auto 0; }
-.floaters[data-edge="haut"], .floaters[data-edge="bas"] { left: 0; right: 0; width: fit-content; margin: 0 auto; }
+/* La barre de GFS au-dessus d'une app : les modules de la barre de l'explorateur, en icônes seules, posés au bord que la personne choisit (`data-edge`, js/shell/dock.js), centrés sur ce bord. Le cadre de
+   l'app reste plein : la barre le recouvre à 4 px du bord, et l'app apprend la zone à laisser libre (contrats 5.2, point 7). Le mot de chaque bouton est son info-bulle.
+   Sur un bord trop court pour tous les boutons (un panneau bas, les cibles de 36 px de l'accessibilité renforcée), la barre passe à la rangée au lieu de sortir du cadre, où ses derniers boutons ne
+   s'atteignaient plus. Debout, c'est une file qui s'écrit de haut en bas (`writing-mode`) : la rangée de plus se pose à côté et la barre s'élargit avec elle (une colonne flexible qui passe à la ligne ne
+   s'élargit pas, ni une grille : mesuré le 23/12). `--floater` est le côté d'un bouton. */
+.floaters { --floater: 28px; position: absolute; z-index: var(--z-float); box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-card); }
+.floaters[data-edge="gauche"], .floaters[data-edge="droite"] { writing-mode: vertical-lr; top: 0; bottom: 0; height: fit-content; max-height: calc(100% - 8px); margin: auto 0; }
+.floaters[data-edge="haut"], .floaters[data-edge="bas"] { left: 0; right: 0; width: fit-content; max-width: calc(100% - 8px); margin: 0 auto; }
 .floaters[data-edge="gauche"] { left: 4px; }
 .floaters[data-edge="droite"] { right: 4px; }
 .floaters[data-edge="haut"] { top: 4px; }
 .floaters[data-edge="bas"] { bottom: 4px; }
-.floater { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--text); cursor: pointer; }
+.floater { writing-mode: horizontal-tb; flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; width: var(--floater); height: var(--floater); padding: 0; border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--text); cursor: pointer; }
 .floater:hover { background: var(--surface-sunken); }
 .floater:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .floater .ic { width: 16px; height: 16px; }
@@ -172,6 +180,13 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 var(
 .floater .badge { position: absolute; top: -3px; right: -3px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: var(--accent-solid); color: var(--on-accent);
   font-size: max(10px, var(--fs-min)); font-weight: 700; line-height: 15px; text-align: center; pointer-events: none; }
 .floater[data-empty="true"] { color: var(--text-muted); }
+/* Le trait entre deux groupes de boutons (se déplacer, ce document, les modules, les réglages) : dans l'écart qui suit le dernier bouton d'un groupe, sans rien ajouter à la longueur de la barre. Un bouton qui
+   finit sa rangée n'en a pas (`data-sep="end"`, js/shell/dock.js). */
+.floater[data-sep=""]::after { content: ""; position: absolute; background: var(--border-strong); pointer-events: none; }
+.floaters:is([data-edge="gauche"], [data-edge="droite"]) .floater[data-sep=""]::after { left: 3px; right: 3px; top: 100%; height: 2px; }
+.floaters:is([data-edge="haut"], [data-edge="bas"]) .floater[data-sep=""]::after { top: 3px; bottom: 3px; left: 100%; width: 2px; }
+/* Le point rouge de « Réglages » : des points de sécurité à régler (js/shell/risk-mark.js) ; le même sur la barre des modules de l'explorateur. Le nom du bouton dit le nombre. */
+.risk-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 1.5px var(--surface); pointer-events: none; }
 /* La ligne de travail choisie (contrats 4.5) : le bouton reste enfoncé, dans le bleu d'accent. */
 .floater[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-soft-border); }
 

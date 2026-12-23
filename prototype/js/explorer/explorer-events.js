@@ -3,7 +3,7 @@
 // défaut n° 23 ; coupe du 17/12, corps inchangés). Même esprit que `explorer-keyboard.js` : rien ne s'y garde, l'explorateur donne par des fonctions ce qu'il
 // montre à l'instant du geste.
 //
-// x : { root(), state(), isOpen(), refs() (les éléments de la fenêtre), opts(), scope(), pick(), pieces(), pjf(), removal(), keyboard(), newTab(), win() (ce
+// x : { root(), state(), isOpen(), refs() (les éléments de la fenêtre), opts(), scope(), pick(), pjf(), removal(), keyboard(), newTab(), win() (ce
 //   que l'explorateur
 //   tient), settingsMenu(), bellMenu(), openWeight(), setDisplay(mode), typeMenu(), newMenu(point), openSelected(), requestClose(), goView(view, chemin),
 //   goFolder(chemin),
@@ -20,10 +20,12 @@ export class Events {
 
   bind() {
     const x = this.#x;
-    const { search, viewList, viewTiles, typeBtn, newBtn, openBtn, closeBtn, appsBtn, settingsBtn, pjInput, crumbs: crumbsNav, tree: treeNav, list,
+    const { search, viewList, viewTiles, typeBtn, newBtn, openBtn, closeBtn, appsBtn, settingsBtn, crumbs: crumbsNav, tree: treeNav, list,
       scroll, notices } = x.refs();
     search.addEventListener('input', () => x.scope().typed(search.value));
     x.refs().scope.addEventListener('click', () => x.scope().toggle());
+    // « Fichiers » : on y est ; le clic rend le clavier à la liste.
+    x.refs().filesBtn.addEventListener('click', () => list.focus());
     appsBtn.addEventListener('click', () => x.opts().onApps());
     x.refs().annuaireBtn.addEventListener('click', () => x.opts().onAnnuaire());
     x.refs().guideBtn.addEventListener('click', () => x.opts().onGuide());
@@ -33,7 +35,6 @@ export class Events {
     x.refs().bellBtn.addEventListener('click', () => x.bellMenu());
     x.refs().total.addEventListener('click', () => x.openWeight());
     x.pick().bind(x.refs().info, x.refs().scroll);
-    pjInput.addEventListener('click', event => this.onPj(event));
     viewList.addEventListener('click', () => x.setDisplay('list'));
     viewTiles.addEventListener('click', () => x.setDisplay('tiles'));
     typeBtn.addEventListener('click', () => x.typeMenu());
@@ -114,12 +115,5 @@ export class Events {
     if (!row && !point) return;
     event.preventDefault();
     if (row) x.rowMenu(row.dataset.key, row.querySelector('[data-menu]') || row); else x.newMenu(point);
-  }
-
-  // Un clic sur la case : grisée, il dit pourquoi ; sinon il coche ou décoche.
-  onPj(event) {
-    const x = this.#x;
-    const grey = x.pieces().toggle(x.refs().pjInput.checked);
-    if (grey) { event.preventDefault(); x.opts().notice(grey); }
   }
 }

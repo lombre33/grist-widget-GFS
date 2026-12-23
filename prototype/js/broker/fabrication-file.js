@@ -8,13 +8,16 @@ export const FORMATS = Object.freeze({
   pdf: { mime: 'application/pdf', head: [0x25, 0x50, 0x44, 0x46, 0x2d] },
 });
 // Ce que l'explorateur de GFS demande à une app pour son « Télécharger en ZIP » (contrats 5.4, point 29) : le document dans son format naturel. Les trois
-// formats d'Office sont des archives ZIP (`PK\x03\x04`) ; un e-mail (`eml`) commence par un en-tête (`Nom: valeur`), vérifié par `looksLikeMessage`.
+// formats d'Office sont des archives ZIP (`PK\x03\x04`) ; un e-mail (`eml`) commence par un en-tête (`Nom: valeur`), vérifié par `looksLikeMessage` ; un `json`
+// (23/12, le tableau de Board+ que l'app rouvre) commence par `{` ou `[` (`looksLikeJson`) ; le `pdf` est celui de FORMATS.
 const ZIP_HEAD = [0x50, 0x4b, 0x03, 0x04];
 export const EXPORT_FORMATS = Object.freeze({
   docx: { mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', head: ZIP_HEAD },
   xlsx: { mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', head: ZIP_HEAD },
   pptx: { mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', head: ZIP_HEAD },
   eml: { mime: 'message/rfc822', head: null },
+  json: { mime: 'application/json', head: null },
+  pdf: FORMATS.pdf,
 });
 const KNOWN = Object.freeze({ ...FORMATS, ...EXPORT_FORMATS });
 export const BYTES_MAX = 50 * 1024 * 1024;
@@ -79,13 +82,14 @@ export function readRequest(args) {
   return request;
 }
 
-// `exporter { app, type, id, nom? }` (l'explorateur de GFS) -> la même demande, lue : le fichier de l'app (`id`, la ligne de sa table, en texte) et son type.
-// Une forme hors règle est refusée (GFS_REFUSE) avant que rien ne démarre.
+// `exporter { app, type, id, nom?, format? }` (l'explorateur de GFS) -> la même demande, lue : le fichier de l'app (`id`, la ligne de sa table, en texte) et
+// son type. Une forme hors règle est refusée (GFS_REFUSE) avant que rien ne démarre.
 export function readExport(args) {
   const given = isObject(args) ? args : {};
   const ask = (value, max, what) => text(value, max, what, 'exporter');
   const request = { app: ask(given.app, 64, 'app'), type: ask(given.type, 80, 'type'), modele: ask(String(given.id ?? ''), MODEL_MAX, 'id') };
   if (given.nom !== undefined) request.nom = ask(given.nom, NAME_MAX, 'nom');
+  if (given.format !== undefined) request.format = ask(given.format, 10, 'format'); // l'un des formats que l'app déclare pour ce type (`exportFile` le vérifie)
   return request;
 }
 
@@ -102,11 +106,15 @@ export function fileName(raw, format, fallback) {
 // Un e-mail commence par une ligne d'en-tête : un nom de champ (signes imprimables sauf « : »), deux-points, la valeur.
 const looksLikeMessage = bytes => /^[\x21-\x39\x3b-\x7e]+:/.test(new TextDecoder('utf-8').decode(bytes));
 
+// Un fichier JSON commence, passé l'éventuelle marque d'ordre des octets et les blancs, par une accolade ou un crochet.
+const looksLikeJson = bytes => /^\uFEFF?\s*[{[]/.test(new TextDecoder('utf-8').decode(bytes));
+const LOOKS = Object.freeze({ eml: looksLikeMessage, json: looksLikeJson });
+
 // Un fichier de 1 octet à 50 Mo qui commence comme le format annoncé.
 export async function checkFile(file, format) {
   if (!(file instanceof Blob) || file.size < 1 || file.size > BYTES_MAX) return false;
   const { head } = KNOWN[format];
-  if (!head) return looksLikeMessage(new Uint8Array(await file.slice(0, 256).arrayBuffer()));
+  if (!head) return LOOKS[format](new Uint8Array(await file.slice(0, 256).arrayBuffer()));
   const bytes = new Uint8Array(await file.slice(0, head.length).arrayBuffer());
   return head.every((byte, index) => bytes[index] === byte);
 }

@@ -1,0 +1,344 @@
+{
+  "contrat": 0,
+  "id": "board",
+  "nom": {
+    "fr": "Board+",
+    "en": "Board+"
+  },
+  "version": "0.10.0",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "Board_"
+  },
+  "fichiers": [
+    {
+      "table": "Board_Boards",
+      "colonnes": {
+        "id": "id",
+        "nom": "Name",
+        "type": "BoardType",
+        "dossier": "Folder",
+        "date": "ModifiedAt",
+        "par": "ModifiedBy"
+      },
+      "typeParDefaut": "tableau",
+      "types": [
+        {
+          "valeur": "tableau",
+          "nom": {
+            "fr": "Tableau blanc",
+            "en": "Whiteboard"
+          },
+          "icone": "shape-poly"
+        }
+      ],
+      "suppression": {
+        "ligne": true,
+        "liees": [
+          {
+            "table": "Board_Elements",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Images",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Comments",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Votes",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Answers",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Live",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          }
+        ]
+      },
+      "copie": {
+        "appel": true
+      },
+      "poids": {
+        "liees": [
+          {
+            "table": "Board_Elements",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Images",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          }
+        ]
+      },
+      "partage": {
+        "liees": [
+          {
+            "table": "Board_Elements",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Images",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Comments",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Votes",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Answers",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Live",
+            "colonne": "Board"
+          }
+        ]
+      }
+    }
+  ],
+  "reglages": [
+    "board_open"
+  ],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*",
+      "Publipostage_*",
+      "Tuesday_*",
+      "Calendrier_*",
+      "FormPlus_*",
+      "BI_*"
+    ],
+    "ecrit": [
+      "*"
+    ],
+    "identite": {
+      "pourquoi": {
+        "fr": "Votre adresse e-mail et votre nom, pour montrer qui est sur le tableau, signer les notes et les commentaires, et compter une voix par personne.",
+        "en": "Your email address and name, to show who is on the board, sign notes and comments, and count votes per person."
+      }
+    },
+    "gristInterne": [
+      {
+        "tables": [
+          "_grist_Tables",
+          "_grist_Tables_column"
+        ],
+        "lit": true,
+        "pourquoi": {
+          "fr": "Connaître les tables et les colonnes du document, pour poser leurs lignes en cartes sur un tableau.",
+          "en": "Know the document's tables and columns, to place their rows as cards on a board."
+        }
+      },
+      {
+        "tables": [
+          "_grist_Views_section",
+          "_grist_Pages"
+        ],
+        "lit": true,
+        "pourquoi": {
+          "fr": "Retrouver la table des réponses d'un formulaire posé sur un tableau. Hors de la suite : ranger les pages des tables neuves sous la page du widget.",
+          "en": "Find the answers table of a form placed on a board. Outside the suite: nest the pages of new tables under the widget's page."
+        }
+      }
+    ],
+    "lecteurs": {
+      "fournisseurs": [
+        "youtube",
+        "vimeo"
+      ],
+      "pourquoi": {
+        "fr": "Lire sur le tableau une vidéo YouTube ou Vimeo dont une personne a posé le lien, seulement quand on clique dessus.",
+        "en": "Play on the board a YouTube or Vimeo video whose link someone added, only when you click it."
+      }
+    }
+  },
+  "portees": [
+    {
+      "id": "grist-api",
+      "nom": "API de Grist",
+      "adresse": "https://docs.getgrist.com/",
+      "quand": "demarrage",
+      "note": {
+        "fr": "Le script de l’API des widgets de Grist : indispensable pour parler au document, demandé à cette adresse, sans copie dans l’app.",
+        "en": "The script of Grist’s widget API: needed to talk to the document, asked for at this address, with no copy in the app."
+      }
+    }
+  ],
+  "extensions": [
+    {
+      "id": "design",
+      "nom": {
+        "fr": "Design et maquettes",
+        "en": "Design and mockups"
+      },
+      "texte": {
+        "fr": "Des pages à format (affiche, badge, publication), des modèles, des composants, et des écrans reliés à lire au clic. Aucune bibliothèque.",
+        "en": "Sized pages (poster, badge, social post), templates, components, and linked screens to click through. No library."
+      },
+      "icone": "palette",
+      "poids": 125,
+      "dossier": "extensions/design/",
+      "pointsEntree": [
+        {
+          "genre": "bouton",
+          "id": "tool-studio"
+        }
+      ]
+    },
+    {
+      "id": "graphique",
+      "nom": {
+        "fr": "Graphique",
+        "en": "Chart"
+      },
+      "texte": {
+        "fr": "Les graphiques d'un rapport de Grist BI, posés sur un tableau et tenus à jour.",
+        "en": "Charts from a Grist BI report, placed on a board and kept up to date."
+      },
+      "icone": "chart",
+      "poids": 157,
+      "dossier": "js/ui/",
+      "pointsEntree": [
+        {
+          "genre": "bouton",
+          "id": "graphique"
+        }
+      ],
+      "bibliotheques": [
+        {
+          "id": "echarts",
+          "version": "6.1.0"
+        }
+      ]
+    }
+  ],
+  "dependances": "package.json",
+  "ouverture": {
+    "fichier": true,
+    "nouveau": true,
+    "modele": true,
+    "importer": true,
+    "rechargement": true
+  },
+  "actions": {
+    "ouvrir": [
+      "tableau"
+    ],
+    "choisir": [
+      "tableau"
+    ],
+    "inserer": {
+      "produit": [],
+      "recoit": []
+    },
+    "personnes": {
+      "choisir": true
+    },
+    "ranger": [
+      "pdf"
+    ],
+    "importer": [
+      {
+        "valeur": "board",
+        "type": "tableau",
+        "nom": {
+          "fr": "Board+ ou Excalidraw",
+          "en": "Board+ or Excalidraw"
+        },
+        "extensions": [
+          ".json"
+        ]
+      },
+      {
+        "valeur": "opml",
+        "type": "tableau",
+        "nom": {
+          "fr": "Carte mentale OPML",
+          "en": "OPML mind map"
+        },
+        "extensions": [
+          ".opml"
+        ]
+      },
+      {
+        "valeur": "xmind",
+        "type": "tableau",
+        "nom": {
+          "fr": "Carte mentale XMind",
+          "en": "XMind mind map"
+        },
+        "extensions": [
+          ".xmind"
+        ]
+      },
+      {
+        "valeur": "freemind",
+        "type": "tableau",
+        "nom": {
+          "fr": "Carte mentale FreeMind ou Freeplane",
+          "en": "FreeMind or Freeplane mind map"
+        },
+        "extensions": [
+          ".mm"
+        ]
+      },
+      {
+        "valeur": "mermaid",
+        "type": "tableau",
+        "nom": {
+          "fr": "Carte mentale Mermaid",
+          "en": "Mermaid mind map"
+        },
+        "extensions": [
+          ".mmd"
+        ]
+      },
+      {
+        "valeur": "markdown",
+        "type": "tableau",
+        "nom": {
+          "fr": "Plan en Markdown",
+          "en": "Markdown outline"
+        },
+        "extensions": [
+          ".md"
+        ]
+      }
+    ],
+    "fabriquer": [
+      {
+        "app": "publipostage",
+        "formats": [
+          "png"
+        ]
+      }
+    ]
+  },
+  "texte": {
+    "fr": "Un tableau blanc à plusieurs : notes, schémas, votes, et les tâches, événements et personnes du document en cartes.",
+    "en": "A shared whiteboard: notes, diagrams, votes, and the document's tasks, events and people as cards."
+  },
+  "icone": "shape-poly",
+  "modeles": {
+    "catalogue": "board/modeles.json"
+  }
+}

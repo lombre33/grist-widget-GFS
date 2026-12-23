@@ -59,8 +59,7 @@ const TROISIEME_PERSONNE = new Set([
   'theme.acces.tip', 'gfs.needsFullAccessHint', 'mod.needsApp', 'ex.lockedApp', 'ex.lockedExtension',
   'copy.done', 'copy.doneIn', 'so.level.live', 'so.level.stop.hint', 'mod.mode.cdnRefused',
   'mod.native.copy', 'mod.native.missing', 'so.tab.none.folder', // le nom « copie » (« Copie figée », « Copie indisponible : … », le niveau « Copie à jour »), pas l'impératif de « copier »
-  'dep.tag.copy', 'dep.d.ok', 'dep.src.noCopy', // idem : « copie figée », « Copie intacte », « Copie indisponible »
-  'dep.state.active', // l'adjectif « Active » (l'état d'une bibliothèque), pas l'impératif d'« activer »
+  'dep.d.ok', 'dep.src.noCopy', // idem : « Copie intacte », « Copie indisponible »
   'gd.type.request', // le nom du type « Demande » (une démarche qu'on demande), pas l'impératif de « demander »
   'an.sub.refreshHint', 'an.sub.refreshNoDate', 'an.sub.stamp', 'an.sub.stampNoDate', // le nom « copie » (« copie du 20/11 »), pas l'impératif de « copier »
   'at.decor.wm.p3', // le mot du filigrane « COPIE » (un texte tout fait à poser sur la page), pas l'impératif de « copier »

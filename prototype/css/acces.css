@@ -14,10 +14,13 @@
 
 /* ---------- cibles de 36 px : l'en-tête, la barre de GFS, les boutons ---------- */
 :root[data-ambiance="renforcee"] :is(.tb) { height: var(--target); min-width: var(--target); }
+/* La barre des modules : un bouton porte son icône et son nom dessous, il est plus haut que la cible ; elle s'élargit d'elle-même au mot de 14 px le plus long. */
+:root[data-ambiance="renforcee"] .ex-rail .tb { height: auto; min-height: var(--target); }
+:root[data-ambiance="renforcee"] .ex-foot > .tb-group .tb { height: var(--target); }
 :root[data-ambiance="renforcee"] :is(.btn, .btn.sm, .trash-bar .btn, .inp-search input, .nw-input) { height: var(--target); }
 :root[data-ambiance="renforcee"] .inp-search .ic { left: 10px; top: calc(50% - 7px); }
 :root[data-ambiance="renforcee"] .inp-search input { padding-left: 32px; }
-:root[data-ambiance="renforcee"] .floater { width: var(--target); height: var(--target); }
+:root[data-ambiance="renforcee"] .floaters { --floater: var(--target); }
 :root[data-ambiance="renforcee"] .floater .ic { width: 18px; height: 18px; }
 :root[data-ambiance="renforcee"] .crumbs :is(button, .here) { min-height: var(--target); }
 :root[data-ambiance="renforcee"] .crumbs button { padding: 0 8px; }
@@ -32,21 +35,24 @@
 :root[data-ambiance="renforcee"] .menu-item.menu-drop { width: var(--target); }
 :root[data-ambiance="renforcee"] .wk-alt { width: var(--target); }
 :root[data-ambiance="renforcee"] .ex-total { min-height: var(--target); }
-:root[data-ambiance="renforcee"] .ex-pj { min-height: var(--target); }
-:root[data-ambiance="renforcee"] .ex-pj input { width: 22px; height: 22px; }
 
-/* La liste : des colonnes mesurées sur le texte de 14 px et des gestes de 36 px (la place d'un geste passe de 52 à 76 px, celle du type de 102 à 134 px). « Modifié » et « Par » ne tiennent plus à 700 px : sous 900 px ils
-   laissent la place, comme ils le font déjà sous 600 px en texte d'origine (l'auteur et la date restent dans la barre du bas quand on choisit un fichier) ; sous 600 px le poids les suit. */
-:root[data-ambiance="renforcee"] .ex-tree { width: 196px; }
+/* La liste : des colonnes mesurées sur le texte de 14 px et des gestes de 36 px (la place d'un geste passe de 52 à 76 px, celle du type de 98 à 134 px). « Modifié » et « Par » ne tiennent plus à 700 px : sous 900 px ils
+   laissent la place, comme ils le font déjà sous 660 px en texte d'origine (l'auteur et la date restent dans la barre du bas quand on choisit un fichier) ; sous 600 px le poids les suit. Depuis la barre des modules
+   (23/12, 67 px en texte de 14 px) le volet des dossiers fait 172 px sous 900 px, et la rangée du haut y passe sur deux lignes, comme elle le fait sous 700 px en texte d'origine. */
+:root[data-ambiance="renforcee"] .ex-tree { width: 172px; }
 :root[data-ambiance="renforcee"] :is(.ls-head, .ls-row) { grid-template-columns: minmax(0, 1fr) 134px 72px 76px; }
 @media (min-width: 900px) {
+  :root[data-ambiance="renforcee"] .ex-tree { width: 196px; }
   :root[data-ambiance="renforcee"] :is(.ls-head, .ls-row) { grid-template-columns: minmax(0, 1fr) 134px 72px 92px 44px 76px; }
 }
 @media (max-width: 899px) {
   :root[data-ambiance="renforcee"] :is(.ls-head .hd[data-sort="mod"], .ls-head .hd[data-sort="by"], .ls-row .md, .ls-row .by) { display: none; }
+  :root[data-ambiance="renforcee"] .ex-nav-row { flex-wrap: wrap; }
+  :root[data-ambiance="renforcee"] .crumbs { flex: 1 1 calc(100% - 110px); }
+  :root[data-ambiance="renforcee"] .inp-search { flex: 1; min-width: 96px; }
 }
 @media (min-width: 520px) and (max-width: 699px) {
-  :root[data-ambiance="renforcee"] .ex-tree { width: 150px; }
+  :root[data-ambiance="renforcee"] .ex-tree { width: 140px; }
 }
 @media (max-width: 599px) {
   :root[data-ambiance="renforcee"] :is(.ls-head, .ls-row) { grid-template-columns: minmax(0, 1fr) 134px 76px; }
@@ -79,7 +85,7 @@
 
 /* ---------- cibles de 36 px : les fenêtres ---------- */
 /* Une case ou une pastille ronde se coche aussi en cliquant son texte : la ligne qui porte les deux (le `label`) fait 36 px, et la case elle-même passe à 22 px. */
-:root[data-ambiance="renforcee"] :is(.ask-again, .rd, .ex-pj) { min-height: var(--target); }
+:root[data-ambiance="renforcee"] :is(.ask-again, .rd, .wd-pj) { min-height: var(--target); }
 :root[data-ambiance="renforcee"] :is(.ask-again input, .rd input, .fp-choice input, .sh .chk input[type="checkbox"], .sh .chk input[type="radio"]) { width: 22px; height: 22px; }
 :root[data-ambiance="renforcee"] .rd { align-items: center; }
 :root[data-ambiance="renforcee"] .th-acc { min-height: var(--target); }

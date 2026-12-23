@@ -39,10 +39,13 @@ const partsOf = path => String(path ?? '').split('/').filter(Boolean);
 //   roots : [{ folder: 'Chemin/du/dossier' } | { file }] dans l'ordre de la liste ; un dossier désigné prend tous ses fichiers, sous-dossiers compris
 //   files : les fichiers que la liste connaît ({ folder, name, weight, ts, shortcut, … }) ; spare : les dossiers que la personne garde sans fichier
 //   can(file) : ce que GFS sait télécharger (un PDF qu'il garde, une pièce jointe)
-// Rend { items: [{ path, file, size, date }], dirs: ['Dossier/Vide'], left: { apps, shortcuts }, leftFiles: { apps: [fichier], shortcuts: [fichier] }, size },
-// `size` étant le poids estimé de ce qui part ; `leftFiles` garde ce qui reste dehors, pour dire quel document et quelle app, et offrir de l'ouvrir (jamais
-// d'impasse).
-export function planDownload({ roots, files, spare = [], can, topFallback = 'Dossier' }) {
+//   formatsOf(file) : les formats dans lesquels l'app d'un document le rend (`actions.exporter`, contrats 5.4, point 29) ; avec plusieurs (23/12, le `.json` et
+//   le PDF
+//   d'un tableau de Board+), le document donne un élément par format, `{ …, format }`, sous le même nom : « Rétro.json » et « Rétro.pdf »
+// Rend { items: [{ path, file, size, date, format? }], dirs: ['Dossier/Vide'], left: { apps, shortcuts }, leftFiles: { apps: [fichier], shortcuts: [fichier] },
+// size }, `size` étant le poids estimé de ce qui part ; `leftFiles` garde ce qui reste dehors, pour dire quel document et quelle app, et offrir de l'ouvrir
+// (jamais d'impasse).
+export function planDownload({ roots, files, spare = [], can, formatsOf = () => [], topFallback = 'Dossier' }) {
   const leftFiles = { apps: [], shortcuts: [] };
   const picked = [];
   const tops = roots.map(root => (root.folder !== undefined ? safePart(partsOf(root.folder).pop(), topFallback) : safePart(root.file.name, 'fichier')));
@@ -60,11 +63,11 @@ export function planDownload({ roots, files, spare = [], can, topFallback = 'Dos
     else if (!can(entry.file)) leftFiles.apps.push(entry.file);
     else kept.push(entry);
   }
-  return { ...pathsOf(kept, roots, topNames, spare), left: { apps: leftFiles.apps.length, shortcuts: leftFiles.shortcuts.length }, leftFiles };
+  return { ...pathsOf(kept, roots, topNames, spare, formatsOf), left: { apps: leftFiles.apps.length, shortcuts: leftFiles.shortcuts.length }, leftFiles };
 }
 
 // Les chemins : un dossier désigné porte son nom ; dans chaque dossier, les noms qui se répètent prennent un numéro.
-function pathsOf(kept, roots, topNames, spare) {
+function pathsOf(kept, roots, topNames, spare, formatsOf) {
   const inFolder = new Map();
   for (const entry of kept) {
     const key = entry.inFolder ? [entry.top, ...entry.dir].join('/') : '';
@@ -78,8 +81,11 @@ function pathsOf(kept, roots, topNames, spare) {
     const names = key === '' ? group.map(entry => entry.top) : uniqueNames(group.map(entry => safePart(entry.file.name, 'fichier')));
     group.forEach((entry, at) => {
       const size = Number.isFinite(entry.file.weight) ? entry.file.weight : 0;
-      items.push({ path: [...(entry.inFolder ? [entry.top, ...entry.dir] : []), names[at]].join('/'), file: entry.file, size,
-        date: Number.isFinite(entry.file.ts) ? new Date(entry.file.ts * 1000) : null });
+      const item = { path: [...(entry.inFolder ? [entry.top, ...entry.dir] : []), names[at]].join('/'), file: entry.file, size,
+        date: Number.isFinite(entry.file.ts) ? new Date(entry.file.ts * 1000) : null };
+      const formats = formatsOf(entry.file);
+      if (formats.length > 1) for (const format of formats) items.push({ ...item, format });
+      else items.push(item);
     });
   }
   const used = new Set(items.map(item => item.path.split('/').slice(0, -1).join('/')));

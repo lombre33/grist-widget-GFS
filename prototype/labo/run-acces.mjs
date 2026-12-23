@@ -147,7 +147,7 @@ const expectedZone = (rect, stage) => {
 say('la barre renforcée :', { geometry, barre: context.barre });
 check(`les ${geometry.buttons.length} boutons de la barre de GFS (cinq au moins : elle en a gagné depuis la décision du 04/11) mesurent 36 × 36 px au moins`, geometry.buttons.length >= 5 && geometry.buttons.every(([width, height]) => width >= MIN_TARGET - 0.05 && height >= MIN_TARGET - 0.05), geometry.buttons);
 check('l\'app reçoit la zone qu\'elle doit laisser libre : la barre agrandie, mesurée, et 4 px autour', JSON.stringify(context.barre && context.barre.zone) === JSON.stringify(expectedZone(geometry.rect, geometry.stage)), { zone: context.barre && context.barre.zone, attendue: expectedZone(geometry.rect, geometry.stage) });
-await frame.locator('#floater-place').focus();
+await frame.locator('#floater-settings').focus();
 await page.keyboard.press('Tab');
 await page.keyboard.press('Shift+Tab');
 const barRing = await frame.evaluate(focusStop);
@@ -164,7 +164,7 @@ await frame.locator('.ls-row .nm').nth(3).click();
 const forced = await frame.evaluate(forcedLook);
 check('contraste forcé : la ligne choisie a sa barre de 6 px, d\'une autre couleur du système que celle des autres lignes, et rien ne bouge au choix', forced.forced && forced.row.width === BAR_WIDTH && forced.row.plainWidth === BAR_WIDTH && forced.row.color !== forced.row.plainColor && forced.row.shadow === 'none', forced.row);
 check('contraste forcé : le bouton « Liste » enfoncé a un contour de 2 px au moins, l\'autre n\'en a pas', forced.bar && forced.bar.on >= 2 && forced.bar.off === 0, forced.bar);
-await frame.locator('.tb-group .tb').nth(1).click();
+await frame.locator('.ex-foot .tb-group .tb').nth(1).click();
 await frame.locator('.th-grid').waitFor();
 await frame.locator('.th').nth(1).click();
 const tile = (await frame.evaluate(forcedLook)).tile;
@@ -180,7 +180,7 @@ await frame.locator('.th-win .btn.primary').click();
 await page.emulateMedia({ forcedColors: 'none' });
 
 // ---------- éteint : tout comme avant (l'interrupteur vient d'être éteint, à la souris) ----------
-await frame.locator('.tb-group .tb').nth(0).click();
+await frame.locator('.ex-foot .tb-group .tb').nth(0).click();
 await frame.locator('.ls-row').first().waitFor();
 await page.waitForTimeout(300);
 const off = await frame.evaluate(() => ({ row: document.querySelector('.ls-row').getBoundingClientRect().height, size: parseFloat(getComputedStyle(document.querySelector('.ls-row')).fontSize) }));

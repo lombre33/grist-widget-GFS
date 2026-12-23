@@ -9,7 +9,7 @@ import { findFirefox, serveSite, startFirefox } from './firefox.mjs';
 import { consoleProblems } from './console-firefox.mjs';
 
 const PAGE = '/essai-console.html';
-const RUNS = [{ language: 'fr', mode: 'light' }, { language: 'en', mode: 'dark' }];
+const RUNS = [{ language: 'fr', mode: 'light', width: 700 }, { language: 'en', mode: 'dark', width: 700 }, { language: 'fr', mode: 'light', width: 360 }];
 
 const firefox = findFirefox();
 const SKIP = firefox ? false : 'Firefox introuvable (labo/installer-firefox.sh, ou GFS_FIREFOX)';
@@ -40,11 +40,11 @@ describe('la console SQL sous Firefox', () => {
     if (site) await site.close();
   });
 
-  for (const { language, mode } of RUNS) {
+  for (const { language, mode, width } of RUNS) {
     const label = `${language === 'fr' ? 'français' : 'anglais'}, ${mode === 'dark' ? 'sombre' : 'clair'}`;
-    test(`la fenêtre tient à 700 × 400, la requête se tape et se lance au clavier, le tableau défile sous un en-tête fixe, les refus se disent (${label})`, { skip: SKIP, timeout: 120000 }, async () => {
-      const tag = `${language}, 700 px, ${mode === 'dark' ? 'sombre' : 'clair'}`;
-      const problems = await consoleProblems(browser.page, language, tag, { base: `${site.url}${PAGE}`, width: 700, mode });
+    test(`la fenêtre tient à ${width} × 400, la requête se tape et se lance au clavier, le tableau défile sous un en-tête fixe, les refus se disent (${label})`, { skip: SKIP, timeout: 120000 }, async () => {
+      const tag = `${language}, ${width} px, ${mode === 'dark' ? 'sombre' : 'clair'}`;
+      const problems = await consoleProblems(browser.page, language, tag, { base: `${site.url}${PAGE}`, width, mode });
       assert.equal(problems.length, 0, `${problems.length} écart(s) à reprendre :\n${problems.map(({ text }) => `    ${text}`).join('\n')}`);
     });
   }

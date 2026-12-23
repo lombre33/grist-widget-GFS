@@ -23,6 +23,7 @@ import { isExcluded } from '../explorer/explorer-model.js';
 import { BIN_TABLE, BIN_COLUMNS, BIN_COLUMN_IDS, recipeOf, asksApp, writable, snapshotOf, parseSnapshot, entryRecord, restorePlan } from './gfs-trash.js';
 import { ERR } from '../broker/filter.js';
 import { isTable } from '../apps/doc-names.js';
+import { purgedWith, purgeActions } from './gfs-purge.js';
 
 const APP_PATIENCE_MS = 20000; // l'app répond sans question à la personne : au bout de ce délai, GFS ne l'attend plus et n'écrit rien
 const SAID_MAX = 200;
@@ -67,7 +68,8 @@ export class AppFiles {
   //   la personne ou '', now() -> millisecondes, readonly(), fullAccess(), t, columnsOf(doc, tableId) -> [{ id, type }] (par défaut : les tables internes de
   //   Grist), appReady(app) -> bool (l'app est ouverte et prête), appCall(app, nom, corps) -> Promise<réponse> (js/broker/app-calls.js), appName(app) -> son
   //   nom,
-  //   patience (ms) }
+  //   patience (ms), read(table, colonnes) -> Promise<{ id, <colonne>… } | null> (facultative : la lecture légère à l'instant de quelques colonnes, pour
+  //   « Supprimer définitivement » ; null : la table entière est lue) }
   constructor(opts) {
     this.#opts = { identity: () => '', now: () => Date.now(), columnsOf: dataColumnsOf, appReady: () => false,
       appCall: () => Promise.reject(new Error('pas d’app')), appName: id => id, patience: APP_PATIENCE_MS, ...opts };
@@ -383,13 +385,53 @@ export class AppFiles {
   }
 
   // Supprime pour de bon les fichiers `files`, s'ils sont toujours à la corbeille : un fichier restauré entre-temps n'est pas touché. Rend le nombre d'entrées
-  // retirées.
+  // retirées. Les lignes que la recette dit liées au fichier (`suppression.liees`, js/files/gfs-purge.js : les notes, les images, les commentaires d'un
+  // tableau) partent dans le même lot que leur entrée : tout ou rien. Mis à la corbeille, un fichier les laissait en place ; c'est ici, et ici seulement,
+  // qu'elles partent.
   empty(files) {
     return this.#exclusive(async () => {
       const state = await this.#bin.existing();
-      const rows = state ? [...new Set(files.map(file => this.#entryOf(state.data, file)).filter(at => at >= 0).map(at => state.data.id[at]))] : [];
-      if (rows.length) await this.#opts.port.doc.applyUserActions(rows.map(row => ['RemoveRecord', this.#bin.id, row]));
-      return rows.length;
+      const entries = state ? this.#entriesOf(state, files) : [];
+      if (!entries.length) return 0;
+      const linked = await this.#purged(state, entries);
+      await this.#opts.port.doc.applyUserActions([...linked, ...entries.map(({ row }) => ['RemoveRecord', this.#bin.id, row])]);
+      return entries.length;
     });
+  }
+
+  // Les entrées de la corbeille que désignent `files` (relue : celles qui n'y sont plus sont ignorées), une fois chacune : [{ at, row, file }].
+  #entriesOf(state, files) {
+    const seen = new Set();
+    const entries = [];
+    for (const file of files) {
+      const at = this.#entryOf(state.data, file);
+      if (at >= 0 && !seen.has(state.data.id[at])) { seen.add(state.data.id[at]); entries.push({ at, row: state.data.id[at], file }); }
+    }
+    return entries;
+  }
+
+  // Les actions qui retirent les lignes liées aux fichiers que ces entrées gardaient, une recette après l'autre. Une lecture qui échoue fait échouer le geste
+  // entier : rien n'est retiré, plutôt que l'entrée seule et des lignes sans fichier.
+  async #purged(state, entries) {
+    const bySpec = new Map();
+    for (const { at, file } of entries) {
+      const spec = this.#specOf(file);
+      if (spec && purgedWith(spec).length) bySpec.set(spec, [...(bySpec.get(spec) || []), parseSnapshot(cell(state.data, 'Snapshot', at))]);
+    }
+    if (!bySpec.size) return [];
+    const { doc } = this.#opts.port;
+    const tables = (await doc.listTables()).map(String);
+    const actions = [];
+    for (const [spec, snapshots] of bySpec) {
+      actions.push(...await purgeActions({ spec, snapshots: snapshots.filter(Boolean), tables, read: (table, columns) => this.#rows(table, columns) }));
+    }
+    return actions;
+  }
+
+  // Les colonnes `columns` de la table `table`, lues à l'instant : la lecture légère (`opts.read`, js/explorer/explorer-sql.js : ni les images ni les textes
+  // lourds d'une table que le document garde en gros) quand elle est prête, sinon la table entière.
+  async #rows(table, columns) {
+    const { read, port } = this.#opts;
+    return (read ? await read(table, columns) : null) || port.doc.fetchTable(table);
   }
 }

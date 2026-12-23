@@ -57,7 +57,7 @@ const setMark = async value => {
     await grist.docApi.applyUserActions([value === null ? ['RemoveRecord', 'GFS_Filing', id] : ['UpdateRecord', 'GFS_Filing', id, { Value: value }]]);
   }, { id: mark.id, value });
 };
-const openApps = async () => { await frame.locator('.ex-title-row .tb', { hasText: /Apps/ }).click(); await frame.locator('.mod').waitFor(); };
+const openApps = async () => { await frame.locator('.ex-rail .tb', { hasText: /Apps/ }).click(); await frame.locator('.mod').waitFor(); };
 const contract = 'Contrat de prestation';
 
 // ----- 1. Le premier geste : installer une app.

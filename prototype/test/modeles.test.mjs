@@ -144,10 +144,10 @@ test('le catalogue provisoire de Publipostage+ : 22 modèles bien formés, chacu
   assert.deepEqual(files.sort(), models.map(model => model.vignette).sort(), 'aucune vignette orpheline');
 });
 
-test('Publipostage+, Form+, Grist-BI, Automation+ et Calendrier+ déclarent `modeles` et savent ouvrir un modèle (Automation+ depuis sa 021, 0.15.4 ; GFS le déclare le 19/11 ; Calendrier+ depuis sa 0.34.0, le 03/12)', () => {
+test('Publipostage+, Form+, Grist-BI, Automation+, Calendrier+ et Board+ déclarent `modeles` et savent ouvrir un modèle (Automation+ depuis sa 021, 0.15.4 ; GFS le déclare le 19/11 ; Calendrier+ depuis sa 0.34.0, le 03/12 ; Board+ dès son entrée, 23/12)', () => {
   const declared = catalogue().filter(manifest => manifest.modeles);
-  assert.deepEqual(declared.map(manifest => manifest.id).sort(), ['automation', 'bi', 'calendrier', 'form', 'publipostage']);
-  for (const id of ['publipostage', 'form', 'bi', 'automation', 'calendrier']) assert.equal(declared.find(manifest => manifest.id === id).ouverture.modele, true, `${id} : ouverture.modele dit que l'app ouvre un modèle (contrats 5.4, point 13)`);
+  assert.deepEqual(declared.map(manifest => manifest.id).sort(), ['automation', 'bi', 'board', 'calendrier', 'form', 'publipostage']);
+  for (const id of ['publipostage', 'form', 'bi', 'automation', 'calendrier', 'board']) assert.equal(declared.find(manifest => manifest.id === id).ouverture.modele, true, `${id} : ouverture.modele dit que l'app ouvre un modèle (contrats 5.4, point 13)`);
   const automation = declared.find(manifest => manifest.id === 'automation');
   assert.deepEqual(automation.actions.ouvrir, [], 'son type de modèle n\'ouvre ni « Nouveau » ni une ligne de l\'explorateur');
 });
@@ -206,6 +206,24 @@ test('le catalogue de Calendrier+ que GFS copie : neuf modèles bien formés, to
     assert.ok(statSync(join(ROOT, 'modeles', 'calendrier', model.vignette)).size <= THUMB_MAX, `${model.id} : une vignette légère`);
   }
   const files = readdirSync(join(ROOT, 'modeles', 'calendrier')).filter(name => /\.(webp|png|jpe?g)$/.test(name));
+  assert.deepEqual(files.sort(), models.map(model => model.vignette).sort(), 'aucune vignette orpheline');
+});
+
+test('le catalogue de Board+ que GFS copie : vingt modèles bien formés, tous du type « tableau » (un type que l\'app ouvre), chacun avec sa vignette légère', () => {
+  const manifest = catalogue().find(entry => entry.id === 'board');
+  assert.equal(manifest.modeles.catalogue, 'board/modeles.json');
+  const raw = readJson('modeles/board/modeles.json');
+  const { models, dropped } = parseCatalogue(raw, manifest);
+  assert.deepEqual(dropped, []);
+  assert.deepEqual(models.map(model => model.id), [
+    'retro', 'kanban', 'mindmap', 'flow', 'swot', 'timeline', 'empathy', 'meeting', 'poster', 'invitation', 'post', 'story', 'cover', 'badge', 'deck',
+    'banner', 'certificate', 'app', 'site', 'widget',
+  ]);
+  for (const model of models) {
+    assert.equal(model.type, 'tableau', `${model.id} : le type d'un modèle est celui des tableaux, que l'app ouvre et déclare`);
+    assert.ok(statSync(join(ROOT, 'modeles', 'board', model.vignette)).size <= THUMB_MAX, `${model.id} : une vignette légère`);
+  }
+  const files = readdirSync(join(ROOT, 'modeles', 'board')).filter(name => /\.(webp|png|jpe?g)$/.test(name));
   assert.deepEqual(files.sort(), models.map(model => model.vignette).sort(), 'aucune vignette orpheline');
 });
 

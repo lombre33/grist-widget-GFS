@@ -49,7 +49,7 @@ const stored = () => frame.evaluate(async () => { const rows = await grist.docAp
 const rename = (...actions) => frame.evaluate(list => grist.docApi.applyUserActions(list.map(([table, from, to]) => ['RenameColumn', table, from, to])), actions);
 // La fenêtre de l'annuaire, ouverte à la vraie souris puis relue (la première ouverture relit la liste des annuaires), et fermée à Échap.
 async function snapshot() {
-  await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+  await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
   await win.waitFor({ state: 'visible' });
   await page.waitForTimeout(1800);
   const text = squeeze(await win.innerText());
@@ -87,7 +87,7 @@ const unchanged = await stored();
 check('la définition enregistrée garde ses anciens noms jusqu\'au prochain « Enregistrer »', unchanged.title === 'Poste' && unchanged.levels[0].path.join() === 'Structure,Pole');
 
 // 4. Le réglage montre les noms d'aujourd'hui ; Enregistrer les écrit.
-await frame.locator('.ex-title-row button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
+await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
 await win.waitFor({ state: 'visible' });
 await page.waitForTimeout(1500);
 await frame.locator('[data-fk="configure"]').click();

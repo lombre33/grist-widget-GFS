@@ -1,4 +1,4 @@
-// Les tables et les colonnes que la console SQL montre à gauche (contrats 11.42) : lues dans les tables internes de Grist (`_grist_Tables`,
+// Les tables et les colonnes que la console SQL montre à gauche (contrats 6.4 point 45) : lues dans les tables internes de Grist (`_grist_Tables`,
 // `_grist_Tables_column`), comme le fait le reste de GFS, sans requête SQL. Les colonnes d'aide de Grist (`manualSort`, `gristHelper_*`) ne se montrent pas :
 // la personne ne les voit pas dans son tableau. Une colonne à formule se lit en SQL comme une autre (mesuré le 23/12), elle est seulement marquée.
 

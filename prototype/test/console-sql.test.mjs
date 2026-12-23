@@ -1,4 +1,4 @@
-// La console SQL (js/console/console-guard.js, console-sql.js, console-schema.js ; contrats 11.42, faits vérifiés 358) : ce que GFS laisse partir vers `GET /sql`
+// La console SQL (js/console/console-guard.js, console-sql.js, console-schema.js ; contrats 6.4 point 45, faits vérifiés 364) : ce que GFS laisse partir vers `GET /sql`
 // quand la personne tape une requête, le jeton qui part avec, ce que la console dit de chaque refus, et la liste des tables qu'elle montre. Les refus du serveur
 // sont ceux mesurés dans un vrai Grist le 23/12 (labo/run-console-sql.mjs les rejoue : ici, des doublures qui rendent ce qu'il a rendu).
 import { test } from 'node:test';

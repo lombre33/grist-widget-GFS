@@ -16,3 +16,6 @@
 [submodule "prototype/apps/calendrier"]
 	path = prototype/apps/calendrier
 	url = https://github.com/lombre33/grist-widget-calendar-plus.git
+[submodule "prototype/apps/board"]
+	path = prototype/apps/board
+	url = https://github.com/lombre33/grist-widget-boardPlus.git

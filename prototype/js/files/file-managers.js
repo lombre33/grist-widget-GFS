@@ -34,6 +34,8 @@ export function buildAppFiles(c, { ask }) {
   return new AppFiles({
     port: c.port, apps: () => c.validApps(), consent, identity: () => c.identity, now: () => Date.now(), readonly: () => c.readonly,
       fullAccess: () => c.fullAccess, t: c.t, appName: c.appName,
+    // les colonnes qu'« Supprimer définitivement » relit (les clés des lignes liées), sans les images ni les textes lourds : la lecture légère, à l'instant
+    read: async (table, columns) => ((c.fileReader && (await c.fileReader.read(table, columns, { fresh: true }))) || { data: null }).data,
     ...activeAppCalls(() => c.session),
   });
 }

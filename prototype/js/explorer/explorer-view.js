@@ -11,31 +11,34 @@ import { folderIcon, lookColor, lookIn } from './folder-look-view.js';
 import { lostHint, lostKind, lostSentence } from './explorer-lost.js';
 import { favoriteKey } from './explorer-tree-favorites.js';
 import { pjCrumbs, pjCaption, pjUnread, pjFacts, pjEmpty } from './explorer-pj-view.js';
+import { markRisk, riskOf } from '../shell/risk-mark.js';
 
 export const SORT_HEADERS = [['name', 'ex.name'], ['type', 'ex.type'], ['poids', 'ex.weight'], ['mod', 'ex.modified'], ['by', 'ex.by']];
 
-// Le cadre fixe : titre, « Apps », bascule liste/vignettes, « Réglages », fil d'Ariane, recherche, filtre de type, « Nouveau », volet, liste, barre
-// d'information. Ses textes sont posés par `relabel` : la même fonction les réécrit quand la personne change la langue de GFS.
+// Le cadre fixe (23/12, « une rangée en haut, une ligne en bas ») : à gauche la barre des modules, sur toute la hauteur (« Fichiers », où l'on est, « Apps »,
+// l'annuaire, le guide, l'Atelier PDF, et « Réglages » en bas) ; en haut une seule rangée (précédent / suivant, fil d'Ariane, recherche, filtre de type,
+// cloche, « Nouveau ») ; le volet, la liste ; en bas une seule ligne (l'information, le total, liste / vignettes, « Ouvrir »). Ses textes sont posés par
+// `relabel` : la même fonction les réécrit quand la personne change la langue de GFS.
 export function buildShell(i18n) {
   const refs = {};
   const keep = (key, node) => { refs[key] = node; return node; };
   const toggle = (key, glyph) => keep(key, h('button', { type: 'button', class: 'tb', 'aria-pressed': 'false' }, icon(glyph)));
+  // Un bouton de la barre des modules : son icône, son nom dessous (`relabel`) ; sous 600 px de large il ne garde que l'icône, son titre dit le nom.
+  const railButton = (key, attrs) => keep(key, h('button', { type: 'button', class: 'tb tb-lbl', ...attrs }));
   const root = h('section', { class: 'ex', 'aria-labelledby': 'ex-title', hidden: true },
+    keep('rail', h('nav', { class: 'ex-rail' },
+      railButton('filesBtn', { 'aria-current': 'page' }),
+      railButton('appsBtn', { 'aria-haspopup': 'dialog' }),
+      railButton('annuaireBtn', { 'aria-haspopup': 'dialog' }),
+      railButton('guideBtn', { 'aria-haspopup': 'dialog' }),
+      railButton('atelierBtn', { 'aria-haspopup': 'dialog', dataset: { fk: 'atelier' } }),
+      railButton('consoleBtn', { 'aria-haspopup': 'dialog', dataset: { fk: 'console' } }),
+      h('span', { class: 'grow' }),
+      railButton('settingsBtn', { 'aria-haspopup': 'menu', 'aria-expanded': 'false' }))),
     h('header', { class: 'ex-head' },
-      h('div', { class: 'ex-title-row' },
-        keep('title', h('h2', { class: 'ex-title', id: 'ex-title' })),
-        h('span', { class: 'grow' }),
-        // Un seul bloc d'outils (une barre, des segments de même hauteur) : les apps et l'annuaire, l'affichage, les notifications et les réglages.
-        h('div', { class: 'tb-bar' },
-          keep('appsBtn', h('button', { type: 'button', class: 'tb tb-lbl', 'aria-haspopup': 'dialog' })),
-          keep('annuaireBtn', h('button', { type: 'button', class: 'tb tb-lbl', 'aria-haspopup': 'dialog' })),
-          keep('guideBtn', h('button', { type: 'button', class: 'tb tb-lbl', 'aria-haspopup': 'dialog' })),
-          keep('atelierBtn', h('button', { type: 'button', class: 'tb tb-lbl', 'aria-haspopup': 'dialog', dataset: { fk: 'atelier' } })),
-          keep('consoleBtn', h('button', { type: 'button', class: 'tb tb-lbl', 'aria-haspopup': 'dialog', dataset: { fk: 'console' } })),
-          keep('display', h('div', { class: 'tb-group', role: 'group' }, toggle('viewList', 'list'), toggle('viewTiles', 'tiles'))),
-          keep('bellBtn', h('button', { type: 'button', class: 'tb tb-bell', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('bell'),
-            keep('bellCount', h('span', { class: 'tb-badge', hidden: true })))),
-          keep('settingsBtn', h('button', { type: 'button', class: 'tb', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('sliders'))))),
+      // Le titre ne se montre que pendant le choix d'un fichier, où il dit l'app qui demande (css/explorer.css, `.ex--choose`) ; le reste du temps « Fichiers
+      // », enfoncé dans la barre des modules, dit où l'on est, et le titre reste le nom de la région pour un lecteur d'écran.
+      h('div', { class: 'ex-title-row' }, keep('title', h('h2', { class: 'ex-title', id: 'ex-title' }))),
       h('div', { class: 'ex-nav-row' },
         // Les flèches « précédent / suivant » (js/shell/place-steps.js) : grisées jusqu'à ce que l'historique ait un endroit avant ou après.
         keep('steps', h('div', { class: 'tb-group ex-steps', role: 'group' },
@@ -47,6 +50,8 @@ export function buildShell(i18n) {
         keep('scope', h('button', { type: 'button', class: 'btn sm scope', 'aria-pressed': 'false', hidden: true, dataset: { fk: 'scope' } })),
         h('label', { class: 'inp-search' }, icon('search'), keep('search', h('input', { type: 'search', autocomplete: 'off' }))),
         keep('typeBtn', h('button', { type: 'button', class: 'btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false' })),
+        keep('bellBtn', h('button', { type: 'button', class: 'tb tb-bell', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('bell'),
+          keep('bellCount', h('span', { class: 'tb-badge', hidden: true })))),
         keep('newBtn', h('button', { type: 'button', class: 'btn primary', 'aria-haspopup': 'menu', 'aria-expanded': 'false' })))),
     keep('notices', h('div', { class: 'ex-notices' })),
     h('div', { class: 'ex-body' },
@@ -54,10 +59,11 @@ export function buildShell(i18n) {
       keep('main', h('div', { class: 'ex-main' }, keep('scroll', h('div', { class: 'ex-scroll' },
         keep('list', h('div', { class: 'ex-list', role: 'grid', tabindex: '-1', 'aria-multiselectable': 'true' })),
         keep('empty', h('div', { class: 'empty', hidden: true }))))))),
+    // La case « + pièces jointes » n'est plus ici : elle est dans la fenêtre « Poids du document », qu'un clic sur le total ouvre (js/weight/weight-pj.js).
     h('footer', { class: 'ex-foot' },
       keep('info', h('div', { class: 'ex-info', 'aria-live': 'polite' })),
       keep('total', h('button', { type: 'button', class: 'ex-total', id: 'ex-total', 'aria-haspopup': 'dialog' })),
-      keep('pj', h('label', { class: 'ex-pj' }, keep('pjInput', h('input', { type: 'checkbox', 'aria-describedby': 'ex-total' })), keep('pjText', h('span')))),
+      keep('display', h('div', { class: 'tb-group', role: 'group' }, toggle('viewList', 'list'), toggle('viewTiles', 'tiles'))),
       keep('openBtn', h('button', { type: 'button', class: 'btn' })),
       keep('closeBtn', h('button', { type: 'button', class: 'btn' }))));
   relabel(refs, i18n);
@@ -65,20 +71,23 @@ export function buildShell(i18n) {
 }
 
 // Les textes du cadre fixe, dans la langue de `i18n` : à la construction, puis à chaque changement de langue. Le contenu qui change au fil de l'usage (fil
-// d'Ariane, volet, liste, bouton du filtre de type) est redessiné par l'explorateur. Le bouton « Réglages » n'a que son icône, posée à la construction :
-// `relabel` ne touche qu'à ses noms, et le clavier y reste quand on vient de choisir une langue dans son menu.
+// d'Ariane, volet, liste, bouton du filtre de type) est redessiné par l'explorateur.
 export function relabel(refs, i18n) {
   const { t } = i18n;
   const describe = (node, text) => { node.setAttribute('title', text); node.setAttribute('aria-label', text); };
   refs.title.textContent = t('ex.title');
-  // Les deux boutons à mot disent leur nom dans une étiquette que l'étroit cache (le titre reste leur nom) ; les autres sont des icônes seules.
+  // Les boutons de la barre des modules disent leur nom dans une étiquette que l'étroit cache (le titre reste leur nom).
   const labelled = (node, glyph, label, tip) => { node.title = tip; node.replaceChildren(icon(glyph), h('span', { class: 'tb-lbl-t' }, label)); };
+  refs.rail.setAttribute('aria-label', t('ex.rail'));
+  labelled(refs.filesBtn, 'folder', t('ex.files'), t('ex.title'));
   labelled(refs.appsBtn, 'modules', t('gfs.apps'), t('gfs.appsTip'));
   labelled(refs.annuaireBtn, 'annuaire', t('an.tip'), t('an.tipLong'));
   labelled(refs.guideBtn, 'guide', t('gd.tip'), t('gd.tipLong'));
   labelled(refs.atelierBtn, 'atelier', t('at.tip'), t('at.tipLong'));
   labelled(refs.consoleBtn, 'terminal', t('cs.tip'), t('cs.tipLong'));
-  describe(refs.settingsBtn, t('set.tip'));
+  labelled(refs.settingsBtn, 'sliders', t('set.menu'), t('set.tip'));
+  // Le nom entier (« Réglages de … », le mot visible en est le début), et le point rouge de la sécurité s'il y en avait un (js/shell/risk-mark.js).
+  markRisk(refs.settingsBtn, riskOf(refs.settingsBtn), t);
   describe(refs.bellBtn, t('nt.tip'));
   refs.display.setAttribute('aria-label', t('ex.display'));
   describe(refs.viewList, t('ex.list'));
@@ -94,11 +103,13 @@ export function relabel(refs, i18n) {
   refs.tree.setAttribute('aria-label', t('ex.folders'));
   refs.list.setAttribute('aria-label', t('ex.title'));
   refs.total.title = `${t('weight.totalTip')} ${t('weight.detailTip')}`;
-  refs.pjText.textContent = t('weight.pj');
-  refs.pj.title = t('weight.pjTip');
   refs.openBtn.textContent = t('ex.open');
   refs.closeBtn.textContent = t('ex.close');
 }
+
+// Où s'ouvre le menu « Réglages » : à droite de son bouton quand la barre des modules est à gauche (le menu ne la recouvre pas), sous lui, calé à droite, quand
+// elle est couchée en haut (panneau étroit, ou trop bas pour la barre debout).
+export const railMenuPlace = rail => (rail.offsetWidth > rail.offsetHeight ? { align: 'right' } : { side: 'right' });
 
 // La cloche : le nombre de ce qui attend la personne (la pastille ne se montre qu'à partir d'un), dit aussi à la voix ; grisée pendant le choix d'un fichier,
 // où la vue « Partagés avec moi » ne s'ouvre pas.
@@ -124,7 +135,8 @@ const fileWeight = (ctx, file) => (file.shortcut || (file.pj && !file.pj.named) 
 export function crumbs(ctx) {
   const { t, state } = ctx;
   const sep = () => h('span', { class: 'sp' }, icon('chev-right'));
-  const link = (path, name) => h('button', { type: 'button', dataset: { path } }, name);
+  // Le nom entier au survol : sur une seule rangée, un étage du milieu se serre (« … ») avant le dossier où l'on est (css/explorer.css).
+  const link = (path, name) => h('button', { type: 'button', title: name, dataset: { path } }, name);
   // Récents et Favoris gardent le chemin du retour à « Moi » : en vue étroite, le volet des dossiers est replié.
   if (state.view === 'opened') return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, icon('stack'), t('ex.opened'))];
   if (state.view === 'recent') return [link('', t('ex.me')), sep(), h('span', { class: 'here' }, icon('clock'), t('ex.recent'))];
@@ -140,8 +152,8 @@ export function crumbs(ctx) {
   const parts = pathParts(state.path);
   if (!parts.length) return [h('span', { class: 'here' }, icon('user'), t('ex.me'))];
   const last = parts.length - 1;
-  const crumb = (part, i) => (i === last && !results ? h('span', { class: 'here' }, folderLabel(t, part.path, part.name)) :
-    link(part.path, folderLabel(t, part.path, part.name)));
+  const here = part => { const name = folderLabel(t, part.path, part.name); return h('span', { class: 'here', title: name }, name); };
+  const crumb = (part, i) => (i === last && !results ? here(part) : link(part.path, folderLabel(t, part.path, part.name)));
   const tail = results ? [sep(), h('span', { class: 'here' }, t('ex.results'))] : [];
   // Les espaces partagés sont une racine à côté de « Moi » : leur fil d'Ariane ne passe pas par « Moi ».
   if (isSpacePath(state.path)) return [...parts.flatMap((part, i) => (i ? [sep(), crumb(part, i)] : [crumb(part, i)])), ...tail];
@@ -494,15 +506,9 @@ export function totalTip(ctx) {
     t('weight.detailTip')].filter(Boolean).join(' ');
 }
 
-// La case « + pièces jointes » : cochée quand la personne l'a demandée ; grisée, jamais masquée, quand GFS ne peut pas lire les pièces jointes (`ctx.pj.grey`
-// dit pourquoi : au survol, et au clic par le geste de js/explorer/explorer.js). `aria-disabled` et non `disabled` : une case désactivée ne répond pas au clic,
-// et le clic est ce qui explique.
-export function pjBox(refs, ctx) {
-  const { pj, t } = ctx;
-  refs.pj.classList.toggle('is-grey', Boolean(pj.grey));
-  refs.pj.title = pj.grey || t('weight.pjTip');
-  refs.pjInput.checked = pj.on;
-  refs.pjInput.setAttribute('aria-disabled', String(Boolean(pj.grey)));
-  refs.total.setAttribute('aria-busy', String(pj.on && pj.busy));
+// L'état du total : occupé tant que les pièces jointes se lisent, et son infobulle. La case « + pièces jointes » elle-même est dans la fenêtre « Poids du
+// document » (js/weight/weight-pj.js) depuis le 23/12.
+export function totalState(refs, ctx) {
+  refs.total.setAttribute('aria-busy', String(ctx.pj.on && ctx.pj.busy));
   refs.total.title = totalTip(ctx);
 }

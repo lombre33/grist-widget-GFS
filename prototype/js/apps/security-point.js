@@ -1,6 +1,6 @@
 // Le détail d'un point à régler (vue « Aperçu » de la fenêtre « Sécurité ») : ce qui se passe, qui peut le corriger, les gestes possibles (enregistrer un
 // signalement à transmettre, ouvrir la fiche de l'app), puis les détails techniques repliés, qui sont les mêmes lignes que « Toutes les vérifications ». Les
-// failles d'une bibliothèque n'ont pas de vue ici : « Voir » mène à sa ligne dans l'onglet « Bibliothèques ». Le signalement est un fichier texte que la
+// failles d'une bibliothèque n'ont pas de vue ici : « Voir » mène à son détail (js/apps/security-library.js). Le signalement est un fichier texte que la
 // personne enregistre et transmet : rien n'est envoyé.
 
 import { h } from '../ui/dom.js';
@@ -25,8 +25,19 @@ function technical(t, point, locale) {
   return h('ul', { class: 'dp-sec-rules' }, ...point.rules.map(rule => ruleRow(t, point.app, rule, locale)));
 }
 
+// Le signalement d'une faille d'une bibliothèque : qui la charge, la date du relevé, puis chaque avis en texte.
+function flawReport({ t, point, surveyed, locale }) {
+  const { row } = point;
+  const { title, text } = pointText(t, point);
+  const advisory = each => `- ${t(`dep.level.${each.niveau}`)} ${each.id} : ${each.titre}${each.url ? ` (${each.url})` : ''}${each.corrigeEn ?
+    ` · ${t('dep.d.advisory.fixed', { version: each.corrigeEn })}` : ''}`;
+  const head = [t('secw.r.head.lib', { app: row.apps.join(', ') || '—' }), surveyed ? t('secw.r.survey', { date: formatDate(surveyed, locale) }) : ''];
+  return `${[...head.filter(Boolean), '', title, text, '', ...row.advisories.map(advisory)].join('\n')}\n`;
+}
+
 // Le texte du signalement : ce qui se passe, la date et la référence du contrôle, puis chaque règle ou appel, en texte.
-export function reportText({ t, point, controle, locale }) {
+export function reportText({ t, point, controle, surveyed, locale }) {
+  if (point.kind === 'flaw') return flawReport({ t, point, surveyed, locale });
   const head = [t('secw.r.head', { app: point.app.name }),
     controle ? t('secw.r.date', { date: formatDate(controle, locale), ref: point.app.reference || '—' }) : ''];
   const { title } = pointText(t, point);
@@ -40,17 +51,20 @@ export function reportText({ t, point, controle, locale }) {
   return `${lines.join('\n')}\n`;
 }
 
-export const reportName = (point, generated) => `signalement-${point.app.id}-${generated.slice(0, 10)}.txt`;
+export function reportName(point, generated) {
+  const who = point.kind === 'flaw' ? point.row.paquet.replace(/[^a-z0-9.-]+/gi, '-') : point.app.id;
+  return `signalement-${who}-${generated.slice(0, 10)}.txt`;
+}
 
-// Le repli des détails : un bouton qui dit s'il est ouvert.
-function fold(t, body) {
-  const button = h('button', { type: 'button', class: 'dp-more-btn', 'aria-expanded': 'false', dataset: { fk: 'sc-tech' } }, icon('chev-down'),
-    t('secw.d.tech'));
-  const region = h('div', { class: 'sc-fold', hidden: true }, body);
+// Un repli : un bouton qui dit s'il est ouvert, et son contenu. `onToggle(ouvert)` : la fenêtre s'en souvient quand elle se redessine.
+export function fold({ label, fk, body, open = false, onToggle = () => {} }) {
+  const button = h('button', { type: 'button', class: 'dp-more-btn', 'aria-expanded': String(open), dataset: { fk } }, icon('chev-down'), label);
+  const region = h('div', { class: 'sc-fold', hidden: !open }, body);
   button.addEventListener('click', () => {
-    const open = button.getAttribute('aria-expanded') !== 'true';
-    button.setAttribute('aria-expanded', String(open));
-    region.hidden = !open;
+    const now = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(now));
+    region.hidden = !now;
+    onToggle(now);
   });
   return h('div', { class: 'dp-more sc-more' }, button, region);
 }
@@ -68,5 +82,5 @@ export function buildPoint({ t, locale, point, onSave, onSheet, canSheet = true 
     h('h3', { id: 'sc-point-title', tabindex: '-1' }, title),
     h('p', { class: 'sc-why' }, why),
     who || actions.length ? h('div', { class: 'sc-card' }, who ? h('p', null, who) : null, h('div', { class: 'sc-actions' }, ...actions)) : null,
-    fold(t, technical(t, point, locale)));
+    fold({ label: t('secw.d.tech'), fk: 'sc-tech', body: technical(t, point, locale) }));
 }

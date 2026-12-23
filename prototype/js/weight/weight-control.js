@@ -50,8 +50,8 @@ export class WeightControl {
     return { location, setting: store && store.body && store.body.type };
   }
 
-  // Ouvre la fenêtre. `estimate` : { list (octets), pj (null ou { bytes }) }, ce que l'explorateur montre au moment du clic ; le poids exact se lit à
-  // l'ouverture, à chaque fois.
+  // Ouvre la fenêtre. `estimate` : { list (octets), box (la case « pièces jointes ») }, ce que l'explorateur montre au moment du clic ; le poids exact se lit
+  // à l'ouverture, à chaque fois.
   open(estimate) {
     const { container, inertTargets, t, locale } = this.#opts;
     return openWeight({

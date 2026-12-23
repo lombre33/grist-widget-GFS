@@ -1,4 +1,4 @@
-// La console SQL de GFS (demande du porteur du 23/12, lot 1 : la console en lecture ; contrats 11.42) dans un VRAI serveur Grist (`bash vrai-serveur.sh`), à 700 × 400, à la vraie souris
+// La console SQL de GFS (demande du porteur du 23/12, lot 1 : la console en lecture ; contrats 6.4 point 45) dans un VRAI serveur Grist (`bash vrai-serveur.sh`), à 700 × 400, à la vraie souris
 // et au vrai clavier : le bouton de la barre, la fenêtre, les tables et colonnes du document (sans les tables que Grist garde pour lui), une requête tapée puis lancée au clavier (Ctrl+Entrée)
 // et à la souris, le résultat, ce que la console refuse (elle ne modifie rien : le document est relu par l'API REST), la requête gardée quand la fenêtre se ferme et quand la page se recharge,
 // « Copier » et « CSV », le jeton qui peut écrire que GFS reprend après un premier refus (un document à règle d'accès), un pare-feu qui coupe une forme de requête, puis le contraste et
@@ -39,7 +39,7 @@ const peopleCount = (page, docId) => page.evaluate(async id => (await (await fet
 
 // Ouvre la fenêtre au clic, tape `text` dans l'éditeur à la vraie souris et au vrai clavier.
 async function openConsole(frame, page) {
-  await frame.locator('.ex-title-row [data-fk=console]').click();
+  await frame.locator('.ex-rail [data-fk=console]').click();
   const win = frame.locator('.mod.cs');
   await win.waitFor({ state: 'visible' });
   await frame.locator('.cs-tn').first().waitFor({ timeout: 15000 });
@@ -82,9 +82,11 @@ try {
 
   // 1. Le bouton de la barre et la fenêtre.
   check('le bouton de la console est dans la barre', (await frame.locator('#floater-console').count()) === 1);
-  check('le bouton de la console est dans l’explorateur', (await frame.locator('.ex-title-row [data-fk=console]').count()) === 1);
-  check('le bouton de l’explorateur tient dans le panneau à 700 × 400', await frame.evaluate(() => { const b = document.querySelector('.ex-title-row [data-fk=console]').getBoundingClientRect();
-    return b.left >= 0 && b.right <= window.innerWidth && b.width > 0; }));
+  check('le bouton de la console est dans la barre des modules de l’explorateur', (await frame.locator('.ex-rail [data-fk=console]').count()) === 1);
+  check('le bouton de la console tient dans le panneau à 700 × 400 (la barre des modules ne déborde pas)', await frame.evaluate(() => { const b = document.querySelector('.ex-rail [data-fk=console]').getBoundingClientRect();
+    const rail = document.querySelector('.ex-rail').getBoundingClientRect();
+    return b.left >= 0 && b.right <= window.innerWidth && b.top >= rail.top - 1 && b.bottom <= window.innerHeight && b.width > 0 && b.bottom <= rail.bottom + 1; }));
+  await shot(frame, '0-explorateur');
   const win = await openConsole(frame, page);
   const names = await frame.locator('.cs-tn .cs-name').allInnerTexts();
   check('la fenêtre liste les tables du document (Clients, Personnes, Secrets)', ['Clients', 'Personnes', 'Secrets'].every(name => names.includes(name)), names);

@@ -1,0 +1,518 @@
+[
+  {
+    "id": "retro",
+    "type": "tableau",
+    "nom": {
+      "fr": "Rétrospective",
+      "en": "Retrospective"
+    },
+    "description": {
+      "fr": "Bien, à améliorer, à essayer",
+      "en": "Went well, to improve, to try"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "équipe",
+        "en": "team"
+      }
+    ],
+    "vignette": "retro.webp",
+    "tables": true
+  },
+  {
+    "id": "kanban",
+    "type": "tableau",
+    "nom": {
+      "fr": "Kanban",
+      "en": "Kanban"
+    },
+    "description": {
+      "fr": "Suivre un travail en colonnes",
+      "en": "Track work in columns"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "suivi",
+        "en": "tracking"
+      }
+    ],
+    "vignette": "kanban.webp",
+    "tables": true
+  },
+  {
+    "id": "mindmap",
+    "type": "tableau",
+    "nom": {
+      "fr": "Carte mentale",
+      "en": "Mind map"
+    },
+    "description": {
+      "fr": "Déplier une idée centrale",
+      "en": "Unfold a central idea"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "idées",
+        "en": "ideas"
+      }
+    ],
+    "vignette": "mindmap.webp",
+    "tables": true
+  },
+  {
+    "id": "flow",
+    "type": "tableau",
+    "nom": {
+      "fr": "Logigramme",
+      "en": "Flowchart"
+    },
+    "description": {
+      "fr": "Décrire une procédure",
+      "en": "Describe a process"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "procédure",
+        "en": "process"
+      }
+    ],
+    "vignette": "flow.webp",
+    "tables": true
+  },
+  {
+    "id": "swot",
+    "type": "tableau",
+    "nom": {
+      "fr": "Analyse SWOT",
+      "en": "SWOT analysis"
+    },
+    "description": {
+      "fr": "Forces, faiblesses, opportunités, menaces",
+      "en": "Strengths, weaknesses, opportunities, threats"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "stratégie",
+        "en": "strategy"
+      }
+    ],
+    "vignette": "swot.webp",
+    "tables": true
+  },
+  {
+    "id": "timeline",
+    "type": "tableau",
+    "nom": {
+      "fr": "Frise chronologique",
+      "en": "Timeline"
+    },
+    "description": {
+      "fr": "Poser les étapes dans le temps",
+      "en": "Lay out steps over time"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "planning",
+        "en": "schedule"
+      }
+    ],
+    "vignette": "timeline.webp",
+    "tables": true
+  },
+  {
+    "id": "empathy",
+    "type": "tableau",
+    "nom": {
+      "fr": "Carte d'empathie",
+      "en": "Empathy map"
+    },
+    "description": {
+      "fr": "Se mettre à la place d'une personne",
+      "en": "Put yourself in someone's shoes"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "usagers",
+        "en": "users"
+      }
+    ],
+    "vignette": "empathy.webp",
+    "tables": true
+  },
+  {
+    "id": "meeting",
+    "type": "tableau",
+    "nom": {
+      "fr": "Réunion animée",
+      "en": "Interactive meeting"
+    },
+    "description": {
+      "fr": "Tour de table, sondage, quiz et idées",
+      "en": "Check-in, poll, quiz and ideas"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "animation",
+        "en": "facilitation"
+      }
+    ],
+    "vignette": "meeting.webp",
+    "tables": true
+  },
+  {
+    "id": "poster",
+    "type": "tableau",
+    "nom": {
+      "fr": "Affiche",
+      "en": "Poster"
+    },
+    "description": {
+      "fr": "Annoncer un événement, en A4",
+      "en": "Announce an event, in A4"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "affiche",
+        "en": "poster"
+      }
+    ],
+    "vignette": "poster.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "invitation",
+    "type": "tableau",
+    "nom": {
+      "fr": "Invitation",
+      "en": "Invitation"
+    },
+    "description": {
+      "fr": "Une carte A5 à envoyer ou imprimer",
+      "en": "An A5 card to send or print"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "invitation",
+        "en": "invitation"
+      }
+    ],
+    "vignette": "invitation.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "post",
+    "type": "tableau",
+    "nom": {
+      "fr": "Publication",
+      "en": "Social post"
+    },
+    "description": {
+      "fr": "Un visuel carré pour les réseaux",
+      "en": "A square visual for social media"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "réseaux",
+        "en": "social"
+      }
+    ],
+    "vignette": "post.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "story",
+    "type": "tableau",
+    "nom": {
+      "fr": "Story",
+      "en": "Story"
+    },
+    "description": {
+      "fr": "Un visuel plein écran de téléphone",
+      "en": "A full-screen phone visual"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "réseaux",
+        "en": "social"
+      }
+    ],
+    "vignette": "story.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "cover",
+    "type": "tableau",
+    "nom": {
+      "fr": "Couverture de rapport",
+      "en": "Report cover"
+    },
+    "description": {
+      "fr": "La première page d'un document",
+      "en": "The first page of a document"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "rapport",
+        "en": "report"
+      }
+    ],
+    "vignette": "cover.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "badge",
+    "type": "tableau",
+    "nom": {
+      "fr": "Badge",
+      "en": "Badge"
+    },
+    "description": {
+      "fr": "Un badge par personne, depuis une table",
+      "en": "One badge per person, from a table"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "publipostage",
+        "en": "mail merge"
+      }
+    ],
+    "vignette": "badge.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "deck",
+    "type": "tableau",
+    "nom": {
+      "fr": "Présentation",
+      "en": "Slides"
+    },
+    "description": {
+      "fr": "Trois diapositives : ouverture, chiffres, étapes",
+      "en": "Three slides: opening, figures, steps"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "présentation",
+        "en": "slides"
+      }
+    ],
+    "vignette": "deck.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "banner",
+    "type": "tableau",
+    "nom": {
+      "fr": "Bannière",
+      "en": "Banner"
+    },
+    "description": {
+      "fr": "L'en-tête d'une page ou d'un événement",
+      "en": "The header of a page or an event"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "réseaux",
+        "en": "social"
+      }
+    ],
+    "vignette": "banner.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "certificate",
+    "type": "tableau",
+    "nom": {
+      "fr": "Attestation",
+      "en": "Certificate"
+    },
+    "description": {
+      "fr": "Une attestation par personne, depuis une table",
+      "en": "One certificate per person, from a table"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "publipostage",
+        "en": "mail merge"
+      }
+    ],
+    "vignette": "certificate.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "app",
+    "type": "tableau",
+    "nom": {
+      "fr": "Application mobile",
+      "en": "Mobile app"
+    },
+    "description": {
+      "fr": "Trois écrans reliés, à lire au clic",
+      "en": "Three linked screens to click through"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "maquette",
+        "en": "mockup"
+      }
+    ],
+    "vignette": "app.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "site",
+    "type": "tableau",
+    "nom": {
+      "fr": "Site web",
+      "en": "Website"
+    },
+    "description": {
+      "fr": "Un accueil et sa page de contact, reliés",
+      "en": "A home page and its contact page, linked"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "maquette",
+        "en": "mockup"
+      }
+    ],
+    "vignette": "site.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "widget",
+    "type": "tableau",
+    "nom": {
+      "fr": "Widget Grist",
+      "en": "Grist widget"
+    },
+    "description": {
+      "fr": "Une liste et son formulaire, en 700 × 400",
+      "en": "A list and its form, at 700 × 400"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "maquette",
+        "en": "mockup"
+      }
+    ],
+    "vignette": "widget.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  }
+]

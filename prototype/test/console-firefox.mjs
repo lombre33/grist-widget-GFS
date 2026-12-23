@@ -1,4 +1,4 @@
-// La console SQL de GFS sous Firefox (règle du 03/11 : toute nouvelle interface ajoute ses mesures ; lot 1 du 23/12, contrats 11.42), sur la page d'essai test/pages/console.js : la vraie fenêtre, les
+// La console SQL de GFS sous Firefox (règle du 03/11 : toute nouvelle interface ajoute ses mesures ; lot 1 du 23/12, contrats 6.4 point 45), sur la page d'essai test/pages/console.js : la vraie fenêtre, les
 // vraies feuilles de style, une réponse fixe de vingt-cinq lignes. À 700 × 400, à la vraie souris et au vrai clavier : la fenêtre tient dans la page et ses deux volets défilent dans leur cadre
 // (le titre et le pied restent en place), la requête se tape et se lance au clavier (Ctrl+Entrée) comme à la souris, le résultat se montre en tableau dont l'en-tête reste en haut quand il défile,
 // l'onglet Python grisé dit sa raison au clic, un nom de table écrit son nom dans la requête, Échap ferme la fenêtre et la requête tapée est encore là à la réouverture. Ce que Grist répond

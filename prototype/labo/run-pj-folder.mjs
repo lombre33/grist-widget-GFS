@@ -119,10 +119,10 @@ async function playFiles(run) {
   check('contrastes de l\'explorateur dans cette vue (4,5:1)', (await contrastProblems(frame, '.ex')).length === 0, await contrastProblems(frame, '.ex'));
   await shot(frame, `pj-folder-${lang}-${scheme}`);
 
-  await frame.locator('.ex-head .tb[aria-pressed]').nth(1).click();
+  await frame.locator('.ex-foot .tb[aria-pressed]').nth(1).click();
   await waitFor(page, 'les vignettes', async () => await frame.locator('.ex-list .th').count() === 3);
   check('en vignettes, les mêmes trois pièces, avec leur type', await frame.locator('.ex-list .th').count() === 3 && /PDF/.test(await frame.locator('.ex-list .th .tt').nth(1).textContent()));
-  await frame.locator('.ex-head .tb[aria-pressed]').nth(0).click();
+  await frame.locator('.ex-foot .tb[aria-pressed]').nth(0).click();
 
   await frame.locator('.inp-search input').fill('devis');
   await waitFor(page, 'la recherche', async () => (await names(frame)).join() === 'devis.pdf');
@@ -242,9 +242,9 @@ async function playUse(run) {
   await row(frame, 'Factures').dblclick();
   await row(frame, 'Scan').dblclick();
   await waitFor(page, 'le scan', async () => (await names(frame)).join() === 'scan.pdf');
-  await frame.locator('.ex-head .tb-lbl[data-fk="atelier"]').waitFor();
+  await frame.locator('.ex-rail .tb-lbl[data-fk="atelier"]').waitFor();
   await row(frame, 'scan.pdf').click();
-  await frame.locator('.ex-head .tb-lbl[data-fk="atelier"]').click();
+  await frame.locator('.ex-rail .tb-lbl[data-fk="atelier"]').click();
   await atelier(frame).waitFor();
   await waitFor(page, 'la ligne du scan', async () => (await lineNames(frame)).includes('scan.pdf'));
   check('le bouton « Atelier PDF » de la barre prend la pièce choisie dans cette vue', (await lineNames(frame)).join() === 'scan.pdf', await lineNames(frame));
@@ -280,7 +280,7 @@ async function playRule(run) {
   const [again] = await Promise.all([page.waitForEvent('download'), row(frame, 'budget.xlsx').dblclick()]);
   check('la pièce suivante se télécharge aussi (le jeton qui a marché est retenu)', again.suggestedFilename() === 'budget.xlsx', again.suggestedFilename());
   await row(frame, 'contrat.pdf').click();
-  await frame.locator('.ex-head .tb-lbl[data-fk="atelier"]').click();
+  await frame.locator('.ex-rail .tb-lbl[data-fk="atelier"]').click();
   await atelier(frame).waitFor();
   await waitFor(page, 'la ligne du contrat', async () => (await lineNames(frame)).includes('contrat.pdf'));
   check('l\'Atelier PDF prend aussi la pièce d\'une colonne fermée : une ligne, deux pages', (await lineNames(frame)).join() === 'contrat.pdf' && await tiles(frame).count() === 2, await lineNames(frame));

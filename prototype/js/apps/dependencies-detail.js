@@ -1,6 +1,6 @@
-// Le détail d'une ligne de la fenêtre « Dépendances » (js/apps/dependencies-window.js) : ce qui permet de l'auditer sans quitter GFS. Qui l'utilise, les
-// fichiers que GFS en sert et leur empreinte, l'intégrité de la copie (recalculée à la demande), les adresses que le navigateur contacte en mode CDN, les avis
-// de sécurité, la licence face à la GPL 3.0 et les liens vers le site et le dépôt. Rien ne s'y écrit ; les liens sont des adresses https lues dans le relevé
+// Ce qui permet d'auditer une bibliothèque sans quitter GFS, dans son détail (js/apps/security-library.js) : qui l'utilise, les fichiers que GFS en sert et
+// leur empreinte, l'intégrité de la copie (recalculée à la demande), les adresses que le navigateur contacte quand elle se charge en ligne, les avis de
+// sécurité, la licence face à la GPL 3.0 et les liens vers le site et le dépôt. Rien ne s'y écrit ; les liens sont des adresses https lues dans le relevé
 // commité de GFS, jamais dans un réglage ni un message.
 
 import { h } from '../ui/dom.js';
@@ -8,7 +8,7 @@ import { icon } from '../ui/icons.js';
 import { formatBytes } from '../weight/weight.js';
 import { safeLink } from './dependencies-model.js';
 import { verdict } from './dependencies-audit.js';
-import { sourceBody } from './dependencies-source-view.js';
+import { useState } from './security-shelf.js';
 
 // Un lien qui s'ouvre dans un nouvel onglet, sans rien transmettre de la page.
 export function externalLink(t, { href, what, name, text, cls = 'dp-link' }) {
@@ -22,8 +22,8 @@ function usersFact(t, row) {
   const uses = row.all || row.uses;
   if (!uses.length) return fact(t('dep.d.users'), t('dep.d.users.none'));
   return fact(t('dep.d.users'), h('ul', { class: 'dp-lines' }, ...uses.map(use =>
-    h('li', null, t('dep.d.use', { app: use.appName, what: use.what, state: t(`dep.state.${use.state}`).toLowerCase(),
-      source: t(use.unit && use.unit.mode === 'vendorise' ? 'dep.tag.copy' : 'dep.tag.cdn') })))));
+    h('li', null, t('dep.d.use', { app: use.appName, what: use.what, state: t(`secw.use.${useState(use)}`),
+      source: t(use.unit && use.unit.mode === 'vendorise' ? 'secw.lib.src.vendorise' : 'secw.lib.src.cdn').toLowerCase() })))));
 }
 
 function filesFact(t, row, locale) {
@@ -43,7 +43,7 @@ function addressesFact(t, row) {
 }
 
 // Un avis : son niveau et son titre, l'adresse de sa fiche, la version qui le corrige.
-function advisoryLine(t, row, advisory) {
+export function advisoryLine(t, row, advisory) {
   const level = t(`dep.level.${advisory.niveau}`);
   const href = safeLink(advisory.url);
   const fixed = advisory.corrigeEn ? t('dep.d.advisory.fixed', { version: advisory.corrigeEn }) : t('dep.d.advisory.nofix');
@@ -77,18 +77,15 @@ export function integrityText(t, state) {
   return t('dep.d.error', { reason: (state.find(result => result.state === 'erreur') || {}).reason || '' });
 }
 
-// Rend { node, setIntegrity(state) }. `verify()` : le geste de la personne (le bouton « Vérifier la copie ») ; `state` : ce qu'une vérification déjà faite a
-// rendu ; `blocked` : la raison pour laquelle aucun choix ne s'écrit, ou null ; `pick(mode)` : le choix de la source (js/apps/dependencies-source-view.js).
-export function buildDetail({ t, locale, row, surveyed, state, verify, blocked, pick }) {
+// Rend { facts: [nœud], setIntegrity(state) }. `verify()` : le geste de la personne (le bouton « Vérifier la copie ») ; `state` : ce qu'une vérification déjà
+// faite a rendu.
+export function auditFacts({ t, locale, row, surveyed, state, verify }) {
   const status = h('span', { class: 'dp-integrity', role: 'status', 'aria-live': 'polite' }, integrityText(t, state));
-  const button = h('button', { type: 'button', class: 'btn sm dp-verify', dataset: { fk: `dep-verify-${row.slot || row.key}` }, on: { click: verify } },
-    icon('check'),
-    t('dep.d.verify'));
-  const facts = [usersFact(t, row), fact(t('dep.d.source'), ...sourceBody({ t, row, blocked, pick })), filesFact(t, row, locale),
-    fact(t('dep.d.integrity'), button, status), addressesFact(t, row),
-    advisoriesFact(t, row, surveyed),
-    licenceFact(t, row), linksFact(t, row)].filter(Boolean);
+  const button = h('button', { type: 'button', class: 'btn sm dp-verify', dataset: { fk: `dep-verify-${row.key}` }, on: { click: verify } },
+    icon('check'), t('dep.d.verify'));
+  const facts = [fact(t('dep.d.integrity'), button, status), usersFact(t, row), filesFact(t, row, locale), addressesFact(t, row),
+    advisoriesFact(t, row, surveyed), licenceFact(t, row), linksFact(t, row)].filter(Boolean);
   const setIntegrity = next => { status.textContent = integrityText(t, next); button.disabled = next === 'running'; };
   setIntegrity(state);
-  return { node: h('div', { class: 'dp-detail' }, h('dl', { class: 'dp-facts' }, ...facts)), setIntegrity };
+  return { facts, setIntegrity };
 }

@@ -1,6 +1,6 @@
-// La vue « Sécurité » de la fenêtre « Dépendances » (cahier 3.2.2) : ce que js/apps/dependencies-security.js tire du contrôle daté (bibliotheques/securite.json)
+// La vue « Toutes les vérifications » de la fenêtre « Sécurité » (cahier 3.2.2) : ce que js/apps/dependencies-security.js tire du contrôle daté (bibliotheques/securite.json)
 // et la phrase de chaque motif (js/apps/dependencies-security-view.js, js/i18n/i18n-security.js). La fenêtre elle-même se mesure sous Firefox
-// (test/dependances-securite-firefox.mjs).
+// (test/securite-fenetre-firefox.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

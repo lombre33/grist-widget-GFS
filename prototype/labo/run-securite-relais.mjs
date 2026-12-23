@@ -5,7 +5,7 @@
 //   1. l'événement est bien levé DANS le cadre de l'app (la sonde le lit), et le relais le dit à GFS : trois alertes (connect-src, img-src, script-src-elem) ;
 //   2. GFS n'en garde que l'hôte : ni le chemin, ni `token`, ni `user`, ni le fragment n'apparaissent nulle part dans son interface ; GFS dit le nom d'hôte et « le code de l'app » ;
 //   3. l'avis (« sa politique de sécurité a bloqué un appel ») est dit une fois par alerte nouvelle, trois au plus par app ;
-//   4. la fenêtre « Dépendances » > « Sécurité » : les alertes de la session, le relais actif de l'app (« Relais actif depuis l'ouverture »), le compte du bouton « Sécurité » ;
+//   4. la fenêtre « Sécurité » : les alertes de la session, le relais actif de l'app (« Relais actif depuis l'ouverture »), le compte du bouton « Sécurité » ;
 //   5. rien n'est écrit dans le document (la table `GFS_Filing` n'est pas touchée) et rien ne survit au rechargement de GFS (session seulement : la fenêtre dit « Aucun appel bloqué ») ;
 //   6. l'app qui ne relaie pas (une autre sonde) est vue « sans signal » : GFS n'invente ni alerte ni relais.
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark.
@@ -24,7 +24,7 @@ await lab.fitPanel(undefined, 700, 400);
 let frame = lab.frame;
 const shot = name => lab.shotPanel(run, name, frame);
 const text = async locator => (await locator.innerText()).replace(/\s+/g, ' ').trim();
-const MENU_ENTRY = lang === 'en' ? /^Dependencies/ : /^Dépendances/;
+const MENU_ENTRY = lang === 'en' ? /^Security/ : /^Sécurité/;
 const WORDS = lang === 'en'
   ? { chip: 'Blocked call', none: /No blocked call has been reported/, on: /Relay active since opening/, notice: /its security policy blocked a call/, code: 'requested by the app’s code', close: 'Close' }
   : { chip: 'Appel bloqué', none: /Aucun appel bloqué n’a été signalé/, on: /Relais actif depuis l’ouverture/, notice: /sa politique de sécurité a bloqué un appel/, code: 'demandé par le code de l’app', close: 'Fermer' };
@@ -70,9 +70,11 @@ const toast = await toastText();
 say('avis :', toast);
 check('GFS dit à la personne qu\'un appel a été bloqué (le nom de l\'app, la directive, l\'hôte, pas l\'adresse)', WORDS.notice.test(toast) && /Sonde ZV|Probe ZV/.test(toast) && /evil\.example/.test(toast) && !/steal|SECRET|token/.test(toast), toast);
 
-// ----- 3. La fenêtre « Dépendances » > « Sécurité » : les alertes de la session.
+// ----- 3. La fenêtre « Sécurité » : l'aperçu les compte, les vérifications les détaillent.
 await showExplorer();
 await openWindow();
+const point = await text(frame.locator('.sc-point[data-kind="alert"]'));
+check('l\'aperçu dit les appels signalés depuis l\'ouverture, au moins trois', /\b[3-9]\d*\b/.test(point) && /Sonde ZV|Probe ZV/.test(point) && !/steal|SECRET|evil/.test(point), point);
 await frame.locator('[data-fk="dep-view-security"]').click();
 await frame.locator('.dp-sec-alert').first().waitFor();
 const alerts = await frame.locator('.dp-sec-alert').evaluateAll(nodes => nodes.map(node => ({ app: node.dataset.app, directive: node.dataset.directive, text: node.textContent.replace(/\s+/g, ' ').trim() })));
@@ -85,7 +87,6 @@ check('rien du chemin, des paramètres ni du fragment n\'arrive dans l\'interfac
 const bodyHtml = await frame.evaluate(() => document.body.innerHTML);
 check('ni nulle part ailleurs dans le DOM de GFS', !/SECRET|steal\?token|stolen=1|pixel\.png/.test(bodyHtml));
 check('aucune alerte n\'est un lien ni ne contient une balise (du texte seulement)', (await frame.locator('.dp-sec-alertbox[data-alerts] a, .dp-sec-alertbox[data-alerts] img').count()) === 0);
-check('le compte du bouton « Sécurité » compte les alertes', Number(await text(frame.locator('[data-fk="dep-view-security"] .dp-count'))) >= 3, await text(frame.locator('[data-fk="dep-view-security"]')));
 check('le relais de la sonde est toujours dit actif ; l\'app qui n\'a pas de relais n\'est pas là (ou « sans signal »)', WORDS.on.test(await text(frame.locator('.dp-sec-app[data-app="sonde-zv"]'))), '');
 await shot('1-alertes');
 await closeWindow();

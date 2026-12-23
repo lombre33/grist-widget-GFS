@@ -7,6 +7,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openPanel } from '../ui/menu.js';
 import { planFor, planSize } from './dependencies-source.js';
+import { formatDate } from './dependencies-model.js';
 import { FORMATS, reportName, reportText } from './dependencies-export.js';
 
 const FLASH_MS = 2600;
@@ -33,21 +34,31 @@ function exportPanel(t, pick) {
   return { content, first: buttons[0] };
 }
 
+// La phrase du pied, d'après ce qu'on regarde : le relevé des bibliothèques sur leur liste, le contrôle de sécurité ailleurs.
+function noteFor(t, view, { surveyed, date, controle }) {
+  if (view === 'libs') return surveyed ? t('dep.foot', { date }) : t('dep.foot.none');
+  return controle ? t('secw.foot.check', { date: controle }) : t('secw.foot.nocheck');
+}
+
 // opts : ceux de `openDependencies` ; `state.rows` : les lignes en cours ; `date` : la date du relevé, lisible ; `refresh()` : relit les lignes ; `close()`.
-// Rend { node, update() } : `update` remet le bouton « Tout… » d'après les apps.
+// Rend { node, update(), setView(vue), flash(texte) } : `update` remet le bouton « Tout… » d'après les apps, `setView` la phrase et les boutons de la vue.
 export function buildFoot({ opts, state, date, refresh, close }) {
   const { t } = opts;
-  const base = opts.surveyed ? t('dep.foot', { date }) : t('dep.foot.none');
-  const note = h('p', { class: 'mod-note', role: 'status' }, base);
+  let base = '';
+  // La date du relevé ou du contrôle, avec une horloge ; un mot passager (un geste fait, une raison) la remplace un instant, sans horloge.
+  const clock = icon('clock');
+  const noteText = h('span');
+  const note = h('p', { class: 'mod-note', role: 'status' }, clock, noteText);
+  const say = (text, dated) => { noteText.textContent = text; clock.classList.toggle('is-off', !dated); };
   const all = h('button', { type: 'button', class: 'btn sm', dataset: { fk: 'dep-all' } });
   const exporter = h('button', { type: 'button', class: 'btn sm', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: t('dep.export.tip'),
     dataset: { fk: 'dep-export' } }, icon('download'), t('dep.export'));
   let timer = null;
   let panel = null;
   const flash = text => {
-    note.textContent = text;
+    say(text, false);
     clearTimeout(timer);
-    timer = setTimeout(() => { note.textContent = base; }, FLASH_MS);
+    timer = setTimeout(() => say(base, true), FLASH_MS);
   };
 
   // « Tout en copie figée » : ce qui change est dit dans la question (les apps et leurs fonctions), puis une écriture par app.
@@ -99,5 +110,13 @@ export function buildFoot({ opts, state, date, refresh, close }) {
   const node = h('footer', { class: 'mod-foot' }, note, all, exporter, h('button',
     { type: 'button', class: 'btn', dataset: { fk: 'dep-close' }, on: { click: close } },
     t('dep.close')));
-  return { node, update };
+  // « Tout en copie figée » n'a de sens que sur la liste des bibliothèques.
+  const setView = view => {
+    const controle = state.security && state.security.controle;
+    base = noteFor(t, view, { surveyed: opts.surveyed, date, controle: controle ? formatDate(controle, opts.locale) : null });
+    clearTimeout(timer);
+    say(base, true);
+    all.hidden = view !== 'libs';
+  };
+  return { node, update, setView, flash };
 }

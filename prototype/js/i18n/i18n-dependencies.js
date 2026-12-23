@@ -1,13 +1,10 @@
-// Les textes de la fenêtre « Dépendances » des réglages (demande du porteur, 18/11), en français et en anglais dans le même lot. Le fichier est à part pour que
-// i18n.js reste sous les 600 lignes de code de l'outil d'audit. Les niveaux d'un avis (`dep.level.*`) et les écarts de version (`dep.gap.*`) sont les mots du
-// relevé (outils/releve-dependances.mjs).
+// Les textes de la liste des bibliothèques de la fenêtre « Sécurité » (ancienne fenêtre « Dépendances », demande du porteur du 18/11), en français et en
+// anglais. Le fichier est à part pour que i18n.js reste sous les 600 lignes de code de l'outil d'audit. Les niveaux d'un avis (`dep.level.*`) et les écarts de
+// version (`dep.gap.*`) sont les mots du relevé (outils/releve-dependances.mjs).
 
 export const DEPENDENCIES_STRINGS = Object.freeze({
   fr: {
-    // Le menu « Réglages » et l'en-tête de la fenêtre : titre, compte et recherche.
-    'dep.menu': 'Dépendances…',
-    'dep.menu.tip': 'Les bibliothèques que {nom.gfs} sert : versions, dernières versions stables, avis de sécurité, licences',
-    'dep.title': 'Dépendances',
+    // L'en-tête de la liste : compte et recherche.
     'dep.count': '{n} {n|bibliothèque servie|bibliothèques servies} par {nom.gfs} · {size} de copies figées',
     'dep.search': 'Rechercher une bibliothèque…',
     'dep.filters': 'Filtrer la liste',
@@ -161,9 +158,6 @@ export const DEPENDENCIES_STRINGS = Object.freeze({
   },
   en: {
     // Les mêmes clés qu'en français, dans le même ordre.
-    'dep.menu': 'Dependencies…',
-    'dep.menu.tip': 'The libraries {nom.gfs} serves: versions, latest stable versions, security advisories, licences',
-    'dep.title': 'Dependencies',
     'dep.count': '{n} {n|library|libraries} served by {nom.gfs} · {size} of frozen copies',
     'dep.search': 'Search a library…',
     'dep.filters': 'Filter the list',

@@ -650,6 +650,15 @@ Une entrée par extension : `{ id, nom: { fr, en }, texte: { fr, en }, poids, do
     elle-même** : point 17. Code : `js/apps/dependencies-model.js` (lignes), `-source.js` (ce qui se choisit, le plan d'écriture), `-source-view.js`, `-foot.js`, `-export.js`,
     `-cyclonedx.js`, `-audit.js`, `-detail.js`, `-window.js`, `-control.js`, `licences.js`, `version-gap.js` (la règle de l'écart, partagée avec l'outil). Mesuré dans un vrai Grist (faits vérifiés 119, `labo/run-dependances.mjs`) : le choix s'écrit et revient au rechargement, la question de « Tout… » rend la fenêtre inerte, la lecture seule n'écrit rien. [M]
 
+
+    **Refonte « Sécurité » (maquette validée par le porteur le 23/12).** La ligne du menu s'appelle « Sécurité… » (bouclier) et porte, au bout, le nombre de points à régler. La fenêtre a un
+    titre et des onglets sur une rangée ; elle s'ouvre sur **« Aperçu »** : les **points à régler** (`js/apps/security-points.js` : une faille d'une bibliothèque que les réglages font charger,
+    un écart de ce que GFS sert, les règles non tenues d'une app **installée** (l'ouverture de sa page à toute adresse à part, le reste ensemble), les appels signalés depuis l'ouverture),
+    ou « Rien à régler » (seulement si le contrôle et le relevé se sont lus, et en disant les apps installées pas encore contrôlées), puis **ce que les réglages chargent** (une tuile par
+    extension ajoutée) et deux liens : les bibliothèques chargées à l'usage (onglet « Bibliothèques ») et **toutes les vérifications, règle par règle** (la vue d'avant, entière). « Voir »
+    ouvre le détail d'un point : à qui revient la correction, « Enregistrer le signalement » (un fichier texte, rien n'est envoyé), « Ouvrir la fiche de l'app » et les détails techniques
+    repliés ; une faille mène à sa ligne dans « Bibliothèques ». **« Bibliothèques »** est la liste décrite ci-dessus, inchangée. Le pied dit la date du contrôle (ou du relevé sur la liste) ;
+    « Tout en copie figée » n'est offert que sur la liste. Les onglets « Accès » et « Audit » suivent.
 17. [D] **« Portées par l'app » : ce que chaque app charge elle-même** (demande du porteur, 18/11 : « es-tu sûr que ta fenêtre est exhaustive ? », puis la carte « Afficher aussi ce que chaque app charge elle-même ? » : « Oui, déclaré par chaque app »).
     La fenêtre du point 16 ne listait que ce que GFS sert : elle ne disait rien de ce qu'une app charge de son côté (l'éditeur de Publipostage+ depuis esm.sh, ses bibliothèques d'export depuis cdnjs, l'API de Grist depuis
     docs.getgrist.com, Leaflet de Form+…). Le champ `portees` du manifeste (2.2) le dit, app par app : une liste de `{ id, nom, version?, adresse, quand, contient?, paquet?, note? }`. `id` : minuscules, chiffres et tirets,

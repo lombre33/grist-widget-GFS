@@ -21,7 +21,7 @@ export const stateChip = (t, etat) => h('span', { class: `dp-chip dp-${LOOK[etat
 
 // Le motif que le contrôle a écrit (un code et ses paramètres) en phrase. Deux codes ont deux phrases : un CDN qui sert des fichiers figés, une page lue sans
 // le code.
-function reasonText(t, motif) {
+export function reasonText(t, motif) {
   const none = t('sec.noaddr');
   const advisories = (motif.avis || []).map(advisory => `${advisory.paquet} ${advisory.version} (${advisory.niveau}, ${advisory.id})`);
   let key = motif.code;
@@ -51,7 +51,7 @@ function relayText(t, relay, locale) {
   return t(relay.kit ? 'sec.relay.on' : 'sec.relay.on.nokit', { kit: relay.kit, time: timeText(relay.at, locale) });
 }
 
-function ruleRow(t, app, rule, locale) {
+export function ruleRow(t, app, rule, locale) {
   const lines = [...rule.motifs.map(motif => reasonText(t, motif)), ...rule.notes.map(note => t(`sec.note.${note.replace(/'/g, '')}`))];
   if (app.permis && ['S3', 'S6'].includes(rule.id)) lines.push(permisText(t, app.permis));
   if (rule.id === 'S8') lines.push(relayText(t, app.relay, locale));
@@ -88,7 +88,7 @@ function targetText(t, cible) {
   return ['inline', 'eval', 'data', 'blob', 'self', 'wasm-eval', 'mediastream', 'filesystem', 'autre'].includes(cible) ? t(`sec.alert.kw.${cible}`) : cible;
 }
 
-function alertRow(t, alert, locale) {
+export function alertRow(t, alert, locale) {
   const by = alert.source === 'app' ? t('sec.alert.by.app') : ['inconnue', 'autre'].includes(alert.source) ? '' :
     t('sec.alert.by.host', { host: alert.source });
   const line = t(alert.disposition === 'report' ? 'sec.alert.line.report' : 'sec.alert.line',
@@ -112,7 +112,7 @@ function alertsSection(t, alerts, locale) {
 
 // Ce que GFS sert lui-même : ses adresses de CDN relues chez le CDN et les signatures du registre npm de ses paquets (outils/controle-catalogue.mjs). Un écart
 // se dit en clair, avec la même ligne que les appels bloqués ; ce qui n'a pas encore été lu le dit aussi.
-function catalogueRows(t, catalogue) {
+export function catalogueRows(t, catalogue) {
   const row = (kind, text) => h('li', { class: 'dp-sec-alert', dataset: { cat: kind } },
     h('span', { class: 'dp-chip dp-bad' }, icon('warning'), t('sec.cat.chip')),
     h('div', { class: 'dp-sec-main' }, h('p', { class: 'dp-sec-reason' }, text)));
@@ -154,7 +154,7 @@ function limits(t) {
 // opts : { t, locale }. Rend { node, render(model) } : `model` vient de `securityOf` (js/apps/dependencies-security.js), ou null (le fichier manque : la vue le
 //   dit).
 export function buildSecurity({ t, locale }) {
-  const node = h('section', { class: 'dp-sec', 'aria-label': t('dep.view.security'), hidden: true });
+  const node = h('section', { class: 'dp-sec', 'aria-label': t('secw.checks'), hidden: true });
   function render(model) {
     if (!model) { node.replaceChildren(h('p', { class: 'dp-empty dp-sec-none', role: 'status' }, t('sec.none'))); return; }
     const intro = model.controle ? t('sec.intro', { date: formatDate(model.controle, locale), origin: t(`sec.origin.${model.origine}`) }) : t('sec.intro.none');

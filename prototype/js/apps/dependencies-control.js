@@ -1,8 +1,9 @@
-// Ce que le contrôleur fait de la fenêtre « Dépendances » des réglages (demande du porteur, 18/11) : lit le relevé daté de GFS (bibliotheques/releve.json, tiré
-// du registre par outils/releve-dependances.mjs, jamais par le navigateur), calcule les lignes d'après le catalogue des bibliothèques et les apps installées,
-// ouvre la fenêtre (js/apps/dependencies-window.js) et lui prête la vérification d'une copie. Le fichier est à part pour que le contrôleur ne grossisse que de
-// quelques lignes. Les lignes se relisent d'après les apps à chaque choix. Une écriture n'a lieu que sur un geste de la personne : le choix de la source d'une
-// bibliothèque ou de toutes, que `apply` écrit comme la fiche d'une app (js/apps/dependencies-source.js) ; l'export ne fait que produire un fichier.
+// Ce que le contrôleur fait de la fenêtre « Sécurité » des réglages (l'ancienne « Dépendances », demande du porteur du 18/11) : lit le relevé daté de GFS
+// (bibliotheques/releve.json, tiré du registre par outils/releve-dependances.mjs, jamais par le navigateur), calcule les lignes d'après le catalogue des
+// bibliothèques et les apps installées, ouvre la fenêtre (js/apps/dependencies-window.js) et lui prête la vérification d'une copie. Le fichier est à part pour
+// que le contrôleur ne grossisse que de quelques lignes. Les lignes se relisent d'après les apps à chaque choix. Une écriture n'a lieu que sur un geste de la
+// personne : le choix de la source d'une bibliothèque ou de toutes, que `apply` écrit comme la fiche d'une app (js/apps/dependencies-source.js) ; l'export ne
+// fait que produire un fichier.
 
 import { dependencyRows } from './dependencies-model.js';
 import { carriedOf } from './dependencies-carried.js';
@@ -11,6 +12,7 @@ import { openDependencies } from './dependencies-window.js';
 import { verifyCopy } from './dependencies-audit.js';
 import { allUnits } from './dependencies-source.js';
 import { saveText, newSerial } from './dependencies-export.js';
+import { securityPoints } from './security-points.js';
 
 export const RELEVE_PATH = 'bibliotheques/releve.json';
 export const SECURITE_PATH = 'bibliotheques/securite.json';
@@ -26,7 +28,8 @@ export class DependenciesControl {
   // opts : { container, inertTargets(), t, locale() -> 'fr-FR', lang() -> 'fr', base (l'adresse de GFS), model() -> modulesModel, catalogue() -> readCatalogue,
   //   readJson(chemin), relay() -> ce que le relais des appels bloqués a vu (js/broker/security-relay.js, `snapshot`), readBytes(adresse) ->
   //   Promise<ArrayBuffer>, blocked() -> la raison pour laquelle rien ne s'écrit (texte), ou null,
-  //   apply(plan, mode) -> Promise (écrit les choix de source), ask(opts) -> Promise<booléen>, doc (la page : l'export s'y offre au téléchargement) }
+  //   apply(plan, mode) -> Promise (écrit les choix de source), ask(opts) -> Promise<booléen>, openSheet(app) (la fiche d'une app), doc (la page : l'export
+  //   s'y offre au téléchargement) }
   constructor(opts) { this.#opts = opts; }
 
   get isOpen() { return this.#opened; }
@@ -35,19 +38,36 @@ export class DependenciesControl {
     if (this.#opened) return;
     this.#opened = true;
     try {
-      const { container, inertTargets, t, locale, lang, model, catalogue } = this.#opts;
+      const { container, inertTargets, t, locale, lang, model } = this.#opts;
       const releve = await this.#read();
       const report = await this.#readSecurity();
-      const { blocked, apply, ask, doc } = this.#opts;
+      const { blocked, apply, ask, doc, openSheet } = this.#opts;
       await openDependencies({ container, inertTargets, t, locale: locale(), lang: lang(),
-        rows: () => dependencyRows({ catalogue: catalogue(), releve, modules: model(), lang: lang() }),
+        rows: () => this.#rows(releve),
         carried: rows => carriedOf({ modules: model(), lang: lang(), rows }),
-        security: () => securityOf({ report, modules: model(), lang: lang(), relay: this.#opts.relay ? this.#opts.relay() : null }),
+        security: () => this.#security(report),
           checkCarried: report ? entry => carriedCheck(report, entry) : null,
-        surveyed: releve ? releve.releve : null, verify: row => this.#verify(row), blocked, apply, ask, units: () => allUnits(model(), lang()),
+        surveyed: releve ? releve.releve : null, verify: row => this.#verify(row), blocked, apply, ask, openSheet, units: () => allUnits(model(), lang()),
           now: () => new Date(),
-        uuid: () => newSerial(), save: (name, text) => saveText(doc, name, text) });
+        uuid: () => newSerial(), save: (name, text, type) => saveText(doc, name, text, type) });
     } finally { this.#opened = false; }
+  }
+
+  // Le nombre de points à régler (js/apps/security-points.js) : ce que la ligne « Sécurité… » du menu « Réglages » annonce. Rien ne s'écrit ni ne part.
+  async count() {
+    const releve = await this.#read();
+    const report = await this.#readSecurity();
+    return securityPoints({ rows: this.#rows(releve), security: this.#security(report) }).length;
+  }
+
+  #rows(releve) {
+    const { catalogue, model, lang } = this.#opts;
+    return dependencyRows({ catalogue: catalogue(), releve, modules: model(), lang: lang() });
+  }
+
+  #security(report) {
+    const { model, lang, relay } = this.#opts;
+    return securityOf({ report, modules: model(), lang: lang(), relay: relay ? relay() : null });
   }
 
   // Le relevé daté, ou null (le fichier manque, ou n'a pas la forme attendue : la fenêtre montre alors ce que GFS sert, sans dernières versions ni avis, et le

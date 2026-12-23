@@ -14,7 +14,7 @@ import { linkedColumns, linkedRules, linkedOf, linkedCovered } from './sharing-l
 import { TABLE as FILING_TABLE, COLUMNS as FILING_COLUMNS } from '../files/rangement.js';
 import { NOTICES_TABLE, noticeColumns, noticeRules, noticeFixedRules, noticeReadRules, NOTICE_FIXED, NOTICE_READ } from './notice-model.js';
 import { rule, isSharingNote, isGfsNote, onTable, byResource } from './rules-notes.js';
-import { hardeningPlan, receivedStep } from './hardening.js';
+import { hardeningPlan, receivedStep, frozenTargetRules } from './hardening.js';
 import { ADMIN_COLUMNS, adminKeysLines } from './admins-step.js';
 import { DUP, dupCapable, dupColumn, dupRule } from './duplicates.js';
 import { filingOfSpec, liveFiling, appFolderLines, appFolderStep } from './app-folder.js';
@@ -489,7 +489,7 @@ export function planSharing(existing, filesColumns, targets = existing.targets |
   const core = coreTables(view);
   const sharesRules = shared && view.mine(SHARES_TABLE).length > 0;
   // Les protections de l'audit du 25/11 (js/sharing/hardening.js) : celles qui manquent à un document déjà partagé se rattrapent avec le reste.
-  const reposed = new Set(todo.filter(hadRules).map(target => target.table));
+  const reposed = new Set([...todo.filter(hadRules).map(target => target.table), ...(shared && !sharesRules ? [SHARES_TABLE] : [])]);
   const harden = hardeningPlan(existing, view, { targets: picked.here, isFiles: isFilesTarget, shares: SHARES_TABLE, shared, reposed, folderOf,
     adminsOf: () => adminFormulas(picked.here), adminsBase: !todo.length });
   const rest = upToDate({ shared, todo, linked, sharesRules, core, filing });
@@ -660,7 +660,7 @@ const legacyAction = keys => ['BulkAddRecord', SHARES_TABLE, keys.map(() => null
 function ruleGroups({ sharesRules, core, todo, linked, filing }) {
   return [
     ...(sharesRules ? [] : [{ tableId: SHARES_TABLE, colIds: 'Author,AuthorAccess', rules: stampRules() },
-      { tableId: SHARES_TABLE, colIds: '*', rules: shareRules() }]),
+      { tableId: SHARES_TABLE, colIds: 'Target', rules: frozenTargetRules() }, { tableId: SHARES_TABLE, colIds: '*', rules: shareRules() }]),
     ...[...core.missing, ...core.unruled].flatMap(([name, , publicColumns, publicRules, tableRules, groups]) =>
       [...(publicRules ? [{ tableId: name, colIds: publicColumns, rules: publicRules() }] : []),
         ...(groups ? groups().map(group => ({ tableId: name, ...group })) : []),

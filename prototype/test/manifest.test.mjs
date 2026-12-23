@@ -333,7 +333,7 @@ test('charte 6.5 : le formulaire de Form+, le rapport de Grist-BI et l\'agenda d
 });
 
 // Board+ (demande du 23/12, `GFS-ETAT.md` de l'app, 0.16.0) : le tableau blanc. Le manifeste est celui de l'app, copié tel quel (`apps/board/gfs.json`), plus ce que GFS écrit pour elle (`portees`, et
-// « (preuve de concept) » au texte). Ni pastille de maturité ni couleur de type (deux décisions du porteur, pas encore prises), et pas d'exception de sécurité : refusée par le porteur le 23/12,
+// la pastille « Alpha » : carte du 23/12 « étiqueter Board+ »). Pas de couleur de type (pas encore décidée), et pas d'exception de sécurité : refusée par le porteur le 23/12,
 // `frame-src https:` reste « non tenue ». Depuis la 0.15.0 l'app déclare elle-même `suppression.liees` (consigne 001) et `exporter` : GFS n'écrit plus rien à sa place.
 test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, ses six tables liées suivent son partage et son poids, le lecteur de vidéos de GFS, l\'identité avec le nom, six formats d\'import et vingt modèles, trois extensions et un appel à Publipostage+', () => {
   const m = board();
@@ -357,7 +357,7 @@ test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, 
   assert.equal(m.permissions.jeton.lectureSeule, true, 'le jeton de Grist en lecture seule : la photo des personnes (pièces jointes)');
   assert.deepEqual(m.permissions.lit, ['*', 'Publipostage_*', 'Tuesday_*', 'Calendrier_*', 'FormPlus_*', 'BI_*'], 'les tables des autres apps ne se lisent que si elles sont nommées (contrats 3.3)');
   assert.deepEqual(m.actions.fabriquer, [{ app: 'publipostage', formats: ['png'] }], 'l\'image d\'un document vient de Publipostage+ (contrats 5.4, point 29)');
-  assert.equal(m.maturite, undefined, 'le niveau de la pastille est une décision du porteur (cartes d\'Alpha de Calendar+ le 01/12) : pas encore choisi pour Board+');
+  assert.equal(m.maturite, 'alpha', 'ouverte sur Internet, Board+ s\'affiche en préversion : choix du porteur du 23/12 (« Fermer BI, étiqueter Board+ »)');
   assert.equal(m.securite, undefined, 'le porteur a refusé l\'exception de `frame-src https:` le 23/12 (« la laisser en rouge ») : rien n\'est écrit');
   assert.deepEqual(m.fichiers[0].suppression.liees, [...m.fichiers[0].partage.liees.map(item => ({ table: item.table, colonne: 'BoardKey', fichier: 'Key' })),
     { table: 'Board_Versions', colonne: 'BoardKey', fichier: 'Key' }],
@@ -368,15 +368,14 @@ test('Board+ (demande du 23/12) : un tableau blanc par ligne de `Board_Boards`, 
   for (const name of [m.icone, ...m.fichiers[0].types.map(item => item.icone)]) assert.ok(names.includes(name), `l'icône ${name} est dans la feuille de symboles`);
 });
 
-// Board+ n'a de plus que son `gfs.json` ce que GFS écrit pour elle (`portees`, et « (preuve de concept) » au texte tant qu'il n'y a pas de pastille) : quand la copie du sous-module est là, les deux
-// se ressemblent hors ces deux clés (sinon, avancer la référence demande de recopier le manifeste).
-test('Board+ : le manifeste de GFS est celui du dépôt de l\'app, plus `portees` et le texte d\'état (ce que GFS écrit pour elle)', { skip: !existsSync(join(ROOT, 'apps/board/gfs.json')) && 'sous-module absent : `git submodule update --init prototype/apps/board`' }, () => {
+// Board+ n'a de plus que son `gfs.json` ce que GFS écrit pour elle (`portees`, et la pastille « Alpha ») : quand la copie du sous-module est là, les deux se ressemblent hors ces deux clés
+// (sinon, avancer la référence demande de recopier le manifeste).
+test('Board+ : le manifeste de GFS est celui du dépôt de l\'app, plus `portees` et la pastille (ce que GFS écrit pour elle)', { skip: !existsSync(join(ROOT, 'apps/board/gfs.json')) && 'sous-module absent : `git submodule update --init prototype/apps/board`' }, () => {
   const own = readJson('apps/board/gfs.json');
   const ours = board();
   const theirs = structuredClone(ours);
   if (!own.portees) delete theirs.portees; // GFS écrit `portees` d'après la section de la page d'état de l'app (contrats 2.6, point 17)
-  // Sans pastille de niveau, « (preuve de concept) » est le seul signe de l'état de l'app (règle du 18/11, `test/i18n.test.mjs`) : GFS l'ajoute au texte de sa copie tant que le porteur n'a pas choisi de pastille.
-  if (!own.maturite) for (const [language, suffix] of [['fr', ' (preuve de concept).'], ['en', ' (proof of concept).']]) theirs.texte[language] = theirs.texte[language].replace(suffix, '.');
+  if (!own.maturite) delete theirs.maturite; // la pastille est écrite par GFS tant que l'app ne la déclare pas
   assert.deepEqual(own, theirs);
   assert.equal(ours.fichiers[0].suppression.liees.length, 7);
   assert.deepEqual(ours.portees.map(item => item.id), ['grist-api', 'polices-libres'], 'ECharts vient de l\'extension « graphique », que GFS porte : ce n\'est pas une portée de l\'app ; les polices de l\'extension « polices » sont lues chez jsDelivr par l\'app (0.12.0) : une portée, comme Publipostage+');
@@ -626,6 +625,12 @@ test('Grist-BI déclare `ouverture.rechargement` (sa consigne 042, faite le 22/1
   const manifest = bi();
   assert.equal(manifest.ouverture.rechargement, true);
   assert.deepEqual(validateManifest(manifest, [automation()]).errors, []);
+});
+
+test('Form+ déclare `ouverture.rechargement` (sa consigne 046, sa demande du 22/12) : « Recharger la page » la rouvre sans fichier, elle rouvre elle-même son dernier formulaire', () => {
+  const manifest = form();
+  assert.equal(manifest.ouverture.rechargement, true);
+  assert.deepEqual(validateManifest(manifest, [publipostage(), automation()]).errors, []);
 });
 
 // « Nouveau > Importer » (contrats 2.7, point 4) : les formats qu'une app reçoit d'un autre logiciel, chacun avec le type qu'il crée.

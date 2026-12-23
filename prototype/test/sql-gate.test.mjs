@@ -82,14 +82,16 @@ test('une erreur de réseau (le pare-feu) ferme aussi la lecture ; une lecture c
   assert.equal(open.isClosed(), false);
 });
 
-test('une lecture qui réussit ne ferme rien et ne laisse aucune note', async () => {
+test('une lecture qui réussit ne ferme rien ; la page garde sur l\'onglet que `/sql` passe (une note `ok`, sans rien d\'autre)', async () => {
   const remote = server();
   const browser = tab();
   const gate = gateOver(remote, { browser });
   assert.deepEqual(await gate.read('SELECT 1'), [{ n: 1 }]);
   assert.deepEqual(await gate.read('SELECT 2'), [{ n: 1 }]);
   assert.equal(remote.calls.length, 2);
-  assert.deepEqual(browser.values, {});
+  assert.equal(gate.isClosed(), false);
+  assert.equal(gate.refused(), false);
+  assert.deepEqual(browser.values, { [KEY]: 'ok:1000' });
 });
 
 test('le refus se garde sur l\'onglet : la page rechargée n\'envoie rien tant que la note est fraîche, puis réessaie et efface la note périmée', async () => {
@@ -104,7 +106,7 @@ test('le refus se garde sur l\'onglet : la page rechargée n\'envoie rien tant q
   const later = gateOver(reload, { browser, now: () => 1000 + HOLD_MS.denied });
   assert.deepEqual(await later.read('SELECT 1'), [{ n: 1 }], 'la note est périmée : le serveur est interrogé de nouveau');
   assert.equal(reload.calls.length, 1);
-  assert.deepEqual(browser.values, {}, 'la note périmée est effacée');
+  assert.deepEqual(browser.values, { [KEY]: `ok:${1000 + HOLD_MS.denied}` }, 'la note périmée est effacée, remplacée par celle de la lecture qui a abouti');
 });
 
 test('l\'erreur de réseau ne se garde que moins longtemps que le refus de Grist ; le délai dépassé et le reste ne ferment que la page', async () => {
@@ -190,16 +192,16 @@ test('la page rechargée dans l\'onglet part d\'emblée avec le jeton qui peut �
   assert.deepEqual(browser.values, { [KEY]: `writable:${1000 + HOLD_MS.writable}` });
 });
 
-test('des lectures parties ensemble avec le jeton prudent : chacune repart avec celui qui peut écrire, toutes rendent leurs lignes, une seule note', async () => {
+test('des lectures lancées ensemble par une page qui n\'a rien vu passer : la première part seule, Grist la refuse UNE fois, puis toutes repartent avec le jeton qui peut écrire', async () => {
   const remote = ownerOfRuledDocument();
   const browser = tab();
   const gate = gateOver(remote, { browser });
   const results = await Promise.all([1, 2, 3, 4].map(n => gate.read(`SELECT ${n}`)));
   assert.deepEqual(results.map(rows => rows.length), [1, 1, 1, 1]);
+  assert.equal(remote.tokens.filter(token => !token).length, 1, 'un seul refus du jeton prudent (relecture du 23/12 : un par table avant ce garde-fou)');
   assert.equal(remote.tokens.filter(Boolean).length, 4, 'quatre lectures abouties avec le jeton qui peut écrire');
-  assert.equal(remote.tokens.filter(token => !token).length, 4, 'les quatre sont parties ensemble avec le jeton prudent : quatre refus, pas plus (aucune ne repart deux fois)');
   assert.equal(gate.isClosed(), false);
-  assert.deepEqual(browser.values, { [KEY]: 'writable:1000' });
+  assert.deepEqual(browser.values, { [KEY]: 'writable:1000' }, 'le jeton qui peut écrire est la seule note : « ok » ne la remplace pas');
 });
 
 test('le document à règles d\'accès lu en SQL : le compte de lignes et la lecture légère des fichiers servent avec le jeton qui peut écrire, sans fermer la lecture', async () => {
@@ -214,4 +216,56 @@ test('le document à règles d\'accès lu en SQL : le compte de lignes et la lec
   assert.equal(reader.isActive(), true, 'la lecture légère reste en service');
   assert.deepEqual(warned, [], 'aucun avertissement dans la console');
   assert.deepEqual(remote.tokens, [false, true, true], 'un seul refus pour toute la page : le compte, repris avec le jeton qui peut écrire, puis la lecture des lignes d\'emblée avec lui');
+});
+
+test('une page qui n\'a rien vu passer : un serveur qui refuse (Grist sans en-tête, pare-feu) ne reçoit qu\'UNE requête, les autres lectures ne partent pas', async () => {
+  for (const [name, error, reason] of [['pare-feu', silent, 'network'], ['Grist refuse même le jeton qui peut écrire', refused, 'denied']]) {
+    const remote = server(() => error());
+    const gate = gateOver(remote);
+    const outcomes = await Promise.allSettled([1, 2, 3, 4, 5].map(n => gate.read(`SELECT ${n}`)));
+    assert.equal(outcomes.filter(each => each.status === 'rejected').length, 5, name);
+    assert.equal(remote.calls.length, reason === 'denied' ? 2 : 1, `${name} : le refus (et, pour Grist, le même avec le jeton qui peut écrire), pas un par table`);
+    assert.deepEqual(outcomes.slice(1).map(each => each.reason instanceof SqlClosedError && each.reason.reason), [reason, reason, reason, reason], name);
+    assert.equal(gate.refused(), true, name);
+  }
+});
+
+test('une page qui a vu passer une lecture (la sienne, ou une note `ok` / `writable` de l\'onglet) lance les lectures ensemble, sans attendre la première', async () => {
+  for (const note of ['ok:1000', 'writable:1000']) {
+    const remote = server(writable => (note.startsWith('writable') && !writable ? refused() : null));
+    const gate = gateOver(remote, { browser: tab({ values: { [KEY]: note } }) });
+    const pending = [1, 2, 3].map(n => gate.read(`SELECT ${n}`));
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    assert.equal(remote.calls.length, 3, `${note} : les trois sont parties avant qu'aucune n'ait fini`);
+    await Promise.all(pending);
+  }
+});
+
+test('la première lecture échoue sans que le serveur ait refusé (délai dépassé, jeton absent, cadre d\'envoi) : la page se ferme, ce n\'est pas un refus du serveur', async () => {
+  for (const kind of ['timeout', 'token', 'frame', 'answer']) {
+    const remote = server(() => new TransferError(kind, 'raté'));
+    const gate = gateOver(remote);
+    await assert.rejects(Promise.all([gate.read('SELECT 1'), gate.read('SELECT 2')]));
+    assert.equal(gate.isClosed(), true, kind);
+    assert.equal(gate.refused(), false, kind);
+    assert.equal(remote.calls.length, 1, `${kind} : une seule requête, la seconde attend le sort de la première`);
+  }
+});
+
+test('une lecture coupée par Grist (400) ne ferme rien et ne dit rien du refus : les lectures suivantes partent', async () => {
+  let n = 0;
+  const remote = server(() => (n++ === 0 ? new TransferError('http', 'trop longue', 400) : null));
+  const gate = gateOver(remote);
+  const outcomes = await Promise.allSettled([gate.read('SELECT 1'), gate.read('SELECT 2')]);
+  assert.deepEqual(outcomes.map(each => each.status), ['rejected', 'fulfilled']);
+  assert.equal(gate.isClosed(), false);
+  assert.equal(gate.refused(), false);
+});
+
+test('refused() : vrai pour le refus de Grist et l\'erreur de réseau, d\'une page d\'avant de l\'onglet aussi ; faux sinon', async () => {
+  for (const [note, expected] of [['denied:1000', true], ['network:1000', true], ['ok:1000', false], ['writable:1000', false]]) {
+    const gate = gateOver(server(), { browser: tab({ values: { [KEY]: note } }) });
+    await gate.read('SELECT 1').catch(() => {});
+    assert.equal(gate.refused(), expected, note);
+  }
 });

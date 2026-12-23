@@ -17,7 +17,7 @@ const caseOf = on => h('span', { class: `sug-cb${on ? ' is-on' : ''}`, 'aria-hid
 
 function rowOf(item, id, click) {
   const node = h('div', { class: 'menu-item sug-item sug-multi-item', role: 'option', id, 'aria-selected': 'false',
-    'aria-checked': String(Boolean(item.checked)) },
+    'aria-checked': String(Boolean(item.checked)), title: item.title || null },
     caseOf(item.checked), h('span', { class: 'menu-label' }, item.label), item.hint ? h('span', { class: 'menu-hint' }, item.hint) : null);
   node.addEventListener('mousedown', event => event.preventDefault());
   node.addEventListener('click', click);
@@ -36,7 +36,8 @@ function topOf({ hint, done, all, unchecked, close, apply }) {
   return [h('div', { class: 'sug-multi-head' }, h('span', null, hint), finish), ...(every ? [every] : [])];
 }
 
-// opts : { input, host, items() → [{ value, label, hint?, checked }] (tout ce qui peut être coché), toggle(valeurs, on), label, none (la phrase d'une liste
+// opts : { input, host, items() → [{ value, label, hint?, title? (l'info-bulle de la ligne), checked }] (tout ce qui peut être coché), toggle(valeurs, on),
+//   label, none (la phrase d'une liste
 //   sans résultat), loading() → la phrase d'une liste qu'on lit encore, ou '', hint (la phrase sous laquelle on coche), done (le bouton qui referme),
 //   all(n) → le texte de « Cocher les n … » }.
 // Rend { close(), refresh(), focusQuietly() }.

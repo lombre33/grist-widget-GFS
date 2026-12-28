@@ -1,10 +1,10 @@
 {
   "contrat": 0,
-  "controle": "2026-12-21T13:00:00.689Z",
+  "controle": "2026-12-28T14:20:07.200Z",
   "origine": "actions",
   "catalogue": {
     "cdn": {
-      "lu": "2026-12-21",
+      "lu": "2026-12-28",
       "entrees": [
         {
           "id": "docx",
@@ -121,27 +121,27 @@
       ]
     },
     "npm": {
-      "releve": "2026-12-21T12:59:57.040Z",
-      "paquets": 19,
-      "valides": 19,
+      "releve": "2026-12-28T14:20:05.167Z",
+      "paquets": 18,
+      "valides": 18,
       "nonVerifiees": 0,
       "provenance": 6,
       "problemes": []
     },
     "script": {
       "url": "https://docs.getgrist.com/grist-plugin-api.js",
-      "lu": "2026-12-21",
+      "lu": "2026-12-28",
       "vu": "sha384-yMHR9HR5Rs7X1X9hBXNINW9WkLm/YUCJQCu18W1Odnu1vLzzrOjwgriPunDFuQ3o",
       "octets": 962790,
       "evalue": true,
-      "etat": "premiere-lecture",
+      "etat": "identique",
       "depuis": "2026-12-21"
     }
   },
   "apps": {
     "publipostage": {
       "depot": "lombre33/publipostageGrist",
-      "reference": "effe724b04c89840db3319c9edf957df92d68dee",
+      "reference": "3aff65865ab2a03e21a444f1a7dcc2e54aec684e",
       "entree": "index.html",
       "lecture": {
         "page": true,
@@ -287,7 +287,7 @@
         },
         "S7": {
           "etat": "tenue",
-          "texte": "tenue · Dependabot lit package.json chaque lundi à 6 h, heure de Paris ; une montée de version passe par package.json puis l'outil du kit, jamais par une fusion telle quelle"
+          "texte": "tenue · Dependabot lit package.json chaque lundi à 6 h, heure de Paris ; une montée de version passe par package.json puis l'outil du kit, jamais par une fusion telle quelle ; le 23/12, ni le registre"
         },
         "S8": {
           "etat": "tenue",
@@ -387,7 +387,7 @@
           "id": "docx",
           "paquet": "docx",
           "version": "9.15.1",
-          "derniere": "9.18.0",
+          "derniere": "9.21.0",
           "ecart": "mineure",
           "avis": []
         },
@@ -403,7 +403,7 @@
           "id": "marked",
           "paquet": "marked",
           "version": "15.0.12",
-          "derniere": "18.4.2",
+          "derniere": "18.4.4",
           "ecart": "majeure",
           "avis": []
         },
@@ -458,6 +458,12 @@
           "sha384": "sha384-9OH56uLhIvkZkwF0jWNlfpcK3gPuSy5DfEMNqKe156wCpkND+MDdtaRyd05kwpG0",
           "octets": 1123332,
           "vu": "2026-11-23"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/echarts@6.0.0/dist/echarts.min.js",
+          "sha384": "sha384-F07Cpw5v8spSU0H113F33m2NQQ/o6GqPTnTjf45ssG4Q6q58ZwhxBiQtIaqvnSpR",
+          "octets": 1117939,
+          "vu": "2026-12-28"
         },
         {
           "url": "https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js",
@@ -532,11 +538,11 @@
           "vu": "2026-12-21"
         }
       ],
-      "empreintesLe": "2026-12-21"
+      "empreintesLe": "2026-12-28"
     },
     "automation": {
       "depot": "lombre33/GRIST_automation",
-      "reference": "ca0d4c3b19a5d2f40ed6209ed22949527418744e",
+      "reference": "6c870236d4ce101a36e3f3e3404de673246a3d39",
       "entree": "index.html",
       "lecture": {
         "page": true,
@@ -646,11 +652,11 @@
       },
       "bibliotheques": [],
       "empreintes": [],
-      "empreintesLe": "2026-12-21"
+      "empreintesLe": "2026-12-28"
     },
     "form": {
       "depot": "lombre33/FormPlus",
-      "reference": "2ce522e25d4294a0ec1bef89d48dbbee9b69eb53",
+      "reference": "0859e92300e2a5c2f16b9c87c34f2aea1661ff63",
       "entree": "poc/widget.html",
       "lecture": {
         "page": true,
@@ -779,7 +785,7 @@
         },
         "S4": {
           "etat": "tenue",
-          "texte": "tenue · `script-src` : `'self'`, l'adresse entière du script d'API de Grist avec `'unsafe-eval'` (consigne 018), et les deux fichiers de Leaflet par adresse exacte ; jamais `'unsafe-inline'`, `*`, `ht"
+          "texte": "tenue · `script-src` : `'self'`, l'adresse entière du script d'API de Grist avec `'unsafe-eval'` (consigne 018), , les deux fichiers de Leaflet et **`qrcode-generator` 2.0.4 (depuis le 23/12, `a3d9dce"
         },
         "S5": {
           "etat": "tenue",
@@ -795,7 +801,7 @@
         },
         "S8": {
           "etat": "tenue",
-          "texte": "tenue le 19/11/2026 (et le 10/12, kit 0.42.0 : la ligne est toujours la première de `poc/js/main.js`, et `e2e-autosave.js` ne relève aucune violation sous la politique appliquée) · `import '../../kit/"
+          "texte": "tenue le 19/11/2026 (et le 10/12, kit 0.42.0 : la ligne est toujours la première de `poc/js/main.js`, et `e2e-autosave.js` ne relève aucune violation sous la politique appliquée ; et le 23/12, kit 0.5"
         },
         "S9": {
           "etat": "tenue",
@@ -808,7 +814,52 @@
       ],
       "enLigne": {
         "lue": true,
-        "identique": true
+        "identique": false,
+        "regles": {
+          "S1": {
+            "etat": "tenue",
+            "motifs": []
+          },
+          "S2": {
+            "etat": "a-noter",
+            "motifs": [
+              {
+                "code": "style-en-ligne",
+                "gravite": "a-noter"
+              }
+            ]
+          },
+          "S3": {
+            "etat": "non-tenue",
+            "motifs": [
+              {
+                "code": "source-large",
+                "directive": "connect-src",
+                "sources": [
+                  "https:"
+                ],
+                "gravite": "non-tenue"
+              },
+              {
+                "code": "section-absente",
+                "hotes": [
+                  "a.tile.openstreetmap.org",
+                  "b.tile.openstreetmap.org",
+                  "c.tile.openstreetmap.org",
+                  "cdn.jsdelivr.net"
+                ],
+                "gravite": "a-noter"
+              }
+            ]
+          },
+          "S4": {
+            "etat": "tenue",
+            "motifs": [],
+            "notes": [
+              "'unsafe-eval'"
+            ]
+          }
+        }
       },
       "bibliotheques": [
         {
@@ -852,11 +903,11 @@
           "vu": "2026-12-21"
         }
       ],
-      "empreintesLe": "2026-12-21"
+      "empreintesLe": "2026-12-28"
     },
     "bi": {
       "depot": "lombre33/Grist-BI",
-      "reference": "e974774bfa191340d36dceff3181c08b5eb39281",
+      "reference": "bfe6259d10d4776059d794a168e9022d511edf30",
       "entree": "index.html",
       "lecture": {
         "page": true,
@@ -934,8 +985,15 @@
           ]
         },
         "S5": {
-          "etat": "a-noter",
+          "etat": "non-tenue",
           "motifs": [
+            {
+              "code": "non-declaree",
+              "gravite": "non-tenue",
+              "hotes": [
+                "cdnjs.cloudflare.com"
+              ]
+            },
             {
               "code": "non-retrouvee",
               "gravite": "a-noter",
@@ -992,7 +1050,7 @@
         },
         "S5": {
           "etat": "tenue",
-          "texte": "tenue, une exception dite · la seule bibliothèque que mon code choisit de charger d'un autre site est PptxGenJS 4.0.1 (celles de GFS, voir « Adresses que l'app appelle », n'ont pas à être déclarées) ("
+          "texte": "tenue, une exception dite · la seule bibliothèque que mon code choisit de charger d'un autre site est PptxGenJS 4.0.1 (celles de GFS, voir « Adresses que l'app appelle », n'ont pas à être déclarées ; "
         },
         "S6": {
           "etat": "tenue",
@@ -1008,11 +1066,61 @@
         }
       },
       "adressesTrouvees": [
-        "cdn.jsdelivr.net"
+        "cdn.jsdelivr.net",
+        "cdnjs.cloudflare.com"
       ],
       "enLigne": {
         "lue": true,
-        "identique": true
+        "identique": false,
+        "regles": {
+          "S1": {
+            "etat": "tenue",
+            "motifs": []
+          },
+          "S2": {
+            "etat": "a-noter",
+            "motifs": [
+              {
+                "code": "style-en-ligne",
+                "gravite": "a-noter"
+              }
+            ]
+          },
+          "S3": {
+            "etat": "non-tenue",
+            "motifs": [
+              {
+                "code": "source-large",
+                "directive": "connect-src",
+                "sources": [
+                  "https:",
+                  "blob:",
+                  "data:"
+                ],
+                "gravite": "non-tenue"
+              },
+              {
+                "code": "source-large",
+                "directive": "img-src",
+                "sources": [
+                  "blob:"
+                ],
+                "gravite": "non-tenue"
+              },
+              {
+                "code": "worker-blob",
+                "gravite": "a-noter"
+              }
+            ]
+          },
+          "S4": {
+            "etat": "tenue",
+            "motifs": [],
+            "notes": [
+              "'unsafe-eval'"
+            ]
+          }
+        }
       },
       "bibliotheques": [
         {
@@ -1056,11 +1164,11 @@
           "vu": "2026-11-23"
         }
       ],
-      "empreintesLe": "2026-12-21"
+      "empreintesLe": "2026-12-28"
     },
     "calendrier": {
       "depot": "lombre33/grist-widget-calendar-plus",
-      "reference": "90c3ab65ab197e5235a05e1fcd1ec25b80507d58",
+      "reference": "ef8913b05f6fe8bcb0f18889423f62caca6512ce",
       "entree": "index.html",
       "lecture": {
         "page": true,
@@ -1147,6 +1255,18 @@
             ]
           },
           {
+            "hote": "docs.getgrist.com",
+            "directives": [
+              "connect-src"
+            ]
+          },
+          {
+            "hote": "grist.numerique.gouv.fr",
+            "directives": [
+              "connect-src"
+            ]
+          },
+          {
             "hote": "outlook.live.com",
             "directives": [
               "connect-src"
@@ -1207,64 +1327,21 @@
       "adressesTrouvees": [],
       "enLigne": {
         "lue": true,
-        "identique": false,
-        "regles": {
-          "S1": {
-            "etat": "tenue",
-            "motifs": []
-          },
-          "S2": {
-            "etat": "tenue",
-            "motifs": []
-          },
-          "S3": {
-            "etat": "non-tenue",
-            "motifs": [
-              {
-                "code": "source-large",
-                "directive": "connect-src",
-                "sources": [
-                  "https://*.icloud.com"
-                ],
-                "gravite": "non-tenue"
-              },
-              {
-                "code": "section-absente",
-                "hotes": [
-                  "calendar.google.com",
-                  "calendar.proton.me",
-                  "docs.getgrist.com",
-                  "grist.numerique.gouv.fr",
-                  "outlook.live.com",
-                  "outlook.office.com",
-                  "outlook.office365.com"
-                ],
-                "gravite": "a-noter"
-              }
-            ]
-          },
-          "S4": {
-            "etat": "tenue",
-            "motifs": [],
-            "notes": [
-              "'unsafe-eval'"
-            ]
-          }
-        }
+        "identique": true
       },
       "bibliotheques": [],
       "empreintes": [],
-      "empreintesLe": "2026-12-21"
+      "empreintesLe": "2026-12-28"
     },
     "board": {
       "depot": "lombre33/grist-widget-boardPlus",
-      "reference": "352c4a443baf050903f23f6b86c91a1317525812",
+      "reference": "7e74bd1586d2711d67cdf2bcefe2def60bfde546",
       "entree": "index.html",
       "lecture": {
         "page": true,
         "code": true,
         "etat": true,
-        "empreintes": false
+        "empreintes": true
       },
       "pages": {
         "scripts": 1,
@@ -1333,13 +1410,8 @@
           ]
         },
         "S7": {
-          "etat": "non-verifiable",
-          "motifs": [
-            {
-              "code": "avis-non-releves",
-              "gravite": "non-verifiable"
-            }
-          ]
+          "etat": "tenue",
+          "motifs": []
         },
         "S8": {
           "etat": "tenue",
@@ -1392,7 +1464,7 @@
         },
         "S5": {
           "etat": "tenue",
-          "texte": "tenue · ECharts 6.1.0 seulement, par l'extension, version et empreinte fixées"
+          "texte": "tenue · ECharts 6.1.0 et pdf.js (`pdfjs` 1.0.0), par leurs extensions, version et empreinte données par GFS"
         },
         "S6": {
           "etat": "tenue",
@@ -1450,7 +1522,9 @@
                 "hotes": [
                   "cdn.jsdelivr.net",
                   "docs.getgrist.com",
-                  "grist.numerique.gouv.fr"
+                  "grist.numerique.gouv.fr",
+                  "i.ytimg.com",
+                  "www.youtube.com"
                 ],
                 "gravite": "a-noter"
               }
@@ -1466,8 +1540,15 @@
         }
       },
       "bibliotheques": [],
-      "empreintes": [],
-      "empreintesLe": null
+      "empreintes": [
+        {
+          "url": "https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js",
+          "sha384": "sha384-C2iskrW/uPW46KzOjrvJIQo4YkV8lkD+QS0CrDN18IIPIpT/g2USu8bTP3nvmIAD",
+          "octets": 1121883,
+          "vu": "2026-12-28"
+        }
+      ],
+      "empreintesLe": "2026-12-28"
     }
   }
 }

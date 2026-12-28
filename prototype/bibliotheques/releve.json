@@ -1,6 +1,6 @@
 {
   "contrat": 0,
-  "releve": "2026-12-21T12:59:57.040Z",
+  "releve": "2026-12-28T14:20:05.167Z",
   "source": "registry.npmjs.org",
   "bibliotheques": {
     "echarts": [
@@ -104,7 +104,7 @@
     },
     "docx": {
       "version": "9.15.1",
-      "derniere": "9.18.0",
+      "derniere": "9.21.0",
       "ecart": "mineure",
       "avis": [],
       "licence": "MIT",
@@ -170,7 +170,7 @@
     },
     "marked": {
       "version": "15.0.12",
-      "derniere": "18.4.2",
+      "derniere": "18.4.4",
       "ecart": "majeure",
       "avis": [],
       "licence": "MIT",

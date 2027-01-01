@@ -34,6 +34,7 @@ import { barLook } from './annuaire-look.js';
 import { presenceState, mineState } from './annuaire-presence.js';
 import { editBlock } from './annuaire-edit-rights.js';
 import { PlanPane, planWhy } from './annuaire-plan-pane.js';
+import { PlacesMap } from './annuaire-places-map.js';
 import { ACTIONS } from './annuaire-actions.js';
 import { windowRefs, windowFrame, paintPlace } from './annuaire-window-refs.js';
 import { AVAILABLE_KEY, slotsIn } from './annuaire-occupation.js';
@@ -54,6 +55,7 @@ export class AnnuaireWindow {
   #mounted = null;
   #org = null;
   #plan = new PlanPane(); // la vue « Plan » (js/annuaire/annuaire-plan-pane.js)
+  #map = new PlacesMap(); // la vue « Carte » d'un annuaire des lieux (js/annuaire/annuaire-places-map.js)
   #show = { state: 'loading', annuaires: [], current: null, data: null, error: '' };
   #node = '';
   #query = '';
@@ -168,6 +170,7 @@ export class AnnuaireWindow {
   #viewWhy(id) {
     if (this.#show.state !== 'ready' || !this.#show.data) return '';
     if (id === 'org') return orgModes(this.#show.data, this.#mode, this.#o.t).possible ? '' : (this.#merged() ? 'an.merge.noOrg' : 'an.org.noHierarchy');
+    if (id === 'map') return this.#show.data.places ? '' : 'an.pm.placesOnly'; // la vue n'est proposée que dans un annuaire des lieux
     return id === 'plan' ? planWhy(this.#show.data) : '';
   }
 
@@ -181,6 +184,7 @@ export class AnnuaireWindow {
     this.#note = '';
     this.#open = new Set(['']);
     this.#plan.reset();
+    this.#map.reset();
     this.#menu.close();
     if (this.#refs) this.#refs.search.value = '';
   }
@@ -192,7 +196,7 @@ export class AnnuaireWindow {
     const refs = windowRefs();
     this.#org = new OrgView({ t, onPick: item => this.#orgPick(item), onMode: id => this.orgMode(id),
       onTool: (act, data) => { const handler = ACTIONS[act]; if (handler) handler(this, data); } });
-    refs.main.append(refs.head, refs.list, this.#org.element, this.#plan.element);
+    refs.main.append(refs.head, refs.list, this.#org.element, this.#plan.element, this.#map.element);
     refs.body.append(refs.state, refs.tree, refs.main, refs.side);
     this.#refs = refs;
     this.#root = h('div', { class: 'mod-scrim an-scrim' }, windowFrame(refs));
@@ -260,7 +264,7 @@ export class AnnuaireWindow {
     const refs = this.#refs;
     const ready = state === 'ready' && data;
     refs.state.hidden = Boolean(ready);
-    refs.tree.hidden = !ready || this.#view === 'org' || this.#view === 'plan' || data.config.levels.length === 0;
+    refs.tree.hidden = !ready || this.#wide() || data.config.levels.length === 0;
     refs.main.hidden = !ready;
     refs.side.hidden = !ready || (this.#person === null && this.#struct === null);
     // `tree` : sans hiérarchie (un annuaire des lieux n'a pas de niveau), la liste prend la place de la colonne vide ; `layout` : « Cartes larges », la fiche
@@ -292,26 +296,30 @@ export class AnnuaireWindow {
     const { crumb, list, main } = this.#refs;
     const org = this.#view === 'org';
     const plan = this.#view === 'plan';
-    crumb.hidden = org || plan;
-    list.hidden = org || plan;
+    crumb.hidden = this.#wide();
+    list.hidden = this.#wide();
     this.#org.element.hidden = !org;
     this.#plan.element.hidden = !plan;
+    this.#map.element.hidden = this.#view !== 'map';
+    if (this.#view !== 'map') this.#map.reset(); // la carte n'est plus montrée : son cadre est retiré
     main.dataset.view = this.#view;
     if (org) { this.#paintOrg(); return; }
-    if (plan) { this.#paintPlan(); return; }
+    if (plan || this.#view === 'map') { this.#paintPlan(); return; }
     this.#paintList();
   }
 
-  // La vue « Plan » : les personnes que l'annuaire montre (la recherche et les filtres les ont réduites) et les mêmes outils que l'organigramme (« Filtres »,
-  // « Écrire »).
+  // La vue « Plan » (ou « Carte » d'un annuaire des lieux) : les personnes que l'annuaire montre (la recherche et les filtres les ont réduites) et les mêmes
+  // outils que l'organigramme (« Filtres », « Écrire »).
   #paintPlan() {
     const t = this.#o.t;
     const { data } = this.#show;
     const people = this.#matching();
     const model = this.#filterModel(data.people);
-    this.#plan.tools.replaceChildren(this.#menu.button(model, this.#filters), mailButton(this.#mailState(people), t));
-    place(this.#plan.filters, this.#menu.bar(model, this.#filters));
-    this.#plan.paint({ t, data, people, selected: this.#person, send: { ...this.#o.onPlan, go: id => this.goPlace(id) } });
+    const pane = this.#view === 'map' ? this.#map : this.#plan;
+    pane.tools.replaceChildren(this.#menu.button(model, this.#filters), mailButton(this.#mailState(people), t));
+    place(pane.filters, this.#menu.bar(model, this.#filters));
+    pane.paint({ t, data, people, selected: this.#person, send: { ...this.#o.onPlan,
+      go: id => (this.#view === 'map' ? this.openPlace(id) : this.goPlace(id)) } });
   }
 
   // Les filtres de ce que `base` contient (les mêmes dans la liste, les cartes et l'organigramme : retour du porteur, 25/11) : ce qu'on peut cocher, et combien
@@ -606,7 +614,7 @@ export class AnnuaireWindow {
   }
 
   // Les vues qui montrent tout l'annuaire (réduit par la recherche et les filtres), pas un nœud de la hiérarchie : l'organigramme et le plan.
-  #wide() { return this.#view === 'org' || this.#view === 'plan'; }
+  #wide() { return this.#view === 'org' || this.#view === 'plan' || this.#view === 'map'; }
 
   setView(view) {
     const why = this.#viewWhy(view);
@@ -630,6 +638,9 @@ export class AnnuaireWindow {
     this.#paintFoot();
     this.#focus(`plan-at:${id}`, 'search');
   }
+
+  // Un repère de la carte : la fiche du lieu s'ouvre (et reste ouverte si elle l'était déjà).
+  openPlace(id) { if (this.#person !== id) this.pickPerson(id); }
 
   // « Voir sur le plan » (la section « Lieu » de la fiche) : le plan s'ouvre sur l'étage du bureau, le bureau repéré ; la fiche reste ouverte.
   showOnPlan(row) {

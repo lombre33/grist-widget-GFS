@@ -11,6 +11,18 @@ export const ANNUAIRE_GEO_STRINGS = Object.freeze({
     'an.geo.consent': 'Rien ne se charge avant qu’une personne appuie sur « Carte ». Son navigateur télécharge alors la bibliothèque de carte depuis cdn.jsdelivr.net '
       + '(avec la copie figée de {nom.gfs} en secours) et les tuiles depuis tile.openstreetmap.org : ces services voient son adresse IP et la zone regardée. Les noms, les personnes '
       + 'et les adresses de l’annuaire ne leur sont pas envoyés.',
+    'an.view.map': 'Carte des lieux',
+    'an.pm.placed': '{n} {n|lieu sur la carte|lieux sur la carte}',
+    'an.pm.noneTitle': 'Aucun lieu n’est placé',
+    'an.pm.readyTitle': 'Voir les lieux sur une carte',
+    'an.pm.consent': 'Rien ne se charge avant que vous appuyiez sur « Afficher la carte ». Votre navigateur télécharge alors la bibliothèque de carte depuis cdn.jsdelivr.net '
+      + '(avec la copie figée de {nom.gfs} en secours) et les tuiles depuis tile.openstreetmap.org : ces services voient votre adresse IP et la zone regardée. Les noms '
+      + 'et les adresses des lieux ne leur sont pas envoyés.',
+    'an.pm.show': 'Afficher la carte',
+    'an.pm.more': '{n} {n|lieu de plus ne tient|lieux de plus ne tiennent} pas sur la carte : elle en montre 500 au plus.',
+    'an.pm.unplaced': '{n} {n|lieu n’a|lieux n’ont} pas de coordonnées, donc pas de repère. Remplissez « Lat » et « Lng » dans la table des lieux.',
+    'an.pm.unplacedMore': 'et {n} de plus',
+    'an.pm.placesOnly': 'La carte des lieux se voit dans un annuaire des lieux : dans un annuaire de personnes, elle est dans la vue « Plan ».',
     'an.geo.button': 'Carte',
     'an.geo.hint': 'Montrer les sites et les bâtiments sur une carte OpenStreetMap (appuyez de nouveau pour revenir au plan).',
     'an.geo.off': 'Le fond de carte n’est pas activé : cochez « Fond de carte OpenStreetMap » dans le réglage de l’annuaire (onglet « Lieux »).',
@@ -31,6 +43,18 @@ export const ANNUAIRE_GEO_STRINGS = Object.freeze({
     'an.geo.consent': 'Nothing loads until someone presses “Map”. Their browser then downloads the map library from cdn.jsdelivr.net (with a frozen copy kept by {nom.gfs} as a fallback) '
       + 'and the tiles from tile.openstreetmap.org: those services see their IP address and the area being viewed. The directory’s names, people and addresses are not sent '
       + 'to them.',
+    'an.view.map': 'Map of places',
+    'an.pm.placed': '{n} {n|place|places} on the map',
+    'an.pm.noneTitle': 'No place is placed yet',
+    'an.pm.readyTitle': 'See the places on a map',
+    'an.pm.consent': 'Nothing loads until you press “Show the map”. Your browser then downloads the map library from cdn.jsdelivr.net (with a frozen copy kept by {nom.gfs} as a '
+      + 'fallback) and the tiles from tile.openstreetmap.org: those services see your IP address and the area being viewed. The names and addresses of the places are not sent '
+      + 'to them.',
+    'an.pm.show': 'Show the map',
+    'an.pm.more': '{n} more {n|place does|places do} not fit on the map: it shows 500 at most.',
+    'an.pm.unplaced': '{n} {n|place has|places have} no coordinates, so no marker. Fill in “Lat” and “Lng” in the places table.',
+    'an.pm.unplacedMore': 'and {n} more',
+    'an.pm.placesOnly': 'The map of places is seen in a directory of places: in a directory of people, it is in the “Plan” view.',
     'an.geo.button': 'Map',
     'an.geo.hint': 'Show the sites and buildings on an OpenStreetMap map (press again to go back to the plan).',
     'an.geo.off': 'The map background is not turned on: check “OpenStreetMap map background” in the directory settings (“Places” tab).',

@@ -28,6 +28,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--surfac
 .pin-n { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; border-radius: 11px;
   background: var(--surface); color: var(--text); }
 .pin-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pin.is-bare { padding: 3px 10px; }
 .pin.is-dim { background: var(--surface); color: var(--text-muted); box-shadow: 0 0 0 1px var(--border-strong); }
 .pin.is-dim .pin-n { background: var(--surface-sunken); color: var(--text-muted); }
 .pin.is-here { outline: 3px solid var(--accent); outline-offset: 2px; }

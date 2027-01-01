@@ -23,10 +23,10 @@ export function checkButton(state, t) {
 }
 
 const VIEWS = Object.freeze([['list', 'list', 'an.view.list'], ['cards', 'tiles', 'an.view.cards'], ['org', 'org', 'an.view.org'],
-  ['plan', 'plan', 'an.view.plan']]);
+  ['plan', 'plan', 'an.view.plan'], ['map', 'map', 'an.view.map']]);
 
-// Les boutons des vues (liste, cartes, organigramme, plan) ; `current` : la vue montrée ; `why(id)` : la clé de la phrase qui dit pourquoi une vue est grisée,
-// ou ''.
+// Les boutons des vues (liste, cartes, organigramme, plan, carte des lieux : js/annuaire/annuaire-places-map.js) ; `current` : la vue montrée ; `why(id)` : la
+// clé de la phrase qui dit pourquoi une vue est grisée, ou ''.
 export const viewButtons = (current, why, t) => VIEWS.map(([id, glyph, key]) => h('button',
   { type: 'button', class: 'an-seg-b', 'aria-pressed': String(current === id),
   'aria-disabled': why(id) ? 'true' : null, title: why(id) ? t(why(id)) : t(key), 'aria-label': t(key), dataset: { act: 'view', view: id, fk: `v:${id}` } },

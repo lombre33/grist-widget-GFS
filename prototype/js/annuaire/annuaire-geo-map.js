@@ -22,6 +22,11 @@ export function tokensOf(doc) {
   return Object.fromEntries(TOKENS.map(name => [name, String(style.getPropertyValue(name) || '').trim()]).filter(([, value]) => value));
 }
 
+// Un repère tel que le cadre le reçoit. `bare` : un lieu seul, sans décompte de personnes (la carte d'un annuaire des lieux,
+// js/annuaire/annuaire-places-map.js) ; son nom dit tout.
+export const pointMessage = (point, t) => ({ id: point.id, name: point.name, n: point.n, lat: point.lat, lng: point.lng, dim: point.dim, here: point.here,
+  ...(point.bare ? { bare: true } : {}), label: point.bare ? point.name : `${point.name} · ${t('an.count', { n: point.n })}` });
+
 const openTab = url => { globalThis.open(url, '_blank', 'noopener,noreferrer'); };
 
 export class GeoMap {
@@ -56,8 +61,7 @@ export class GeoMap {
     if (!this.#frame) this.#open();
     this.#refs.view.setAttribute('aria-label', t('an.geo.label'));
     this.#paintNote();
-    this.#frame.post({ type: 'show', points: points.map(point => ({ id: point.id, name: point.name, n: point.n, lat: point.lat, lng: point.lng, dim: point.dim,
-      here: point.here, label: `${point.name} · ${t('an.count', { n: point.n })}` })), fit,
+    this.#frame.post({ type: 'show', points: points.map(point => pointMessage(point, t)), fit,
     labels: { map: t('an.geo.label'), zoomIn: t('an.plan.zoomIn'), zoomOut: t('an.plan.zoomOut'), attribution: t('an.geo.attribution'),
       tiles: t('an.geo.tilesFail') },
     tokens: tokensOf(this.#o.doc) });

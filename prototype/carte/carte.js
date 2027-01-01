@@ -3,8 +3,8 @@
 // classique : un module de ce cadre isolé demanderait une autorisation d'origine (CORS) à la page qui le sert.
 //
 // Ce que GFS envoie, par le port :
-//   { type: 'show', points: [{ id, label, name, n, lat, lng, dim, here }], fit, labels: { map, zoomIn, zoomOut, attribution, tiles }, tokens: { '--text': '#…' } }
-//     `points` : les repères (le cadre les redessine tous) ; `fit` : recadrer la carte sur eux (sinon la vue reste) ; `tokens` : les couleurs de GFS (les jetons de
+//   { type: 'show', points: [{ id, label, name, n, bare, lat, lng, dim, here }], fit, labels: { map, zoomIn, zoomOut, attribution, tiles }, tokens: { '--text': '#…' } }
+//     `points` : les repères (le cadre les redessine tous ; `bare` : sans décompte de personnes, un lieu seul) ; `fit` : recadrer la carte sur eux (sinon la vue reste) ; `tokens` : les couleurs de GFS (les jetons de
 //     sa charte, clairs ou sombres), pour que la carte soit du même thème.
 // Ce que le cadre rend :
 //   { type: 'ready' }                 Leaflet est chargé ; { type: 'fail', reason: 'library' }  ni le CDN ni la copie n'ont donné Leaflet ;
@@ -115,7 +115,7 @@
       return each && Number.isInteger(each.id) && each.id > 0 && Number.isFinite(each.lat) && Math.abs(each.lat) <= 90 && Number.isFinite(each.lng) && Math.abs(each.lng) <= 180;
     }).map(function (each) {
       return { id: each.id, name: text(each.name), label: text(each.label), n: Number.isInteger(each.n) && each.n >= 0 ? each.n : 0, lat: each.lat, lng: each.lng,
-        dim: each.dim === true, here: each.here === true };
+        dim: each.dim === true, here: each.here === true, bare: each.bare === true };
     });
   }
 
@@ -125,14 +125,14 @@
     var count = document.createElement('span');
     var name = document.createElement('span');
     button.type = 'button';
-    button.className = 'pin' + (point.dim ? ' is-dim' : '') + (point.here ? ' is-here' : '');
+    button.className = 'pin' + (point.dim ? ' is-dim' : '') + (point.here ? ' is-here' : '') + (point.bare ? ' is-bare' : '');
     button.setAttribute('aria-label', point.label || point.name);
     button.title = point.label || point.name;
     count.className = 'pin-n';
     count.textContent = String(point.n);
     name.className = 'pin-name';
     name.textContent = point.name;
-    button.append(count, name);
+    button.append(...(point.bare ? [name] : [count, name]));
     return window.L.marker([point.lat, point.lng], { icon: window.L.divIcon({ html: button, className: 'pin-box', iconSize: [0, 0] }), keyboard: false,
       zIndexOffset: point.here ? 1000 : 0, riseOnHover: true });
   }

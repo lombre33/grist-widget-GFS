@@ -812,32 +812,7 @@ async function planTrace(run, page) {
 
 // ---------- 11. le fond de carte OpenStreetMap (lot 5) ----------
 
-const CDN = { js: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', css: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css' };
-const TILE_HOST = /^https:\/\/tile\.openstreetmap\.org\//;
-const CARTE_PAGE = /\/prototype\/carte\/index\.html/;
-const carteOf = page => page.frames().find(each => CARTE_PAGE.test(each.url())) || null;
-const pinsOf = async carte => (await carte.locator('.pin').evaluateAll(list => list.map(node => ({ name: node.querySelector('.pin-name').textContent.trim(), n: node.querySelector('.pin-n').textContent.trim(),
-  dim: node.classList.contains('is-dim'), label: node.getAttribute('aria-label') }))));
-// Le cadre de la carte s'ouvre (la page est servie, Leaflet chargé, les repères posés) : `count` repères attendus.
-async function carteReady(page, count, label) {
-  await waitFor(page, `${label} : le cadre de la carte`, async () => Boolean(carteOf(page)), 20000);
-  const carte = carteOf(page);
-  if (!carte) return null;
-  await waitFor(page, `${label} : ${count} repère(s)`, async () => (await carte.locator('.pin').count()) === count, 20000);
-  return carte;
-}
-// Une tuile de couleur unie, comme en dessinerait OpenStreetMap (le cloud n'a pas de réseau) : les octets d'un PNG.
-const tilePng = page => page.evaluate(() => {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const context = canvas.getContext('2d');
-  context.fillStyle = '#e8eadf';
-  context.fillRect(0, 0, 256, 256);
-  context.strokeStyle = '#b7c4a5';
-  context.strokeRect(0, 0, 256, 256);
-  return canvas.toDataURL('image/png').split(',')[1];
-}).then(base64 => Buffer.from(base64, 'base64'));
+import { CDN, TILE_HOST, CARTE_PAGE, carteOf, pinsOf, carteReady, tilePng } from './lab-carte.mjs';
 const fitsPanel = (frame, selector) => frame.evaluate(rootSelector => {
   const box = document.querySelector(rootSelector).getBoundingClientRect();
   return { inPanel: box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight, box: [Math.round(box.width), Math.round(box.height)] };

@@ -164,3 +164,19 @@
 .an-pl-mapbtn[aria-pressed="true"] { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .an-pl-geovp { touch-action: auto; }
 .an-pl-geoframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: var(--surface-sunken); }
+/* La vue « Carte » d'un annuaire des lieux (js/annuaire/annuaire-places-map.js) : elle prend la place du « Plan » (mêmes colonnes, même fiche à droite) ; la carte remplit
+   le volet sous la barre, les lieux sans coordonnées se disent dessous. */
+.an-pmap .an-pl-map { flex: 1 1 auto; min-height: 150px; align-items: stretch; }
+.an-pmap .an-pl-vp { height: auto; min-height: 150px; }
+.an-pm-none { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; }
+.an-pm-unplaced { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.an-pm-unplaced .an-note { margin: 0; }
+.an-pm-names { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.an-pm-names .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-body[data-view="map"] { grid-template-columns: minmax(0, 1fr); }
+.an-body[data-view="map"][data-side="true"] { grid-template-columns: minmax(0, 1fr) var(--an-side); }
+.an-main[data-view="map"] .an-fbar-row { display: none; }
+@container an (max-width: 540px) {
+  .an-body[data-view="map"], .an-body[data-view="map"][data-side="true"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .an-main[data-view="map"] { overflow: hidden; }
+}

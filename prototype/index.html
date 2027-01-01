@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-VaOm/IT5v00JkJowb5SgmwMr1heOKvFULMjvxr5wHgg='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-kXDKgkuMNEofsDw4ol9lCIMwsZkfMkK+/5TU0gE0eM4='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="kit/css/composants.css?v=d32c647740">
 <link rel="stylesheet" href="css/gfs.css?v=561fcd76f5">
 <link rel="stylesheet" href="css/controls.css?v=7e103e4042">
@@ -363,7 +363,7 @@
     "./js/broker/player.js": "./js/broker/player.js?v=4044b3ca68",
     "./js/broker/publication-window.js": "./js/broker/publication-window.js?v=387f9b97c4",
     "./js/broker/publication.js": "./js/broker/publication.js?v=fc697bbcec",
-    "./js/broker/quiet-import.js": "./js/broker/quiet-import.js?v=5ffd4c5fea",
+    "./js/broker/quiet-import.js": "./js/broker/quiet-import.js?v=c0f120348a",
     "./js/broker/quiet-tables-window.js": "./js/broker/quiet-tables-window.js?v=7926c622a6",
     "./js/broker/reading.js": "./js/broker/reading.js?v=c7a8ed9c26",
     "./js/broker/redirections.js": "./js/broker/redirections.js?v=68c920ab40",
@@ -592,7 +592,7 @@
     "./js/i18n/i18n-console.js": "./js/i18n/i18n-console.js?v=88c039e2b4",
     "./js/i18n/i18n-create.js": "./js/i18n/i18n-create.js?v=4e37763ed1",
     "./js/i18n/i18n-dependencies.js": "./js/i18n/i18n-dependencies.js?v=ba9cbd4a3f",
-    "./js/i18n/i18n-explorer.js": "./js/i18n/i18n-explorer.js?v=ff78c1f9c8",
+    "./js/i18n/i18n-explorer.js": "./js/i18n/i18n-explorer.js?v=81f69569b7",
     "./js/i18n/i18n-fabrication.js": "./js/i18n/i18n-fabrication.js?v=50cfa984a5",
     "./js/i18n/i18n-favorites.js": "./js/i18n/i18n-favorites.js?v=6efda3093e",
     "./js/i18n/i18n-folders.js": "./js/i18n/i18n-folders.js?v=d284a5dc12",
@@ -1063,7 +1063,7 @@
 <link rel="modulepreload" href="./js/i18n/i18n-looks.js?v=a4eefd79a9">
 <link rel="modulepreload" href="./js/i18n/i18n-received.js?v=f188a3d912">
 <link rel="modulepreload" href="./js/i18n/i18n-notifications.js?v=6cd1372c52">
-<link rel="modulepreload" href="./js/i18n/i18n-explorer.js?v=ff78c1f9c8">
+<link rel="modulepreload" href="./js/i18n/i18n-explorer.js?v=81f69569b7">
 <link rel="modulepreload" href="./js/i18n/i18n-sharing.js?v=7e09272a2c">
 <link rel="modulepreload" href="./js/i18n/i18n-templates.js?v=fc3f436a61">
 <link rel="modulepreload" href="./js/i18n/i18n-dependencies.js?v=ba9cbd4a3f">
@@ -1148,7 +1148,7 @@
 <link rel="modulepreload" href="./js/files/legacy-formats.js?v=810c435ff1">
 <link rel="modulepreload" href="./js/ui/redirect.js?v=2e1bd144b1">
 <link rel="modulepreload" href="./js/broker/created-files.js?v=7a96367f62">
-<link rel="modulepreload" href="./js/broker/quiet-import.js?v=5ffd4c5fea">
+<link rel="modulepreload" href="./js/broker/quiet-import.js?v=c0f120348a">
 <link rel="modulepreload" href="./js/broker/leave.js?v=5437d0c5dc">
 <link rel="modulepreload" href="./js/shell/script-entry.js?v=9aa0496dad">
 <link rel="modulepreload" href="./js/explorer/explorer-place.js?v=515b908459">

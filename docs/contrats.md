@@ -2179,7 +2179,12 @@ Grist »). Le courtier et ses messages n'ont pas changé ; seul change l'endroit
    nom du fichier sans sa terminaison (son propre nom unique si le nom est pris) et ne montre rien : ni fenêtre, ni message, ni focus pris ; elle ne touche
    pas au modèle qu'elle a ouvert (même modifié : aucune question « Enregistrer / Abandonner / Annuler », il reste ouvert et intact). Elle répond
    `{ ouvert: true }` **une fois le modèle enregistré** (sa ligne écrite dans une table de ses `fichiers[]`), `{ ouvert: false }` quand le fichier est refusé
-   (vide, illisible, trop lourd) : **rien n'est alors enregistré**, GFS dit à la personne que l'app n'a pas pu lire le fichier. GFS reconnaît l'écriture comme
+   (vide, illisible, trop lourd) : **rien n'est alors enregistré**, GFS dit à la personne que l'app n'a pas pu lire le fichier. **Le refus peut porter sa raison**
+   (01/01/2027, une feuille Excel de 171 lignes sur 40 colonnes refusée par la grille de Publipostage+, 5 000 cases au plus : la ligne disait seulement « n'a pas pu lire
+   ce fichier ») : `{ ouvert: false, raison: "…" }`, `raison` étant **la phrase que l'app dirait à l'écran** (du texte, sur une ligne, 240 signes au plus au-delà
+   desquels GFS coupe ; les sauts de ligne et les signes de contrôle deviennent une espace ; jamais du HTML : GFS l'écrit en texte). GFS la met à la suite de sa phrase
+   (« … n'a pas pu lire ce fichier. <raison> ») ; sans `raison` (absente, vide, pas un texte), sa phrase seule, comme avant. Le bouton « Importer par le menu… » reste.
+   `js/broker/quiet-import.js` `whyOf`, essai `test/quiet-import.test.mjs`. GFS reconnaît l'écriture comme
    pour « Nouveau » (le premier ajout à une table de fichiers de l'app, ci-dessus) et range le modèle neuf dans le dossier du dépôt ; il envoie un fichier après
    l'autre et attend la réponse. Les règles de « quitter l'app active » (point 3) valent : une autre app active est d'abord invitée à se fermer. GFS n'envoie
    `importer-en-coulisse` qu'à une app qui a déclaré `enCoulisse` pour ce format ; une app qui ne le sait pas le lirait comme un « Nouveau » du type et perdrait

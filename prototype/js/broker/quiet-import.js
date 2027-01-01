@@ -1,8 +1,8 @@
 // « Importer » en coulisse (contrats 5.4, point 1 ; choix du porteur du 01/12, « Un modèle déjà fait ») : un fichier d'app (un Excel, un Word, un Markdown)
 // déposé dans l'explorateur devient un modèle enregistré, sans que rien ne s'ouvre. GFS démarre l'app derrière l'explorateur (son cadre reste caché) si elle
 // n'est pas la seule ouverte, lui envoie le fichier par l'appel `ouvrir` (`raison: importer-en-coulisse`) et attend sa réponse : `{ ouvert: true }` quand le
-// modèle est enregistré, `{ ouvert: false }` quand le fichier est refusé (rien d'écrit). Le modèle neuf se range dans le dossier du dépôt comme après
-// « Nouveau »
+// modèle est enregistré, `{ ouvert: false }` quand le fichier est refusé (rien d'écrit ; `raison`, une phrase de l'app, dit pourquoi). Le modèle neuf se
+// range dans le dossier du dépôt comme après « Nouveau »
 // (js/broker/created-files.js : le premier ajout à une table de fichiers de l'app). Un fichier à la fois : la liste d'import (js/files/import-queue.js) les
 //   envoie dans l'ordre. Une app qui répond « ouvert » sans rien écrire est dite en échec : elle n'a pas fait ce qu'elle avait déclaré (`enCoulisse`, contrats
 //   2.7).
@@ -17,7 +17,15 @@ const POLL_MS = 150;
 const START_MS = 90000; // l'app démarre derrière l'explorateur : ses bibliothèques peuvent venir de loin
 const ANSWER_MS = 120000; // lire et enregistrer un gros classeur
 const REASON_MAX = 120;
+const WHY_MAX = 240; // la phrase qu'une app joint à son refus : une ligne de la liste d'import, pas un paragraphe
 const noop = () => {};
+
+// La phrase que l'app joint à un refus (`{ ouvert: false, raison }`, contrats 5.4 point 1) : du texte seulement, sur une ligne, au plus WHY_MAX signes ; chaîne
+// vide quand l'app n'en donne pas (GFS garde alors sa phrase générale). Elle vient d'une app : GFS ne la lit jamais comme du HTML (la liste l'écrit en texte).
+function whyOf(answer) {
+  const text = answer && typeof answer.raison === 'string' ? answer.raison.replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim() : '';
+  return text.length > WHY_MAX ? `${text.slice(0, WHY_MAX - 1)}…` : text;
+}
 
 export class QuietImport {
   #opts;
@@ -111,7 +119,10 @@ export class QuietImport {
     this.#say('ex.imp.step.saving');
     await created.settled();
     created.cancel();
-    if (!answer || answer.ouvert !== true) return failed(say('ex.imp.refused'));
+    if (!answer || answer.ouvert !== true) {
+      const why = whyOf(answer);
+      return failed(why ? say('ex.imp.refusedWhy', { reason: why }) : say('ex.imp.refused'));
+    }
     return wrote ? { state: 'done', how: 'added' } : failed(say('ex.imp.noWrite'));
   }
 

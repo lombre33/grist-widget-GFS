@@ -61,7 +61,7 @@ vraiment pas** prendre (document en lecture), ni ce que seul Grist peut faire.
 | État | Pourquoi il reste | Ce qui le réglerait |
 |---|---|---|
 | « Nouveau > Importer > PDF » : un fichier qui n'est pas un PDF, ou vide, choisi par « Tous les fichiers » : un bandeau (`files.notPdf`, `files.empty`, `ex.import.wrong` dans `kept-files.js`), sans bouton | la voie du PDF (`kept.importFile`) n'a pas la fenêtre que les formats d'app ont reçue ; le même fichier **déposé** a son bouton | la même fenêtre `redirect` que `openings.importFile` (un lot à part, une carte si on le veut) |
-| Un `.docx` protégé par un mot de passe glissé : la ligne dit « n'a pas pu lire ce fichier » (l'app se tait en coulisse, `if (quiet) return null`) | GFS ne peut pas lire le contenu d'un fichier d'app ; **la ligne porte « Importer par le menu… »**, où l'app dit pourquoi | que Publipostage+ réponde `{ ouvert: false }` avec une raison lisible par GFS (une consigne, si le porteur la veut) |
+| Un `.docx` protégé par un mot de passe glissé : la ligne dit « n'a pas pu lire ce fichier » (l'app se tait en coulisse, `if (quiet) return null`) | GFS ne peut pas lire le contenu d'un fichier d'app ; **la ligne porte « Importer par le menu… »**, où l'app dit pourquoi | que Publipostage+ réponde `{ ouvert: false }` avec une raison lisible par GFS : **GFS la lit depuis le 01/01/2027** (`raison`, contrats 5.4 point 1), consigne PP 142 posée (l'app doit encore l'envoyer) |
 
 ## À régler dans les apps (lu dans leur code le 04/12 ; une consigne posée à chacune)
 

@@ -88,6 +88,26 @@ test('l\'app dit « ouvert: false » : le fichier est refusé, rien n\'est rang�
   assert.equal(created.waiting, false, 'l\'attente est oubliée : ce que l\'app écrirait ensuite n\'est pas ce fichier');
 });
 
+test('l\'app refuse en disant pourquoi (`raison`) : la ligne reprend sa phrase, sur une ligne, coupée à 240 signes ; sans phrase utilisable, la phrase générale reste', async () => {
+  const sheet = 'Cette feuille est trop grande pour une grille : 171 lignes et 40 colonnes (au plus 1000 lignes, 100 colonnes et 5000 cases).';
+  const vars = { name: 'Notes.md', app: 'Publipostage+' };
+  const why = setup({ answer: { ouvert: false, raison: sheet }, writes: false });
+  const done = await why.quiet.run(ENTRY, FILE, 'Archives');
+  assert.deepEqual([done.state, done.text, why.log.placed], ['failed', t('ex.imp.refusedWhy', { ...vars, reason: sheet }), []]);
+  assert.ok(done.text.includes(sheet) && done.text.includes('n’a pas pu lire ce fichier'), 'la phrase générale, puis celle de l\'app');
+  assert.deepEqual(done.help, { label: 'ex.imp.viaMenu', entry: ENTRY }, 'le bouton reste : « jamais d\'impasse »');
+  const messy = setup({ answer: { ouvert: false, raison: '  Trop\n  grande\t\u0007 :  171 lignes  ' }, writes: false });
+  assert.equal((await messy.quiet.run(ENTRY, FILE, '')).text, t('ex.imp.refusedWhy', { ...vars, reason: 'Trop grande : 171 lignes' }), 'sauts de ligne et signes de contrôle ramenés à une espace');
+  const long = setup({ answer: { ouvert: false, raison: 'x'.repeat(500) }, writes: false });
+  assert.equal((await long.quiet.run(ENTRY, FILE, '')).text, t('ex.imp.refusedWhy', { ...vars, reason: `${'x'.repeat(239)}…` }));
+  const html = setup({ answer: { ouvert: false, raison: '<b>gras</b>' }, writes: false });
+  assert.ok((await html.quiet.run(ENTRY, FILE, '')).text.includes('<b>gras</b>'), 'le texte est gardé tel quel : la liste l\'écrit en texte, jamais en HTML');
+  for (const raison of ['', '   ', 42, null, { a: 1 }]) {
+    const none = setup({ answer: { ouvert: false, raison }, writes: false });
+    assert.equal((await none.quiet.run(ENTRY, FILE, '')).text, t('ex.imp.refused', vars), `raison ${JSON.stringify(raison)} : la phrase générale`);
+  }
+});
+
 test('l\'app dit « ouvert: true » sans rien écrire : elle n\'a pas fait ce qu\'elle déclare, la ligne est en échec et rien n\'est rangé', async () => {
   const { quiet, log, created } = setup({ writes: false });
   const done = await quiet.run(ENTRY, FILE, 'Archives');

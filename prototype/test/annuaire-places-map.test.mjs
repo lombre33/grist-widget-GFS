@@ -104,7 +104,7 @@ const walk = (node, found = []) => { found.push(node); for (const child of node.
 const byFk = (view, fk) => walk(view.element).filter(each => each.dataset && each.dataset.fk === fk);
 const byClass = (view, name) => walk(view.element).filter(each => (each.className || '').split(' ').includes(name));
 const frames = view => walk(view.element).filter(each => each.tag === 'iframe' || each.tagName === 'iframe' || each.className === 'an-pl-geoframe');
-const click = (view, target) => byClass(view, 'an-pl-body')[0].listeners.click.forEach(fn => fn({ target: { closest: () => target } }));
+const click = (view, target) => view.element.listeners.click.forEach(fn => fn({ target: { closest: () => target } }));
 const text = node => (typeof node === 'string' ? node : [node.textContent || '', ...(node.children || []).map(text)].join(''));
 const state = (extra = {}) => {
   const all = extra.all || [1, 2, 3, 4, 5];
@@ -187,4 +187,27 @@ test('sans fonction d\'ouverture (`send`), la vue montre et redessine sans rien 
   assert.doesNotThrow(() => view.paint(state({ send: null })));
   assert.doesNotThrow(() => click(view, byFk(view, 'pmap-un:3')[0]));
   view.reset();
+});
+
+test('« Exporter pour My Maps » : dans la barre avant comme après « Afficher la carte », il donne les lieux montrés ; grisé, avec sa raison, quand la liste est vide', () => {
+  const view = fresh();
+  const asked = [];
+  view.paint(state({ send: { go: () => {}, myMaps: people => asked.push(people.map(person => person.row)) } }));
+  const [button] = byFk(view, 'pmap-export');
+  assert.ok(button, 'le bouton est dans la barre');
+  assert.equal(button.getAttribute('aria-disabled'), 'false');
+  assert.equal(button.title, t('an.pm.exportTip'));
+  click(view, button);
+  assert.deepEqual(asked, [[1, 2, 3, 4, 5]], 'la liste que l\'annuaire montre, recherche et filtres compris');
+  view.paint(state({ all: [2, 5], people: rows([2, 5]), send: { go: () => {}, myMaps: people => asked.push(people.map(person => person.row)) } }));
+  click(view, byFk(view, 'pmap-export')[0]);
+  assert.deepEqual(asked[1], [2, 5]);
+  view.paint(state({ all: [], people: [], send: { go: () => {}, myMaps: people => asked.push(people) } }));
+  const grey = byFk(view, 'pmap-export')[0];
+  assert.equal(grey.getAttribute('aria-disabled'), 'true');
+  assert.equal(grey.title, t('an.pm.exportNone'));
+  click(view, grey);
+  assert.equal(asked.length, 2, 'grisé : un clic ne donne rien');
+  view.paint(state({ send: null }));
+  assert.doesNotThrow(() => click(view, byFk(view, 'pmap-export')[0]), 'sans fonction d\'export, rien ne casse');
 });

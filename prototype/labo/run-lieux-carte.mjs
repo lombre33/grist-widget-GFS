@@ -7,6 +7,8 @@
 //      un repère par lieu placé, sans décompte, et le nom du lieu dessus ; rien n'est écrit dans le stockage du navigateur ;
 //   4. un clic sur un repère ouvre la fiche du lieu, la carte reste ; les lieux sans coordonnées se disent, avec un bouton par lieu qui ouvre sa fiche (jamais une impasse) ;
 //   5. la recherche de la barre réduit les repères (la même liste que le tableau) ; le retour à la liste retire le cadre, le retour à la carte le remet sans redemander ;
+//   5b. « Exporter pour My Maps » (lot 2) : un fichier CSV à virgules (nom, adresse, latitude, longitude, genre) de la liste montrée, enregistré sans aucun réseau, avant comme après la carte ;
+//      ce que l'annuaire dit ensuite ; la recherche réduit le fichier ;
 //   6. aucun lieu placé : un écran qui dit quoi faire ; la lisibilité et la tenue dans 700 × 400.
 // LAB_LANG=fr|en, LAB_SCHEME=light|dark. Non mesuré : les vraies tuiles d'OpenStreetMap ni le vrai CDN (le nuage n'atteint ni l'un ni l'autre : le laboratoire les sert).
 import { realpathSync } from 'node:fs';
@@ -83,6 +85,14 @@ const only = async name => {
 };
 const storage = () => frame.evaluate(() => { try { return JSON.stringify([localStorage, sessionStorage]); } catch (error) { return 'inaccessible'; } });
 
+// Le bouton « Exporter pour My Maps » à la vraie souris : le fichier que le navigateur enregistre (nom et texte) ; le texte du navigateur n'est pas celui d'un réseau.
+const exportFile = async () => {
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), frame.locator('[data-fk="pmap-export"]').click()]);
+  const chunks = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+  return { name: download.suggestedFilename(), text: Buffer.concat(chunks).toString('utf8') };
+};
+
 await frame.locator('.ex-rail button', { has: frame.locator('use[href="#i-annuaire"]') }).click();
 await win.waitFor({ state: 'visible' });
 await frame.locator('.an-person').first().waitFor({ timeout: 25000 });
@@ -107,6 +117,24 @@ check('la vue dit ce qui sort du navigateur : les deux adresses, avant tout char
 check('« Carte des lieux » est enfoncé, la liste n\'est plus montrée, le bouton « Afficher la carte » est là', (await attr('v:map', 'aria-pressed')) === 'true' && (await frame.locator('[data-fk="pmap-accept"]').innerText()).includes(t('an.pm.show')) && !(await frame.locator('.an-person').first().isVisible()));
 check('ni Leaflet ni tuile demandés, aucun cadre de carte', net.cdn.length === 0 && net.tiles.length === 0 && !carteOf(page), [net.cdn, net.tiles.length]);
 await lab.shotPanel(TAG, '1-avant-le-geste');
+
+say('--- 2b. « Exporter pour My Maps » : un fichier CSV à virgules, sans aucun réseau, avant même d\'afficher la carte ---');
+const exportButton = frame.locator('[data-fk="pmap-export"]');
+check('le bouton est dans la barre de la vue, ouvert, avec son nom', (await exportButton.count()) === 1 && (await attr('pmap-export', 'aria-disabled')) !== 'true'
+  && (await attr('pmap-export', 'aria-label')) === t('an.pm.export') && (await attr('pmap-export', 'title')) === t('an.pm.exportTip'), [await attr('pmap-export', 'aria-disabled'), await attr('pmap-export', 'title')]);
+const whole = await exportFile();
+const wholeLines = whole.text.split('\r\n');
+check('un clic à la vraie souris enregistre `lieux-my-maps-AAAA-MM-JJ.csv`', /^lieux-my-maps-\d{4}-\d{2}-\d{2}\.csv$/.test(whole.name), whole.name);
+check('le fichier : des virgules, de l\'UTF-8 sans BOM, la ligne des colonnes (nom, adresse, latitude, longitude, genre…) puis les cinq lieux', !whole.text.startsWith('\uFEFF') && !whole.text.includes(';')
+  && wholeLines[0].startsWith(`${t('an.col.name')},${t('an.pl.f.address')},${t('an.pm.csv.lat')},${t('an.pm.csv.lng')},`) && wholeLines.length === 7 && wholeLines[6] === '', wholeLines);
+check('une longitude négative s\'écrit en nombre, sans apostrophe ; une virgule dans l\'adresse est entre guillemets', wholeLines.some(line => line.startsWith('Dépôt Bastide,"5 quai de Queyries, Bordeaux",44.85,-0.55,'))
+  && !whole.text.includes("'-"), wholeLines.slice(0, 3));
+check('un lieu sans coordonnées garde son adresse et des cases vides (jamais 0)', wholeLines.some(line => line.startsWith('Remise Caudéran,"3 rue Fondaudège, Bordeaux",,,')), wholeLines.filter(line => line.includes('Remise')));
+const saidExport = await textOf(frame.locator('#toast')).catch(() => '');
+check('GFS dit le nom du fichier et les cinq lieux, puis les deux sans coordonnées et ce que My Maps en fait', saidExport.includes(whole.name) && saidExport.includes(t('an.pm.exported', { name: whole.name, n: 5 }))
+  && saidExport.includes(t('an.pm.exportedMissing', { n: 2 })), saidExport);
+check('le bouton dit, en info-bulle, quoi choisir dans My Maps (« Latitude » et « Longitude »)', (await attr('pmap-export', 'title')).includes(t('an.pm.csv.lat')) && (await attr('pmap-export', 'title')).includes(t('an.pm.csv.lng')));
+check('l\'export n\'a demandé aucun réseau (ni Leaflet ni tuile) et n\'a rien écrit dans le document', net.cdn.length === 0 && net.tiles.length === 0 && !carteOf(page), [net.cdn, net.tiles.length]);
 
 say('--- 3. « Afficher la carte » : un cadre isolé, Leaflet, les tuiles par la page de GFS, un repère par lieu placé ---');
 await frame.locator('[data-fk="pmap-accept"]').click();
@@ -162,6 +190,8 @@ await settle();
 await waitFor(page, 'un seul repère', async () => (await carteOf(page).locator('.pin').count()) === 1, 15000);
 check('la recherche de la barre réduit la carte : un seul repère, « Local Chartrons », et plus de phrase sur les lieux sans coordonnées',
   (await pinsOf(carteOf(page))).map(pin => pin.name).join() === 'Local Chartrons' && (await frame.locator('[data-fk="pmap-unplaced"]').count()) === 0, await pinsOf(carteOf(page)));
+const filtered = await exportFile();
+check('la recherche réduit le fichier comme la carte : un seul lieu, « Local Chartrons »', filtered.text.split('\r\n').filter(Boolean).length === 2 && filtered.text.includes('Local Chartrons'), filtered.text);
 await frame.locator('[data-fk="search"]').fill('');
 await settle();
 await carteReady(page, 3, 'recherche effacée');

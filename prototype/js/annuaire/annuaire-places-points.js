@@ -1,5 +1,5 @@
 // Les repères de la carte d'un annuaire des lieux (module Annuaire, demande du porteur du 01/01/2027 : « inventorier des lieux à la fois sur une carte et dans
-// un tableur ») : la même liste que le tableau, posée sur OpenStreetMap. Du code sans effet de bord, essayé sous Node (test/annuaire-places-points.test.mjs) ;
+// un tableur ») : la même liste que le tableau, posée sur OpenStreetMap. Du code sans effet de bord, essayé sous Node (test/annuaire-places-map.test.mjs) ;
 // le volet qui les montre est à js/annuaire/annuaire-places-map.js, le cadre de la carte à js/annuaire/annuaire-geo-map.js.
 //
 // Ce que la carte montre : les lieux que l'annuaire montre (la recherche et les filtres les ont déjà réduits) et qui ont une position (ses colonnes « Lat » et

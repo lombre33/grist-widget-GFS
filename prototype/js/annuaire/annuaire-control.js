@@ -22,6 +22,8 @@ import { runChecks, checkNeeds } from './annuaire-check.js';
 import { presenceView, presenceCol, presenceCell } from './annuaire-presence.js';
 import { isPlacesTable, placesPlan, occupantsOf } from './annuaire-places.js';
 import { wording } from './annuaire-kind.js';
+import { myMapsFile, myMapsNotice } from './annuaire-places-export.js';
+import { saveText } from '../apps/dependencies-export.js';
 import { occupationSource, eventsOf } from './annuaire-occupation.js';
 import { editRight, editorRows, editWhy } from './annuaire-edit-rights.js';
 import { CHECK_KINDS, updateAction } from './annuaire-config.js';
@@ -105,7 +107,8 @@ export class AnnuaireControl {
       writeBlock: opts.writeBlock,
       onSwitch: () => void this.#switch(), onConfigure: () => void this.#configure(), onNew: () => void this.#create(), onEdit: row => this.#edit(row),
         onAdd: () => this.#addPeople(), onGroup: node => void this.#group(node), onLevels: message => void this.#levelsFromOrg(message),
-          onPlan: { image: (id, file) => void this.#planImage(id, file), trace: id => void this.#planTrace(id), places: () => void this.#planPlaces() },
+          onPlan: { image: (id, file) => void this.#planImage(id, file), trace: id => void this.#planTrace(id), places: () => void this.#planPlaces(),
+            myMaps: people => this.#myMaps(people) },
       onCheck: () => this.#check(), onMail: (people, view) => this.#mail(people, view), onPresence: (row, on) => this.#setPresence(row, on),
         onSub: key => this.#subGesture(key), onMergePick: row => this.#mergePick(row), targets: () => (opts.targets ? opts.targets() : []),
       onInsert: (id, person) => this.#insert(id, person), onUnlock: target => (opts.unlock ? opts.unlock(target) : undefined),
@@ -467,6 +470,17 @@ export class AnnuaireControl {
     const done = await traceRooms({ store: this.#store, read, id, t: o.t, container: o.container, inertTargets: o.inertTargets, ask: x => o.ask(x) });
     if (done.ok) await this.#read(true);
     if (done.say) this.#window.say(done.say);
+  }
+
+  // « Exporter pour My Maps » (la carte des lieux, js/annuaire/annuaire-places-export.js) : le fichier des lieux montrés, enregistré par le navigateur ; rien
+  // ne s'écrit dans Grist.
+  #myMaps(people) {
+    if (!this.#data) return;
+    const { t, data: read } = wording(this.#o.t, this.#data);
+    if (!read.places) return;
+    const file = myMapsFile({ read, people, t, locale: this.#o.locale(), day: new Date().toISOString().slice(0, 10) });
+    saveText(this.#o.container.ownerDocument, file.name, file.text, 'text/csv;charset=utf-8');
+    this.#o.notice(myMapsNotice(file, t));
   }
 
   // « Ajouter un lieu… » d'un plan sans lieu (jamais d'impasse) : les lieux se saisissent dans l'annuaire des lieux du document (sa table est celle des lieux),

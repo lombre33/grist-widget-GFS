@@ -11,7 +11,7 @@
      connect-src 'self' : GFS ne lit que ses propres manifestes ; style-src 'self' : pas de style en ligne (les styles posés par le code passent par le CSSOM, que cette ligne laisse passer). Le script d'API de Grist pose une feuille de style en ligne (variables --grist-theme-*) : la politique la refuse,
      sans effet ici, car GFS n'emploie que l'attribut data-grist-appearance que ce script pose aussi (à mesurer, rapport) ;
      img-src 'self' data: ; le reste est fermé. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-kXDKgkuMNEofsDw4ol9lCIMwsZkfMkK+/5TU0gE0eM4='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-GxC8C/v7IZT/DckI9e0zZroWiIwIreLgN/0nNuh4Juk='; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="stylesheet" href="kit/css/composants.css?v=d32c647740">
 <link rel="stylesheet" href="css/gfs.css?v=561fcd76f5">
 <link rel="stylesheet" href="css/controls.css?v=7e103e4042">
@@ -138,15 +138,16 @@
     "./js/annuaire/annuaire-org-reveal.js": "./js/annuaire/annuaire-org-reveal.js?v=c8f019be4b",
     "./js/annuaire/annuaire-org-view.js": "./js/annuaire/annuaire-org-view.js?v=ace254fed0",
     "./js/annuaire/annuaire-org.js": "./js/annuaire/annuaire-org.js?v=a6b72e6ffe",
-    "./js/annuaire/annuaire-panes.js": "./js/annuaire/annuaire-panes.js?v=4db9b30cc6",
+    "./js/annuaire/annuaire-panes.js": "./js/annuaire/annuaire-panes.js?v=8dae7b411f",
     "./js/annuaire/annuaire-phone.js": "./js/annuaire/annuaire-phone.js?v=2a3291d6e8",
     "./js/annuaire/annuaire-pick.js": "./js/annuaire/annuaire-pick.js?v=470ccb3f6e",
     "./js/annuaire/annuaire-picker.js": "./js/annuaire/annuaire-picker.js?v=ae4c034cdb",
     "./js/annuaire/annuaire-places-create.js": "./js/annuaire/annuaire-places-create.js?v=de9a6932e1",
     "./js/annuaire/annuaire-places-export.js": "./js/annuaire/annuaire-places-export.js?v=bc97c45daf",
+    "./js/annuaire/annuaire-places-link.js": "./js/annuaire/annuaire-places-link.js?v=8748ebac56",
     "./js/annuaire/annuaire-places-map.js": "./js/annuaire/annuaire-places-map.js?v=e47d38b845",
     "./js/annuaire/annuaire-places-points.js": "./js/annuaire/annuaire-places-points.js?v=fd62037a48",
-    "./js/annuaire/annuaire-places.js": "./js/annuaire/annuaire-places.js?v=8bac4c2fba",
+    "./js/annuaire/annuaire-places.js": "./js/annuaire/annuaire-places.js?v=b485112377",
     "./js/annuaire/annuaire-plan-fiche.js": "./js/annuaire/annuaire-plan-fiche.js?v=443432ee27",
     "./js/annuaire/annuaire-plan-image.js": "./js/annuaire/annuaire-plan-image.js?v=dbc2176a8a",
     "./js/annuaire/annuaire-plan-map.js": "./js/annuaire/annuaire-plan-map.js?v=f001109258",
@@ -565,7 +566,7 @@
     "./js/i18n/i18n-annuaire-org-look.js": "./js/i18n/i18n-annuaire-org-look.js?v=f13c57d716",
     "./js/i18n/i18n-annuaire-orgpick.js": "./js/i18n/i18n-annuaire-orgpick.js?v=f1bdcf0a6f",
     "./js/i18n/i18n-annuaire-phone.js": "./js/i18n/i18n-annuaire-phone.js?v=e8ae1d5bc0",
-    "./js/i18n/i18n-annuaire-places.js": "./js/i18n/i18n-annuaire-places.js?v=348cab375c",
+    "./js/i18n/i18n-annuaire-places.js": "./js/i18n/i18n-annuaire-places.js?v=6d7e214af3",
     "./js/i18n/i18n-annuaire-plan.js": "./js/i18n/i18n-annuaire-plan.js?v=c8be57f71f",
     "./js/i18n/i18n-annuaire-poste.js": "./js/i18n/i18n-annuaire-poste.js?v=efe660d884",
     "./js/i18n/i18n-annuaire-reserve.js": "./js/i18n/i18n-annuaire-reserve.js?v=770c5b52f4",
@@ -1251,7 +1252,7 @@
 <link rel="modulepreload" href="./js/i18n/i18n-annuaire-field.js?v=95b38dcd7e">
 <link rel="modulepreload" href="./js/i18n/i18n-annuaire-images.js?v=e236f0d888">
 <link rel="modulepreload" href="./js/i18n/i18n-annuaire-plan.js?v=c8be57f71f">
-<link rel="modulepreload" href="./js/i18n/i18n-annuaire-places.js?v=348cab375c">
+<link rel="modulepreload" href="./js/i18n/i18n-annuaire-places.js?v=6d7e214af3">
 <link rel="modulepreload" href="./js/i18n/i18n-annuaire-items.js?v=9f5f167b40">
 <link rel="modulepreload" href="./js/i18n/i18n-repertoire.js?v=1b3fddb8e4">
 <link rel="modulepreload" href="./js/i18n/i18n-annuaire-reserve.js?v=770c5b52f4">

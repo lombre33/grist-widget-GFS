@@ -14,6 +14,7 @@ import { NO_SEATS, isShared, pathOf, planOf, useOf, kindOf, wordOf } from './ann
 import { stamp, statusOf, slotOf, slotValue, AVAILABLE_KEY } from './annuaire-occupation.js';
 import { slotWords, clock } from './annuaire-slot.js';
 import { reserveState } from './annuaire-reserve.js';
+import { googleMapsOf } from './annuaire-places-link.js';
 
 // Les colonnes qui font d'une table une table de lieux : le nom, le genre, le parent (celles que le réglage du plan demande déjà).
 const SHAPE = Object.freeze([PLAN_TABLE.name, 'Kind', PLAN_TABLE.parent]);
@@ -166,5 +167,5 @@ export function whereRows(person, places, t, locale = 'fr') {
 export function placesCtx(data, t, locale) {
   if (!data || !data.places) return {};
   return { guide: false, presence: null, insert: false, groups: null, relations: [], where: person => whereRows(person, data.places, t, locale),
-    reserve: person => reserveState(person, data.places, t) };
+    reserve: person => reserveState(person, data.places, t), mapLink: person => googleMapsOf(data.places.plan, person.row) };
 }

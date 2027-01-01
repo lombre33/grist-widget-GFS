@@ -216,12 +216,22 @@ function ficheActions(person, ctx) {
     reserve ? reserveButton(person, t, reserve.block) : null);
 }
 
+// La ligne « Carte en ligne » de la fiche d'un lieu : le lien « Ouvrir dans Google Maps » (js/annuaire/annuaire-places-link.js), ou, sans position ni adresse,
+// ce qu'il faut remplir (jamais une ligne qui disparaît). `found` : { url, place, own } ou null.
+function mapRow(found, t) {
+  const text = found ? h('a', { class: 'an-link', href: found.url, target: '_blank', rel: 'noopener noreferrer', dataset: { fk: 'gmaps' },
+    title: found.own ? t('an.pl.map.hint') : t('an.pl.map.via', { name: found.place.name }) }, t('an.pl.map.open')) :
+    h('span', { class: 'an-note', dataset: { fk: 'gmaps-none' } }, t('an.pl.map.none'));
+  return ficheRow(t('an.pl.map'), text, '', t);
+}
+
 // Les sections de la fiche qui viennent d'ailleurs : « Lieu » (le plan), « Démarches » (le guide) et, pour un lieu, son emplacement (annuaire des lieux).
 function ficheExtras(person, ctx) {
   const { t } = ctx;
   const where = ctx.where ? ctx.where(person) : null;
+  const rows = [...(where || []).map(([label, text]) => ficheRow(label, text, '', t)), ctx.mapLink ? mapRow(ctx.mapLink(person), t) : null].filter(Boolean);
   return [[t('an.fiche.place'), placeContent(person, ctx)], [t('an.fiche.guide'), ctx.guide ? guideContent(person, ctx) : null],
-    [t('an.pl.where'), where ? [h('dl', { class: 'an-fiche-rows' }, ...where.map(([label, text]) => ficheRow(label, text, '', t)))] : null]]
+    [t('an.pl.where'), rows.length ? [h('dl', { class: 'an-fiche-rows' }, ...rows)] : null]]
     .filter(([, body]) => body).map(([title, body]) => section(title, ...body));
 }
 

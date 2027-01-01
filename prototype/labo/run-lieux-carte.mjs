@@ -7,6 +7,7 @@
 //      un repère par lieu placé, sans décompte, et le nom du lieu dessus ; rien n'est écrit dans le stockage du navigateur ;
 //   4. un clic sur un repère ouvre la fiche du lieu, la carte reste ; les lieux sans coordonnées se disent, avec un bouton par lieu qui ouvre sa fiche (jamais une impasse) ;
 //   5. la recherche de la barre réduit les repères (la même liste que le tableau) ; le retour à la liste retire le cadre, le retour à la carte le remet sans redemander ;
+//   4b. « Ouvrir dans Google Maps » (lot 3) sur la fiche : le lien officiel, les coordonnées du lieu ou, à défaut, son adresse ; un clic à la vraie souris ouvre un nouvel onglet sans Referer ;
 //   5b. « Exporter pour My Maps » (lot 2) : un fichier CSV à virgules (nom, adresse, latitude, longitude, genre) de la liste montrée, enregistré sans aucun réseau, avant comme après la carte ;
 //      ce que l'annuaire dit ensuite ; la recherche réduit le fichier ;
 //   6. aucun lieu placé : un écran qui dit quoi faire ; la lisibilité et la tenue dans 700 × 400.
@@ -176,11 +177,32 @@ check('un clic à la vraie souris sur un repère ouvre la fiche du lieu ; la car
   && (await frame.locator('iframe.an-pl-geoframe').count()) === 1, (await textOf(side)).slice(0, 160));
 check('la fiche dit l\'adresse du lieu (le porteur a les deux : point et adresse)', (await textOf(side)).includes('8 avenue de la Forêt, Mérignac'), (await textOf(side)).slice(0, 240));
 await lab.shotPanel(TAG, '3-fiche-ouverte');
+
+say('--- 4b. « Ouvrir dans Google Maps » sur la fiche : le lien officiel, sans Referer, dans un nouvel onglet ---');
+const MAPS = 'https://www.google.com/maps/search/?api=1&query=';
+const asked = [];
+await page.context().route('https://www.google.com/**', route => {
+  asked.push({ url: route.request().url(), referer: route.request().headers().referer || '(aucun)' });
+  return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Google Maps</title>' });
+});
+const gmaps = side.locator('[data-fk="gmaps"]');
+check('la fiche a la ligne « Carte en ligne » et son lien « Ouvrir dans Google Maps », vers les coordonnées du lieu (virgule et signe encodés)', (await gmaps.count()) === 1
+  && (await textOf(gmaps)) === t('an.pl.map.open') && (await gmaps.getAttribute('href')) === `${MAPS}44.83%2C-0.69` && (await textOf(side)).toLowerCase().includes(t('an.pl.map').toLowerCase()), await gmaps.getAttribute('href'));
+check('le lien s\'ouvre dans un nouvel onglet, sans Referer, et dit en info-bulle ce que Google reçoit', (await gmaps.getAttribute('target')) === '_blank' && (await gmaps.getAttribute('rel')) === 'noopener noreferrer'
+  && (await gmaps.getAttribute('title')) === t('an.pl.map.hint'), [await gmaps.getAttribute('target'), await gmaps.getAttribute('rel')]);
+const [popup] = await Promise.all([page.context().waitForEvent('page', { timeout: 15000 }), gmaps.click()]);
+await popup.waitForLoadState('domcontentloaded').catch(() => {});
+check('un clic à la vraie souris ouvre Google Maps sur ce point dans un nouvel onglet ; Google ne reçoit aucun Referer', popup.url().startsWith(`${MAPS}44.83%2C-0.69`) && asked.length === 1
+  && asked[0].referer === '(aucun)', [popup.url(), asked]);
+await popup.close();
+check('la carte et la fiche de GFS n\'ont pas bougé', (await textOf(side)).includes('Entrepôt Mérignac') && (await frame.locator('iframe.an-pl-geoframe').count()) === 1);
 const still = await carteReady(page, 3, 'après la fiche');
 check('la carte a gardé ses trois repères (le cadre n\'est pas rechargé)', Boolean(still) && still === carte, Boolean(still));
 await unplaced.locator('button', { hasText: 'Remise Caudéran' }).click();
 await settle();
 check('le bouton d\'un lieu sans coordonnées ouvre sa fiche (jamais une impasse)', (await textOf(side)).includes('Remise Caudéran') && (await textOf(side)).includes('3 rue Fondaudège'), (await textOf(side)).slice(0, 200));
+check('un lieu sans coordonnées s\'ouvre par son adresse (encodée), et la ligne ne disparaît pas', (await side.locator('[data-fk="gmaps"]').getAttribute('href')) === `${MAPS}${encodeURIComponent('3 rue Fondaudège, Bordeaux')}`,
+  await side.locator('[data-fk="gmaps"]').getAttribute('href'));
 await frame.locator('.an-side-x').click().catch(() => {});
 await settle();
 

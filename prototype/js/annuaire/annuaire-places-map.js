@@ -79,7 +79,8 @@ export class PlacesMap {
   // Avant le geste : ce qui sort du navigateur, puis le bouton qui le permet.
   #consent(t) {
     return h('div', { class: 'an-pm-none', dataset: { fk: 'pmap-consent' } }, emptyState({ glyph: 'map', title: t('an.pm.readyTitle'), text: t('an.pm.consent'),
-      actions: h('button', { type: 'button', class: 'btn', dataset: { pm: 'accept', fk: 'pmap-accept' } }, icon('map'), t('an.pm.show')) }));
+      actions: h('button', { type: 'button', class: 'btn', dataset: { fk: 'pmap-accept' }, on: { click: () => this.#accept() } }, icon('map'),
+        t('an.pm.show')) }));
   }
 
   // Le clavier sur le volet (après « Afficher la carte », ou en sortant de la carte par Échap : un cadre qu'on focalise garde les touches, la page doit les
@@ -89,15 +90,18 @@ export class PlacesMap {
     if (body.focus) body.focus();
   }
 
+  // « Afficher la carte » : le choix vaut pour la page ouverte.
+  #accept() {
+    accepted = true;
+    if (this.#last) this.paint(this.#last);
+    this.#focusBody();
+  }
+
   #press(event) {
     const button = event.target.closest('[data-pm]');
     if (!button || !this.#last) return;
     if (button.dataset.pm === 'export') {
       if (this.#last.people.length && this.#last.send && this.#last.send.myMaps) this.#last.send.myMaps(this.#last.people);
-    } else if (button.dataset.pm === 'accept') {
-      accepted = true;
-      this.paint(this.#last);
-      this.#focusBody();
     } else if (button.dataset.pm === 'open' && this.#last.send && this.#last.send.go) this.#last.send.go(Number(button.dataset.id));
   }
 }

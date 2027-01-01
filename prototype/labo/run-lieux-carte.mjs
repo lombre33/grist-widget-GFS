@@ -126,14 +126,14 @@ const whole = await exportFile();
 const wholeLines = whole.text.split('\r\n');
 check('un clic à la vraie souris enregistre `lieux-my-maps-AAAA-MM-JJ.csv`', /^lieux-my-maps-\d{4}-\d{2}-\d{2}\.csv$/.test(whole.name), whole.name);
 check('le fichier : des virgules, de l\'UTF-8 sans BOM, la ligne des colonnes (nom, adresse, latitude, longitude, genre…) puis les cinq lieux', !whole.text.startsWith('\uFEFF') && !whole.text.includes(';')
-  && wholeLines[0].startsWith(`${t('an.col.name')},${t('an.pl.f.address')},${t('an.pm.csv.lat')},${t('an.pm.csv.lng')},`) && wholeLines.length === 7 && wholeLines[6] === '', wholeLines);
+  && wholeLines[0].startsWith(`${t('an.col.name')},${t('an.pl.f.address')},${'Latitude'},${'Longitude'},`) && wholeLines.length === 7 && wholeLines[6] === '', wholeLines);
 check('une longitude négative s\'écrit en nombre, sans apostrophe ; une virgule dans l\'adresse est entre guillemets', wholeLines.some(line => line.startsWith('Dépôt Bastide,"5 quai de Queyries, Bordeaux",44.85,-0.55,'))
   && !whole.text.includes("'-"), wholeLines.slice(0, 3));
 check('un lieu sans coordonnées garde son adresse et des cases vides (jamais 0)', wholeLines.some(line => line.startsWith('Remise Caudéran,"3 rue Fondaudège, Bordeaux",,,')), wholeLines.filter(line => line.includes('Remise')));
 const saidExport = await textOf(frame.locator('#toast')).catch(() => '');
 check('GFS dit le nom du fichier et les cinq lieux, puis les deux sans coordonnées et ce que My Maps en fait', saidExport.includes(whole.name) && saidExport.includes(t('an.pm.exported', { name: whole.name, n: 5 }))
   && saidExport.includes(t('an.pm.exportedMissing', { n: 2 })), saidExport);
-check('le bouton dit, en info-bulle, quoi choisir dans My Maps (« Latitude » et « Longitude »)', (await attr('pmap-export', 'title')).includes(t('an.pm.csv.lat')) && (await attr('pmap-export', 'title')).includes(t('an.pm.csv.lng')));
+check('le bouton dit, en info-bulle, quoi choisir dans My Maps (« Latitude » et « Longitude »)', (await attr('pmap-export', 'title')).includes('Latitude') && (await attr('pmap-export', 'title')).includes('Longitude'));
 check('l\'export n\'a demandé aucun réseau (ni Leaflet ni tuile) et n\'a rien écrit dans le document', net.cdn.length === 0 && net.tiles.length === 0 && !carteOf(page), [net.cdn, net.tiles.length]);
 
 say('--- 3. « Afficher la carte » : un cadre isolé, Leaflet, les tuiles par la page de GFS, un repère par lieu placé ---');

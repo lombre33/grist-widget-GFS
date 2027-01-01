@@ -16,6 +16,11 @@ import { coordsOf } from './annuaire-plan.js';
 
 export const MYMAPS_MAX = 2000; // les lignes qu'une importation de My Maps lit au plus
 
+// Les noms de colonnes que My Maps reconnaît d'eux-mêmes pour la position : les mêmes mots dans toutes les langues, donc pas dans les textes traduits.
+export const LAT_LABEL = 'Latitude';
+export const LNG_LABEL = 'Longitude';
+const FILE_WORD = 'My Maps'; // le mot qui dit, dans le nom du fichier, pour qui il est fait
+
 const OWN = Object.freeze(['Name', 'Address', 'Lat', 'Lng']); // les colonnes du lieu que le fichier écrit déjà à part : jamais deux fois
 
 // Un champ de CSV : entre guillemets quand il en a besoin (virgule, guillemet, retour à la ligne).
@@ -55,9 +60,9 @@ export function myMapsCsv(columns, people, plan) {
 
 // Le fichier d'un geste « Exporter pour My Maps » : { name, text, count, missing }.
 export function myMapsFile({ read, people, t, locale, day }) {
-  const words = { name: t('an.col.name'), address: t('an.pl.f.address'), lat: t('an.pm.csv.lat'), lng: t('an.pm.csv.lng') };
+  const words = { name: t('an.col.name'), address: t('an.pl.f.address'), lat: LAT_LABEL, lng: LNG_LABEL };
   const file = myMapsCsv(myMapsColumns(read, { t, locale, words }), people, read.places.plan);
-  return { ...file, name: fileName(`${read.annuaire.name} ${t('an.pm.csv.suffix')}`, day) };
+  return { ...file, name: fileName(`${read.annuaire.name} ${FILE_WORD}`, day) };
 }
 
 // Ce que l'annuaire dit une fois le fichier enregistré : son nom et le nombre de lieux, puis, au besoin, les lieux sans coordonnées et la limite de My Maps.

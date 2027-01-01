@@ -104,7 +104,8 @@ const walk = (node, found = []) => { found.push(node); for (const child of node.
 const byFk = (view, fk) => walk(view.element).filter(each => each.dataset && each.dataset.fk === fk);
 const byClass = (view, name) => walk(view.element).filter(each => (each.className || '').split(' ').includes(name));
 const frames = view => walk(view.element).filter(each => each.tag === 'iframe' || each.tagName === 'iframe' || each.className === 'an-pl-geoframe');
-const click = (view, target) => view.element.listeners.click.forEach(fn => fn({ target: { closest: () => target } }));
+// Un bouton qui a son propre gestionnaire (« Afficher la carte ») le reçoit ; les autres passent par le clic du volet.
+const click = (view, target) => (target.listeners && target.listeners.click ? target : view.element).listeners.click.forEach(fn => fn({ target: { closest: () => target } }));
 const text = node => (typeof node === 'string' ? node : [node.textContent || '', ...(node.children || []).map(text)].join(''));
 const state = (extra = {}) => {
   const all = extra.all || [1, 2, 3, 4, 5];
